@@ -9,6 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.source.source_matching import (
+    SourceImageSetIdentityPolicy,
+    source_component_metadata_items,
+)
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 from arraypipe.util.stated_types import require_stream_producer_identity
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -21,11 +26,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifact_store.runtime_exports import runtime_export_failures
-from openhcs.core.source.source_matching import (
-    SourceImageSetIdentityPolicy,
-    source_component_metadata_items,
-)
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.steps.function_artifact_materialization import runtime_artifact_materializations_from_records
 
 RuntimeArtifactViewerComponentIdentity = tuple[tuple[str, str], ...]

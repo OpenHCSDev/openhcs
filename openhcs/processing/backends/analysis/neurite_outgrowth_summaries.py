@@ -4,12 +4,12 @@ import heapq
 from typing import Sequence
 
 import numpy as np
-from scipy import ndimage as ndi
-
-from openhcs.core.source.source_voxel_spacing import (
+from arraypipe.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
+from scipy import ndimage as ndi
+
 from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
     NeuriteOutgrowthCellResult,
     NeuriteOutgrowthSummary,

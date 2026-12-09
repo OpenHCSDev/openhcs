@@ -5,11 +5,11 @@ from __future__ import annotations
 from abc import ABC
 from dataclasses import dataclass
 
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonScalar
 from zmqruntime.viewer_protocol import ViewerSourceSpatialDomainPayload
 
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.runtime.viewer.viewer_protocol import (
     VIEWER_FIELD_ABSENT,
     ViewerFieldAbsent,

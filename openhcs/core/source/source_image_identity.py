@@ -4,6 +4,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from arraypipe.dataset_sources.filename_parser import FilenameParser
+from arraypipe.source.source_matching import (
+    SourceImageSetIdentity,
+    source_component_metadata_items,
+    source_component_metadata_value,
+    source_metadata_value,
+    source_metadata_values_equal,
+)
 from arraypipe.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,
@@ -16,14 +24,6 @@ from arraypipe.source.source_path_identity import (
 from python_introspect import to_jsonable
 from python_introspect.validation import validate_annotation_value
 
-from openhcs.core.dataset_sources.filename_parser import FilenameParser
-from openhcs.core.source.source_matching import (
-    SourceImageSetIdentity,
-    source_component_metadata_items,
-    source_component_metadata_value,
-    source_metadata_value,
-    source_metadata_values_equal,
-)
 
 SourceComponentMetadata = SourceMetadataMapping
 

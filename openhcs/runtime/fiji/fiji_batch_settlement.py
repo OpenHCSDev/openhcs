@@ -5,11 +5,12 @@ import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-
-from openhcs.core.execution.viewer_contract_types import (
+from arraypipe.execution.viewer_contract_types import (
     SettlementComplete,
     ViewerSettleProgress,
 )
+
+
 from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
     SettlementRunning,

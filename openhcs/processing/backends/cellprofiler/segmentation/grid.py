@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.registry import KeyedAutoRegistry
-
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.measurements.spatial_grid_schema import (
+from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
 )
+from arraypipe.registry import KeyedAutoRegistry
+
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 import re

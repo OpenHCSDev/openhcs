@@ -10,6 +10,7 @@ from typing import Any, ClassVar, Mapping, get_type_hints
 from urllib.parse import quote
 
 from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.source.source_metadata import SourceMetadataMapping
 from arraypipe.source.source_metadata_records import ResolvedSourceMetadataRecord
 from polystore.virtual_workspace import SourcePixelRef
@@ -24,7 +25,6 @@ from openhcs.core.source.source_binding_roles import (
 )
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
 from python_introspect import to_jsonable
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 
 
 def require_source_pixel_ref(value: object, message: str) -> SourcePixelRef:

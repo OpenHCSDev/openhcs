@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.source.source_matching import source_component_metadata_value
 
 from openhcs.core.materialization.input_projections import MaterializationInputItem
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -13,7 +14,6 @@ from openhcs.core.source.source_image_identity import (
     SourceImageIdentity,
 )
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_matching import source_component_metadata_value
 from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
 from openhcs.core.source.source_provenance_requirements import VariableComponentAxisProjection
 

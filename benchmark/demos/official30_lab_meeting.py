@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 
+from arraypipe.source.source_matching import source_component_metadata_values
 from polystore.streaming.identity import StreamProducerIdentity
 
 from benchmark.cellprofiler_comparison import (
@@ -35,7 +36,6 @@ from openhcs.core.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,
 )
-from openhcs.core.source.source_matching import source_component_metadata_values
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.plate_workspace import (

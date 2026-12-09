@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.payload.runtime_array_values import array_geometry
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
@@ -22,12 +24,10 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelVariantData,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomainScope
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariants
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True)

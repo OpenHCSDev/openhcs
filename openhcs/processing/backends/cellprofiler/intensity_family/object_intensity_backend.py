@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import ClassVar, TypeAlias
 
 import numpy as np
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
@@ -26,7 +27,6 @@ from openhcs.core.payload.runtime_image_values import (
     ImagePayload,
     MaskedImagePayload,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,

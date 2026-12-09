@@ -13,10 +13,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arraypipe.source.imported_metadata_table import (
+    ImportedMetadataJoin,
+    ImportedMetadataTable,
+)
+from arraypipe.source.source_matchers import (
+    FromFileName,
+    PathIsImage,
+    SourceFileName,
+)
 from arraypipe.source.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
 )
+from arraypipe.source.source_selectors import MetadataSelector
 from python_introspect import to_jsonable
 
 from benchmark.contracts.dataset import DatasetSpec
@@ -47,22 +57,12 @@ from openhcs.core.source.source_bindings import (
     NamedSourceBinding,
     SourceSelector,
 )
-from openhcs.core.source.imported_metadata_table import (
-    ImportedMetadataJoin,
-    ImportedMetadataTable,
-)
 from openhcs.core.source.source_binding_plans import (
     SourceBindingMatchDimension,
     SourceBindingMatchField,
     PairByMetadata,
     PairByOrder,
 )
-from openhcs.core.source.source_matchers import (
-    FromFileName,
-    PathIsImage,
-    SourceFileName,
-)
-from openhcs.core.source.source_selectors import MetadataSelector
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 

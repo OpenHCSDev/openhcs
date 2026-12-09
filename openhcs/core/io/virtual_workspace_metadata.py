@@ -9,6 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable
 
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.atomic import (
     LOCK_CONFIG,
     FileLockError,
@@ -30,7 +31,6 @@ from openhcs.core.source.source_projection_set import (
 )
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_projection import SourceProjection
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 class AtomicMetadataWriter:

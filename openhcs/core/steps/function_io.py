@@ -18,10 +18,10 @@ from arraypipe.axes.axis_declarations import (
     TileAxis,
     TimeAxis,
 )
+from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from polystore.zarr_batch import ZarrBatchAxis, ZarrBatchAxisRole, ZarrBatchLayout
 
 from polystore.constants import Backend
-from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,

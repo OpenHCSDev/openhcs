@@ -7,6 +7,23 @@ the :class:`DatasetListView` operations; changes arrive as session events.
 from __future__ import annotations
 
 
+from arraypipe.execution.session_events import (
+    CompiledStateChanged,
+    DatasetConfigChanged,
+    DatasetFailureEvent,
+    DatasetsChanged,
+    DatasetStateChanged,
+    DebugSnapshotAvailable,
+    ErrorReported,
+    GlobalConfigChanged,
+    LiveMeasurementAvailable,
+    LogsCleared,
+    PipelineChanged,
+    RuntimeArtifactAvailable,
+    RuntimeProjectionChanged,
+    SelectionChanged,
+    StatusReported,
+)
 from formbridge.services.window_code_document import use_external_code_editor
 import logging
 from dataclasses import fields, replace
@@ -60,23 +77,6 @@ from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
 from openhcs.core.config.pipeline_config import PipelineConfig
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from openhcs.core.execution.session_events import (
-    CompiledStateChanged,
-    DatasetConfigChanged,
-    DatasetFailureEvent,
-    DatasetsChanged,
-    DatasetStateChanged,
-    DebugSnapshotAvailable,
-    ErrorReported,
-    GlobalConfigChanged,
-    LiveMeasurementAvailable,
-    LogsCleared,
-    PipelineChanged,
-    RuntimeArtifactAvailable,
-    RuntimeProjectionChanged,
-    SelectionChanged,
-    StatusReported,
-)
 from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,
     OperationPresenter,

@@ -9,6 +9,8 @@ from arraypipe.orchestrator.cancellation import (
     ExecutionCancellationSignal,
     ExecutionCancelledError,
 )
+from arraypipe.orchestrator.worker_profiling import CProfileWorkerProfilingPolicy
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 
 from openhcs.core.orchestrator.execution_result import (
     ExecutionCancelled,
@@ -20,8 +22,6 @@ from openhcs.core.orchestrator.worker_lanes import (
     ForkInheritedWorkerExecutionState,
     WorkerLaneExecutionContext,
 )
-from openhcs.core.orchestrator.worker_profiling import CProfileWorkerProfilingPolicy
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 
 logger = logging.getLogger(__name__)
 

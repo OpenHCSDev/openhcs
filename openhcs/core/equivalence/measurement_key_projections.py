@@ -5,27 +5,27 @@ from dataclasses import dataclass
 from functools import lru_cache
 from types import MappingProxyType
 
-from arraypipe.payload.runtime_identifier import (
-    normalize_runtime_identifier,
-    normalize_runtime_source_name,
-)
-
-from openhcs.core.equivalence.keys import (
+from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementFeatureKeySourceContext,
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
-from openhcs.core.equivalence.measurement_name_parts import (
+from arraypipe.equivalence.measurement_name_parts import (
     RuntimeAggregateFeatureIdentity,
     RuntimeMeasurementNamePartsProjection,
 )
-from openhcs.core.equivalence.policy import (
+from arraypipe.equivalence.policy import (
     RuntimeEquivalencePolicy,
     RuntimeMeasurementFeatureNameMode,
 )
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_declarations import MeasurementStatistic
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.payload.runtime_identifier import (
+    normalize_runtime_identifier,
+    normalize_runtime_source_name,
+)
+
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     ObjectCoreMeasurementFeature,

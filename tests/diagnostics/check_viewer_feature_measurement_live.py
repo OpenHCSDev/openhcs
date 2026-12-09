@@ -29,7 +29,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
     from polystore.virtual_workspace import SourcePixelRef
     from openhcs.core.payload.image_file_serialization import ImageFileFormat
     from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-    from openhcs.core.source.source_voxel_spacing import (
+    from arraypipe.source.source_voxel_spacing import (
         SourceVoxelSpacing,
         SourceVoxelSpacingUnit,
     )
@@ -38,7 +38,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         OpenHCSPlaneAddress,
         SourcePlaneProjection,
     )
-    from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
+    from arraypipe.source.source_spatial_domain import SourceSpatialDomain
     from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
     from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 

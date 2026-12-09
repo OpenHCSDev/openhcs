@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
+from arraypipe.source.source_matching import with_source_component_metadata
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
@@ -19,15 +21,11 @@ from openhcs.core.source.source_candidate import (
     SourceDatasetIdentity,
     SourcePlaneStoreIdentity,
 )
-from openhcs.core.source.source_matching import (
-    with_source_component_metadata,
-)
 from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.microscopes.bioformats_java_extractors import _absolute_path
 from openhcs.microscopes.bioformats_metadata import (
     BioFormatsStoreMetadata,

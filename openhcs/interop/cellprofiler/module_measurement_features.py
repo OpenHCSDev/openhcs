@@ -5,11 +5,20 @@ import re
 from enum import Enum
 from string import Formatter
 from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.measurements.measurement_declarations import (
+    MeasuredObjectAnchorFeatureMarker,
+    MeasurementStatistic,
+    ObjectCalculatedFeatureMarker,
+    ObjectCountFeatureMarker,
+    ObjectIdentifierFeatureMarker,
+    ObjectIntensityFeatureMarker,
+    ObjectLocationFeatureMarker,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
-from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -20,7 +29,6 @@ from typing import (
     ClassVar,
     TypeVar,
 )
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     ObjectShapeDescriptorFeatureMarker,
@@ -28,14 +36,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureOwner,
     RuntimeMeasurementFeatureRelationDeclaration,
     RuntimeMeasurementFeatureSemanticMarker,
-)
-from openhcs.core.measurements.measurement_declarations import (
-    MeasuredObjectAnchorFeatureMarker,
-    ObjectCalculatedFeatureMarker,
-    ObjectCountFeatureMarker,
-    ObjectIdentifierFeatureMarker,
-    ObjectIntensityFeatureMarker,
-    ObjectLocationFeatureMarker,
 )
 
 from openhcs.core.artifacts.specs import ArtifactSpec

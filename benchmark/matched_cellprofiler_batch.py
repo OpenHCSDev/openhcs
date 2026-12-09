@@ -6,11 +6,16 @@ boundary, not an alternative pipeline engine or a paper speedup generator.
 
 from __future__ import annotations
 
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
     AxisStartedProgressPhase,
     ProgressEvent,
+)
+from arraypipe.source.source_matching import (
+    SourceImageSetIdentityPolicy,
+    source_component_metadata_value,
 )
 
 from openhcs.interop.cellprofiler.measurement_dialect import (
@@ -99,8 +104,6 @@ from benchmark.equivalence.report import (
     RuntimeEquivalenceDifference,
     RuntimeEquivalenceReport,
 )
-from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
@@ -109,7 +112,6 @@ from benchmark.equivalence.runtime import (
     RuntimeMeasurementSnapshotCachePayload,
     runtime_measurement_equivalence,
 )
-from openhcs.core.source.source_matching import source_component_metadata_value
 from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.interop.cellprofiler.plate_workspace import (

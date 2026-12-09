@@ -3,13 +3,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from openhcs.core.axes.viewer_component_coordinates import (
+from arraypipe.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
-from openhcs.core.axes.viewer_component_domain import ViewerComponentAddressedItem
-from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
-from openhcs.core.axes.viewer_component_system import ComponentValues
+from arraypipe.axes.viewer_component_domain import ViewerComponentAddressedItem
+from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from arraypipe.axes.viewer_component_system import ComponentValues
+
 from openhcs.runtime.viewer.viewer_layer_projection_requests import (
     ComponentCoordinate,
     ViewerLayerAxisProjectionRequest,

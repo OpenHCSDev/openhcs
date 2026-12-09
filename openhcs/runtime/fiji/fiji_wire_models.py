@@ -5,10 +5,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from arraypipe.axes.viewer_component_coordinates import ComponentValue
+from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
 
-from openhcs.core.axes.viewer_component_coordinates import ComponentValue
-from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
-from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
+
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiWireItem,

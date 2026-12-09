@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.source.source_matchers import PathIsImage
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.contracts.run_artifacts import ComparisonRunArtifact
@@ -25,7 +26,6 @@ from benchmark.datasets.cache import (
 )
 from benchmark.datasets.cppipe_case_catalog import official_cp3_case_category
 from benchmark.runtime_env import configure_headless_cpu_benchmark_runtime
-from openhcs.core.source.source_matchers import PathIsImage
 
 
 class BenchmarkCliCommand(ABC, metaclass=AutoRegisterMeta):

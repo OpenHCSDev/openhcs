@@ -12,10 +12,10 @@ from arraypipe.execution.execution_state import (
 )
 from arraypipe.execution.manager_execution_state import ManagerExecutionState
 from arraypipe.execution.orchestrator_states import OrchestratorExecFailed
+from arraypipe.execution.session_events import ErrorReported
 from zmqruntime import EndpointShutdownMode
 from zmqruntime.shutdown import EndpointShutdownService
 
-from openhcs.core.execution.session_events import ErrorReported
 
 logger = logging.getLogger(__name__)
 

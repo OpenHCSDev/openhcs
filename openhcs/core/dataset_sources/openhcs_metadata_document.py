@@ -4,13 +4,13 @@ from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Dict, List, Mapping, Optional
 
 from arraypipe.axes.axis_declarations import AxisFamily
-
-from openhcs.core.dataset_sources.filename_parser import (
+from arraypipe.dataset_sources.filename_parser import (
     MetadataViewDocument,
     MetadataViewEntry,
 )
+from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
+
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
-from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 
 
 @dataclass(frozen=True)

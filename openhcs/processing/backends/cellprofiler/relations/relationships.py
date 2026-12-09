@@ -5,6 +5,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
 
+from arraypipe.equivalence.relationships import (
+    GenericRelationshipAggregateFeatureSemantics,
+    RelationshipAggregateFeatureContext,
+)
+from arraypipe.measurements.measurement_declarations import MeasurementStatistic
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -25,13 +30,8 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.equivalence.relationships import (
-    GenericRelationshipAggregateFeatureSemantics,
-    RelationshipAggregateFeatureContext,
-)
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureDeclaration,
     RuntimeMeasurementFeatureSemanticMarker,
@@ -707,9 +707,7 @@ from openhcs.core.measurements.measurement_sparse_columnar_rows import Measureme
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.pipeline.function_contracts import special_inputs
-from openhcs.core.source.source_plane_alignment import (
-    SourcePlaneIdentitySequenceAlignment,
-)
+from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
@@ -773,7 +771,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping

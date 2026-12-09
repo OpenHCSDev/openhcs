@@ -6,10 +6,10 @@ from itertools import chain
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
-from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,

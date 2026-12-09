@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime import DataControlPortPairAuthority, TransportMode
 
@@ -43,7 +44,6 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
 )
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import (
     FijiViewer,
     NapariViewer,

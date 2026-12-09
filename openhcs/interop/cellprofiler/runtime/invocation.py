@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.equivalence.keys import RuntimeMeasurementSourcePair
 from arraypipe.source.common_runtime_value import CommonRuntimeValue
 
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
@@ -13,7 +14,6 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 
-from openhcs.core.equivalence.keys import RuntimeMeasurementSourcePair
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.callable.runtime_adapters import RuntimeImageExecutionContext
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata

@@ -10,8 +10,13 @@ import numpy as np
 import pytest
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextEquals,
+)
 from arraypipe.source.source_metadata import SourceMetadataFields
 from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.source_selectors import SourceSelector
 from objectstate import set_global_config
 from ome_zarr.format import Format
 from polystore.bioformats_java import BioFormatsJavaContext
@@ -32,11 +37,6 @@ from openhcs.core.config.pipeline_config import (
     LazyStepSourceBindingsConfig,
 )
 from openhcs.core.dataset_sources.source import AutoDetectedSource
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextEquals,
-)
-from openhcs.core.source.source_selectors import SourceSelector
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.payload.image_file_serialization import ImageFileFormat

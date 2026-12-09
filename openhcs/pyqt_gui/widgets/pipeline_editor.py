@@ -11,6 +11,11 @@ from abc import ABC, abstractmethod
 
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.config.input_source import InputSource
+from arraypipe.execution.session_events import (
+    DatasetStateChanged,
+    PipelineMutationEvent,
+    SelectionChanged,
+)
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -72,11 +77,6 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
 from openhcs.core.debug.debug_types import DebugCursor
-from openhcs.core.execution.session_events import (
-    DatasetStateChanged,
-    PipelineMutationEvent,
-    SelectionChanged,
-)
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.progress.debug_projection import DebugRuntimeProjection

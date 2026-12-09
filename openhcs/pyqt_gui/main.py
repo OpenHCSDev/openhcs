@@ -13,6 +13,14 @@ from pathlib import Path
 from types import FunctionType
 from typing import TYPE_CHECKING
 
+from arraypipe.execution.session_events import (
+    ExecutionStateChanged,
+    ProgressEvent,
+    RuntimeProjectionChanged,
+    ServerCompatibilityObserved,
+    ServerConnectionChanged,
+    SessionEventObserver,
+)
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from polystore.base import storage_registry
 from polystore.filemanager import FileManager
@@ -69,14 +77,6 @@ from openhcs.authoring.session.operations.application import (
     CheckForUpdates,
     ExitApplication,
     RestartApplication,
-)
-from openhcs.core.execution.session_events import (
-    ExecutionStateChanged,
-    ProgressEvent,
-    RuntimeProjectionChanged,
-    ServerCompatibilityObserved,
-    ServerConnectionChanged,
-    SessionEventObserver,
 )
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine

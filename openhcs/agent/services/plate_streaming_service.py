@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.declared_axes import DeclaredAxes
+from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.agent.services.plate_inspection_filename_parser import PlateInspectionFileQueryProjection
 from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
-from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -47,7 +48,6 @@ from openhcs.core.source.source_image_provenance import (
     SourceImageProvenancePlanes,
 )
 from openhcs.core.source.source_projection import SourcePlaneProjection
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,

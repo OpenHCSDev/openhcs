@@ -9,10 +9,10 @@ from dataclasses import replace
 from typing import TypeVar
 
 
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from polystore.constants import Backend
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.steps.function_artifact_materialization import ArtifactMaterializationTargetPlan
 from openhcs.core.steps.function_io import (

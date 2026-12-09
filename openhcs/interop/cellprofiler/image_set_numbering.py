@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.source.source_matching import (
+    SourceImageSetIdentity,
+    SourceImageSetIdentityPolicy,
+)
+
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.interop.cellprofiler.measurement_dialect import (
@@ -17,7 +23,6 @@ from typing import TYPE_CHECKING
 from openhcs.core.context.processing_context import ExecutingContext
 from dataclasses import dataclass, field
 
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementRowsAxisProjection,
     ColumnarRowColumnOverlay,
@@ -32,10 +37,6 @@ from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_matching import (
-    SourceImageSetIdentity,
-    SourceImageSetIdentityPolicy,
-)
 
 
 @dataclass(slots=True)

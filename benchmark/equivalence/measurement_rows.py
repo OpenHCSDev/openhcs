@@ -2,19 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
-
-import math
-from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
-from functools import lru_cache
-from types import MappingProxyType
-from typing import Generic, cast
-
-from openhcs.core.equivalence.cells import (
+from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
     RuntimeMeasurementCellSignatureProjection,
     cell_signature_numeric_value,
@@ -27,11 +15,28 @@ from openhcs.core.equivalence.cells import (
     runtime_numeric_text_value,
     runtime_value_is_mapping,
 )
-from openhcs.core.equivalence.keys import (
+from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementFeatureKeySourceContext,
     RuntimeMeasurementSubjectKey,
 )
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_declarations import MeasuredObjectAnchorFeatureMarker
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
+from arraypipe.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
+
+import math
+from abc import ABC, abstractmethod
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from functools import lru_cache
+from types import MappingProxyType
+from typing import Generic, cast
+
 from openhcs.core.equivalence.measurement_key_projections import (
     RuntimeMeasurementFeatureKeyProjection,
     canonical_measurement_feature_name,
@@ -47,10 +52,6 @@ from benchmark.equivalence.measurement_facts import (
     RuntimeRowProjectionRecords,
     RuntimeRowProjectionValueT,
 )
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
-from openhcs.core.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
 from openhcs.core.measurements.measurement_row_values import (
     MeasurementRowDeclaredValue,
     MeasurementRowObjectIdentityRole,
@@ -59,7 +60,6 @@ from openhcs.core.measurements.measurement_row_values import (
     MeasurementRowSourceImageName,
     measurement_row_has_long_form_measurement_fields,
 )
-from openhcs.core.measurements.measurement_declarations import MeasuredObjectAnchorFeatureMarker
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,

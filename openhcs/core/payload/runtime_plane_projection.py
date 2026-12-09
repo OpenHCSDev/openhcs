@@ -7,13 +7,13 @@ from dataclasses import dataclass, replace
 import numpy as np
 from arraybridge.devices import Device
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.payload.plane_provenance import PlaneMetadata, PlaneProvenance
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from metaclass_registry import AutoRegisterMeta
 from collections.abc import Callable, Sequence
 from typing import Any, ClassVar, cast
 from typing import Self
 
-from openhcs.core.payload.plane_provenance import PlaneMetadata, PlaneProvenance
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
 

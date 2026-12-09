@@ -4,6 +4,12 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+
+from arraypipe.payload.array_shapes import (
+    trailing_spatial_factors,
+    trailing_spatial_target_shape,
+)
+
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import ClassVar
@@ -17,10 +23,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import PresentObjec
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
-)
-from openhcs.core.payload.image_shapes import (
-    trailing_spatial_factors,
-    trailing_spatial_target_shape,
 )
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy

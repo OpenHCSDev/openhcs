@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from arraypipe.axes.component_group_scope import (
+    RuntimeExecutionAxisScope,
+    RuntimeFixedComponentValues,
+)
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
@@ -12,10 +16,6 @@ from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
-)
-from openhcs.core.axes.component_group_scope import (
-    RuntimeExecutionAxisScope,
-    RuntimeFixedComponentValues,
 )
 from openhcs.core.callable.compiled_function_group import CompiledFunctionGroup
 from openhcs.core.callable.function_pattern_syntax import RuntimeComponentValue

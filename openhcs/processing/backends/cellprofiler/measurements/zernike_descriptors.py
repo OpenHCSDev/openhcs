@@ -10,16 +10,16 @@ from functools import lru_cache
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.equivalence.sparse_numeric_tolerances import (
+    ShapeDescriptorSparseNumericTolerance,
+    SparseNumericCounterToleranceProfile,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from openhcs.core.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.equivalence.sparse_numeric_tolerances import (
-    ShapeDescriptorSparseNumericTolerance,
-    SparseNumericCounterToleranceProfile,
-)
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

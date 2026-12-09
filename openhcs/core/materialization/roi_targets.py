@@ -11,6 +11,7 @@ import numpy as np
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.source.source_path_identity import source_path_identity
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.core.materialization.contracts import (
     MaterializationContext,
@@ -30,7 +31,6 @@ from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
 logger = logging.getLogger(__name__)
 

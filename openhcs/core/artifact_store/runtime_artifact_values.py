@@ -6,8 +6,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+
 from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
 

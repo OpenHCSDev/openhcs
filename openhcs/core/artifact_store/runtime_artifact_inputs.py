@@ -4,7 +4,13 @@ from dataclasses import dataclass, field as dataclass_field
 from typing import Any
 
 from arraypipe.axes.axis_declarations import PartitionAxis
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.source.source_matching import (
+    SourceAxisMetadataScope,
+    SourceImageSetIdentityCompatibility,
+    SourceImageSetIdentityPolicy,
+)
 
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
@@ -12,7 +18,6 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
 )
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
@@ -20,11 +25,6 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
-from openhcs.core.source.source_matching import (
-    SourceAxisMetadataScope,
-    SourceImageSetIdentityCompatibility,
-    SourceImageSetIdentityPolicy,
-)
 
 
 @dataclass(frozen=True)

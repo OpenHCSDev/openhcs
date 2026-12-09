@@ -10,6 +10,7 @@ from typing import Any, Callable
 from arraypipe.execution.native_threading import configure_native_thread_count
 from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
 from arraypipe.progress.types import ProgressQueue, set_progress_queue
+from arraypipe.util.process_environment import ProcessEnvironment
 
 from openhcs.core.orchestrator.fork_worker_lane_runners import (
     ForkInheritedWorkerLaneRunner,
@@ -24,7 +25,6 @@ from openhcs.core.orchestrator.worker_executor_resources import (
 )
 from openhcs.core.orchestrator.worker_lane_execution import _configure_worker_logging
 from openhcs.core.orchestrator.worker_lane_runners import WorkerExecutorResources
-from openhcs.core.util.process_environment import ProcessEnvironment
 
 logger = logging.getLogger(__name__)
 

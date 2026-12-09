@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -17,9 +19,6 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.equivalence.images import RuntimeImageSnapshot
-from openhcs.core.measurements.measurement_dialect import (
-    MeasurementDialect,
-)
 from benchmark.equivalence.table_snapshots import (
     RuntimeTableSnapshot,
 )
@@ -29,7 +28,6 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
 )
 from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.core.source.source_binding_roles import SourceArtifactRole
-from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.source.source_projection_set import SourceProjectionSet
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (

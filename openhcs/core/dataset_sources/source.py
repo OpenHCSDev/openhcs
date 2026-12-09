@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple, Type, Union
 
 from arraypipe.dataset_sources.discovery import domain_registry_config
+from arraypipe.dataset_sources.filename_parser import FilenameParserCapability
+from arraypipe.dataset_sources.pattern_discovery import PatternDiscoveryEngine
 from arraypipe.source.source_path_identity import absolute_source_path
 from metaclass_registry import AutoRegisterMeta
 from objectstate.lazy_factory import replace_raw
@@ -27,8 +29,6 @@ from python_introspect import AnnotationChoices
 
 from polystore.constants import Backend
 from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
-from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
-from openhcs.core.dataset_sources.pattern_discovery import PatternDiscoveryEngine
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     METADATA_CONFIG,

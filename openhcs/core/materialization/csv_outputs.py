@@ -13,6 +13,7 @@ from dataclasses import (
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.materialization.options import CsvOptions
@@ -21,7 +22,6 @@ from openhcs.core.materialization.outputs import (
     Utf8TextOutput,
 )
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
     is_structural_missing_measurement_cell,

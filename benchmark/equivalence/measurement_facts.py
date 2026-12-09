@@ -6,22 +6,22 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-
-from openhcs.core.equivalence.cells import (
+from arraypipe.equivalence.cell_numeric_equivalence import finite_signature_number
+from arraypipe.equivalence.cells import (
     RuntimeCellMissingStrategy,
     RuntimeCellSignature,
     runtime_cell_signature,
 )
-from openhcs.core.equivalence.cell_numeric_equivalence import finite_signature_number
-from openhcs.core.equivalence.keys import (
+from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
-from openhcs.core.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 
 RuntimeMeasurementFact = tuple[
     RuntimeMeasurementFeatureKey,

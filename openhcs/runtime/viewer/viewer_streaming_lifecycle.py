@@ -10,6 +10,7 @@ from json import dumps
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.execution.viewer_contract_types import StreamingVisualizerProvider
 from polystore.filemanager import FileManager
 from polystore.streaming.identity import (
     FixedStreamProducerIdentityKind,
@@ -22,7 +23,6 @@ from zmqruntime.viewer_protocol import ViewerWireMapping
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.execution.viewer_contract_types import StreamingVisualizerProvider
 from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.runtime.viewer.viewer_lifecycle import (

@@ -10,8 +10,9 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import TextIO
 
+from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
 
-from openhcs.core.util.process_environment import BOOL_TRUE_STRINGS
+
 from openhcs.mcp.bootstrap import (
     MCP_SERVE_TRANSPORT_ARGUMENT,
     MCP_SERVE_TRANSPORT_SOCKET,

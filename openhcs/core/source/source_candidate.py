@@ -11,6 +11,7 @@ from typing import Mapping
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from arraypipe.payload.runtime_array_values import array_geometry
+from arraypipe.source.source_matching import with_source_component_metadata
 from arraypipe.source.source_metadata import (
     SourceAxisProjection,
     SourceMetadataFields,
@@ -23,7 +24,6 @@ from arraypipe.source.source_path_identity import (
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_matching import with_source_component_metadata
 from openhcs.core.source.source_projection import require_source_pixel_ref
 
 

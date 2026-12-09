@@ -10,6 +10,7 @@ from arraypipe.payload.payload_axes import (
     SpatialAxisSpec,
     UndeclaredAxisSpec,
 )
+from arraypipe.payload.plane_provenance import PlaneMetadata
 from arraypipe.payload.runtime_array_values import (
     DataBackedRuntimeArrayPayload,
     RuntimeArrayData,
@@ -23,6 +24,20 @@ from arraypipe.payload.runtime_slice_memory import (
     stack_runtime_slices,
     uses_accelerator,
 )
+from arraypipe.source.source_spatial_domain import (
+    FillValue,
+    SourceSpatialDomain,
+    SourceSpatialDomainFields,
+    _spatial_shape_pair as _source_spatial_shape_pair,
+)
+from arraypipe.source.source_spatial_domain_adapters import (
+    SourceSpatialDomainAdapter,
+    SpatiallyPlacedValue,
+)
+from arraypipe.source.source_voxel_spacing import (
+    SourceVoxelSpacing,
+    SourceVoxelSpacingFields,
+)
 
 from openhcs.core.payload.image_mask_domain import (
     ImageMaskDomain,
@@ -33,7 +48,6 @@ from openhcs.core.payload.image_mask_domain import (
     _tuple_values_at_indices,
     image_intensity_scale_for_dtype,
 )
-from openhcs.core.payload.plane_provenance import PlaneMetadata
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -72,26 +86,10 @@ from openhcs.core.source.source_image_provenance import (
     SourceImageProvenanceFields,
 )
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
-from openhcs.core.source.source_spatial_domain import (
-    FillValue,
-    SourceSpatialDomain,
-    SourceSpatialDomainFields,
-)
 
 
-from openhcs.core.source.source_spatial_domain import (
-    _spatial_shape_pair as _source_spatial_shape_pair,
-)
 from typing import ClassVar
 
-from openhcs.core.source.source_spatial_domain_adapters import (
-    SourceSpatialDomainAdapter,
-    SpatiallyPlacedValue,
-)
-from openhcs.core.source.source_voxel_spacing import (
-    SourceVoxelSpacing,
-    SourceVoxelSpacingFields,
-)
 
 
 

@@ -19,8 +19,13 @@ from arraypipe.execution.orchestrator_states import (
     OrchestratorReady,
     OrchestratorState,
 )
+from arraypipe.execution.viewer_contract_types import (
+    StreamingVisualizerProvider,
+    ViewerPersistenceMode,
+)
 from arraypipe.orchestrator.cancellation import ExecutionCancellationAuthority
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.util.metadata_cache import MetadataCache
 from arraypipe.util.post_execute import PostExecuteHook
 from polystore.constants import Backend
 from openhcs.core.config.pipeline_config import (
@@ -33,14 +38,9 @@ from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
-from openhcs.core.execution.viewer_contract_types import (
-    StreamingVisualizerProvider,
-    ViewerPersistenceMode,
-)
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
 
-from openhcs.core.util.metadata_cache import MetadataCache
 from openhcs.core.context.processing_context import CompilingContext
 from openhcs.core.source.source_binding_context import SourceBindingContext
 from openhcs.core.pipeline.compiler import PipelineCompiler

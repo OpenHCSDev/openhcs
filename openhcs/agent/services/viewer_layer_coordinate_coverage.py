@@ -4,14 +4,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import product
 
-from python_introspect import JsonObject, JsonValue
-
-from openhcs.agent.dto.viewer import ViewerWindowLayerState
-from openhcs.core.axes.viewer_component_coordinates import (
+from arraypipe.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )
-from openhcs.core.axes.viewer_component_system import ComponentValues
+from arraypipe.axes.viewer_component_system import ComponentValues
+from python_introspect import JsonObject, JsonValue
+
+from openhcs.agent.dto.viewer import ViewerWindowLayerState
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadSummary
 

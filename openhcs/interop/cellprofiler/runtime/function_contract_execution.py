@@ -6,6 +6,7 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
+from arraypipe.measurements.measurement_dialect import executing_measurement_dialect
 from arraypipe.payload.runtime_array_values import array_geometry
 
 from openhcs.core.callable.library_contract_call import CallableContractContractCall
@@ -19,7 +20,6 @@ from openhcs.core.callable.runtime_callable_policy import (
 )
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.measurements.measurement_dialect import executing_measurement_dialect
 from openhcs.core.memory import MemoryType, detect_memory_type, stack_slices
 from openhcs.core.callable.processing_contracts import (
     PlaneSplit,

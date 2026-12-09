@@ -7,21 +7,21 @@ from typing import TypeAlias
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis, StackAxis
-from arraypipe.source.common_runtime_value import CommonRuntimeValue
-from napari.utils.transforms import Affine
-from polystore.streaming_constants import StreamingDataType
-
-from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.core.axes.viewer_component_coordinates import (
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
 )
-from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
-from openhcs.core.axes.viewer_component_system import (
+from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from arraypipe.axes.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
 )
+from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from napari.utils.transforms import Affine
+from polystore.streaming_constants import StreamingDataType
+
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (

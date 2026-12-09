@@ -7,11 +7,11 @@ from types import MappingProxyType
 from typing import Any
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.source.source_metadata import SourceMetadataMapping
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     JsonValue,

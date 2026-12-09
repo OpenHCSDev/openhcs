@@ -1,6 +1,7 @@
 """Synthetic-plate integration coverage for 2D neurite outgrowth."""
 
 from arraypipe.progress.types import ProgressExecutionContext, set_progress_queue
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.materialization.outputs import Output
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -52,7 +53,6 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     VFSConfig,
 )
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType

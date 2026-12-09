@@ -1,6 +1,10 @@
 """Nominal measurement-image alignment contracts."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileTimer
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
+
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
@@ -18,7 +22,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     ObjectLabelVariantData,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileTimer
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -26,7 +29,6 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import ImagePayload, owned_runtime_value
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelMeasurementSource
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 logger = logging.getLogger(__name__)
 

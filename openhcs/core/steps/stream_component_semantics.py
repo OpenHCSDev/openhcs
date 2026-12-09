@@ -5,6 +5,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
+from arraypipe.axes.viewer_batch_payloads import (
+    ViewerComponentAxisSemantics,
+    ViewerComponentAxisSemanticsFactory,
+)
+from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.axes.viewer_component_system import (
+    ViewerComponentLayout,
+    ViewerObjectDisplayConfigInput,
+)
 from polystore.streaming.viewer_transport import (
     DisplayComponentToken,
     DisplayModeToken,
@@ -19,15 +28,6 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
-from openhcs.core.axes.viewer_batch_payloads import (
-    ViewerComponentAxisSemantics,
-    ViewerComponentAxisSemanticsFactory,
-)
-from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
-from openhcs.core.axes.viewer_component_system import (
-    ViewerComponentLayout,
-    ViewerObjectDisplayConfigInput,
-)
 from openhcs.core.steps.stream_component_domains import (
     StreamComponentDomainMetadataItems,
     StreamComponentDomainProviders,

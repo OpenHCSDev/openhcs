@@ -4,16 +4,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 
-from arraypipe.source.source_metadata_filters import (
-    SourceFilterClause,
-    SourceFilterMatchType,
-    SourceFilterSubject,
-)
-from python_introspect import registered_class_from_key
-
-from openhcs.core.source.source_matchers import (
+from arraypipe.source.source_matchers import (
     PathIsImage,
-    PathIsTif,
     TextContains,
     TextContainsRegex,
     TextEndsWith,
@@ -21,6 +13,14 @@ from openhcs.core.source.source_matchers import (
     TextMatchType,
     TextStartsWith,
 )
+from arraypipe.source.source_metadata_filters import (
+    SourceFilterClause,
+    SourceFilterMatchType,
+    SourceFilterSubject,
+)
+from python_introspect import registered_class_from_key
+
+from openhcs.domains.microscopy.source_matchers import PathIsTif
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 
 _METADATA_PREDICATE_PATTERN = re.compile(

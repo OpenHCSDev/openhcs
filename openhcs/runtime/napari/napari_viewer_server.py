@@ -7,29 +7,30 @@ visualization of tensors during pipeline execution.
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import ColourAxis
-from arraypipe.payload.payload_axes import PayloadAxes
-
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.core.axes.viewer_batch_payloads import (
+from arraypipe.axes.viewer_batch_payloads import (
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
 )
-from openhcs.core.axes.viewer_component_coordinates import (
+from arraypipe.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
-from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
-from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
-from openhcs.core.axes.viewer_component_system import (
+from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from arraypipe.axes.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
+from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
+from arraypipe.payload.payload_axes import PayloadAxes
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
 import logging
@@ -171,7 +172,6 @@ from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureRe
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import NapariViewer
 from openhcs.runtime.viewer.viewer_control_actions import (
     MessageTypeRegistryMixin,

@@ -5,10 +5,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.source.source_location_schemes import resolve_source_file
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
-from openhcs.core.source.source_location_schemes import resolve_source_file
 
 
 class SourceSetRole(ABC, metaclass=AutoRegisterMeta):

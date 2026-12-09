@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_group_scope import ComponentGroupScope
 from arraypipe.axes.component_set import ComponentSet
 
-from openhcs.core.axes.component_group_scope import ComponentGroupScope
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 
 

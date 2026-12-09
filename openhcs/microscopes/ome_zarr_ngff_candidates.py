@@ -4,6 +4,7 @@ from itertools import product
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.source.source_matching import with_source_component_metadata
 from arraypipe.source.source_path_identity import absolute_source_path
 from ome_zarr.format import Format
 from polystore.ome_zarr_metadata import OmeZarrLocation
@@ -19,7 +20,6 @@ from openhcs.core.source.source_candidate import (
     SourceDatasetIdentity,
     SourcePlaneStoreIdentity,
 )
-from openhcs.core.source.source_matching import with_source_component_metadata
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata import (
     _physical_path_identities,

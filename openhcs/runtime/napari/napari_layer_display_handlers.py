@@ -9,15 +9,15 @@ from math import ceil
 from typing import ClassVar, Sequence, cast
 
 from arraypipe.axes.axis_declarations import StackAxis
-from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
-from polystore.streaming_constants import StreamingDataType
-
-from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.core.axes.viewer_component_coordinates import (
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
-from openhcs.core.axes.viewer_component_system import ComponentValues
+from arraypipe.axes.viewer_component_system import ComponentValues
+from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
+from polystore.streaming_constants import StreamingDataType
+
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 from openhcs.runtime.napari.napari_layer_display_arrays import (
     _build_nd_image_array,

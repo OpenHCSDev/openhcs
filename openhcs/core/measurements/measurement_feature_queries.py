@@ -8,12 +8,17 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, ClassVar
 
+from arraypipe.measurements.measurement_dialect import (
+    EXECUTING_MEASUREMENT_DIALECT,
+    MeasurementDialect,
+    MeasurementDialectLike,
+    resolve_measurement_dialect,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
 
-from openhcs.core.measurements.measurement_dialect import EXECUTING_MEASUREMENT_DIALECT, MeasurementDialect, resolve_measurement_dialect
 from openhcs.core.measurements.measurement_row_materialization import (
     columnar_row_values,
     measurement_rows,
@@ -49,7 +54,6 @@ from openhcs.core.payload.runtime_tabular_values import (
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
-from openhcs.core.measurements.measurement_dialect import MeasurementDialectLike
 
 MeasurementValueIndexResult = tuple[dict[int, float], list[float]]
 OptionalMeasurementValueIndexResult = MeasurementValueIndexResult | None

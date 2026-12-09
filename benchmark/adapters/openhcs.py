@@ -18,6 +18,7 @@ from dataclasses import (
 from pathlib import Path
 from typing import Any
 
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from objectstate import replace_raw
 
 from benchmark.adapters.cppipe_source import (
@@ -49,7 +50,6 @@ from openhcs.core.config.pipeline_config import (
     MaterializeToDisk,
     PipelineConfig,
 )
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from benchmark.equivalence.report import RuntimeEquivalenceReport
 from benchmark.equivalence.outputs import RuntimeOutputSnapshot
 from benchmark.equivalence.native_shape_rows import shape_rows_on_their_labels

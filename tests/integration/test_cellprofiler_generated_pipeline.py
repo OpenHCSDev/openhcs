@@ -1,7 +1,15 @@
 from __future__ import annotations
 
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextContains,
+)
 from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
@@ -60,14 +68,6 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     LazySourceBindingsConfig,
     source_bindings_defaults_to_base,
-)
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextContains,
-)
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
 )
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority

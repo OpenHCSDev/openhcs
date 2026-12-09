@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 from metaclass_registry.caches import ProcessLocalBoundedCache
 
 
@@ -39,7 +40,6 @@ from openhcs.core.payload.runtime_tabular_values import (
 from openhcs.core.payload.runtime_image_values import (
     project_image_mask_to_data_domain,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 
 _INTENSITY_DEBUG_TRACE_DIR_ENV = "OPENHCS_ZERNIKE_INTENSITY_DEBUG_TRACE_DIR"
 logger = logging.getLogger(__name__)

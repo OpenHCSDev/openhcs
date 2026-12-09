@@ -9,19 +9,17 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-
-from openhcs.core.equivalence.cells import (
+from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
     measurement_table_cell_payload,
     runtime_cell_signature,
     runtime_measurement_value_is_present,
 )
-from openhcs.core.measurements.measurement_dialect import (
-    MeasurementDialect,
-)
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import (

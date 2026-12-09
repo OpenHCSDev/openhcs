@@ -7,11 +7,11 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_distance_markers import CellProfiler4DistanceMarkerBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
     WatershedInputs,

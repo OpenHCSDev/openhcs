@@ -73,7 +73,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerAveragingMethod,

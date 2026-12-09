@@ -36,9 +36,11 @@ from arraypipe.axes.declared_axes import (
     DeclaredAxes,
     DeclaredAxis,
 )
+from arraypipe.axes.viewer_display import ViewerSlotFamily
 from arraypipe.config.input_source import InputSource, ReadPreviousStep
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.vfs_protocol import DatasetOutputDirectory, DatasetOutputFile
+from arraypipe.source.imported_metadata_table import ImportedMetadataTable
 from arraypipe.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,
@@ -50,6 +52,8 @@ from arraypipe.source.source_metadata_filters import (
     normalize_source_binding_values,
 )
 from arraypipe.source.source_path_identity import source_path_posix
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.util.process_environment import ProcessEnvironment
 from polystore import config as _polystore_config
 from polystore.constants import Backend
 from arraypipe.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
@@ -71,7 +75,6 @@ from zmqruntime.viewer_protocol import ViewerWireValue
 from zmqruntime.transport import get_default_transport_mode
 
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
-from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
@@ -87,8 +90,6 @@ from openhcs.core.config.streaming_config_declarations import (
     ViewerFamily,
     ViewerType,
 )
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.core.axes.viewer_display import ViewerSlotFamily
 from openhcs.runtime.viewer.fiji_display_settings import (
     FijiDisplaySettings,
     FijiSlots,
@@ -97,9 +98,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.core.util.process_environment import ProcessEnvironment
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
 
 from objectstate import auto_create_decorator, abbreviation, get_base_config_type
@@ -1558,7 +1557,7 @@ register_namespace_provider(
 
 from objectstate import config_context
 from objectstate.lazy_factory import resolve_lazy_configurations_for_serialization
-from openhcs.core.source.source_matching import source_filters_match
+from arraypipe.source.source_matching import source_filters_match
 
 with config_context(PipelineConfig()):
     EMPTY_SOURCE_BINDINGS: StepSourceBindingsConfig = (

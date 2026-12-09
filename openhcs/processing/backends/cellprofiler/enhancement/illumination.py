@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -87,7 +88,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.payload.runtime_image_values import ImagePayload
 

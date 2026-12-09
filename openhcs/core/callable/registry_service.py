@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.util.process_environment import ProcessEnvironment
 from objectstate import LazyDataclassFactory
 from python_introspect import SignatureAnalyzer
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
@@ -42,7 +43,6 @@ from openhcs.core.callable.unified_registry import (
     LibraryRegistryBase,
 )
 from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 logger = logging.getLogger(__name__)

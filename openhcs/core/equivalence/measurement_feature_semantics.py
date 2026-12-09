@@ -5,19 +5,19 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import ClassVar
 
-from metaclass_registry import RegistryFamily, RegistryKeyAttribute
-from metaclass_registry.strategies import MostDerivedContextStrategyMixin
-
-from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_declarations import (
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_declarations import (
     MeasurementStatistic,
     ObjectCalculatedFeatureMarker,
     ObjectCountFeatureMarker,
     ObjectIdentifierFeatureMarker,
     ObjectLocationFeatureMarker,
 )
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from metaclass_registry import RegistryFamily, RegistryKeyAttribute
+from metaclass_registry.strategies import MostDerivedContextStrategyMixin
+
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     ObjectCoreMeasurementFeature,

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self
 
+from arraypipe.measurements.measurement_declarations import ObjectReferenceFeatureMarker
+
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
@@ -23,7 +25,6 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 from openhcs.core.measurements.runtime_measurements import MeasurementScalarLiteral
-from openhcs.core.measurements.measurement_declarations import ObjectReferenceFeatureMarker
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 
 

@@ -12,17 +12,17 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
-from polystore.streaming.receivers.core import DebouncedBatchEngine
-
-from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
-from openhcs.core.axes.viewer_component_system import (
+from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from arraypipe.axes.viewer_component_system import (
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
+from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
+from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
+from polystore.streaming.receivers.core import DebouncedBatchEngine
+
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
-from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageIntensityRange,

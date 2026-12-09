@@ -5,7 +5,15 @@ from __future__ import annotations
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextContains,
+)
 from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 
 from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
@@ -57,14 +65,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.source.source_binding_plans import PairByOrder
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextContains,
-)
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,

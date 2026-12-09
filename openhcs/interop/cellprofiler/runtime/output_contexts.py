@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from abc import ABC
 from dataclasses import dataclass, replace
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
+
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
 )

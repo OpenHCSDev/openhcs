@@ -8,7 +8,24 @@ from dataclasses import dataclass
 from abc import ABC, abstractmethod
 from typing import ClassVar, Self
 
+from arraypipe.equivalence.cells import runtime_cell_signature
+from arraypipe.equivalence.keys import (
+    RuntimeMeasurementFeatureKey,
+    RuntimeMeasurementSubjectKey,
+)
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.equivalence.relationships import (
+    RelationshipAggregateFeatureContext,
+    RelationshipAggregateFeatureSemantics,
+)
+from arraypipe.measurements.measurement_declarations import MeasurementStatistic
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.source.source_plane_alignment import (
+    SourcePlaneIdentitySequence,
+    SourcePlaneIdentitySequenceAlignment,
+)
 from metaclass_registry import RegistryFamily, RegistryKeyAttribute
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 
@@ -24,11 +41,6 @@ from benchmark.equivalence.row_identity import (
 from benchmark.equivalence.table_snapshots import (
     RuntimeTableSnapshot,
     measurement_table_padding_group,
-)
-from openhcs.core.equivalence.cells import runtime_cell_signature
-from openhcs.core.equivalence.keys import (
-    RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementSubjectKey,
 )
 from benchmark.equivalence.measurement_facts import (
     RuntimeDirectionalPairMeasurementDerivationContract,
@@ -52,12 +64,6 @@ from benchmark.equivalence.measurement_rows import (
     RuntimeRowProjectionContext,
     runtime_measurement_row_schema_for_header,
 )
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.equivalence.relationships import (
-    RelationshipAggregateFeatureContext,
-    RelationshipAggregateFeatureSemantics,
-)
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeScopedMeasurementTable,
 )
@@ -66,7 +72,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     iter_measurement_rows,
 )
 from openhcs.core.measurements.measurement_row_values import measurement_object_label
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
@@ -89,11 +94,6 @@ from openhcs.core.payload.runtime_tabular_values import (
 )
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,
-)
-from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
-from openhcs.core.source.source_plane_alignment import (
-    SourcePlaneIdentitySequence,
-    SourcePlaneIdentitySequenceAlignment,
 )
 
 RuntimeMeasurementKeySet = frozenset[RuntimeMeasurementFeatureKey]

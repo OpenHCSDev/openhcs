@@ -8,7 +8,12 @@ the normal image writer preserves all four pass-through source planes.
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_matchers import FromFileName
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 
 from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.materialization.contracts import MaterializationSpec
@@ -40,11 +45,6 @@ from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_matchers import FromFileName
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
