@@ -40,9 +40,11 @@ from openhcs.mcp.dev_client_wire_models import (
     McpDevServerSpec,
     McpDevTransportFailure as McpDevTransportFailure,
 )
-from openhcs.mcp.dev_client_workflow_polling import (
+from openhcs.mcp.dev_client_workflow_poll_models import (
     WorkflowPollSummaryStatus as WorkflowPollSummaryStatus,
     WorkflowStatePollPolicy as WorkflowStatePollPolicy,
+)
+from openhcs.mcp.dev_client_workflow_polling import (
     workflow_poll_has_reached_terminal_state as workflow_poll_has_reached_terminal_state,
     workflow_poll_summary_result as workflow_poll_summary_result,
     workflow_poll_terminal_status as workflow_poll_terminal_status,

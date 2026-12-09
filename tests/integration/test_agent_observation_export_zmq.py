@@ -40,6 +40,7 @@ from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.mcp import server
 from openhcs.mcp.context import OpenHCSAgentContext
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
+from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_observation import (
@@ -47,7 +48,6 @@ from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionOutcomeExport,
 )
 from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
-from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 

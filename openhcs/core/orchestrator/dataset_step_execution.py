@@ -5,21 +5,21 @@ from types import MappingProxyType
 from typing import Mapping
 
 from openhcs.constants.constants import Backend
-from openhcs.core.artifact_store.runtime_artifact_records import (
+from openhcs.core.artifact_store.runtime_artifact_batch import (
     RuntimeArtifactBatch,
-    RuntimeArtifactLocation,
     replace_runtime_artifact_payload,
 )
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.orchestrator.bundle_dataset_validation import (
+from openhcs.core.orchestrator.bundle_dataset_validation import validate_dataset_scoped_contexts
+from openhcs.core.orchestrator.bundle_execution_results import (
     _dataset_artifact_batch,
     _dataset_output_owner,
     _records_with_output,
     _runtime_record_snapshot,
-    validate_dataset_scoped_contexts,
 )
 from openhcs.core.orchestrator.bundle_visualizer_lifecycle import (
     DATASET_STEP_PROGRESS_HEARTBEAT_SECONDS,

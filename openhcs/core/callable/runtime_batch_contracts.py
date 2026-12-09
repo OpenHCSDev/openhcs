@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 
-from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.runtime_adapters import RuntimeImageExecutionContext
 from openhcs.core.callable.runtime_batch_executors import runtime_callable_defaults

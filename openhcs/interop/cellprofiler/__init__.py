@@ -61,6 +61,7 @@ from openhcs.interop.cellprofiler import (
     module_measurement_artifact_declarations as module_measurement_artifact_declarations,
     module_object_artifact_declarations as module_object_artifact_declarations,
     module_object_lineage_declarations as module_object_lineage_declarations,
+    module_prior_measurement_declarations as module_prior_measurement_declarations,
 )
 from openhcs.interop.cellprofiler.runtime import (
     output_recorders as output_recorders,

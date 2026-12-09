@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from typing import ClassVar, cast
 
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactAddress,
-    StoredRuntimeValue,
-)
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
     DebugSnapshot,

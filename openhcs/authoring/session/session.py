@@ -115,15 +115,13 @@ from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,
     DebugTerminalSummary,
 )
-from openhcs.core.execution.execution_state import (
-    ExecutionCompletionPayload,
-    ManagerExecutionState,
-)
+from openhcs.core.execution.execution_state import ExecutionCompletionPayload
 from openhcs.core.execution.input_workspace import (
     InputWorkspacePreparationResult,
     derived_workspace_root,
     mirror_input_workspace,
 )
+from openhcs.core.execution.manager_execution_state import ManagerExecutionState
 from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
@@ -142,9 +140,9 @@ from openhcs.core.progress.debug_projection import (
     RuntimeProjectionBundle,
 )
 from openhcs.core.steps.function_step import FunctionStep
+from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
-from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryExecutionParams
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from openhcs.core.debug.debug_runtime import PersistentPausedWorkerReplay
 from openhcs.core.debug.debug_runtime import RunDebugCommand

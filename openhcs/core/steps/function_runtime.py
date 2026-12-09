@@ -7,15 +7,14 @@ from __future__ import annotations
 
 
 
+from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactLocation,
-    replace_runtime_artifact_payload,
-)
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from openhcs.core.callable.function_pattern_syntax import (
     InvocationArtifactInputProjectionKey,
     RuntimeComponentValue,
 )
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.debug.debug_event_sinks import (
     NoOpDebugEventSink,
     debug_event_sink_from_context,
@@ -81,9 +80,6 @@ from openhcs.core.payload.runtime_output_matching import (
     split_runtime_output,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
-from openhcs.core.callable.runtime_adapters import (
-    RuntimeAdapterRequest,
-)
 from openhcs.core.payload.runtime_slice_alignment import (
     RuntimeSliceAlignedValueSet,
 )

@@ -39,6 +39,10 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
+from openhcs.authoring.session.dataset_activity import (
+    DatasetActivity,
+    output_relations,
+)
 from openhcs.authoring.session.dataset_document import (
     DatasetDocument,
     DatasetDocumentScope,
@@ -70,11 +74,7 @@ from openhcs.authoring.session.operations.datasets import (
     ShowLiveResults,
 )
 from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.views import (
-    DatasetActivity,
-    DatasetListView,
-    output_relations,
-)
+from openhcs.authoring.session.views import DatasetListView
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.constants.constants import OrchestratorCreated
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration

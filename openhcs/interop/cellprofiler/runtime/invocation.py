@@ -1,6 +1,7 @@
 """Typed CellProfiler invocation records and execution-mode utilities."""
 
 from __future__ import annotations
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -11,10 +12,7 @@ from typing import ClassVar
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.equivalence.keys import RuntimeMeasurementSourcePair
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.callable.runtime_adapters import (
-    RuntimeAdapterRequest,
-    RuntimeImageExecutionContext,
-)
+from openhcs.core.callable.runtime_adapters import RuntimeImageExecutionContext
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.common_runtime_value import CommonRuntimeValue

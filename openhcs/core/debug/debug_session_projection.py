@@ -24,7 +24,7 @@ from openhcs.core.debug.debug_snapshot_stores import (
     DebugTerminalSummary,
 )
 from openhcs.core.debug.debug_runtime import DebugSnapshot
-from openhcs.core.execution.execution_state import ManagerExecutionState
+from openhcs.core.execution.manager_execution_state import ManagerExecutionState
 
 
 @dataclass(frozen=True)

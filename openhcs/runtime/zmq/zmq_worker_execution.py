@@ -11,7 +11,7 @@ from zmqruntime.execution.logs import ExecutionWorkerLogIdentity
 from zmqruntime.messages import ExecutionStatus
 
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.orchestrator.bundle_dataset_validation import (
+from openhcs.core.orchestrator.bundle_execution_results import (
     BundleExecutionExtras,
     BundleExecutionResults,
     BundleExecutionTargetFields,

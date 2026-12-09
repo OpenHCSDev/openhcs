@@ -1,13 +1,14 @@
 """Thin CellProfiler-style view over OpenHCS runtime artifacts."""
 
 from __future__ import annotations
+from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactLocation,
     RuntimeArtifactQuery,
     StoredRuntimeValue,
-    replace_runtime_artifact_payload,
 )
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.measurements.measurement_table_joins import join_measurement_tables
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
@@ -36,7 +37,7 @@ from openhcs.core.artifacts.kinds import (
     RelationshipsArtifactType,
     SpatialGridArtifactType,
 )
-from openhcs.core.callable.runtime_adapters import RuntimeAdapterRequest, RuntimeAdapterSpec
+from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.core.artifact_store.runtime_artifact_values import (
     RuntimeValue,
 )
