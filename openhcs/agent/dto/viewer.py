@@ -34,6 +34,7 @@ from zmqruntime.viewer_protocol import (
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import (
+    AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AgentError,
     AgentResourceRef,
     AgentResultEnvelope,
@@ -44,7 +45,6 @@ from openhcs.agent.dto.execution_connection import (
 )
 from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    FlattenedOptionsViewerRequest,
     ViewerWindowControlRequest,
 )
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
@@ -207,34 +207,13 @@ class ViewerWindowSnapshotRequest(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowStateRequest(ViewerWindowControlRequest):
     state_controls: ViewerStateControlOptions = field(
-        default_factory=ViewerStateControlOptions
+        default=ViewerStateControlOptions(
+            include_component_values=False,
+            include_payload_summaries=False,
+        ),
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
     )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        route_key: str | None = None,
-        include_component_values: bool = False,
-        max_component_values_per_layer: int | None = None,
-        include_payload_summaries: bool = False,
-        max_payload_summaries_per_layer: int | None = None,
-        include_response: bool = False,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            include_response=include_response,
-            state_controls=ViewerStateControlOptions.from_overrides(
-                route_key=route_key,
-                include_component_values=include_component_values,
-                max_component_values_per_layer=max_component_values_per_layer,
-                include_payload_summaries=include_payload_summaries,
-                max_payload_summaries_per_layer=max_payload_summaries_per_layer,
-            ),
-        )
+    include_response: bool = False
 
     @classmethod
     def from_cli_fields(
@@ -259,12 +238,6 @@ class ViewerWindowStateRequest(ViewerWindowControlRequest):
             max_payload_summaries_per_layer=max_payload_summaries_per_layer,
             include_response=include_response,
         )
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        payload: dict[str, JsonValue] = {}
-        payload.update(cast(dict[str, JsonValue], to_jsonable(self.state_controls)))
-        payload["include_response"] = self.include_response
-        return payload
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -366,30 +339,19 @@ class ViewerWindowViewportRequest(ControlPayloadViewerWindowPresentationRequest)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageIntensityRequest(FlattenedOptionsViewerRequest):
+class ViewerWindowImageIntensityRequest(ViewerWindowControlRequest):
     """Apply a complete native presentation to one mounted image route."""
 
-    intensity: ViewerImageIntensityControlOptions
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        route_key: str,
-        presentation: ViewerNativeImageIntensityPresentation,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            intensity=ViewerImageIntensityControlOptions(route_key, presentation),
-        )
+    intensity: ViewerImageIntensityControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageColorRequest(FlattenedOptionsViewerRequest, ViewerWindowPresentationRequest):
-    color: ViewerImageColorControlOptions
+class ViewerWindowImageColorRequest(ViewerWindowPresentationRequest):
+    color: ViewerImageColorControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
     message_type = OpenHCSViewerControlMessageType.IMAGE_COLOR.value
 
     @property
@@ -399,15 +361,6 @@ class ViewerWindowImageColorRequest(FlattenedOptionsViewerRequest, ViewerWindowP
     @property
     def control_payload(self):
         return self.color
-
-    @classmethod
-    def from_fields(
-        cls, *, connection: ExecutionConnectionSpec, route_key: str,
-        presentation: ViewerNativeImageColorPresentation,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(connection=connection, timeout_ms=timeout_ms,
-                   color=ViewerImageColorControlOptions(route_key, presentation))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -423,8 +376,10 @@ class ViewerWindowNativePresentationRequest(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowNavigationRequest(FlattenedOptionsViewerRequest):
-    navigation: ViewerNavigationControlOptions
+class ViewerWindowNavigationRequest(ViewerWindowControlRequest):
+    navigation: ViewerNavigationControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
     @classmethod
     def from_fields(
@@ -572,8 +527,10 @@ class ViewerWindowIntensityWindowRequest(ViewerWindowControlRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowPolylineMeasurementRequest(FlattenedOptionsViewerRequest):
-    measurement: ViewerPolylineControlOptions
+class ViewerWindowPolylineMeasurementRequest(ViewerWindowControlRequest):
+    measurement: ViewerPolylineControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
     @classmethod
     def from_fields(
@@ -606,8 +563,10 @@ class ViewerWindowPolylineMeasurementRequest(FlattenedOptionsViewerRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowRegionMeasurementRequest(FlattenedOptionsViewerRequest):
-    measurement: ViewerRegionControlOptions
+class ViewerWindowRegionMeasurementRequest(ViewerWindowControlRequest):
+    measurement: ViewerRegionControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
     @classmethod
     def from_fields(

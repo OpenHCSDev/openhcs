@@ -35,6 +35,7 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import TransportMode
 
 from formbridge.contracts import (
+    AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AgentDataclassCliRequest,
     AgentError,
@@ -283,46 +284,15 @@ class PlateImageSampleOptionsMixin(ImageSampleWindowFields):
 
 
 @dataclass(frozen=True)
-class PlatePathInspectionRequest(DatasetTarget):
+class PlatePathInspectionRequest(DatasetTarget, AgentDataclassCliRequest):
     """Read-only inspection request for a local plate folder."""
 
     plate_path: str
     pattern_format: str | None = None
-    bounds: PlateInspectionBounds = field(default_factory=PlateInspectionBounds)
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        plate_path: str,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        max_sample_files: int = PlateInspectionDefaults.DEFAULT_MAX_SAMPLE_FILES,
-        max_component_values: int = PlateInspectionDefaults.DEFAULT_MAX_COMPONENT_VALUES,
-        max_parse_failure_samples: int = (
-            PlateInspectionDefaults.DEFAULT_MAX_PARSE_FAILURE_SAMPLES
-        ),
-        max_files_to_parse: int = PlateInspectionDefaults.DEFAULT_MAX_FILES_TO_PARSE,
-    ) -> PlatePathInspectionRequest:
-        return cls(
-            plate_path=plate_path,
-            source_format=source_format,
-            pattern_format=pattern_format,
-            bounds=PlateInspectionBounds(
-                max_sample_files=max_sample_files,
-                max_component_values=max_component_values,
-                max_parse_failure_samples=max_parse_failure_samples,
-                max_files_to_parse=max_files_to_parse,
-            ),
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            "plate_path": self.plate_path,
-            "source_format": self.source_format,
-            "pattern_format": self.pattern_format,
-            **self.bounds.tool_arguments(),
-        }
+    bounds: PlateInspectionBounds = field(
+        default_factory=PlateInspectionBounds,
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
     def result_only_auto_detection(
         self,

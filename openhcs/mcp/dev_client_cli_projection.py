@@ -121,7 +121,11 @@ class AgentCliRequestProjection:
         )
         try:
             request = self.request_factory(
-                **{field_name: argument_values[field_name] for field_name in field_names}
+                **{
+                    field_name: argument_values[field_name]
+                    for field_name in field_names
+                    if field_name in argument_values
+                }
             )
         except (TypeError, ValueError) as exc:
             raise McpDevCliUsageError(str(exc)) from exc

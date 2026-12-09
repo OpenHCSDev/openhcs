@@ -299,7 +299,7 @@ def add_runtime_connection_options(
         dest="persistent",
         action="store_false",
     )
-    parser.add_argument("--timeout-ms", type=int)
+    parser.add_argument("--timeout-ms", type=int, default=argparse.SUPPRESS)
 
 
 def add_ui_connection_options(parser: argparse.ArgumentParser) -> None:

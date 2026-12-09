@@ -1,18 +1,13 @@
 """Execution session DTOs for the OpenHCS agent API."""
 
 from __future__ import annotations
-import dataclasses
 
-from abc import abstractmethod
 from dataclasses import dataclass, field, fields
 from functools import wraps
-from typing import Self
 
 from arraypipe.debug.debug_view_models import DebugViewModel
 from python_introspect import (
-    JsonObject,
     JsonValue,
-    to_jsonable,
     validate_annotated_dataclass,
 )
 from zmqruntime.config import (
@@ -21,8 +16,10 @@ from zmqruntime.config import (
 )
 
 from formbridge.contracts import (
+    AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AgentCliArgumentSpec,
     AgentCliRequest,
+    AgentDataclassCliRequest,
     AgentError,
 )
 from openhcs.agent.dto.execution_connection import (
@@ -32,11 +29,15 @@ from openhcs.agent.dto.execution_connection import (
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 
 
-class RuntimeServerConnectionToolRequest(AgentCliRequest):
-    """Nominal request type for runtime-server tools using connection fields."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RuntimeServerConnectionToolRequest(ExecutionConnectionFields, AgentDataclassCliRequest):
+    """Request for a runtime-server tool: its connection's fields plus its own."""
 
-    connection: ExecutionConnectionSpec
-    timeout_ms: int
+    connection: ExecutionConnectionSpec = field(
+        default_factory=ExecutionConnectionSpec,
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
+    timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
 
     @classmethod
     def accepts_request_type(cls, request_type: type[AgentCliRequest]) -> bool:
@@ -45,7 +46,6 @@ class RuntimeServerConnectionToolRequest(AgentCliRequest):
     @classmethod
     def agent_cli_factory(cls):
         """Adapt the shared text CLI boundary to each typed request factory."""
-
         from_fields = cls.from_fields
 
         @wraps(from_fields)
@@ -57,64 +57,17 @@ class RuntimeServerConnectionToolRequest(AgentCliRequest):
 
         return from_cli_fields
 
-    @classmethod
-    @abstractmethod
-    def from_fields(
-        cls,
-        *,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = None,
-    ) -> Self:
-        raise NotImplementedError
 
-    def as_tool_arguments(self) -> JsonObject:
-        payload: JsonObject = {**self.connection.tool_arguments(), "timeout_ms": self.timeout_ms}
-        if dataclasses.is_dataclass(self):
-            base_names = {"connection", "timeout_ms"}
-            for f in dataclasses.fields(self):
-                if f.name not in base_names:
-                    payload[f.name] = to_jsonable(getattr(self, f.name))
-        return payload
-
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeServerInfoRequest(
     RuntimeServerConnectionToolRequest,
-    ExecutionConnectionFields,
 ):
     """Request a read-only runtime-server snapshot."""
 
     timeout_ms: int = OPENHCS_ZMQ_CONFIG.server_info_timeout_ms
 
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = OPENHCS_ZMQ_CONFIG.server_info_timeout_ms,
-    ) -> RuntimeServerInfoRequest:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            timeout_ms=(
-                OPENHCS_ZMQ_CONFIG.server_info_timeout_ms
-                if timeout_ms is None
-                else timeout_ms
-            ),
-        )
 
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeBootstrapStartRequest(RuntimeServerInfoRequest):
     """Explicit startup at a caller-selected local execution endpoint."""
 
@@ -132,42 +85,14 @@ class RuntimeBootstrapStartRequest(RuntimeServerInfoRequest):
             )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeServerExecutionStatusRequest(
     RuntimeServerConnectionToolRequest,
-    ExecutionConnectionFields,
 ):
     """Request bounded execution status from a runtime server."""
 
     execution_id: str | None = None
     timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        execution_id: str | None = None,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = OPENHCS_ZMQ_CONFIG.control_timeout_ms,
-    ) -> RuntimeServerExecutionStatusRequest:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            execution_id=execution_id,
-            timeout_ms=(
-                OPENHCS_ZMQ_CONFIG.control_timeout_ms
-                if timeout_ms is None
-                else timeout_ms
-            ),
-        )
-
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,10 +105,9 @@ class RuntimeDebugInspectionResult(ExecutionConnectionFields):
     errors: tuple[AgentError, ...] = ()
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeDebugInspectionRequest(
     RuntimeServerConnectionToolRequest,
-    ExecutionConnectionFields,
 ):
     """Request the typed runtime-value view for one paused debug session."""
 
@@ -197,32 +121,6 @@ class RuntimeDebugInspectionRequest(
                 field_name="debug_session_id",
                 positional=True,
                 help="Exact debug session id reported by the execution server.",
-            ),
-        )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        debug_session_id: str,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = OPENHCS_ZMQ_CONFIG.control_timeout_ms,
-    ) -> RuntimeDebugInspectionRequest:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            debug_session_id=debug_session_id,
-            timeout_ms=(
-                OPENHCS_ZMQ_CONFIG.control_timeout_ms
-                if timeout_ms is None
-                else timeout_ms
             ),
         )
 
@@ -256,11 +154,10 @@ class FieldMetadataCliArgsMixin:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeDebugCommandRequest(
     FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
-    ExecutionConnectionFields,
 ):
     """Request one debug-worker command on a paused OpenHCS debug session.
 
@@ -292,34 +189,6 @@ class RuntimeDebugCommandRequest(
     )
     timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
 
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        debug_session_id: str,
-        command_type: str,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = OPENHCS_ZMQ_CONFIG.control_timeout_ms,
-    ) -> RuntimeDebugCommandRequest:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            debug_session_id=debug_session_id,
-            command_type=command_type,
-            timeout_ms=(
-                OPENHCS_ZMQ_CONFIG.control_timeout_ms
-                if timeout_ms is None
-                else timeout_ms
-            ),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class RuntimeDebugCommandResult(ExecutionConnectionFields):
@@ -333,11 +202,10 @@ class RuntimeDebugCommandResult(ExecutionConnectionFields):
     errors: tuple[AgentError, ...] = ()
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeDebugArtifactExportRequest(
     FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
-    ExecutionConnectionFields,
 ):
     """Request server-side export of one paused debug worker's artifact.
 
@@ -389,40 +257,6 @@ class RuntimeDebugArtifactExportRequest(
         },
     )
     timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        debug_session_id: str,
-        artifact_ref: str,
-        export_root: str,
-        snapshot_store_ref: str | None = None,
-        snapshot_store_backend: str | None = None,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        timeout_ms: int | None = OPENHCS_ZMQ_CONFIG.control_timeout_ms,
-    ) -> RuntimeDebugArtifactExportRequest:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            debug_session_id=debug_session_id,
-            artifact_ref=artifact_ref,
-            export_root=export_root,
-            snapshot_store_ref=snapshot_store_ref,
-            snapshot_store_backend=snapshot_store_backend,
-            timeout_ms=(
-                OPENHCS_ZMQ_CONFIG.control_timeout_ms
-                if timeout_ms is None
-                else timeout_ms
-            ),
-        )
 
 
 @dataclass(frozen=True, slots=True)
