@@ -2559,7 +2559,7 @@
       {
         "path": "openhcs/agent/knowledge_manifest.py",
         "role": "Canonical allowlist mapping document identities to source-backed knowledge content.",
-        "sha256": "2689e052a31a075475e48bcc288a5ce6ec43417a607486f67b892f794f61ff44"
+        "sha256": "bf39ea9b86875f439384a6a0fa17730e811ce93d74c262121b3609f83b4ddeaa"
       }
     ],
     "findings": [],

@@ -15,10 +15,10 @@ from arraypipe.agent.dto.knowledge import (
 )
 from python_introspect import JsonObject, JsonValue
 
-from openhcs.agent.knowledge_manifest import (
+from openhcs.agent.knowledge_manifest import default_repo_root
+from openhcs.agent.knowledge_manifest_schema import (
     DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
     KnowledgeBaseManifestField,
-    default_repo_root,
 )
 from openhcs.agent.services.knowledge_base_search import (
     _RST_UNDERLINE_LEVELS,
