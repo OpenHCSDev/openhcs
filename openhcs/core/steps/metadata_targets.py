@@ -25,7 +25,6 @@ from polystore.base import VirtualBackend
 from polystore.virtual_workspace import SourcePixelRef
 
 from polystore.constants import Backend
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
@@ -37,6 +36,7 @@ from openhcs.core.payload.image_file_serialization import (
 )
 from openhcs.core.steps.function_artifact_materialization import MaterializedRuntimeArtifact
 from openhcs.core.steps.function_output_manifest import step_output_manifest
+from arraypipe.artifacts.kinds import ArtifactType
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -273,7 +273,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
                             address=None,
                             ref=SourcePixelRef(self.backend, virtual_path),
                             source_alias=record.producer_identity.output_key,
-                            artifact_kind=ImageArtifactType,
+                            artifact_kind=ArtifactType.default_primary_plane_type(),
                             source_metadata=source_metadata,
                             image_metadata=metadata,
                             execution_scope=record.execution_scope(plan),
@@ -311,7 +311,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
                         address=address,
                         ref=SourcePixelRef(self.backend, virtual_path),
                         source_alias=record.producer_identity.output_key,
-                        artifact_kind=ImageArtifactType,
+                        artifact_kind=ArtifactType.default_primary_plane_type(),
                         source_metadata=source_metadata,
                         image_metadata=metadata,
                     ),

@@ -37,7 +37,6 @@ from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutio
 from arraypipe.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
 from python_introspect import RuntimeParameterDeclarationABC
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_declarations import (
     AxisExecutionScope,
     FunctionStepExecutionScope,
@@ -45,6 +44,7 @@ from openhcs.core.callable.callable_declarations import (
     callable_signature as declared_callable_signature,
     prepared_callable_signature as declared_prepared_callable_signature,
 )
+from arraypipe.artifacts.kinds import DefaultPrimaryPlaneArtifactType
 
 CallableNamespace = Mapping[str, Any]
 
@@ -322,7 +322,7 @@ class CallableDeclaration:
         if self.processing_contract is None:
             return fallback_artifacts
         return ArtifactSpecCollection(
-            (ArtifactSpec.input(unnamed_artifact_name, ImageArtifactType),)
+            (ArtifactSpec.input(unnamed_artifact_name, DefaultPrimaryPlaneArtifactType),)
         )
 
     def validated_for_registry(

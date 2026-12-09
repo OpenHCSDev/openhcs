@@ -150,7 +150,7 @@ def test_chained_public_callable_uses_declared_main_flow_not_storage_argument(
             subject_id=str(plate),
         ),
     )
-    assert results["A01"].is_success(), results["A01"].error_message
+    results.require_success()
     for step_plan in (first, second):
         invocation = next(step_plan.compiled_function_pattern.iter_invocations())
         image_plan, labels_plan, rows_plan = invocation.artifact_output_plans

@@ -969,11 +969,6 @@ class PathPlanningConfig(PartitionFilterConfig):
     checkpoint directory; those are owned by their respective declarations.
     """
 
-    @classmethod
-    def for_config_build_output_path(cls):
-        """Handle config presence for PathPlannerPathAuthority.build_output_path."""
-        return None if cls.global_output_folder is None else str(cls.global_output_folder)
-
     def global_output_folder_str(self) -> str | None:
         """Return the configured global output folder as a string, or None."""
         return None if self.global_output_folder is None else str(self.global_output_folder)

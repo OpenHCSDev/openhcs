@@ -27,7 +27,7 @@ from arraypipe.pipeline.annotation_checks import (
 )
 
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 

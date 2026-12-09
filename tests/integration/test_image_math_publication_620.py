@@ -76,7 +76,7 @@ def test_registered_mixed_image_math_publishes_once_in_both_operand_orders(tmp_p
             subject_id=str(source),
         ),
     )
-    assert outcomes['A01'].is_success(), outcomes['A01'].error_message
+    outcomes.require_success()
     gray_expected = scalar.astype(np.float32) / 255
     color_expected = rgb2gray(color.astype(np.float32) / 255) if rgb else color.astype(np.float32) / 255
     expected = {'GrayIndependent': gray_expected, 'ColorIndependent': color_expected,

@@ -98,7 +98,6 @@ from typing import (
 import numpy as np
 
 from polystore.constants import Backend
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
@@ -116,6 +115,7 @@ from openhcs.core.steps.function_output_identity import (
     FunctionOutputPathRequest,
 )
 from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
+from arraypipe.artifacts.kinds import ArtifactType
 
 logger = logging.getLogger(__name__)
 
@@ -1846,7 +1846,7 @@ class FunctionCoreExecutor:
         output_source_payload = self.invocation.main_flow_output_source_payload(
             self.execution_group_source_payload(source_payload)
         )
-        return ImageArtifactType.contextualize_output_from_projector(
+        return ArtifactType.default_primary_plane_type().contextualize_output_from_projector(
             output_source_payload,
             main_output,
             MAIN_FLOW,

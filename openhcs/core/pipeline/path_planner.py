@@ -1804,9 +1804,7 @@ class PathPlannerPathAuthority:
         return Path(
             _cached_output_path(
                 str(self.planner.dataset_root),
-                (
-                    config.for_config_build_output_path()
-                ),
+                config.global_output_folder_str(),
                 config.output_dir_suffix,
                 config.sub_dir,
             )

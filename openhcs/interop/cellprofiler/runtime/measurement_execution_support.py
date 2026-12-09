@@ -33,6 +33,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
     CellProfilerObjectMeasurementRowPolicy,
     ObjectMeasurementInvocation,
 )
+from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
 ObjectMeasurementBatchExecutor = Callable[
     [
         Callable[..., RuntimeFunctionOutput],
