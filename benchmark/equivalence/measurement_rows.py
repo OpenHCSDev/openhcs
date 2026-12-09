@@ -846,7 +846,6 @@ class RuntimeMeasurementRowMapping:
         if declaration_type not in self._declared_values:
             self._declared_values[declaration_type] = declaration_type.value_from_row(
                 self.row,
-                normalized_fields=self.normalized_fields,
             )
         return self._declared_values[declaration_type]
 
@@ -861,7 +860,6 @@ class RuntimeMeasurementRowMapping:
         if object_id_field is not None:
             return MeasurementRowObjectLabel.value_from_row(
                 self.row,
-                normalized_fields=self.normalized_fields,
                 object_id_field=object_id_field,
             )
         return cast(int | None, self.declared_value(MeasurementRowObjectLabel))

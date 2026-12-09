@@ -155,7 +155,7 @@ def _compiled_record() -> tuple[ZMQCompileArtifactRecord, ArtifactOutputPlan]:
         producer_step_name="Produce",
     )
     invocation = CompiledFunctionInvocation(
-        key=FunctionInvocationKey("produce", DEFAULT_GROUP_KEY, 0),
+        key=FunctionInvocationKey(function_name="produce", group_key=DEFAULT_GROUP_KEY, position=0),
         contract=CallableContract.from_callable(produce),
         artifact_output_plans=(output_plan,),
     )
@@ -314,7 +314,7 @@ def test_spawned_worker_runtime_observation_crosses_server_zmq_to_artifact_ui() 
             global_config=GlobalPipelineConfig(),
             main_thread=CallerThread(),
         )
-        session.subscribe(apply_runtime_notification)
+        session.event_log.subscribe(apply_runtime_notification)
         client.progress_callback = session.on_progress
         client.enable_progress_stream()
         time.sleep(0.15)
