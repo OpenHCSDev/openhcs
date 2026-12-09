@@ -18,6 +18,7 @@ from importlib.machinery import PathFinder
 from typing import TYPE_CHECKING
 
 from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from arraypipe.callable.registry_service import RegistryService
 from arraypipe.callable.unified_registry import FunctionMetadata
 
@@ -25,7 +26,6 @@ from arraypipe.callable.unified_registry import FunctionMetadata
 import openhcs
 
 from openhcs.ast_field_decoders import import_modules
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
 logger = logging.getLogger(__name__)
 

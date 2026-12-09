@@ -201,7 +201,7 @@ def run(args) -> None:
         fixture_hash = hashlib.sha256(fixture_source.read_bytes()).hexdigest()
         assert fixture_hash == '9b737ed5e669c6f2325cc4af9ebb0b39b706121478149315474f464e3cc30c80'
         registration_sources = fixture_registration_sources()
-        from openhcs.processing.custom_functions.manager import CustomFunctionManager
+        from arraypipe.callable.custom_functions.manager import CustomFunctionManager
         manager = CustomFunctionManager(create_storage=False)
         for name, code in registration_sources:
             prepared_source = manager._prepare_source(code)
@@ -330,8 +330,9 @@ def run(args) -> None:
             )
             from arraypipe.io.pipeline_document import PipelineDocumentCodec
             from arraypipe.steps.function_step import FunctionStep
-            from openhcs.processing.custom_functions import (
-                select_volume_fixture_planes_v2, inspect_volume_fixture_v2,
+            from arraypipe.callable.custom_functions import (
+                select_volume_fixture_planes_v2,
+                inspect_volume_fixture_v2,
             )
             steps = []
             for case, indices in enumerate(((), (2, 0, 1), (0, 1), (1,))):

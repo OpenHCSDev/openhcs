@@ -17,7 +17,7 @@ from arraypipe.callable.registry_service import RegistryService
 from arraypipe.callable.unified_registry import FunctionMetadata
 from zmqruntime import OperationCancellation
 
-import openhcs.processing.custom_functions.manager as custom_function_manager
+import arraypipe.callable.custom_functions.manager as custom_function_manager
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationDestination,

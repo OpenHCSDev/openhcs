@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from arraypipe.callable.custom_functions.manager import CUSTOM_FUNCTION_NAMESPACE
 from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentError
@@ -84,7 +85,7 @@ def _execution_failure_hint(response: JsonObject) -> str:
     failure_text = _execution_failure_text(response)
     if (
         "cannot import name" in failure_text
-        and "openhcs.processing.custom_functions" in failure_text
+        and CUSTOM_FUNCTION_NAMESPACE in failure_text
     ):
         return (
             "The runtime could not import a custom function. Ensure the MCP/UI "

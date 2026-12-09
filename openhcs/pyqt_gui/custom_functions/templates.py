@@ -17,7 +17,7 @@ For analysis functions that produce structured outputs (cell counts, measurement
 
 from arraybridge import MemoryType
 
-from openhcs.processing.custom_functions.backend_templates import (
+from openhcs.pyqt_gui.custom_functions.backend_templates import (
     CUPY_TEMPLATE,
     JAX_TEMPLATE,
     NUMPY_ANALYSIS_TEMPLATE,

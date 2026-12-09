@@ -7,6 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError, Future
 from dataclasses import replace
 
+from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime import OperationCancellation, OperationDeadline
@@ -54,7 +55,6 @@ from openhcs.runtime.function_catalog_client import (
     OpenHCSExecutionClient,
 )
 
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
 logger = logging.getLogger(__name__)
 
 

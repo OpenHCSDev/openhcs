@@ -30,7 +30,7 @@ from arraypipe.payload.runtime_array_values import is_array_payload
 from arraypipe.payload.runtime_output_matching import runtime_output_tuple
 from python_introspect import SignatureAnalyzer, is_union_type, resolve_annotated
 
-from openhcs.constants import MemoryType
+from arraybridge.types import MemoryType
 
 
 logger = logging.getLogger(__name__)

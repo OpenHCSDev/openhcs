@@ -231,7 +231,7 @@ def run(args) -> None:
 
     from openhcs.mcp.dev_client_runner import McpDevClient
     from openhcs.mcp.dev_client_wire_models import McpDevServerSpec
-    from openhcs.processing.custom_functions.manager import CustomFunctionManager
+    from arraypipe.callable.custom_functions.manager import CustomFunctionManager
     from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
     from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
     from python_introspect import to_jsonable
@@ -635,7 +635,7 @@ def run(args) -> None:
         )
         assert (
             detail.entry.import_path
-            == "openhcs.processing.custom_functions.registration_live_probe"
+            == "arraypipe.callable.custom_functions.registration_live_probe"
         )
         from arraypipe.config.pipeline_config import (
             LazyPathPlanningConfig,
@@ -646,7 +646,7 @@ def run(args) -> None:
         )
         from arraypipe.io.pipeline_document import PipelineDocumentCodec
         from arraypipe.steps.function_step import FunctionStep
-        from openhcs.processing.custom_functions import registration_live_probe
+        from arraypipe.callable.custom_functions import registration_live_probe
 
         document = PipelineDocumentCodec.from_values(
             pipeline_config=PipelineConfig(

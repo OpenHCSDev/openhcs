@@ -9,7 +9,7 @@ from pathlib import Path
 from arraypipe.callable.function_reference import FunctionReference
 from zmqruntime import OperationCancellation
 
-import openhcs.processing.custom_functions.manager as custom_function_manager
+import arraypipe.callable.custom_functions.manager as custom_function_manager
 from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationHandle,
     CustomFunctionRegistrationObservation,

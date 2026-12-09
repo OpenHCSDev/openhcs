@@ -18,8 +18,10 @@ class OpenHCS(Application):
     """OpenHCS: XDG directories under ``openhcs``, its ZMQ transport names."""
 
     name = "openhcs"
+    display_name = "OpenHCS"
     version = __version__
     zmq_config = OPENHCS_ZMQ_CONFIG
     function_library_package = "openhcs.processing.backends.lib_registry"
+    native_function_package = "openhcs.processing.backends"
     function_registry_module = "openhcs.processing.func_registry"
     execution_launcher_module = "openhcs.runtime.execution_server_main"

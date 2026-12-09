@@ -143,8 +143,8 @@ def run_pipeline(work_dir: Path, fields: int, tile: int, runs: int) -> dict:
     from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
     from openhcs.microscopes.imagexpress import ImageXpressHandler
     from openhcs.processing.backends.processors.cupy_processor import percentile_normalize
-    from openhcs.processing import custom_functions
-    from openhcs.processing.custom_functions import CustomFunctionManager
+    from arraypipe.callable import custom_functions
+    from arraypipe.callable.custom_functions import CustomFunctionManager
     from arraypipe.runtime.zmq.zmq_execution_client import (
         PipelineExecutionSubmission,
         ZMQExecutionClient,

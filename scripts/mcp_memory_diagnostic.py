@@ -186,7 +186,7 @@ class ProcessMemoryReceipt:
         registry = modules.get(
             "openhcs.processing.backends.lib_registry.registry_service"
         )
-        custom = modules.get("openhcs.processing.custom_functions.runtime_registry")
+        custom = modules.get("arraypipe.callable.custom_functions.runtime_registry")
         state = modules.get("objectstate.object_state_registry")
         catalog_entries = (
             len(registry.RegistryService.cached_metadata_snapshot()) if registry else 0

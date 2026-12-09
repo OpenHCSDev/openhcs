@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Self
 
 from arraypipe.callable.custom_function_runtime import CustomFunctionSource
+from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ProcessIdentity
 
@@ -19,7 +20,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogOperationHandle,
 )
 from openhcs.agent.path_policy import AgentPathPolicy
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
 
 @dataclass(frozen=True, slots=True)
