@@ -1292,7 +1292,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     def debug_context(self, scope_id: str) -> DebugSessionProjectionContext:
         return DebugSessionProjectionContext(
             target=DebugSessionTargetState(
-                current_plate_scope_id=scope_id,
+                current_dataset_scope_id=scope_id,
                 pipeline_scope_id=PipelineScopeIdentity.from_plate_scope(scope_id).scope_id,
                 initialized=self.is_initialized(scope_id),
                 compiled=scope_id in self.compiled,

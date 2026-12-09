@@ -790,7 +790,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
 
 
 _OPENHCS_METADATA_REQUIRED_FIELDS = (
-    FIELDS.MICROSCOPE_HANDLER_NAME,
+    FIELDS.SOURCE_HANDLER_NAME,
     FIELDS.SOURCE_FILENAME_PARSER_NAME,
     FIELDS.GRID_DIMENSIONS,
     FIELDS.PIXEL_SIZE,
@@ -815,7 +815,7 @@ def _openhcs_metadata_from_subdirectory(
         )
 
     return OpenHCSMetadata(
-        microscope_handler_name=str(subdirectory_data[FIELDS.MICROSCOPE_HANDLER_NAME]),
+        microscope_handler_name=str(subdirectory_data[FIELDS.SOURCE_HANDLER_NAME]),
         source_filename_parser_name=str(
             subdirectory_data[FIELDS.SOURCE_FILENAME_PARSER_NAME]
         ),

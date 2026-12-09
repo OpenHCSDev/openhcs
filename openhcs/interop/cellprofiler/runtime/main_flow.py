@@ -16,7 +16,7 @@ def cellprofiler_main_flow_output(
 ) -> RuntimeCallableArgument:
     """Preserve the declared OpenHCS plane axis on a CP output image."""
     output_image = owned_runtime_value(output_image)
-    return output_image.metadata.plane_axis.project_cellprofiler_main_flow_output(
+    return output_image.metadata.plane_axis.project_main_flow_output(
         output_image,
         input_image,
         output_shape=array_geometry(output_image).shape,

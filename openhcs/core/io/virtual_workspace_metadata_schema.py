@@ -64,8 +64,8 @@ class OpenHCSMetadataFields:
     SOURCE_FILENAME_PARSER_NAME: str = (
         SourceProjectionMetadataSerializer.SOURCE_FILENAME_PARSER_NAME_FIELD
     )
-    MICROSCOPE_HANDLER_NAME: str = (
-        SourceProjectionMetadataSerializer.MICROSCOPE_HANDLER_NAME_FIELD
+    SOURCE_HANDLER_NAME: str = (
+        SourceProjectionMetadataSerializer.SOURCE_HANDLER_NAME_FIELD
     )
     # Per-axis collection fields derive from axis.metadata_collection_field.
     # Collection fields owned by no axis; readers consume them from persisted plates.

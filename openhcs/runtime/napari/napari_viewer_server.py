@@ -590,7 +590,7 @@ class NapariImagePayloadLayoutRole(str, Enum):
             return None
         metadata = stream_layer_context.image_metadata
         has_channel_axis = metadata.axis_position(ColourAxis) is not None
-        return metadata.plane_axis.napari_layout_role(
+        return metadata.plane_axis.viewer_layout_role(
             cls, has_channel_axis=has_channel_axis
         )
 

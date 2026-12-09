@@ -154,7 +154,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             summary=self.summary(),
             object_state_token=ObjectStateRegistry.get_token(),
             current_plate_scope_id=(
-                None if target is None else target.current_plate_scope_id
+                None if target is None else target.current_dataset_scope_id
             ),
             pipeline_scope_id=None if target is None else target.pipeline_scope_id,
             manager_execution_state=context.manager_execution_state.value,
