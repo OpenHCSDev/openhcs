@@ -1,0 +1,118 @@
+name: Smart App Control audit
+
+# Measures what Windows Smart App Control would block when a user installs and runs
+# the released OpenHCS: Smart App Control's own policy is loaded in audit mode, the
+# released installer runs as a user would, and every Code Integrity audit event is
+# reported with the file's signature status.
+
+on:
+  push:
+    branches:
+      - ci/smart-app-control-audit
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release whose Windows installer to audit"
+        required: true
+        default: "latest"
+        type: string
+
+jobs:
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Load Smart App Control policy in audit mode
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $examples = Join-Path $env:WINDIR "schemas\CodeIntegrity\ExamplePolicies"
+          Get-ChildItem -LiteralPath $examples | Select-Object -ExpandProperty Name
+          $source = Join-Path $examples "SmartAppControl.xml"
+          if (-not (Test-Path -LiteralPath $source)) {
+            throw "This runner image does not ship SmartAppControl.xml."
+          }
+          $policy = Join-Path $env:RUNNER_TEMP "SmartAppControlAudit.xml"
+          Copy-Item -LiteralPath $source -Destination $policy
+          Set-RuleOption -FilePath $policy -Option 3              # Enabled:Audit Mode
+          Set-CIPolicyIdInfo -FilePath $policy -ResetPolicyID | Out-Null
+          $policyId = ([xml](Get-Content -LiteralPath $policy -Raw)).SiPolicy.PolicyID
+          $binary = Join-Path $env:RUNNER_TEMP "$policyId.cip"
+          ConvertFrom-CIPolicy -XmlFilePath $policy -BinaryFilePath $binary | Out-Null
+          CiTool.exe --update-policy $binary --json
+          CiTool.exe --list-policies --json | Out-File (Join-Path $env:RUNNER_TEMP "policies.json")
+          wevtutil cl "Microsoft-Windows-CodeIntegrity/Operational"
+
+      - name: Install the released OpenHCS as a user would
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'latest' }}
+        run: |
+          Set-StrictMode -Version Latest
+          $stage = Join-Path $env:RUNNER_TEMP "installer"
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          if ($env:RELEASE_TAG -eq "latest") {
+            gh release download --repo "$env:GITHUB_REPOSITORY" --pattern "OpenHCS-Windows-Installer.exe" --dir $stage
+          } else {
+            gh release download $env:RELEASE_TAG --repo "$env:GITHUB_REPOSITORY" --pattern "OpenHCS-Windows-Installer.exe" --dir $stage
+          }
+          $installer = Join-Path $stage "OpenHCS-Windows-Installer.exe"
+          $installRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "OpenHCS"
+          $cancellation = Join-Path $env:RUNNER_TEMP "cancel.marker"
+          $process = Start-Process -FilePath $installer -PassThru -Wait -ArgumentList @(
+            "-Worker", "-RegisterMcpClients",
+            "-InstallRoot", "`"$installRoot`"",
+            "-CancellationPath", "`"$cancellation`""
+          )
+          "installer exit code: $($process.ExitCode)"
+          Get-Content -LiteralPath (Join-Path $installRoot "installer.log") -ErrorAction Continue |
+            Select-Object -Last 60
+
+      - name: Run the installed interpreter on the heavy imports
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $installRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "OpenHCS"
+          $python = Get-ChildItem -LiteralPath $installRoot -Recurse -Filter python.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.DirectoryName -like "*\Scripts" } | Select-Object -First 1
+          if ($null -eq $python) { throw "No installed environment interpreter found." }
+          "interpreter: $($python.FullName)"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & $python.FullName -c "import numpy, scipy, skimage, PySide6.QtWidgets, openhcs, openhcs.pyqt_gui.main, openhcs.mcp.server; print('imports ok', openhcs.__version__)"
+
+      - name: Report what Smart App Control would block
+        if: always()
+        shell: pwsh
+        run: |
+          $events = Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Id -in 3076, 3077, 3033, 3034 }
+          "audit events: $(@($events).Count)"
+          $files = foreach ($event in $events) {
+            $xml = [xml]$event.ToXml()
+            $data = @{}
+            foreach ($item in $xml.Event.EventData.Data) { $data[$item.Name] = $item.'#text' }
+            $path = $data["File Name"]
+            if (-not $path) { $path = $data["FileName"] }
+            [pscustomobject]@{ Id = $event.Id; Path = $path; Process = $data["Process Name"] }
+          }
+          $files = $files | Where-Object { $_.Path } | Sort-Object Path -Unique
+          $report = foreach ($file in $files) {
+            $resolved = $file.Path -replace '^\\Device\\HarddiskVolume\d+', 'C:'
+            $signature = if (Test-Path -LiteralPath $resolved) {
+              $sig = Get-AuthenticodeSignature -LiteralPath $resolved
+              "$($sig.Status) $($sig.SignerCertificate.Subject)"
+            } else { "missing" }
+            [pscustomobject]@{ Event = $file.Id; File = $resolved; Signature = $signature }
+          }
+          $report | Format-Table -AutoSize -Wrap | Out-String -Width 400
+          $report | ConvertTo-Json | Out-File (Join-Path $env:RUNNER_TEMP "smart-app-control-audit.json")
+
+      - name: Upload the audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smart-app-control-audit
+          path: |
+            ${{ runner.temp }}/smart-app-control-audit.json
+            ${{ runner.temp }}/policies.json
