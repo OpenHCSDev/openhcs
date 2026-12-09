@@ -4,13 +4,13 @@ from dataclasses import dataclass, field
 from typing import Self
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
-from python_introspect import JsonValue
-
-from formbridge.contracts import AgentResultEnvelope
-from openhcs.agent.dto.execution_connection import (
+from arraypipe.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from python_introspect import JsonValue
+
+from formbridge.contracts import AgentResultEnvelope
 from openhcs.agent.dto.viewer import (
     ViewerWindowErrorContext,
     ViewerWindowLayerDescriptor,

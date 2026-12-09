@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from arraypipe.agent.dto.function_parameter_dto import (
+    CellProfilerArtifactBindingSummary,
+    CellProfilerModuleDeclarationSummary,
+    FunctionArtifactSpec,
+    FunctionRuntimeContractSummary,
+)
 from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
     RelationshipsArtifactType,
@@ -13,12 +19,6 @@ from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.unified_registry import FunctionMetadata
 
 
-from openhcs.agent.dto.function_parameter_dto import (
-    CellProfilerArtifactBindingSummary,
-    CellProfilerModuleDeclarationSummary,
-    FunctionArtifactSpec,
-    FunctionRuntimeContractSummary,
-)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import setting_names
 

@@ -49,6 +49,20 @@ from arraypipe.agent.dto.config import (
     ConfigSourceRenderRequest,
     ConfigValidationResult,
 )
+from arraypipe.agent.dto.custom_function_registration_dto import (
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+)
+from arraypipe.agent.dto.functions import (
+    FunctionCatalogPage,
+    FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationState,
+    FunctionDetail,
+    FunctionDetailRequest,
+    FunctionSearchRequest,
+)
 from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseCatalog,
     KnowledgeBaseDocument,
@@ -78,12 +92,6 @@ from openhcs.agent.dto.architecture import (
 from openhcs.agent.dto.authoring import (
     AuthoringContext,
     AuthoringContextRequest,
-)
-from openhcs.agent.dto.custom_function_registration_dto import (
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
 )
 from openhcs.agent.dto.execution import (
     RuntimeDebugArtifactExportRequest,
@@ -126,14 +134,6 @@ from openhcs.agent.dto.session import (
 from openhcs.agent.ui_connection import AgentConnectionRequestServiceInvocation
 from openhcs.authoring.session.operations import HeadlessOperation, SessionOperation
 from openhcs.authoring.session.views import DatasetListView, PipelineStepsView
-from openhcs.agent.dto.functions import (
-    FunctionCatalogPage,
-    FunctionCatalogPreparationHandle,
-    FunctionCatalogPreparationState,
-    FunctionDetail,
-    FunctionDetailRequest,
-    FunctionSearchRequest,
-)
 from openhcs.agent.dto.pipeline import (
     CreatePipelineRequest,
     FunctionStepAddRequest,
@@ -655,7 +655,7 @@ class DescribeFunctionCapability(
 
 
 class StartFunctionCatalogPreparationCapability(FunctionCatalogCapability):
-    from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
+    from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
 
     name = tool_name("start_function_catalog_preparation")
     cli_command = "start-function-catalog-preparation"

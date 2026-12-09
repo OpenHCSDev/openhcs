@@ -137,8 +137,8 @@ def run(args) -> None:
             ExecutionJobStatus,
             OrchestratorSessionRef,
         )
-        from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
-        from openhcs.agent.dto.functions import (
+        from arraypipe.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
+        from arraypipe.agent.dto.functions import (
             FunctionCatalogPreparationState,
             FunctionCatalogPage,
         )

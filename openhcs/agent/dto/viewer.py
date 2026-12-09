@@ -8,7 +8,11 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Self, cast
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
-from arraypipe.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
+from arraypipe.agent.dto.execution_connection import (
+    ExecutionConnectionFields,
+    ExecutionConnectionSpec,
+)
+from arraypipe.agent.path_policy import AgentPathLocationAuthority
 from arraypipe.registry import KeyedAutoRegistry
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
@@ -38,10 +42,6 @@ from formbridge.contracts import (
     AgentError,
     AgentResourceRef,
     AgentResultEnvelope,
-)
-from openhcs.agent.dto.execution_connection import (
-    ExecutionConnectionFields,
-    ExecutionConnectionSpec,
 )
 from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
@@ -127,7 +127,7 @@ class ViewerWindowCloseRequest(ViewerWindowControlRequest):
 class ViewerWindowSnapshotRequest(
     WindowSnapshotCaptureSpec, ViewerWindowControlRequest
 ):
-    output_dir_path: str = str(DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR)
+    output_dir_path: str = str(AgentPathLocationAuthority.default_window_snapshot_dir())
     frame_condition: WindowSnapshotFrameCondition = (
         WindowSnapshotFrameCondition.RENDER_COMPLETE
     )

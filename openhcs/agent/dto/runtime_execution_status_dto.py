@@ -4,14 +4,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.execution_connection import (
+    ExecutionConnectionFields,
+    ExecutionConnectionSpec,
+)
 from arraypipe.callable.custom_functions.manager import CUSTOM_FUNCTION_NAMESPACE
 from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.execution_connection import (
-    ExecutionConnectionFields,
-    ExecutionConnectionSpec,
-)
 
 MAX_EXECUTION_STATUS_TRACEBACK_CHARS = 3000
 

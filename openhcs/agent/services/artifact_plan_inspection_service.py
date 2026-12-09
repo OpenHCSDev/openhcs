@@ -14,7 +14,7 @@ from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.dataset_sources.exceptions import PixelSizeUnavailableError
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from arraypipe.io.virtual_workspace_metadata_schema import METADATA_CONFIG
+from arraypipe.io.virtual_workspace_metadata_schema import workspace_metadata_config
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.pipeline.artifact_declarations import MissingArtifactInputError
 from arraypipe.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
@@ -164,11 +164,11 @@ class ArtifactPlanInspectionService:
         # Initialization persists workspace metadata even when nothing executes;
         # admit that write before the compiler creates metadata or locks.
         self._path_policy.assert_writable(plate)
-        for destination in METADATA_CONFIG.managed_paths(plate):
+        for destination in workspace_metadata_config().managed_paths(plate):
             self._path_policy.assert_writable(destination)
             # Atomic replacement stages temporary files next to the destination.
             self._path_policy.assert_writable(destination.parent)
-        metadata_path = METADATA_CONFIG.metadata_path(plate)
+        metadata_path = workspace_metadata_config().metadata_path(plate)
         metadata_existed_before = metadata_path.exists()
 
         def failed(errors: tuple[AgentError, ...]) -> ArtifactPlanInspection:

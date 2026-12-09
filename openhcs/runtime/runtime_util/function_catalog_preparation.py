@@ -11,17 +11,17 @@ from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+from arraypipe.agent.dto.functions import (
+    FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationOutcome as Outcome,
+    FunctionCatalogPreparationState,
+)
 from arraypipe.callable.registry_service import RegistryService
 from threadpoolctl import threadpool_info
 from zmqruntime import OperationCancellation
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.agent.dto.functions import (
-    FunctionCatalogPreparationHandle,
-    FunctionCatalogPreparationOutcome as Outcome,
-    FunctionCatalogPreparationState,
-)
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 
 

@@ -9,6 +9,12 @@ from dataclasses import dataclass
 from types import ModuleType
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.function_parameter_dto import (
+    FunctionArtifactSpec,
+    SuppliedAtRuntime,
+    SuppliedByAgent,
+)
+from arraypipe.agent.dto.functions import FunctionDetail
 from formbridge.services.parameter_help_service import (
     NO_PARAMETER_DESCRIPTION,
     docstring_info_for_target,
@@ -18,12 +24,6 @@ from formbridge.services.parameter_help_service import (
 from python_introspect import JsonValue, UnifiedParameterAnalyzer, enum_input_values
 
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.function_parameter_dto import (
-    FunctionArtifactSpec,
-    SuppliedAtRuntime,
-    SuppliedByAgent,
-)
-from openhcs.agent.dto.functions import FunctionDetail
 from formbridge.bridge.dto import (
     UiBridgeConnectionSpec,
     UiObjectStateFieldHelpQuery,

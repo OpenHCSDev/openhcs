@@ -6,17 +6,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Generic, TypeVar
 
-from arraypipe.agent.exceptions import AgentFacingErrorMixin
-from arraypipe.runtime.zmq.zmq_control import (
-    _CONTROL_BOUNDARY_ERRORS,
-    ZMQControlMessageStrategy,
-    ZMQControlRequestContext,
-)
-from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
-from zmqruntime.startup import EndpointStartupStatusCallback
-
-import openhcs.processing.func_registry as func_registry_module
-from openhcs.agent.dto.custom_function_registration_dto import (
+from arraypipe.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationControlResponse,
     CustomFunctionRegistrationDestinationControlResponse,
     CustomFunctionRegistrationDestinationRequest,
@@ -25,7 +15,7 @@ from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
 )
-from openhcs.agent.dto.function_catalog_control_dto import (
+from arraypipe.agent.dto.function_catalog_control_dto import (
     FunctionCatalogControlRequest,
     FunctionCatalogControlResponse,
     FunctionCatalogPreparationCancelRequest,
@@ -38,12 +28,22 @@ from openhcs.agent.dto.function_catalog_control_dto import (
     FunctionReferenceControlRequest,
     FunctionReferenceControlResponse,
 )
-from openhcs.agent.dto.functions import (
+from arraypipe.agent.dto.functions import (
     FunctionCatalogControlRequestABC,
     FunctionCatalogPreparationHandle,
     FunctionCatalogPreparationState,
     FunctionSearchRequest,
 )
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.runtime.zmq.zmq_control import (
+    _CONTROL_BOUNDARY_ERRORS,
+    ZMQControlMessageStrategy,
+    ZMQControlRequestContext,
+)
+from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
+from zmqruntime.startup import EndpointStartupStatusCallback
+
+import openhcs.processing.func_registry as func_registry_module
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 

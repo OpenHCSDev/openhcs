@@ -32,7 +32,7 @@ def child_server(role: str, audit: Path, native_argv: list[str]) -> None:
     import polystore
     from zmqruntime.messages import ControlErrorResponse, MessageFields
 
-    from openhcs.agent.dto.custom_function_registration_dto import (
+    from arraypipe.agent.dto.custom_function_registration_dto import (
         CustomFunctionRegistrationControlResponse,
         CustomFunctionRegistrationDestinationRequest,
     )
@@ -301,11 +301,11 @@ def run(args) -> None:
         ExecutionJobStatus,
         OrchestratorSessionRef,
     )
-    from openhcs.agent.dto.custom_function_registration_dto import (
+    from arraypipe.agent.dto.custom_function_registration_dto import (
         CustomFunctionRegistrationRequest,
         CustomFunctionRegistrationResult,
     )
-    from openhcs.agent.dto.functions import (
+    from arraypipe.agent.dto.functions import (
         FunctionCatalogPage,
         FunctionCatalogPreparationOutcome,
         FunctionCatalogPreparationState,

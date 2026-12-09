@@ -23,7 +23,7 @@ from arraypipe.config.streaming_config_base import (
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from arraypipe.io.virtual_workspace_metadata import METADATA_CONFIG
+from arraypipe.io.virtual_workspace_metadata import workspace_metadata_config
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
@@ -1768,7 +1768,7 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         managed_output_files = frozenset(
             path
             for output_root in completed.output_roots
-            for path in METADATA_CONFIG.managed_paths(output_root)
+            for path in workspace_metadata_config().managed_paths(output_root)
         )
         image_set_policy = SourceImageSetIdentityPolicy.from_pipeline_config(
             pipeline_config

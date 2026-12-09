@@ -5,6 +5,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION, FromCliFieldsAgentCliRequest
+from arraypipe.agent.dto.execution_connection import (
+    ExecutionConnectionFields,
+    ExecutionConnectionSpec,
+)
 from arraypipe.runtime.zmq.zmq_execution_client import ExecutionRuntimeLaunchPlan
 from python_introspect import JsonObject, to_jsonable, validate_annotated_dataclass
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
@@ -20,10 +24,6 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentCliArgumentSpec, AgentError, AgentResultEnvelope
-from openhcs.agent.dto.execution_connection import (
-    ExecutionConnectionFields,
-    ExecutionConnectionSpec,
-)
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 
 

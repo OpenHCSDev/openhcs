@@ -141,7 +141,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from arraypipe.steps.function_step import FunctionStep
     from arraypipe.io.virtual_workspace_metadata_schema import (
         FIELDS,
-        METADATA_CONFIG,
+        workspace_metadata_config,
     )
     from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
@@ -361,7 +361,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     assert primary_plan.write_backend == "memory"
     assert primary_plan.materialized_output is None
     WorkspaceMetadataTarget.finalize_completed_dataset(bundle.runtime_contexts)
-    metadata_path = METADATA_CONFIG.metadata_path(primary_plan.output_dataset_root)
+    metadata_path = workspace_metadata_config().metadata_path(primary_plan.output_dataset_root)
     metadata_document = json.loads(metadata_path.read_text())
     persisted_source_provenance = SourceImageProvenance.from_mapping(
         json.loads(json.dumps(to_jsonable(source_metadata.source_provenance)))

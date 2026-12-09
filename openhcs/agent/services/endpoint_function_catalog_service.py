@@ -7,22 +7,15 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError, Future
 from dataclasses import replace
 
-from arraypipe.agent.exceptions import AgentFacingErrorMixin
-from arraypipe.agent.path_policy import AgentPathPolicy
-from arraypipe.callable.custom_functions.manager import CustomFunctionManager
-from arraypipe.callable.function_reference import FunctionReference
-from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from zmqruntime import OperationCancellation, OperationDeadline
-
-from openhcs.agent.dto.custom_function_registration_dto import (
+from arraypipe.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationDestinationRequest,
     CustomFunctionRegistrationHandle,
     CustomFunctionRegistrationObservation,
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
 )
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.agent.dto.function_catalog_control_dto import (
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+from arraypipe.agent.dto.function_catalog_control_dto import (
     FunctionCatalogControlRequest,
     FunctionCatalogPreparationCancelRequest,
     FunctionCatalogPreparationStartRequest,
@@ -30,7 +23,7 @@ from openhcs.agent.dto.function_catalog_control_dto import (
     FunctionDetailControlRequest,
     FunctionReferenceControlRequest,
 )
-from openhcs.agent.dto.functions import (
+from arraypipe.agent.dto.functions import (
     DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
     FunctionCatalogEntry,
     FunctionCatalogPage,
@@ -39,6 +32,17 @@ from openhcs.agent.dto.functions import (
     FunctionDetail,
     FunctionSearchRequest,
 )
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.callable.custom_functions.manager import CustomFunctionManager
+from arraypipe.callable.function_reference import FunctionReference
+from arraypipe.runtime.zmq.function_catalog_client import (
+    FunctionCatalogEndpointUnavailableError,
+    FunctionCatalogExecutionClient,
+)
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from zmqruntime import OperationCancellation, OperationDeadline
+
 from openhcs.agent.services.endpoint_function_catalog_state import (
     EndpointFunctionCatalogServiceABC,
     EndpointFunctionUnavailableError,
@@ -50,10 +54,6 @@ from openhcs.agent.services.endpoint_function_catalog_state import (
     FunctionCatalogProjection,
 )
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.function_catalog_client import (
-    FunctionCatalogEndpointUnavailableError,
-    OpenHCSExecutionClient,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
 
     def _new_client(self, config: OpenHCSZMQConfig) -> ZMQExecutionClient:
 
-        return OpenHCSExecutionClient(config=config)
+        return FunctionCatalogExecutionClient(config=config)
 
     @property
     def projection(self) -> FunctionCatalogProjection | None:
@@ -458,8 +458,8 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
 
         if not preparation.future.set_running_or_notify_cancel():
             return
-        client: OpenHCSExecutionClient | None = None
-        owner: OpenHCSExecutionClient | None = None
+        client: FunctionCatalogExecutionClient | None = None
+        owner: FunctionCatalogExecutionClient | None = None
         try:
             owner = self._client_for(preparation.endpoint)
             client = self._client_factory(preparation.endpoint)
@@ -524,7 +524,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             self._preparation = None
         preparation.cancel_and_join()
 
-    def _client_for(self, endpoint: OpenHCSZMQConfig) -> OpenHCSExecutionClient:
+    def _client_for(self, endpoint: OpenHCSZMQConfig) -> FunctionCatalogExecutionClient:
         if self._client_session is not None:
             if self._client_session.endpoint == endpoint:
                 return self._client_session.client

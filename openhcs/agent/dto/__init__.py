@@ -38,14 +38,14 @@ __all__ = lazy_exports(
             "ConfigTypeSchema",
             "ConfigValidationResult",
         ),
-        "openhcs.agent.dto.functions": (
+        "arraypipe.agent.dto.functions": (
             "FunctionDetailRequest",
             "FunctionCatalogEntry",
             "FunctionCatalogPage",
             "FunctionDetail",
             "FunctionSearchRequest",
         ),
-        "openhcs.agent.dto.function_parameter_dto": (
+        "arraypipe.agent.dto.function_parameter_dto": (
             "CellProfilerArtifactBindingSummary",
             "CellProfilerModuleDeclarationSummary",
             "FunctionArtifactSpec",
@@ -53,7 +53,7 @@ __all__ = lazy_exports(
             "FunctionParameterSpec",
             "FunctionRuntimeContractSummary",
         ),
-        "openhcs.agent.dto.custom_function_registration_dto": (
+        "arraypipe.agent.dto.custom_function_registration_dto": (
             "CustomFunctionRegistrationRequest",
             "CustomFunctionRegistrationResult",
         ),
@@ -96,7 +96,7 @@ __all__ = lazy_exports(
             "SourceWorkspaceSummary",
             "ViewerStreamingPlanSummary",
         ),
-        "openhcs.agent.dto.execution_connection": (
+        "arraypipe.agent.dto.execution_connection": (
             "ExecutionConnectionSpec",
         ),
         "openhcs.agent.dto.pipeline": (

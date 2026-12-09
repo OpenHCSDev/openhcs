@@ -5,7 +5,7 @@ from __future__ import annotations
 from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
 from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.io.virtual_workspace_metadata import (
-    METADATA_CONFIG,
+    workspace_metadata_config,
     WorkspaceMetadataSubdirectories,
 )
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
@@ -146,7 +146,7 @@ class RuntimeOutputSnapshot:
         images = []
         for root in dict.fromkeys(Path(root).absolute() for root in source_workspaces):
             metadata = WorkspaceMetadataSubdirectories.from_path(
-                METADATA_CONFIG.metadata_path(root)
+                workspace_metadata_config().metadata_path(root)
             ).metadata
             workspace = VirtualWorkspaceSourceProjection.from_workspace_metadata(
                 root, metadata

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields as dataclass_fields, replace
 from typing import Self
 
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionFields
 from formbridge.contracts import (
     AGENT_REQUEST_FACTORY_EXCLUDED_METADATA_KEY,
     AgentDataclassCliRequest,
@@ -10,7 +11,6 @@ from formbridge.contracts import (
 from python_introspect import JsonValue, validate_annotated_dataclass
 from zmqruntime.timeouts import OperationDeadline
 
-from openhcs.agent.dto.execution_connection import ExecutionConnectionFields
 
 VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT = 5000
 VIEWER_CONNECTION_SUPPLIED_METADATA_KEY = "viewer_connection_supplied"

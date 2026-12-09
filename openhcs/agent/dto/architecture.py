@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openhcs.agent.dto.functions import ImportPathRef
+from arraypipe.agent.dto.functions import ImportPathRef
+
 
 
 @dataclass(frozen=True)

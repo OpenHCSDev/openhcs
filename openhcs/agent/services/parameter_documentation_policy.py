@@ -5,6 +5,15 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from enum import Enum
 
+from arraypipe.agent.dto.function_parameter_dto import (
+    FunctionParameterSource,
+    FunctionParameterSpec,
+    SuppliedAsRuntimeAdapter,
+    SuppliedByAgent,
+    SuppliedByRuntime,
+    SuppliedFromArtifactInput,
+    SuppliedFromPrimaryInput,
+)
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
 from python_introspect import (
@@ -19,15 +28,6 @@ from formbridge.services.help_document import HelpDocument
 from formbridge.services.parameter_help_service import (
     dataclass_type_from_annotation,
     docstring_info_for_target,
-)
-from openhcs.agent.dto.function_parameter_dto import (
-    FunctionParameterSource,
-    FunctionParameterSpec,
-    SuppliedAsRuntimeAdapter,
-    SuppliedByAgent,
-    SuppliedByRuntime,
-    SuppliedFromArtifactInput,
-    SuppliedFromPrimaryInput,
 )
 
 
