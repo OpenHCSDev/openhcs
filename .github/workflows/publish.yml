@@ -37,11 +37,13 @@ jobs:
       release_sha: ${{ steps.release.outputs.release_sha }}
       release_tag: ${{ steps.release.outputs.release_tag }}
       release_version: ${{ steps.release.outputs.release_version }}
+      dependency_pins: ${{ steps.pins.outputs.dependency_pins }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.release_version) || github.ref }}
+          submodules: recursive
 
       - name: Resolve the immutable release tag
         id: release
@@ -82,6 +84,20 @@ jobs:
           python -m scripts.release_readiness \
             --repository "$GITHUB_REPOSITORY" \
             --commit "${{ steps.release.outputs.release_sha }}"
+
+      # Resolved once here so the sdist, every wheel and every installer pin the
+      # same first-party versions (scripts/pin_release_dependencies.py).
+      - name: Pin first-party dependencies for this release
+        id: pins
+        shell: bash
+        run: |
+          pins=$(python -m scripts.pin_release_dependencies resolve)
+          printf '%s\n' "$pins"
+          {
+            echo "dependency_pins<<PINS"
+            printf '%s\n' "$pins"
+            echo "PINS"
+          } >> "$GITHUB_OUTPUT"
 
   build-windows-installer:
     needs: verify-release-commit
@@ -305,6 +321,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Apply this release's first-party dependency pins
+        shell: bash
+        env:
+          DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
+        run: |
+          python -m pip install packaging
+          printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
+          python -m scripts.pin_release_dependencies apply "$RUNNER_TEMP/dependency_pins.json"
+          git diff pyproject.toml
+
       - name: Build and smoke-test stable-ABI wheels
         env:
           CIBW_BUILD: cp311-*
@@ -429,6 +455,16 @@ jobs:
           python -m scripts.validate_local_release_floors
           MCP_REGISTRY_SCHEMA=$(python -c 'import json; print(json.load(open("server.json"))["$schema"])')
           check-jsonschema --no-cache --schemafile "$MCP_REGISTRY_SCHEMA" server.json
+
+      - name: Apply this release's first-party dependency pins
+        shell: bash
+        env:
+          DEPENDENCY_PINS: ${{ needs.verify-release-commit.outputs.dependency_pins }}
+        run: |
+          python -m pip install packaging
+          printf '%s' "$DEPENDENCY_PINS" > "$RUNNER_TEMP/dependency_pins.json"
+          python -m scripts.pin_release_dependencies apply "$RUNNER_TEMP/dependency_pins.json"
+          git diff pyproject.toml
 
       - name: Build source distribution
         run: |
