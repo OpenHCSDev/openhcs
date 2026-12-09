@@ -25,7 +25,10 @@ from formbridge.contracts import AgentError
 from python_introspect import JsonValue
 
 from openhcs.agent.knowledge_manifest import comparison_manifest_type_for_root
-from openhcs.agent.knowledge_manifest_schema import ComparisonManifestSnapshot
+from openhcs.agent.cellprofiler_recipe_manifest import (
+    CELLPROFILER_RECIPE_PROJECTION,
+    ComparisonManifestSnapshot,
+)
 from openhcs.agent.services.knowledge_base_search import KnowledgeBaseSearchQuery
 from openhcs.agent.services.knowledge_document_projection import (
     KnowledgeDocumentProjection,
@@ -161,7 +164,7 @@ class CellProfilerRecipeDocument(ProjectedDocument):
 class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
     """Project a CellProfiler recipe manifest into an index of its cases."""
 
-    projection_name = "cellprofiler_recipe"
+    projection_name = CELLPROFILER_RECIPE_PROJECTION
 
     @classmethod
     def project(

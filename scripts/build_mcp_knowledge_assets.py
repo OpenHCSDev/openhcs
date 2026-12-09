@@ -22,13 +22,15 @@ def _build_module(relative_path: str) -> SimpleNamespace:
 
 
 _MANIFEST_SCHEMA = _build_module("openhcs/agent/knowledge_manifest_schema.py")
+_RECIPE_MANIFEST = _build_module("openhcs/agent/cellprofiler_recipe_manifest.py")
 _SKILL_BUNDLE = _build_module("openhcs/agent/skill_bundle.py")
 _UPSTREAM_SOURCES = _build_module("benchmark/contracts/upstream_sources.py")
 AgentSkillBundle = _SKILL_BUNDLE.AgentSkillBundle
 AGENT_PLUGIN_MANIFEST_PATH = _SKILL_BUNDLE.AGENT_PLUGIN_MANIFEST_PATH
 unredirected_absolute_path = _SKILL_BUNDLE.unredirected_absolute_path
 knowledge_source_projections = _MANIFEST_SCHEMA.knowledge_source_projections
-ComparisonManifestSnapshot = _MANIFEST_SCHEMA.ComparisonManifestSnapshot
+ComparisonManifestSnapshot = _RECIPE_MANIFEST.ComparisonManifestSnapshot
+recipe_source_closures = _RECIPE_MANIFEST.recipe_source_closures
 ManifestRootAcquisitionKind = _UPSTREAM_SOURCES.ManifestRootAcquisitionKind
 ManifestRootAcquisitionSpec = _UPSTREAM_SOURCES.ManifestRootAcquisitionSpec
 KNOWLEDGE_MANIFEST_RELATIVE_PATH = _MANIFEST_SCHEMA.DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH
@@ -200,7 +202,7 @@ def knowledge_asset_projections(
     projections = knowledge_source_projections(
         project_root / KNOWLEDGE_MANIFEST_RELATIVE_PATH,
         source_root=project_root,
-        recipe_type=recipe_type,
+        document_closures=recipe_source_closures(recipe_type, project_root),
     )
     plugin_manifest = project_root / AGENT_PLUGIN_MANIFEST_PATH
     if plugin_manifest.is_file():

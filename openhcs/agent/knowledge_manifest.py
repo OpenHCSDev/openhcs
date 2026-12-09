@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from openhcs.agent.cellprofiler_recipe_manifest import (
+    ComparisonManifestSnapshot,
+    PackagedComparisonManifestSnapshot,
+    recipe_source_closures,
+)
 from openhcs.agent.knowledge_manifest_schema import (
     DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
     PACKAGED_KNOWLEDGE_BASE_ROOT,
-    ComparisonManifestSnapshot,
-    KnowledgeBaseManifestField,
-    PackagedComparisonManifestSnapshot,
     knowledge_source_projections,
 )
 
@@ -62,7 +64,9 @@ def knowledge_base_source_paths_from_manifest(
         projections = knowledge_source_projections(
             selected_manifest_path,
             source_root=repo_root,
-            recipe_type=comparison_manifest_type_for_root(repo_root),
+            document_closures=recipe_source_closures(
+                comparison_manifest_type_for_root(repo_root), repo_root
+            ),
         )
     except FileNotFoundError:
         return (selected_manifest_path,)
