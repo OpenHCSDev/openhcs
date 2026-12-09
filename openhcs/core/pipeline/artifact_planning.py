@@ -37,16 +37,9 @@ from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
 )
-from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
+from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin, DefaultPrimaryPlaneArtifactType
 from openhcs.core.callable.invocation_artifacts import unnamed_main_flow_artifact_name
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
-from openhcs.core.materialization.options import CsvOptions, ImageFileOptions, NameByArtifactName, ROIOptions
-from openhcs.core.materialization.persistence import TerminalMaterializationSpec
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.util.step_dependencies import NoMainFlowInput, PipelineStartInput, StepOutputInput, UnresolvedStepInput
@@ -72,55 +65,6 @@ class AutomaticArtifactOutputMaterializationStrategy(
         """Return whether consumed outputs retain automatic materialization."""
 
         return False
-
-
-class AutomaticImageArtifactOutputMaterializationStrategy(
-    AutomaticArtifactOutputMaterializationStrategy,
-):
-    """Materialize unconsumed image-family outputs as TIFF files."""
-
-    artifact_type = ImageArtifactType
-
-    def materialization(self) -> ArtifactMaterializationPayload:
-        return TerminalMaterializationSpec(ImageFileOptions(filename_suffix=".tif"))
-
-
-class AutomaticObjectLabelsArtifactOutputMaterializationStrategy(
-    AutomaticArtifactOutputMaterializationStrategy,
-):
-    """Retain and stream object labels through their canonical representations."""
-
-    artifact_type = ObjectLabelsArtifactType
-
-    def materialization(self) -> ArtifactMaterializationPayload:
-        return TerminalMaterializationSpec(
-            ROIOptions(
-                min_area=1,
-                filename_identity=NameByArtifactName,
-            ),
-            ImageFileOptions(
-                filename_suffix=".labels.tif",
-                filename_identity=NameByArtifactName,
-            ),
-        )
-
-    def materializes_consumed_outputs(self) -> bool:
-        return True
-
-
-class AutomaticMeasurementsArtifactOutputMaterializationStrategy(
-    AutomaticArtifactOutputMaterializationStrategy,
-):
-    """Retain terminal measurement tables as artifact-named CSV files."""
-
-    artifact_type = MeasurementsArtifactType
-
-    def materialization(self) -> ArtifactMaterializationPayload:
-        return TerminalMaterializationSpec(
-            CsvOptions(
-                filename_identity=NameByArtifactName,
-            )
-        )
 
 
 class ArtifactOutputMaterializationPlanner:
@@ -454,7 +398,7 @@ class ArtifactGraph:
                         unnamed_main_flow_artifact_name(
                             context.step_index, implicit_owner.key
                         ),
-                        ImageArtifactType,
+                        DefaultPrimaryPlaneArtifactType,
                     )
                     producers += (
                         ArtifactProducer(

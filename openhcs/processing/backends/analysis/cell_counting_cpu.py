@@ -28,7 +28,8 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, JsonOptions, ROIOptions
+from openhcs.core.materialization.options import CsvOptions, JsonOptions
+from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     analyze_colocalization,
     create_colocalization_map,

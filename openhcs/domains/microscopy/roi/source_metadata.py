@@ -15,7 +15,7 @@ from polystore.roi import ROI
 from zmqruntime.viewer_protocol import ViewerWireValue
 
 from python_introspect import to_jsonable
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
+from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
 
 
 @dataclass(frozen=True, slots=True)

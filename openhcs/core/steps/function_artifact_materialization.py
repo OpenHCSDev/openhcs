@@ -423,7 +423,7 @@ class RuntimeArtifactMaterialization:
         )
         return (
             f"{plan.axis_id}{fixed_scope_qualifier}_{output_key}_step"
-            f"{plan.pipeline_position}.roi.zip",
+            f"{plan.pipeline_position}",
             source_identity,
             None,
         )
@@ -493,7 +493,7 @@ class RuntimeArtifactMaterialization:
         if record_source is not None:
             source_filename, source_identity = record_source
             return (
-                f"{Path(source_filename).stem}_{output_key}_step{plan.pipeline_position}.roi.zip",
+                f"{Path(source_filename).stem}_{output_key}_step{plan.pipeline_position}",
                 source_identity,
                 source_filename,
             )
@@ -523,13 +523,13 @@ class RuntimeArtifactMaterialization:
             )
             if source_identity is not None:
                 return (
-                    f"{Path(artifact_path).stem}.roi.zip",
+                    f"{Path(artifact_path).stem}",
                     source_identity,
                     None,
                 )
         if dict_key is not None and artifact_path is not None:
             return (
-                f"{Path(artifact_path).stem}.roi.zip",
+                f"{Path(artifact_path).stem}",
                 None,
                 None,
             )
@@ -992,7 +992,7 @@ def planned_materialization_preview(
 ) -> PlannedArtifactMaterializationPreview | None:
     """Return candidate output paths for an explicitly materialized artifact.
 
-    Runtime payload metadata can still refine ROI and source-identity filenames.
+    Runtime payload metadata can still refine source-identity filenames.
     This preview stays deliberately compile-time: it reports candidates from the
     declared MaterializationSpec and the compiled analysis output directory.
     """

@@ -20,9 +20,20 @@ from openhcs.core.materialization.options import (
 )
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
+    Output,
     SourceSegmentAuthority,
 )
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
+
+
+class PrimaryPathAuthority:
+    """Resolve the primary materialized path for writer outputs."""
+
+    @staticmethod
+    def first_output_path(outs: list[Output]) -> str:
+        if outs:
+            return outs[0].path
+        return ""
 
 
 class IdentityMaterializationSourceProjection(MaterializationSourceProjection):

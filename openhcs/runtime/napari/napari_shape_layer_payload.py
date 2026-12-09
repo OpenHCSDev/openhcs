@@ -11,7 +11,7 @@ from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
+from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_axis_presentation import (
     NapariAggregateAxisBindingSet,
     NapariAxisPresentation,

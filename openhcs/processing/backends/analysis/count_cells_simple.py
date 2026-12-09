@@ -19,7 +19,7 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, ROIOptions
+from openhcs.core.materialization.options import CsvOptions
 
 from dataclasses import dataclass
 from enum import Enum
@@ -31,6 +31,7 @@ import numpy as np
 from skimage.filters import threshold_otsu, threshold_li, threshold_yen
 from skimage.measure import regionprops
 
+from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.processing.backends.analysis.binary_component_segmentation import (
     _label_binary_components,
     _relabel_by_keep_mask,

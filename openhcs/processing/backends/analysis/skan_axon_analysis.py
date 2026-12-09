@@ -29,7 +29,8 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, ROIOptions, TiffStackOptions
+from openhcs.core.materialization.options import CsvOptions, TiffStackOptions
+from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.processing.backends.analysis.skan_axon_metrics import (
     AnalysisDimension,
     AxonBranchResult,

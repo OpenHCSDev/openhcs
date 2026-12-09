@@ -44,7 +44,7 @@ class SourceComponentMetadataStemAuthority:
     def required_extension(metadata: SourceComponentMetadata) -> str:
         if "extension" not in metadata:
             raise ValueError(
-                "Component-addressed ROI paths require source component metadata "
+                "Component-addressed output paths require source component metadata "
                 "to include an extension."
             )
         return str(metadata["extension"])
@@ -61,7 +61,7 @@ class SourceComponentMetadataStemAuthority:
 
 
 class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySelection]):
-    """Resolve the stream/materialization source stem for ROI path ownership."""
+    """Resolve the stream/materialization source stem that names component-addressed outputs."""
 
     authority_key_axis: ClassVar[str] = "authority_key"
     __registry_key__ = authority_key_axis
@@ -100,7 +100,7 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         ).source_stem(self, metadata, filename_identity)
         if source_stem is None:
             raise ValueError(
-                "ROI source-stem path policy requires metadata.source_path or "
+                "Source-stem path policy requires metadata.source_path or "
                 "metadata.source_component_metadata."
             )
         return source_stem
@@ -225,7 +225,7 @@ class PathOnlySourceStemAuthority(
     AlwaysMatchesContextMixin[SourceStemAuthoritySelection],
     SourceStemAuthority,
 ):
-    """Resolve ROI source stems when no filename parser exists in the context."""
+    """Resolve source stems when no filename parser exists in the context."""
 
     authority_key = "path_only"
 
@@ -236,14 +236,14 @@ class PathOnlySourceStemAuthority(
     ) -> str:
         del metadata, filename_identity
         raise ValueError(
-            "Component-addressed ROI paths require a filename parser in the "
+            "Component-addressed output paths require a filename parser in the "
             "materialization context."
         )
 
 
 @dataclass(frozen=True)
 class ParserBackedSourceStemAuthority(PathOnlySourceStemAuthority):
-    """Resolve ROI source stems from paths or parser-readable component metadata."""
+    """Resolve source stems from paths or parser-readable component metadata."""
 
     authority_key = "parser_backed"
     parser: FilenameParser

@@ -8,7 +8,6 @@ from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_image_identity import SourceImageIdentity
-from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_matching import source_metadata_value
 from polystore.filemanager import FileManager
 
@@ -43,6 +42,7 @@ from openhcs.core.materialization.materialization_authorities import (
 from openhcs.core.materialization.materialization_path_authorities import (
     ImageFileCandidatePathAuthority,
     MaterializationCandidatePathAuthority,
+    PrimaryPathAuthority,
     TiffStackCandidatePathAuthority,
     _format_image_sequence_index,
     _normalized_relative_materialization_path,
@@ -51,7 +51,6 @@ from openhcs.core.materialization.materialization_path_authorities import (
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
     Output,
-    ROIOutput,
     TabularRow,
     TabularRows,
     TabularRowsAuthority,
@@ -59,19 +58,7 @@ from openhcs.core.materialization.outputs import (
     Utf8TextOutput,
     tabular_rows_from_payload,
 )
-from openhcs.core.materialization.roi_path_authorities import (
-    PrimaryPathAuthority,
-    ROICandidatePathAuthority,
-    ROIPrimaryPathAuthority,
-)
-from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
-from openhcs.core.materialization.roi_target_policies import _ROI_MATERIALIZATION_TARGETS
-from openhcs.core.materialization.roi_targets import (
-    ROIMaterializationPlaneMetadataAuthority,
-    ROIMaterializationSourceSpatialDomain,
-    ROIMaterializationTargetRequest,
-    roi_emits_variable_component_planes,
-)
+from openhcs.core.materialization.source_stems import SourceStemAuthority
 from openhcs.core.materialization.tiff_stack_axis_projection import RuntimePlaneStackAxisMetadataProjection
 from openhcs.core.materialization.tiff_stack_metadata import (
     _TIFF_STACK_SLICE_METADATA,
@@ -100,21 +87,11 @@ from openhcs.core.materialization.options import (
     ImageFileOptions,
     _NAMED_PATH_BACKREFERENCE,
     JsonOptions,
-    PointROIOptions,
-    ROIOptions,
-    SpatialGraphROIOptions,
-    SWCOptions,
     TabularExtractionOptions,
     TextOptions,
     TiffStackOptions,
 )
-from openhcs.core.materialization.spatial_graph_writers import (
-    write_point_roi_zip,
-    write_spatial_graph_roi_zip,
-    write_spatial_graph_swc,
-)
 
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.core.context.processing_context import ExecutingContext
 
 logger = logging.getLogger(__name__)
@@ -558,176 +535,6 @@ def write_file_bundle(
     """Write a validated insertion-ordered bundle beneath the artifact directory."""
     del options
     return _file_bundle_outputs(data, context)
-
-
-def _roi_output_path_projection(
-    data: MaterializationValue,
-    options: ROIOptions,
-    context: MaterializationContext,
-) -> tuple[str, ...]:
-    """Derive possible runtime ROI outputs from the writer's target authority."""
-    request = ROIMaterializationTargetRequest.from_context(data, options, context)
-    if materialization_is_empty(request.materialization_input.data):
-        return (request.summary_path,)
-    return (
-        *(
-            target.archive.path
-            for target in _ROI_MATERIALIZATION_TARGETS.targets(request)
-        ),
-        request.summary_path,
-    )
-
-
-@writer_for(
-    ROIOptions,
-    primary_path=ROIPrimaryPathAuthority.primary_path,
-    candidate_paths=ROICandidatePathAuthority.paths,
-    output_path_projection=_roi_output_path_projection,
-    emits_variable_component_planes=roi_emits_variable_component_planes,
-)
-def _write_roi_zip(
-    data: MaterializationValue,
-    options: ROIOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    from polystore.roi import extract_rois_from_labeled_mask
-
-    request = ROIMaterializationTargetRequest.from_context(data, options, ctx)
-    materialization_input = request.materialization_input
-    payload = materialization_input.data
-    summary_path = request.summary_path
-
-    if materialization_is_empty(payload):
-        return [
-            TextOutput(
-                path=summary_path,
-                content="No segmentation masks generated (empty data)\n",
-            )
-        ]
-
-    targets = _ROI_MATERIALIZATION_TARGETS.targets(request)
-    outs: list[Output] = []
-    total_roi_count = 0
-    roi_paths: list[str] = []
-    source_domain_authority = ROIMaterializationSourceSpatialDomain()
-    for target in targets:
-        target_rois: list = []
-        for item in target.items:
-            source_domain = source_domain_authority.domain_for_item(item)
-            rois = extract_rois_from_labeled_mask(
-                item.data,
-                min_area=options.min_area,
-                extract_contours=options.extract_contours,
-                spatial_origin_yx=source_domain.origin_yx,
-                source_spatial_shape_yx=source_domain.source_shape_yx,
-            )
-            object_subject_binding = ctx.output_plan.object_subject_binding()
-            if object_subject_binding is not None:
-                rois = [
-                    replace(
-                        roi,
-                        metadata={
-                            **roi.metadata,
-                            **object_subject_binding.feature_metadata(
-                                roi.metadata,
-                                producer_step_scope_id=(
-                                    ctx.output_plan.producer_step_scope_id
-                                ),
-                                producer_step_index=(
-                                    ctx.output_plan.producer_step_index
-                                ),
-                            ),
-                        },
-                    )
-                    for roi in rois
-                ]
-            target_rois.extend(rois)
-
-        total_roi_count += len(target_rois)
-        if target_rois:
-            roi_paths.append(target.archive.path)
-            item_metadata = target.items[0].metadata
-            item_metadata = item_metadata.with_source_provenance(
-                item_metadata.source_provenance.with_common_scalar_identity_from_planes()
-            )
-            item_metadata = (
-                ROIMaterializationPlaneMetadataAuthority.metadata_for_target(
-                    target,
-                    ctx.variable_components,
-                    item_metadata,
-                )
-            )
-            source_identity = target.archive.source_identity
-            if source_identity is not None:
-                item_metadata = item_metadata.with_source_provenance(
-                    SourceImageProvenance(
-                        source_path=source_identity.path,
-                        source_component_metadata=source_identity.component_metadata,
-                    ).with_missing_from(item_metadata.source_provenance)
-                )
-            item_metadata = item_metadata.replace_fields(
-                source_spatial_domain=source_domain_authority.domain_for_target(target)
-            )
-            outs.append(
-                ROIOutput(
-                    path=target.archive.path,
-                    content=ROIArchiveSourceMetadata.bind(target_rois, item_metadata),
-                    metadata=item_metadata,
-                )
-            )
-
-    summary = (
-        f"Segmentation ROIs: {total_roi_count} parent labels\n"
-        "Spatial dimensions: 2D\n"
-        f"Projected source planes: {len(materialization_input.items)}\n"
-    )
-    if roi_paths:
-        summary += "ROI files:\n"
-        for roi_path in roi_paths:
-            summary += f"- {roi_path}\n"
-    else:
-        summary += "No ROIs extracted (all regions below min_area threshold)\n"
-    outs.append(TextOutput(path=summary_path, content=summary))
-    return outs
-
-
-@writer_for(SWCOptions)
-def _write_spatial_graph_swc(
-    data: MaterializationValue,
-    options: SWCOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    return write_spatial_graph_swc(
-        MaterializationInput.from_value(data, options).data,
-        options,
-        ctx,
-    )
-
-
-@writer_for(PointROIOptions)
-def _write_point_roi_zip(
-    data: MaterializationValue,
-    options: PointROIOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    return write_point_roi_zip(
-        MaterializationInput.from_value(data, options).data,
-        options,
-        ctx,
-    )
-
-
-@writer_for(SpatialGraphROIOptions)
-def _write_spatial_graph_roi_zip(
-    data: MaterializationValue,
-    options: SpatialGraphROIOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    return write_spatial_graph_roi_zip(
-        MaterializationInput.from_value(data, options).data,
-        options,
-        ctx,
-    )
 
 
 def tiff_stack_emits_variable_component_planes(

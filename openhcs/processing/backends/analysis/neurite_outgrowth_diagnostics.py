@@ -19,11 +19,13 @@ from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import (
     ImageFileOptions,
     NameByArtifactName,
+)
+from openhcs.core.memory.decorators import image_payload_boundary
+from openhcs.domains.microscopy.roi.options import (
     ROIOptions,
     SpatialGraphROIOptions,
     SWCOptions,
 )
-from openhcs.core.memory.decorators import image_payload_boundary
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
 
 NEURITE_OBJECT_LABEL_MATERIALIZATION = MaterializationSpec(
