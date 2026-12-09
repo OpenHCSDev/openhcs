@@ -29,7 +29,7 @@ _MEMORY_DECORATOR_IMPORT_MODULES = frozenset(
 )
 
 
-def _allowed_openhcs_memory_types() -> frozenset[str]:
+def _allowed_catalog_memory_types() -> frozenset[str]:
     """Return the installed memory types eligible for OpenHCS registry imports.
 
     A declaration whose framework is not installed (an optional extra) is not
@@ -50,7 +50,7 @@ def _catalog_memory_types(func: Callable) -> frozenset[MemoryType] | None:
         declared = CallableContract.from_callable(func).declared_memory_types
     except ValueError:
         return None
-    allowed = _allowed_openhcs_memory_types()
+    allowed = _allowed_catalog_memory_types()
     if any(memory_type.value not in allowed for memory_type in declared):
         return None
     return declared
@@ -193,7 +193,7 @@ def _catalog_policy_context() -> dict[str, Any]:
     """The declaration-import policy as catalogue cache identity."""
 
     return {
-        "allowed_memory_types": sorted(_allowed_openhcs_memory_types()),
+        "allowed_memory_types": sorted(_allowed_catalog_memory_types()),
         "distributions_excluded_by_package_metadata": sorted(
             {
                 canonicalize_name(requirement.name)
@@ -320,7 +320,7 @@ class DeclaredOpenHCSCanonicalLookup:
         if separator and registry_name == cls._registry_name and name:
             registry = cls()
             registry._ensure_module_inventory()
-            allowed_memory_types = _allowed_openhcs_memory_types()
+            allowed_memory_types = _allowed_catalog_memory_types()
             for module_name in registry.MODULES_TO_SCAN or ():
                 if not _module_in_this_catalog(module_name, allowed_memory_types):
                     continue

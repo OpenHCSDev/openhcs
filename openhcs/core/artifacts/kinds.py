@@ -63,7 +63,7 @@ from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value, as_runtime_value
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 from arraypipe.artifacts.kinds import (
     ArtifactType,
@@ -379,10 +379,10 @@ class ImageArtifactType(ImagePayloadArtifactKind):
             return records
 
         addressed_records: list[
-            tuple[StoredRuntimeValue, OpenHCSPlaneAddress | None]
+            tuple[StoredRuntimeValue, PlaneAddress | None]
         ] = []
         records_by_address: dict[
-            OpenHCSPlaneAddress,
+            PlaneAddress,
             list[StoredRuntimeValue],
         ] = {}
         for record in records:
@@ -391,14 +391,14 @@ class ImageArtifactType(ImagePayloadArtifactKind):
             address = (
                 None
                 if source_metadata is None
-                else OpenHCSPlaneAddress.from_complete_source_metadata(source_metadata)
+                else PlaneAddress.from_complete_source_metadata(source_metadata)
             )
             addressed_records.append((record, address))
             if address is not None:
                 records_by_address.setdefault(address, []).append(record)
 
         reduced_records: list[StoredRuntimeValue] = []
-        emitted_addresses: set[OpenHCSPlaneAddress] = set()
+        emitted_addresses: set[PlaneAddress] = set()
         for record, address in addressed_records:
             if address is None:
                 reduced_records.append(record)
@@ -419,7 +419,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
     def _materialization_record_for_scalar_address(
         cls,
         output_plan: ArtifactOutputPlan,
-        address: OpenHCSPlaneAddress,
+        address: PlaneAddress,
         records: tuple[StoredRuntimeValue, ...],
     ) -> StoredRuntimeValue:
         if len(records) == 1:

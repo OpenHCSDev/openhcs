@@ -35,7 +35,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
     )
     from arraypipe.source.source_projection_set import SourceProjectionSet
     from arraypipe.source.source_projection import (
-        OpenHCSPlaneAddress,
+        PlaneAddress,
         SourcePlaneProjection,
     )
     from arraypipe.source.source_spatial_domain import SourceSpatialDomain
@@ -61,7 +61,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         fmt.write(path, payload)
         projections.append(
             SourcePlaneProjection(
-                OpenHCSPlaneAddress(((Microscopy.Well, "A01"), (Microscopy.Site, 1), (Microscopy.Channel, channel), (Microscopy.ZIndex, channel), (Microscopy.Timepoint, 1))),
+                PlaneAddress(((Microscopy.Well, "A01"), (Microscopy.Site, 1), (Microscopy.Channel, channel), (Microscopy.ZIndex, channel), (Microscopy.Timepoint, 1))),
                 SourcePixelRef("disk", path.name),
                 image_metadata=fmt.persisted_metadata(path, payload),
             )

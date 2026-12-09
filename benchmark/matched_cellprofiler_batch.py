@@ -17,7 +17,7 @@ from arraypipe.source.source_matching import (
     SourceImageSetIdentityPolicy,
     source_component_metadata_value,
 )
-from arraypipe.source.source_projection import OpenHCSPlaneAddress
+from arraypipe.source.source_projection import PlaneAddress
 
 from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.measurement_dialect import (
@@ -1315,7 +1315,7 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
             )
         wells = _synthetic_well_ids(args.repeat_assignments)
     assignment_directories = (
-        tuple(OpenHCSPlaneAddress.component_token(well) for well in wells)
+        tuple(PlaneAddress.component_token(well) for well in wells)
         if args.repeat_assignments is not None and len(wells) > 1
         else ()
     )

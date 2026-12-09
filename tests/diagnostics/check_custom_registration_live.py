@@ -107,7 +107,7 @@ def fixture(root: Path) -> tuple[Path, object]:
     from openhcs.core.payload.image_file_serialization import ImageFileFormat
     from arraypipe.source.source_projection_set import SourceProjectionSet
     from arraypipe.source.source_projection import (
-        OpenHCSPlaneAddress,
+        PlaneAddress,
         SourcePlaneProjection,
     )
     from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
@@ -124,7 +124,7 @@ def fixture(root: Path) -> tuple[Path, object]:
     projections = SourceProjectionSet(
         (
             SourcePlaneProjection(
-                OpenHCSPlaneAddress(((Microscopy.Well, "A01"), (Microscopy.Site, 1), (Microscopy.Channel, 1), (Microscopy.ZIndex, 1), (Microscopy.Timepoint, 1))),
+                PlaneAddress(((Microscopy.Well, "A01"), (Microscopy.Site, 1), (Microscopy.Channel, 1), (Microscopy.ZIndex, 1), (Microscopy.Timepoint, 1))),
                 SourcePixelRef("disk", path.name),
                 image_metadata=fmt.persisted_metadata(path, payload),
             ),

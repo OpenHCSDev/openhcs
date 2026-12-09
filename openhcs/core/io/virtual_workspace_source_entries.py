@@ -9,7 +9,7 @@ from typing import Any
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_binding_roles import SourceProjectionRole
 from arraypipe.source.source_metadata import SourceMetadataMapping
 from arraypipe.source.source_projection import (
@@ -277,12 +277,12 @@ class VirtualWorkspaceSourceProjectionEntries:
     def _optional_address(
         cls,
         record: Mapping[str, JsonValue],
-    ) -> OpenHCSPlaneAddress | None:
+    ) -> PlaneAddress | None:
         address_value = record.get("address")
         if address_value is None:
             return None
         if isinstance(address_value, Mapping):
-            return OpenHCSPlaneAddress(
+            return PlaneAddress(
                 (axis, cls._required_text(address_value, axis.name))
                 for axis in AxisFamily.active().axes
             )
@@ -294,7 +294,7 @@ class VirtualWorkspaceSourceProjectionEntries:
     def _required_address(
         cls,
         record: Mapping[str, JsonValue],
-    ) -> OpenHCSPlaneAddress:
+    ) -> PlaneAddress:
         address = cls._optional_address(record)
         if address is None:
             raise RuntimeError(

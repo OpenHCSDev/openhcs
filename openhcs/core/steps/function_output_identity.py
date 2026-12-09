@@ -12,7 +12,7 @@ from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from arraypipe.components.parser_metaprogramming import MissingFilenameComponentError
 from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
@@ -172,9 +172,9 @@ class FunctionOutputIdentity:
         )
 
     @property
-    def filename_address(self) -> OpenHCSPlaneAddress:
+    def filename_address(self) -> PlaneAddress:
         """Project the retained producer coordinates without parsing its path."""
-        return OpenHCSPlaneAddress.from_component_values(
+        return PlaneAddress.from_component_values(
             (component, self.filename_values.get(component.name))
             for component in AxisFamily.active().axes
         )

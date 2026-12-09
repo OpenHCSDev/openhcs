@@ -13,7 +13,7 @@ from arraypipe.source.source_binding_roles import (
     SourceArtifactRole,
 )
 from arraypipe.source.source_matching import source_component_metadata_value
-from arraypipe.source.source_projection import OpenHCSPlaneAddress
+from arraypipe.source.source_projection import PlaneAddress
 
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from arraypipe.artifacts.kinds import ArtifactType
@@ -71,7 +71,7 @@ def require_csv_rows(csv_rows, expected_rows, source_addresses, object_name):
                         for row in csv_rows)
     assert actual_rows == expected_rows
     for row, (local, _label, _area) in zip(csv_rows, expected_rows, strict=True):
-        address = OpenHCSPlaneAddress.from_complete_source_metadata(row)
+        address = PlaneAddress.from_complete_source_metadata(row)
         assert address is not None and address == source_addresses[local], (row, source_addresses[local])
         assert row['object_name'] == object_name
     return actual_rows

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Mapping
 
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
     SourceDatasetIdentity,
@@ -157,7 +157,7 @@ class OmeZarrStoreAdapter(SourcePlaneStoreAdapter):
             image_location=location,
             image_prefix="",
             dataset_identity=identity,
-            well=OpenHCSPlaneAddress.component_token(
+            well=PlaneAddress.component_token(
                 _relative_path(collection_root, Path(location.path))
             ),
             image_index=0,

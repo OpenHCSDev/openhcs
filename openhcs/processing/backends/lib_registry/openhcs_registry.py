@@ -25,13 +25,13 @@ from arraypipe.util.stated_types import require_stated_parameter_types
 from metaclass_registry import import_module_preserving_root_logging
 import openhcs.processing
 from openhcs.core.callable.catalog_declarations import (
-    OpenHCSFunctionCatalogModule,
+    FunctionCatalogModule,
     _catalog_declaration_for_callable,
     _registry_catalog_module_for_callable,
 )
 from openhcs.core.callable.catalog_eligibility import (
     DeclaredOpenHCSCanonicalLookup,
-    _allowed_openhcs_memory_types,
+    _allowed_catalog_memory_types,
     _catalog_memory_types,
     _catalog_policy_context,
     _module_in_this_catalog,
@@ -177,7 +177,7 @@ class OpenHCSRegistry(
         """
         self._ensure_module_inventory()
         assert self.MODULES_TO_SCAN is not None
-        allowed_memory_types = _allowed_openhcs_memory_types()
+        allowed_memory_types = _allowed_catalog_memory_types()
         return [
             (module_name, import_module_preserving_root_logging(module_name))
             for module_name in self.MODULES_TO_SCAN
@@ -275,9 +275,9 @@ class OpenHCSRegistry(
         """Discover OpenHCS functions with memory type decorators and assign default contracts."""
         functions = {}
         catalog_functions = {
-            module_name: module.openhcs_registry_functions()
+            module_name: module.catalog_functions()
             for module_name, module in modules
-            if isinstance(module, OpenHCSFunctionCatalogModule)
+            if isinstance(module, FunctionCatalogModule)
         }
         catalog_owned_modules = {
             func.__module__

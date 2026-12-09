@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
     SourceDatasetIdentity,
@@ -83,7 +83,7 @@ class BioFormatsStoreMetadata:
                 (
                     image,
                     image.image_id,
-                    OpenHCSPlaneAddress.component_token(
+                    PlaneAddress.component_token(
                         _relative_path(self.root, image.source_path)
                     ),
                     str(image.series_index + 1),
@@ -215,7 +215,7 @@ class BioFormatsStoreMetadata:
         )
         candidates = []
         for plane in image.pixels.planes:
-            address = OpenHCSPlaneAddress(
+            address = PlaneAddress(
                 (
                     (Microscopy.Well, well),
                     (Microscopy.Site, site),

@@ -7,7 +7,7 @@ from arraypipe.axes.declared_axes import DeclaredAxes
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenancePlanes,
@@ -198,7 +198,7 @@ class PlateStreamingService:
             domain = record.summary.source_domain
             first_components = planes.component_metadata[0]
             projection = SourcePlaneProjection(
-                address=OpenHCSPlaneAddress(
+                address=PlaneAddress(
                     (component, first_components[component.name])
                     for component in AxisFamily.active().axes
                 ),

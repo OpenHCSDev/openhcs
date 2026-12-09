@@ -24,11 +24,11 @@ from openhcs.core.callable.catalog_eligibility import (
 logger = logging.getLogger(__name__)
 
 
-class OpenHCSFunctionCatalogModule(ModuleType, ABC):
-    """Module type that exposes OpenHCS registry functions through a catalog."""
+class FunctionCatalogModule(ModuleType, ABC):
+    """Module type that exposes its registry functions through a catalog."""
 
     @abstractmethod
-    def openhcs_registry_functions(self) -> tuple[Callable[..., Any], ...]:
+    def catalog_functions(self) -> tuple[Callable[..., Any], ...]:
         """Return processing functions owned by this module's catalog."""
 
 
@@ -81,7 +81,7 @@ class _CatalogDeclarationSourceSelection(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-class OpenHCSFunctionCatalogDeclaration(ABC):
+class FunctionCatalogDeclaration(ABC):
     """Nominal declaration that assigns local callables to one catalog module."""
 
     registry_catalog_module: ClassVar[str | None] = None
@@ -183,7 +183,7 @@ class OpenHCSFunctionCatalogDeclaration(ABC):
 
 def _catalog_declaration_for_callable(
     func: Callable[..., Any],
-) -> type[OpenHCSFunctionCatalogDeclaration] | None:
+) -> type[FunctionCatalogDeclaration] | None:
     """Return the local nominal declaration that owns one callable, if any."""
 
     declared = inspect.unwrap(func)
@@ -192,8 +192,8 @@ def _catalog_declaration_for_callable(
         candidate
         for candidate in vars(implementation_module).values()
         if isinstance(candidate, type)
-        and candidate is not OpenHCSFunctionCatalogDeclaration
-        and issubclass(candidate, OpenHCSFunctionCatalogDeclaration)
+        and candidate is not FunctionCatalogDeclaration
+        and issubclass(candidate, FunctionCatalogDeclaration)
         and candidate.__module__ == declared.__module__
         and declared.__name__ in candidate.declared_function_names()
     )

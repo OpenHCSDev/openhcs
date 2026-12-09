@@ -25,7 +25,7 @@ from arraypipe.progress.types import (
     ProgressEvent,
 )
 from arraypipe.source.source_matching import with_source_component_metadata
-from arraypipe.source.source_projection import OpenHCSPlaneAddress
+from arraypipe.source.source_projection import PlaneAddress
 from arraypipe.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
@@ -3172,7 +3172,7 @@ def _replicate_source_binding_workspace_wells(
         if parsed is None:
             raise ValueError(f"Cannot parse source-binding path {virtual_path!r}.")
         if (
-            OpenHCSPlaneAddress.from_component_values(parsed.declared_values())
+            PlaneAddress.from_component_values(parsed.declared_values())
             != projection.address
         ):
             raise ValueError(
@@ -3203,7 +3203,7 @@ def _replicate_source_binding_workspace_wells(
                 raise ValueError(
                     f"Cannot parse repeated source path {expanded_path!r}."
                 )
-            expanded_address = OpenHCSPlaneAddress.from_component_values(
+            expanded_address = PlaneAddress.from_component_values(
                 expanded_parsed.declared_values()
             )
             expanded_metadata = dict(projection.source_metadata)

@@ -4,7 +4,7 @@ from itertools import product
 from pathlib import Path
 from typing import Mapping
 
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
     SourceDatasetIdentity,
@@ -119,7 +119,7 @@ def _ngff_image_candidates(
                 "NGFF image declares unsupported nonspatial axes "
                 f"{tuple(coordinates)!r}."
             )
-        address = OpenHCSPlaneAddress(
+        address = PlaneAddress(
             (
                 (Microscopy.Well, well),
                 (Microscopy.Site, str(site)),

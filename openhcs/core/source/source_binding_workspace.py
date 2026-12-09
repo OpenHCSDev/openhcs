@@ -10,7 +10,7 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
@@ -85,7 +85,7 @@ class SourceBindingProjectionStrategy(ABC, metaclass=AutoRegisterMeta):
         self,
         binding: NamedSourceBinding,
         candidate: SourceCandidate,
-        address: OpenHCSPlaneAddress,
+        address: PlaneAddress,
     ) -> SourceProjection:
         """Return one typed source projection."""
 
@@ -97,7 +97,7 @@ class PrimaryPlaneBindingProjection(SourceBindingProjectionStrategy):
         self,
         binding: NamedSourceBinding,
         candidate: SourceCandidate,
-        address: OpenHCSPlaneAddress,
+        address: PlaneAddress,
     ) -> SourceProjection:
         component_labels = dict(candidate.component_labels)
         for colour_axis in AxisFamily.active().with_role(ColourAxis):
@@ -123,7 +123,7 @@ class SourceArtifactBindingProjection(SourceBindingProjectionStrategy):
         self,
         binding: NamedSourceBinding,
         candidate: SourceCandidate,
-        address: OpenHCSPlaneAddress,
+        address: PlaneAddress,
     ) -> SourceProjection:
         return SourceArtifactProjection(
             address=address,
@@ -789,7 +789,7 @@ class SourceBindingWorkspaceProjector:
         return tuple(
             SourcePlaneProjection(
                 address=candidate.declared_address
-                or OpenHCSPlaneAddress.from_component_values(
+                or PlaneAddress.from_component_values(
                     (
                         component,
                         SourceAxisProjection.project(
@@ -834,7 +834,7 @@ def _workspace_source_metadata(
     candidate: SourceCandidate,
     source_set_metadata: SourceMetadataMapping | None = None,
     *,
-    address: OpenHCSPlaneAddress | None = None,
+    address: PlaneAddress | None = None,
 ) -> SourceMetadataMapping:
     """Project candidate and matched-set metadata into persisted source metadata."""
 

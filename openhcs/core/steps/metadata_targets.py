@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 
 from arraypipe.execution.step_plan_components import OutputDirBackendMixin
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,
@@ -247,7 +247,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         )
         projection_paths = []
         produced_projections = {}
-        declared_addresses: set[OpenHCSPlaneAddress] = set()
+        declared_addresses: set[PlaneAddress] = set()
         for record, payload in zip(records, payloads, strict=True):
             destination = record.path_under(self.output_dir)
             virtual_path = str(Path(destination).relative_to(self.dataset_root))
@@ -262,7 +262,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             address = (
                 None
                 if metadata.persists_whole_image() or source_metadata is None
-                else OpenHCSPlaneAddress.from_complete_source_metadata(
+                else PlaneAddress.from_complete_source_metadata(
                     source_metadata
                 )
             )

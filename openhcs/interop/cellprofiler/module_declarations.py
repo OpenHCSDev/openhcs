@@ -37,7 +37,7 @@ from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConf
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
 )
-from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogDeclaration
+from openhcs.core.callable.catalog_declarations import FunctionCatalogDeclaration
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import (
     ProcessingConfig,
@@ -157,7 +157,7 @@ _CELLPROFILER_MODULE_REGISTRY_CONFIG = RegistryConfig(
 
 
 class CellProfilerModule(
-    OpenHCSFunctionCatalogDeclaration,
+    FunctionCatalogDeclaration,
     CellProfilerModuleCallableABI,
     CellProfilerModuleArtifactContracts,
     CellProfilerModuleSettings,

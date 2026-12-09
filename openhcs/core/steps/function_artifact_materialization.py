@@ -15,7 +15,7 @@ from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_image_identity import SourceImageIdentity
 from arraypipe.source.source_image_provenance import SourceImageProvenanceFields
 from arraypipe.source.source_matching import source_component_metadata_items
@@ -416,7 +416,7 @@ class RuntimeArtifactMaterialization:
             ""
             if scope is None
             else "".join(
-                (f"_{component.name}-" f"{OpenHCSPlaneAddress.component_token(value)}")
+                (f"_{component.name}-" f"{PlaneAddress.component_token(value)}")
                 for component, value in scope.source_component_values
                 if not issubclass(component, PartitionAxis)
             )
