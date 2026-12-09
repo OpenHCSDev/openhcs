@@ -730,7 +730,7 @@ def _prepare_measure_object_neighbors() -> None:
     )
 
 
-measure_object_neighbors.__openhcs_prepare__ = _prepare_measure_object_neighbors
+measure_object_neighbors.__arraypipe_prepare__ = _prepare_measure_object_neighbors
 
 
 class MeasureObjectNeighborsMeasurementRecordRowsMixin(

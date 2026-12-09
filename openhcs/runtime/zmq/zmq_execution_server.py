@@ -41,7 +41,7 @@ from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from arraypipe.application import Application
 from openhcs.runtime.zmq.zmq_auxiliary_params import (
     ZMQAuxiliaryExecutionParams,
     ZMQAuxiliaryParamField,
@@ -138,7 +138,7 @@ class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
                 config.transport_mode if transport_mode is None else transport_mode
             ),
             config=config,
-            application=OPENHCS_ENDPOINT_APPLICATION,
+            application=Application.active().endpoint_application(),
         )
         self._compile_status: str | None = None
         self._compile_message: str | None = None

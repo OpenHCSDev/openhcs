@@ -878,4 +878,4 @@ def _prepare_measure_image_quality() -> None:
     measure_image_quality.__wrapped__(sample)
 
 
-measure_image_quality.__openhcs_prepare__ = _prepare_measure_image_quality
+measure_image_quality.__arraypipe_prepare__ = _prepare_measure_image_quality

@@ -1265,7 +1265,7 @@ def _prepare_measure_object_intensity_distribution() -> None:
     )
 
 
-measure_object_intensity_distribution.__openhcs_prepare__ = (
+measure_object_intensity_distribution.__arraypipe_prepare__ = (
     _prepare_measure_object_intensity_distribution
 )
 

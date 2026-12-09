@@ -912,7 +912,7 @@ def prepare_grid_kernels() -> None:
     GridKernelPreparation().prepare()
 
 
-define_grid_automatic.__openhcs_prepare__ = prepare_grid_kernels
-identify_objects_in_grid.__openhcs_prepare__ = prepare_grid_kernels
+define_grid_automatic.__arraypipe_prepare__ = prepare_grid_kernels
+identify_objects_in_grid.__arraypipe_prepare__ = prepare_grid_kernels
 
 

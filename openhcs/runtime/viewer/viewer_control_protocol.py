@@ -27,7 +27,7 @@ from zmqruntime.viewer_protocol import (
 )
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from arraypipe.application import Application
 
 _VIEWER_CONTROL_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (
     zmq.ZMQError,
@@ -126,7 +126,7 @@ class OpenHCSViewerServerABC(StreamingVisualizerServer):
     def _create_pong_response(self) -> PongResponse:
         return replace(
             super()._create_pong_response(),
-            application=OPENHCS_ENDPOINT_APPLICATION,
+            application=Application.active().endpoint_application(),
         )
 
 
@@ -224,7 +224,7 @@ class ViewerRuntimeEndpoint:
                 f"Viewer endpoint on port {self.transport.port} is not ready."
             )
 
-        return OPENHCS_ENDPOINT_APPLICATION.compatibility_with(heartbeat.application)
+        return Application.active().endpoint_application().compatibility_with(heartbeat.application)
 
     def wait_ready(self, *, timeout: float, require_ready: bool = True) -> bool:
         from zmqruntime.transport import wait_for_server_ready

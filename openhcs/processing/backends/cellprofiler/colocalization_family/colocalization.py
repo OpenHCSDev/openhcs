@@ -2568,8 +2568,8 @@ def _prepare_measure_colocalization() -> None:
     _colocalization_measurement(first_pixels, second_pixels, options=options)
 
 
-measure_colocalization.__openhcs_prepare__ = _prepare_measure_colocalization
-measure_colocalization_objects.__openhcs_prepare__ = (
+measure_colocalization.__arraypipe_prepare__ = _prepare_measure_colocalization
+measure_colocalization_objects.__arraypipe_prepare__ = (
     _prepare_measure_colocalization_objects
 )
 

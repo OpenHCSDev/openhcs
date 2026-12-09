@@ -1030,7 +1030,7 @@ def expand_or_shrink_objects(
     )
 
 
-expand_or_shrink_objects.__openhcs_prepare__ = prepare_expand_or_shrink_objects
+expand_or_shrink_objects.__arraypipe_prepare__ = prepare_expand_or_shrink_objects
 
 
 @numpy_decorator(contract=FlexibleContract)

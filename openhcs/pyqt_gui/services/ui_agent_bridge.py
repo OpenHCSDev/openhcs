@@ -135,7 +135,7 @@ class UiCodeDocumentSourcePolicy:
 class CatalogFunctionImportProjection(ast.NodeTransformer):
     """Bind approved pipeline imports through their registry compiler contracts."""
 
-    namespace_key = "__openhcs_catalog_references__"
+    namespace_key = "__arraypipe_catalog_references__"
 
     def __init__(
         self,

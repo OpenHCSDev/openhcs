@@ -10,12 +10,12 @@ from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR, AgentPa
 from openhcs.application.log_files import get_current_log_file_path
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.agent.services.ui_bridge_environment import UiBridgeEnvironment
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.application import OpenHCS
 
 
 class OpenHCSUiBridgeApplication(UiBridgeApplication):
     protocol_version = "openhcs.ui_bridge.v4"
-    endpoint_application = OPENHCS_ENDPOINT_APPLICATION
+    endpoint_application = OpenHCS.endpoint_application()
     transport_config = OPENHCS_ZMQ_CONFIG
     runtime_name = "OpenHCS"
     descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"

@@ -31,7 +31,7 @@ from benchmark.contracts.run_artifacts import (
 )
 from benchmark.contracts.tool_adapter import ToolExecutionError
 from benchmark.file_digest import sha256_file
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.application import OpenHCS
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import (
     ZMQExecutionRequestBuilder,
@@ -58,7 +58,7 @@ ZMQ_RESULTS_SUMMARY_FILENAME = MeasuredPipelineRunArtifact.RESULTS_SUMMARY.value
 def measured_endpoint_provenance(endpoint: PongResponse) -> MeasuredEndpointProvenance:
     """Project one admitted endpoint through the shared application authority."""
 
-    compatibility = OPENHCS_ENDPOINT_APPLICATION.compatibility_with(
+    compatibility = OpenHCS.endpoint_application().compatibility_with(
         endpoint.application
     )
     compatibility.require_match()

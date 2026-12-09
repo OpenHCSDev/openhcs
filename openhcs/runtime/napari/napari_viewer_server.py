@@ -211,7 +211,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadProjectionOptions,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.application import OpenHCS
 
 # Optional napari import - this module should only be imported if napari is available
 try:
@@ -4318,7 +4318,7 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         )
         # Advertise the endpoint application identity on every heartbeat so
         # clients can reject stale viewer endpoints before dispatch.
-        self.application = OPENHCS_ENDPOINT_APPLICATION
+        self.application = OpenHCS.endpoint_application()
         self.napari_window_title = request.viewer_title
         self.replace_layers = request.replace_layers
         self.process_launch = request.process_launch
