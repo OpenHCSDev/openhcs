@@ -45,7 +45,7 @@ from openhcs.agent.services.runtime_server_gateway import (
 )
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ServerRole
 from zmqruntime.startup import (
@@ -75,7 +75,7 @@ class RuntimeServerService:
     ) -> RuntimeBootstrapState:
         connection = request.connection.resolved(self._config)
         config = replace(self._config, server_host=connection.host)
-        client = ZMQExecutionClient.for_connection(connection, config)
+        client = OpenHCSExecutionClient.for_connection(connection, config)
         endpoint = client.endpoint
         if not endpoint.transport_mode.declaration.endpoint_is_local(
             endpoint.host, endpoint.port
@@ -146,7 +146,7 @@ class RuntimeServerService:
         """Admit native lifecycle writes, then close one proven owned incarnation."""
         handle = request.handle
         config = replace(self._config, server_host=handle.connection.host)
-        client = ZMQExecutionClient.for_connection(handle.connection, config)
+        client = OpenHCSExecutionClient.for_connection(handle.connection, config)
         # Resolve actual transport writes in THIS launch environment, not only
         # the caller's serialized plan. Never let a forged path admit a lock.
         for path in client.runtime_launch_plan().transport_write_paths:

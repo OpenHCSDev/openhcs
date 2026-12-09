@@ -22,4 +22,4 @@ class OpenHCS(Application):
     zmq_config = OPENHCS_ZMQ_CONFIG
     function_library_package = "openhcs.processing.backends.lib_registry"
     function_registry_module = "openhcs.processing.func_registry"
-    execution_launcher_module = "openhcs.runtime.zmq.zmq_execution_server_launcher"
+    execution_launcher_module = "openhcs.runtime.execution_server_main"

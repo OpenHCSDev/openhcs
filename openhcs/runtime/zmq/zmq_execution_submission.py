@@ -12,7 +12,7 @@ from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from zmqruntime.messages import ExecuteRequest
 
-from openhcs.application.zmq_config import OpenHCSZMQConfig
+from arraypipe.config.zmq_config import CheckoutZMQConfig
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_signature import (
     SubjectIdSelectedPipelinePathMixin,
@@ -180,7 +180,7 @@ class OpenHCSExecutionSubmission(SubjectIdSelectedPipelinePathMixin):
 
 
 def _pycodify_config_source(
-    config: GlobalPipelineConfig | OpenHCSZMQConfig,
+    config: GlobalPipelineConfig | CheckoutZMQConfig,
 ) -> str:
     return ConfigDocumentCodec.render(
         config,

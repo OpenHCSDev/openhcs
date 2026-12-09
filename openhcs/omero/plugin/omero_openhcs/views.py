@@ -19,6 +19,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 from omeroweb.webclient.decorators import login_required
+from openhcs.application import OpenHCS
 from zmqruntime import (
     CancelRequest,
     ControlMessageType,
@@ -308,17 +309,14 @@ def start_server(request, conn=None, **kwargs):
     endpoint = client.endpoint
 
     # Start the server as a background process
-    log_dir = Path.home() / ".local" / "share" / "openhcs" / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file_path = (
-        log_dir
-        / f"openhcs_zmq_server_port_{endpoint.port}_{int(time.time() * 1000000)}.log"
+    log_file_path = OpenHCS.xdg_paths().log_dir() / (
+        f"{OpenHCS.log_file_prefix('zmq_server_port')}{endpoint.port}_{int(time.time() * 1000000)}.log"
     )
 
     cmd = [
         sys.executable,
         "-m",
-        "openhcs.runtime.zmq.zmq_execution_server_launcher",
+        OpenHCS.execution_launcher_module,
         "--port",
         str(endpoint.port),
         "--transport-mode",

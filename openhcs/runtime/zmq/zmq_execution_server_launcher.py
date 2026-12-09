@@ -2,7 +2,9 @@
 """
 ZMQ Execution Server Launcher
 
-Standalone script for spawning ZMQ execution server processes.
+The process body of a spawned execution server. An application's launcher
+module (``Application.execution_launcher_module``) calls :func:`main` with its
+server class.
 """
 from __future__ import annotations
 
@@ -17,18 +19,20 @@ from zmqruntime.startup import (
     EndpointStartupPhase,
     EndpointStartupStatusWriter,
 )
+from zmqruntime.runner import serve_forever
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.application.import_authority import ImportRootEndpoint
+from arraypipe.application import Application
+from openhcs.runtime.zmq.application_endpoint import ApplicationImportRootEndpoint
+from openhcs.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 
 logger = logging.getLogger(__name__)
 
 
 def main(
     *,
-    execution_server_type=None,
-    server_runner=None,
-    capability_preparer=None,
+    execution_server_type: type[ZMQExecutionServer],
+    server_runner=serve_forever,
 ):
     """Main entry point for server launcher."""
     parser = argparse.ArgumentParser(description="ZMQ Execution Server Launcher")
@@ -65,7 +69,7 @@ def main(
         "--config-source",
         type=str,
         default=None,
-        help="Pycodified OpenHCSZMQConfig supplied by the spawning process",
+        help="Pycodified ZMQ config supplied by the spawning process",
     )
     parser.add_argument(
         "--prepare-capabilities",
@@ -76,7 +80,7 @@ def main(
         "--launch",
         type=EndpointLaunch.from_argument,
         default=EndpointLaunch.by_this_process(
-            ImportRootEndpoint.code_root(), AnySessionAudience
+            ApplicationImportRootEndpoint.code_root(), AnySessionAudience
         ),
         help="Launch record of the starting client (default: started by hand)",
     )
@@ -122,16 +126,14 @@ def main(
         )
         from dataclasses import replace
 
-        from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-
-        config = OPENHCS_ZMQ_CONFIG
+        config = Application.active().zmq_config
         if args.config_source is not None:
             namespace: dict[str, object] = {}
             exec(args.config_source, namespace)
             supplied_config = namespace.get("config")
-            if not isinstance(supplied_config, OpenHCSZMQConfig):
+            if not isinstance(supplied_config, type(config)):
                 raise TypeError(
-                    "--config-source must define config as OpenHCSZMQConfig"
+                    f"--config-source must define config as {type(config).__name__}"
                 )
             config = supplied_config
         if args.port is not None:
@@ -150,26 +152,12 @@ def main(
         if args.prepare_capabilities:
             status_reporter.emit(
                 EndpointStartupPhase.PREPARING_CAPABILITIES,
-                "Preparing endpoint function catalog",
+                "Preparing endpoint capabilities",
             )
-            if capability_preparer is None:
-                from openhcs.runtime.runtime_util.function_catalog_preparation import (
-                    FunctionCatalogPreparation,
-                )
-
-                capability_preparer = (
-                    FunctionCatalogPreparation.prepare_persistent_catalog
-                )
-            capability_preparer()
+            execution_server_type.prepare_capabilities()
             logger.info("Execution-server capabilities prepared.")
             return
 
-        if execution_server_type is None:
-            from openhcs.runtime.function_catalog_server import (
-                OpenHCSExecutionServer as execution_server_type,
-            )
-        if server_runner is None:
-            from zmqruntime.runner import serve_forever as server_runner
 
         endpoint = TransportEndpoint(
             host=config.server_host,
@@ -238,6 +226,3 @@ def main(
         )
         raise
 
-
-if __name__ == "__main__":
-    main()
