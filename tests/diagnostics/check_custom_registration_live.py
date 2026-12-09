@@ -37,7 +37,7 @@ def child_server(role: str, audit: Path, native_argv: list[str]) -> None:
         CustomFunctionRegistrationDestinationRequest,
     )
     from openhcs.runtime.function_catalog_server import OpenHCSExecutionServer
-    from openhcs.runtime.zmq.zmq_execution_server_launcher import main
+    from arraypipe.runtime.zmq.zmq_execution_server_launcher import main
 
     native_imports = {"openhcs": openhcs.__file__, "polystore": polystore.__file__}
     assert Path(openhcs.__file__).resolve() == SOURCE / "openhcs/__init__.py"
@@ -233,7 +233,7 @@ def run(args) -> None:
     from openhcs.mcp.dev_client_wire_models import McpDevServerSpec
     from openhcs.processing.custom_functions.manager import CustomFunctionManager
     from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-    from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+    from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
     from python_introspect import to_jsonable
 
     imports = {"openhcs": openhcs.__file__, "polystore": polystore.__file__}

@@ -13,16 +13,16 @@ from arraypipe.callable.function_step_transport import FunctionStepTransportAuth
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.dataset_sources.dataset_scopes import DatasetScope
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from arraypipe.util.artifact_inspection import CompiledArtifactInspection
-from zmqruntime.execution import ExecutionSubmissionResponse, ExecutionWaitResult
-
-from openhcs.runtime.zmq.zmq_auxiliary_params import (
+from arraypipe.runtime.zmq.zmq_auxiliary_params import (
     TransportValue,
     ZMQAuxiliaryExecutionParams,
 )
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
+from arraypipe.util.artifact_inspection import CompiledArtifactInspection
+from zmqruntime.execution import ExecutionSubmissionResponse, ExecutionWaitResult
 
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
+
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -69,8 +69,8 @@ class DatasetPipelineRequest:
         *,
         compile_artifact_id: str | None = None,
         auxiliary_params: ZMQAuxiliaryExecutionParams | None = None,
-    ) -> OpenHCSExecutionSubmission:
-        submission = OpenHCSExecutionSubmission(
+    ) -> PipelineExecutionSubmission:
+        submission = PipelineExecutionSubmission(
             subject_id=self.scope.subject_id,
             execution_subject_id=self.execution_root,
             selected_pipeline_path=self.pipeline_path,

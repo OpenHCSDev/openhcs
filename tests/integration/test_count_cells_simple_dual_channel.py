@@ -14,6 +14,9 @@ from arraypipe.config.pipeline_config import (
 )
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.pipeline.path_planner import PathPlannerPathAuthority
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.steps.function_step import FunctionStep
 
 import csv
@@ -47,16 +50,11 @@ from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     count_cells_simple_dual_channel,
 )
 from openhcs.processing.custom_functions import CustomFunctionManager
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQRuntimeExecutionObservationExport,
-)
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.imagexpress import ImageXpressHandler
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 def _write_known_dual_channel_images(plate_dir):
@@ -253,7 +251,7 @@ def persisted_special_output_probe(image):
 
     observation_path = tmp_path / "dual_channel_runtime_observation.pkl"
     set_global_config(GlobalPipelineConfig, global_config)
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=plate_dir,
         pipeline_document=PipelineDocumentCodec.from_values(
             pipeline_config=pipeline_config, pipeline_steps=pipeline_steps
@@ -284,7 +282,7 @@ def persisted_special_output_probe(image):
 
         execution_response = ExecutionSubmissionResponse.from_wire(
             client.submit_pipeline(
-                OpenHCSExecutionSubmission(
+                PipelineExecutionSubmission(
                     subject_id=plate_dir,
                     pipeline_document=PipelineDocumentCodec.from_values(
                         pipeline_config=pipeline_config, pipeline_steps=pipeline_steps

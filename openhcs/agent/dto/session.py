@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from arraypipe.runtime.observation_export_scope import ZMQRuntimeObservationExportScope
+
 from openhcs.agent.dto.common import NamedStepDescriptorFields, SCHEMA_VERSION
 from formbridge.contracts import AgentDataclassCliRequest, AgentError, AgentWarning
 from enum import Enum
@@ -13,7 +15,6 @@ from enum import Enum
 from python_introspect import validate_annotated_dataclass
 from zmqruntime.config import PositiveInteger
 
-from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
 
 RuntimeObservationExportScopeName = Enum(
     ZMQRuntimeObservationExportScope.__name__,

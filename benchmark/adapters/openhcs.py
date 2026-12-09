@@ -29,6 +29,8 @@ from arraypipe.config.pipeline_config import (
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
+from arraypipe.runtime.zmq.zmq_execution_client import PipelineExecutionSubmission
 from arraypipe.steps.abstract import AbstractStep
 from objectstate import replace_raw
 
@@ -70,8 +72,6 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_execution_client import OpenHCSExecutionSubmission
 
 from ..openhcs_measured_run import (
     ZMQ_RESULTS_SUMMARY_FILENAME as ZMQ_RESULTS_SUMMARY_FILENAME,
@@ -178,7 +178,7 @@ def _execute_pipeline_via_zmq_server(
     transport_pipeline = FunctionStepTransportAuthority.normalize_pipeline(
         pipeline_steps
     )
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=subject_id,
         execution_subject_id=execution_subject_id,
         selected_pipeline_path=selected_pipeline_path,

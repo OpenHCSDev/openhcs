@@ -4,6 +4,7 @@ import dataclasses
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from arraypipe.runtime.zmq.zmq_execution_client import ExecutionRuntimeLaunchPlan
 from python_introspect import JsonObject, to_jsonable, validate_annotated_dataclass
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
 from zmqruntime.config import PositiveInteger, TransportMode
@@ -24,7 +25,6 @@ from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionSpec,
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.runtime.zmq.zmq_execution_client import ExecutionRuntimeLaunchPlan
 
 
 @dataclass(frozen=True, slots=True)

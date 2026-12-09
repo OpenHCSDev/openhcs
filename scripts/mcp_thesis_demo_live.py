@@ -99,7 +99,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerRuntimeEndpoint,
     ViewerTransportEndpoint,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 

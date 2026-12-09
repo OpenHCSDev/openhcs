@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import psutil
 import pytest
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime.messages import (
     EndpointLaunch,
     EndpointLaunchMismatchError,
@@ -16,7 +17,6 @@ from zmqruntime.messages import (
 )
 
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 SERVER_START_TIMEOUT_SECONDS = 600
 ANOTHER_PROCESS = ProcessIdentity(pid=1, create_time=0.0)
@@ -75,7 +75,7 @@ _OWNER_SCRIPT = """
 import sys, time
 from openhcs._source_dependencies import ensure_source_checkout_external_paths
 ensure_source_checkout_external_paths()
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 with ZMQExecutionClient.with_private_server() as client:
     print(client.connected_endpoint.process_identity.pid, flush=True)
     time.sleep(3600)

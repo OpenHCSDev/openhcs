@@ -32,6 +32,7 @@ from arraypipe.config.streaming_config_base import (
 from arraypipe.dataset_sources.source import DatasetSourceChoice
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.steps.function_step import FunctionStep as Step
 
 
@@ -66,7 +67,6 @@ from openhcs.processing.backends.analysis.cell_counting_cpu import (
 from arraybridge.decorators import DtypeConversion
 
 # Test utilities and fixtures
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 from tests.integration.helpers.fixture_utils import (
     backend_config,
     data_type_config,
@@ -703,7 +703,7 @@ def _execute_pipeline_zmq(
     pipeline_config: PipelineConfig,
 ) -> Dict:
     """Execute pipeline using ZMQ execution client."""
-    from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+    from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
     import logging
 
     logger = logging.getLogger(__name__)
@@ -721,7 +721,7 @@ def _execute_pipeline_zmq(
 
         # Execute pipeline - server will create orchestrator and get wells
         response = client.execute_pipeline(
-            OpenHCSExecutionSubmission(
+            PipelineExecutionSubmission(
                 subject_id=str(test_config.plate_dir),
                 pipeline_document=PipelineDocumentCodec.from_values(
                     pipeline_config=pipeline_config, pipeline_steps=pipeline

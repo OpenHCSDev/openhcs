@@ -15,6 +15,7 @@ from arraypipe.io.virtual_workspace_metadata_schema import (
 from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.payload.image_file_serialization import ImageFileFormat
+from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
@@ -25,7 +26,6 @@ from arraypipe.source.source_projection import PlaneAddress
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
-from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from python_introspect import to_jsonable
 from polystore.roi import load_rois_from_zip
 from openhcs.domains.microscopy.axes import Microscopy

@@ -18,6 +18,19 @@ from typing import Any
 
 from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
 from arraypipe.execution.execution_state import ExecutionOutputSummary
+from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
+from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
+from arraypipe.runtime.zmq.zmq_execution_client import (
+    PipelineExecutionSubmission,
+    ZMQExecutionClient,
+    ZMQExecutionRequestBuilder,
+    ZMQPipelineRunPhase,
+    run_compiled_pipeline,
+)
+from arraypipe.runtime.zmq.zmq_execution_observation import (
+    ZMQRuntimeExecutionObservationExport,
+    ZMQRuntimeExecutionOutcomeExport,
+)
 from zmqruntime.messages import PongResponse
 
 from benchmark.contracts.measured_run_receipt import (
@@ -32,19 +45,6 @@ from benchmark.contracts.run_artifacts import (
 from benchmark.contracts.tool_adapter import ToolExecutionError
 from benchmark.file_digest import sha256_file
 from openhcs.application import OpenHCS
-from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_execution_client import (
-    ZMQExecutionRequestBuilder,
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-    ZMQPipelineRunPhase,
-    run_compiled_pipeline,
-)
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQRuntimeExecutionObservationExport,
-    ZMQRuntimeExecutionOutcomeExport,
-)
-from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
 
 from .timing import (
     BenchmarkPhase,
@@ -232,7 +232,7 @@ class _ZMQProgressTimingObserver:
 
 
 def _require_measured_submission(
-    submission: OpenHCSExecutionSubmission,
+    submission: PipelineExecutionSubmission,
     expected_axis_count: int | None,
 ) -> None:
     """Fail before connecting when a measured request lacks its evidence target."""
@@ -274,7 +274,7 @@ def measured_execution_client(
 
 def execute_measured_openhcs_pipeline(
     *,
-    submission: OpenHCSExecutionSubmission,
+    submission: PipelineExecutionSubmission,
     phase_timing: PhaseTimingTrace,
     timing_observer: _ZMQProgressTimingObserver,
     execution_port: int | None = None,
@@ -300,7 +300,7 @@ def execute_measured_openhcs_pipeline(
 def execute_measured_openhcs_pipeline_on_client(
     *,
     client: ZMQExecutionClient,
-    submission: OpenHCSExecutionSubmission,
+    submission: PipelineExecutionSubmission,
     phase_timing: PhaseTimingTrace,
     timing_observer: _ZMQProgressTimingObserver,
     expected_axis_count: int | None = None,

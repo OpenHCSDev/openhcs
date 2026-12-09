@@ -17,6 +17,7 @@ from arraypipe.execution.session_events import (
     ErrorReported,
     StatusReported,
 )
+from arraypipe.runtime.zmq.zmq_auxiliary_params import TransportValue
 from zmqruntime.execution import BatchSubmitWaitEngine, CallbackBatchSubmitWaitPolicy
 
 from openhcs.authoring.session.compilation import (
@@ -26,7 +27,6 @@ from openhcs.authoring.session.compilation import (
     wait_for_compile,
 )
 from openhcs.authoring.session.run_requests import dataset_pipeline_request
-from openhcs.runtime.zmq.zmq_auxiliary_params import TransportValue
 
 logger = logging.getLogger(__name__)
 

@@ -6,6 +6,12 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Generic, TypeVar
 
+from arraypipe.runtime.zmq.zmq_control import (
+    _CONTROL_BOUNDARY_ERRORS,
+    ZMQControlMessageStrategy,
+    ZMQControlRequestContext,
+)
+from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 from zmqruntime.startup import EndpointStartupStatusCallback
 
 import openhcs.processing.func_registry as func_registry_module
@@ -40,12 +46,6 @@ from openhcs.agent.dto.functions import (
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
-from openhcs.runtime.zmq.zmq_control import (
-    _CONTROL_BOUNDARY_ERRORS,
-    ZMQControlMessageStrategy,
-    ZMQControlRequestContext,
-)
-from openhcs.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 
 
 class FunctionCatalogMessageStrategy(ZMQControlMessageStrategy):

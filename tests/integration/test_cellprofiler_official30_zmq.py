@@ -25,6 +25,7 @@ from arraypipe.config.streaming_config_base import (
 )
 from arraypipe.config.streaming_config_declarations import ViewerFamily
 from arraypipe.orchestrator.bundle_execution_results import BundleExecutionExtras
+from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming_constants import StreamingDataType
@@ -53,9 +54,6 @@ from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
-)
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQRuntimeExecutionObservationExport,
 )
 
 OFFICIAL30_MANIFEST = (

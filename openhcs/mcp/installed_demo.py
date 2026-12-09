@@ -19,6 +19,7 @@ from importlib.metadata import distribution
 from pathlib import Path
 
 from arraypipe.execution.native_threading import configure_native_thread_environment
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime import TcpDataControlPortPairAuthority
 
 from zmqruntime.config import TransportMode
@@ -43,7 +44,6 @@ from openhcs.mcp.installed_demo_steps import (
     _validate_viewer,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 _VIEWER_SETTLE_TIMEOUT_SECONDS = 120.0

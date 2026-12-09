@@ -44,6 +44,13 @@ from arraypipe.progress.types import (
     AxisStartedProgressPhase,
     ProgressEvent,
 )
+from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
+from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
+from arraypipe.runtime.zmq.zmq_execution_client import (
+    PipelineExecutionSubmission,
+    ZMQExecutionClient,
+)
+from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionOutcomeExport
 from arraypipe.source.source_matching import with_source_component_metadata
 from arraypipe.source.source_projection import PlaneAddress
 from arraypipe.source.source_projection_set import (
@@ -74,13 +81,6 @@ from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_execution_client import (
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-)
-from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionOutcomeExport
-from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
 from python_introspect import to_jsonable
 from openhcs.domains.microscopy.axes import Microscopy
 
@@ -2121,7 +2121,7 @@ def run_case_well_throughput(
     observation_path = (
         output_root / "ordinary_run_evidence" / run_id / "runtime_outcomes.pkl.gz"
     ).resolve()
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=dataset_path,
         execution_subject_id=source_workspace_path,
         selected_pipeline_path=cppipe_path,

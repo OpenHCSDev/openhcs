@@ -11,6 +11,9 @@ from arraypipe.config.pipeline_config import (
 )
 from arraypipe.io.pycodify_formatters import FunctionStepFormatter
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.steps.function_step import FunctionStep
@@ -27,9 +30,6 @@ from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
@@ -211,7 +211,7 @@ class ExecutionRuntimeArchitectureTopic(ArchitectureTopicProjection):
     concepts_text = (
         "MCP should create draft refs and submissions, not expose live PipelineOrchestrator methods.",
         "ZMQ execution payloads are the process boundary authority for compile and run requests.",
-        "OpenHCSExecutionSubmission is the client-side nominal payload; ZMQExecutionRequestPayload is the server-side normalized request.",
+        "PipelineExecutionSubmission is the client-side nominal payload; ZMQExecutionRequestPayload is the server-side normalized request.",
     )
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
@@ -230,10 +230,10 @@ class ExecutionRuntimeArchitectureTopic(ArchitectureTopicProjection):
                 FunctionStepTransportAuthority,
             ),
             InternalApiSymbolSpec(
-                "runtime.OpenHCSExecutionSubmission",
-                OpenHCSExecutionSubmission.__name__,
+                "runtime.PipelineExecutionSubmission",
+                PipelineExecutionSubmission.__name__,
                 "Client-side nominal ZMQ execution payload.",
-                OpenHCSExecutionSubmission,
+                PipelineExecutionSubmission,
             ),
             InternalApiSymbolSpec(
                 "runtime.ZMQExecutionRequestPayload",

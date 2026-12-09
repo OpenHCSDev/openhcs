@@ -51,7 +51,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerRuntimeEndpoint,
     ViewerTransportEndpoint,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerCodeDocumentAuthority,
 )

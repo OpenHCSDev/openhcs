@@ -4,6 +4,7 @@ from concurrent.futures import CancelledError
 from pathlib import Path
 
 from arraypipe.callable.function_reference import FunctionReference
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime import (
     OperationCancellation,
     OperationDeadline,
@@ -52,7 +53,6 @@ from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 
 class FunctionCatalogEndpointUnavailableError(AgentFacingErrorMixin, RuntimeError):

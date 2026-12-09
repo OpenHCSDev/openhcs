@@ -30,6 +30,12 @@ from arraypipe.progress.types import (
     AxisStartedProgressPhase,
     ProgressEvent,
 )
+from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
+from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
+from arraypipe.runtime.zmq.zmq_execution_client import (
+    PipelineExecutionSubmission,
+    ZMQExecutionClient,
+)
 from arraypipe.source.source_matching import (
     SourceImageSetIdentityPolicy,
     source_component_metadata_value,
@@ -120,12 +126,6 @@ from benchmark.equivalence.runtime import (
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_execution_client import (
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-)
-from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
 from python_introspect import to_jsonable
 from openhcs.domains.microscopy.axes import Microscopy
 
@@ -1666,7 +1666,7 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         pipeline_config = _candidate_pipeline_config(
             prepared.pipeline_config, global_config, output_dir, wells
         )
-        submission = OpenHCSExecutionSubmission(
+        submission = PipelineExecutionSubmission(
             subject_id=case.dataset_path,
             execution_subject_id=prepared.execution_dataset_root,
             selected_pipeline_path=case.cppipe_path,
