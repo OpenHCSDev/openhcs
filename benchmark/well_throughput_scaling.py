@@ -25,7 +25,9 @@ from arraypipe.config.pipeline_config import (
     LazyVFSConfig,
     MaterializeToDisk,
     MultiprocessingStartMethod,
+    PipelineConfig,
 )
+from arraypipe.steps.function_step import FunctionStep
 from arraypipe.config.streaming_config_base import (
     LazyPartitionFilterConfig,
     PartitionFilterConfig,
@@ -2034,6 +2036,19 @@ def run_well_throughput_suite(
     return tuple(results)
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedWellThroughputCase:
+    """One imported pipeline over a source workspace, ready for a timed run."""
+
+    case_name: str
+    subject_path: Path
+    execution_dataset_root: Path
+    cppipe_path: Path
+    pipeline_steps: list[FunctionStep]
+    pipeline_config: PipelineConfig
+    well_ids: tuple[str, ...]
+
+
 def run_case_well_throughput(
     *,
     case_name: str,
@@ -2049,19 +2064,7 @@ def run_case_well_throughput(
     execution_client: ZMQExecutionClient | None = None,
     timing_observer: _ZMQProgressTimingObserver | None = None,
 ) -> WellThroughputResult:
-    """Time public compilation/execution, including outcome delivery.
-
-    Benchmark diagnostics and memory-observer lifecycle are outside the clock.
-    """
-    if (execution_client is None) != (timing_observer is None):
-        raise ValueError(
-            "A reused execution client and its progress observer must be supplied together."
-        )
-    server_lifecycle = (
-        WellThroughputServerLifecycle.REUSED_PER_SWEEP
-        if execution_client is not None
-        else WellThroughputServerLifecycle.FRESH_PER_OBSERVATION
-    )
+    """Prepare the CellProfiler workspace for ``cppipe_path`` and time its run."""
     output_root.mkdir(parents=True, exist_ok=True)
     generated_module_path = output_root / f"{cppipe_path.stem}_openhcs.py"
     prepared = prepare_cellprofiler_input_workspace(
@@ -2086,13 +2089,63 @@ def run_case_well_throughput(
             f"Case {case_name} has no source bindings; synthetic well expansion "
             "requires a materialized source-binding workspace."
         )
-    source_workspace_path = prepared.execution_dataset_root
     well_ids = _replicate_source_binding_workspace_wells(
         prepared.materialization.metadata_path,
         _synthetic_well_ids(mode.well_count),
         source_partition_filter=source_partition_filter,
     )
+    return run_prepared_well_throughput(
+        PreparedWellThroughputCase(
+            case_name=case_name,
+            subject_path=dataset_path,
+            execution_dataset_root=prepared.execution_dataset_root,
+            cppipe_path=cppipe_path,
+            pipeline_steps=prepared.pipeline_steps,
+            pipeline_config=prepared.pipeline_config,
+            well_ids=well_ids,
+        ),
+        output_root=output_root,
+        mode=mode,
+        start_method=start_method,
+        native_execution_baseline=native_execution_baseline,
+        max_memory_mb=max_memory_mb,
+        execution_port=execution_port,
+        execution_client=execution_client,
+        timing_observer=timing_observer,
+    )
 
+
+def run_prepared_well_throughput(
+    case: PreparedWellThroughputCase,
+    *,
+    output_root: Path,
+    mode: WellThroughputMode,
+    start_method: MultiprocessingStartMethod = MultiprocessingStartMethod.FORK,
+    native_execution_baseline: NativeCellProfilerExecutionBaseline | None = None,
+    max_memory_mb: float | None = None,
+    execution_port: int | None = None,
+    execution_client: ZMQExecutionClient | None = None,
+    timing_observer: _ZMQProgressTimingObserver | None = None,
+) -> WellThroughputResult:
+    """Time public compilation/execution, including outcome delivery.
+
+    Benchmark diagnostics and memory-observer lifecycle are outside the clock.
+    """
+    if (execution_client is None) != (timing_observer is None):
+        raise ValueError(
+            "A reused execution client and its progress observer must be supplied together."
+        )
+    server_lifecycle = (
+        WellThroughputServerLifecycle.REUSED_PER_SWEEP
+        if execution_client is not None
+        else WellThroughputServerLifecycle.FRESH_PER_OBSERVATION
+    )
+    output_root.mkdir(parents=True, exist_ok=True)
+    case_name = case.case_name
+    dataset_path = case.subject_path
+    cppipe_path = case.cppipe_path
+    source_workspace_path = case.execution_dataset_root
+    well_ids = case.well_ids
     global_config = GlobalPipelineConfig(
         num_workers=mode.worker_count,
         use_threading=mode.use_threading,
@@ -2102,7 +2155,7 @@ def run_case_well_throughput(
     )
     set_global_config(GlobalPipelineConfig, global_config)
     pipeline_config = replace(
-        prepared.pipeline_config,
+        case.pipeline_config,
         num_workers=None,
         use_threading=None,
         multiprocessing_start_method=None,
@@ -2128,7 +2181,7 @@ def run_case_well_throughput(
         pipeline_document=PipelineDocumentCodec.from_values(
             pipeline_config=pipeline_config,
             pipeline_steps=FunctionStepTransportAuthority.normalize_pipeline(
-                prepared.pipeline_steps
+                case.pipeline_steps
             ),
         ),
         global_config=global_config,

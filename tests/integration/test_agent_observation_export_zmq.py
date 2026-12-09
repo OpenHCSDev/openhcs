@@ -6,7 +6,6 @@ import asyncio
 import os
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from arraypipe.agent.path_policy import AgentPathPolicy
@@ -45,8 +44,9 @@ from benchmark.openhcs_measured_run import (
 from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
 from benchmark.well_throughput_scaling import (
     ORDINARY_ZMQ_OUTCOMES_EXECUTION_ROUTE,
+    PreparedWellThroughputCase,
     WellThroughputMode,
-    run_case_well_throughput,
+    run_prepared_well_throughput,
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
@@ -431,35 +431,23 @@ def test_measured_repetitions_share_one_owned_ordinary_server(tmp_path: Path) ->
 
 
 def test_well_throughput_wrapper_runs_a_synthetic_ordinary_plate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    import benchmark.well_throughput_scaling as throughput
-
     plate, pipeline = _synthetic_plate_and_pipeline(tmp_path)
     source_identity = tmp_path / "original_source"
     source_identity.mkdir()
-    monkeypatch.setattr(
-        throughput,
-        "prepare_cellprofiler_input_workspace",
-        lambda _request: SimpleNamespace(
-            pipeline_import_error=None,
-            pipeline_steps=pipeline.pipeline_steps,
-            pipeline_config=pipeline.pipeline_config,
-            materialization=SimpleNamespace(metadata_path=tmp_path / "metadata.json"),
-            execution_dataset_root=plate,
-        ),
-    )
-    monkeypatch.setattr(
-        throughput,
-        "_replicate_source_binding_workspace_wells",
-        lambda _path, _well_ids, *, source_partition_filter: ("A01",),
-    )
     output_root = tmp_path / "throughput"
 
-    result = run_case_well_throughput(
-        case_name="synthetic-blur",
-        dataset_path=source_identity,
-        cppipe_path=tmp_path / "synthetic.cppipe",
+    result = run_prepared_well_throughput(
+        PreparedWellThroughputCase(
+            case_name="synthetic-blur",
+            subject_path=source_identity,
+            execution_dataset_root=plate,
+            cppipe_path=tmp_path / "synthetic.cppipe",
+            pipeline_steps=pipeline.pipeline_steps,
+            pipeline_config=pipeline.pipeline_config,
+            well_ids=("A01",),
+        ),
         output_root=output_root,
         mode=WellThroughputMode("1w_1t", 1, 1, use_threading=True),
         execution_port=25000 + os.getpid() % 20000,
@@ -481,37 +469,24 @@ def test_well_throughput_wrapper_runs_a_synthetic_ordinary_plate(
 
 
 def test_paper_two_worker_geometry_uses_one_ordinary_measured_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    import benchmark.well_throughput_scaling as throughput
-
     wells = tuple(f"A{index:02d}" for index in range(1, 9))
     plate, pipeline = _synthetic_plate_and_pipeline(tmp_path, wells=wells)
     source_identity = tmp_path / "original_source"
     source_identity.mkdir()
-    monkeypatch.setattr(
-        throughput,
-        "prepare_cellprofiler_input_workspace",
-        lambda _request: SimpleNamespace(
-            pipeline_import_error=None,
-            pipeline_steps=pipeline.pipeline_steps,
-            pipeline_config=pipeline.pipeline_config,
-            materialization=SimpleNamespace(metadata_path=tmp_path / "metadata.json"),
-            execution_dataset_root=plate,
-        ),
-    )
-    monkeypatch.setattr(throughput, "_synthetic_well_ids", lambda _count: wells)
-    monkeypatch.setattr(
-        throughput,
-        "_replicate_source_binding_workspace_wells",
-        lambda _path, _well_ids, *, source_partition_filter: wells,
-    )
     output_root = tmp_path / "throughput"
 
-    result = run_case_well_throughput(
-        case_name="synthetic-blur-eight-well",
-        dataset_path=source_identity,
-        cppipe_path=tmp_path / "synthetic.cppipe",
+    result = run_prepared_well_throughput(
+        PreparedWellThroughputCase(
+            case_name="synthetic-blur-eight-well",
+            subject_path=source_identity,
+            execution_dataset_root=plate,
+            cppipe_path=tmp_path / "synthetic.cppipe",
+            pipeline_steps=pipeline.pipeline_steps,
+            pipeline_config=pipeline.pipeline_config,
+            well_ids=wells,
+        ),
         output_root=output_root,
         mode=WellThroughputMode("8w_2c", 8, 2),
         execution_port=26000 + os.getpid() % 20000,
