@@ -7,7 +7,7 @@ user directories, execution transport and child-process import identity;
 
 from __future__ import annotations
 
-from arraypipe.application import Application
+from arraypipe.application import Application, InstalledDistribution
 
 from openhcs import __version__
 
@@ -20,6 +20,7 @@ class OpenHCS(Application):
     name = "openhcs"
     display_name = "OpenHCS"
     version = __version__
+    distribution = InstalledDistribution("openhcs")
     zmq_config = OPENHCS_ZMQ_CONFIG
     function_library_package = "openhcs.processing.backends.lib_registry"
     native_function_package = "openhcs.processing.backends"
