@@ -2,17 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from arraypipe.axes.component_filters import ComponentFilters
 from typing import Annotated
 
-from python_introspect import JsonObject, JsonValue, RegisteredClassChoices
-from zmqruntime.config import TransportMode
+from python_introspect import JsonObject, RegisteredClassChoices
 
 from formbridge.contracts import AgentDataclassCliRequest, AgentResultEnvelope
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.plate import (
     DatasetTarget,
-    declared_tool_arguments,
     PlateFileFilterOptionsMixin,
     PlateFileQueryOptionsMixin,
     PlateFileQueryRequest,
@@ -31,12 +27,6 @@ from openhcs.agent.dto.plate import (
 from openhcs.agent.dto.plate_inspection_summary_dto import (
     MaxSampleFilesMaxComponentValuesMixin,
 )
-from openhcs.runtime.viewer.viewer_families import NapariViewer
-from openhcs.core.dataset_sources.source import AutoDetectedSource
-from openhcs.core.plate.plate_file_inventory import (
-    ImageFileSelection,
-    PlateFileSelectionField,
-)
 
 
 @dataclass(frozen=True)
@@ -49,14 +39,6 @@ class SelectedPlateTargetOptions(DatasetTarget):
         RegisteredClassChoices(SelectedPlateFileQueryTarget),
     ] = SelectedRowRoot
 
-    @staticmethod
-    def target_from_value(value: str) -> type[SelectedPlateFileQueryTarget]:
-        return SelectedPlateFileQueryTarget.named(value)
-
-    def _target_tool_arguments(self) -> dict[str, JsonValue]:
-        """Wire projection of the shared target controls."""
-        return declared_tool_arguments(self, SelectedPlateTargetOptions)
-
 
 @dataclass(frozen=True)
 class SelectedPlateFileFilterOptions(
@@ -66,14 +48,6 @@ class SelectedPlateFileFilterOptions(
     """Shared file filtering controls for selected-plate operations."""
 
     limit: int = 1
-
-    def _filter_tool_arguments(self) -> dict[str, JsonValue]:
-        """Wire projection of the shared filter controls."""
-        return {
-            **self._target_tool_arguments(),
-            **self.filter_tool_arguments(),
-            "limit": self.limit,
-        }
 
 
 @dataclass(frozen=True)
@@ -167,55 +141,9 @@ class SelectedPlateImageSampleRequest(
 class SelectedPlateFileStreamRequest(
     PlateFileStreamOptionsMixin,
     SelectedPlateFileFilterOptions,
+    AgentDataclassCliRequest,
 ):
     """Stream files from the plate currently selected in the UI."""
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        file_paths: list[str] | None = None,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        kind: PlateFileSelectionField = ImageFileSelection,
-        target: str = SelectedRowRoot.name,
-        path_contains: str | None = None,
-        component_filters: dict[str, list[str]] | None = None,
-        limit: int = 1,
-        viewer_config_key: str = NapariViewer.config_key,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        fresh_viewer: bool = False,
-    ) -> SelectedPlateFileStreamRequest:
-        return cls(
-            file_paths=tuple(file_paths or ()),
-            source_format=source_format,
-            pattern_format=pattern_format,
-            kind=kind,
-            target=cls.target_from_value(target),
-            path_contains=path_contains,
-            component_filters=ComponentFilters.from_jsonable(component_filters),
-            limit=limit,
-            viewer_config_key=viewer_config_key,
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            fresh_viewer=fresh_viewer,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            "file_paths": list(self.file_paths) if self.file_paths else None,
-            **self._filter_tool_arguments(),
-            "viewer_config_key": self.viewer_config_key,
-            **self.connection.tool_arguments(),
-            "fresh_viewer": self.fresh_viewer,
-        }
 
     def to_plate_file_stream_request(
         self,

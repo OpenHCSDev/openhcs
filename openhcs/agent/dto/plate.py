@@ -32,9 +32,9 @@ from polystore.streaming.identity import (
     StreamProducerIdentity,
 )
 from polystore.streaming.viewer_transport import ViewerStreamProducer
-from zmqruntime.config import TransportMode
 
 from formbridge.contracts import (
+    AGENT_REQUEST_FACTORY_EXCLUDED_METADATA_KEY,
     AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AgentDataclassCliRequest,
@@ -43,7 +43,7 @@ from formbridge.contracts import (
     AgentResourceRef,
     AgentWarning,
 )
-from python_introspect import JsonObject, JsonValue, to_jsonable
+from python_introspect import JsonObject, JsonValue
 from openhcs.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
@@ -200,14 +200,6 @@ class SourcePlateRoot(SelectedPlateFileQueryTarget):
         return plate_root, None
 
 
-def declared_tool_arguments(request: object, owner: type) -> dict[str, JsonValue]:
-    """Wire projection of the fields ``owner`` declares, read from ``request``."""
-    return {
-        field_info.name: to_jsonable(getattr(request, field_info.name))
-        for field_info in dataclasses.fields(owner)
-    }
-
-
 @dataclass(frozen=True)
 class DatasetTarget:
     """How a request opens its dataset: one registered source format, or detection.
@@ -237,10 +229,6 @@ class PlateFileFilterOptionsMixin(DatasetTarget):
         default=ComponentFilters(),
         metadata={AGENT_PARAMETER_DESCRIPTION_METADATA_KEY: COMPONENT_FILTERS_DESCRIPTION},
     )
-
-    def filter_tool_arguments(self) -> dict[str, JsonValue]:
-        """Wire projection of the shared source and filter controls."""
-        return declared_tool_arguments(self, PlateFileFilterOptionsMixin)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -274,10 +262,6 @@ class PlateFileTargetFieldsMixin:
     result_directory: str | None = None
     pattern_format: str | None = None
 
-    def target_tool_arguments(self) -> dict[str, JsonValue]:
-        """Wire projection of the shared plate target controls."""
-        return declared_tool_arguments(self, PlateFileTargetFieldsMixin)
-
 
 @dataclass(frozen=True, kw_only=True)
 class PlateFileStreamOptionsMixin(PlateFileFilterOptionsMixin):
@@ -285,7 +269,10 @@ class PlateFileStreamOptionsMixin(PlateFileFilterOptionsMixin):
 
     file_paths: tuple[str, ...] = ()
     viewer_config_key: str = NapariViewer.config_key
-    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
+    connection: ExecutionConnectionSpec = field(
+        default_factory=ExecutionConnectionSpec,
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
     fresh_viewer: bool = False
 
 
@@ -366,10 +353,14 @@ class PlateFileQueryRequest(
 class PlateFileStreamRequest(
     PlateFileStreamOptionsMixin,
     PlateFileTargetFieldsMixin,
+    AgentDataclassCliRequest,
 ):
     """Stream image or ROI files exposed by a local plate inventory to a viewer."""
 
-    context_plate_path: str | None = None
+    context_plate_path: str | None = field(
+        default=None,
+        metadata={AGENT_REQUEST_FACTORY_EXCLUDED_METADATA_KEY: True},
+    )
     limit: int = 1
     display_config: NapariDisplayConfig | None = None
     source_receipt: AgentResourceRef | None = None
@@ -379,67 +370,6 @@ class PlateFileStreamRequest(
         if self.display_config is None:
             return config
         return config.with_display_config(self.display_config)
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        plate_path: str,
-        result_directory: str | None = None,
-        file_paths: list[str] | None = None,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        kind: PlateFileSelectionField = ImageFileSelection,
-        path_contains: str | None = None,
-        component_filters: dict[str, list[str]] | None = None,
-        limit: int = 1,
-        viewer_config_key: str = NapariViewer.config_key,
-        display_config: NapariDisplayConfig | None = None,
-        host: str = "localhost",
-        port: int | None = None,
-        transport_mode: TransportMode | None = None,
-        persistent: bool = True,
-        fresh_viewer: bool = False,
-        source_receipt: AgentResourceRef | None = None,
-    ) -> PlateFileStreamRequest:
-        return cls(
-            plate_path=plate_path,
-            result_directory=result_directory,
-            file_paths=tuple(file_paths or ()),
-            source_format=source_format,
-            pattern_format=pattern_format,
-            kind=kind,
-            path_contains=path_contains,
-            component_filters=ComponentFilters.from_jsonable(component_filters),
-            limit=limit,
-            viewer_config_key=viewer_config_key,
-            display_config=display_config,
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-                persistent=persistent,
-            ),
-            fresh_viewer=fresh_viewer,
-            source_receipt=source_receipt,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **self.target_tool_arguments(),
-            **self.filter_tool_arguments(),
-            "file_paths": list(self.file_paths) if self.file_paths else None,
-            "limit": self.limit,
-            "viewer_config_key": self.viewer_config_key,
-            "display_config": to_jsonable(self.display_config),
-            **self.connection.tool_arguments(),
-            "fresh_viewer": self.fresh_viewer,
-            "source_receipt": (
-                None
-                if self.source_receipt is None
-                else to_jsonable(self.source_receipt)
-            ),
-        }
 
     def for_request_stream_files(self, owner, warnings, inventory_plate_path, context, launch_context) -> PlateFileStreamResult:
         """Handle request presence for PlateStreamingService.stream_files."""
