@@ -1625,7 +1625,7 @@
       {
         "path": "openhcs/mcp/context.py",
         "role": "Composes local stdio authoring with the persisted desktop execution endpoint while keeping hosted HTTP self-contained.",
-        "sha256": "13af88f7603bb86f62821eec18d2a6e13f0a19a6973baffa3390032c0c1ea4f7"
+        "sha256": "5b9351edc568577ceb7c97375c882ad1497c3ea5d56538510dee6e24d3f66ad4"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -1700,7 +1700,7 @@
       {
         "path": "openhcs/agent/services/llm_context_service.py",
         "role": "Composes operating-guide sections from nominal context facets and bounds returned guidance.",
-        "sha256": "8bf66a9b6194d7a10fd455622fff691634cd132168b3af95caee64fcf29ad473"
+        "sha256": "b29b74c75b53a5e9126453d5a7a33e0ff769ad5256562655f95e8f664ad290da"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_navigation.py",

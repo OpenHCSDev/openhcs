@@ -3,7 +3,7 @@ MCP Knowledge Base
 
 OpenHCS exposes a read-only, source-backed documentation knowledge base through
 the agent API and MCP server. The knowledge base is owned by
-``openhcs.agent.services.knowledge_base_service.KnowledgeBaseService``; the MCP
+``arraypipe.agent.services.knowledge_base_service.KnowledgeBaseService``; the MCP
 server delegates to that service and does not accept arbitrary filesystem paths
 from clients.
 

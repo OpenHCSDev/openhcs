@@ -1032,9 +1032,9 @@
         "sha256": "094b8974549724e7f014d77327ecbe66562d8df2dd47c640135f785fdc96eb0a"
       },
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
@@ -1476,9 +1476,9 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
@@ -1515,9 +1515,9 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
@@ -2298,9 +2298,9 @@
         "sha256": "fc508a06059d8c2c45472354430b007e12cc9179ee0b03b17e46792a0f30c7a2"
       },
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "openhcs/core/artifacts/kinds.py",
@@ -2629,7 +2629,7 @@
       {
         "path": "openhcs/mcp/context.py",
         "role": "Projects the local MCP catalogue endpoint from the canonical UI configuration.",
-        "sha256": "13af88f7603bb86f62821eec18d2a6e13f0a19a6973baffa3390032c0c1ea4f7"
+        "sha256": "5b9351edc568577ceb7c97375c882ad1497c3ea5d56538510dee6e24d3f66ad4"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
