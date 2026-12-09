@@ -16,7 +16,6 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -29,6 +28,7 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import ImagePayload, owned_runtime_value
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelMeasurementSource
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
+from arraypipe.registry import KeyedAutoRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -484,17 +484,15 @@ def measurement_image_source_spatial_adapter(
     return owned_runtime_value(image).measurement_source_spatial_adapter()
 
 
-class MeasurementImageReferenceDomain(ABC, metaclass=AutoRegisterMeta):
+class MeasurementImageReferenceDomain(KeyedAutoRegistry, registry_key="name"):
     """The image whose shape object measurement aligns to.
 
     Each domain is a subclass; ``name`` is its spelling in profiles.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[MeasurementImageReferenceDomain]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     labels_follow_image: ClassVar[bool]
     """Object labels are projected onto the measurement image's shape."""
     bundles_source_metadata: ClassVar[bool]

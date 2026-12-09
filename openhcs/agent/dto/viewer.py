@@ -733,15 +733,6 @@ class ViewerWindowComponentCountsMixin(ViewerWindowObservedLayersMixin):
     component_item_count: int = 0
 
 
-@dataclass(frozen=True, kw_only=True)
-class ViewerWindowActiveDimensionsMixin:
-    """Shared active dimension-route, current step, and axis-label state."""
-
-    active_dimension_label_route: str | None = None
-    current_step: tuple[int, ...] = ()
-    axis_labels: tuple[str, ...] = ()
-
-
 @dataclass(frozen=True, slots=True)
 class ViewerWindowProbeResult(
     ViewerWindowComponentCountsMixin,
@@ -924,6 +915,15 @@ class ViewerWindowObservedErrorResultMixin(ViewerWindowErrorResultFactory):
         )
 
 
+@dataclass(frozen=True, kw_only=True)
+class ViewerWindowActiveDimensionsMixin(ViewerWindowObservedErrorResultMixin):
+    """Shared active dimension-route, current step, and axis-label state."""
+
+    active_dimension_label_route: str | None = None
+    current_step: tuple[int, ...] = ()
+    axis_labels: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True, slots=True)
 class ViewerWindowSnapshotResult(
     WindowSnapshotCaptureSpec,
@@ -946,7 +946,6 @@ class ViewerWindowSnapshotResult(
 class ViewerWindowStateResult(
     ViewerWindowComponentCountsMixin,
     ViewerWindowActiveDimensionsMixin,
-    ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
 ):
@@ -1146,7 +1145,6 @@ class ViewerWindowNavigationResult(
     FeatureSelectionFields,
     ViewerWindowActiveDimensionsMixin,
     ViewerNavigationSelectionFields,
-    ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
 ):
@@ -1201,7 +1199,6 @@ class ViewerWindowLayerRetirementResult(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowLayerIsolationResult(
     ViewerWindowActiveDimensionsMixin,
-    ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
 ):

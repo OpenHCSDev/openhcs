@@ -9,7 +9,6 @@ the client can reconnect through to select the current installation.
 from __future__ import annotations
 
 
-from abc import ABC
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from openhcs.agent.dto.mcp import McpProcessRecoveryFields
@@ -21,12 +20,12 @@ from pathlib import Path
 from typing import ClassVar
 import stat
 
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.mcp.bootstrap import (
     MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE,
     MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE,
 )
+from arraypipe.registry import KeyedAutoRegistry
 
 _MAX_INSTALLATION_POINTER_BYTES = 64 * 1024
 
@@ -51,16 +50,13 @@ def _same_pointer_version(
     )
 
 
-class McpProcessRecoveryReason(ABC, metaclass=AutoRegisterMeta):
+class McpProcessRecoveryReason(KeyedAutoRegistry, registry_key="name"):
     """Why the running MCP process must be replaced, or that it need not be.
 
     Each reason is a subclass; ``name`` is its spelling in MCP results.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     restart_required: ClassVar[bool] = True
     """The running process no longer matches its source or installation."""
 

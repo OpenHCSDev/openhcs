@@ -3,7 +3,7 @@
 from __future__ import annotations
 import dataclasses
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -74,6 +74,7 @@ from openhcs.core.plate.plate_image_records import (
 )
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from arraypipe.util.jsonable import JsonableTypeMeta
+from arraypipe.registry import KeyedAutoRegistry
 
 
 COMPONENT_FILTERS_DESCRIPTION = (
@@ -83,16 +84,13 @@ COMPONENT_FILTERS_DESCRIPTION = (
 )
 
 
-class SelectedPlateFileQueryTarget(ABC, metaclass=JsonableTypeMeta):
+class SelectedPlateFileQueryTarget(KeyedAutoRegistry, metaclass=JsonableTypeMeta, registry_key="name"):
     """Plate root used when querying files from a selected PlateManager row.
 
     Each target is a subclass; ``name`` is its spelling in tool arguments.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     is_selected_row_root: ClassVar[bool] = False
     """The query reads the selected row's own root, not a related plate."""
 

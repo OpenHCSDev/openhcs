@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily, setting_names
 from openhcs.interop.cellprofiler_setting_normalization import normalize_cellprofiler_setting_name
+from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)
@@ -29,17 +28,15 @@ class ModuleSettingCoverageRecord(ModuleSettingRowRecord):
     status: type[ModuleSettingCoverageStatus]
 
 
-class ModuleSettingCoverageStatus(ABC, metaclass=AutoRegisterMeta):
+class ModuleSettingCoverageStatus(KeyedAutoRegistry, registry_key="name"):
     """How one CellProfiler setting row was accounted for by import binding.
 
     Each status is a subclass; ``name`` is its spelling in coverage reports.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ModuleSettingCoverageStatus]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     is_covered: ClassVar[bool] = True
     """The declaration accounted for this setting row."""
 

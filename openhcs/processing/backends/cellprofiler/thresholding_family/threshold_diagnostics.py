@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -29,6 +29,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _threshold_diagnostics_unmasked_finite_quantized_numba,
     quantized_threshold_diagnostic_context,
 )
+from arraypipe.registry import KeyedAutoRegistry
 
 
 class ThresholdDiagnosticsBackendStrategy(
@@ -36,7 +37,6 @@ class ThresholdDiagnosticsBackendStrategy(
     metaclass=AutoRegisterMeta,
 ):
     """Memory-backend-specific threshold diagnostic measurements."""
-
 
     def diagnostics(
         self,
@@ -142,17 +142,15 @@ class ThresholdDiagnosticRequest:
         return (float(weighted_variance), float(sum_of_entropies))
 
 
-class ThresholdDiagnosticDomain(ABC, metaclass=AutoRegisterMeta):
+class ThresholdDiagnosticDomain(KeyedAutoRegistry, registry_key="name"):
     """Image domain CellProfiler threshold diagnostics are measured in.
 
     Each domain is a subclass that applies the diagnostics in that domain.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ThresholdDiagnosticDomain]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
 
     @staticmethod
     def of_rank(ndim: int) -> type[ThresholdDiagnosticDomain]:

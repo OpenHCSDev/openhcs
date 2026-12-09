@@ -1,26 +1,22 @@
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
 
 from arraypipe.artifacts.streaming import AutomaticStreaming
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.dto.common import NamedDescriptionFields
 from openhcs.agent.dto.config import DefaultReprRequiredMixin
+from arraypipe.registry import KeyedAutoRegistry
 
 
-class FunctionParameterSource(ABC, metaclass=AutoRegisterMeta):
+class FunctionParameterSource(KeyedAutoRegistry, registry_key="name"):
     """Who supplies one callable parameter, as agent-facing docs describe it.
 
     Each source is a subclass; ``name`` is its spelling on the wire.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     runtime_description: ClassVar[str] = ""
     """Why the agent must not pass this parameter; empty when the agent passes it."""
     detail_section_order: ClassVar[int] = 1

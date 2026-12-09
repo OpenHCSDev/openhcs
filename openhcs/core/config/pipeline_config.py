@@ -18,7 +18,6 @@ from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Optional, List, Annotated, ClassVar, Self
 from enum import Enum
-from abc import ABC
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
 from arraypipe.axes.axis_declarations import (
     Axis,
@@ -47,7 +46,7 @@ from arraypipe.util.process_environment import ProcessEnvironment
 from polystore import config as _polystore_config
 from polystore.constants import Backend
 from arraypipe.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
-from metaclass_registry import AutoRegisterMeta
+from arraypipe.registry import KeyedAutoRegistry
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
     Enableable,
@@ -100,18 +99,16 @@ ZarrChunkStrategy = _polystore_config.ZarrChunkStrategy
 TiffCompression = _polystore_config.TiffCompression
 
 
-class MaterializationBackend(ABC, metaclass=AutoRegisterMeta):
+class MaterializationBackend(KeyedAutoRegistry, registry_key="name"):
     """A persistent storage backend materialization may write to.
 
     Each choice declares its PolyStore ``backend``; ``name`` is its spelling in
     forms and on the wire.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[MaterializationBackend]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     backend: ClassVar[Backend]
 
     @classmethod
@@ -1077,7 +1074,6 @@ def runtime_config_parameter(
     parameter: inspect.Parameter,
 ) -> inspect.Parameter | None:
     """Resolve config parameter schema without constructing a config value."""
-    from objectstate.lazy_factory import LazyDataclass
 
     config_field = PipelineConfig.__dataclass_fields__.get(parameter.name)
     if config_field is None:

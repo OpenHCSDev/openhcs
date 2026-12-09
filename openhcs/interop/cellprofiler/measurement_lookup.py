@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
 from openhcs.core.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
 from python_introspect import declared_public_names
-from openhcs.core.measurements.measurement_feature_queries import measurement_values_for_feature
+from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,18 +79,16 @@ class ChildCountFeatureDeclaration(RuntimeMeasurementFeatureDeclaration):
 
 
 
-class CellProfilerMeasurementFeatureKind(ABC, metaclass=AutoRegisterMeta):
+class CellProfilerMeasurementFeatureKind(KeyedAutoRegistry, registry_key="name"):
     """A CellProfiler measurement feature-name convention.
 
     Each convention is a subclass that parses and renders its names. A kind
     whose names target an object set reads the object name out of them.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[CellProfilerMeasurementFeatureKind]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     needs_prior_measurement_rows: ClassVar[bool] = True
     """Its values come from earlier measurement rows, not from object labels."""
 
