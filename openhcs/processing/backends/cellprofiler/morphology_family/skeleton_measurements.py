@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from typing import Annotated
 
 import numpy as np
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 
 SeedObjectLabelsInput = Annotated[

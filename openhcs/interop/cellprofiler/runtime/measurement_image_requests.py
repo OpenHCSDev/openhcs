@@ -5,6 +5,16 @@ from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.measurements.measurement_image_alignment import (
+    MeasurementImageAlignmentSource,
+    MeasurementImageReferenceDomain,
+    PreparedMeasurementObjectLabels,
+    SourceImageReference,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelMeasurementSource,
+    ObjectLabelValue,
+)
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import (
@@ -17,16 +27,6 @@ from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.measurements.measurement_image_alignment import (
-    MeasurementImageAlignmentSource,
-    MeasurementImageReferenceDomain,
-    PreparedMeasurementObjectLabels,
-    SourceImageReference,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelMeasurementSource,
-    ObjectLabelValue,
-)
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceIdentityMixin
 

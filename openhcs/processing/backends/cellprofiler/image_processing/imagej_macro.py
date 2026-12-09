@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.vfs_protocol import DatasetInputFile
 
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_declarations import (

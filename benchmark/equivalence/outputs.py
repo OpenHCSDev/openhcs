@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.source.source_binding_roles import SourceArtifactRole
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.source.source_projection_set import SourceProjectionSet
 
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-)
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace

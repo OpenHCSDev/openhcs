@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.processing_contracts import (
@@ -20,11 +22,7 @@ import scipy.ndimage
 from skimage.feature import peak_local_max
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

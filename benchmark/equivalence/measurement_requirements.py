@@ -9,6 +9,7 @@ from arraypipe.equivalence.keys import (
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
+from arraypipe.equivalence.measurement_features import object_measurement_feature_matches_marker
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_declarations import (
     MeasurementScope,
@@ -16,16 +17,11 @@ from arraypipe.measurements.measurement_declarations import (
     ObjectIdentifierFeatureMarker,
     ObjectLocationFeatureMarker,
 )
+from arraypipe.measurements.runtime_measurements import ObjectCoreMeasurementFeature
 
 from benchmark.equivalence.measurement_facts import (
     RuntimeDirectionalPairMeasurementDerivationContract,
     RuntimeRequiredMeasurementKeys,
-)
-from openhcs.core.equivalence.measurement_features import (
-    object_measurement_feature_matches_marker,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    ObjectCoreMeasurementFeature,
 )
 
 

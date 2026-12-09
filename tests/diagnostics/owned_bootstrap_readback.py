@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
@@ -22,7 +23,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataSubdirectories,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
@@ -18,7 +19,6 @@ from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects

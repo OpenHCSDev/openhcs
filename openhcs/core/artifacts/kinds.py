@@ -11,13 +11,28 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
-from polystore.constants import Backend
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.measurement_row_materialization import measurement_rows_with_source_provenance
+from arraypipe.measurements.measurement_table_joins import (
+    join_measurement_tables,
+    join_measurement_tables_artifact,
+    shared_measurement_row_axis_domain,
+)
+from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
 )
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
+from arraypipe.object_labels.object_label_storage import normalize_source_label_data
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
+from arraypipe.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_relationship_values import ObjectRelationship
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from polystore.constants import Backend
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
@@ -35,13 +50,6 @@ from arraypipe.artifacts.payloads import (
     TablePayloadShape,
 )
 from arraypipe.axes.axis_declarations import AxisFamily
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
-from openhcs.core.object_labels.object_label_storage import normalize_source_label_data
-from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
 from arraybridge import detect_memory_type
 from arraypipe.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
@@ -50,21 +58,11 @@ from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneOutputProjection,
 )
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value, as_runtime_value
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
-from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
-from openhcs.core.measurements.measurement_table_joins import (
-    join_measurement_tables,
-    join_measurement_tables_artifact,
-    shared_measurement_row_axis_domain,
-)
-from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
-from openhcs.core.measurements.measurement_row_materialization import measurement_rows_with_source_provenance
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
 from arraypipe.source.plane_address import OpenHCSPlaneAddress
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment

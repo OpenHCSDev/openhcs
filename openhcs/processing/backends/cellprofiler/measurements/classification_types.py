@@ -7,6 +7,8 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import enum_member_with_payload
@@ -14,8 +16,6 @@ from metaclass_registry.strategies import enum_member_with_payload
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest

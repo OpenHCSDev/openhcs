@@ -15,6 +15,8 @@ import numpy as np
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
 from arraypipe.payload.runtime_image_values import (
     ImagePayloadMetadata,
@@ -26,8 +28,6 @@ from arraypipe.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,

@@ -4,9 +4,9 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding

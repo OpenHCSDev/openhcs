@@ -6,11 +6,11 @@ from enum import Enum
 from typing import Annotated, ClassVar
 
 import numpy as np
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum

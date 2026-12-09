@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -39,8 +41,6 @@ from openhcs.core.io.roi_source_metadata import (
     ROIArchiveSourceMetadata,
 )
 from openhcs.core.materialization.options import TabularExtractionOptions
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
 )

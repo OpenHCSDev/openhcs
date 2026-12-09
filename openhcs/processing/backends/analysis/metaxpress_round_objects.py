@@ -6,6 +6,7 @@ from enum import Enum
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from scipy import ndimage as ndi
 from skimage.segmentation import expand_labels
 
@@ -19,7 +20,6 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import CsvOptions, ROIOptions
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
 from openhcs.processing.backends.analysis.binary_component_segmentation import (

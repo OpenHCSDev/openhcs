@@ -18,21 +18,21 @@ from arraypipe.equivalence.cells import (
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-from arraypipe.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
-
-from openhcs.core.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
     MeasurementScope,
     MeasurementSubject,
     MeasurementTable,
 )
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    FieldSpec,
+    MeasurementObjectRowIdentity,
+)
+
 
 if TYPE_CHECKING:
     from benchmark.equivalence.measurement_rows import RuntimeSampleNumberOffset

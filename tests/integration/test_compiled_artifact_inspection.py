@@ -9,6 +9,7 @@ import time
 from collections import OrderedDict
 from contextlib import contextmanager
 
+from arraypipe.artifact_store.runtime_artifact_values import ArtifactKey, RuntimeValue
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
@@ -44,7 +45,6 @@ from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.progress.runtime_artifacts import RuntimeArtifactProgressPayload
-from openhcs.core.artifact_store.runtime_artifact_values import ArtifactKey, RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry

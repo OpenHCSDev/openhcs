@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 
+from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 from arraypipe.source.source_matching import source_component_metadata_values
 from polystore.streaming.identity import StreamProducerIdentity
 
@@ -25,7 +26,6 @@ from benchmark.contracts.comparison_manifest import (
     JSONValue,
     ManifestCasePayload,
 )
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig

@@ -10,13 +10,13 @@ from dataclasses import (
 )
 from typing import Annotated, ClassVar, Self, get_args, get_origin, get_type_hints
 
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.payload.runtime_plane_projection import RuntimeSliceIdentityProjectableValue
-
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
 )
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceIdentityProjectableValue
+
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
 

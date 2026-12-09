@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from math import isfinite
 
 import numpy as np
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.measurements.runtime_spatial_graph_elements import SpatialGraphNode
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from polystore.roi import PointShape, PolylineShape, ROI
@@ -23,8 +25,6 @@ from openhcs.core.materialization.outputs import (
     PointROIOutput,
     TextOutput,
 )
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 
 
 def _swc_xyz(

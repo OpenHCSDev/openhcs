@@ -10,10 +10,18 @@ from functools import lru_cache
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
+from arraypipe.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.equivalence.sparse_numeric_tolerances import (
     ShapeDescriptorSparseNumericTolerance,
     SparseNumericCounterToleranceProfile,
+)
+from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    RuntimeMeasurementFeature,
+    RuntimeMeasurementIndexedDescriptorDeclaration,
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
@@ -22,14 +30,6 @@ from arraypipe.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
 )
 
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
-from openhcs.core.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
-from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    RuntimeMeasurementFeature,
-    RuntimeMeasurementIndexedDescriptorDeclaration,
-)
 from openhcs.interop.cellprofiler.measurement_dialect import CellProfilerEquivalencePolicy
 from openhcs.interop.cellprofiler.module_measurement_features import (
     IntensityFeature,

@@ -7,6 +7,17 @@ from dataclasses import dataclass
 from typing import ClassVar, TypeAlias
 
 import numpy as np
+from arraypipe.object_labels.object_label_domain_strategies import ConsecutiveObjectLabelIdProjection
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    dense_object_label_measurement_row_domain,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+)
 from arraypipe.payload.runtime_image_values import (
     ImageMetadataPayload,
     ImagePayload,
@@ -17,17 +28,6 @@ from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentit
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.object_labels.object_label_domain_strategies import ConsecutiveObjectLabelIdProjection
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
-    dense_object_label_measurement_row_domain,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
-)
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityForegroundIndex,

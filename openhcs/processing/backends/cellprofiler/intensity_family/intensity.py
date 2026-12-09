@@ -3,17 +3,27 @@
 from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.equivalence.measurement_features import TieSensitiveLocationValueFeatureRelation
+from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    RuntimeMeasurementFeature,
+    RuntimeMeasurementFeatureRelationDeclaration,
+    RuntimeMeasurementFeatureSemanticMarker,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_domains import dense_object_label_measurement_row_domain
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 
-from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
@@ -55,15 +65,6 @@ from openhcs.core.callable.runtime_batch_executors import (
     pure_2d_batch_executor,
 )
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.object_labels.runtime_object_label_domains import dense_object_label_measurement_row_domain
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    RuntimeMeasurementFeature,
-    RuntimeMeasurementFeatureRelationDeclaration,
-    RuntimeMeasurementFeatureSemanticMarker,
-)
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,
@@ -78,9 +79,6 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     ObjectIntensityFeatureValues,
 )
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.equivalence.measurement_features import (
-    TieSensitiveLocationValueFeatureRelation,
-)
 
 logger = logging.getLogger(__name__)
 ObjectIntensityRuntimeRequest: TypeAlias = (

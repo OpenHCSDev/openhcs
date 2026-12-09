@@ -13,6 +13,7 @@ from arraypipe.artifacts.specs import (
     ArtifactSpecCollection,
 )
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
+from arraypipe.measurements.runtime_measurements import MeasurementScope
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
@@ -37,7 +38,6 @@ from openhcs.core.callable.callable_contract import (
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.measurements.runtime_measurements import MeasurementScope
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,

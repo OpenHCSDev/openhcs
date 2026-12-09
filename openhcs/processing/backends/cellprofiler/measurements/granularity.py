@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeature
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 
 from collections.abc import Callable
@@ -32,8 +34,6 @@ import numpy as np
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,

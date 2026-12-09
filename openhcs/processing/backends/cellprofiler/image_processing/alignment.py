@@ -8,27 +8,27 @@ from typing import Annotated, Any, ClassVar
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    RuntimeMeasurementFeature,
+)
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import (
     required_axis_roles,
 )
 from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    RuntimeMeasurementFeature,
-)
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

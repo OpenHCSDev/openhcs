@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
-from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
-
-from openhcs.core.equivalence.measurement_feature_semantics import (
+from arraypipe.equivalence.measurement_feature_semantics import (
     RuntimeMeasurementDescriptorSemantics,
     RuntimeMeasurementFeatureSemanticContext,
     RuntimeMeasurementIndexedDescriptorEquivalence,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeMeasurementIndexedDescriptorDeclaration,
-)
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
+
 
 
 class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantics):

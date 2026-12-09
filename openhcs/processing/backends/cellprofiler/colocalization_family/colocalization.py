@@ -4,6 +4,22 @@ from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_row_materialization import (
+    MeasurementProjectedColumnarRows,
+    ObjectMeasurementColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementScope,
+    RuntimeMeasurementFeature,
+    RuntimeMeasurementFeatureRelation,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -13,12 +29,7 @@ from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 from abc import abstractmethod
 from collections.abc import Callable, Mapping
@@ -35,19 +46,8 @@ from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementProjectedColumnarRows,
-    ObjectMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementScope,
-    RuntimeMeasurementFeature,
-    RuntimeMeasurementFeatureRelation,
-)
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,

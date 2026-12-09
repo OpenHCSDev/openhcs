@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+)
 from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -12,7 +16,6 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.measurements.runtime_measurements import MeasurementSubject, MeasurementScope
 
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,

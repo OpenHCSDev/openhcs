@@ -14,6 +14,21 @@ import numpy as np
 from PIL import Image
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.measurements.measurement_row_materialization import (
+    MeasurementTableRowLayout,
+    measurement_table_row_layout_from_fields,
+)
+from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementRowValueField,
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+    RuntimeScopedMeasurementTable,
+)
+from arraypipe.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -25,21 +40,6 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementTableRowLayout,
-    measurement_table_row_layout_from_fields,
-)
-from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementRowValueField,
-    MeasurementScope,
-    MeasurementSubject,
-    MeasurementTable,
-    RuntimeScopedMeasurementTable,
-)
-from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,

@@ -14,6 +14,7 @@ from arraypipe.callable.callable_request_binding import (
     PreservedPayloadAxes,
 )
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from python_introspect import RuntimeParameterDeclarationABC, add_parameter_exclusions
 
 from openhcs.core.callable.callable_contract import (
@@ -22,7 +23,6 @@ from openhcs.core.callable.callable_contract import (
     _mutable_callable_namespace,
 )
 from openhcs.core.callable.callable_declaration_values import ProcessingContractBase
-from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 
 def _attach_optional_metadata(

@@ -10,6 +10,28 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.measurements.measurement_row_materialization import (
+    MeasurementProjectedColumnarRows,
+    ObjectMeasurementColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    RuntimeMeasurementFeature,
+    RuntimeMeasurementIndexedDescriptorDeclaration,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    dense_object_label_id_domain,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+)
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -25,15 +47,6 @@ from arraypipe.payload.runtime_tabular_values import (
 )
 
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    RuntimeMeasurementFeature,
-    RuntimeMeasurementIndexedDescriptorDeclaration,
-)
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
@@ -87,7 +100,6 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
     parse_intensity_distribution_center_choice,
     parse_intensity_distribution_zernike_mode,
 )
-from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
     BinCountWantsScaledMixin,
     CenterChoice,
@@ -112,20 +124,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 import numpy as np
 
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
-from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
-)
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
-    dense_object_label_id_domain,
-)
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )

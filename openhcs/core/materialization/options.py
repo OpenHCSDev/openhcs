@@ -19,7 +19,7 @@ _NAMED_PATH_BACKREFERENCE = re.compile(r"\\g<(?P<name>[^>]+)>")
 _PATH_TEMPLATE_FORMATTER = string.Formatter()
 
 
-from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeature
 from arraypipe.materialization.path_scopes import SharedMaterializationRelativePathScope
 from arraypipe.materialization.path_scopes import MaterializationRelativePathScope
 from arraypipe.registry import KeyedAutoRegistry

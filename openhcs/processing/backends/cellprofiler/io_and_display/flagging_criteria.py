@@ -9,9 +9,9 @@ from functools import partial
 from typing import ClassVar, Self
 
 import numpy as np
+from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
+from arraypipe.measurements.runtime_measurements import MeasurementTable
 
-from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import (

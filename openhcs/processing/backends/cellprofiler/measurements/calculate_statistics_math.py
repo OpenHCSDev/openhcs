@@ -7,19 +7,19 @@ from typing import Tuple
 
 import numpy as np
 import scipy.optimize
-
-from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementTableAxisProjection
-from openhcs.core.measurements.measurement_feature_queries import (
+from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementTableAxisProjection
+from arraypipe.measurements.measurement_feature_queries import (
     ColumnarMeasurementTableSchema,
     MeasurementFeatureQuery,
 )
-from openhcs.core.measurements.measurement_row_materialization import measurement_table_axis_values
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.measurement_row_materialization import measurement_table_axis_values
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     MeasurementScope,
     MeasurementTable,
 )
+
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 
 

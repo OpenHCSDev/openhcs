@@ -16,6 +16,14 @@ from arraypipe.measurements.measurement_declarations import (
     ObjectIntensityFeatureMarker,
     ObjectLocationFeatureMarker,
 )
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementTable,
+    ObjectShapeDescriptorFeatureMarker,
+    RuntimeMeasurementFeature,
+    RuntimeMeasurementFeatureOwner,
+    RuntimeMeasurementFeatureRelationDeclaration,
+    RuntimeMeasurementFeatureSemanticMarker,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import RegisteredEnumMeta
@@ -30,17 +38,8 @@ from typing import (
     ClassVar,
     TypeVar,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    ObjectShapeDescriptorFeatureMarker,
-    RuntimeMeasurementFeature,
-    RuntimeMeasurementFeatureOwner,
-    RuntimeMeasurementFeatureRelationDeclaration,
-    RuntimeMeasurementFeatureSemanticMarker,
-)
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     CellProfilerModuleAuthority,
 )

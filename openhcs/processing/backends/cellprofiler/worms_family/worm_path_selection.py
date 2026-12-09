@@ -4,14 +4,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-
-from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
-from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
-from openhcs.core.object_labels.runtime_object_labels import (
+from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
 )
-from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
+from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
+
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
     rebuild_worm_from_control_points_approx,

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
     ColocalizationImagePairContext,
     ColocalizationMeasurements,

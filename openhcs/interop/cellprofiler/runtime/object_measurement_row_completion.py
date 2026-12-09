@@ -9,6 +9,18 @@ from enum import Enum
 from types import MappingProxyType
 from typing import ClassVar
 
+from arraypipe.measurements.measurement_row_materialization import (
+    ColumnarRowColumnOverlay,
+    MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.measurement_row_values import (
+    MEASUREMENT_SPARSE_CELL,
+    is_structural_missing_measurement_cell,
+    measurement_object_label,
+)
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -17,25 +29,9 @@ from arraypipe.payload.runtime_tabular_values import (
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
-from openhcs.core.measurements.measurement_row_materialization import (
-    ColumnarRowColumnOverlay,
-    MeasurementProjectedColumnarRows,
-)
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     StrategyLabelRegistryMixin,
-)
-from openhcs.core.measurements.measurement_row_values import (
-    MEASUREMENT_SPARSE_CELL,
-    is_structural_missing_measurement_cell,
-    measurement_object_label,
-)
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 

@@ -18,6 +18,17 @@ from arraypipe.equivalence.keys import (
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
+from arraypipe.equivalence.measurement_feature_semantics import (
+    RuntimeMeasurementDescriptorSemantics,
+    RuntimeMeasurementRowIdentity,
+)
+from arraypipe.equivalence.measurement_features import (
+    MeasurementFeatureStabilityPolicy,
+    RuntimeMeasurementFactCounterMapping,
+    RuntimeMeasurementFeatureSemanticProfile,
+    SparseObjectBoundaryEquivalence,
+    object_measurement_feature_matches_marker,
+)
 from arraypipe.equivalence.measurement_name_parts import RuntimeAggregateFeatureIdentity
 from arraypipe.equivalence.policy import (
     RuntimeEquivalencePolicy,
@@ -34,14 +45,24 @@ from arraypipe.measurements.measurement_dialect import (
     MeasurementDialect,
     RuntimeMeasurementSourceQualifiedFeature,
 )
+from arraypipe.measurements.measurement_row_materialization import iter_measurement_rows
+from arraypipe.measurements.measurement_row_values import measurement_row_source_image_name
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementTable,
+    ObjectCoreMeasurementFeature,
+    RuntimeScopedMeasurementTable,
+)
+from arraypipe.object_labels.object_instance_relationships import (
+    ObjectInstanceKey,
+    ObjectInstanceRelationship,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.source.source_image_provenance import SourceImageProvenanceIdentity
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.equivalence.measurement_features import RuntimeMeasurementFactCounterMapping
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
 import base64
 import binascii
@@ -64,12 +85,12 @@ from PIL import Image, UnidentifiedImageError
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
 import openhcs.core.artifact_store.runtime_artifact_queries as runtime_artifact_queries
-import openhcs.core.measurements.measurement_feature_queries as measurement_feature_queries
-import openhcs.core.measurements.measurement_row_materialization as measurement_row_materialization
+import arraypipe.measurements.measurement_feature_queries as measurement_feature_queries
+import arraypipe.measurements.measurement_row_materialization as measurement_row_materialization
 import arraypipe.equivalence.cells as equivalence_cells
 import arraypipe.equivalence.keys as equivalence_keys
 import benchmark.equivalence.measurement_facts as measurement_facts
-import openhcs.core.equivalence.measurement_features as measurement_features
+import arraypipe.equivalence.measurement_features as measurement_features
 import benchmark.equivalence.measurement_requirements as measurement_requirements
 import benchmark.equivalence.measurement_rows as equivalence_measurement_rows
 import benchmark.equivalence.object_label_measurements as object_label_measurements
@@ -78,7 +99,7 @@ import arraypipe.equivalence.relationships as equivalence_relationships
 import benchmark.equivalence.exported_relationships as exported_relationships
 import benchmark.equivalence.row_identity as equivalence_row_identity
 import benchmark.equivalence.table_snapshots as table_snapshots
-import openhcs.core.measurements.runtime_measurements as runtime_measurements
+import arraypipe.measurements.runtime_measurements as runtime_measurements
 from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin
 from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
@@ -86,27 +107,14 @@ from openhcs.core.artifacts.kinds import (
     MeasurementBearingArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.measurements.measurement_row_materialization import iter_measurement_rows
-from openhcs.core.measurements.measurement_row_values import measurement_row_source_image_name
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    ObjectCoreMeasurementFeature,
 )
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     MostDerivedContextStrategyMixin,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.object_labels.object_instance_relationships import (
-    ObjectInstanceKey,
-    ObjectInstanceRelationship,
-)
 from benchmark.equivalence.comparison import _image_pixels_equivalent
 from benchmark.equivalence.images import RuntimeImageSnapshot
 from benchmark.equivalence.table_snapshots import (
@@ -138,15 +146,6 @@ from benchmark.equivalence.measurement_facts import (
 from benchmark.equivalence.object_label_measurements import (
     RuntimeMeasurementFactCounterMap,
 )
-from openhcs.core.equivalence.measurement_features import (
-    MeasurementFeatureStabilityPolicy,
-    SparseObjectBoundaryEquivalence,
-    RuntimeMeasurementFeatureSemanticProfile,
-    object_measurement_feature_matches_marker,
-)
-from openhcs.core.equivalence.measurement_feature_semantics import (
-    RuntimeMeasurementDescriptorSemantics,
-)
 from benchmark.equivalence.measurement_requirements import (
     RequiredRuntimeMeasurementProjection,
 )
@@ -160,9 +159,6 @@ from benchmark.equivalence.object_label_measurements import (
     ObjectLabelMeasurementCompletion,
     RuntimeObjectLabelMeasurementAuthority,
     object_label_measurement_values_for_name,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeScopedMeasurementTable,
 )
 from benchmark.equivalence.exported_relationships import (
     RelationshipMeasurementSemantics,

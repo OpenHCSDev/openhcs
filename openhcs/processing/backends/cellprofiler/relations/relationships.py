@@ -12,6 +12,10 @@ from arraypipe.equivalence.relationships import (
     RelationshipAggregateFeatureContext,
 )
 from arraypipe.measurements.measurement_declarations import MeasurementStatistic
+from arraypipe.measurements.runtime_measurements import (
+    RuntimeMeasurementFeatureDeclaration,
+    RuntimeMeasurementFeatureSemanticMarker,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -32,10 +36,6 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeMeasurementFeatureDeclaration,
-    RuntimeMeasurementFeatureSemanticMarker,
-)
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -696,16 +696,16 @@ class RelateObjectsChildMeanFeatureDeclaration(RuntimeMeasurementFeatureDeclarat
 
 import numpy as np
 from openhcs.core.memory.decorators import numpy as numpy_decorator
-from openhcs.core.measurements.measurement_feature_queries import (
+from arraypipe.measurements.measurement_feature_queries import (
     ColumnarMeasurementTableSchema,
     MeasurementAxisValueProjection,
     MeasurementFeatureQuery,
     MeasurementFeatureValueIndex,
 )
-from openhcs.core.measurements.measurement_row_values import measurement_object_label
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
+from arraypipe.measurements.measurement_row_values import measurement_object_label
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.pipeline.function_contracts import special_inputs
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
@@ -775,14 +775,14 @@ from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainA
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     measurement_axis_integer_domain,
     measurement_axis_integer_value,
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,

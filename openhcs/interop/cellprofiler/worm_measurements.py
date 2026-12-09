@@ -8,9 +8,9 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 
 
 class WormControlPointAxis(str, Enum):

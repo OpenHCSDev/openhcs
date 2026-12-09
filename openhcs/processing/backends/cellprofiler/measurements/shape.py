@@ -3,6 +3,27 @@
 from __future__ import annotations
 from typing import Annotated, TypeAlias
 
+from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.measurements.measurement_row_materialization import (
+    MeasurementProjectedColumnarRows,
+    ObjectMeasurementColumnarRows,
+)
+from arraypipe.measurements.object_label_measurement_values import ObjectFeatureValueTable
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.object_label_storage import (
+    object_label_dense_array,
+    object_label_sparse_ijv_rows,
+)
+from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    dense_object_label_measurement_row_domain,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+)
+from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
@@ -13,12 +34,6 @@ from arraypipe.payload.runtime_tabular_values import (
 )
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
-from openhcs.core.callable.object_label_execution_modes import FullStackLabels
-from openhcs.core.measurements.object_label_measurement_values import ObjectFeatureValueTable
-from openhcs.core.object_labels.object_label_storage import (
-    object_label_dense_array,
-    object_label_sparse_ijv_rows,
-)
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -33,8 +48,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_backend import 
     _shape_feature,
     _zernike_features,
 )
-from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeasurementInputModule
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
@@ -58,7 +71,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
 
 
 
@@ -73,17 +85,6 @@ from openhcs.processing.backends.cellprofiler.shared._preparation import CellPro
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
-    dense_object_label_measurement_row_domain,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-)
-from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepare_arccos_kernels
 

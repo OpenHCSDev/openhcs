@@ -14,6 +14,7 @@ import logging
 
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 
 # OpenHCS imports
 from openhcs.core.artifacts.relations import (
@@ -27,9 +28,6 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions, TiffStackOptions
 from openhcs.processing.backends.analysis.skan_axon_metrics import (

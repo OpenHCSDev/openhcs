@@ -5,11 +5,12 @@ from __future__ import annotations
 from enum import Enum
 from types import MappingProxyType
 
-
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementScopeSelection,
 )
+
+
 
 
 CELLPROFILER_SCOPE_NAMES = MappingProxyType(

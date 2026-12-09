@@ -9,6 +9,7 @@ from enum import Enum
 import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
@@ -17,7 +18,6 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 
 
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerMeasurementFeatureOwner,
     FormattingMeasurementFeatureTemplate,

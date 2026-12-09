@@ -5,25 +5,25 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 import numpy as np
-from arraypipe.payload.field_spec import FieldSpec
-
-from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     ObjectCoreMeasurementFeature,
     ObjectLocationCoordinateValues,
     object_location_coordinate_arrays,
 )
-from openhcs.core.object_labels.object_label_storage import (
+from arraypipe.object_labels.object_label_storage import (
     object_label_axis_centers,
     object_label_project_plane,
 )
-from openhcs.core.object_labels.runtime_object_label_domains import (
+from arraypipe.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     ObjectLabelDomainScope,
 )
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
 

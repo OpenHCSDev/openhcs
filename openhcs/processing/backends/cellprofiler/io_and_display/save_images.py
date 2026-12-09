@@ -7,6 +7,11 @@ from arraypipe.artifacts.sidecars import MaterializedImageCopy
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.materialization.constants import WriteMode
 from arraypipe.materialization.path_scopes import ExecutionAxisMaterializationRelativePathScope
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementRowValueField,
+)
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 
@@ -32,19 +37,12 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.kinds import ImageArtifactType, MeasurementsArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
     runtime_context_parameter,
     special_inputs,
 )
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementRowValueField,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     PreservesMainFlowOutputModule,

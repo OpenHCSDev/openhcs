@@ -19,10 +19,10 @@ from functools import lru_cache
 from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
 
 import numpy as np
+from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
-from openhcs.core.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract

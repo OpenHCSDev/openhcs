@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+    ObjectCoreMeasurementFeature,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_metadata import (
@@ -20,11 +25,6 @@ from pathlib import Path
 import re
 from types import MappingProxyType
 from typing import ClassVar
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    MeasurementSubject,
-    ObjectCoreMeasurementFeature,
-)
 from openhcs.interop.cellprofiler.source_metadata import (
     CellProfilerSourceMetadataField,
 )

@@ -1,6 +1,7 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
 from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
@@ -14,7 +15,6 @@ from arraypipe.source.source_selectors import (
 )
 
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from csv import DictReader
 from inspect import unwrap
 

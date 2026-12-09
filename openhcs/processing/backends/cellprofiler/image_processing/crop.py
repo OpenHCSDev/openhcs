@@ -7,6 +7,9 @@ from enum import Enum
 from typing import ClassVar
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeature
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
@@ -18,12 +21,7 @@ from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifact
 from openhcs.core.callable.callable_decorators import preserves_payload_axes
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.memory.decorators import numpy as numpy_decorator
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import special_inputs
-from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

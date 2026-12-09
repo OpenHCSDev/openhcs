@@ -6,10 +6,11 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
 
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
+
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,

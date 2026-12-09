@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
 
-from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
+
 from openhcs.core.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
 from python_introspect import declared_public_names
 from arraypipe.registry import KeyedAutoRegistry

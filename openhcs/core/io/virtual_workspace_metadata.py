@@ -14,6 +14,7 @@ from arraypipe.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )
+from arraypipe.source.source_tile_geometry import SourceTileLayout
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.atomic import (
     LOCK_CONFIG,
@@ -30,7 +31,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataSubdirectories,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.source.source_tile_geometry import SourceTileLayout
 
 
 class AtomicMetadataWriter:

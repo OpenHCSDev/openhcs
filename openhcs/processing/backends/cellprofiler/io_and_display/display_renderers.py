@@ -7,17 +7,17 @@ from enum import Enum
 from typing import ClassVar, Tuple
 
 import numpy as np
-from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
-
-from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
-from openhcs.core.measurements.measurement_row_materialization import measurement_rows
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
+from arraypipe.measurements.measurement_row_materialization import measurement_rows
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
     measurement_axis_integer_value,
 )
+from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
+from metaclass_registry import AutoRegisterMeta
+from metaclass_registry.strategies import EnumKeyedStrategyMixin
+
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 

@@ -7,18 +7,16 @@ from dataclasses import dataclass
 from typing import cast
 
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_feature_queries import ColumnarMeasurementTableSchema
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementTable,
+)
+from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 
 
 from openhcs.core.artifacts.kinds import SpatialGridArtifactType
-from openhcs.core.measurements.measurement_feature_queries import ColumnarMeasurementTableSchema
 from metaclass_registry.caches import BoundedCache
-from openhcs.core.measurements.runtime_measurements import MeasurementScope
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
-from openhcs.core.measurements.runtime_spatial_grid import (
-    SpatialGrid,
-)
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 
 

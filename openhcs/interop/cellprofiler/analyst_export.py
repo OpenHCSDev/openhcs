@@ -6,6 +6,18 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_row_values import (
+    MEASUREMENT_SPARSE_CELL,
+    is_structural_missing_measurement_cell,
+)
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+    RuntimeScopedMeasurementTable,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
@@ -16,12 +28,6 @@ from arraypipe.source.source_metadata import SourceMetadataScalar
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_row_values import (
-    MEASUREMENT_SPARSE_CELL,
-    is_structural_missing_measurement_cell,
-)
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
@@ -45,14 +51,6 @@ from openhcs.core.artifacts.kinds import (
     RelationshipsArtifactType,
 )
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeScopedMeasurementTable,
-    MeasurementScope,
-    MeasurementSubject,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
 
 from openhcs.interop.cellprofiler.analyst_projection import (
     CellProfilerAnalystProjection,

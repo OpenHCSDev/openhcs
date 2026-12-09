@@ -8,11 +8,16 @@ policy used by those algorithms live here too.
 """
 from __future__ import annotations
 
+from arraypipe.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
 from arraypipe.callable.variable_component_stack_requirement import (
     AlwaysRequiresVariableComponentStack,
     SemanticControlVariableComponentStackRequirement,
 )
 from arraypipe.payload.aligned_image_slice_context import PlaneSliceStackFields
+from arraypipe.payload.aligned_image_stacks import (
+    AlignedImageStack,
+    aligned_image_stack_kwargs,
+)
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
 from arraypipe.payload.runtime_plane_projection import (
     RuntimeSliceProjectionDeclarationError,
@@ -51,14 +56,9 @@ from openhcs.core.callable.callable_declaration_values import (
     CallableDeclaration,
     ProcessingContractBase,
 )
-from openhcs.core.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
 from openhcs.core.callable.runtime_batch_executors import (
     Pure2DSliceBatchExecutor,
     RuntimePure2DSliceBatchRequest,
-)
-from openhcs.core.payload.aligned_image_stacks import (
-    AlignedImageStack,
-    aligned_image_stack_kwargs,
 )
 
 

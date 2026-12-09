@@ -10,6 +10,15 @@ from typing import cast, get_origin
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirementRequest
+from arraypipe.measurements.measurement_table_joins import shared_measurement_row_axis_domain
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementTable,
+)
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -19,24 +28,13 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.measurements.measurement_table_joins import shared_measurement_row_axis_domain
-from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
     MainFlowInputProjection,
 )
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementTable,
-)
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.image_normalization import (
     attach_source_image_provenance,
     normalize_cellprofiler_image_payload,

@@ -5,6 +5,8 @@ from __future__ import annotations
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.materialization.constants import WriteMode
+from arraypipe.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.payload.field_spec import FieldSpec
 
 
@@ -23,8 +25,6 @@ from openhcs.core.materialization.csv_outputs import (
     RenderedColumnarCsvOutput,
 )
 from openhcs.core.materialization.options import FileBundleOptions
-from openhcs.core.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.object_labels.runtime_relationships import (

@@ -4,13 +4,13 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.object_labels.runtime_object_labels import (
+from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import OpenLineStructuringElement
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectCountTransitionStats
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy

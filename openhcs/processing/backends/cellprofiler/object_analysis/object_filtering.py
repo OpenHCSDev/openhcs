@@ -7,6 +7,16 @@ from typing import ClassVar
 
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_domains import DenseObjectLabelExtentDomainDeclaration
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelValue,
+    object_label_value_with_dense_labels,
+)
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.artifacts.kinds import (
@@ -21,9 +31,6 @@ from arraypipe.artifacts.relations import (
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
-from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
@@ -84,23 +91,12 @@ from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
-from openhcs.core.object_labels.runtime_object_label_domains import DenseObjectLabelExtentDomainDeclaration
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_value_with_dense_labels,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,

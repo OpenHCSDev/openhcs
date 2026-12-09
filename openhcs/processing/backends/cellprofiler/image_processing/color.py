@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
@@ -10,7 +12,6 @@ import openhcs.processing.backends.cellprofiler.image_processing.invert_for_prin
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing_ops
 import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
 from openhcs.core.callable.callable_decorators import requires_payload_axis
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 import re
 from dataclasses import dataclass
@@ -18,7 +19,6 @@ from typing import ClassVar
 
 import numpy as np
 
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

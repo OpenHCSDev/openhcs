@@ -8,13 +8,13 @@ from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
-from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
     WatershedInputs,

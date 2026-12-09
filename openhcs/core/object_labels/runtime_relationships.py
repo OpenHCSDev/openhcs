@@ -7,21 +7,21 @@ from typing import Any, ClassVar, Self
 
 from arraypipe.artifacts.plans import ArtifactPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
 from arraypipe.measurements.measurement_declarations import ObjectReferenceFeatureMarker
+from arraypipe.measurements.runtime_measurements import MeasurementScalarLiteral
+from arraypipe.object_labels.runtime_relationship_values import (
+    DirectedObjectRelationshipPayload,
+    ObjectRelationship,
+)
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxis
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
-from openhcs.core.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
-from openhcs.core.object_labels.runtime_relationship_values import (
-    DirectedObjectRelationshipPayload,
-    ObjectRelationship,  # noqa: F401
-)
 from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ObjectLineageArtifactType
 
 
 
-from openhcs.core.measurements.runtime_measurements import MeasurementScalarLiteral
 
 
 class DirectParentReferenceFeatureMarker(ObjectReferenceFeatureMarker):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from metaclass_registry import AutoRegisterMeta
@@ -19,9 +20,6 @@ from typing import TYPE_CHECKING
 from enum import Enum
 from openhcs.core.memory import numpy
 from python_introspect import public_names_from_objects
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
