@@ -130,6 +130,17 @@ jobs:
               # runs it, as reading a CZI does. Bio-Formats' synthetic .fake format needs no data.
               import tempfile, pathlib
               from polystore.bioformats_java import load_bioformats_plane
+              # Which Java the bundled runtime environment really exposes, inside the package.
+              import shutil, subprocess
+              from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
+              launch = FIJI_IMAGEJ_RUNTIME.distribution.materialize()
+              with launch.activated_environment():
+                  bundled = launch.java_home / 'bin' / 'java.exe'
+                  log.write(f'java_home={launch.java_home} resolved={launch.java_home.resolve()}\n')
+                  log.write(f'JAVA_HOME={os.environ.get("JAVA_HOME")} PATH[0]={os.environ["PATH"].split(os.pathsep)[0]}\n')
+                  log.write(f'which java={shutil.which("java")} bundled exists={bundled.exists()}\n')
+                  version = subprocess.run([str(bundled), '-version'], capture_output=True, text=True)
+                  log.write(f'bundled -version rc={version.returncode}: {version.stderr.strip()[:300]}\n')
               fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'
               fake.touch()
               plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)
