@@ -878,7 +878,7 @@ def align(
     ).execute()
 
 
-align.__openhcs_prepare__ = prepare_align
+align.__arraypipe_prepare__ = prepare_align
 
 
 __all__ = public_names_from_objects(

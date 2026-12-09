@@ -549,7 +549,7 @@ def prepare_measure_object_intensity() -> None:
     ObjectIntensityBackendStrategy.prepare_registered_family()
 
 
-measure_object_intensity.__openhcs_prepare__ = prepare_measure_object_intensity
+measure_object_intensity.__arraypipe_prepare__ = prepare_measure_object_intensity
 measurement_image_batch_executor(measure_object_intensity_measurement_image_batch)(
     measure_object_intensity
 )

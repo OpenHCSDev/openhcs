@@ -913,7 +913,7 @@ class IdentifyPrimaryObjectsKernelPreparation(
         )
 
 
-identify_primary_objects.__openhcs_prepare__ = (
+identify_primary_objects.__arraypipe_prepare__ = (
     IdentifyPrimaryObjectsKernelPreparation().execute
 )
 __all__ = public_names_from_objects(

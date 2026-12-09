@@ -762,7 +762,7 @@ class ObjectSizeShapeKernelPreparation(
         )
 
 
-measure_object_size_shape.__openhcs_prepare__ = (
+measure_object_size_shape.__arraypipe_prepare__ = (
     ObjectSizeShapeKernelPreparation().execute
 )
 

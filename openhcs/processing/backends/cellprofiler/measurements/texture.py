@@ -579,8 +579,8 @@ def _prepare_measure_texture_objects() -> None:
     )
 
 
-measure_texture.__openhcs_prepare__ = _prepare_measure_texture
-measure_texture_objects.__openhcs_prepare__ = _prepare_measure_texture_objects
+measure_texture.__arraypipe_prepare__ = _prepare_measure_texture
+measure_texture_objects.__arraypipe_prepare__ = _prepare_measure_texture_objects
 
 
 __all__ = public_names_from_objects(

@@ -403,7 +403,7 @@ def prepare_medianfilter() -> None:
 
 
 pure_2d_batch_executor(median_filter_backend().filter_batch)(medianfilter)
-medianfilter.__openhcs_prepare__ = prepare_medianfilter
+medianfilter.__arraypipe_prepare__ = prepare_medianfilter
 __all__ = public_names_from_objects(
     MedianFilterBackendStrategy,
     NumpyMedianFilterBackendStrategy,

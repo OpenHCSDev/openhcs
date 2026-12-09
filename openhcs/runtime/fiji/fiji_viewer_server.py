@@ -64,7 +64,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchWireField,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.application import OpenHCS
 
 logger = logging.getLogger(__name__)
 _ACK_ERROR = ViewerProtocolStatus.ERROR.value
@@ -413,7 +413,7 @@ class FijiViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         )
         # Advertise the endpoint application identity on every heartbeat so
         # clients can reject stale viewer endpoints before dispatch.
-        self.application = OPENHCS_ENDPOINT_APPLICATION
+        self.application = OpenHCS.endpoint_application()
         self.ij = None  # PyImageJ instance
         self._shutdown_requested = False
         self.windows = FijiWindowRegistry()

@@ -290,7 +290,7 @@ def prepare_threshold() -> None:
     ThresholdPrimitiveBackendStrategy.prepare_registered_family()
 
 
-threshold.__openhcs_prepare__ = prepare_threshold
+threshold.__arraypipe_prepare__ = prepare_threshold
 
 
 class ThresholdModule(

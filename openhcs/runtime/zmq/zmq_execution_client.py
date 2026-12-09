@@ -71,7 +71,7 @@ from openhcs.application.zmq_config import (
 from openhcs.application import OpenHCS
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
-from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from arraypipe.application import Application
 
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.runtime.zmq.zmq_execution_submission import (
@@ -408,7 +408,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         handshake = self.connected_endpoint
         if handshake is None:
             raise RuntimeError("ZMQ endpoint compatibility requires a connection")
-        return OPENHCS_ENDPOINT_APPLICATION.compatibility_with(handshake.application)
+        return Application.active().endpoint_application().compatibility_with(handshake.application)
 
     def serialize_task(
         self,
