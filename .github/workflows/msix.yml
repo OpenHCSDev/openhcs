@@ -112,23 +112,34 @@ jobs:
           "installed: $($package.PackageFullName) at $($package.InstallLocation)"
           $result = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.txt"
           Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
-          $code = "import os, sys, traceback; os.environ['QT_QPA_PLATFORM'] = 'offscreen'`n" +
-            "try:`n" +
-            "    import numpy, scipy, pandas, skimage, PySide6.QtWidgets, openhcs, openhcs.pyqt_gui.main, openhcs.mcp.server`n" +
-            "    report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable`n" +
-            "    # First Bio-Formats read: downloads the Java runtime into the user's cache`n" +
-            "    # and runs it, as reading a CZI does. Bio-Formats' synthetic .fake format`n" +
-            "    # needs no sample data.`n" +
-            "    import tempfile, pathlib`n" +
-            "    from polystore.bioformats_java import load_bioformats_plane`n" +
-            "    fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'`n" +
-            "    fake.touch()`n" +
-            "    plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)`n" +
-            "    report += '\nbioformats ok ' + str(plane.shape) + ' ' + str(plane.dtype)`n" +
-            "except BaseException:`n" +
-            "    report = traceback.format_exc()`n" +
-            "open(r'$result.partial', 'w').write(report)`n" +
-            "os.replace(r'$result.partial', r'$result')"
+          $progress = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-progress.txt"
+          $stacks = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-stacks.txt"
+          $code = @"
+          import faulthandler, importlib, os, sys, time, traceback
+          os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+          faulthandler.dump_traceback_later(480, file=open(r'$stacks', 'w'))
+          log = open(r'$progress', 'w', buffering=1)
+          started = time.perf_counter()
+          try:
+              for name in ('numpy', 'scipy', 'pandas', 'skimage', 'PySide6.QtWidgets', 'openhcs', 'openhcs.pyqt_gui.main', 'openhcs.mcp.server'):
+                  importlib.import_module(name)
+                  log.write(f'{time.perf_counter() - started:7.1f}s imported {name}\n')
+              import openhcs
+              report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable
+              # First Bio-Formats read: downloads the Java runtime into the user's cache and
+              # runs it, as reading a CZI does. Bio-Formats' synthetic .fake format needs no data.
+              import tempfile, pathlib
+              from polystore.bioformats_java import load_bioformats_plane
+              fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'
+              fake.touch()
+              plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)
+              log.write(f'{time.perf_counter() - started:7.1f}s read a Bio-Formats plane\n')
+              report += '\nbioformats ok ' + str(plane.shape) + ' ' + str(plane.dtype)
+          except BaseException:
+              report = traceback.format_exc()
+          open(r'$result.partial', 'w').write(report)
+          os.replace(r'$result.partial', r'$result')
+          "@
           $script = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.py"
           Set-Content -LiteralPath $script -Value $code -Encoding UTF8
           Invoke-CommandInDesktopPackage -PackageFamilyName $package.PackageFamilyName `
@@ -136,6 +147,9 @@ jobs:
             -Args "`"$script`""
           $deadline = (Get-Date).AddMinutes(25)
           while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
+          foreach ($trace in @($progress, $stacks)) {
+            if (Test-Path -LiteralPath $trace) { "== $trace"; Get-Content -LiteralPath $trace }
+          }
           if (-not (Test-Path -LiteralPath $result)) { throw "The packaged app never reported its imports." }
           $report = Get-Content -LiteralPath $result -Raw
           $report
