@@ -102,8 +102,8 @@ class ViewerWindowValidationRequest(
             include_state=include_state,
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
+        payload: dict[str, JsonValue] = {}
         payload.update(
             {
                 "route_key": self.state_controls.route_key,

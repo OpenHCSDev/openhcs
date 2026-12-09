@@ -1,21 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Self
 
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentError, AgentResultEnvelope, AgentWarning
 from openhcs.agent.dto.common import ImageSampleWindowFields
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ObservedRouteKeyMixin,
     ViewerWindowLayerPayloadAssociation,
     ViewerWindowPayloadRequest,
 )
 from openhcs.agent.dto.viewer_window_control_request import (
-    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
     ViewerWindowControlRequest,
 )
 from openhcs.runtime.viewer.viewer_array_summary import ViewerShapeCoordinateBounds
@@ -49,53 +46,6 @@ class ViewerWindowImageSampleRequest(
             raise ValueError("Sample height/width must be positive.")
         if self.max_records < 0:
             raise ValueError("max_records must be nonnegative.")
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        route_key: str | None = None,
-        axis_indices: tuple[int, ...] | list[int] | dict[str, int] | None = None,
-        y: int = 0,
-        x: int = 0,
-        height: int = 32,
-        width: int = 32,
-        include_array_values: bool = False,
-        max_array_elements: int = 4096,
-        max_records: int = 3,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            route_key=route_key,
-            axis_indices=cls.axis_indices_from_fields(axis_indices),
-            y=y,
-            x=x,
-            height=height,
-            width=width,
-            include_array_values=include_array_values,
-            max_array_elements=max_array_elements,
-            max_records=max_records,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
-        payload.update(
-            {
-                "route_key": self.route_key,
-                "axis_indices": self.axis_indices_to_tool_value(self.axis_indices),
-                "y": self.y,
-                "x": self.x,
-                "height": self.height,
-                "width": self.width,
-                "include_array_values": self.include_array_values,
-                "max_array_elements": self.max_array_elements,
-                "max_records": self.max_records,
-            }
-        )
-        return payload
 
     @property
     def array_slices(self) -> tuple[tuple[int, int], tuple[int, int]]:
@@ -150,38 +100,6 @@ class ViewerWindowRoiSummaryRequest(ViewerWindowControlRequest):
             raise ValueError("max_rois must be nonnegative.")
         if self.max_examples < 0:
             raise ValueError("max_examples must be nonnegative.")
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        route_key: str | None = None,
-        axis_indices: tuple[int, ...] | list[int] | dict[str, int] | None = None,
-        max_rois: int = 512,
-        max_examples: int = 5,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            route_key=route_key,
-            axis_indices=cls.axis_indices_from_fields(axis_indices),
-            max_rois=max_rois,
-            max_examples=max_examples,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
-        payload.update(
-            {
-                "route_key": self.route_key,
-                "axis_indices": self.axis_indices_to_tool_value(self.axis_indices),
-                "max_rois": self.max_rois,
-                "max_examples": self.max_examples,
-            }
-        )
-        return payload
 
     def payload_request(self) -> ViewerWindowPayloadRequest:
         return ViewerWindowPayloadRequest(
