@@ -91,6 +91,12 @@ class ProcessingContext:
             raise ValueError(f"{type(self).__name__} requires an axis_id.")
         return self.axis_id
 
+    def require_filemanager(self) -> FileManager:
+        """Return the context's FileManager or fail loud if unbound."""
+        if self.filemanager is None:
+            raise ValueError(f"{type(self).__name__} has no file manager bound.")
+        return self.filemanager
+
     def require_metadata_cache(self) -> dict[str, dict[str, str | None]]:
         """Return the populated metadata cache, failing loud if unset."""
         if self.metadata_cache is None:
@@ -188,6 +194,37 @@ class CompiledContext(ProcessingContext):
         """Return this compiled context with its step plans replaced."""
         return CompiledContext(self.compiled_facts() | {"step_plans": step_plans})
 
+    def require_admitted_source_workspace(self):
+        """Verify the source handler, input_dir and filemanager are admitted; return the backend registry."""
+        if (
+            self.source_handler is None
+            or self.input_dir is None
+            or self.filemanager is None
+        ):
+            raise ValueError("Compiled execution lacks its admitted source workspace.")
+        return self.filemanager.registry
+
+    def matches_source_workspace(
+        self,
+        *,
+        dataset_root,
+        source: CompiledContext,
+        source_registry: Mapping,
+    ) -> bool:
+        """Whether this context shares the same admitted source domain and backend registry."""
+        return not (
+            self.dataset_root != dataset_root
+            or self.input_dir != source.input_dir
+            or self.workspace_path != source.workspace_path
+            or self.source_handler is not source.source_handler
+            or self.filemanager is None
+            or self.filemanager.registry.keys() != source_registry.keys()
+            or any(
+                backend is not source_registry[name]
+                for name, backend in self.filemanager.registry.items()
+            )
+        )
+
     def executing(
         self,
         execution_runtime: WorkerLaneExecutionContext | None = None,
@@ -230,18 +267,6 @@ class ExecutingContext(CompiledContext):
             CompiledContext.__setattr__(self, name, value)
         object.__setattr__(self, name, value)
 
-    def require_filemanager(self) -> FileManager:
-        """Return the context's FileManager or fail loud if unbound."""
-        if self.filemanager is None:
-            raise ValueError("OpenHCS metadata requires a file manager.")
-        return self.filemanager
-
-    def require_metadata_cache(self):
-        """Return the context's metadata cache or fail loud if undeclared."""
-        if self.metadata_cache is None:
-            raise ValueError("Produced metadata requires declared component labels.")
-        return self.metadata_cache
-
     @property
     def runtime_source_workspace_projections(
         self,
@@ -269,37 +294,6 @@ class ExecutingContext(CompiledContext):
         if self.execution_runtime is None:
             return 0
         return len(self.execution_runtime.execution_axis_values)
-
-    def require_admitted_source_workspace(self):
-        """Verify microscope handler, input_dir, and filemanager are admitted and return the registry."""
-        if (
-            self.source_handler is None
-            or self.input_dir is None
-            or self.filemanager is None
-        ):
-            raise ValueError("Compiled execution lacks its admitted source workspace.")
-        return self.filemanager.registry
-
-    def matches_source_workspace(
-        self,
-        *,
-        dataset_root,
-        source: ExecutingContext,
-        source_registry: Mapping,
-    ) -> bool:
-        """Whether this context shares the same admitted source domain and backend registry."""
-        return not (
-            self.dataset_root != dataset_root
-            or self.input_dir != source.input_dir
-            or self.workspace_path != source.workspace_path
-            or self.source_handler is not source.source_handler
-            or self.filemanager is None
-            or self.filemanager.registry.keys() != source_registry.keys()
-            or any(
-                backend is not source_registry[name]
-                for name, backend in self.filemanager.registry.items()
-            )
-        )
 
     def record_completed_step_outputs(
         self, observation: StepExecutionObservation

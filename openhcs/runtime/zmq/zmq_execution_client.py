@@ -439,7 +439,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     ):
         return self._submit_submission(
             lambda: self.serialize_task(submission),
-            timeout_ms=self.config.submission_timeout_ms,
+            timeout_ms=self.config.execution_submission_timeout_ms,
         )
 
     def submit_prepared_pipeline(
@@ -477,7 +477,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
             lambda: self.serialize_task(
                 submission.with_config_params(config_params_boundary.params)
             ),
-            timeout_ms=self.config.submission_timeout_ms,
+            timeout_ms=self.config.execution_submission_timeout_ms,
         )
 
     def submit_compile(
@@ -486,7 +486,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     ):
         return self._submit_submission(
             lambda: self.serialize_task(submission.compile_request()),
-            timeout_ms=self.config.submission_timeout_ms,
+            timeout_ms=self.config.execution_submission_timeout_ms,
         )
 
     def execute_pipeline(
