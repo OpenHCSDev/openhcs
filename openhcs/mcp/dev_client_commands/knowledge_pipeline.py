@@ -9,6 +9,7 @@ from pathlib import Path
 from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
 from arraypipe.agent.capability_declarations import agent_capabilities
 from arraypipe.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationRequest
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.agent.dto.functions import (
     FunctionDetailRequest,
     FunctionSearchRequest,
@@ -16,7 +17,6 @@ from arraypipe.agent.dto.functions import (
 
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from python_introspect import JsonValue, to_jsonable
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.mcp.dev_client_cli_models import PositionalOptionAlias
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import add_request_factory_option

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeVar
 
+from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.config.pipeline_config import get_all_streaming_ports
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
@@ -36,9 +37,6 @@ from formbridge.protocols.log_providers import (
 from formbridge.protocols.preview_formatter import register_preview_formatter
 
 import arraypipe.io.pycodify_formatters  # noqa: F401
-from openhcs.agent.services.endpoint_function_catalog_service import (
-    ZMQFunctionCatalogService,
-)
 from openhcs.application.log_files import (
     classify_log_file,
     discover_logs,

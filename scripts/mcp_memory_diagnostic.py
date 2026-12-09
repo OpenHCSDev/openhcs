@@ -307,10 +307,14 @@ class MemoryDiagnosticMcpClient:
         return result
 
     async def health(self) -> McpServerHealthResult:
-        from openhcs.agent.capabilities import agent_capabilities
+        from openhcs.agent.capabilities import (
+        GetAuthoringContextCapability,
+        HealthCheckCapability,
+        SearchCapabilitiesCapability,
+    )
         from arraypipe.agent.dto.mcp import McpServerHealthResult
 
-        result = await self.call(agent_capabilities.health_check.name, {})
+        result = await self.call(HealthCheckCapability.name, {})
         health = result.decoded_payload_as(McpServerHealthResult)
         if health is None:
             raise RuntimeError("Diagnostic health returned no declared health result")
@@ -372,7 +376,11 @@ async def diagnose(
     round_interval_seconds: float = 0.0,
     gc_at_end: bool = False,
 ) -> MemoryDiagnosticReport:
-    from openhcs.agent.capabilities import agent_capabilities
+    from openhcs.agent.capabilities import (
+        GetAuthoringContextCapability,
+        HealthCheckCapability,
+        SearchCapabilitiesCapability,
+    )
     from openhcs.mcp.dev_client_core import (
         McpDevStdioSession,
         McpDevToolCall,
@@ -383,12 +391,12 @@ async def diagnose(
         read_request_sequence(sequence_path)
         if sequence_path is not None
         else (
-            McpDevToolCall(agent_capabilities.health_check.name, {}),
+            McpDevToolCall(HealthCheckCapability.name, {}),
             McpDevToolCall(
-                agent_capabilities.get_authoring_context.name, {"kind": "first_use"}
+                GetAuthoringContextCapability.name, {"kind": "first_use"}
             ),
             McpDevToolCall(
-                agent_capabilities.search_capabilities.name, {"text": "pipeline"}
+                SearchCapabilitiesCapability.name, {"text": "pipeline"}
             ),
         )
     )
@@ -425,7 +433,7 @@ async def diagnose(
                         "Diagnostic process identity/staleness check failed."
                     )
                 await client.call(
-                    agent_capabilities.get_authoring_context.name, {"kind": "first_use"}
+                    GetAuthoringContextCapability.name, {"kind": "first_use"}
                 )
 
                 async def sample(label: str, collect: bool) -> ProcessMemoryReceipt:

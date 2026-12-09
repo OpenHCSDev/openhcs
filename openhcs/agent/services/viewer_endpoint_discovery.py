@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 
 
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerEndpointDiscoveryResult,
     ViewerWindowStateRequest,

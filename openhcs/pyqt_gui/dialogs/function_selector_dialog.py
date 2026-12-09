@@ -27,6 +27,8 @@ from arraypipe.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogPage,
 )
+from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
+from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionUnavailableError
 from pyqt_reactive.core.future_completion import FutureCompletion
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared.function_table_browser import (
@@ -34,8 +36,6 @@ from pyqt_reactive.widgets.shared.function_table_browser import (
     FunctionTableRow,
 )
 
-from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from openhcs.agent.services.endpoint_function_catalog_state import EndpointFunctionUnavailableError
 from openhcs.pyqt_gui.custom_functions.signals import custom_function_signals
 
 logger = logging.getLogger(__name__)

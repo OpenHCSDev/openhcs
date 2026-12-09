@@ -55,6 +55,17 @@ from arraypipe.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
 )
+from arraypipe.agent.dto.execution import (
+    RuntimeBootstrapStartRequest,
+    RuntimeDebugArtifactExportRequest,
+    RuntimeDebugArtifactExportResult,
+    RuntimeDebugCommandRequest,
+    RuntimeDebugCommandResult,
+    RuntimeDebugInspectionRequest,
+    RuntimeDebugInspectionResult,
+    RuntimeServerExecutionStatusRequest,
+    RuntimeServerInfoRequest,
+)
 from arraypipe.agent.dto.functions import (
     FunctionCatalogPage,
     FunctionCatalogPreparationHandle,
@@ -78,6 +89,17 @@ from dataclasses import dataclass
 from inspect import getdoc
 from typing import ClassVar
 
+from arraypipe.agent.dto.runtime_bootstrap_dto import (
+    RuntimeBootstrapCloseRequest,
+    RuntimeBootstrapCloseResult,
+    RuntimeBootstrapObserveRequest,
+    RuntimeBootstrapState,
+    RuntimeServerInfo,
+    RuntimeServerScanRequest,
+    RuntimeServerScanResult,
+)
+from arraypipe.agent.dto.runtime_execution_status_dto import RuntimeExecutionStatus
+
 
 
 from openhcs.agent import (
@@ -93,17 +115,6 @@ from openhcs.agent.dto.authoring import (
     AuthoringContext,
     AuthoringContextRequest,
 )
-from openhcs.agent.dto.execution import (
-    RuntimeDebugArtifactExportRequest,
-    RuntimeDebugArtifactExportResult,
-    RuntimeDebugCommandRequest,
-    RuntimeDebugCommandResult,
-    RuntimeDebugInspectionRequest,
-    RuntimeDebugInspectionResult,
-    RuntimeServerExecutionStatusRequest,
-    RuntimeServerInfoRequest,
-    RuntimeBootstrapStartRequest,
-)
 from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,
     PipelineSourceArtifactPlanInspectionRequest,
@@ -113,16 +124,6 @@ from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
-from openhcs.agent.dto.runtime_bootstrap_dto import (
-    RuntimeBootstrapCloseRequest,
-    RuntimeBootstrapCloseResult,
-    RuntimeBootstrapObserveRequest,
-    RuntimeBootstrapState,
-    RuntimeServerInfo,
-    RuntimeServerScanRequest,
-    RuntimeServerScanResult,
-)
-from openhcs.agent.dto.runtime_execution_status_dto import RuntimeExecutionStatus
 from openhcs.agent.dto.session import (
     DatasetListState,
     DatasetRequest,

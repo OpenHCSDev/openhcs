@@ -5,6 +5,7 @@ from dataclasses import dataclass, fields as dataclass_fields, replace
 from inspect import Parameter, signature as inspect_signature
 from typing import Annotated, Self, get_type_hints
 
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.mcp.control_timeout import (
     McpControlTimeoutPolicy,
     McpUiBridgeTimeoutPolicy,
@@ -14,7 +15,6 @@ from python_introspect import JsonValue, dataclass_from_mapping
 from zmqruntime.config import TransportMode
 
 from formbridge.bridge.dto import UiBridgeConnectionRequest, UiBridgeConnectionSpec
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.mcp.context import OpenHCSAgentContext
 from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy

@@ -49,7 +49,8 @@ from openhcs.agent.capabilities import (
     InspectPipelineSourceArtifactPlanCapability,
     InspectPlatePathCapability,
     SamplePlateImageCapability,
-    SampleViewerWindowImageCapability,
+)
+from openhcs.agent.ui_bridge_capabilities import (
     UiCloseWindowCapability,
     UiFocusWindowCapability,
     UiGetStateSurfaceCapability,
@@ -61,6 +62,9 @@ from openhcs.agent.capabilities import (
     UiListWindowsCapability,
     UiNavigateWindowCapability,
     UiSnapshotWindowCapability,
+)
+from openhcs.agent.viewer_capabilities import (
+    SampleViewerWindowImageCapability,
     ValidateViewerWindowStateCapability,
 )
 from formbridge.bridge.dto import (
