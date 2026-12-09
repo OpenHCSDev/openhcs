@@ -214,7 +214,7 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
                 subject_id=str(plate_dir),
             ),
         )
-        assert results["A01"].is_success(), results["A01"].error_message
+        results.require_success()
 
         progress_events = []
         while True:

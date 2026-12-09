@@ -685,12 +685,7 @@ def _execute_pipeline_phases(
                 f"Execution failed: expected {len(results)} results, got {len(results)}"
             )
 
-        # Validate all wells succeeded
-        failed_wells = [
-            well_id for well_id, result in results.items() if not result.is_success()
-        ]
-        if failed_wells:
-            raise RuntimeError(f"Wells failed execution: {failed_wells}")
+        results.require_success()
 
         return results
     finally:

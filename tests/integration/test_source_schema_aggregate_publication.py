@@ -125,7 +125,7 @@ def test_real_z_aggregation_persists_scalar_and_unchanged_source_planes(tmp_path
                 subject_id=str(source),
             ),
         )
-        assert outcomes["A01"].is_success(), outcomes["A01"].error_message
+        outcomes.require_success()
         (csv_path,) = tuple(tmp_path.rglob("*VolumeScalar609*details.csv"))
         with csv_path.open(newline="") as stream:
             (row,) = tuple(DictReader(stream))

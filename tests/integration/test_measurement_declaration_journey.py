@@ -340,7 +340,7 @@ def test_photometry_carrier_preserves_raw_aliases_and_produced_pixels(
         assert selected is None  # Raw STEP_INPUT aliases need the current image carrier.
     results = _execute(tmp_path, document, bundle)
     context = results.executed_contexts["A01"]
-    assert results['A01'].is_success(), results['A01'].error_message
+    results.require_success()
     (labels,) = context.runtime_value_store.find(name="Cells", axis_id="A01")
     foreground = object_label_dense_array(labels.data).squeeze() == 1
     (invocation,) = group.invocations
@@ -382,7 +382,7 @@ def test_label_only_measurement_keeps_stored_cohort(tmp_path):
     assert tuple(edge.spec.name for edge in cohort) == ("Cells",)
     results = _execute(tmp_path, document, bundle)
     context = results.executed_contexts["A01"]
-    assert results["A01"].is_success(), results["A01"].error_message
+    results.require_success()
     (labels,) = context.runtime_value_store.find(name="Cells", axis_id="A01")
     (invocation,) = group.invocations
     (output,) = invocation.artifact_output_plans
@@ -443,7 +443,7 @@ def test_exact_secondary_selector_survives_authoring_compile_and_execution(tmp_p
 
     results = _execute(tmp_path, reconstructed, bundle)
     context = results.executed_contexts["A01"]
-    assert results["A01"].is_success(), results["A01"].error_message
+    results.require_success()
     store = context.runtime_value_store
     [primary] = store.find(name="Nuclei", axis_id="A01")
     [secondary] = store.find(name="Cells", axis_id="A01")
@@ -526,7 +526,7 @@ def test_explicit_measurement_rosters_preserve_compiled_source_groups(
     ) == ("DNA", "Actin")
     results = _execute(tmp_path, document, bundle)
     context = results.executed_contexts["A01"]
-    assert results["A01"].is_success(), results["A01"].error_message
+    results.require_success()
     (output,) = invocation.artifact_output_plans
     measurements = context.runtime_value_store.find(
         name=output.name, artifact_type=MeasurementsArtifactType, axis_id="A01",
@@ -623,7 +623,7 @@ def test_headless_entrypoint_requires_subject_and_executes_corrected_rows(
         return
     bundle = _compile(tmp_path, document, global_config)
     results = _execute(tmp_path, document, bundle)
-    assert results["A01"].is_success(), results["A01"].error_message
+    results.require_success()
     store = results.executed_contexts["A01"].runtime_value_store
     [counts] = store.find(name="PixelCounts", axis_id="A01")
     [image] = store.find(name="CountedImage", axis_id="A01")

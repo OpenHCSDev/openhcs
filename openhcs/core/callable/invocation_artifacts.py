@@ -16,14 +16,14 @@ from arraypipe.config.input_source import InputSource, ReadPreviousStep
 
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.artifacts.kinds import DefaultPrimaryPlaneArtifactType
 
 PIPELINE_INPUT_ARTIFACT = ArtifactSpec.input(
-    "__openhcs_pipeline_input", ImageArtifactType
+    "__openhcs_pipeline_input", DefaultPrimaryPlaneArtifactType
 )
 
 
