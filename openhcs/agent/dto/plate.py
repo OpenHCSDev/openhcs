@@ -60,9 +60,10 @@ from openhcs.runtime.viewer.viewer_streaming_service import (
     StreamingService,
 )
 from openhcs.core.plate.plate_file_inventory import (
-    PlateFileInventoryQuery,
     PlateFileKind,
-    PlateFileKindSelection,
+    AllFileSelection,
+    ImageFileSelection,
+    PlateFileSelectionField,
     PlateFileQueryPaginationFields,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer, ViewerType
@@ -179,7 +180,7 @@ class OutputPlateRoot(SelectedPlateFileQueryTarget):
 
     @classmethod
     def handle_stream_context_plate_root(cls, kind, selected_plate) -> str | None:
-        if not kind.is_result:
+        if not kind.admits(PlateFileKind.RESULT):
             return None
         selected_row = selected_plate.selected_plate or {}
         source_root = selected_row.get('source_root')
@@ -197,6 +198,14 @@ class SourcePlateRoot(SelectedPlateFileQueryTarget):
         if isinstance(source_root, str) and source_root:
             return source_root, None
         return plate_root, None
+
+
+def declared_tool_arguments(request: object, owner: type) -> dict[str, JsonValue]:
+    """Wire projection of the fields ``owner`` declares, read from ``request``."""
+    return {
+        field_info.name: to_jsonable(getattr(request, field_info.name))
+        for field_info in dataclasses.fields(owner)
+    }
 
 
 @dataclass(frozen=True)
@@ -222,12 +231,16 @@ class DatasetTarget:
 class PlateFileFilterOptionsMixin(DatasetTarget):
     """Shared kind, substring, and component filters for plate file requests."""
 
-    kind: PlateFileKind | None = PlateFileKind.IMAGE
+    kind: PlateFileSelectionField = ImageFileSelection
     path_contains: str | None = None
     component_filters: ComponentFilters = field(
         default=ComponentFilters(),
         metadata={AGENT_PARAMETER_DESCRIPTION_METADATA_KEY: COMPONENT_FILTERS_DESCRIPTION},
     )
+
+    def filter_tool_arguments(self) -> dict[str, JsonValue]:
+        """Wire projection of the shared source and filter controls."""
+        return declared_tool_arguments(self, PlateFileFilterOptionsMixin)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -260,6 +273,10 @@ class PlateFileTargetFieldsMixin:
     plate_path: str
     result_directory: str | None = None
     pattern_format: str | None = None
+
+    def target_tool_arguments(self) -> dict[str, JsonValue]:
+        """Wire projection of the shared plate target controls."""
+        return declared_tool_arguments(self, PlateFileTargetFieldsMixin)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -326,6 +343,7 @@ class PlateImageSampleRequest(PlateImageSampleOptionsMixin, DatasetTarget, Agent
 class PlateFileQueryRequest(
     PlateFileQueryOptionsMixin,
     PlateFileTargetFieldsMixin,
+    AgentDataclassCliRequest,
 ):
     """Query image/result files exposed by a local plate inventory."""
 
@@ -338,54 +356,6 @@ class PlateFileQueryRequest(
         if self.result_directory is None:
             return None
         return service._query_explicit_result_directory(self, plate_path)
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        plate_path: str,
-        result_directory: str | None = None,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        kind: PlateFileKindSelection = PlateFileKind.IMAGE,
-        path_contains: str | None = None,
-        component_filters: dict[str, list[str]] | None = None,
-        offset: int = 0,
-        limit: int = 50,
-        include_previews: bool = True,
-        max_preview_lines: int = 8,
-        max_preview_bytes: int = 64 * 1024,
-    ) -> PlateFileQueryRequest:
-        return cls(
-            plate_path=plate_path,
-            result_directory=result_directory,
-            source_format=source_format,
-            pattern_format=pattern_format,
-            kind=PlateFileInventoryQuery.kind_from_value(kind),
-            path_contains=path_contains,
-            component_filters=ComponentFilters.from_jsonable(component_filters),
-            offset=offset,
-            limit=limit,
-            include_previews=include_previews,
-            max_preview_lines=max_preview_lines,
-            max_preview_bytes=max_preview_bytes,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            "plate_path": self.plate_path,
-            "result_directory": self.result_directory,
-            "source_format": self.source_format,
-            "pattern_format": self.pattern_format,
-            "kind": PlateFileInventoryQuery.kind_value(self.kind),
-            "path_contains": self.path_contains,
-            "component_filters": self.component_filters.as_mapping(),
-            "offset": self.offset,
-            "limit": self.limit,
-            "include_previews": self.include_previews,
-            "max_preview_lines": self.max_preview_lines,
-            "max_preview_bytes": self.max_preview_bytes,
-        }
 
     def for_request_query_files_from_inventory(self, file_inventory: PlateFileInventory):
         """Handle request presence for PlateInspectionService._query_files_from_inventory."""
@@ -419,7 +389,7 @@ class PlateFileStreamRequest(
         file_paths: list[str] | None = None,
         source_format: str = AutoDetectedSource.source_name,
         pattern_format: str | None = None,
-        kind: PlateFileKindSelection = PlateFileKind.IMAGE,
+        kind: PlateFileSelectionField = ImageFileSelection,
         path_contains: str | None = None,
         component_filters: dict[str, list[str]] | None = None,
         limit: int = 1,
@@ -438,7 +408,7 @@ class PlateFileStreamRequest(
             file_paths=tuple(file_paths or ()),
             source_format=source_format,
             pattern_format=pattern_format,
-            kind=PlateFileInventoryQuery.kind_from_value(kind),
+            kind=kind,
             path_contains=path_contains,
             component_filters=ComponentFilters.from_jsonable(component_filters),
             limit=limit,
@@ -456,14 +426,9 @@ class PlateFileStreamRequest(
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
         return {
-            "plate_path": self.plate_path,
-            "result_directory": self.result_directory,
+            **self.target_tool_arguments(),
+            **self.filter_tool_arguments(),
             "file_paths": list(self.file_paths) if self.file_paths else None,
-            "source_format": self.source_format,
-            "pattern_format": self.pattern_format,
-            "kind": PlateFileInventoryQuery.kind_value(self.kind),
-            "path_contains": self.path_contains,
-            "component_filters": self.component_filters.as_mapping(),
             "limit": self.limit,
             "viewer_config_key": self.viewer_config_key,
             "display_config": to_jsonable(self.display_config),
@@ -494,8 +459,7 @@ class PlateFileStreamRequest(
             connection = replace(self.connection, host=config.host, port=config.port, transport_mode=config.transport_mode, persistent=config.persistent)
             result = replace(result, viewer_type=config.viewer_family.viewer_type(), connection=connection)
             if self.result_directory is not None:
-                query_kind = self.kind
-                if (query_kind is None or not query_kind.is_result) or bool(self.component_filters):
+                if not self.kind.only(PlateFileKind.RESULT) or bool(self.component_filters):
                     raise ValueError("Explicit result-directory streaming requires kind='result' and no acquisition-component filter.")
                 result_path = owner._plate_inspection_service.resolve_readable_path(self.result_directory)
                 owner._report_progress('Resolving retained result inventory')
@@ -503,7 +467,7 @@ class PlateFileStreamRequest(
                 inventory_warnings = context.warnings
             else:
                 owner._report_progress('Resolving plate file inventory')
-                inventory, inventory_warnings = owner._plate_inspection_service.file_inventory(stream_context, kind=None if self.file_paths else self.kind)
+                inventory, inventory_warnings = owner._plate_inspection_service.file_inventory(stream_context, kind=AllFileSelection if self.file_paths else self.kind)
             resolved_records = owner._resolve_records(self, inventory)
             image_paths, roi_paths, roi_component_metadata_by_path, skipped_records = owner._streamable_paths(resolved_records)
             if self.result_directory is not None and image_paths and (self.source_receipt is None):

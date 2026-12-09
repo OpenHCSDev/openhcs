@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-import dataclasses
 from dataclasses import dataclass, field
 
 from arraypipe.axes.component_filters import ComponentFilters
 from typing import Annotated
 
-from python_introspect import JsonObject, JsonValue, RegisteredClassChoices, to_jsonable
+from python_introspect import JsonObject, JsonValue, RegisteredClassChoices
 from zmqruntime.config import TransportMode
 
 from formbridge.contracts import AgentDataclassCliRequest, AgentResultEnvelope
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.plate import (
     DatasetTarget,
+    declared_tool_arguments,
     PlateFileFilterOptionsMixin,
     PlateFileQueryOptionsMixin,
     PlateFileQueryRequest,
@@ -34,9 +34,8 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.core.dataset_sources.source import AutoDetectedSource
 from openhcs.core.plate.plate_file_inventory import (
-    PlateFileInventoryQuery,
-    PlateFileKind,
-    PlateFileKindSelection,
+    ImageFileSelection,
+    PlateFileSelectionField,
 )
 
 
@@ -56,10 +55,7 @@ class SelectedPlateTargetOptions(DatasetTarget):
 
     def _target_tool_arguments(self) -> dict[str, JsonValue]:
         """Wire projection of the shared target controls."""
-        return {
-            field_info.name: to_jsonable(getattr(self, field_info.name))
-            for field_info in dataclasses.fields(SelectedPlateTargetOptions)
-        }
+        return declared_tool_arguments(self, SelectedPlateTargetOptions)
 
 
 @dataclass(frozen=True)
@@ -75,9 +71,7 @@ class SelectedPlateFileFilterOptions(
         """Wire projection of the shared filter controls."""
         return {
             **self._target_tool_arguments(),
-            "kind": PlateFileInventoryQuery.kind_value(self.kind),
-            "path_contains": self.path_contains,
-            "component_filters": self.component_filters.as_mapping(),
+            **self.filter_tool_arguments(),
             "limit": self.limit,
         }
 
@@ -111,44 +105,9 @@ class SelectedPlateImageInspectionRequest(
 class SelectedPlateFileQueryRequest(
     PlateFileQueryOptionsMixin,
     SelectedPlateFileFilterOptions,
+    AgentDataclassCliRequest,
 ):
     """Query files for the plate currently selected in the UI."""
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        kind: PlateFileKindSelection = PlateFileKind.IMAGE,
-        target: str = SelectedRowRoot.name,
-        path_contains: str | None = None,
-        component_filters: dict[str, list[str]] | None = None,
-        offset: int = 0,
-        limit: int = 50,
-        include_previews: bool = True,
-        max_preview_lines: int = 8,
-        max_preview_bytes: int = 64 * 1024,
-    ) -> SelectedPlateFileQueryRequest:
-        return cls(
-            source_format=source_format,
-            pattern_format=pattern_format,
-            kind=PlateFileInventoryQuery.kind_from_value(kind),
-            target=cls.target_from_value(target),
-            path_contains=path_contains,
-            component_filters=ComponentFilters.from_jsonable(component_filters),
-            offset=offset,
-            limit=limit,
-            include_previews=include_previews,
-            max_preview_lines=max_preview_lines,
-            max_preview_bytes=max_preview_bytes,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **self._filter_tool_arguments(),
-            **self._query_option_tool_arguments(),
-        }
 
     def to_plate_file_query_request(
         self,
@@ -218,7 +177,7 @@ class SelectedPlateFileStreamRequest(
         file_paths: list[str] | None = None,
         source_format: str = AutoDetectedSource.source_name,
         pattern_format: str | None = None,
-        kind: PlateFileKindSelection = PlateFileKind.IMAGE,
+        kind: PlateFileSelectionField = ImageFileSelection,
         target: str = SelectedRowRoot.name,
         path_contains: str | None = None,
         component_filters: dict[str, list[str]] | None = None,
@@ -234,7 +193,7 @@ class SelectedPlateFileStreamRequest(
             file_paths=tuple(file_paths or ()),
             source_format=source_format,
             pattern_format=pattern_format,
-            kind=PlateFileInventoryQuery.kind_from_value(kind),
+            kind=kind,
             target=cls.target_from_value(target),
             path_contains=path_contains,
             component_filters=ComponentFilters.from_jsonable(component_filters),

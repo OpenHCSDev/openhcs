@@ -10,7 +10,7 @@ from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
     SelectedPlateFileQueryTarget,
 )
-from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
+from openhcs.core.plate.plate_file_inventory import PlateFileSelection
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_component_filter_option,
@@ -48,7 +48,9 @@ class QueryPlateFilesCommandSpec(SingleToolCommandSpec):
             PlateFileQueryRequest,
             "kind",
             "--kind",
-            choices=PlateFileInventoryQuery.kind_choices(),
+            type=PlateFileSelection.named,
+            choices=PlateFileSelection.members(),
+            metavar=PlateFileSelection.names(),
             help="File kind to return.",
         )
         add_request_field_option(
@@ -149,7 +151,9 @@ class PlateFileStreamCommandOptions:
         )
         parser.add_argument(
             "--kind",
-            choices=PlateFileInventoryQuery.kind_choices(),
+            type=PlateFileSelection.named,
+            choices=PlateFileSelection.members(),
+            metavar=PlateFileSelection.names(),
             default=None,
             help=(
                 "File kind to resolve. Defaults to all for explicit paths and image "

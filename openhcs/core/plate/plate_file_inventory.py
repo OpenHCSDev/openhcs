@@ -5,9 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Final, Literal, TypeAlias, TypeVar
+from typing import Annotated, ClassVar, TypeVar
 
 from arraypipe.axes.component_filters import ComponentFilters
+from arraypipe.registry import KeyedAutoRegistry
+from arraypipe.util.jsonable import JsonableTypeMeta
+from python_introspect import RegisteredClassChoices
 
 
 InventoryResultT = TypeVar("InventoryResultT")
@@ -75,24 +78,76 @@ class PlateFileKind(str, Enum):
             metadata=metadata,
         )
 
+
+class PlateFileSelection(
+    KeyedAutoRegistry,
+    metaclass=JsonableTypeMeta,
+    registry_key="name",
+):
+    """Which kinds of plate file a query or stream reads.
+
+    Each selection is a subclass; ``name`` is its spelling in tool arguments.
+    """
+
+    name: ClassVar[str | None]
+    kinds: ClassVar[tuple[PlateFileKind, ...]] = ()
+    """The record kinds this selection admits."""
+
+    @classmethod
+    def to_jsonable(cls) -> str:
+        if cls.name is None:
+            raise TypeError(f"{cls.__name__} is abstract and has no wire name.")
+        return cls.name
+
     @staticmethod
-    def dispatch_inventory(
-        kind: PlateFileKind | None,
-        *,
-        on_image: Callable[[], InventoryResultT],
-        on_result: Callable[[], InventoryResultT],
-        on_all: Callable[[], InventoryResultT],
-    ) -> InventoryResultT:
-        """Dispatch inventory collection on an optional kind selection."""
-        if kind is PlateFileKind.IMAGE:
-            return on_image()
-        if kind is PlateFileKind.RESULT:
-            return on_result()
-        return on_all()
+    def named(name: str) -> type[PlateFileSelection]:
+        """The selection spelled ``name`` in tool arguments."""
+        selection = PlateFileSelection.__registry__.get(name)
+        if selection is None:
+            raise ValueError(
+                f"Plate file kind must be one of {PlateFileSelection.names()}; "
+                f"received {name!r}."
+            )
+        return selection
+
+    @staticmethod
+    def members() -> tuple[type[PlateFileSelection], ...]:
+        return tuple(PlateFileSelection.__registry__.values())
+
+    @staticmethod
+    def names() -> str:
+        """The spellings, as a CLI metavar."""
+        return "{" + ",".join(PlateFileSelection.__registry__) + "}"
+
+    @classmethod
+    def admits(cls, kind: PlateFileKind) -> bool:
+        return kind in cls.kinds
+
+    @classmethod
+    def only(cls, kind: PlateFileKind) -> bool:
+        return cls.kinds == (kind,)
 
 
-ALL_PLATE_FILE_KINDS: Final[Literal["all"]] = "all"
-PlateFileKindSelection: TypeAlias = PlateFileKind | Literal["all"]
+class ImageFileSelection(PlateFileSelection):
+    name = "image"
+    kinds = (PlateFileKind.IMAGE,)
+
+
+class ResultFileSelection(PlateFileSelection):
+    name = "result"
+    kinds = (PlateFileKind.RESULT,)
+
+
+class AllFileSelection(PlateFileSelection):
+    name = "all"
+    kinds = tuple(PlateFileKind)
+
+
+PlateFileSelectionField = Annotated[
+    type[PlateFileSelection],
+    RegisteredClassChoices(PlateFileSelection),
+]
+"""A request field holding one selection, spelled by its registry key."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -110,36 +165,6 @@ class PlateFileInventoryQuery(PlateFileQueryPaginationFields):
 
     kinds: tuple[PlateFileKind, ...] = ()
     component_filters: ComponentFilters = ComponentFilters()
-
-    @staticmethod
-    def kinds_for(
-        kind: PlateFileKind | None,
-    ) -> tuple[PlateFileKind, ...]:
-        return () if kind is None else (kind,)
-
-    @classmethod
-    def kind_choices(cls) -> tuple[str, ...]:
-        return (ALL_PLATE_FILE_KINDS, *(kind.value for kind in PlateFileKind))
-
-    @classmethod
-    def kind_from_value(
-        cls,
-        value: PlateFileKindSelection,
-    ) -> PlateFileKind | None:
-        if value == ALL_PLATE_FILE_KINDS:
-            return None
-        try:
-            return PlateFileKind(value)
-        except ValueError as exc:
-            choices = ", ".join(repr(choice) for choice in cls.kind_choices())
-            raise ValueError(
-                f"Plate file kind must be one of: {choices}; received {value!r}."
-            ) from exc
-
-    @staticmethod
-    def kind_value(kind: PlateFileKind | None) -> str:
-        """Return the public query value for one normalized kind selection."""
-        return ALL_PLATE_FILE_KINDS if kind is None else kind.value
 
     def normalized(self) -> PlateFileInventoryQuery:
         return PlateFileInventoryQuery(

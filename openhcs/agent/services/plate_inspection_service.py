@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 
 from polystore.base import ImageSamplingRequest
@@ -77,7 +76,12 @@ from openhcs.core.plate.plate_image_inventory import (
     PlateFileInventory,
     PlateImageInventory,
 )
-from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
+from openhcs.core.plate.plate_file_inventory import (
+    AllFileSelection,
+    ImageFileSelection,
+    PlateFileInventoryQuery,
+    PlateFileSelection,
+)
 from openhcs.core.dataset_sources.source import DatasetSource
 from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.dataset_sources.metadata_component_values import AnalysisResultDirectory
@@ -217,7 +221,7 @@ class PlateInspectionService:
         self,
         context: PlateInspectionContext,
         *,
-        kind: PlateFileKind | None,
+        kind: type[PlateFileSelection],
     ) -> tuple[PlateFileInventory, tuple[AgentWarning, ...]]:
         """Build a file inventory from an already resolved plate context."""
         warnings = list(context.warnings)
@@ -265,7 +269,7 @@ class PlateInspectionService:
 
         query_kind = request.kind
         can_use_result_only = self._can_use_result_only_fallback(request)
-        if can_use_result_only and query_kind is not None and query_kind.is_result:
+        if can_use_result_only and query_kind.only(PlateFileKind.RESULT):
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -274,7 +278,7 @@ class PlateInspectionService:
                 return result_only
 
         filemanager = self._filemanager_factory.create()
-        if can_use_result_only and query_kind is not None and query_kind.is_image:
+        if can_use_result_only and query_kind.only(PlateFileKind.IMAGE):
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -296,7 +300,7 @@ class PlateInspectionService:
                 filemanager,
             )
         except _PLATE_INSPECTION_ERRORS as exc:
-            if query_kind is None or query_kind.is_result:
+            if query_kind.admits(PlateFileKind.RESULT):
                 result_only = self._result_only_query_files(
                     request=request,
                     plate_path=plate_path,
@@ -319,7 +323,7 @@ class PlateInspectionService:
         parser = self._parser(
             handler,
             warnings,
-            warn=(query_kind is None or not query_kind.is_result) or bool(request.component_filters),
+            warn=query_kind.admits(PlateFileKind.IMAGE) or bool(request.component_filters),
         )
         file_inventory = self._plate_file_inventory_for_query(
             handler,
@@ -354,7 +358,7 @@ class PlateInspectionService:
     ) -> PlateFileQueryResult:
         """Read persisted files without inventing a microscope/source identity."""
         query_kind = request.kind
-        if (query_kind is None or not query_kind.is_result) or bool(request.component_filters):
+        if not query_kind.only(PlateFileKind.RESULT) or bool(request.component_filters):
             return self._query_files_error(
                 request,
                 AgentError(
@@ -430,7 +434,7 @@ class PlateInspectionService:
     ) -> PlateFileQueryResult:
         query_result = file_inventory.query_files(
             PlateFileInventoryQuery(
-                kinds=PlateFileInventoryQuery.kinds_for(request.kind),
+                kinds=request.kind.kinds,
                 path_contains=request.path_contains,
                 component_filters=request.component_filters,
                 offset=request.offset,
@@ -510,7 +514,7 @@ class PlateInspectionService:
                 plate_path,
                 parser,
                 filemanager,
-                PlateFileKind.IMAGE,
+                ImageFileSelection,
                 warnings,
             )
             record = inventory.require_image_record(request.image_path)
@@ -604,7 +608,7 @@ class PlateInspectionService:
 
         warnings: list[AgentWarning] = list(initial_warnings)
         query_kind = request.kind
-        if query_kind is not None and query_kind.is_image:
+        if query_kind.only(PlateFileKind.IMAGE):
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
@@ -741,7 +745,7 @@ class PlateInspectionService:
             plate_path,
             parser,
             filemanager,
-            None,
+            AllFileSelection,
             warnings,
             warn_on_recovered_listing_failure=True,
         )
@@ -1070,7 +1074,7 @@ class PlateInspectionService:
         plate_path: Path,
         parser: FilenameParser | None,
         filemanager: FileManager,
-        query_kind: PlateFileKind | None,
+        query_kind: type[PlateFileSelection],
         warnings: list[AgentWarning],
         *,
         warn_on_recovered_listing_failure: bool = False,
@@ -1079,67 +1083,38 @@ class PlateInspectionService:
             EndpointStartupPhase.PREPARING_CAPABILITIES,
             "Reading plate file inventory and native metadata",
         ).publish()
-        def read_image_only() -> PlateFileInventory:
+        image_inventory = PlateImageInventory(plate_path=plate_path, records=())
+        if query_kind.admits(PlateFileKind.IMAGE):
             image_inventory = PlateInspectionService._image_inventory(
                 handler,
                 plate_path,
                 filemanager,
                 warnings,
             )
-            if not image_inventory.records:
-                result_inventory = self._result_file_inventory(
-                    handler,
-                    plate_path,
-                    parser,
-                    warnings,
-                    warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
-                )
-                if result_inventory.records:
-                    warnings.append(
-                        AgentWarning(
-                            code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
-                            message=(
-                                "No image records were discoverable, but "
-                                f"{len(result_inventory.records)} analysis result "
-                                "artifact(s) were found."
-                            ),
-                            hint=PlateInspectionText.RESULT_FILES_AVAILABLE_HINT,
-                        )
-                    )
-            return PlateFileInventory.from_inventories(
-                image_inventory,
-                PlateResultFileInventory(plate_path=plate_path, records=()),
+        result_inventory = PlateResultFileInventory(plate_path=plate_path, records=())
+        if query_kind.admits(PlateFileKind.RESULT) or not image_inventory.records:
+            found_results = self._result_file_inventory(
+                handler,
+                plate_path,
+                parser,
+                warnings,
+                warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
             )
-
-        return PlateFileKind.dispatch_inventory(
-            query_kind,
-            on_image=read_image_only,
-            on_result=lambda: PlateFileInventory.from_inventories(
-                PlateImageInventory(plate_path=plate_path, records=()),
-                self._result_file_inventory(
-                    handler,
-                    plate_path,
-                    parser,
-                    warnings,
-                    warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
-                ),
-            ),
-            on_all=lambda: PlateFileInventory.from_inventories(
-                PlateInspectionService._image_inventory(
-                    handler,
-                    plate_path,
-                    filemanager,
-                    warnings,
-                ),
-                self._result_file_inventory(
-                    handler,
-                    plate_path,
-                    parser,
-                    warnings,
-                    warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
-                ),
-            ),
-        )
+            if query_kind.admits(PlateFileKind.RESULT):
+                result_inventory = found_results
+            elif found_results.records:
+                warnings.append(
+                    AgentWarning(
+                        code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
+                        message=(
+                            "No image records were discoverable, but "
+                            f"{len(found_results.records)} analysis result "
+                            "artifact(s) were found."
+                        ),
+                        hint=PlateInspectionText.RESULT_FILES_AVAILABLE_HINT,
+                    )
+                )
+        return PlateFileInventory.from_inventories(image_inventory, result_inventory)
 
     @staticmethod
     def _image_inventory(
