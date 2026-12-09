@@ -16,11 +16,8 @@ from zmqruntime.execution.responses import (
 )
 
 from objectstate import set_global_config
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-    SpecialArtifactType,
-)
+from arraypipe.artifacts.kinds import SpecialArtifactType
+from openhcs.core.artifacts.kinds import MeasurementsArtifactType, ObjectLabelsArtifactType
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,

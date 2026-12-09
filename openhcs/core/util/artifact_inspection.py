@@ -6,9 +6,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec
 from zmqruntime.messages import TypedWireMessage
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,

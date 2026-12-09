@@ -8,6 +8,7 @@ from types import MappingProxyType
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.source.imported_metadata_table import ImportedMetadataTable
+from arraypipe.source.source_candidate import SourceCandidate
 from arraypipe.source.source_matching import (
     merge_source_metadata,
     semantic_source_metadata_value,
@@ -23,7 +24,6 @@ from arraypipe.source.source_metadata import (
 )
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_candidate import SourceCandidate
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,10 @@ from arraypipe.dataset_sources.filename_parser import (
     MetadataViewDocument,
     MetadataViewEntry,
 )
+from arraypipe.dataset_sources.interfaces import (
+    GetPixelSizeMetadataHandler,
+    MetadataHandler,
+)
 from arraypipe.dataset_sources.metadata_component_values import (
     AnalysisResultDirectory,
     MetadataComponentValueSet,
@@ -26,10 +30,6 @@ from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 
 from polystore.constants import Backend
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.interfaces import (
-    GetPixelSizeMetadataHandler,
-    MetadataHandler,
-)
 from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import (

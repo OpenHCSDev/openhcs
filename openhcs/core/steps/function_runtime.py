@@ -5,15 +5,50 @@ execution. FunctionStep remains responsible for step-level orchestration.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
+from arraypipe.artifacts.plans import (
+    MAIN_FLOW,
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
 from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
 from arraypipe.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
     RuntimeFixedComponentValues,
 )
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.debug.debug_event_sinks import (
+    NoOpDebugEventSink,
+    debug_event_sink_from_context,
+)
+from arraypipe.debug.debug_runtime import (
+    DebugArtifactRefProjection,
+    DebugEvent,
+    DebugEventSink,
+)
+from arraypipe.debug.debug_types import DebugCursor, DebugInvocationParameter
+from arraypipe.payload.aligned_image_contexts import ImagePayloadStackComposition
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimeSliceProjectionDeclarationError,
+    owned_runtime_value,
+)
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_output_matching import split_runtime_output
+from arraypipe.payload.runtime_plane_projection import (
+    NoPlaneAxis,
+    RuntimePlaneAxisProjector,
+    RuntimePlaneProjection,
+)
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from arraypipe.payload.runtime_slice_memory import unstack_runtime_slices
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
+from arraypipe.source.source_image_identity import SourceImageIdentity
 from arraypipe.source.source_matching import (
     source_component_metadata_value,
     with_source_component_metadata,
@@ -30,17 +65,9 @@ from openhcs.core.callable.function_pattern_syntax import (
     RuntimeComponentValue,
 )
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.debug.debug_event_sinks import (
-    NoOpDebugEventSink,
-    debug_event_sink_from_context,
-)
-from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
-from openhcs.core.payload.aligned_image_contexts import ImagePayloadStackComposition
 from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
 from openhcs.core.source.source_universe_requests import (
     SourceFileUniverse,
@@ -50,7 +77,6 @@ from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 import logging
 import time
 from collections.abc import Callable
@@ -68,41 +94,15 @@ from typing import (
 import numpy as np
 
 from polystore.constants import Backend
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-    MAIN_FLOW,
-)
-from openhcs.core.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.debug.debug_runtime import (
-    DebugEvent,
-    DebugArtifactRefProjection,
-    DebugEventSink,
-)
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
-from openhcs.core.payload.runtime_output_matching import (
-    split_runtime_output,
-)
-from openhcs.core.payload.runtime_slice_alignment import (
-    RuntimeSliceAlignedValueSet,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
-from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-)
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisProjector,
-    RuntimePlaneProjection,
 )
 from openhcs.core.steps.pattern_group_scope import (
     ArtifactOutputPlans,
@@ -117,8 +117,6 @@ from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
     FunctionOutputPathRequest,
 )
-from openhcs.core.payload.runtime_image_values import owned_runtime_value
-from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
 
 logger = logging.getLogger(__name__)

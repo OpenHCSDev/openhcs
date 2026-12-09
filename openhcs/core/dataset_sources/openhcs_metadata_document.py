@@ -8,9 +8,9 @@ from arraypipe.dataset_sources.filename_parser import (
     MetadataViewDocument,
     MetadataViewEntry,
 )
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
 
 
 @dataclass(frozen=True)

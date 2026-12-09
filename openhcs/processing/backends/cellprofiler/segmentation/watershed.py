@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from typing import Callable
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from python_introspect import set_signature_analysis_target
 from openhcs.core.callable.callable_request_decorators import (
     attach_processing_prepare,
@@ -9,9 +10,8 @@ from openhcs.core.callable.callable_request_decorators import (
 )
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,

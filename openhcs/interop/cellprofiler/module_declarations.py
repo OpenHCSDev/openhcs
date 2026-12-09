@@ -14,6 +14,8 @@ from typing import (
     ClassVar,
 )
 
+from arraypipe.artifacts.plans import ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.axis_declarations import (
     Axis,
     AxisFamily,
@@ -36,8 +38,6 @@ from openhcs.core.callable.callable_declarations import (
 )
 from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogDeclaration
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import (
     ProcessingConfig,

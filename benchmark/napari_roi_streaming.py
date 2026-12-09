@@ -14,13 +14,13 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 import zmq
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from napari.components import ViewerModel
 from qtpy.QtWidgets import QApplication
 
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.napari_roi_manager.widgets._roi_manager import QRoiManager
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerAddress,

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.sidecars import MaterializedImageCopy
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.materialization.constants import WriteMode
+from arraypipe.materialization.path_scopes import ExecutionAxisMaterializationRelativePathScope
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
@@ -20,11 +24,8 @@ from urllib.parse import quote
 
 from python_introspect import set_signature_analysis_target
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.core.artifacts.relations import (
-    ArtifactSpecRelation,
-    GroupLineageSourceRelation,
     MaterializationSourceIdentityRelation,
     MeasurementSubjectArtifactSpecRelation,
 )
@@ -64,11 +65,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
-from openhcs.core.materialization.path_scopes import (
-    ExecutionAxisMaterializationRelativePathScope,
-)
 from openhcs.core.materialization.options import ImageFileOptions
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.processing.backends.cellprofiler.io_and_display.save_images_settings import (

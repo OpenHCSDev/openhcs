@@ -4,14 +4,15 @@ from dataclasses import dataclass
 from typing import Annotated, Tuple, TypeAlias
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
@@ -35,7 +36,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

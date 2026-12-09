@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.payload.runtime_array_values import RuntimeArrayData, array_geometry
+from arraypipe.payload.runtime_image_values import (
+    ImagePayload,
+    ImagePayloadMetadata,
+    project_image_mask_to_data_domain,
+)
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    SourceBindingPlaneAxis,
+)
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -16,23 +27,13 @@ from typing import TYPE_CHECKING, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     enum_member_with_payload,
 )
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-    project_image_mask_to_data_domain,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -54,7 +55,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):
     """ImageMath operation literals exposed by CellProfiler settings."""

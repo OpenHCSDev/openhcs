@@ -8,14 +8,23 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_image_values import (
+    ImagePayload,
+    ImagePayloadMetadata,
+    project_image_mask_to_data_domain,
+)
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -25,7 +34,6 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
@@ -109,25 +117,18 @@ from openhcs.core.measurements.measurement_row_materialization import Measuremen
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-    project_image_mask_to_data_domain,
-)
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
     ObjectLabelVariantData,
 )
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     dense_object_label_id_domain,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
 class RadialDistributionFeatureDeclaration(

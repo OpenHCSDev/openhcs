@@ -4,7 +4,9 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+
 from openhcs.core.callable.function_pattern_normalization import NormalizedFunctionGroup
 from openhcs.core.callable.function_pattern_syntax import DeclaredPathResolver
 from openhcs.core.callable.function_patterns import (
@@ -13,7 +15,6 @@ from openhcs.core.callable.function_patterns import (
     RuntimeInvocationDomain,
     RuntimeParameterBinding,
 )
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 
 
 @dataclass(frozen=True)

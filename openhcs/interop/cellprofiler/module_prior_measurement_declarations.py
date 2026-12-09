@@ -3,23 +3,21 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import lru_cache
 
+from arraypipe.artifacts.main_flow_specs import ArtifactSpecAccumulator
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.main_flow_specs import ArtifactSpecAccumulator
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
-from openhcs.core.artifacts.relations import (
-    InputGroupLineageSourceRelation,
-    InputObjectMeasurementSourceRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.relations import InputGroupLineageSourceRelation
+from openhcs.core.artifacts.relations import InputObjectMeasurementSourceRelation
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery

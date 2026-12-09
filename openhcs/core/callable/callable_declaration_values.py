@@ -8,27 +8,9 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Self
 
 from arraybridge import MemoryContractAttribute, MemoryType
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import AxisRole
-from arraypipe.callable.callable_request_binding import (
-    CallableRequestBinding,
-    PayloadAxisRequirement,
-    PayloadAxisTransition,
-    _request_binding_type,
-    _signature_context_parameter,
-)
-from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
-from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirement
-from python_introspect import RuntimeParameterDeclarationABC
-
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.callable.callable_declarations import (
-    FunctionStepExecutionScope,
-    ImagePayloadConsumption,
-    callable_signature as declared_callable_signature,
-    prepared_callable_signature as declared_prepared_callable_signature,
-)
-from openhcs.core.callable.callable_declared_fields import (
+from arraypipe.callable.callable_declared_fields import (
     DeclaredArtifactSpecs,
     DeclaredAxisRoles,
     DeclaredDecision,
@@ -43,8 +25,25 @@ from openhcs.core.callable.callable_declared_fields import (
     _declared_fields,
     declared,
 )
+from arraypipe.callable.callable_request_binding import (
+    CallableRequestBinding,
+    PayloadAxisRequirement,
+    PayloadAxisTransition,
+    signature_context_parameter,
+)
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirement
+from arraypipe.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
+from python_introspect import RuntimeParameterDeclarationABC
+
+from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.callable.callable_declarations import (
+    FunctionStepExecutionScope,
+    ImagePayloadConsumption,
+    callable_signature as declared_callable_signature,
+    prepared_callable_signature as declared_prepared_callable_signature,
+)
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
-from openhcs.core.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
 
 CallableNamespace = Mapping[str, Any]
 
@@ -133,7 +132,7 @@ class CallableDeclaration:
     )
     request_binding: CallableRequestBinding | None = declared(
         FunctionContractAttribute.callable_request_binding,
-        DeclaredInstance(_request_binding_type),
+        DeclaredInstance(CallableRequestBinding),
     )
     prepared_canonical_signature: inspect.Signature | None = declared(
         FunctionContractAttribute.canonical_signature, DeclaredSignature()
@@ -198,7 +197,7 @@ class CallableDeclaration:
             runtime_context_parameter=(
                 self.runtime_context_parameter
                 if context_declared
-                else _signature_context_parameter(signature)
+                else signature_context_parameter(signature)
             ),
             # Signature defaults are captured before the callable becomes a reference.
             bound_stack_requirement=(

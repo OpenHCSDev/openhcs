@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import replace
 
+from arraypipe.progress.debug_projection import DebugRuntimeFrame
 from objectstate.object_state import ObjectStateRegistry
 from python_introspect import to_jsonable
 
@@ -36,7 +37,6 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineDebugToolbarWidgetIdentity,
 )
-from openhcs.core.progress.debug_projection import DebugRuntimeFrame
 from openhcs.pyqt_gui.widgets.debug_toolbar import DebugToolbarWidget
 from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
     DebugActionRenderModel,

@@ -11,11 +11,14 @@ from abc import ABC, abstractmethod
 
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.config.input_source import InputSource
+from arraypipe.debug.debug_session_projection import DebugSessionProjectionContext
+from arraypipe.debug.debug_types import DebugCursor
 from arraypipe.execution.session_events import (
     DatasetStateChanged,
     PipelineMutationEvent,
     SelectionChanged,
 )
+from arraypipe.progress.debug_projection import DebugRuntimeProjection
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -75,11 +78,8 @@ from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
-from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
-from openhcs.core.debug.debug_types import DebugCursor
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.progress.debug_projection import DebugRuntimeProjection
 from openhcs.core.source.source_binding_context import SourceBindingContext
 from openhcs.core.steps.function_step import FunctionSpec, FunctionStep
 from openhcs.pyqt_gui.services.embedded_code_documents import (

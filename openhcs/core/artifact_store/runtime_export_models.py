@@ -8,10 +8,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.artifacts.payloads import TablePayloadShape
+from arraypipe.artifacts.specs import ArtifactSpec
+
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.artifacts.payloads import TablePayloadShape
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import (

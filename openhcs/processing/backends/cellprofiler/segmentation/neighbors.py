@@ -5,10 +5,13 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -43,13 +46,12 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationshipDeclaration,
 )
 from openhcs.interop.cellprofiler.object_label_variants import SmallRemovedLabels
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.memory import numpy
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import (
@@ -58,7 +60,6 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
@@ -99,7 +100,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.core.payload.runtime_image_values import PlainImagePayload
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

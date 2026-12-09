@@ -9,15 +9,13 @@ from types import MappingProxyType
 from typing import Any, ClassVar, cast
 
 import numpy as np
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.progress.types import ProgressContextPayload
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )

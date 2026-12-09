@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any, TypeVar, cast
 
 
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import (
@@ -14,11 +15,10 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
     StoredRuntimeValue,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
 from metaclass_registry.caches import BoundedCache
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.artifact_store.runtime_artifact_values import ArtifactKey
-from openhcs.core.artifacts.kinds import ArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
 
 
 @dataclass(frozen=True)

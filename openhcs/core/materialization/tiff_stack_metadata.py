@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.source.source_image_identity import SourceImageIdentity
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
     MostDerivedContextStrategyMixin,
@@ -20,8 +22,6 @@ from openhcs.core.materialization.tiff_stack_axis_projection import (
     RuntimePlaneStackAxesProjectionSelection,
     RuntimePlaneStackAxisMetadataProjection,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 
 
 def _tiff_stack_slice_path(

@@ -32,7 +32,7 @@ from openhcs.core.memory.decorators import numpy
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 
 @runtime_image_execution_mode(FullStackExecution)

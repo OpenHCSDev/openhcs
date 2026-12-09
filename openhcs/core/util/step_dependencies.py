@@ -7,18 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.source.source_binding_roles import PrimaryPlaneRole
 from polystore.constants import Backend
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
     MainFlowInputProjection,
     RuntimeInvocationDomain,
 )
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_binding_roles import PrimaryPlaneRole
 
 
 

@@ -6,9 +6,13 @@ from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
@@ -18,13 +22,9 @@ from openhcs.core.measurements.measurement_row_values import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue

@@ -5,6 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
 
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.equivalence.relationships import (
     GenericRelationshipAggregateFeatureSemantics,
     RelationshipAggregateFeatureContext,
@@ -18,14 +20,12 @@ from openhcs.core.object_labels.runtime_relationships import (
     DirectParentReferenceFeatureMarker,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     ArtifactSpecRelation,
     InputGroupLineageSourceRelation,
-    InputObjectMeasurementSourceRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.core.artifacts.relations import InputObjectMeasurementSourceRelation
 from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
@@ -708,7 +708,7 @@ from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedCol
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.pipeline.function_contracts import special_inputs
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
     cellprofiler_dialect_for_measurement_owner,
@@ -774,14 +774,14 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
+from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     measurement_axis_integer_domain,
     measurement_axis_integer_value,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.callable.processing_contracts import (

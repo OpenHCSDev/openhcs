@@ -13,11 +13,11 @@ from typing import Annotated, List, Optional, Tuple
 from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from skimage import exposure, filters
 from skimage import morphology as morph
 from skimage import transform as trans
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.pipeline.function_contracts import artifact_inputs

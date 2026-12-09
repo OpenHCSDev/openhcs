@@ -7,6 +7,7 @@ from collections.abc import Callable, Hashable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from arraypipe.callable.callable_declared_fields import DeclaredCallable
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from arraypipe.callable.processing_preparation import (
     AutoRegisterRegistryPreparation,
@@ -20,7 +21,6 @@ from openhcs.core.callable.callable_contract import (
     CallableContract,
     CallableProjection,
 )
-from openhcs.core.callable.callable_declared_fields import DeclaredCallable
 
 
 class PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily(CompilerPreparedAutoRegisterFamily):

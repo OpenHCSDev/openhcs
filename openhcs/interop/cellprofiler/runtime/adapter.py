@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.util.artifact_key_selection import AdapterRecordedArtifactOutputPolicy
 
 from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
@@ -15,9 +27,6 @@ from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.measurements.measurement_table_joins import join_measurement_tables
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimeSlicePlaneAxis,
-)
 
 import time
 from collections.abc import Sequence
@@ -27,12 +36,8 @@ from typing import TYPE_CHECKING, cast
 import numpy as np
 
 from openhcs.constants.constants import Backend
-from openhcs.core.payload.runtime_projection_source_identity import preserved_image_plane_projection
-from openhcs.core.util.artifact_key_selection import AdapterRecordedArtifactOutputPolicy
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import (
-    ArtifactType,
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -44,17 +49,10 @@ from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.core.artifact_store.runtime_artifact_values import (
     RuntimeValue,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisProjector,
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_spatial_grid import (
     SpatialGrid,
 )

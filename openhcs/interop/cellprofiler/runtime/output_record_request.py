@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import (
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
@@ -11,14 +17,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from openhcs.core.artifacts.plans import (
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomainScope
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (

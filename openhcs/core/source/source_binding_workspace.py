@@ -10,6 +10,13 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_binding_roles import (
+    PrimaryPlaneRole,
+    SourceArtifactRole,
+    SourceProjectionRole,
+)
+from arraypipe.source.source_candidate import SourceCandidate
 from arraypipe.source.source_matching import (
     metadata_from_rules,
     overlay_source_metadata,
@@ -28,6 +35,14 @@ from arraypipe.source.source_metadata import (
     SourceMetadataMapping,
 )
 from arraypipe.source.source_path_identity import source_path_posix
+from arraypipe.source.source_projection import (
+    SourceArtifactProjection,
+    SourcePlaneProjection,
+)
+from arraypipe.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from metaclass_registry import AutoRegisterMeta
@@ -38,22 +53,7 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     get_metadata_path,
 )
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_binding_roles import (
-    PrimaryPlaneRole,
-    SourceArtifactRole,
-    SourceProjectionRole,
-)
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_candidate import SourceCandidate
-from openhcs.core.source.source_projection import (
-    SourceArtifactProjection,
-    SourcePlaneProjection,
-)
-from openhcs.core.source.source_projection_set import (
-    SourceProjectionMetadataSerializer,
-    SourceProjectionSet,
-)
 from openhcs.core.source.source_set_assemblers import SourceSetAssembler
 from openhcs.core.source.source_set_records import (
     _ImportedMetadataIndex,

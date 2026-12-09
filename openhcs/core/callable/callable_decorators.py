@@ -3,6 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 from arraypipe.axes.axis_declarations import AxisRole
+from arraypipe.callable.callable_declared_fields import (
+    DeclaredCallable,
+    DeclaredInstance,
+)
 from arraypipe.callable.callable_request_binding import (
     CreatedPayloadAxis,
     PayloadAxisRequirement,
@@ -18,10 +22,6 @@ from openhcs.core.callable.callable_contract import (
     _mutable_callable_namespace,
 )
 from openhcs.core.callable.callable_declaration_values import ProcessingContractBase
-from openhcs.core.callable.callable_declared_fields import (
-    DeclaredCallable,
-    DeclaredInstance,
-)
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 

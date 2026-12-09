@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from arraypipe.artifacts.plans import ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.artifacts.relations import ArtifactSpecRelation
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -20,8 +22,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_lookup import ObjectCountFeatureName
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_measurement_features import ObjectCountFeature

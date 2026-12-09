@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from skimage.filters import threshold_otsu
 from skimage.measure import label
 from skimage.morphology import remove_small_objects, skeletonize
 
 from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from arraypipe.artifacts.specs import ArtifactSpecCollection
+
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from dataclasses import replace
 from enum import Enum
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import InputStackBroadcastSourceRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -160,8 +161,8 @@ class MaskImageModule(ObjectArtifactInputModule):
 from dataclasses import dataclass
 from typing import Any
 import numpy as np
-from openhcs.core.payload.runtime_image_values import PlainImagePayload
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_image_values import PlainImagePayload
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -173,7 +174,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 from arraypipe.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 
 FlipMethod.NONE.cellprofiler_literals = ("Do not flip",)

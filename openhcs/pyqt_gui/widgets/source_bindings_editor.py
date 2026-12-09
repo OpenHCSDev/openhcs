@@ -9,6 +9,14 @@ from typing import (
     cast,
 )
 
+from arraypipe.source.source_binding_plans import (
+    PairByMetadata,
+    PairByOrder,
+    SourceBindingMatchDimension,
+    SourceBindingMatchField,
+    SourceSetPairing,
+)
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     FromFileName,
     PathIsImage,
@@ -49,14 +57,6 @@ from python_introspect import (
     RegisteredClassChoices,
 )
 
-from openhcs.core.source.source_binding_plans import (
-    PairByMetadata,
-    PairByOrder,
-    SourceBindingMatchDimension,
-    SourceBindingMatchField,
-    SourceSetPairing,
-)
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.config.pipeline_config import (
     EMPTY_SOURCE_BINDINGS,
     SourceBindingsConfig,

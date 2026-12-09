@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.source.source_matching import (
     SourceImageSetIdentityPolicy,
     source_component_metadata_items,
@@ -23,8 +24,7 @@ from openhcs.core.artifact_store.runtime_export_models import (
 )
 from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.kinds import ArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifact_store.runtime_exports import runtime_export_failures
 from openhcs.core.steps.function_artifact_materialization import runtime_artifact_materializations_from_records
 

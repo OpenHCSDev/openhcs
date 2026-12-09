@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest

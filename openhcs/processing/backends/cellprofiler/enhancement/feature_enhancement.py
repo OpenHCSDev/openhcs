@@ -8,6 +8,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.vfs_protocol import DatasetInputFile
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
@@ -34,7 +35,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 class OperationMethod(Enum):
     ENHANCE = "Enhance"

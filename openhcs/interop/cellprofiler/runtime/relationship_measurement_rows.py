@@ -5,9 +5,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 import time
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.runtime_relationships import (
@@ -17,8 +20,6 @@ from openhcs.core.object_labels.runtime_relationships import (
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
@@ -33,7 +34,6 @@ from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
 )

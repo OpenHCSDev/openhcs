@@ -15,6 +15,10 @@ from arraypipe.measurements.measurement_dialect import (
     resolve_measurement_dialect,
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    measurement_row_mapping,
+)
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
@@ -46,10 +50,6 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     dense_object_label_id_domain,
-)
-from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,

@@ -12,7 +12,24 @@ from arraypipe.callable.variable_component_stack_requirement import (
     AlwaysRequiresVariableComponentStack,
     SemanticControlVariableComponentStackRequirement,
 )
+from arraypipe.payload.aligned_image_slice_context import PlaneSliceStackFields
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimeSliceProjectionDeclarationError,
+    as_runtime_value,
+    owned_runtime_value,
+)
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_output_matching import (
+    RuntimeOutputBundle,
+    runtime_output_tuple,
+)
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.core.callable.callable_contract import CallableContract
@@ -39,29 +56,12 @@ from openhcs.core.callable.runtime_batch_executors import (
     Pure2DSliceBatchExecutor,
     RuntimePure2DSliceBatchRequest,
 )
-from openhcs.core.payload.aligned_image_slice_context import PlaneSliceStackFields
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     aligned_image_stack_kwargs,
 )
 
 
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayload,
-    RuntimeSliceProjectionDeclarationError,
-    as_runtime_value,
-    owned_runtime_value,
-)
-from openhcs.core.payload.runtime_output_matching import (
-    RuntimeOutputBundle,
-    runtime_output_tuple,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
 # ---------------------------------------------------------------------------

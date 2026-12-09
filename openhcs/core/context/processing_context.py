@@ -18,6 +18,11 @@ from types import MappingProxyType
 from typing import Any, TypeVar, cast
 
 
+from arraypipe.debug.debug_event_sinks import NO_OP_DEBUG_EVENT_SINK
+from arraypipe.debug.debug_runtime import (
+    DebugEventSink,
+    DebugExecutionContext,
+)
 from arraypipe.execution.runtime_pattern_cache import RuntimePatternDiscoveryCache
 from arraypipe.payload.runtime_stack_cache import RuntimeImageStackCache
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
@@ -28,11 +33,6 @@ from zmqruntime.config import ZMQConfig
 from openhcs.core.config.pipeline_config import TiffConfig
 from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.debug.debug_event_sinks import NO_OP_DEBUG_EVENT_SINK
-from openhcs.core.debug.debug_runtime import (
-    DebugEventSink,
-    DebugExecutionContext,
-)
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.core.payload.runtime_source_binding_cache import RuntimeSourceBindingContextCache
 from openhcs.core.context.step_execution_observation import StepExecutionObservation

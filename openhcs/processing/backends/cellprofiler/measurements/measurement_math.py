@@ -1,18 +1,22 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
-from openhcs.core.artifacts.plans import ArtifactInputPlan
 
 import time
 from typing import Any
 
 import numpy as np
 
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.relations import ArtifactSpecRelation
+from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     MeasurementsArtifactType,
@@ -25,10 +29,6 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from python_introspect import public_names_from_objects
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-)
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )

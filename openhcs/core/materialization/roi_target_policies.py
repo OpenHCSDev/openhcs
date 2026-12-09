@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from abc import abstractmethod
 
+from arraypipe.source.source_image_identity import SourceImageIdentity
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
     MostDerivedContextStrategyMixin,
@@ -15,7 +16,6 @@ from openhcs.core.materialization.roi_targets import (
     ROIMaterializationTargetRequest,
     ROIMaterializationTargets,
 )
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 
 
 logger = logging.getLogger(__name__)

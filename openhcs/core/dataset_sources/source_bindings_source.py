@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Union
 
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
@@ -15,7 +16,6 @@ from openhcs.core.dataset_sources.source import (
     DiskOnlyDatasetSource,
     ProjectsDeclaredSourceBindingsDatasetSource,
 )
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.core.io.virtual_workspace_metadata_schema import FIELDS, METADATA_CONFIG
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector, materialize_source_binding_workspace
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection

@@ -71,7 +71,7 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_geometry im
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 
 from arraypipe.registry import KeyedAutoRegistry

@@ -7,18 +7,18 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimePlaneAxisValueProjection,
+)
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     aligned_image_stack_kwargs,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxis,
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
 class ImagePayloadExecutionMode(KeyedAutoRegistry, registry_key="key"):

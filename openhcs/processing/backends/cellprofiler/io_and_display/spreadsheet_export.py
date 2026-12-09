@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.materialization.constants import WriteMode
 from arraypipe.payload.field_spec import FieldSpec
 
 
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.runtime_batch_executors import (
@@ -44,10 +44,10 @@ from typing import ClassVar, cast
 
 import numpy as np
 
+from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.artifacts.kinds import (
     DatabaseExportableInputArtifactKind,
     RelationshipsArtifactType,
-    SpecialArtifactType,
 )
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.pipeline.function_contracts import (

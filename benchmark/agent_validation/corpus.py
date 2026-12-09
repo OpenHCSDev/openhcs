@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import tifffile
+from arraypipe.source.source_projection import OpenHCSPlaneAddress
 
 from benchmark.agent_validation import tasks as _task_declarations  # noqa: F401
 from benchmark.agent_validation.contracts import (
@@ -31,7 +32,6 @@ from benchmark.agent_validation.declarations import ValidationTaskDeclaration
 from benchmark.agent_validation.perturbations import DiagnosticPerturbationDeclaration
 from benchmark.agent_validation.scoring import AttemptJournalScorer
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from python_introspect import to_jsonable
 
 

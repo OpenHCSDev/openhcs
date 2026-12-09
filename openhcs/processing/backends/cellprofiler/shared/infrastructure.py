@@ -10,6 +10,26 @@ from enum import Enum
 from typing import Callable, ClassVar
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
+from arraypipe.source.source_binding_plans import (
+    PairByOrder,
+    SourceBindingMatchDimension,
+    SourceBindingMatchField,
+    SourceSetPairing,
+)
+from arraypipe.source.source_binding_roles import (
+    BroadcastSource,
+    ImagePlaneSource,
+    MatchedSource,
+    PrimaryPlaneRole,
+    SourceArtifactRole,
+    SourceProjectionRole,
+    SourceSetRole,
+)
+from arraypipe.source.source_bindings import (
+    FromPipelineStart,
+    NamedSourceBinding,
+    SourceBindingOrigin,
+)
 from arraypipe.source.source_matchers import (
     SourceFileName,
     TextContains,
@@ -34,31 +54,8 @@ from arraypipe.source.source_voxel_spacing import (
 )
 
 
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.source.source_binding_plans import (
-    PairByOrder,
-    SourceBindingMatchDimension,
-    SourceBindingMatchField,
-    SourceSetPairing,
-)
-from openhcs.core.source.source_binding_roles import (
-    BroadcastSource,
-    ImagePlaneSource,
-    MatchedSource,
-    PrimaryPlaneRole,
-    SourceArtifactRole,
-    SourceProjectionRole,
-    SourceSetRole,
-)
-from openhcs.core.source.source_bindings import (
-    NamedSourceBinding,
-    FromPipelineStart,
-    SourceBindingOrigin,
-)
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     decode_cellprofiler_setting_literal,

@@ -6,20 +6,19 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-from openhcs.core.artifacts.relations import (
-    ArtifactSpecRelation,
-    SourceStackLineageSourceRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
@@ -37,8 +36,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 )
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode,
     required_axis_roles,

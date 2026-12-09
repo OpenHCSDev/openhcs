@@ -7,10 +7,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import MTM
 import cv2
 import numpy as np
+from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+from arraypipe.artifacts.specs import ArtifactSpec
 
-from openhcs.core.artifacts.kinds import ImageArtifactType, SpecialArtifactType
-from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
-from openhcs.core.artifacts.specs import ArtifactSpec
+from arraypipe.artifacts.kinds import SpecialArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import (
     CsvOptions,

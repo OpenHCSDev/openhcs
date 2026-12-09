@@ -10,21 +10,24 @@ from dataclasses import dataclass, fields
 from typing import Any, Self
 
 import numpy as np
+from arraypipe.artifacts.payloads import NamedArtifactPayload
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridAxis,
     SpatialGridOrdering,
     SpatialGridOrigin,
     SpatialGridShapeFields,
-    _normalize_spot_table,
+    normalize_spot_table,
     _SpatialGridWirePayload,
 )
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.source_image_provenance import (
+    SourceImageProvenance,
+    SourceImageProvenanceFields,
+)
 from arraypipe.source.source_spatial_domain import SpatialShapeYX
 
-from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.source.source_image_provenance import SourceImageProvenance, SourceImageProvenanceFields
 
 
 from enum import Enum
@@ -177,7 +180,7 @@ class SpatialGrid(
             ordering=decoded.ordering,
             x_locations=optional_float_tuple("x_locations"),
             y_locations=optional_float_tuple("y_locations"),
-            spot_table=_normalize_spot_table(decoded.spot_table),
+            spot_table=normalize_spot_table(decoded.spot_table),
             source_provenance=SourceImageProvenance.from_mapping(
                 decoded.source_provenance
             ),

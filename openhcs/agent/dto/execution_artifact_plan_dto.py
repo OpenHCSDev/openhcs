@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from arraypipe.artifacts.plans import SourceStepReferenceMixin
 from python_introspect import JsonObject
 
 from formbridge.contracts import AgentError, AgentResultEnvelope
-from openhcs.core.artifacts.plans import SourceStepReferenceMixin
 from openhcs.core.callable.function_patterns import StepIndexStepNameMixin
 from openhcs.runtime.viewer.viewer_families import ViewerType
 

@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TimeAxis
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+    measurement_row_mapping,
+)
 
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -52,15 +60,14 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import (
-    ArtifactType,
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, required_axis_roles, special_inputs)
@@ -68,17 +75,11 @@ from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
-from openhcs.core.payload.runtime_tabular_values import (
-    MeasurementObjectRowIdentity,
-    measurement_row_mapping,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     MeasurementScope,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
 )
@@ -108,7 +109,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
     required_setting_value,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.runtime.output_record_request import (

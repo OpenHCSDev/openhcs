@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.util.numba_runtime import njit
 
 from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
@@ -27,7 +28,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
@@ -59,7 +59,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
 class ImageMode(Enum):

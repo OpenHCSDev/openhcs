@@ -9,22 +9,22 @@ from dataclasses import dataclass
 
 from arraybridge import ArrayPayload
 import numpy as np
+from arraypipe.artifacts.main_flow_specs import (
+    MainFlowPlaneProjectionOutputSpec,
+    MainFlowStackOutputSpec,
+)
+from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
 
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.main_flow_specs import (
-    MainFlowPlaneProjectionOutputSpec,
-    MainFlowStackOutputSpec,
-)
 from openhcs.core.artifacts.relations import ObjectMeasurementSubjectRelation
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,

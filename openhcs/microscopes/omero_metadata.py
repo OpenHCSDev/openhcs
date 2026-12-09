@@ -7,6 +7,7 @@ from typing import ClassVar
 
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from arraypipe.dataset_sources.filename_parser import FilenameParser
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore import (
     OMEROAddressComponent,
@@ -18,7 +19,6 @@ from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
 from openhcs.domains.microscopy.axes import Microscopy
 
 

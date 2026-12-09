@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from openhcs.core.artifacts.kinds import SpecialArtifactType
+from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.context.processing_context import CompiledContext
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 

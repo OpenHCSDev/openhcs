@@ -8,6 +8,11 @@ from typing import ClassVar
 
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from arraypipe.dataset_sources.filename_parser import FilenameParser
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.source.source_image_identity import (
+    SourceComponentMetadata,
+    SourceImageIdentity,
+)
 from arraypipe.source.source_path_identity import source_path_identity
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
@@ -17,11 +22,6 @@ from metaclass_registry.strategies import (
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.materialization.contracts import SourceStemAuthoritySelection
 from openhcs.core.materialization.outputs import MaterializationValue
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_image_identity import (
-    SourceComponentMetadata,
-    SourceImageIdentity,
-)
 
 
 @dataclass(frozen=True)

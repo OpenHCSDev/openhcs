@@ -7,6 +7,9 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from arraypipe.artifacts.plans import ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from python_introspect import RuntimeParameterDeclarationABC
 
@@ -15,10 +18,7 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     StoredRuntimeValue,
 )
 from openhcs.core.artifact_store.runtime_artifact_values import ArtifactKey
-from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.plans import ArtifactSpecRef
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.artifacts.kinds import ArtifactType
 
 
 def replace_runtime_artifact_payload(

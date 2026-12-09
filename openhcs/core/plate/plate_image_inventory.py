@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.source.source_projection import SourceProjection
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
@@ -30,7 +31,6 @@ from python_introspect import JsonValue
 
 import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
-from openhcs.core.source.source_projection import SourceProjection
 
 
 @dataclass(frozen=True)

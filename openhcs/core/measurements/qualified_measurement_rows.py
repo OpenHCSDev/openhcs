@@ -5,6 +5,10 @@ from dataclasses import dataclass, is_dataclass
 from typing import TypeAlias
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    measurement_row_mapping,
+)
 
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
@@ -16,10 +20,6 @@ from openhcs.core.measurements.runtime_measurements import (
     DelegatedObjectMeasurementDomainMixin,
     MeasurementRowAxisField,
     MeasurementScope,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    measurement_row_mapping,
 )
 
 

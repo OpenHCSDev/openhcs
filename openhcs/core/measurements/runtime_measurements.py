@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from arraypipe.artifacts.payloads import NamedArtifactPayload
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.measurements.measurement_declarations import (
+    MeasurementFeatureOwner,
     MeasurementScope,
     RuntimeMeasurementFeatureSemanticMarker,
 )
@@ -18,20 +20,20 @@ from arraypipe.measurements.measurement_feature_relations import (
     RuntimeMeasurementFeatureRelationDeclaration,
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceProjectionDeclarationError
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    FilteredColumnarRows,
+)
+from arraypipe.source.source_image_provenance import (
+    SourceImageProvenance,
+    SourceImageProvenanceFields,
+)
 from arraypipe.source.source_spatial_domain import (
     SourceSpatialDomain,
     VolumeSourceSpatialDomain,
 )
 
-from openhcs.core.artifacts.payloads import NamedArtifactPayload
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    FilteredColumnarRows,
-)
-from openhcs.core.source.source_image_provenance import (
-    SourceImageProvenance,
-    SourceImageProvenanceFields,
-)
 
 from abc import ABC
 from abc import abstractmethod
@@ -45,7 +47,6 @@ from typing import ClassVar
 import math
 import numpy as np
 import re
-from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 
 
 class DelegatedObjectMeasurementDomainMixin:
@@ -279,7 +280,7 @@ class MeasurementScopeSelection:
         return all((self.includes(scope) for scope in scopes))
 
 
-class RuntimeMeasurementFeatureOwner(ABC):
+class RuntimeMeasurementFeatureOwner(MeasurementFeatureOwner):
     """Nominal owner of one runtime measurement feature vocabulary."""
 
     module_name: ClassVar[str | None] = None

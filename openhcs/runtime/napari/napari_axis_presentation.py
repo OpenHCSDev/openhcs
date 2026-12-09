@@ -18,12 +18,12 @@ from arraypipe.axes.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
 )
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
 
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,

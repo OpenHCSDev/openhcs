@@ -5,6 +5,18 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Mapping
 
 import numpy as np
+from arraypipe.payload.produced_image_stacks import ImagePayloadSliceStack
+from arraypipe.payload.runtime_plane_projection import owned_runtime_value
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.object_labels.object_label_storage import object_label_project_plane
@@ -12,21 +24,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelMeasurementSource,
     ObjectLabelValue,
 )
-from openhcs.core.payload.produced_image_stacks import ImagePayloadSliceStack
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayload,
-    ImagePayloadMetadata,
-    owned_runtime_value,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxis,
-    RuntimePlaneAxisValueProjection,
-    RuntimePlaneOutputProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
 
 @dataclass(frozen=True)

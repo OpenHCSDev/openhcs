@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Iterable, List, Mapping
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.execution.step_plan_components import FrameworkDeviceAssignment
 from arraypipe.orchestrator.cancellation import (
     ExecutionCancellationSignal,
     ExecutionCancelledError,
@@ -19,9 +21,7 @@ from arraypipe.progress.types import (
     SuccessProgressStatus,
 )
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.execution.step_plan_components import FrameworkDeviceAssignment
 from openhcs.core.orchestrator.execution_result import (
     ExecutionCancelled,
     ExecutionFailed,

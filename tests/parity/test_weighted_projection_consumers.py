@@ -2,14 +2,14 @@
 
 from arraypipe.callable.processing_preparation import AutoRegisterRegistryPreparation
 from arraypipe.payload.payload_axes import PayloadAxes, PositionPresence
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 import inspect
 
 import numpy as np
 import pytest
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.processing.backends.cellprofiler.image_processing.color_projections import combine_color_to_gray
 from openhcs.processing.backends.processors.numpy_processor import (
     create_composite,

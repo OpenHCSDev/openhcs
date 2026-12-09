@@ -105,19 +105,19 @@ def fixture(root: Path) -> tuple[Path, object]:
     from polystore.virtual_workspace import SourcePixelRef
 
     from openhcs.core.payload.image_file_serialization import ImageFileFormat
-    from openhcs.core.source.source_projection_set import SourceProjectionSet
-    from openhcs.core.source.source_projection import (
+    from arraypipe.source.source_projection_set import SourceProjectionSet
+    from arraypipe.source.source_projection import (
         OpenHCSPlaneAddress,
         SourcePlaneProjection,
     )
     from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
-    from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
+    from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 
     root.mkdir()
     pixels = np.arange(64, dtype=np.uint16).reshape(8, 8)
     path = root / "synthetic.tif"
     fmt = ImageFileFormat.require_path(path)
-    from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+    from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
     payload = ImagePayloadMetadata().payload_with(pixels)
     fmt.write(path, payload)

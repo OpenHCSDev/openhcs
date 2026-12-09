@@ -5,6 +5,7 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceIndexedValue
 from metaclass_registry.strategies import enum_member_with_payload
 
 from openhcs.core.artifacts.relations import (
@@ -16,7 +17,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceIndexedValue
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from typing import Annotated, Any, ClassVar
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
@@ -14,8 +15,7 @@ from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
@@ -1068,7 +1068,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 
 class _ClassificationMethodBehavior(ABC):

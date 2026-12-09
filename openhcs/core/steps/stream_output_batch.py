@@ -7,6 +7,17 @@ from pathlib import Path
 
 import numpy as np
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_projection_source_identity import (
+    RequiredSourceComponentMetadata,
+    RuntimeProjectionSourceIdentityRequest,
+)
+from arraypipe.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
+from arraypipe.source.source_image_identity import SourceImageIdentity
+from arraypipe.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from arraypipe.steps.stream_payload_metadata_projector import (
+    StreamSourceComponentMetadataItems,
+    StreamViewerComponentMetadataProjector,
+)
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import (
     ViewerStreamProducer,
@@ -16,20 +27,9 @@ from polystore.streaming.viewer_transport import (
 from polystore.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.payload.runtime_projection_source_identity import (
-    RequiredSourceComponentMetadata,
-    RuntimeProjectionSourceIdentityRequest,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
-from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
-from openhcs.core.steps.stream_payload_metadata_projector import (
-    StreamSourceComponentMetadataItems,
-    StreamViewerComponentMetadataProjector,
-)
 
 logger = logging.getLogger(__name__)
 

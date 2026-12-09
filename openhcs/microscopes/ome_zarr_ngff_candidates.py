@@ -4,6 +4,12 @@ from itertools import product
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_candidate import (
+    SourceCandidate,
+    SourceDatasetIdentity,
+    SourcePlaneStoreIdentity,
+)
 from arraypipe.source.source_matching import with_source_component_metadata
 from arraypipe.source.source_path_identity import absolute_source_path
 from ome_zarr.format import Format
@@ -14,12 +20,6 @@ from polystore.zarr_batch import ZarrStoredBatchSemantics
 
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.plane_stores import PlaneStoreUnavailableError
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_candidate import (
-    SourceCandidate,
-    SourceDatasetIdentity,
-    SourcePlaneStoreIdentity,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata import (
     _physical_path_identities,

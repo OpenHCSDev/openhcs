@@ -6,18 +6,19 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, Any, ClassVar
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.relations import (
-    ImageMeasurementSubjectRelation,
-    SourceStackLineageSourceRelation,
-)
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
+from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import (
     required_axis_roles,
@@ -28,11 +29,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
 )
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -64,7 +60,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_rows import (
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.image_processing.alignment_backends import (
     AlignmentBackendStrategy,
     AlignOutputRequest,

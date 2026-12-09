@@ -11,6 +11,7 @@ from typing import ClassVar, TypeVar
 
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core._tabular_native import render_csv as _render_native_csv
 from openhcs.core.materialization.csv_outputs import ColumnarCsvOutput
@@ -22,7 +23,6 @@ from openhcs.core.measurements.measurement_row_values import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementScope
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
     CellProfilerMeasurementDialect,

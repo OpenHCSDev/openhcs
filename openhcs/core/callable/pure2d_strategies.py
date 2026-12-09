@@ -6,12 +6,30 @@ from functools import lru_cache
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.payload.produced_image_stacks import (
+    ImagePayloadSliceStack,
+    ProducedImageStack,
+)
 from arraypipe.payload.runtime_array_values import is_array_payload
+from arraypipe.payload.runtime_image_values import (
+    ImageMetadataPayload,
+    ImagePayload,
+    MaskedImagePayload,
+    PlainImagePayload,
+)
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_memory import (
     stack_runtime_slices,
     unplanned_device,
     unstack_runtime_slices,
 )
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -21,24 +39,6 @@ from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.produced_image_stacks import (
-    ImagePayloadSliceStack,
-    ProducedImageStack,
-)
-from openhcs.core.payload.runtime_image_values import (
-    ImageMetadataPayload,
-    ImagePayload,
-    MaskedImagePayload,
-    PlainImagePayload,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxis,
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 PURE2D_VALUE_TYPE_REGISTRY_KEY = "value_type"
 

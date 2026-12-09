@@ -30,7 +30,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
 from arraypipe.source.source_metadata_records import source_metadata_dict
+from arraypipe.source.source_projection import SourcePlaneProjection
+from arraypipe.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
@@ -38,18 +44,12 @@ import tifffile
 from skimage import draw, filters
 
 from openhcs.core.io.virtual_workspace_metadata_schema import get_metadata_path
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_projection import SourcePlaneProjection
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.source import DatasetSource
 from polystore.constants import Backend
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
-from openhcs.core.source.source_projection_set import (
-    SourceProjectionMetadataSerializer,
-    SourceProjectionSet,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 
 

@@ -14,12 +14,12 @@ from typing import List, Optional, Tuple
 
 # Core scientific computing imports
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from skimage.filters import gaussian, median
 from skimage.morphology import disk
 
 # OpenHCS imports
 from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,

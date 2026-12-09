@@ -8,20 +8,18 @@ from pathlib import Path
 from typing import ClassVar, Self
 
 import numpy as np
+from arraypipe.artifacts.payloads import NamedArtifactPayload
 from arraypipe.measurements.runtime_spatial_graph_elements import (
     SpatialGraphEdge,
     SpatialGraphNode,
 )
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
+from arraypipe.source.source_image_provenance import SourceImageProvenanceFields
 from arraypipe.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingFields,
 )
 
-from openhcs.core.artifacts.payloads import NamedArtifactPayload
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from openhcs.core.source.source_image_provenance import (
-    SourceImageProvenanceFields,
-)
 
 
 @dataclass(slots=True)

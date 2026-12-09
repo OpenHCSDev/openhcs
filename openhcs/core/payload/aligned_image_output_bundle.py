@@ -5,22 +5,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelMeasurementSource,
-    ObjectLabelValue,
-)
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_plane_projection import (
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
     NoPlaneAxis,
     RuntimePlaneAxis,
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,
     SourceBindingPlaneAxis,
 )
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+
+from openhcs.core.object_labels.runtime_object_labels import (
+    ObjectLabelMeasurementSource,
+    ObjectLabelValue,
+)
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 
 @dataclass(slots=True)

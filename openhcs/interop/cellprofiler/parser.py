@@ -15,10 +15,10 @@ import re
 from pathlib import Path
 
 from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.source.source_binding_roles import ImagePlaneSource
 
 
 from openhcs.constants import Backend
-from openhcs.core.source.source_binding_roles import ImagePlaneSource
 
 from openhcs.interop.cellprofiler.parser_models import (
     ModuleBlock,

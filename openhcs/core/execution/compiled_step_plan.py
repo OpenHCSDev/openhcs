@@ -8,14 +8,14 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, ClassVar, Mapping, Sequence
 
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_group_scope import ComponentGroupScope, UngroupedScope
-from arraypipe.payload.runtime_slice_memory import uses_accelerator
-from polystore.streaming.identity import StreamProducerIdentity
-
-from arraybridge.devices import HOST, Device
-from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
-from openhcs.core.execution.step_plan_components import (
+from arraypipe.execution.step_plan_components import (
     FrameworkDeviceAssignment,
     InputConversionPlan,
     MaterializedOutputPlan,
@@ -23,18 +23,18 @@ from openhcs.core.execution.step_plan_components import (
     SequentialRuntimeFilterPlan,
     StreamingConfig,
 )
-
-from arraybridge.types import MemoryType
-from polystore.constants import Backend
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
-from openhcs.core.source.source_binding_plans import (
+from arraypipe.payload.runtime_slice_memory import uses_accelerator
+from arraypipe.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     CompiledSourceUniversePlan,
 )
+from polystore.streaming.identity import StreamProducerIdentity
+
+from arraybridge.devices import HOST, Device
+from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
+
+from arraybridge.types import MemoryType
+from polystore.constants import Backend
 from openhcs.core.util.step_dependencies import UnresolvedStepInput
 from openhcs.core.util.step_dependencies import StepInputDependency
 

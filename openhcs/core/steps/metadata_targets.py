@@ -7,6 +7,14 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
 
+from arraypipe.execution.step_plan_components import OutputDirBackendMixin
+from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_projection import (
+    SourceArtifactProjection,
+    SourcePlaneProjection,
+)
+from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 from metaclass_registry import (
     AutoRegisterMeta,
     RegistryFamily,
@@ -20,7 +28,6 @@ from polystore.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.execution.step_plan_components import OutputDirBackendMixin
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
@@ -28,13 +35,6 @@ from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileSourceMetadata,
 )
-from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_projection import (
-    SourceArtifactProjection,
-    SourcePlaneProjection,
-)
-from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 from openhcs.core.steps.function_artifact_materialization import MaterializedRuntimeArtifact
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 

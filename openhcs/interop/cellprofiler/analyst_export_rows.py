@@ -12,15 +12,18 @@ from typing import Any
 
 import numpy as np
 from PIL import Image
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_metadata import SourceMetadataScalar
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementTableRowLayout,
@@ -42,9 +45,6 @@ from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileRevision,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
 from openhcs.interop.cellprofiler.database_column_dialect import (

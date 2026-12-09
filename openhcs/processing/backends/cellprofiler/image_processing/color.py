@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
@@ -46,7 +47,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
 )
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 

@@ -7,10 +7,10 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisProjector
 
-from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
+from arraypipe.artifacts.kinds import ArtifactType
 
 
 @dataclass(frozen=True)

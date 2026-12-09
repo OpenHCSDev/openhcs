@@ -15,6 +15,10 @@ from types import MappingProxyType
 import numpy as np
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 
 from openhcs.core.materialization.options import CsvOptions
 from openhcs.core.materialization.outputs import (
@@ -27,10 +31,6 @@ from openhcs.core.measurements.measurement_row_values import (
     is_structural_missing_measurement_cell,
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    MeasurementObjectRowIdentity,
-)
 
 NONFINITE_FLOAT_CODES: tuple[tuple[int, Callable[[np.ndarray], np.ndarray], float], ...] = (
     (1, np.isnan, np.nan),

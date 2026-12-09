@@ -9,10 +9,10 @@ from types import MappingProxyType
 from typing import TypeAlias
 
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 from polystore.metadata_writer import MetadataConfig
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 
 
 @dataclass(frozen=True)

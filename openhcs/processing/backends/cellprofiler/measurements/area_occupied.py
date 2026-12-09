@@ -4,7 +4,9 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import (
@@ -20,7 +22,6 @@ from typing import ClassVar, Sequence, Tuple
 
 import numpy as np
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
@@ -69,7 +70,6 @@ from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.processing.backends.cellprofiler.measurements.area_occupied_requests import (

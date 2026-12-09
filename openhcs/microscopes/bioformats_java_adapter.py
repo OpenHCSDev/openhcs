@@ -6,6 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 
 from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.source.source_plane_dataset import (
+    SourceDatasetConflictError,
+    SourcePlaneDataset,
+)
 from polystore.bioformats_java import (
     BioFormatsJavaContext,
     BioFormatsJavaUnavailableError,
@@ -18,10 +22,6 @@ from openhcs.core.dataset_sources.plane_stores import (
     candidate_source_paths,
 )
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.source_plane_dataset import (
-    SourceDatasetConflictError,
-    SourcePlaneDataset,
-)
 from openhcs.microscopes.bioformats_java_extractors import (
     _images_from_java,
     _plates_from_java,

@@ -3,7 +3,8 @@ from typing import cast
 import math
 import statistics
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.kinds import MeasurementsArtifactType, SpecialArtifactType
+from arraypipe.artifacts.kinds import SpecialArtifactType
+from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs, execution_scope, runtime_bound_parameters

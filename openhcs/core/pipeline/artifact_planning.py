@@ -8,7 +8,19 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Iterable, Mapping, Optional
 
-from openhcs.core.artifacts.main_flow_specs import ArtifactSpecAccumulator
+from arraypipe.artifacts.main_flow_specs import ArtifactSpecAccumulator
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
+from arraypipe.artifacts.specs import (
+    ArtifactSpec,
+    ArtifactSpecCollection,
+)
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.util.artifact_key_selection import ArtifactPlanKeySelector
+
 from openhcs.core.callable.function_pattern_normalization import (
     NormalizedFunctionPattern,
     normalize_function_pattern,
@@ -25,18 +37,8 @@ from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
 )
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
-from openhcs.core.artifacts.specs import (
-    ArtifactSpec,
-    ArtifactSpecCollection,
-)
+from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin
 from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ArtifactTypeStrategyMatchMixin,
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -47,12 +49,10 @@ from openhcs.core.materialization.options import CsvOptions, ImageFileOptions, N
 from openhcs.core.materialization.persistence import TerminalMaterializationSpec
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.util.step_dependencies import NoMainFlowInput, PipelineStartInput, StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.invocation_artifacts import InvocationContractPlan
-from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.util.step_dependencies import StepInputDependency
 
 

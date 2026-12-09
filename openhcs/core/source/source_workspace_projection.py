@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimeSlicePlaneAxis,
+    SourceBindingPlaneAxis,
+)
+from arraypipe.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
+from arraypipe.source.source_image_identity import SourceImageIdentity
 from arraypipe.source.source_matching import (
     source_component_metadata_values,
     source_metadata_value,
@@ -13,6 +21,10 @@ from arraypipe.source.source_path_identity import (
     source_path_identity,
     source_path_identity_key,
     source_path_join,
+)
+from arraypipe.source.source_projection import (
+    SourceProjection,
+    require_source_pixel_ref,
 )
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
@@ -25,7 +37,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.io.virtual_workspace_source_metadata_entries import VirtualWorkspaceSourceMetadataEntries
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -34,18 +45,11 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TypeVar
 
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 from polystore.constants import Backend
-from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
-from openhcs.core.source.source_projection import require_source_pixel_ref
 from polystore.virtual_workspace import SourcePixelRef
-from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_projection import SourceProjection
 
 LookupValueT = TypeVar("LookupValueT")
 

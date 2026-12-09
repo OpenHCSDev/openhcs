@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_matching import (
     SourceImageSetIdentity,
     SourceImageSetIdentityPolicy,
@@ -35,8 +37,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
 
 @dataclass(slots=True)

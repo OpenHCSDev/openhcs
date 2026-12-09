@@ -1,6 +1,13 @@
 from __future__ import annotations
 
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
+from arraypipe.source.source_bindings import (
+    FromPipelineStart,
+    NamedSourceBinding,
+)
 from arraypipe.source.source_matchers import (
     SourceFileName,
     TextContains,
@@ -14,7 +21,6 @@ from arraypipe.source.source_selectors import (
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
 import ast
@@ -48,14 +54,13 @@ from benchmark.datasets.cache import (
     resolve_benchmark_path_root,
 )
 from openhcs.constants import Backend
+from arraypipe.artifacts.kinds import ArtifactType, SpecialArtifactType
 from openhcs.core.artifacts.kinds import (
-    ArtifactType,
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLineageArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
-    SpecialArtifactType,
     SpatialGridArtifactType,
 )
 from openhcs.core.config.pipeline_config import (
@@ -76,18 +81,12 @@ from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
 )
-from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
 )
-from openhcs.core.source.source_bindings import (
-    FromPipelineStart,
-    NamedSourceBinding,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.processing.backends.cellprofiler import align
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_observation import (

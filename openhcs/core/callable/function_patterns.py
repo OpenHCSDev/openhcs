@@ -18,7 +18,19 @@ from typing import Any
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactPlan,
+)
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
 from arraypipe.payload.runtime_slice_memory import uses_accelerator
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 from openhcs.core.callable.function_pattern_syntax import (
     DeclaredPathResolver,
@@ -27,19 +39,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     RuntimeKwargItems,
 )
 
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactPlan,
-)
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
 @dataclass(frozen=True, kw_only=True)

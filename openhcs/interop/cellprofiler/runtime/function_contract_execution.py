@@ -8,6 +8,14 @@ from collections.abc import Callable, Mapping
 
 from arraypipe.measurements.measurement_dialect import executing_measurement_dialect
 from arraypipe.payload.runtime_array_values import array_geometry
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimeSliceProjectionDeclarationError,
+    owned_runtime_value,
+)
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 from openhcs.core.callable.library_contract_call import CallableContractContractCall
 from openhcs.core.callable.pure2d_strategies import (
@@ -30,14 +38,6 @@ from openhcs.core.callable.runtime_batch_contracts import (
     RuntimeBatchInvocationRequest,
     SliceIndexRuntimeParameter,
 )
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayload,
-    RuntimeSliceProjectionDeclarationError,
-    owned_runtime_value,
-)
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,

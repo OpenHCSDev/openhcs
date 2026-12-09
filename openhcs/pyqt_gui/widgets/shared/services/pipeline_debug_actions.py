@@ -6,15 +6,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
-
-from formbridge.contracts import AgentError
-from python_introspect import to_jsonable
-
-from openhcs.authoring.session.operations import SkipIfNoKeyLabelMixin
-from openhcs.core.debug.debug_runtime import DebugCommand, DebugCommandType
-from openhcs.core.debug.debug_runtime import (
+from arraypipe.debug.debug_runtime import (
     ChooseSourceGroupDebugCommand,
+    DebugCommand,
+    DebugCommandType,
     RandomSourceGroupDebugCommand,
     RestartDebugCommand,
     RunDebugCommand,
@@ -23,8 +18,14 @@ from openhcs.core.debug.debug_runtime import (
     StopDebugCommand,
     ToggleDebugCommand,
 )
+from arraypipe.debug.debug_session_projection import DebugSessionProjectionContext
+from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
+from formbridge.contracts import AgentError
+from python_introspect import to_jsonable
+
+from openhcs.authoring.session.operations import SkipIfNoKeyLabelMixin
+
 from arraypipe.registry import KeyedAutoRegistry
 
 

@@ -26,6 +26,8 @@ from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     SourceFileName,
     TextEquals,
@@ -46,8 +48,6 @@ from openhcs.core.config.pipeline_config import (
     LazySourceBindingsConfig,
 )
 from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.pipeline.function_contracts import resolved_callable_parameter

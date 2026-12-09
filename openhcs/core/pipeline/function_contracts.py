@@ -9,6 +9,8 @@ from typing import (
     get_type_hints,
 )
 
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import AxisRole
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from arraypipe.callable.variable_component_stack_requirement import (
@@ -26,9 +28,7 @@ from openhcs.core.callable.object_label_execution_modes import (
     ObjectLabelInputExecutionMode,
     SliceAlignedLabels,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import SpecialArtifactType
+from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.materialization.contracts import MaterializationSpec
 
 F = TypeVar("F", bound=Callable)

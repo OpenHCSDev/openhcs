@@ -94,7 +94,7 @@ from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 
 

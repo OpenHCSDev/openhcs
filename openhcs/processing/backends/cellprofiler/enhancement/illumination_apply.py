@@ -6,19 +6,17 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.relations import (
-    InputStackBroadcastSourceRelation,
-    SourceStackLineageSourceRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
+from openhcs.core.artifacts.relations import InputStackBroadcastSourceRelation
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

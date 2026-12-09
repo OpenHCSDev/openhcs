@@ -11,14 +11,12 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from polystore.constants import Backend
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimeSlicePlaneAxis,
 )
 
 from abc import ABC, abstractmethod
@@ -26,11 +24,16 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import ClassVar, TypeVar, cast
 
-_ArtifactOptionT = TypeVar("_ArtifactOptionT")
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.payloads import AnyPayloadShape, ArrayPayloadShape, MappingPayloadShape, NamedArtifactPayload, TablePayloadShape
+from arraypipe.artifacts.payloads import (
+    AnyPayloadShape,
+    ArrayPayloadShape,
+    MappingPayloadShape,
+    NamedArtifactPayload,
+    TablePayloadShape,
+)
 from arraypipe.axes.axis_declarations import AxisFamily
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
@@ -40,18 +43,18 @@ from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
 from arraybridge import detect_memory_type
-from openhcs.core.payload.runtime_plane_projection import (
+from arraypipe.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,
     RuntimePlaneOutputProjection,
 )
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_image_values import owned_runtime_value, as_runtime_value
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_plane_projection import owned_runtime_value, as_runtime_value
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
 from openhcs.core.measurements.measurement_table_joins import (
@@ -63,717 +66,15 @@ from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowO
 from openhcs.core.measurements.measurement_row_materialization import measurement_rows_with_source_provenance
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
-
-
-
-
-@dataclass(frozen=True, slots=True)
-class CallableReturnSlotRequirement:
-    """Required nominal return type for callable slots of one artifact kind."""
-
-    required_type: type
-    slot_label: str
-    failure_reason: str
-
-
-class ArtifactType(ABC, metaclass=AutoRegisterMeta):
-    """Registered runtime artifact payload category."""
-
-    __registry_key__ = "value"
-    __skip_if_no_key__ = True
-
-    value: ClassVar[str]
-    payload_shape: ClassVar[type[PayloadShape]] = AnyPayloadShape
-    participates_in_main_flow_output: ClassVar[bool] = False
-    bears_measurements: ClassVar[bool] = False
-    caches_measurement_table_query: ClassVar[bool] = False
-    _runtime_value_type: ClassVar[type | None] = None
-    callable_return_slot_requirement: ClassVar[CallableReturnSlotRequirement | None] = None
-
-    @classmethod
-    def validate_callable_return_slots(
-        cls,
-        func_name: str,
-        slot_indices: tuple[int, ...],
-        typed_variants: tuple[tuple[object, ...], ...],
-        annotation_produces_runtime_type,
-    ) -> None:
-        """Validate typed callable return annotations for slots of this artifact kind."""
-        requirement = cls.callable_return_slot_requirement
-        if requirement is None or not slot_indices:
-            return
-        matching_variants = tuple(
-            slots
-            for slots in typed_variants
-            if all(index < len(slots) for index in slot_indices)
-        )
-        if matching_variants and not any(
-            all(
-                annotation_produces_runtime_type(
-                    slots[index], requirement.required_type
-                )
-                for index in slot_indices
-            )
-            for slots in matching_variants
-        ):
-            raise TypeError(
-                f"callable {func_name!r} {requirement.slot_label} return slot(s) "
-                f"{slot_indices!r} must explicitly return "
-                f"{requirement.required_type.__name__}; {requirement.failure_reason}"
-            )
-
-    @classmethod
-    def expected_table_schema_fields(cls, record: object) -> tuple[str, ...]:
-        """Return declared measurement-table field names for export validation."""
-        del record
-        return ()
-
-    @classmethod
-    def preview_measurement_table(cls, record: object) -> object | None:
-        """Return the stored MeasurementTable payload for live preview, if any."""
-        del record
-        return None
-
-    @classmethod
-    def attach_image_context_relations(
-        cls, spec: _ArtifactOptionT, image_contexts: tuple[object, ...]
-    ) -> _ArtifactOptionT:
-        """Attach image-set context relations only to object-label artifact specs."""
-        del image_contexts
-        return spec
-
-    @classmethod
-    def declared_measurement_tables(
-        cls,
-        spec: object,
-        adapter: object,
-    ) -> tuple[object, ...]:
-        """Load validated MeasurementTable inputs declared by ``spec``."""
-        del spec, adapter
-        return ()
-
-    @classmethod
-    def matches_object_measurement_source(
-        cls,
-        output: object,
-        source: object,
-    ) -> bool:
-        """Whether ``output`` produces stored object measurements for ``source``."""
-        del output, source
-        return False
-
-    @classmethod
-    def measurement_source_names_for_alias(cls, alias: str) -> tuple[str, ...]:
-        return ()
-
-    @staticmethod
-    def unwrap_runtime_value(value: object) -> object:
-        """Unwrap a RuntimeValue to its data; pass through raw payloads."""
-        rt = ArtifactType._runtime_value_type
-        return value.data if rt is not None and isinstance(value, rt) else value
-    carries_source_image_context: ClassVar[bool] = False
-
-    @classmethod
-    def runtime_parameter_types(cls) -> tuple[type, ...]:
-        """Return nominal payload types accepted by callable artifact parameters."""
-
-        return ()
-
-    @classmethod
-    def accepts_parameter_annotation(cls, annotation: object) -> bool:
-        """Return whether an annotation accepts this artifact's runtime payload."""
-
-        return any(
-            annotation_accepts_runtime_type(annotation, runtime_type)
-            for runtime_type in cls.runtime_parameter_types()
-        )
-
-    @classmethod
-    def coerce(cls, artifact_type: ArtifactTypeValue) -> type[ArtifactType]:
-        """Return the registered artifact type for a class or wire value."""
-        if isinstance(artifact_type, str):
-            try:
-                return cls.__registry__[artifact_type]
-            except KeyError as exc:
-                raise ValueError(f"Unknown artifact type {artifact_type!r}.") from exc
-        if isinstance(artifact_type, type) and issubclass(artifact_type, cls):
-            return artifact_type
-        raise TypeError(
-            "Artifact type must be an ArtifactType class or registered value, "
-            f"got {type(artifact_type).__name__}."
-        )
-
-    @classmethod
-    def require_registered(
-        cls,
-        artifact_type: ArtifactTypeValue,
-        field_name: str,
-    ) -> type[ArtifactType]:
-        """Return one registered kind for a declaration field, or fail."""
-
-        resolved = cls.coerce(artifact_type)
-        if resolved not in ArtifactType.__registry__.values():
-            raise ValueError(
-                f"{field_name} is not a registered ArtifactType: {resolved.__name__}."
-            )
-        return resolved
-
-    @classmethod
-    def description(cls) -> str:
-        return f"{cls.payload_shape.name} {cls.value} payload"
-
-    @classmethod
-    def diagnostic_label(cls) -> str:
-        """Return the stable artifact type label used in diagnostics."""
-        return f"<{cls.__name__}: {cls.value!r}>"
-
-    @classmethod
-    def validate_output_declaration(cls, spec: ArtifactSpec) -> None:
-        """Validate common kind invariants regardless of payload recording owner."""
-
-        del spec
-
-    @classmethod
-    def validate_native_output_declaration(cls, spec: ArtifactSpec) -> None:
-        """Validate kind requirements for native returned payloads."""
-
-        del spec
-
-    @classmethod
-    def validate_recorded_output_declaration(
-        cls,
-        spec: ArtifactSpec,
-        policy: type[AdapterRecordedArtifactOutputPolicy],
-    ) -> None:
-        """Validate kind requirements for declaration-owned adapter recording."""
-
-        del spec, policy
-
-    @classmethod
-    def normalize_group_scoped_payload(
-        cls,
-        output_plan: ArtifactOutputPlan,
-        value: object,
-    ) -> object:
-        """Normalize payload axes already represented by compiled group scope."""
-
-        del output_plan
-        return value
-
-    @classmethod
-    def uses_aggregate_materialization_identity(cls, data: object) -> bool:
-        """Return whether one payload must be named as a semantic aggregate."""
-
-        del data
-        return False
-
-    @classmethod
-    def projected_materialization_base_path(
-        cls,
-        *,
-        artifact_name: str,
-        aggregate_filename: str,
-        analysis_output_dir: str | Path,
-        image_output_dir: str | Path,
-    ) -> Path:
-        """Return the writer-neutral base for projected source-plane outputs."""
-
-        del artifact_name, image_output_dir
-        return Path(analysis_output_dir) / aggregate_filename
-
-    @classmethod
-    def materialization_base_path(
-        cls,
-        *,
-        descriptor_filename: str,
-        source_identity_filename: str,
-        analysis_output_dir: str | Path,
-        image_output_dir: str | Path,
-    ) -> Path:
-        """Return the persistent base path for one scalar artifact output."""
-
-        del source_identity_filename, image_output_dir
-        return Path(analysis_output_dir) / descriptor_filename
-
-    @classmethod
-    def retained_filename_qualifier(cls, artifact_name: str) -> str | None:
-        """Retain families whose existing paths already own artifact identity."""
-        return None
-
-    # -- contextualizing a returned value -------------------------------------
-    #
-    # ``contextualize_output`` asks the returned value which of the four hooks
-    # below applies to it (``contextualized_output`` on the payload family);
-    # every hook defaults to keeping the value as returned.
-
-    @classmethod
-    def owned_output(cls, output_value: object) -> object:
-        """Return a function's returned value as this kind receives it."""
-        return output_value
-
-    @classmethod
-    def contextualize_output(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> object:
-        """Give one returned value the source context ``target`` declares."""
-
-
-        return RuntimeSliceProjection.contextualized_output(
-            cls,
-            cls.owned_output(output_value),
-            source_payload,
-            target,
-            plane_projection,
-        )
-
-    @classmethod
-    def contextualize_value(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> object:
-        """Contextualize one value that carries no image or slice alignment."""
-        del source_payload, target, plane_projection
-        return output_value
-
-    @classmethod
-    def contextualize_image(
-        cls,
-        source_payload: object,
-        output_value: ImagePayload,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> object:
-        """Contextualize one returned image payload."""
-        return cls.contextualize_value(
-            source_payload, output_value, target, plane_projection
-        )
-
-    @classmethod
-    def contextualize_projected_image(
-        cls,
-        source_payload: object,
-        output_value: SourceProjectedImageOutput,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> object:
-        """Contextualize a result that declares its own source transformation."""
-        return cls.contextualize_value(
-            source_payload, output_value, target, plane_projection
-        )
-
-    @classmethod
-    def contextualize_aligned(
-        cls,
-        source_payload: object,
-        output_value: RuntimeSliceAlignedValueSet,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> object:
-        """Contextualize one returned value per runtime slice."""
-        return cls.contextualize_value(
-            source_payload, output_value, target, plane_projection
-        )
-
-    @classmethod
-    def contextualize_output_from_projector(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector,
-    ) -> object:
-        """Keep context-free artifacts outside image-axis projection."""
-        del source_payload, target, plane_projector
-        return output_value
-
-    @classmethod
-    def output_owns_source_context(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projection: RuntimePlaneOutputProjection,
-    ) -> bool:
-        """Return whether a returned value already carries its source context."""
-        del source_payload, output_value, target, plane_projection
-        return False
-
-    @classmethod
-    def contextualize_projected_output(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector,
-    ) -> object:
-        """Resolve plane projection only after the artifact strategy is selected."""
-        output_value = owned_runtime_value(output_value)
-        plane_projection = preserve_declared_image_payload_axis(
-            plane_projector,
-            output_value,
-            source_payload=source_payload,
-        )
-        if plane_projection is None and target.variable_components:
-            plane_projection = RuntimePlaneAxisValueProjection.require_from_projector(
-                plane_projector,
-                RuntimeSlicePlaneAxis,
-            )
-        return cls.contextualize_output(
-            source_payload,
-            output_value,
-            target,
-            NO_PLANE_OUTPUT_PROJECTION
-            if plane_projection is None
-            else plane_projection,
-        )
-
-    # -- runtime payload validation and normalization -------------------------
-
-    @classmethod
-    def normalize_runtime_payload(
-        cls,
-        name: str,
-        value: object,
-    ) -> object:
-        """Convert one raw return into this artifact type's nominal payload."""
-
-        del name
-        return value
-
-    @classmethod
-    def normalize_source_payload(
-        cls,
-        data: object,
-        channel_axis: int,
-    ) -> tuple[object, int | None]:
-        """Normalize source pixels according to this artifact's payload semantics."""
-
-        return data, channel_axis
-
-    @classmethod
-    def source_image_payload_from_runtime_value(cls, value: object) -> object | None:
-        """Read image context from this artifact's currently resolved payload."""
-        return None
-
-    @classmethod
-    def compose_runtime_values(
-        cls,
-        values: Sequence[RuntimeValue],
-    ) -> object:
-        """Compose producer records according to this artifact's semantics."""
-
-        if len(values) != 1:
-            raise ValueError(
-                f"{cls.__name__} does not define grouped runtime composition for "
-                f"{len(values)} values."
-            )
-        return values[0].data
-
-    @classmethod
-    def compose_runtime_groups(cls, values: Sequence[RuntimeValue]) -> object:
-        """Rebuild a producer's group axis from one record per group."""
-
-        return cls.compose_runtime_values(values)
-
-    @classmethod
-    def normalize_slice_aligned_value(
-        cls,
-        value: RuntimeSliceAlignedValueSet[object],
-        output_plan: ArtifactOutputPlan,
-        *,
-        axis_id: str,
-    ) -> object:
-        """Keep one returned payload per runtime slice."""
-
-        del output_plan, axis_id
-        return value
-
-    @classmethod
-    def accepts_runtime_payload(cls, data: object) -> bool:
-        """Return whether data satisfies this artifact's nominal payload contract."""
-
-        return cls.payload_shape.accepts(data)
-
-    @classmethod
-    def validate_runtime_payload(
-        cls,
-        name: str,
-        data: object,
-    ) -> None:
-        """Validate one nominal payload, or each payload it stores per slice."""
-
-
-        members = RuntimeSliceProjection.stored_slices(data)
-        invalid = tuple(
-            type(member).__name__
-            for member in members
-            if not cls.accepts_runtime_payload(member)
-        )
-        if invalid:
-            raise TypeError(
-                f"Artifact {name!r} expected {cls.description()}, "
-                f"got {', '.join(invalid)}."
-            )
-        if isinstance(data, NamedArtifactPayload):
-            data.validate_artifact_name(name)
-
-    @classmethod
-    def materialization_payload(cls, value: RuntimeValue) -> object:
-        """Return the payload exposed to materializers for this artifact type."""
-        return value.data
-
-    @classmethod
-    def materialization_image_metadata(cls, value: RuntimeValue) -> ImagePayloadMetadata:
-        """Return the image metadata this kind's payload carries for naming."""
-
-        del value
-        return ImagePayloadMetadata()
-
-    @classmethod
-    def runtime_semantic_id(cls, data: object) -> str | None:
-        """Return artifact-owned subidentity for one nominal runtime value."""
-
-        del data
-        return None
-
-    @classmethod
-    def reduce_materialization_records(
-        cls,
-        *,
-        records: tuple[StoredRuntimeValue, ...],
-        output_plan: ArtifactOutputPlan,
-    ) -> tuple[StoredRuntimeValue, ...]:
-        """Reduce records across every compiled group of one artifact output."""
-
-        del output_plan
-        return records
-
-    @classmethod
-    def reduce_materialization_scopes(
-        cls,
-        *,
-        records: tuple[StoredRuntimeValue, ...],
-        output_plan: ArtifactOutputPlan,
-        group_key: str | None,
-    ) -> tuple[StoredRuntimeValue, ...]:
-        """Partition records by exact scope before artifact-specific reduction."""
-
-        records_by_scope: dict[
-            RuntimeExecutionAxisScope,
-            list[StoredRuntimeValue],
-        ] = {}
-        for record in records:
-            records_by_scope.setdefault(record.key.scope, []).append(record)
-        return tuple(
-            reduced_record
-            for scoped_records in records_by_scope.values()
-            for reduced_record in cls.reduce_materialization_scope(
-                records=tuple(scoped_records),
-                output_plan=output_plan,
-                group_key=group_key,
-            )
-        )
-
-    @classmethod
-    def reduce_materialization_scope(
-        cls,
-        *,
-        records: tuple[StoredRuntimeValue, ...],
-        output_plan: ArtifactOutputPlan,
-        group_key: str | None,
-    ) -> tuple[StoredRuntimeValue, ...]:
-        del output_plan, group_key
-        if len(records) <= 1:
-            return records
-        record_locations = tuple(
-            (
-                record.key.semantic_id,
-                record.location.path,
-            )
-            for record in records
-        )
-        raise RuntimeError(
-            f"Ambiguous RuntimeValueStore records for planned artifact "
-            f"materialization '{records[0].key.name}' "
-            f"({records[0].key.artifact_type.value}) on axis "
-            f"'{records[0].key.scope.axis_id}' group "
-            f"{records[0].key.scope.value_text!r}: {record_locations!r}."
-        )
-
-    @classmethod
-    def prior_measurement_lineage_spec(cls, spec):
-        """Return ``spec`` when this kind participates in prior-measurement lineage, else None."""
-        return spec
-
-    @classmethod
-    def database_export_input(
-        cls,
-        spec,
-        selected_image_names: frozenset[str],
-        thumbnail_image_names: frozenset[str],
-    ):
-        """Return the ExportToDatabase input spec for this artifact kind, or None."""
-        del spec, selected_image_names, thumbnail_image_names
-        return None
-
-    @classmethod
-    def handle_artifact_contract_outputs(cls, sidecar, declared) -> None:
-        """Dispatch behavior for artifact_contract_outputs."""
-        pass
-
-    @classmethod
-    def attach_output_relations(cls, output, relations):
-        """Dispatch behavior for artifact_contract_outputs."""
-        return output
-
-    @classmethod
-    def handle_bind_parameters(cls) -> bool:
-        """Dispatch behavior for bind_parameters."""
-        return True
-
-    @classmethod
-    def handle_declared_measurement_input_records(cls, records, match_group: bool, owner, storage_plan) -> None:
-        """Dispatch behavior for declared_measurement_input_records."""
-        pass
-
-    @classmethod
-    def handle_finalize_artifact_contract_outputs(cls) -> bool:
-        """Dispatch behavior for finalize_artifact_contract_outputs."""
-        return False
-
-    @classmethod
-    def handle_is_image_payload(cls) -> bool:
-        """Dispatch behavior for is_image_payload."""
-        return False
-
-    @classmethod
-    def handle_record_measurement_tables(cls, artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT):
-        """Dispatch behavior for _record_measurement_tables."""
-        yield from ()
-
-    @classmethod
-    def handle_relationship_distance_measurements_apply(cls, declarations):
-        """Dispatch behavior for relationship_distance_measurements_apply."""
-        return False
-
-    @classmethod
-    def handle_runtime_topology_inputs(cls, value, owner) -> tuple[np.ndarray | None, ObjectLabelValue | None]:
-        """Dispatch behavior for runtime_topology_inputs."""
-        if isinstance(value, ObjectLabelValue):
-            raise TypeError(f'Crop shape {owner.value!r} requires an image topology input, not ObjectLabelValue.')
-        return (value, None)
-
-    @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
-        """Dispatch behavior for runtime_value."""
-        del spec, for_parameter, RuntimeCallableArgument
-        return owner.artifact_value(edge)
-
-    @classmethod
-    def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
-        """Dispatch behavior for validate_artifact_input_parameter_bindings."""
-        return True
-
-    @classmethod
-    def project_crop_topology_inputs(
-        cls,
-        input_specs,
-        topology_input,
-        primary_image,
-        broadcast_relation_cls,
-    ):
-        """Project crop topology broadcast relations when the topology is an image."""
-        del topology_input, primary_image, broadcast_relation_cls
-        return input_specs
-
-
-ArtifactTypeValue = type[ArtifactType] | str
-
-
-def artifact_type_strategy_key_from_class(name: str, cls: type[object]) -> str | None:
-    """Return the nominal strategy key for a class declaring an ArtifactType member."""
-    del name
-    member = cls.__dict__.get("artifact_type")
-    if isinstance(member, type) and issubclass(member, ArtifactType):
-        return artifact_type_strategy_key(member)
-    return None
-
-
-def artifact_type_strategy_key(artifact_type: type[ArtifactType]) -> str:
-    """Return the JSON-safe nominal key for an artifact-type strategy."""
-    return f"{artifact_type.__module__}.{artifact_type.__qualname__}"
-
-
-class ArtifactTypeStrategyMatchMixin:
-    """MRO match hook for strategy roots selected by ArtifactType inheritance."""
-
-    artifact_type: ClassVar[type[ArtifactType] | None] = None
-    __key_extractor__ = staticmethod(artifact_type_strategy_key_from_class)
-
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        key = artifact_type_strategy_key_from_class(cls.__name__, cls)
-        if key is not None and cls.__dict__.get("strategy_key") is None:
-            cls.strategy_key = key
-
-    @classmethod
-    def for_artifact_type(cls, artifact_type: ArtifactTypeValue):
-        return cls.for_context(ArtifactType.coerce(artifact_type))
-
-    def matches(self, context: type[ArtifactType]) -> bool:
-        artifact_type = type(self).artifact_type
-        return artifact_type is not None and issubclass(
-            ArtifactType.coerce(context), artifact_type
-        )
-
-
-class NominalPayloadKind(ArtifactType):
-    """Capability of a kind whose payloads are instances of one nominal type."""
-
-    @classmethod
-    @abstractmethod
-    def runtime_payload_type(cls) -> type:
-        """Return the nominal type every payload of this kind is an instance of."""
-
-    @classmethod
-    def accepts_runtime_payload(cls, data: object) -> bool:
-        return isinstance(data, cls.runtime_payload_type())
-
-
-class SourceContextKind:
-    """Capability of a kind whose payloads receive the source image's context."""
-
-    carries_source_image_context: ClassVar[bool] = True
-
-    @classmethod
-    def contextualize_output_from_projector(
-        cls,
-        source_payload: object,
-        output_value: object,
-        target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector,
-    ) -> object:
-        return cls.contextualize_projected_output(
-            source_payload,
-            output_value,
-            target,
-            plane_projector,
-        )
-
-
-class SpecialArtifactType(ArtifactType):
-    """Generic artifact type for explicit side-channel payloads."""
-
-    value = "special"
+from arraypipe.artifacts.kinds import (
+    ArtifactType,
+    CallableReturnSlotRequirement,
+    NominalPayloadKind,
+    SourceContextKind,
+    _ArtifactOptionT,
+)
 
 
 class ImagePayloadArtifactKind(SourceContextKind, ArtifactType):
@@ -1036,10 +337,10 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         payloads = tuple(value.data for value in values)
         metadata_mode = RuntimeSlicePlaneAxis
         if not keeps_memory_type:
-            from openhcs.core.payload.runtime_image_values import stack_image_payloads
+            from arraypipe.payload.runtime_image_values import stack_image_payloads
 
             return stack_image_payloads(payloads, metadata_mode=metadata_mode)
-        from openhcs.core.payload.runtime_image_values import stack_image_payloads
+        from arraypipe.payload.runtime_image_values import stack_image_payloads
 
         return stack_image_payloads(
             payloads,
@@ -1457,6 +758,7 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
     """Measurement-table artifact type."""
 
     value = "measurements"
+    is_measurement_artifact = True
     payload_shape = TablePayloadShape
     caches_measurement_table_query = True
     callable_return_slot_requirement = CallableReturnSlotRequirement(
@@ -1747,6 +1049,7 @@ class RelationshipsArtifactType(DatabaseExportableInputArtifactKind, ObjectLinea
     """Explicitly recorded directed relationship exported to external consumers."""
 
     value = "relationships"
+    is_relationship_artifact = True
 
     @classmethod
     def materialization_payload(cls, value: RuntimeValue) -> object:

@@ -9,7 +9,8 @@ from numbers import Real
 from typing import ClassVar, Self
 
 import numpy as np
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerPayloadControlOptions,
     ViewerShapePayloadProjection,

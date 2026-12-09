@@ -13,20 +13,20 @@ from typing import NamedTuple, Tuple, get_type_hints
 
 import numpy as np
 from arraypipe.artifacts.sidecars import QaCheckpoint
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
-
-from openhcs.core.artifacts.relations import (
-    ArtifactSidecarSourceRelation,
-    SourceStackLineageSourceRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
-from openhcs.core.payload.runtime_image_values import (
+from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
+from arraypipe.payload.runtime_image_values import (
     ImagePayloadMetadata,
     MaskedImagePayload,
 )
+
+from arraypipe.artifacts.relations import (
+    ArtifactSidecarSourceRelation,
+    SourceStackLineageSourceRelation,
+)
+from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,

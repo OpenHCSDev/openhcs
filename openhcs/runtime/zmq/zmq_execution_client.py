@@ -14,6 +14,19 @@ from pathlib import Path
 from typing import Any
 
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.debug.debug_control_messages import (
+    DebugArtifactExportRequest,
+    DebugSnapshotReadResponse,
+    DebugWorkerCommandRequest,
+    DebugWorkerCommandResponse,
+)
+from arraypipe.debug.debug_runtime import DebugCommandType, DebugExecutionConfig
+from arraypipe.debug.debug_types import (
+    DebugArtifactExportResponse,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
+)
 from arraypipe.execution.execution_state import ExecutionOutputSummary
 from typing_extensions import override
 from zmqruntime import (
@@ -47,24 +60,11 @@ from openhcs.core.config.zmq_config import (
     OpenHCSZMQConfig,
     require_bindable_address,
 )
-from openhcs.core.debug.debug_control_messages import (
-    DebugArtifactExportRequest,
-    DebugSnapshotReadResponse,
-    DebugWorkerCommandRequest,
-    DebugWorkerCommandResponse,
-)
-from openhcs.core.debug.debug_types import (
-    DebugArtifactExportResponse,
-    DebugRuntimeInspectionRequest,
-    DebugRuntimeInspectionResponse,
-    DebugSnapshotReadRequest,
-)
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
 )
-from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.util.import_authority import (
     ImportRootEndpoint,
     OpenHCSRuntimeImportAuthority,
@@ -74,7 +74,6 @@ from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 
-from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.runtime.zmq.zmq_execution_submission import (
     OpenHCSExecutionSubmission,

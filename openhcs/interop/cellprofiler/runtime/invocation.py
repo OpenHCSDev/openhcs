@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.equivalence.keys import RuntimeMeasurementSourcePair
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimeSlicePlaneAxis,
+)
 from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -16,10 +21,7 @@ from typing import ClassVar
 
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.callable.runtime_adapters import RuntimeImageExecutionContext
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 
 
 class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):

@@ -10,11 +10,11 @@ from typing import Any, ClassVar, cast
 
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceCountRuntimeSliceProjectableValue
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain, SpatialShapeYX
 
 from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceCountRuntimeSliceProjectableValue
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 SINGLETON_AXIS_LENGTH = 1
 

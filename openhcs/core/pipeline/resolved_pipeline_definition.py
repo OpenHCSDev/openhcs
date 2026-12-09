@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Mapping, Sequence
 
+from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.axes.axis_declarations import AxisFamily
 
-from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.invocation_contract_providers import (

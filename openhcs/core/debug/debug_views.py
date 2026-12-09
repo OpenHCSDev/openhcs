@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from typing import ClassVar, cast
 
+from arraypipe.debug.debug_runtime import (
+    DebugArtifactRef,
+    DebugSnapshot,
+)
+from arraypipe.debug.debug_types import DebugInvocationParameter
 from arraypipe.debug.debug_view_models import (
     AvailableEmptyTable,
     DebugViewModel,
@@ -16,13 +21,8 @@ from arraypipe.debug.debug_view_models import (
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.debug.debug_runtime import (
-    DebugArtifactRef,
-    DebugSnapshot,
-)
 
 
-from openhcs.core.debug.debug_types import DebugInvocationParameter
 
 
 class SummaryDebugViewSection(TextDebugViewSectionDeclaration):

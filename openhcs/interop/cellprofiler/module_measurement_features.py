@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from enum import Enum
 from string import Formatter
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
 from arraypipe.measurements.measurement_declarations import (
@@ -38,7 +39,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureSemanticMarker,
 )
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (

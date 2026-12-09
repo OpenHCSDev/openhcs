@@ -6,6 +6,8 @@ from typing import Any
 
 from arraybridge import MemoryContractAttribute
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declaration_values import (
@@ -25,8 +27,6 @@ from openhcs.core.callable.pure2d_strategies import (
 )
 from openhcs.core.callable.runtime_batch_executors import runtime_batch_executors_from_callable
 from openhcs.core.callable.runtime_callable_policy import RuntimeCallablePolicy
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
 class CallableContractContractCall(ContractCall):

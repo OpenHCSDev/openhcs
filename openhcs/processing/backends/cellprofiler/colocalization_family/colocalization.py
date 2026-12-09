@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
@@ -27,15 +32,13 @@ from typing import ClassVar, Tuple, cast
 import numpy as np
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.artifacts.relations import ArtifactSpecRelation
+from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.memory import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
 )
-from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
@@ -45,8 +48,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureRelation,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,
@@ -103,7 +104,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.interop.cellprofiler.runtime.output_record_request import (

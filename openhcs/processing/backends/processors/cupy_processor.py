@@ -12,9 +12,9 @@ from typing import List, Optional, Tuple
 
 from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.artifacts.specs import ArtifactSpec
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.utils.import_utils import optional_import_placeholder
 from openhcs.core.memory import cupy as cupy_func

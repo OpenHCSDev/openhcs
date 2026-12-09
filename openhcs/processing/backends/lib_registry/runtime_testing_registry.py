@@ -21,6 +21,7 @@ import numpy as np
 from arraybridge import MemoryContractAttribute
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.payload.runtime_array_values import is_array_payload
+from arraypipe.payload.runtime_output_matching import runtime_output_tuple
 from python_introspect import SignatureAnalyzer, is_union_type, resolve_annotated
 
 from openhcs.constants import MemoryType
@@ -30,7 +31,6 @@ from openhcs.core.callable.unified_registry import (
     LibraryRegistryBase,
     _set_registry_runtime_parameter_exclusions,
 )
-from openhcs.core.payload.runtime_output_matching import runtime_output_tuple
 
 
 logger = logging.getLogger(__name__)

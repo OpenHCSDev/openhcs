@@ -5,25 +5,25 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
 from arraypipe.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
     RuntimeFixedComponentValues,
 )
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
 
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
 from openhcs.core.callable.compiled_function_group import CompiledFunctionGroup
 from openhcs.core.callable.function_pattern_syntax import RuntimeComponentValue
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 
 ArtifactOutputPlans = Mapping[ArtifactSpecRef, ArtifactOutputPlan]

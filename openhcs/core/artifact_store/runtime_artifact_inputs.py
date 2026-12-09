@@ -6,6 +6,12 @@ from typing import Any
 from arraypipe.axes.axis_declarations import PartitionAxis
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
 from arraypipe.source.source_matching import (
     SourceAxisMetadataScope,
     SourceImageSetIdentityCompatibility,
@@ -19,12 +25,6 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 
 
 @dataclass(frozen=True)

@@ -7,6 +7,11 @@ from typing import Any
 
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+    measurement_row_mapping,
+)
 
 from openhcs.core.measurements.measurement_row_materialization import DeclaredObjectMeasurementDomainFlagColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
@@ -14,11 +19,6 @@ from openhcs.core.measurements.measurement_row_values import (
     is_structural_missing_measurement_cell,
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    MeasurementObjectRowIdentity,
-    measurement_row_mapping,
-)
 
 
 def _batch_aligns_with_segment(

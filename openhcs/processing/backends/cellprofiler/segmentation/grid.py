@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
 )
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -41,11 +43,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.artifacts.relations import (
-    ArtifactSpecRelation,
-    SourceStackLineageSourceRelation,
-)
+from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
@@ -88,9 +86,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig

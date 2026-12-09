@@ -4,12 +4,12 @@ from abc import abstractmethod
 from typing import Any
 
 import numpy as np
+from arraypipe.payload.image_quantization_numba import quantize_image_uint8
+from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
 
 from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
-from openhcs.core.payload.image_quantization_numba import quantize_image_uint8
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
 class ImagePayloadUint8Strategy(

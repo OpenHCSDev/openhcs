@@ -11,7 +11,8 @@ from arraypipe.payload.runtime_profile import (
     RuntimeProfileLogger,
 )
 
-from openhcs.core.artifacts.kinds import ArtifactType, ObjectLabelsArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     object_label_artifact_profile_fields,

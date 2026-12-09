@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_metadata import SourceMetadataValue
 
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceProjector,
     SourceCandidate,
 )
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
 from openhcs.core.source.source_set_assemblers import SourceSetAssembler
 

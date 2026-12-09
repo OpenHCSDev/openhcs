@@ -18,13 +18,13 @@ from typing import ClassVar
 from arraypipe.dataset_sources.discovery import domain_registry_config
 from arraypipe.source.source_matching import merge_source_metadata
 from arraypipe.source.source_path_identity import absolute_source_path
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_plane_dataset import (
+from arraypipe.source.source_plane_dataset import (
     SourceDatasetConflictError,
     SourcePlaneDataset,
 )
+from metaclass_registry import AutoRegisterMeta
+
+from openhcs.core.config.pipeline_config import SourceBindingsConfig
 
 
 class PlaneStoreUnavailableError(RuntimeError):
