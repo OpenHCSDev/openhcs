@@ -6,8 +6,8 @@ from enum import Enum
 
 from python_introspect import JsonObject, JsonValue
 
-from openhcs.core.plate.plate_image_records import PlateVirtualPathFieldsMixin
-from openhcs.core.plate.plate_result_preview import PlateResultFilePreview
+from openhcs.domains.microscopy.plate.plate_image_records import PlateVirtualPathFieldsMixin
+from openhcs.domains.microscopy.plate.plate_result_preview import PlateResultFilePreview
 
 
 class PlateInspectionStatus(str, Enum):

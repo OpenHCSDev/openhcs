@@ -56,12 +56,12 @@ class InputWorkspacePreparationRequest:
                 Path(self.generated_source_path),
             )
 
-    def for_request_prepare_cellprofiler_input_workspace(self, cppipe_path, preparer):
-        """Handle request presence for prepare_cellprofiler_input_workspace."""
-        return self.workspace_root if self.workspace_root is not None else preparer.source_workspace_root(cppipe_path)
+    def workspace_root_for(self, pipeline_path, preparer):
+        """The requested workspace root, or the one the preparer derives from the imported pipeline."""
+        return self.workspace_root if self.workspace_root is not None else preparer.source_workspace_root(pipeline_path)
 
     def save_generated_pipeline_source(self, filemanager, pipeline_steps) -> None:
-        """Handle request presence for prepare_cellprofiler_input_workspace."""
+        """Save the generated pipeline source when the request asked for it."""
         if self.generated_source_path is not None:
             filemanager.save(FunctionStepTransportAuthority.source_from_pipeline(pipeline_steps), self.generated_source_path, Backend.DISK.value)
 

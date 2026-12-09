@@ -23,9 +23,12 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
 
 from openhcs.core.config.pipeline_config import get_all_streaming_ports
 from openhcs.core.config.streaming_config_base import StreamingConfig
+from openhcs.domains.microscopy.plate.plate_image_inventory import PlateFileInventory
+from openhcs.domains.microscopy.plate.plate_image_records import (
+    FILE_NAME_FIELD,
+    PlateFileRecord,
+)
 from openhcs.domains.microscopy.roi_result_files import RoiStreamOpener
-from openhcs.core.plate.plate_image_inventory import PlateFileInventory
-from openhcs.core.plate.plate_image_records import FILE_NAME_FIELD, PlateFileRecord
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import RoiStreamingRequest
 from openhcs.runtime.viewer.viewer_streaming_service import (

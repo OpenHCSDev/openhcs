@@ -27,7 +27,10 @@ from formbridge.bridge.dto import (
     SemanticFields,
     UiObjectStateFieldFilter,
 )
-from openhcs.core.plate.plate_file_inventory import AllFileSelection, PlateFileSelection
+from openhcs.domains.microscopy.plate.plate_file_inventory import (
+    AllFileSelection,
+    PlateFileSelection,
+)
 from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
 
 

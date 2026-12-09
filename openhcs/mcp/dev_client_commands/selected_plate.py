@@ -12,7 +12,7 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageInspectionRequest,
     SelectedPlateImageSampleRequest,
 )
-from openhcs.core.plate.plate_file_inventory import PlateFileSelection
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
 from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
 from openhcs.mcp.dev_client_cli_options import McpToolArguments, ui_connection_arguments
 from openhcs.mcp.dev_client_cli_parsers import (

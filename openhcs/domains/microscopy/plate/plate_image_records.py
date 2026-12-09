@@ -13,7 +13,7 @@ from python_introspect import JsonValue
 
 from openhcs.core.io.result_file_formats import ResultFileFormat
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.plate.plate_file_inventory import (
+from openhcs.domains.microscopy.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileKind,
 )

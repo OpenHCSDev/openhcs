@@ -47,8 +47,8 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
 from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.io.result_file_formats import ResultFileFormat
+from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
 from openhcs.domains.microscopy.roi_result_files import RoiStreamOpener
-from openhcs.core.plate.plate_image_records import PlateFileRecord
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     AxisGrid,

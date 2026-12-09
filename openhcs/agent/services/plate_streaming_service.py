@@ -40,12 +40,12 @@ from openhcs.agent.dto.viewer import ViewerWindowStateResult
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from openhcs.constants import Backend
-from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
-from openhcs.core.plate.plate_image_records import PlateFileRecord
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,
 )
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileInventoryQuery
+from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,

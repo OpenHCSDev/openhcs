@@ -14,7 +14,7 @@ from polystore.constants import Backend
 from openhcs.core.io.result_file_formats import ResultFileFormat
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.pipeline.path_planner import PathPlannerPathAuthority
-from openhcs.core.plate.plate_image_records import (
+from openhcs.domains.microscopy.plate.plate_image_records import (
     FILE_NAME_FIELD,
     PlateResultFileRecord,
     file_modified_label,

@@ -6,7 +6,7 @@ import numpy as np
 from polystore.base import ImageSamplingResult
 from python_introspect import JsonValue, to_jsonable
 
-from openhcs.core.plate.plate_image_records import PlateImageRecord
+from openhcs.domains.microscopy.plate.plate_image_records import PlateImageRecord
 
 JsonLike = str | int | float | bool | None
 
