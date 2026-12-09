@@ -23,6 +23,8 @@ import openhcs.pyqt_gui
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import save_ui_config_sync
 from openhcs.resources.brand import BrandAsset, brand_asset_path
+import openhcs_desktop_contract
+import openhcs_desktop_contract.update_worker
 from openhcs_desktop_contract.installation import DESKTOP_INSTALL_PROFILE
 from openhcs_desktop_contract.update_plan import DesktopUpdatePlan
 from openhcs_desktop_contract.update_progress_contracts import DesktopUpdateProgressTheme
@@ -60,7 +62,6 @@ _OFFICIAL_RELEASE_HOST = "github.com"
 _OFFICIAL_RELEASE_PATH = "/OpenHCSDev/openhcs/releases/"
 _SESSION_DOCUMENT_NAME = "session.py"
 _HISTORY_DOCUMENT_NAME = "objectstate-history.objectstate"
-_WORKER_DOCUMENT_NAME = "desktop-update-worker.py"
 _UPDATE_PLAN_DOCUMENT_NAME = "desktop-update-plan.json"
 _PROGRESS_THEME_DOCUMENT_NAME = "desktop-update-theme.json"
 _PROGRESS_BRAND_DOCUMENT_NAME = "desktop-update-brand.png"
@@ -421,7 +422,12 @@ class DesktopRestartSession:
 
     @property
     def worker_document(self) -> Path:
-        return self.directory / _WORKER_DOCUMENT_NAME
+        """The update worker inside this session's copy of its runtime-free package."""
+        return (
+            self.directory
+            / openhcs_desktop_contract.__name__
+            / Path(openhcs_desktop_contract.update_worker.__file__).name
+        )
 
     @property
     def update_plan_document(self) -> Path:
@@ -508,9 +514,12 @@ class DesktopRestartSession:
             )
             session.purpose_document.write_text(purpose.value, encoding="utf-8")
             if purpose.requires_update_assets:
-                shutil.copyfile(
-                    Path(__file__).with_name("update_worker.py"),
-                    session.worker_document,
+                # The worker runs under the base interpreter while this environment is
+                # replaced, so it carries its whole (standard-library) package with it.
+                shutil.copytree(
+                    Path(openhcs_desktop_contract.__file__).parent,
+                    session.worker_document.parent,
+                    ignore=shutil.ignore_patterns("__pycache__"),
                 )
                 color_scheme = main_window.service_adapter.get_current_color_scheme()
                 DesktopUpdateProgressTheme(
