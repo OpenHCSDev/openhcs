@@ -16,6 +16,7 @@ from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_request_field_option,
     request_field_bool_default,
+    request_field_parameter,
 )
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
 
@@ -151,7 +152,12 @@ class GenerateSyntheticPlateCommandSpec(SingleToolCommandSpec):
             z_stack_levels=args.z_stack_levels,
             num_cells=args.num_cells,
             shared_cell_fraction=args.shared_cell_fraction,
-            partition_values=args.partition_values,
+            partition_values=(
+                args.partition_values
+                or request_field_parameter(
+                    SyntheticPlateGenerationRequest, "partition_values"
+                ).default
+            ),
             format=args.format,
             openhcs_format=args.openhcs_format,
             include_all_components=args.include_all_components,
