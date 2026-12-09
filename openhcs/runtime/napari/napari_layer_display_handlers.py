@@ -18,7 +18,7 @@ from arraypipe.axes.viewer_component_system import ComponentValues
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
+from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
 from openhcs.runtime.napari.napari_layer_display_arrays import (
     _build_nd_image_array,
     _build_nd_points,

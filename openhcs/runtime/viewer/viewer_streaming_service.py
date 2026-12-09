@@ -27,12 +27,10 @@ from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.io.roi_source_metadata import (
-    ROIArchiveSourceMetadata,
-)
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
+from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     ManualImageStreamProjectionIdentity,

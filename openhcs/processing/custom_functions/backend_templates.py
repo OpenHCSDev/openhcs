@@ -169,7 +169,8 @@ def my_custom_function(image, radius: float = 2.0):
 
 NUMPY_ANALYSIS_TEMPLATE = """from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization import CsvOptions, MaterializationSpec
+from openhcs.core.materialization.options import CsvOptions
+from openhcs.core.materialization.contracts import MaterializationSpec
 from dataclasses import dataclass
 from typing import List, Tuple
 import numpy as np
@@ -230,7 +231,8 @@ def my_analysis_function(image, threshold: float = 0.5) -> Tuple[np.ndarray, Lis
 
 NUMPY_DUAL_OUTPUT_TEMPLATE = """from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization import CsvOptions, JsonOptions, MaterializationSpec
+from openhcs.core.materialization.options import CsvOptions, JsonOptions
+from openhcs.core.materialization.contracts import MaterializationSpec
 from dataclasses import dataclass
 from typing import List, Tuple, Dict, Any
 import numpy as np

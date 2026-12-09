@@ -12,19 +12,19 @@ from arraypipe.measurements.runtime_spatial_graph_elements import SpatialGraphNo
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from polystore.roi import PointShape, PolylineShape, ROI
 
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.core.materialization.options import (
+from openhcs.core.materialization.outputs import (
+    MaterializationValue,
+    Output,
+    TextOutput,
+)
+from openhcs.domains.microscopy.roi.options import (
     PointROIOptions,
     SpatialGraphROIOptions,
     SWCOptions,
 )
-from openhcs.core.materialization.outputs import (
-    MaterializationValue,
-    Output,
-    PointROIOutput,
-    TextOutput,
-)
+from openhcs.domains.microscopy.roi.outputs import PointROIOutput
+from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
+from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 
 
 def _swc_xyz(

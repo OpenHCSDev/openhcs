@@ -24,7 +24,7 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
+from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from python_introspect import to_jsonable
 from polystore.roi import load_rois_from_zip

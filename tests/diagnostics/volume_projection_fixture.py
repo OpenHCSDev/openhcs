@@ -32,7 +32,8 @@ from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
-from openhcs.core.materialization.options import CsvOptions, ROIOptions
+from openhcs.core.materialization.options import CsvOptions
+from openhcs.domains.microscopy.roi.options import ROIOptions
 
 
 class VolumeProjectionFixtureFeature(RuntimeMeasurementFeature):

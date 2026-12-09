@@ -9,8 +9,8 @@ from metaclass_registry.strategies import (
     MostDerivedContextStrategyMixin,
 )
 
-from openhcs.core.materialization.roi_path_authorities import ROIMaterializationPathContext
-from openhcs.core.materialization.roi_targets import (
+from openhcs.domains.microscopy.roi.path_authorities import ROIMaterializationPathContext
+from openhcs.domains.microscopy.roi.targets import (
     ROIMaterializationArchiveIdentity,
     ROIMaterializationTarget,
     ROIMaterializationTargetRequest,

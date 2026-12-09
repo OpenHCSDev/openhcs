@@ -6,8 +6,8 @@ from itertools import product
 
 import numpy as np
 
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
+from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
+from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_axis_presentation import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataField
 from openhcs.runtime.napari.napari_shape_payloads import ShapePayload

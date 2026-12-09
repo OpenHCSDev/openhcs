@@ -23,7 +23,8 @@ try:
     from openhcs.core.memory.decorators import cupy as cupy_func
     from openhcs.core.pipeline.function_contracts import artifact_outputs
     from openhcs.core.materialization.core import MaterializationSpec
-    from openhcs.core.materialization.options import CsvOptions, ROIOptions
+    from openhcs.domains.microscopy.roi.options import ROIOptions
+    from openhcs.core.materialization.options import CsvOptions
 
     @dataclass
     class NucleiMeasurement:

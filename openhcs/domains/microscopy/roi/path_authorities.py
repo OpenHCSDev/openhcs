@@ -6,10 +6,14 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_image_identity import SourceImageIdentity
 
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.materialization.backend_saver import PathHelper, PathSuffixes
-from openhcs.core.materialization.options import FileOutputOptions, ROIOptions
+from openhcs.core.materialization.backend_saver import PathHelper
+from openhcs.core.materialization.materialization_path_authorities import PrimaryPathAuthority
+from openhcs.core.materialization.options import FileOutputOptions
 from openhcs.core.materialization.outputs import Output
-from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
+from openhcs.core.materialization.source_stems import SourceStemAuthority
+from openhcs.domains.microscopy.roi.options import ROIOptions
+
+ROI_ARCHIVE_SUFFIX = ".roi.zip"
 
 
 @dataclass(frozen=True)
@@ -79,23 +83,13 @@ class ROICandidatePathAuthority:
         )
 
 
-class PrimaryPathAuthority:
-    """Resolve the primary materialized path for writer outputs."""
-
-    @staticmethod
-    def first_output_path(outs: list[Output]) -> str:
-        if outs:
-            return outs[0].path
-        return ""
-
-
 class ROIPrimaryPathAuthority:
     """Resolve the user-visible primary path for ROI materialization outputs."""
 
     @staticmethod
     def primary_path(outs: list[Output]) -> str:
         for out in outs:
-            if out.path.endswith(PathSuffixes.ROI_ZIP):
+            if out.path.endswith(ROI_ARCHIVE_SUFFIX):
                 return out.path
         return PrimaryPathAuthority.first_output_path(outs)
 

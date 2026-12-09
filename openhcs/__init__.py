@@ -32,6 +32,10 @@ import openhcs.core.artifacts.relations  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
 
+# Domain members that register into kernel families needing the active axis family.
+import openhcs.domains.microscopy.roi  # noqa: E402, F401
+import openhcs.domains.microscopy.automatic_materialization  # noqa: E402, F401
+
 import io
 
 # Force UTF-8 encoding for stdout/stderr on Windows

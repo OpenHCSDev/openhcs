@@ -36,10 +36,6 @@ from polystore.config import TiffConfig
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 from zmqruntime.viewer_protocol import ViewerWireValue
 
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.io.roi_source_metadata import (
-    ROIArchiveSourceMetadata,
-)
 from openhcs.core.materialization.options import TabularExtractionOptions
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
@@ -397,62 +393,6 @@ class Output:
     def for_owner_for_fallback_with_source_identity_fallback(self, fallback_metadata):
         """Merge fallback source context into image metadata."""
         return fallback_metadata if self.metadata is None else self.metadata.with_source_context_from(fallback_metadata)
-
-
-@dataclass(frozen=True)
-class ROIOutput(Output):
-    """A rendered ROI carries a geometric domain, not an image pixel axis."""
-
-    @property
-    def source_component_domain(self) -> tuple[SourceComponentMetadata, ...] | None:
-
-        if self.metadata is None:
-            return None
-        return ROIArchiveSourceMetadata.source_component_domain(self.content, self.metadata)
-
-    @property
-    def viewer_source_identity(self) -> SourceImageIdentity | None:
-        domain = self.source_component_domain
-        if domain is None:
-            return super().viewer_source_identity
-        identity = self.source_identity
-        return SourceImageIdentity(
-            path=identity.path if identity is not None else None,
-            component_metadata=domain[0],
-        )
-
-    def stream_source_metadata_items(
-        self,
-        fallback_source_identity: SourceImageIdentity,
-    ) -> StreamSourceComponentMetadataItems:
-        domain = self.source_component_domain
-        if domain is None:
-            return super().stream_source_metadata_items(fallback_source_identity)
-        return StreamSourceComponentMetadataItems.from_values(domain)
-
-    def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
-        image_fields = super().viewer_item_fields()
-        metadata = self.metadata
-        if metadata is None:
-            return dict(image_fields)
-        return ROIArchiveSourceMetadata.stream_item_fields(
-            self.content, metadata, image_fields,
-        )
-
-
-@dataclass(frozen=True)
-class PointROIOutput(ROIOutput):
-    """A point archive's represented source domain is geometric, not pixel planes."""
-
-    @property
-    def source_component_domain(self) -> tuple[SourceComponentMetadata, ...]:
-
-        if self.metadata is None:
-            raise ValueError("Point ROI output requires exact source metadata.")
-        domain = ROIFractionalZ.source_component_domain(self.content, self.metadata)
-        if domain is None:
-            raise ValueError("Point ROI output requires fractional-Z metadata.")
-        return domain
 
 
 class ValidateViewerStreamComponentMetadataOutput(Output):

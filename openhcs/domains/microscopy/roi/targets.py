@@ -27,10 +27,10 @@ from openhcs.core.materialization.input_projections import (
     MaterializationInput,
     MaterializationInputItem,
 )
-from openhcs.core.materialization.options import ROIOptions
 from openhcs.core.materialization.outputs import MaterializationValue
-from openhcs.core.materialization.roi_path_authorities import ROIRequestBase
-from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
+from openhcs.core.materialization.source_stems import SourceStemAuthority
+from openhcs.domains.microscopy.roi.options import ROIOptions
+from openhcs.domains.microscopy.roi.path_authorities import ROIRequestBase
 
 logger = logging.getLogger(__name__)
 

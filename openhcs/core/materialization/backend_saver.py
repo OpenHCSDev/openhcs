@@ -24,8 +24,6 @@ NormalizedBackendKwargs: TypeAlias = dict[str, "BackendCallKwargs"]
 class PathSuffixes:
     """Filename suffixes recognized by materialization path normalization."""
 
-    ROI_ZIP: ClassVar[str] = ".roi.zip"
-    ROI: ClassVar[str] = ".roi"
     PKL: ClassVar[str] = ".pkl"
 
 
@@ -43,7 +41,6 @@ class PathHelper:
             _cached_stripped_materialization_path(
                 path,
                 options.strip_pkl,
-                options.strip_roi_suffix,
             )
         )
 
@@ -101,18 +98,13 @@ class PathHelper:
 def _cached_stripped_materialization_path(
     path: str,
     strip_pkl: bool,
-    strip_roi_suffix: bool,
 ) -> str:
     """Return a materialization base path stripped according to writer flags."""
     p = Path(path)
     name = p.name
 
-    name = name.removesuffix(PathSuffixes.ROI_ZIP)
-
     if strip_pkl and name.endswith(PathSuffixes.PKL):
         name = name[: -len(PathSuffixes.PKL)]
-    if strip_roi_suffix and name.endswith(PathSuffixes.ROI):
-        name = name[: -len(PathSuffixes.ROI)]
 
     return str(p.with_name(name))
 

@@ -18,7 +18,8 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, ROIOptions
+from openhcs.core.materialization.options import CsvOptions
+from openhcs.domains.microscopy.roi.options import ROIOptions
 
 
 @dataclass(frozen=True)
