@@ -6,6 +6,8 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError
 from pathlib import Path
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.function_reference import FunctionReference
 from zmqruntime import OperationCancellation
 
@@ -21,8 +23,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPage,
     FunctionDetail,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
-from openhcs.agent.path_policy import AgentPathPolicy
 
 
 class FunctionCatalogError(AgentFacingErrorMixin, ValueError):

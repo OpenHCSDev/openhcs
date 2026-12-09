@@ -8,6 +8,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.dataset_sources.exceptions import PixelSizeUnavailableError
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
@@ -23,8 +25,6 @@ from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,
     PipelineSourceArtifactPlanInspectionRequest,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
-from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.artifact_plan_inspection_summary import (
     CompileInspectionResult,
     artifact_plan_inspection_from_compilation,

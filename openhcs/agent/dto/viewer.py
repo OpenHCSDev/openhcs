@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, Self, cast
 
+from arraypipe.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from arraypipe.registry import KeyedAutoRegistry
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
@@ -46,7 +47,6 @@ from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
     ViewerWindowControlRequest,
 )
-from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,

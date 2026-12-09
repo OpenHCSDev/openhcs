@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from arraypipe.agent.path_policy import AgentPathPolicy
+
 from benchmark.contracts.control import (
     BenchmarkCaseCatalog,
     BenchmarkCaseDiscoveryRequest,
@@ -24,7 +26,6 @@ from benchmark.control import (
     report_benchmark_run,
     report_measured_pipeline_run,
 )
-from openhcs.agent.path_policy import AgentPathPolicy
 
 if TYPE_CHECKING:
     from arraypipe.session.session import Session

@@ -5,6 +5,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Self
 
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.custom_function_runtime import CustomFunctionSource
 from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from zmqruntime.config import TransportMode
@@ -19,7 +20,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogOperationHandle,
 )
-from openhcs.agent.path_policy import AgentPathPolicy
 
 
 @dataclass(frozen=True, slots=True)

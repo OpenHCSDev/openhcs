@@ -10,6 +10,7 @@ from difflib import get_close_matches
 from pathlib import Path
 from typing import ClassVar, TypeAlias
 
+from arraypipe.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.dto.architecture import (
@@ -20,7 +21,6 @@ from openhcs.agent.dto.architecture import (
     InternalApiSymbolIdentity,
 )
 from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
 
 InspectableSymbol: TypeAlias = Callable | type
 

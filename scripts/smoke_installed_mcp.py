@@ -550,7 +550,7 @@ async def _run_benchmark_protocol_smoke(
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    from openhcs.agent.path_policy import AgentPathPolicy
+    from arraypipe.agent.path_policy import AgentPathPolicy
 
     manifest_path = output_dir / "empty_benchmark_manifest.json"
     manifest_path.write_text(
@@ -564,8 +564,8 @@ async def _run_benchmark_protocol_smoke(
         args=("-m", "openhcs.mcp", "--surface", "full"),
         env=_installed_mcp_environment(
             **{
-                AgentPathPolicy.readable_roots_environment_key: str(output_dir),
-                AgentPathPolicy.writable_roots_environment_key: str(output_dir),
+                AgentPathPolicy.readable_roots_environment_key(): str(output_dir),
+                AgentPathPolicy.writable_roots_environment_key(): str(output_dir),
             }
         ),
     )
@@ -746,7 +746,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     forbidden_root = args.forbid_import_root.resolve()
     original_working_directory = Path.cwd()
-    from openhcs.agent.path_policy import AgentPathLocationAuthority
+    from arraypipe.agent.path_policy import AgentPathLocationAuthority
 
     with tempfile.TemporaryDirectory(
         prefix="openhcs-installed-mcp-",

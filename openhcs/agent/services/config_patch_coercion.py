@@ -8,6 +8,7 @@ from pathlib import Path
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
+from arraypipe.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
 from arraypipe.axes.axis_declarations import AxisFamily, GroupingDeclaration
 from arraypipe.dataset_sources.source import DatasetSourceChoices
 from arraypipe.util.stated_types import is_auto_register_family
@@ -22,7 +23,6 @@ from python_introspect import (
 )
 
 from openhcs.agent.dto.config import ConfigFieldSchema
-from openhcs.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
 from openhcs.agent.services.config_schema_types import (
     _unwrap_annotated,
     _unwrap_registered_nominal_type,

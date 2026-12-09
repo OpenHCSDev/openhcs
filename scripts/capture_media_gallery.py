@@ -26,6 +26,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from arraypipe.mcp.control_timeout import McpUiBridgeTimeoutPolicy
+
 import openhcs  # noqa: F401  # Activate recorded source dependencies before UI imports.
 
 # isort: split
@@ -74,7 +76,7 @@ from formbridge.bridge.service import (
     UiBridgeWidgetTreeOperation,
 )
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
-from openhcs.mcp.control_timeout import McpUiBridgeTimeoutPolicy, McpViewerTimeoutPolicy
+from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from scripts.gallery_catalog import (
     SOURCE_CAPTURE_EVIDENCE_RECORD_NAME,
     FunctionSelectorCaptureTarget,

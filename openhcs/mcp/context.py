@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.session.session import Session
 from arraypipe.session.session_policies import CallerThread, MainThread
 
-from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.architecture_projection_service import (
     ArchitectureProjectionService,
 )

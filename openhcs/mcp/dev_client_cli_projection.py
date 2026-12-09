@@ -4,12 +4,12 @@ import argparse
 import inspect
 from dataclasses import dataclass
 
+from arraypipe.mcp.control_timeout import McpUiBridgeTimeoutPolicy
 from python_introspect import JsonValue
 
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest
 from openhcs.agent.capability_transport import CapabilityCliProjection
 from openhcs.agent.dto.execution import RuntimeServerConnectionToolRequest
-from openhcs.mcp.control_timeout import McpUiBridgeTimeoutPolicy
 from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,
     add_runtime_connection_options,

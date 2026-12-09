@@ -9,6 +9,7 @@ from math import isfinite
 from typing import ClassVar, TypeVar, cast
 
 import zmq
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from python_introspect import (
     JsonObject,
     JsonValue,
@@ -75,7 +76,6 @@ from openhcs.agent.dto.viewer_validation_dto import (
     ViewerWindowValidationRequest,
     ViewerWindowValidationSummaryResult,
 )
-from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.viewer_window_gateway import (
     ViewerWindowGatewayABC,
     ZMQViewerWindowGateway,

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError
 from pathlib import Path
 
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.callable.function_reference import (
@@ -35,7 +36,6 @@ from openhcs.agent.dto.functions import (
     FunctionDetail,
     catalog_page,
 )
-from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.function_catalog_contract_summary import (
     _bounded_detail_doc,
     _import_path,

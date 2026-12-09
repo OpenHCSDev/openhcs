@@ -6,6 +6,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Generic, TypeVar
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.runtime.zmq.zmq_control import (
     _CONTROL_BOUNDARY_ERRORS,
     ZMQControlMessageStrategy,
@@ -43,7 +44,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPreparationState,
     FunctionSearchRequest,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 

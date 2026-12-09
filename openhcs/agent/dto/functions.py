@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from zmqruntime.messages import MessageFields, ProcessIdentity
 from zmqruntime.startup import EndpointStartupStatus
 
@@ -20,7 +21,6 @@ from openhcs.agent.dto.function_parameter_dto import (
     FunctionParameterSpec,
     FunctionRuntimeContractSummary,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 
 DEFAULT_FUNCTION_DETAIL_DOC_CHARS = 6_000
 

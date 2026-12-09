@@ -7,6 +7,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Generic, TypeVar
 
+from arraypipe.mcp.control_timeout import (
+    McpControlTimeoutPolicy,
+    McpUiBridgeTimeoutPolicy,
+)
 from python_introspect import JsonValue
 from zmqruntime.config import TransportMode
 
@@ -17,11 +21,7 @@ from openhcs.agent.capability_declarations import (
 )
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-from openhcs.mcp.control_timeout import (
-    McpControlTimeoutPolicy,
-    McpUiBridgeTimeoutPolicy,
-    McpViewerTimeoutPolicy,
-)
+from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 AliasValueT = TypeVar("AliasValueT")
 
