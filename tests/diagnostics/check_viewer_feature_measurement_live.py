@@ -195,7 +195,7 @@ def main() -> None:
         raise SystemExit(
             "Exact source dependency checkout not established; no MCP startup."
         )
-    from openhcs.mcp.dev_client import McpDevClient
+    from openhcs.mcp.dev_client_runner import McpDevClient
     from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
     from openhcs.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
     from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG

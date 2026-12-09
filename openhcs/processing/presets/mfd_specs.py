@@ -20,10 +20,8 @@ from openhcs.processing.backends.analysis.cell_counting_cpu import (
 from openhcs.processing.backends.analysis.multi_template_matching import multi_template_crop_reference_channel
 from openhcs.processing.backends.analysis.multi_template_matching_ops import OpenCVTemplateMatchMethod
 from openhcs.processing.backends.analysis.skan_axon_analysis import skan_axon_skeletonize_and_analyze
-from openhcs.processing.backends.analysis.skan_axon_metrics import (
-    AnalysisDimension,
-    OutputMode,
-)
+from openhcs.processing.backends.analysis.skan_axon_metrics import AnalysisDimension
+from openhcs.processing.backends.analysis.skan_axon_summaries import OutputMode
 from openhcs.processing.backends.assemblers.assemble_stack_cupy import (
     assemble_stack_cupy,
 )

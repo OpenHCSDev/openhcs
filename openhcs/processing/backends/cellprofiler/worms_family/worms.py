@@ -7,7 +7,7 @@ It takes a binary image and labels the worms, untangling them and
 associating all of a worm's pieces together.
 """
 from __future__ import annotations
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows

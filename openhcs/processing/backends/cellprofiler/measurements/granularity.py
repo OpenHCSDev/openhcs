@@ -1,7 +1,7 @@
 """Granularity numerics for CellProfiler-compatible texture measurement."""
 
 from __future__ import annotations
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 

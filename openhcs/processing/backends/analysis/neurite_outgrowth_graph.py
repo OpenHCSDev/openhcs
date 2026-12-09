@@ -7,8 +7,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 
-from openhcs.core.measurements.runtime_spatial_graph import (
-    SpatialGraph,
+from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
+from openhcs.core.measurements.runtime_spatial_graph_elements import (
     SpatialGraphEdge,
     SpatialGraphNode,
 )

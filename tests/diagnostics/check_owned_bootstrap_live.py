@@ -142,7 +142,7 @@ def run(args) -> None:
             FunctionCatalogPreparationState,
             FunctionCatalogPage,
         )
-        from openhcs.mcp.dev_client import McpDevClient
+        from openhcs.mcp.dev_client_runner import McpDevClient
         from openhcs.mcp.dev_client_wire_models import McpDevServerSpec
         from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
         from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG

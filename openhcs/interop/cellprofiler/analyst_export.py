@@ -21,14 +21,12 @@ from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_image_identity import source_component_metadata_consensus
+from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
     CPATableRowProjection,
     _merge_projected_row_values,
 )
-from openhcs.interop.cellprofiler.analyst_export_settings import (
-    CellProfilerDatabaseExportSettings,
-    CPAImageChannelSpec,
-)
+from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence

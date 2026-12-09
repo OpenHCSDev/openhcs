@@ -64,9 +64,9 @@ from openhcs.core.materialization.roi_targets import (
     ROIMaterializationTargetRequest,
     roi_emits_variable_component_planes,
 )
+from openhcs.core.materialization.tiff_stack_axis_projection import RuntimePlaneStackAxisMetadataProjection
 from openhcs.core.materialization.tiff_stack_metadata import (
     _TIFF_STACK_SLICE_METADATA,
-    RuntimePlaneStackAxisMetadataProjection,
     TiffStackSlicePayloadAuthority,
     _tiff_stack_slice_path,
 )

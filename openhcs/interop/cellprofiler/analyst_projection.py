@@ -21,11 +21,11 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.analyst_export_settings import (
-    CellProfilerDatabaseExportSettings,
+from openhcs.interop.cellprofiler.analyst_export_channel_specs import (
     CPAImageChannelSpec,
     CPAPropertyName,
 )
+from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
     CellProfilerProjectedTable,

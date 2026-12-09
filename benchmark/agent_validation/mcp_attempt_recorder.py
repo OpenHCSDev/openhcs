@@ -2,7 +2,7 @@
 
 The recorder does not accept a caller-authored list of OpenHCS semantics.  It
 derives those semantics from the nominal capability declarations and typed
-results emitted by a real :class:`~openhcs.mcp.dev_client.McpDevClient`
+results emitted by a real :class:`~openhcs.mcp.dev_client_runner.McpDevClient`
 session.  Human/agent observations remain explicit, but compiler, catalogue,
 artifact, and execution evidence cannot be asserted without a matching MCP
 receipt.
@@ -59,11 +59,11 @@ from openhcs.core.callable.function_pattern_normalization import normalize_funct
 from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.mcp.dev_client import McpDevClient, McpDevCommandExecution
 from openhcs.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolResult,
 )
+from openhcs.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 
 
 @dataclass(frozen=True, slots=True)

@@ -22,8 +22,10 @@ from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
-    VisualizationMode,
     _compile_hmm_analysis_results,
+)
+from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
+    VisualizationMode,
     extract_graph,
     normalize,
 )

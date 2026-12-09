@@ -15,12 +15,12 @@ from openhcs.core.callable.runtime_batch_executors import (
     runtime_callable_defaults,
 )
 from openhcs.core.materialization.contracts import MaterializationSpec
+from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_settings import (
     PLATE_METADATA_TAG,
     WELL_METADATA_TAG,
     CellProfilerDatabaseExportSettings,
     CellProfilerObjectTableMode,
-    CPAImageChannelSpec,
 )
 from openhcs.interop.cellprofiler.analyst_projection import (
     CPAPropertiesRenderer,

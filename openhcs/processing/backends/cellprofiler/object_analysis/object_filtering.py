@@ -17,7 +17,7 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
