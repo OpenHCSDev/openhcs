@@ -38,8 +38,9 @@ from benchmark.runner import (
     run_cellprofiler_cppipe_parity,
 )
 from benchmark.timing import BenchmarkPhase, additive_phase_total_seconds
+from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.module_setting_coverage import SettingUnmapped
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PartitionFilterConfig
+from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from benchmark.equivalence.outputs import image_paths, table_paths
 
 if TYPE_CHECKING:

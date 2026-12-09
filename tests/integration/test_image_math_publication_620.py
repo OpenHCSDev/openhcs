@@ -20,9 +20,11 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     AgentProgressQueue, CompileInspectionInput, InProcessCompileInspectionGateway,
 )
 from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig, LazyNapariStreamingConfig, LazyPathPlanningConfig,
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
     LazyProcessingConfig,
 )
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.orchestrator.execution_result import (
     MergeAllRuntimeRecords,
 )

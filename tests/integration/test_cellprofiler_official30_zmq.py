@@ -4,15 +4,18 @@ import json
 import os
 import shutil
 import traceback
+from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import fields as dataclass_fields
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import pytest
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from metaclass_registry import AutoRegisterMeta
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime import DataControlPortPairAuthority, TransportMode
 
@@ -32,24 +35,20 @@ from openhcs.agent.dto.viewer import ViewerWindowStateRequest
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyNapariStreamingConfig,
-    StreamingConfig,
-    PartitionFilterConfig,
-)
+from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
 )
+from openhcs.core.config.streaming_config_base import (
+    PartitionFilterConfig,
+    StreamingConfig,
+)
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
-from openhcs.core.config.streaming_config_declarations import (
-    FijiViewer,
-    NapariViewer,
-    ViewerFamily,
-    ViewerType,
-)
+from openhcs.runtime.viewer.viewer_families import FijiViewer, NapariViewer, ViewerType
+from openhcs.core.config.streaming_config_declarations import ViewerFamily
 from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
@@ -711,6 +710,67 @@ def test_official30_nonpersistent_napari_isolated_per_case(
     _assert_successful_exact_observations(exact_observations)
 
 
+class _Official30ViewerObservationAssertion(ABC, metaclass=AutoRegisterMeta):
+    """Per-viewer live assertion strategy for Official30 ZMQ integration checks."""
+
+    __registry_key__ = "viewer_family"
+    __skip_if_no_key__ = True
+    __registry__: ClassVar[
+        dict[type[ViewerFamily], type[_Official30ViewerObservationAssertion]]
+    ]
+    viewer_family: ClassVar[type[ViewerFamily] | None] = None
+
+    @classmethod
+    @abstractmethod
+    def assert_live(
+        cls,
+        *,
+        config,
+        runtime_observation,
+        macro_path: Path,
+    ) -> None: ...
+
+
+class _NapariOfficial30ViewerObservationAssertion(
+    _Official30ViewerObservationAssertion
+):
+    viewer_family = NapariViewer
+
+    @classmethod
+    def assert_live(cls, *, config, runtime_observation, macro_path: Path) -> None:
+        del macro_path
+        _assert_live_napari_state(config, runtime_observation)
+
+
+class _FijiOfficial30ViewerObservationAssertion(
+    _Official30ViewerObservationAssertion
+):
+    viewer_family = FijiViewer
+
+    @classmethod
+    def assert_live(cls, *, config, runtime_observation, macro_path: Path) -> None:
+        del runtime_observation
+        _assert_fiji_fresh_process_image(config=config, macro_path=macro_path)
+
+
+def _assert_official30_viewer_observation(
+    viewer: type[ViewerFamily],
+    *,
+    config,
+    runtime_observation,
+    macro_path: Path,
+) -> None:
+    assertion = _Official30ViewerObservationAssertion.__registry__.get(viewer)
+    assert assertion is not None, (
+        f"Unhandled registered Official30 viewer {viewer.display_name!r}."
+    )
+    assertion.assert_live(
+        config=config,
+        runtime_observation=runtime_observation,
+        macro_path=macro_path,
+    )
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("viewers", "case_index", "case"),
@@ -788,18 +848,12 @@ def test_official30_persistent_fiji_variants_isolated_per_case(
 
             runtime_observation = _runtime_observation(observations[0])
             for viewer in viewers:
-                config = streaming_configs[viewer.config_key]
-                if viewer is NapariViewer:
-                    _assert_live_napari_state(config, runtime_observation)
-                elif viewer is FijiViewer:
-                    _assert_fiji_fresh_process_image(
-                        config=config,
-                        macro_path=macro_path,
-                    )
-                else:
-                    raise AssertionError(
-                        f"Unhandled registered Official30 viewer {viewer.display_name!r}."
-                    )
+                _assert_official30_viewer_observation(
+                    viewer,
+                    config=streaming_configs[viewer.config_key],
+                    runtime_observation=runtime_observation,
+                    macro_path=macro_path,
+                )
         except Exception as error:
             failures.append(
                 _Official30ViewerCaseFailure.from_exception(

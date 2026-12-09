@@ -19,7 +19,7 @@ import threading
 
 from polystore.filemanager import FileManager
 
-from openhcs.core.config.streaming_config_declarations import NapariViewer
+from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.core.config.streaming_config_factory import (
     StreamingViewerRuntimeConfig,
 )

@@ -35,6 +35,7 @@ from openhcs.core.config.pipeline_config import (
 )
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
@@ -58,7 +59,6 @@ from polystore.filemanager import FileManager
 from polystore.zarr import ZarrStorageBackend
 
 # PipelineConfig now imported directly above
-from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.pipeline.path_planner import PipelinePathPlanner
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 

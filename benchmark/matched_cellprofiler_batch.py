@@ -18,6 +18,7 @@ from arraypipe.source.source_matching import (
     source_component_metadata_value,
 )
 
+from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -85,14 +86,13 @@ from benchmark.well_throughput_scaling import (
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
-    LazyPartitionFilterConfig,
     MaterializeToDisk,
     MultiprocessingStartMethod,
     PathPlanningConfig,
     PipelineConfig,
     VFSConfig,
-    PartitionFilterConfig,
 )
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from benchmark.equivalence.comparison import runtime_image_differences
 from benchmark.equivalence.outputs import ExportedTableAxis

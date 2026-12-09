@@ -26,6 +26,7 @@ from polystore.filemanager import FileManager
 from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.pipeline_config import TiffConfig
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.debug.debug_event_sinks import NO_OP_DEBUG_EVENT_SINK
 from openhcs.core.debug.debug_runtime import (
@@ -37,7 +38,6 @@ from openhcs.core.payload.runtime_source_binding_cache import RuntimeSourceBindi
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentityCache
-from openhcs.core.config.pipeline_config import StreamingConfig
 
 _RuntimeStepValue = TypeVar("_RuntimeStepValue")
 

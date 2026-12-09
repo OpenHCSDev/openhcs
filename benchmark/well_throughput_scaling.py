@@ -48,11 +48,11 @@ from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyVFSConfig,
-    LazyPartitionFilterConfig,
     MaterializeToDisk,
     MultiprocessingStartMethod,
-    PartitionFilterConfig,
 )
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
+from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.core.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,

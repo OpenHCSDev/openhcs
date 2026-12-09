@@ -9,11 +9,8 @@ from arraypipe.config.input_source import ReadPipelineStart
 # Edit this pipeline and save to apply changes
 
 # Automatically collected imports
-from openhcs.core.config.pipeline_config import (
-    LazyNapariStreamingConfig,
-    LazyProcessingConfig,
-    PipelineConfig,
-)
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
+from openhcs.core.config.pipeline_config import LazyProcessingConfig, PipelineConfig
 from openhcs.runtime.viewer.napari_display_settings import PadToMaxSize
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.cell_counting_cpu import (

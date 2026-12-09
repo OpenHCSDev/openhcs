@@ -172,7 +172,7 @@ from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureRe
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
 )
-from openhcs.core.config.streaming_config_declarations import NapariViewer
+from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.viewer.viewer_control_actions import (
     MessageTypeRegistryMixin,
     ViewerControlAction,

@@ -21,7 +21,7 @@ from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
     ViewerWindowControlRequest,
 )
-from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 
 

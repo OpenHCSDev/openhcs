@@ -11,14 +11,14 @@ from __future__ import annotations
 
 from abc import ABC
 from enum import Enum
+from importlib import import_module
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.viewer_display import ViewerDisplaySettings
 from metaclass_registry import AutoRegisterMeta
 
 from polystore.constants import Backend
-from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
-from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 
 
 class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
@@ -27,6 +27,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
     __registry_key__ = "wire_value"
     __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ViewerFamily]]]
+    _viewer_type_enum_cache: ClassVar[type[Enum] | None] = None
 
     wire_value: ClassVar[str | None] = None
     backend: ClassVar[Backend]
@@ -41,6 +42,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
         super().__init_subclass__(**kwargs)
         if cls.__dict__.get("wire_value") is None:
             return
+        ViewerFamily._viewer_type_enum_cache = None
         cls.display_name = cls.__name__.removesuffix("Viewer")
         cls.config_key = f"{cls.wire_value}_streaming_config"
         cls.step_plan_output_key = f"{cls.wire_value}_streaming_paths"
@@ -52,6 +54,30 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def families(cls) -> tuple[type[ViewerFamily], ...]:
         return tuple(ViewerFamily.__registry__.values())
+
+    @classmethod
+    def viewer_type_enum(cls, *, module: str | None = None) -> type[Enum]:
+        """Boundary Enum of registered streaming viewers, cached until a new viewer registers."""
+
+        if ViewerFamily._viewer_type_enum_cache is None:
+            if not ViewerFamily.__registry__:
+                for config_module in AxisFamily.active().config_modules:
+                    import_module(config_module)
+            enum_cls = Enum(
+                "ViewerType",
+                [
+                    (family.display_name.upper(), family.wire_value)
+                    for family in sorted(
+                        cls.families(),
+                        key=lambda family: family.wire_value,
+                    )
+                ],
+                module=module or cls.__module__,
+            )
+            enum_cls.__doc__ = "Streaming viewer names at wire and form boundaries."
+            enum_cls.family = property(lambda member: ViewerFamily.named(member.value))
+            ViewerFamily._viewer_type_enum_cache = enum_cls
+        return ViewerFamily._viewer_type_enum_cache
 
     @classmethod
     def named(cls, wire_value: object) -> type[ViewerFamily]:
@@ -75,32 +101,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
         raise ValueError(f"Unknown viewer streaming config key: {config_key!r}")
 
     @classmethod
-    def viewer_type(cls) -> ViewerType:
+    def viewer_type(cls) -> Enum:
         """This viewer's boundary enum member."""
 
-        return ViewerType(cls.wire_value)
-
-
-class NapariViewer(ViewerFamily):
-    wire_value = "napari"
-    backend = Backend.NAPARI_STREAM
-    display_settings = NapariDisplaySettings
-
-
-class FijiViewer(ViewerFamily):
-    wire_value = "fiji"
-    backend = Backend.FIJI_STREAM
-    display_settings = FijiDisplaySettings
-
-
-ViewerType = Enum(
-    "ViewerType",
-    [
-        (family.display_name.upper(), family.wire_value)
-        for family in sorted(ViewerFamily.families(), key=lambda family: family.wire_value)
-    ],
-    module=__name__,
-)
-"""Boundary view of the viewer registry, for wire fields and form choices."""
-ViewerType.__doc__ = "Streaming viewer names at wire and form boundaries."
-ViewerType.family = property(lambda member: ViewerFamily.named(member.value))
+        return cls.viewer_type_enum()(cls.wire_value)

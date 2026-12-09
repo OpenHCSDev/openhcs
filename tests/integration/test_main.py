@@ -11,6 +11,7 @@ Refactored using Systematic Code Refactoring Framework:
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart
 
+from openhcs.core.config.streaming_config_base import StepPartitionFilterConfig
 from openhcs.core.dataset_sources.source import DatasetSourceChoice
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
@@ -25,7 +26,6 @@ from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     MaterializationBackend,
     PathPlanningConfig,
-    StepPartitionFilterConfig,
     VFSConfig,
     Backend,
     ZarrConfig,
@@ -33,15 +33,17 @@ from openhcs.core.config.pipeline_config import (
 from openhcs.runtime.viewer.napari_display_settings import PadToMaxSize
 from openhcs.core.config.pipeline_config import (
     LazyStepMaterializationConfig,
-    LazyNapariStreamingConfig,
-    LazyFijiStreamingConfig,
-    LazyStepPartitionFilterConfig,
     LazyPathPlanningConfig,
     LazyDtypeConfig,
     LazyProcessingConfig,
     LazySequentialProcessingConfig,
     LazyVFSConfig,
 )
+from openhcs.runtime.viewer.viewer_streaming_configs import (
+    LazyNapariStreamingConfig,
+    LazyFijiStreamingConfig,
+)
+from openhcs.core.config.streaming_config_base import LazyStepPartitionFilterConfig
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.steps.function_step import FunctionStep as Step
@@ -792,8 +794,10 @@ def _execute_pipeline_with_mode(
         # Create pipeline config with lazy configs
         from openhcs.core.config.pipeline_config import (
             LazyPathPlanningConfig,
-            LazyStepPartitionFilterConfig,
             LazySequentialProcessingConfig,
+        )
+        from openhcs.core.config.streaming_config_base import (
+            LazyStepPartitionFilterConfig,
         )
 
         pipeline_config = PipelineConfig(

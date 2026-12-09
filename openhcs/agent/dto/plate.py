@@ -46,7 +46,7 @@ from openhcs.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
 from arraypipe.axes.component_filters import ComponentFilters
-from openhcs.core.config.pipeline_config import NapariDisplayConfig
+from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     RoiStreamingRequest,
@@ -63,7 +63,7 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileKindSelection,
     PlateFileQueryPaginationFields,
 )
-from openhcs.core.config.streaming_config_declarations import NapariViewer, ViewerType
+from openhcs.runtime.viewer.viewer_families import NapariViewer, ViewerType
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,

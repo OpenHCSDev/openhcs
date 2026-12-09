@@ -30,7 +30,7 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     MaxSampleFilesMaxComponentValuesMixin,
     PlateInspectionDefaults,
 )
-from openhcs.core.config.streaming_config_declarations import NapariViewer
+from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.core.dataset_sources.source import AutoDetectedSource
 from openhcs.core.plate.plate_file_inventory import (
     PlateFileInventoryQuery,

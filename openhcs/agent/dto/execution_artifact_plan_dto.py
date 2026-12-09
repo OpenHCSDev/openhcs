@@ -7,7 +7,7 @@ from python_introspect import JsonObject
 from formbridge.contracts import AgentError, AgentResultEnvelope
 from openhcs.core.artifacts.plans import SourceStepReferenceMixin
 from openhcs.core.callable.function_patterns import StepIndexStepNameMixin
-from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.runtime.viewer.viewer_families import ViewerType
 
 
 @dataclass(frozen=True, slots=True)

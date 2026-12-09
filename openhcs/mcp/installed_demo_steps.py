@@ -17,7 +17,7 @@ from openhcs.agent.dto.plate import PlateFileQueryResult
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
-from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
 from openhcs.mcp.dev_client_commands.plate import GenerateSyntheticPlateCommandSpec
