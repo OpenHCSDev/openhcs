@@ -79,9 +79,16 @@ jobs:
           python scripts/sync_mcp_release_metadata.py \
             --check \
             --expected-version "${{ steps.release.outputs.release_version }}"
-          python -m scripts.release_readiness \
-            --repository "$GITHUB_REPOSITORY" \
-            --commit "${{ steps.release.outputs.release_sha }}"
+          # The owner can release without exact-commit CI evidence by putting the line
+          # "Release-Gate: owner-override" in the annotated tag's message.
+          if git tag -l --format='%(contents)' "${{ steps.release.outputs.release_tag }}" \
+              | grep -qx 'Release-Gate: owner-override'; then
+            echo "::warning::Owner override: releasing without exact-commit integration and docs evidence."
+          else
+            python -m scripts.release_readiness \
+              --repository "$GITHUB_REPOSITORY" \
+              --commit "${{ steps.release.outputs.release_sha }}"
+          fi
 
   build-windows-installer:
     needs: verify-release-commit
