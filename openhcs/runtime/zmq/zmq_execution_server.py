@@ -36,14 +36,11 @@ from zmqruntime.messages import (
 )
 from zmqruntime.startup import EndpointStartupStatusCallback
 
-import openhcs.processing.func_registry as func_registry_module
-from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.application.import_authority import ImportRootEndpoint
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
-from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_auxiliary_params import (
     ZMQAuxiliaryExecutionParams,
@@ -116,44 +113,12 @@ class ZMQExecutionContext:
             owner._cleanup_compiled_artifacts()
 
 
-class FunctionCatalogExecutionServer(ExecutionServer):
-    """Own catalogue preparation across physical endpoint start and stop."""
+class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
+    """The kernel's ZMQ execution server: compiles and runs submitted pipelines.
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self._function_catalog = FunctionCatalogService()
-        self._function_catalog_preparation = FunctionCatalogPreparation(
-            self._function_catalog
-        )
-
-    def prepare_runtime_capabilities(
-        self,
-        status_callback: EndpointStartupStatusCallback | None = None,
-    ) -> None:
-        """Prepare the catalog and what a first request would otherwise run once.
-
-        The storage backend registry and the family registries that domains
-        extend are completed by their owners here, so workers forked after
-        this inherit them and no request pays for them.
-        """
-        self._function_catalog_preparation.prepare_before_serving(status_callback)
-        ensure_storage_registry()
-        discover_domain_registries()
-
-    def start(self) -> None:
-        self.prepare_runtime_capabilities()
-        super().start()
-
-    def stop(self) -> None:
-        try:
-            super().stop()
-        finally:
-            self._function_catalog_preparation.cancel_and_join()
-
-
-class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
-    """OpenHCS-specific execution server."""
+    An application's server subclasses it to add its own services, control
+    context and pipeline-source preparation.
+    """
 
     _server_type = "execution"
 
@@ -188,8 +153,32 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         self,
         status_callback: EndpointStartupStatusCallback | None = None,
     ) -> None:
-        super().prepare_runtime_capabilities(status_callback)
+        """Prepare what a first request would otherwise run once.
+
+        The storage backend registry and the family registries that domains
+        extend are completed by their owners here, so workers forked after
+        this inherit them and no request pays for them.
+        """
+        del status_callback
+        ensure_storage_registry()
+        discover_domain_registries()
         self._prepare_worker_resources()
+
+    def start(self) -> None:
+        self.prepare_runtime_capabilities()
+        super().start()
+
+    def control_request_context(self) -> ZMQControlRequestContext:
+        """Server-owned resources the registered control strategies read."""
+        return ZMQControlRequestContext(compiled_artifacts=self._compiled_artifacts)
+
+    def prepare_pipeline_source(self, pipeline_code: str) -> None:
+        """Make what a submitted pipeline source imports available before it runs.
+
+        The kernel's own declarations are importable already; an application's
+        server extends this for libraries it loads on demand.
+        """
+        del pipeline_code
 
     def _prepare_worker_resources(self) -> None:
         """Prepare inherited workers before endpoint execution threads start."""
@@ -233,14 +222,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
     def handle_control_message(self, message):
         if ZMQControlMessageRouter.handles(message):
             self._cleanup_compiled_artifacts()
-            return ZMQControlMessageRouter.handle(
-                message,
-                ZMQControlRequestContext(
-                    compiled_artifacts=self._compiled_artifacts,
-                    function_catalog=self._function_catalog,
-                    function_catalog_preparation=self._function_catalog_preparation,
-                ),
-            )
+            return ZMQControlMessageRouter.handle(message, self.control_request_context())
         return super().handle_control_message(message)
 
     def _set_compile_status(
@@ -416,10 +398,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             )
 
 
-        if func_registry_module.pipeline_source_requires_import_projection(
-            request_payload.pipeline_code
-        ):
-            func_registry_module.initialize_registry()
+        self.prepare_pipeline_source(request_payload.pipeline_code)
 
         module_name = f"openhcs_zmq_pipeline_{request_payload.pipeline_sha}"
         module = ModuleType(module_name)

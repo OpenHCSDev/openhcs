@@ -165,8 +165,8 @@ def main(
             return
 
         if execution_server_type is None:
-            from openhcs.runtime.zmq.zmq_execution_server import (
-                ZMQExecutionServer as execution_server_type,
+            from openhcs.runtime.function_catalog_server import (
+                OpenHCSExecutionServer as execution_server_type,
             )
         if server_runner is None:
             from zmqruntime.runner import serve_forever as server_runner
