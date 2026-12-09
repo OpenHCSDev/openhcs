@@ -22,6 +22,7 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseSearchResult,
     KnowledgeBaseSectionSummary,
 )
+from arraypipe.agent.services.config_reference_service import expand_config_reference_directives
 
 from openhcs.agent.knowledge_manifest import (
     comparison_manifest_type_for_root,
@@ -45,9 +46,6 @@ from openhcs.agent.services.knowledge_base_documents import (
     default_document_specs,
 )
 from python_introspect import JsonValue
-from openhcs.agent.services.config_reference_service import (
-    expand_config_reference_directives,
-)
 from openhcs.agent.services.knowledge_base_search import (
     KnowledgeBaseSearchQuery,
     _native_example_query_is_specific_to_source,

@@ -8,6 +8,7 @@ from typing import TypeAlias
 
 from arraypipe.agent.dto.config import ConfigPatch
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.services.config_patch_coercion import coerce_dataclass_patch_values
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
 from arraypipe.steps.abstract import AbstractStep
@@ -16,7 +17,6 @@ from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentWarning
 from openhcs.agent.dto.pipeline import FunctionStepSpec, PipelineRef
-from openhcs.agent.services.config_patch_coercion import coerce_dataclass_patch_values
 from openhcs.agent.services.parameter_documentation_policy import PARAMETER_DOCUMENTATION_POLICY
 
 StepConfig: TypeAlias = object

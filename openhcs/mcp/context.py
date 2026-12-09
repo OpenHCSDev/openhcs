@@ -6,6 +6,7 @@ from functools import cached_property
 
 from arraypipe.agent.context import AgentContext
 from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
@@ -18,7 +19,6 @@ from openhcs.agent.services.architecture_projection_service import (
 from openhcs.agent.services.artifact_plan_inspection_service import (
     ArtifactPlanInspectionService,
 )
-from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService

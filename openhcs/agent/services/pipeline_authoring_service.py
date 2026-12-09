@@ -8,6 +8,7 @@ from itertools import count
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
@@ -31,7 +32,6 @@ from openhcs.agent.dto.pipeline import (
     PipelineSpec,
     PipelineValidationResult,
 )
-from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.pipeline_authoring_validation import (
     PIPELINE_EMPTY_WARNING,

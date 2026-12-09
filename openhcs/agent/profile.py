@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.agent.profile import AgentProfile
+from arraypipe.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
 
-from openhcs.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
 
