@@ -7,7 +7,7 @@ import os
 from abc import abstractmethod
 from pathlib import Path
 
-from arraypipe.dataset_sources.source import DiskOnlyDatasetSource
+from arraypipe.dataset_sources.source import DiskOnlyDatasetSource, FormatSpecificSource
 from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
 from polystore.filemanager import FileManager
@@ -19,7 +19,7 @@ from openhcs.domains.microscopy.axes import Microscopy
 logger = logging.getLogger(__name__)
 
 
-class VirtualMappingSource(DiskOnlyDatasetSource):
+class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
     """A vendor layout whose files are mapped to plane filenames in metadata.
 
     No workspace directory is created: the mapping lives in OpenHCS metadata
