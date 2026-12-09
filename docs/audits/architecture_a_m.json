@@ -1116,7 +1116,7 @@
       {
         "path": "pyproject.toml",
         "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "openhcs/omero/README.md",

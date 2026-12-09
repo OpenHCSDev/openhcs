@@ -1364,7 +1364,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       }
     ],
     "findings": [
@@ -1561,7 +1561,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -1612,7 +1612,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -2445,7 +2445,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2526,7 +2526,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "tests/pytest_integration_options.py",
@@ -2562,7 +2562,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "openhcs/core/execution/compiled_execution.py",
@@ -2850,7 +2850,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "6f536f41485d995ea0a957b0a9e7ddc166fec82842ded187af53db705b14854b"
+        "sha256": "0ff5315cfcb97075324da30d35334af43e9f78b8f0563098e32e421e968e3720"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -3096,7 +3096,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
@@ -3251,7 +3251,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
+        "sha256": "4ca75df794b78516db5acb78f9c74219414cf715a45ffd9f1c7b3a7777e2cfa1"
       },
       {
         "path": "setup.py",
