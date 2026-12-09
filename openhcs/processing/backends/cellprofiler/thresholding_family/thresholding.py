@@ -7,6 +7,12 @@ import logging
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.payload.aligned_image_execution_modes import (
+    FullStackExecution,
+    ImagePayloadExecutionMode,
+    NaturalExecution,
+)
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 
@@ -16,11 +22,6 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.payload.aligned_image_execution_modes import (
-    FullStackExecution,
-    ImagePayloadExecutionMode,
-    NaturalExecution,
-)
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -55,7 +56,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     _ThresholdEmbeddedMaskRuntimeParameter,
 )
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from openhcs.interop.cellprofiler.image_normalization import (

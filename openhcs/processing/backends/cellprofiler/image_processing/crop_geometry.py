@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 
 CropBoundaryPair = tuple[int | None, int | None] | None
 

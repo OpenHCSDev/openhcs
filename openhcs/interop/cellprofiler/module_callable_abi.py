@@ -17,6 +17,8 @@ from typing import (
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
 from arraypipe.pipeline.annotation_checks import (
@@ -28,9 +30,6 @@ from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,

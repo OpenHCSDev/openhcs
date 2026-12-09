@@ -5,6 +5,23 @@ from typing import Annotated, Tuple, TypeAlias
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import (
+    DataclassMeasurementColumnarRows,
+    MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
+from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
+from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    PresentObjectLabelIdsDomainDeclaration,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+    object_label_value_with_dense_labels,
+)
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
@@ -17,24 +34,7 @@ from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.processing_contracts import Pure2DContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.memory import numpy
-from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
-from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
-    PresentObjectLabelIdsDomainDeclaration,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
-    object_label_value_with_dense_labels,
-)
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature

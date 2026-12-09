@@ -43,6 +43,7 @@ from arraypipe.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )
+from arraypipe.source.source_tile_geometry import SourceTileLayout
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from metaclass_registry import AutoRegisterMeta
@@ -60,7 +61,6 @@ from openhcs.core.source.source_set_records import (
     _source_set,
     _SourceSet,
 )
-from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.plane_stores import (

@@ -8,28 +8,28 @@ to a pass-through that optionally applies renumbering. For actual manual editing
 use the interactive napari-based tools in OpenHCS.
 """
 from __future__ import annotations
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+
 
 
 import numpy as np
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
-from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
-from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
-from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    PresentObjectLabelIdsDomainDeclaration,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
+
+from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
+
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats
+from openhcs.core.memory.decorators import numpy
+from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )

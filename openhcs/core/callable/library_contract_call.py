@@ -6,6 +6,11 @@ from typing import Any
 
 from arraybridge import MemoryContractAttribute
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from arraypipe.callable.pure2d_strategies import (
+    Pure2DAuxiliaryOutputAggregator,
+    Pure2DInputSlicer,
+)
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
@@ -14,16 +19,11 @@ from openhcs.core.callable.callable_declaration_values import (
     CallableDeclaration,
     POSITIONAL_PARAMETER_KINDS,
 )
-from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.callable.processing_contracts import (
     ContractCall,
     PlaneSplit,
     Pure2DSliceResultBatch,
     contextualize_main_image_output,
-)
-from openhcs.core.callable.pure2d_strategies import (
-    Pure2DAuxiliaryOutputAggregator,
-    Pure2DInputSlicer,
 )
 from openhcs.core.callable.runtime_batch_executors import runtime_batch_executors_from_callable
 from openhcs.core.callable.runtime_callable_policy import RuntimeCallablePolicy

@@ -4,6 +4,18 @@ from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TimeAxis
+from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.measurement_row_values import measurement_row_has_object_identity
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementRowValueField,
+    MeasurementScope,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -15,11 +27,6 @@ from arraypipe.payload.runtime_tabular_values import (
     measurement_row_mapping,
 )
 
-from openhcs.core.callable.object_label_execution_modes import FullStackLabels
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -68,17 +75,10 @@ from openhcs.core.artifacts.kinds import (
     RelationshipsArtifactType,
 )
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, required_axis_roles, special_inputs)
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
-)
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementRowValueField,
-    MeasurementScope,
 )
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,

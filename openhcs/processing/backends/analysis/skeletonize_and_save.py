@@ -5,6 +5,7 @@ from typing import Optional
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from skimage.filters import threshold_otsu
 from skimage.measure import label
 from skimage.morphology import remove_small_objects, skeletonize
@@ -16,9 +17,6 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions
 

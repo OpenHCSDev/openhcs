@@ -13,6 +13,10 @@ from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import AxisRole
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.object_label_execution_modes import (
+    ObjectLabelInputExecutionMode,
+    SliceAlignedLabels,
+)
 from arraypipe.callable.variable_component_stack_requirement import (
     AlwaysRequiresVariableComponentStack,
     VariableComponentStackRequirement,
@@ -23,10 +27,6 @@ from openhcs.core.callable.callable_declaration_values import CallableDeclaratio
 from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
-)
-from openhcs.core.callable.object_label_execution_modes import (
-    ObjectLabelInputExecutionMode,
-    SliceAlignedLabels,
 )
 from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.materialization.contracts import MaterializationSpec

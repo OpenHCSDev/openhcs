@@ -1,14 +1,12 @@
 import numpy as np
 import pytest
+from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.processing.backends.cellprofiler._granularity_native import (
     sample_order_one_grid,
 )
 
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementProjectedColumnarRows,
-)
 from openhcs.core.config.pipeline_config import DtypeConfig
 from openhcs.processing.backends.cellprofiler.measurements.granularity import (
     MeasureGranularityModule,

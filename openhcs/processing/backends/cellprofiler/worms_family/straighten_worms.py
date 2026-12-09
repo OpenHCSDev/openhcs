@@ -9,6 +9,15 @@ import numpy as np
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelValue,
+    object_label_value_with_dense_labels,
+)
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -25,17 +34,8 @@ from openhcs.core.callable.function_pattern_syntax import (
     NormalizedFunctionItem,
 )
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_value_with_dense_labels,
-)
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode,
     required_axis_roles,

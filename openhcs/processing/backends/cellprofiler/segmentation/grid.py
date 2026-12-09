@@ -4,15 +4,26 @@ from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+)
+from arraypipe.payload.aligned_image_execution_modes import (
+    FullStackExecution,
+    ImagePayloadExecutionMode,
 )
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 import re
 from collections.abc import Callable
@@ -21,10 +32,6 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
-from openhcs.core.payload.aligned_image_execution_modes import (
-    FullStackExecution,
-    ImagePayloadExecutionMode,
-)
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
@@ -50,18 +57,7 @@ from openhcs.core.artifacts.kinds import (
     SpatialGridArtifactType,
 )
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import special_inputs
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-)
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
-from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
 )

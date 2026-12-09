@@ -35,16 +35,14 @@ from arraypipe.artifacts.relations import (
 )
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     special_inputs,
 )
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
-from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

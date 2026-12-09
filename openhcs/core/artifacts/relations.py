@@ -18,6 +18,10 @@ from arraypipe.artifacts.plans import (
     ArtifactPlan,
     ArtifactSpecRef,
 )
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+)
 from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.kinds import ArtifactType
@@ -26,8 +30,6 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.measurements.runtime_measurements import MeasurementSubject
-from openhcs.core.measurements.runtime_measurements import MeasurementScope
 from arraypipe.artifacts.relations import (
     ArtifactSourceContextSourceRelation,
     ArtifactSpecRelation,

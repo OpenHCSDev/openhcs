@@ -5,12 +5,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelValue,
+    object_label_value_with_dense_labels,
+)
 from arraypipe.payload.array_shapes import (
     trailing_spatial_factors,
     trailing_spatial_target_shape,
 )
 
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import ClassVar
 
@@ -18,12 +24,6 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from openhcs.core.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_value_with_dense_labels,
-)
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (

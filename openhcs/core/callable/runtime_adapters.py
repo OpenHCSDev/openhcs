@@ -9,6 +9,14 @@ from typing import Any, TypeVar
 
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.object_label_execution_modes import (
+    NoSingletonRuntimeSlice,
+    SingletonRuntimeSlice,
+)
+from arraypipe.payload.aligned_image_execution_modes import (
+    ImagePayloadExecutionMode,
+    NaturalExecution,
+)
 from arraypipe.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneAxisValueProjection,
@@ -22,15 +30,7 @@ from python_introspect import add_parameter_exclusions
 
 from openhcs.core.callable.callable_declaration_values import RuntimeAdapterSpecContract
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.payload.aligned_image_execution_modes import (
-    ImagePayloadExecutionMode,
-    NaturalExecution,
-)
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.object_label_execution_modes import (
-    NoSingletonRuntimeSlice,
-    SingletonRuntimeSlice,
-)
 
 
 _F = TypeVar("_F", bound=Callable[..., Any])

@@ -20,6 +20,23 @@ from arraypipe.equivalence.relationships import (
 )
 from arraypipe.measurements.measurement_declarations import MeasurementStatistic
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_row_materialization import (
+    columnar_row_values,
+    iter_measurement_rows,
+)
+from arraypipe.measurements.measurement_row_values import measurement_object_label
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementScalarLiteral,
+    MeasurementScope,
+    MeasurementTable,
+    ObjectCoreMeasurementFeature,
+    RuntimeScopedMeasurementTable,
+)
+from arraypipe.object_labels.object_instance_relationships import (
+    ObjectInstanceKey,
+    ObjectInstanceRelationship,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -69,29 +86,10 @@ from benchmark.equivalence.measurement_rows import (
     RuntimeRowProjectionContext,
     runtime_measurement_row_schema_for_header,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeScopedMeasurementTable,
-)
-from openhcs.core.measurements.measurement_row_materialization import (
-    columnar_row_values,
-    iter_measurement_rows,
-)
-from openhcs.core.measurements.measurement_row_values import measurement_object_label
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementScalarLiteral,
-    MeasurementScope,
-    MeasurementTable,
-    ObjectCoreMeasurementFeature,
-)
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
-)
-from openhcs.core.object_labels.object_instance_relationships import (
-    ObjectInstanceKey,
-    ObjectInstanceRelationship,
 )
 
 RuntimeMeasurementKeySet = frozenset[RuntimeMeasurementFeatureKey]

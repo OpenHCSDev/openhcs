@@ -6,10 +6,10 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.interop.cellprofiler.object_label_variants import UneditedLabels
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import CellProfilerPlaneGeometry
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import (

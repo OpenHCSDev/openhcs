@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.source.source_bindings import (
@@ -20,7 +23,6 @@ from arraypipe.source.source_selectors import (
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
 import ast
@@ -76,8 +78,6 @@ from openhcs.core.config.pipeline_config import (
 from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
 )

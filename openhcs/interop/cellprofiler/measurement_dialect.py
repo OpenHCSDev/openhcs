@@ -19,13 +19,13 @@ from arraypipe.measurements.measurement_dialect import (
     SourceNameEncoding,
 )
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
-
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,
     ObjectCoreMeasurementFeature,
     RuntimeMeasurementFeatureDeclaration,
 )
+
 from openhcs.interop.cellprofiler import (
     measurement_semantic_profiles as _measurement_semantic_profiles,  # noqa: F401
 )

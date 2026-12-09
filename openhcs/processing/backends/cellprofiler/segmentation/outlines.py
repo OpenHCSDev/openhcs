@@ -4,20 +4,19 @@ from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
+from arraypipe.object_labels.object_label_storage import (
+    ObjectLabelStorageStrategy,
+    object_label_dense_array,
+)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.util.numba_runtime import njit
 
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
-)
-from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
-from openhcs.core.object_labels.object_label_storage import (
-    ObjectLabelStorageStrategy,
-    object_label_dense_array,
-)
-from openhcs.core.payload.aligned_image_execution_modes import (
-    ImagePayloadExecutionMode,
 )
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
@@ -57,7 +56,6 @@ from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ImageMode,

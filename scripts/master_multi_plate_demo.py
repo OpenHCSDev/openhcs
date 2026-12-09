@@ -8,6 +8,9 @@ exact accent projected by the running OpenHCS UI for that plate scope.
 """
 
 from __future__ import annotations
+
+from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
+
 from openhcs.authoring.session.operations.datasets import ShowLiveResults
 
 import argparse
@@ -36,7 +39,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan

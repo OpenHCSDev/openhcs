@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
 from arraypipe.equivalence.cells import RuntimeCellSignature, runtime_cell_signature
 from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSubjectKey,
+)
+from arraypipe.equivalence.measurement_features import (
+    RuntimeMeasurementFactCounterMapping,
+    object_measurement_feature_matches_marker,
 )
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_declarations import (
@@ -14,14 +19,36 @@ from arraypipe.measurements.measurement_declarations import (
     ObjectIdentifierFeatureMarker,
     ObjectLocationFeatureMarker,
 )
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    ObjectCoreMeasurementFeature,
+    ObjectLocationCoordinateValues,
+    RuntimeMeasurementFeatureSemanticMarker,
+    object_location_coordinate_arrays,
+)
+from arraypipe.object_labels.object_instance_relationships import (
+    ObjectInstanceKey,
+    ObjectLabelInstanceDomains,
+)
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
+from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    ObjectLabelDomainScope,
+    PayloadLabelScope,
+    PlaneLabelScope,
+    dense_object_label_identity_domains,
+    dense_object_label_plane_id_domains,
+)
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelData,
+    ObjectLabelValue,
+    object_label_dense_array,
+    object_label_project_plane,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.object_labels.runtime_object_label_domains import PayloadLabelScope, PlaneLabelScope
 
-from openhcs.core.equivalence.measurement_features import (
-    RuntimeMeasurementFactCounterMapping,
-)
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -38,47 +65,15 @@ from benchmark.equivalence.measurement_facts import (
 from benchmark.equivalence.measurement_requirements import (
     RequiredRuntimeMeasurementProjection,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    ObjectCoreMeasurementFeature,
-    ObjectLocationCoordinateValues,
-    object_location_coordinate_arrays,
-)
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
-    ObjectLabelDomainScope,
-    dense_object_label_identity_domains,
-    dense_object_label_plane_id_domains,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelData,
-    ObjectLabelValue,
-    object_label_dense_array,
-    object_label_project_plane,
-)
-from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
-from openhcs.core.artifact_store.runtime_artifact_values import (
-    RuntimeValue,
-)
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING
 from benchmark.equivalence.row_identity import (
     RuntimeObjectMeasurementRowIdentity,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    RuntimeMeasurementFeatureSemanticMarker,
-)
 if TYPE_CHECKING:
     pass
 from types import MappingProxyType
-from openhcs.core.equivalence.measurement_features import (
-    object_measurement_feature_matches_marker,
-)
-from openhcs.core.object_labels.object_instance_relationships import (
-    ObjectInstanceKey,
-    ObjectLabelInstanceDomains,
-)
 
 
 RuntimeObjectValuesByLabel = dict[

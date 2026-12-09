@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, ClassVar, Mapping
 
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings

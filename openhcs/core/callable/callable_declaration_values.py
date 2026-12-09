@@ -33,6 +33,7 @@ from arraypipe.callable.callable_request_binding import (
 )
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirement
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
 from python_introspect import RuntimeParameterDeclarationABC
 
@@ -43,7 +44,6 @@ from openhcs.core.callable.callable_declarations import (
     callable_signature as declared_callable_signature,
     prepared_callable_signature as declared_prepared_callable_signature,
 )
-from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 CallableNamespace = Mapping[str, Any]
 

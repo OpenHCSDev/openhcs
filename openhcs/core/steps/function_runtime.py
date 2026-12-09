@@ -5,6 +5,7 @@ execution. FunctionStep remains responsible for step-level orchestration.
 """
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
 from arraypipe.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
 from arraypipe.artifacts.plans import (
     MAIN_FLOW,
@@ -28,7 +29,11 @@ from arraypipe.debug.debug_runtime import (
     DebugEventSink,
 )
 from arraypipe.debug.debug_types import DebugCursor, DebugInvocationParameter
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_contexts import ImagePayloadStackComposition
+from arraypipe.payload.aligned_image_output_bundle import ImageOutputBundle
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import (
@@ -65,7 +70,6 @@ from openhcs.core.callable.function_pattern_syntax import (
     RuntimeComponentValue,
 )
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
 from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
@@ -97,13 +101,7 @@ from polystore.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-)
 from openhcs.core.steps.pattern_group_scope import (
     ArtifactOutputPlans,
     PatternGroupExecutionScope,

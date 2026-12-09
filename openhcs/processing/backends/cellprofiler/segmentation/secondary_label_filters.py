@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from typing import Tuple, TypeAlias
 
 import numpy as np
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.interop.cellprofiler.object_label_variants import UneditedLabels
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy

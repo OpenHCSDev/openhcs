@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_table_joins import join_measurement_tables
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import (
@@ -24,8 +30,6 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     StoredRuntimeValue,
 )
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.measurements.measurement_table_joins import join_measurement_tables
-from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 
 import time
@@ -46,16 +50,6 @@ from openhcs.core.artifacts.kinds import (
     SpatialGridArtifactType,
 )
 from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
-from openhcs.core.artifact_store.runtime_artifact_values import (
-    RuntimeValue,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.measurements.runtime_spatial_grid import (
-    SpatialGrid,
-)
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )

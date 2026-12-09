@@ -9,6 +9,9 @@ the registered live-measurements state surface, and inspect materialized results
 """
 
 from __future__ import annotations
+
+from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
+
 from openhcs.authoring.session.operations.datasets import ShowLiveResults
 
 import argparse
@@ -31,7 +34,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,

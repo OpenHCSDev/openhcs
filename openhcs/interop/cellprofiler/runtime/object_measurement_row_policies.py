@@ -7,6 +7,20 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
+from arraypipe.measurements.measurement_row_values import (
+    measurement_row_object_name,
+    measurement_row_source_image_name,
+)
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementScalarLiteral,
+    MeasurementTable,
+)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -14,20 +28,6 @@ from arraypipe.payload.runtime_tabular_values import (
 )
 
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
-from openhcs.core.measurements.measurement_row_values import (
-    measurement_row_object_name,
-    measurement_row_source_image_name,
-)
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementScalarLiteral,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (

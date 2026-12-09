@@ -7,19 +7,19 @@ from typing import Annotated, ClassVar
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import (
+    DataclassMeasurementColumnarRows,
+    MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.processing_contracts import Pure2DContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.memory import numpy as numpy_decorator
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     BlankObjectGateIgnoredSettingsModule,

@@ -6,7 +6,12 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
+from arraypipe.callable.pure2d_strategies import (
+    Pure2DAuxiliaryOutputAggregator,
+    Pure2DInputSlicer,
+)
 from arraypipe.measurements.measurement_dialect import executing_measurement_dialect
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.runtime_array_values import array_geometry
 from arraypipe.payload.runtime_plane_projection import (
     RuntimeSliceProjectionDeclarationError,
@@ -18,15 +23,10 @@ from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 from openhcs.core.callable.library_contract_call import CallableContractContractCall
-from openhcs.core.callable.pure2d_strategies import (
-    Pure2DAuxiliaryOutputAggregator,
-    Pure2DInputSlicer,
-)
 from openhcs.core.callable.runtime_callable_policy import (
     RuntimeCallablePolicy,
     SignatureFilteredKwargs,
 )
-from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.memory import MemoryType, detect_memory_type, stack_slices
 from openhcs.core.callable.processing_contracts import (

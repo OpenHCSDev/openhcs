@@ -6,37 +6,33 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
+from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-
-from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.measurements.measurement_feature_queries import (
-    RuntimeObjectLabelMeasurementQueryCache,
+from arraypipe.measurements.measurement_feature_queries import (
+    ColumnarMeasurementTableSchema,
     MeasurementFeatureQuery,
     RuntimeObjectLabelMeasurementQuery,
+    RuntimeObjectLabelMeasurementQueryCache,
     RuntimeObjectSliceMeasurementQuery,
 )
-from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementTable,
+)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+
+from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
 from openhcs.interop.cellprofiler.measurement_lookup import (
     child_count_feature_child_name,
-)
-from openhcs.core.measurements.measurement_feature_queries import (
-    ColumnarMeasurementTableSchema,
 )
 
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter

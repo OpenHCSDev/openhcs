@@ -7,6 +7,9 @@ from typing import Annotated, ClassVar
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_aggregation import DenseObjectLabelAggregation
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import (
     ImagePayload,
     ImagePayloadSliceProjector,
@@ -18,9 +21,6 @@ from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.relations import ImageOutputObjectRelation, ImageOutputSourceRelation
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.object_labels.runtime_object_label_aggregation import DenseObjectLabelAggregation
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_enum_from_literal
 from openhcs.interop.cellprofiler.measurement_scope import CellProfilerMeasurementTargetScope
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting

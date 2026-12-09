@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
+from arraypipe.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
 from skimage.segmentation import expand_labels
 
-from openhcs.core.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
-from openhcs.core.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
 
 

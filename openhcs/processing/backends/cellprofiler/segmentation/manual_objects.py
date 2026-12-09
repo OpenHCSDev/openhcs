@@ -16,19 +16,15 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import artifact_inputs
-from openhcs.core.object_labels.runtime_object_label_building import (
-    SourceImageObjectLabelBuildRequest,
-)
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     InteractiveCellProfilerModule,
     MeasurementArtifactOutputModule,

@@ -15,6 +15,7 @@ from typing import List, Optional, Tuple
 # Core scientific computing imports
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from skimage.filters import gaussian, median
 from skimage.morphology import disk
 
@@ -26,9 +27,6 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, JsonOptions, ROIOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (

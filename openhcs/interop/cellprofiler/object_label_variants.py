@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from openhcs.core.object_labels.label_declarations import ObjectLabelVariant
+from arraypipe.object_labels.label_declarations import ObjectLabelVariant
+
 
 
 class UneditedLabels(ObjectLabelVariant):

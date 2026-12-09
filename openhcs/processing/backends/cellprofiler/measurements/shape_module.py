@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureSemanticMarker,
 )
+
+
 from openhcs.interop.cellprofiler.module_measurement_features import (
     MeasuredObjectAnchorFeature,
     ObjectLocationFeature,

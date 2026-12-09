@@ -8,21 +8,20 @@ import time
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.artifact_store.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
+from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-
-from openhcs.core.artifact_store.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
-from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
-from openhcs.core.measurements.measurement_feature_queries import RuntimeObjectLabelMeasurementQueryCache
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
+from arraypipe.measurements.measurement_feature_queries import (
+    ColumnarMeasurementTableSchema,
+    RuntimeObjectLabelMeasurementQueryCache,
 )
-from openhcs.core.measurements.runtime_measurements import (
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
     MeasurementTable,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -32,9 +31,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerSliceAlignedValues
 from openhcs.interop.cellprofiler.runtime.object_label_measurements import (
     ObjectLabelMeasurementSliceRequest,
-)
-from openhcs.core.measurements.measurement_feature_queries import (
-    ColumnarMeasurementTableSchema,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,

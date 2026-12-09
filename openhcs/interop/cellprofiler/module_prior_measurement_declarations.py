@@ -10,6 +10,7 @@ from arraypipe.artifacts.plans import (
     ArtifactSpecRef,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifacts.kinds import (
@@ -20,7 +21,6 @@ from arraypipe.artifacts.relations import InputGroupLineageSourceRelation
 from openhcs.core.artifacts.relations import InputObjectMeasurementSourceRelation
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

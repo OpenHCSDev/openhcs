@@ -8,20 +8,19 @@ from arraypipe.equivalence.cells import (
     RuntimeMeasurementCellSignatureProjection,
 )
 from arraypipe.equivalence.keys import RuntimeMeasurementSubjectKey
+from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.runtime_measurements import MeasurementScope
 
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
 from dataclasses import dataclass
+
+from arraypipe.object_labels.object_instance_relationships import ObjectInstanceKey
 
 from benchmark.equivalence.measurement_rows import (
     RuntimeMeasurementRowMapping,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-)
-from openhcs.core.object_labels.object_instance_relationships import ObjectInstanceKey
 
 OBJECT_LABEL_ROW_IDENTITY_FIELD = "object_label"
 

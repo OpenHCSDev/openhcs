@@ -9,23 +9,23 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+)
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    MeasurementSubject,
 )
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

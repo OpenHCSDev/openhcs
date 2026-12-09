@@ -165,9 +165,7 @@ from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,

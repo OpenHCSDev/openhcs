@@ -4,6 +4,7 @@ import heapq
 from collections import defaultdict
 
 import numpy as np
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.measurements.runtime_spatial_graph_elements import (
     SpatialGraphEdge,
     SpatialGraphNode,
@@ -12,7 +13,6 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
 

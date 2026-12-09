@@ -7,13 +7,13 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TileAxis
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.core.callable.processing_contracts import Pure3DContract
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock

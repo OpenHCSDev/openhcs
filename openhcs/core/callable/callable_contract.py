@@ -28,7 +28,9 @@ from arraypipe.callable.callable_declared_fields import (
 )
 from arraypipe.callable.callable_request_binding import CallableSignature
 from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value
 from arraypipe.payload.runtime_output_matching import split_runtime_output
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -55,9 +57,7 @@ from openhcs.core.callable.callable_declarations import (
 )
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 
 
 @dataclass(frozen=True, kw_only=True)

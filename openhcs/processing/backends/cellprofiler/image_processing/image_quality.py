@@ -4,6 +4,20 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_row_materialization import (
+    DataclassMeasurementColumnarRows,
+    MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementRowValueField,
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
@@ -11,9 +25,6 @@ from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 
 
 from collections.abc import Callable, Sequence
@@ -55,17 +66,6 @@ import numpy as np
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    MeasurementRowValueField,
-    MeasurementScope,
-    MeasurementSubject,
-)
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,

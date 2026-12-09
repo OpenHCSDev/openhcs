@@ -6,11 +6,11 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (

@@ -3,6 +3,18 @@
 from __future__ import annotations
 
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.measurements.measurement_row_materialization import (
+    ColumnarRowColumnOverlay,
+    MeasurementProjectedColumnarRows,
+    MeasurementRowsAxisProjection,
+)
+from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementRowValueField,
+    MeasurementTable,
+    measurement_axis_integer_value,
+)
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_matching import (
@@ -11,7 +23,6 @@ from arraypipe.source.source_matching import (
 )
 
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CellProfilerMeasurementDialect,
 )
@@ -25,18 +36,6 @@ from typing import TYPE_CHECKING
 from openhcs.core.context.processing_context import ExecutingContext
 from dataclasses import dataclass, field
 
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementRowsAxisProjection,
-    ColumnarRowColumnOverlay,
-    MeasurementProjectedColumnarRows,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    MeasurementRowValueField,
-    measurement_axis_integer_value,
-)
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 
 
 @dataclass(slots=True)

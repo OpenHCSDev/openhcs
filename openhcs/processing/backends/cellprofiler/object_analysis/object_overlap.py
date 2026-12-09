@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
+from arraypipe.measurements.measurement_row_materialization import (
+    DataclassMeasurementColumnarRows,
+    MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    RuntimeMeasurementFeature,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 
-from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 from collections.abc import Callable
 import numpy as np
@@ -13,17 +22,8 @@ from typing import Annotated, ClassVar
 from dataclasses import dataclass
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    RuntimeMeasurementFeature,
-)
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,

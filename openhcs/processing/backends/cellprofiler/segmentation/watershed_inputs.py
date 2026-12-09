@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.payload.array_shapes import trailing_spatial_factors
 
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedDeclumpMethod,
     WatershedMethod,

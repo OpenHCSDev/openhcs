@@ -123,7 +123,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
 )
     from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
     from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-    from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+    from arraypipe.object_labels.object_label_storage import object_label_dense_array
     from arraypipe.source.source_metadata_filters import SourceFilterClause
     from arraypipe.source.source_matchers import (
         SourceFileName,

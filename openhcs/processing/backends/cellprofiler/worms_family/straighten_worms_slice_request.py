@@ -6,8 +6,8 @@ from enum import Enum
 
 import numpy as np
 import scipy.ndimage
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import ImageLabelsMixin
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,

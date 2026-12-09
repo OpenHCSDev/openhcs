@@ -10,6 +10,7 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
 
@@ -18,7 +19,6 @@ from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.processing_contracts import Pure2DContract, Pure3DContract
 from openhcs.core.memory import numpy as numpy_decorator
-from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock

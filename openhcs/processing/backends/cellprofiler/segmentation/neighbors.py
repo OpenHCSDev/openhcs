@@ -6,6 +6,16 @@ from dataclasses import dataclass
 from enum import Enum
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+)
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -13,9 +23,6 @@ from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
 import time
@@ -53,21 +60,12 @@ from openhcs.core.artifacts.kinds import (
 )
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-)
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelVariantData,
-    ObjectLabelPayload,
-    ObjectLabelValue,
-)
 from openhcs.interop.cellprofiler.setting_names import (
     RepeatedSettingSequence,
     SettingNameFamily,

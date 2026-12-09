@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
 
+from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
 from arraypipe.progress.types import (
     BackgroundProgressHeartbeat,
     ProgressExecutionContext,
@@ -21,7 +22,6 @@ from openhcs.core.artifact_store.runtime_artifact_batch import (
     replace_runtime_artifact_payload,
 )
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
-from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from openhcs.core.context.step_execution_observation import StepExecutionObservation

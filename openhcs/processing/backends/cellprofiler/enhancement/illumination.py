@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.aligned_image_execution_modes import (
+    FullStackExecution,
+    ImagePayloadExecutionMode,
+)
+from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import (
     ImagePayload,
@@ -14,11 +19,6 @@ from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.payload.aligned_image_execution_modes import (
-    FullStackExecution,
-    ImagePayloadExecutionMode,
-)
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace

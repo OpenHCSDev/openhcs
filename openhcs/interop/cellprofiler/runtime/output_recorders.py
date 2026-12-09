@@ -6,6 +6,10 @@ import time
 from typing import cast
 
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.aligned_image_output_bundle import ImageOutputBundle
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
@@ -18,15 +22,11 @@ from openhcs.core.artifacts.kinds import (
     ObjectLineageArtifactType,
     SpatialGridArtifactType,
 )
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.image_normalization import (
     attach_source_image_provenance,

@@ -4,6 +4,31 @@ from __future__ import annotations
 
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.object_label_execution_modes import (
+    NoSingletonRuntimeSlice,
+    SelectedSingletonRuntimeSlice,
+    SingletonRuntimeSlice,
+)
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_image_alignment import (
+    MeasurementImageReferenceDomain,
+    ObjectLabelsReference,
+    SourceImageReference,
+)
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.measurement_table_joins import joined_measurement_source_provenance
+from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+)
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.payload.aligned_image_execution_modes import (
+    ImagePayloadExecutionMode,
+    NaturalExecution,
+)
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
@@ -19,15 +44,6 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.measurement_table_joins import joined_measurement_source_provenance
-from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
-from openhcs.core.payload.aligned_image_execution_modes import (
-    ImagePayloadExecutionMode,
-    NaturalExecution,
-)
-from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 import logging
 import time
@@ -44,26 +60,10 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.object_label_execution_modes import (
-    NoSingletonRuntimeSlice,
-    SelectedSingletonRuntimeSlice,
-    SingletonRuntimeSlice,
-)
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementScope,
-    MeasurementSubject,
-    MeasurementTable,
-)
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_SCOPE_NAMES
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-)
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-)
 from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
@@ -78,11 +78,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 )
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR,
-)
-from openhcs.core.measurements.measurement_image_alignment import (
-    MeasurementImageReferenceDomain,
-    ObjectLabelsReference,
-    SourceImageReference,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     ObjectMeasurementOutputRecorder,

@@ -5,15 +5,15 @@ from __future__ import annotations
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
 )
 from python_introspect import public_names_from_objects
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
