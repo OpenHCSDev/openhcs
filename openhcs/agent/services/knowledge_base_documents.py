@@ -13,13 +13,11 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseSectionSummary,
     KnowledgeBaseSourceSpan,
 )
+from arraypipe.agent.knowledge_manifest_schema import KnowledgeBaseManifestField
 from python_introspect import JsonObject, JsonValue
 
-from openhcs.agent.knowledge_manifest import default_repo_root
-from openhcs.agent.knowledge_manifest_schema import (
-    DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
-    KnowledgeBaseManifestField,
-)
+from arraypipe.application import Application
+
 from openhcs.agent.services.knowledge_base_search import (
     _RST_UNDERLINE_LEVELS,
     _is_rst_underline,
@@ -75,7 +73,7 @@ def load_document_specs_from_manifest(
 def default_document_specs() -> tuple[KnowledgeBaseDocumentSpec, ...]:
     """Return the source-backed default knowledge-base document specs."""
     return load_document_specs_from_manifest(
-        default_repo_root() / DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH
+        Application.active().knowledge_layout.manifest_path()
     )
 
 

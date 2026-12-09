@@ -11,6 +11,7 @@ from arraypipe.application import Application, InstalledDistribution
 
 from openhcs import __version__
 
+from openhcs.application.knowledge_layout import OPENHCS_KNOWLEDGE_LAYOUT
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 
 
@@ -27,3 +28,4 @@ class OpenHCS(Application):
     function_registry_module = "openhcs.processing.func_registry"
     execution_launcher_module = "openhcs.runtime.execution_server_main"
     agent_profile_module = "openhcs.agent.profile"
+    knowledge_layout = OPENHCS_KNOWLEDGE_LAYOUT

@@ -756,19 +756,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         os.chdir(working_directory)
         try:
             import openhcs
-            from openhcs.agent.knowledge_manifest import (
-                default_knowledge_base_manifest_path,
-                default_repo_root,
-            )
+            from openhcs.application.knowledge_layout import OPENHCS_KNOWLEDGE_LAYOUT
 
             package_path = Path(openhcs.__file__).resolve()
-            knowledge_root = default_repo_root().resolve()
+            knowledge_root = OPENHCS_KNOWLEDGE_LAYOUT.repo_root().resolve()
             assert_not_source_checkout_import(
                 package_path=package_path,
                 knowledge_root=knowledge_root,
                 forbidden_root=forbidden_root,
             )
-            manifest_path = default_knowledge_base_manifest_path()
+            manifest_path = OPENHCS_KNOWLEDGE_LAYOUT.manifest_path()
             if not manifest_path.is_file():
                 raise AssertionError(
                     f"Packaged knowledge manifest is missing: {manifest_path}"

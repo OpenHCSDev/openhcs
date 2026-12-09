@@ -630,7 +630,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Headless MCP Session wiring binding DispatcherThread over McpMainThreadDispatcher.",
-        "sha256": "cbec2f2cd83b9f99ad9ae5fec3121e6b1efa0ac7d1d816100b2e5d09616bc30f"
+        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
       },
       {
         "path": "openhcs/mcp/execution.py",
@@ -2174,7 +2174,7 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Source-backed knowledge catalogue, search, section reads, and lazy Official30 projection.",
-        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
+        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
       },
       {
         "path": "scripts/validate_docs.py",
@@ -2519,7 +2519,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Owns declaration-derived progress execution and verbose delayed thread-stack diagnostics across the full invocation.",
-        "sha256": "cbec2f2cd83b9f99ad9ae5fec3121e6b1efa0ac7d1d816100b2e5d09616bc30f"
+        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
       },
       {
         "path": "openhcs/agent/ui_bridge_environment.py",
@@ -2554,12 +2554,12 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Source-backed knowledge catalogue, search, section reads, and lazy Official30 projection.",
-        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
+        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
       },
       {
-        "path": "openhcs/agent/knowledge_manifest.py",
-        "role": "Canonical allowlist mapping document identities to source-backed knowledge content.",
-        "sha256": "bf39ea9b86875f439384a6a0fa17730e811ce93d74c262121b3609f83b4ddeaa"
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",
+        "role": "Locates the knowledge manifest and its declared sources in the source checkout or the installed package.",
+        "sha256": "f21894c3709807e8ba3a80e3f35593a42b3c4ee93873bc9f6f5557f13cd5ad27"
       }
     ],
     "findings": [],

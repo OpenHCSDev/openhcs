@@ -24,7 +24,7 @@ from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from formbridge.contracts import AgentError
 from python_introspect import JsonValue
 
-from openhcs.agent.knowledge_manifest import comparison_manifest_type_for_root
+from openhcs.application.knowledge_layout import OPENHCS_KNOWLEDGE_LAYOUT
 from openhcs.agent.cellprofiler_recipe_manifest import (
     CELLPROFILER_RECIPE_PROJECTION,
     ComparisonManifestSnapshot,
@@ -175,7 +175,7 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
         source_path: Path,
         repo_root: Path,
     ) -> CellProfilerRecipeDocument:
-        manifest = comparison_manifest_type_for_root(repo_root).from_text(
+        manifest = OPENHCS_KNOWLEDGE_LAYOUT.recipe_snapshot_type(repo_root).from_text(
             text, path=source_path, source_root=repo_root
         )
         if manifest is None:

@@ -1600,7 +1600,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Binds the selected declaration registry into the local stdio MCP server.",
-        "sha256": "cbec2f2cd83b9f99ad9ae5fec3121e6b1efa0ac7d1d816100b2e5d09616bc30f"
+        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
       },
       {
         "path": "openhcs/mcp/control_timeout.py",
