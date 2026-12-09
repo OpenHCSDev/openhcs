@@ -2,7 +2,40 @@
 
 from __future__ import annotations
 
+from arraypipe.axes.component_group_scope import ComponentGroupScope
+from arraypipe.equivalence.cell_numeric_equivalence import (
+    finite_signature_number as _finite_signature_number,
+    runtime_cell_signature_counters_equivalent,
+    sparse_numeric_counters_equivalent as _sparse_numeric_counters_equivalent,
+)
+from arraypipe.equivalence.cells import (
+    RuntimeCellSignature,
+    RuntimeCellValueKind,
+    runtime_cell_signature,
+)
+from arraypipe.equivalence.keys import (
+    RuntimeMeasurementFeatureKey,
+    RuntimeMeasurementSourcePair,
+    RuntimeMeasurementSubjectKey,
+)
+from arraypipe.equivalence.measurement_name_parts import RuntimeAggregateFeatureIdentity
+from arraypipe.equivalence.policy import (
+    RuntimeEquivalencePolicy,
+    RuntimeMeasurementFeatureNumericTolerance,
+)
+from arraypipe.equivalence.relationships import RelationshipAggregateFeatureSemantics
+from arraypipe.measurements.measurement_declarations import (
+    MeasurementStatistic,
+    ObjectGroupInvariantFeatureMarker,
+    ObjectIdentifierFeatureMarker,
+    ObjectLocationFeatureMarker,
+)
+from arraypipe.measurements.measurement_dialect import (
+    MeasurementDialect,
+    RuntimeMeasurementSourceQualifiedFeature,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.equivalence.measurement_features import RuntimeMeasurementFactCounterMapping
@@ -31,15 +64,15 @@ from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttr
 import openhcs.core.artifact_store.runtime_artifact_queries as runtime_artifact_queries
 import openhcs.core.measurements.measurement_feature_queries as measurement_feature_queries
 import openhcs.core.measurements.measurement_row_materialization as measurement_row_materialization
-import openhcs.core.equivalence.cells as equivalence_cells
-import openhcs.core.equivalence.keys as equivalence_keys
+import arraypipe.equivalence.cells as equivalence_cells
+import arraypipe.equivalence.keys as equivalence_keys
 import benchmark.equivalence.measurement_facts as measurement_facts
 import openhcs.core.equivalence.measurement_features as measurement_features
 import benchmark.equivalence.measurement_requirements as measurement_requirements
 import benchmark.equivalence.measurement_rows as equivalence_measurement_rows
 import benchmark.equivalence.object_label_measurements as object_label_measurements
-import openhcs.core.equivalence.policy as equivalence_policy
-import openhcs.core.equivalence.relationships as equivalence_relationships
+import arraypipe.equivalence.policy as equivalence_policy
+import arraypipe.equivalence.relationships as equivalence_relationships
 import benchmark.equivalence.exported_relationships as exported_relationships
 import benchmark.equivalence.row_identity as equivalence_row_identity
 import benchmark.equivalence.table_snapshots as table_snapshots
@@ -52,18 +85,10 @@ from openhcs.core.artifacts.kinds import (
     MeasurementBearingArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.axes.component_group_scope import ComponentGroupScope
 from openhcs.core.measurements.measurement_row_materialization import iter_measurement_rows
 from openhcs.core.measurements.measurement_row_values import measurement_row_source_image_name
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
-)
-from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
-from openhcs.core.measurements.measurement_declarations import (
-    MeasurementStatistic,
-    ObjectGroupInvariantFeatureMarker,
-    ObjectIdentifierFeatureMarker,
-    ObjectLocationFeatureMarker,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
@@ -81,30 +106,6 @@ from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
-)
-from openhcs.core.equivalence.policy import (
-    RuntimeEquivalencePolicy,
-    RuntimeMeasurementFeatureNumericTolerance,
-)
-from openhcs.core.measurements.measurement_dialect import (
-    MeasurementDialect,
-    RuntimeMeasurementSourceQualifiedFeature,
-)
-from openhcs.core.equivalence.keys import (
-    RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementSourcePair,
-    RuntimeMeasurementSubjectKey,
-)
-from openhcs.core.equivalence.measurement_name_parts import RuntimeAggregateFeatureIdentity
-from openhcs.core.equivalence.cells import (
-    RuntimeCellSignature,
-    RuntimeCellValueKind,
-    runtime_cell_signature,
-)
-from openhcs.core.equivalence.cell_numeric_equivalence import (
-    finite_signature_number as _finite_signature_number,
-    runtime_cell_signature_counters_equivalent,
-    sparse_numeric_counters_equivalent as _sparse_numeric_counters_equivalent,
 )
 from benchmark.equivalence.comparison import _image_pixels_equivalent
 from benchmark.equivalence.images import RuntimeImageSnapshot
@@ -159,9 +160,6 @@ from benchmark.equivalence.object_label_measurements import (
     ObjectLabelMeasurementCompletion,
     RuntimeObjectLabelMeasurementAuthority,
     object_label_measurement_values_for_name,
-)
-from openhcs.core.equivalence.relationships import (
-    RelationshipAggregateFeatureSemantics,
 )
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeScopedMeasurementTable,

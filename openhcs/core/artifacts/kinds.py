@@ -64,7 +64,7 @@ from openhcs.core.measurements.measurement_row_materialization import measuremen
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
+from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 
 

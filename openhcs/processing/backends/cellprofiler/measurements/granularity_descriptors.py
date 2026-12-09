@@ -11,15 +11,15 @@ from types import MappingProxyType
 
 import cv2
 import numpy as np
+from arraypipe.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry.caches import ProcessLocalBoundedCache, SynchronizedBoundedCache
 
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
-from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array

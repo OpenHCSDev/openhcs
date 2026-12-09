@@ -10,9 +10,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+
 from benchmark.file_digest import sha256_file
 from benchmark.equivalence.outputs import RuntimeOutputSnapshot
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from benchmark.equivalence.runtime import (
     RuntimeMeasurementSnapshot,
     runtime_measurement_projection_cache_identity,

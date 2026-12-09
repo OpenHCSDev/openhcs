@@ -14,11 +14,11 @@ from typing import Iterable, Tuple, get_type_hints
 
 import numpy as np
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from skimage.measure import regionprops
 
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.processing.backends.analysis.metaxpress_round_objects import segment_metaxpress_round_objects
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_OBJECT_LABEL_MATERIALIZATION,

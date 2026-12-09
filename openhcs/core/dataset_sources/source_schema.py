@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily, GridAddressed
+from arraypipe.components.parser_metaprogramming import FilenameParseResult
+from arraypipe.dataset_sources.filename_parser import FilenameParser
 
-from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 
 
 class SourceSchemaFilenameParser(FilenameParser):

@@ -8,6 +8,7 @@ from enum import Enum
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -42,7 +43,6 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationshipDeclaration,
 )
 from openhcs.interop.cellprofiler.object_label_variants import SmallRemovedLabels
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,

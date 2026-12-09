@@ -9,12 +9,12 @@ from collections.abc import Callable, Iterator, Mapping
 from functools import lru_cache
 from typing import Any
 
+from arraypipe.util.process_environment import ProcessEnvironment
 from metaclass_registry import import_module_preserving_root_logging
 
 from arraybridge.types import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.unified_registry import FunctionMetadata
-from openhcs.core.util.process_environment import ProcessEnvironment
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 

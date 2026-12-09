@@ -25,6 +25,10 @@ from pathlib import Path
 import numpy as np
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from polystore.base import (
     ImageSamplingRequest,
     ensure_storage_registry,
@@ -49,10 +53,6 @@ from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_candidate import SourceCandidate
 from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadataHandler
 from openhcs.microscopes.bioformats_metadata_records import BIOFORMATS_MANIFEST_FILENAME

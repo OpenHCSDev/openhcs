@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from metaclass_registry import AutoRegisterMeta
 
 from zmqruntime.messages import (
@@ -31,7 +32,6 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
-from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.viewer.viewer_control_protocol import (
     OpenHCSViewerControlMessageType,
     ViewerControlField,

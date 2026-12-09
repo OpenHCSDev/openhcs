@@ -14,13 +14,13 @@ from arraypipe.callable.processing_preparation import (
     PreparationOperation,
 )
 from arraypipe.util.numba_runtime import NUMBA_RUNTIME
+from arraypipe.util.process_environment import ProcessEnvironment
 
 from openhcs.core.callable.callable_contract import (
     CallableContract,
     CallableProjection,
 )
 from openhcs.core.callable.callable_declared_fields import DeclaredCallable
-from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 class PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily(CompilerPreparedAutoRegisterFamily):

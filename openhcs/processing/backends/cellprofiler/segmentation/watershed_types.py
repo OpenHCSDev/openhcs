@@ -5,8 +5,8 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.util.process_environment import parse_bool_string
 
-from openhcs.core.util.process_environment import parse_bool_string
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
     adapt_structuring_element_rank,

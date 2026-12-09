@@ -10,6 +10,11 @@ import logging
 from collections.abc import Callable
 from typing import Self
 
+from arraypipe.execution.session_events import (
+    GlobalConfigChanged,
+    PipelineMutationEvent,
+    SessionEventObserver,
+)
 from formbridge.services.scope_token_service import ScopeTokenService
 from objectstate import ScopeKey
 from objectstate.object_state import ObjectStateRegistry
@@ -22,11 +27,6 @@ from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.step_scopes import StepEditorScope
-from openhcs.core.execution.session_events import (
-    GlobalConfigChanged,
-    PipelineMutationEvent,
-    SessionEventObserver,
-)
 from openhcs.core.util.artifact_inspection import CompiledArtifactInspection
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_binding_context import SourceBindingContext

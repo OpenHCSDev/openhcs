@@ -6,16 +6,16 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_matching import (
+    source_component_metadata_raw_value,
+    with_source_component_metadata,
+)
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.source.source_image_identity import SourceComponentMetadata
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenancePlanes,
-)
-from openhcs.core.source.source_matching import (
-    source_component_metadata_raw_value,
-    with_source_component_metadata,
 )
 from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
 

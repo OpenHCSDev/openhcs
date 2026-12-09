@@ -7,13 +7,13 @@ from numbers import Real
 from typing import TypeAlias
 
 import numpy as np
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.streaming.identity import StreamProducerIdentity
 from zmqruntime.viewer_protocol import (
     ViewerNativeLayerTransform,
     ViewerSourceSpatialDomainPayload,
 )
 
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 ViewerScalar: TypeAlias = str | int | float | bool | None
 

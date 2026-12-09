@@ -9,6 +9,7 @@ from arraypipe.execution.orchestrator_states import (
     OrchestratorCompleted,
     OrchestratorExecFailed,
 )
+from arraypipe.execution.viewer_contract_types import ViewerControlResponse
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.artifact_store.runtime_artifact_records import (
@@ -16,7 +17,6 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
 )
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.execution.viewer_contract_types import ViewerControlResponse
 from openhcs.core.orchestrator.execution_result import (
     ExecutionResult,
     RuntimeExecutionObservation,

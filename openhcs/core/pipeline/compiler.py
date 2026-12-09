@@ -16,6 +16,7 @@ from arraypipe.progress.types import (
     CompileProgressPhase,
     RunningProgressStatus,
 )
+from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.util.post_execute import PostExecuteHook
 from objectstate import ScopeKey
 import logging
@@ -39,7 +40,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     DeclaredPathResolver,
 )
 from openhcs.core.callable.function_step_transport import PipelineFunctionReferences
-from openhcs.core.constants import READ_BACKEND, WRITE_BACKEND
+from arraypipe.constants import READ_BACKEND, WRITE_BACKEND
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import (
@@ -77,7 +78,6 @@ from openhcs.core.pipeline.path_planner import (
     PipelinePathPlanner,
 )
 from openhcs.core.source.source_binding_roles import PrimaryPlaneRole
-from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.pipeline.framework_device_assignment import (
     assign_framework_devices,
 )

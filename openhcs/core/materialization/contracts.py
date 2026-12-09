@@ -9,13 +9,13 @@ from pathlib import Path, PurePosixPath
 from typing import TypeAlias
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.materialization.constants import WriteMode
 from polystore.filemanager import FileManager
 
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.backend_saver import (
     BackendSaver,
     NormalizedBackendKwargs,

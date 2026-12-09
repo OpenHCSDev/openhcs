@@ -6,6 +6,15 @@ from typing import Iterable
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.declared_axes import DeclaredAxes
+from arraypipe.axes.viewer_component_coordinates import (
+    ComponentValue,
+    ViewerComponentValueParser,
+)
+from arraypipe.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
+from arraypipe.source.source_matching import (
+    source_component_metadata_raw_value,
+    source_metadata_value,
+)
 from polystore.streaming.viewer_transport import (
     IndexedViewerStreamSourceMetadata,
     PathMappedViewerStreamSourceMetadata,
@@ -13,19 +22,10 @@ from polystore.streaming.viewer_transport import (
 )
 from zmqruntime.viewer_protocol import ViewerWireField, ViewerWireValue
 
-from openhcs.core.axes.viewer_component_coordinates import (
-    ComponentValue,
-    ViewerComponentValueParser,
-)
-from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
-)
-from openhcs.core.source.source_matching import (
-    source_component_metadata_raw_value,
-    source_metadata_value,
 )
 from openhcs.core.steps.stream_component_domains import (
     StreamComponentDomainMetadataItems,

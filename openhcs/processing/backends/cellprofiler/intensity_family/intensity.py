@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from collections.abc import Mapping
@@ -62,7 +63,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,

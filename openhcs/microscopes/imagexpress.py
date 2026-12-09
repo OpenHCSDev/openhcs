@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Optional
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.dataset_sources.filename_parser import FilenameParserCapability
 
 from openhcs.constants.constants import Backend
 from polystore.filemanager import FileManager
-from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
 from openhcs.microscopes.imagexpress_metadata import (
     ImageXpressFilenameParser,
     ImageXpressMetadataHandler,

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from openhcs.core.util.process_environment import ProcessEnvironment
+from arraypipe.util.process_environment import ProcessEnvironment
+
 from openhcs.resources.brand import BRAND_PRODUCT_NAME
 
 

@@ -15,6 +15,7 @@ from arraypipe.payload.runtime_slice_memory import (
     stack_runtime_slices,
     unplanned_device,
 )
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.payload.aligned_image_contexts import (
@@ -37,7 +38,6 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 @dataclass(slots=True)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -83,7 +84,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )

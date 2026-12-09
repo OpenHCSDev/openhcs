@@ -5,15 +5,15 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.source.source_voxel_spacing import (
+    SourceVoxelSpacing,
+    SourceVoxelSpacingUnit,
+)
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import SpatialGraphROIOptions
-from openhcs.core.source.source_voxel_spacing import (
-    SourceVoxelSpacing,
-    SourceVoxelSpacingUnit,
-)
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NeuriteDiagnosticPlanes
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
 

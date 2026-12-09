@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 from PIL import Image
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.source.source_metadata import SourceMetadataScalar
@@ -20,7 +21,6 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementTableRowLayout,

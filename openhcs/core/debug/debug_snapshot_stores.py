@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from arraypipe.execution.session_events import StatusReported
 from arraypipe.payload.vfs_protocol import FileManagerLike
 from python_introspect import project_dataclass
 
@@ -20,7 +21,6 @@ from openhcs.core.debug.debug_types import (
     DebugSessionExecutionFieldsMixin,
     SnapshotStoreRefSnapshotStoreBackendMixin,
 )
-from openhcs.core.execution.session_events import StatusReported
 
 
 @dataclass(frozen=True, kw_only=True)

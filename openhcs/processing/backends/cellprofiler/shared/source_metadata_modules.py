@@ -8,6 +8,16 @@ from enum import Enum
 from pathlib import Path
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.imported_metadata_table import (
+    ImportedMetadataJoin,
+    ImportedMetadataTable,
+)
+from arraypipe.source.source_matchers import (
+    FromFileName,
+    FromFolderName,
+    PathIsImage,
+    SourceFileName,
+)
 from arraypipe.source.source_metadata_filters import (
     MetadataExtractionRule,
     MetadataSource,
@@ -15,16 +25,6 @@ from arraypipe.source.source_metadata_filters import (
 )
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.imported_metadata_table import (
-    ImportedMetadataJoin,
-    ImportedMetadataTable,
-)
-from openhcs.core.source.source_matchers import (
-    FromFileName,
-    FromFolderName,
-    PathIsImage,
-    SourceFileName,
-)
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.module_artifact_declarations import SourceSetupCellProfilerModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting

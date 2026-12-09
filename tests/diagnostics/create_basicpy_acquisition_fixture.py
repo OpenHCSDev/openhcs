@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 import numpy as np
+from arraypipe.components.parser_metaprogramming import FilenameParseResult
 
-from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 
 # Initialize OpenHCS's existing metadata configuration before PolyStore.

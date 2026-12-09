@@ -8,17 +8,17 @@ from dataclasses import dataclass, field, replace
 from typing import Annotated, ClassVar
 
 from arraypipe.axes.axis_declarations import PartitionAxis
-from metaclass_registry import AutoRegisterMeta
-from python_introspect import RegisteredClassChoices
-from zmqruntime.config import NonBlankString
-
-from openhcs.core.axes.viewer_component_coordinates import ViewerComponentCoordinates
-from openhcs.core.axes.viewer_display import (
+from arraypipe.axes.viewer_component_coordinates import ViewerComponentCoordinates
+from arraypipe.axes.viewer_display import (
     SeparatingViewerSlot,
     ViewerDisplaySettings,
     ViewerSlot,
     ViewerSlotFamily,
 )
+from metaclass_registry import AutoRegisterMeta
+from python_introspect import RegisteredClassChoices
+from zmqruntime.config import NonBlankString
+
 
 
 logger = logging.getLogger(__name__)

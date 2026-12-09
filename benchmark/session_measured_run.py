@@ -14,6 +14,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.execution.session_events import (
+    CompilationFailed,
+    ErrorReported,
+    InitializationFailed,
+    RunTimedOut,
+    SessionEvent,
+)
+
 from openhcs.agent.dto.session import (
     DatasetPipelineSourceRequest,
     DatasetRootsRequest,
@@ -33,13 +41,6 @@ from openhcs.authoring.session.operations.datasets import (
 )
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
-from openhcs.core.execution.session_events import (
-    CompilationFailed,
-    ErrorReported,
-    InitializationFailed,
-    RunTimedOut,
-    SessionEvent,
-)
 
 EVENT_WAIT_SECONDS = 0.5
 STOP_GRACE_SECONDS = 30.0

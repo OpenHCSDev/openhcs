@@ -8,6 +8,12 @@ from enum import Enum
 from typing import Annotated, ClassVar
 
 import numpy as np
+from arraypipe.measurements.spatial_grid_schema import (
+    SpatialGridOrdering,
+    SpatialGridOrigin,
+    SpatialGridShapeFields,
+    SpatialGridSpacingFields,
+)
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.registry import KeyedAutoRegistry
 from arraypipe.util.numba_runtime import njit
@@ -18,12 +24,6 @@ from openhcs.core.callable.processing_contracts import Pure2DContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
-from openhcs.core.measurements.spatial_grid_schema import (
-    SpatialGridOrdering,
-    SpatialGridOrigin,
-    SpatialGridShapeFields,
-    SpatialGridSpacingFields,
-)
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest

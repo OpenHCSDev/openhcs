@@ -6,9 +6,18 @@ execution. FunctionStep remains responsible for step-level orchestration.
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
+from arraypipe.axes.component_group_scope import (
+    RuntimeExecutionAxisScope,
+    RuntimeFixedComponentValues,
+)
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.payload.runtime_slice_memory import unstack_runtime_slices
+from arraypipe.source.source_matching import (
+    source_component_metadata_value,
+    with_source_component_metadata,
+)
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 
@@ -67,9 +76,6 @@ from openhcs.core.artifacts.plans import (
 )
 from openhcs.core.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.axes.component_group_scope import (
-    RuntimeExecutionAxisScope,
-)
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.debug.debug_runtime import (
     DebugEvent,
@@ -81,15 +87,10 @@ from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.payload.runtime_output_matching import (
     split_runtime_output,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.payload.runtime_slice_alignment import (
     RuntimeSliceAlignedValueSet,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_matching import (
-    source_component_metadata_value,
-    with_source_component_metadata,
-)
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
@@ -118,7 +119,6 @@ from openhcs.core.steps.function_output_identity import (
 )
 from openhcs.core.payload.runtime_image_values import owned_runtime_value
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from openhcs.core.axes.component_group_scope import RuntimeFixedComponentValues
 from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
 
 logger = logging.getLogger(__name__)

@@ -4,9 +4,11 @@ from collections.abc import Mapping
 from typing import Iterable
 
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.axes.viewer_component_coordinates import ComponentValue
+from arraypipe.axes.viewer_display import ViewerSlotFamily
+from arraypipe.source.source_matching import source_component_metadata_raw_value
 from zmqruntime.viewer_protocol import ViewerWireField, ViewerWireValue
 
-from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_projection_source_identity import (
@@ -14,8 +16,6 @@ from openhcs.core.payload.runtime_projection_source_identity import (
     RuntimeProjectionSourceIdentityRequest,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
-from openhcs.core.source.source_matching import source_component_metadata_raw_value
-from openhcs.core.axes.viewer_display import ViewerSlotFamily
 
 
 class StreamImagePayloadMetadataProjector:

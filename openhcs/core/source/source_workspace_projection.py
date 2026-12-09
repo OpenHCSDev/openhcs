@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_matching import (
+    source_component_metadata_values,
+    source_metadata_value,
+    source_metadata_values_equal,
+)
 from arraypipe.source.source_metadata import SourceMetadataFields, SourceMetadataMapping
 from arraypipe.source.source_path_identity import (
     source_path_identity,
@@ -32,11 +37,6 @@ from typing import TypeVar
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from polystore.constants import Backend
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
-from openhcs.core.source.source_matching import (
-    source_component_metadata_values,
-    source_metadata_value,
-    source_metadata_values_equal,
-)
 from openhcs.core.source.source_projection import require_source_pixel_ref
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.core.payload.runtime_image_values import ImagePayload

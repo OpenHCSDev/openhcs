@@ -13,6 +13,7 @@ from arraypipe.execution.execution_state import (
     parse_terminal_status,
 )
 from arraypipe.execution.orchestrator_states import OrchestratorExecFailed
+from arraypipe.execution.session_events import ErrorReported, StatusReported
 from zmqruntime.execution import (
     CallbackExecutionStatusPollPolicy,
     ExecutionStatusPoller,
@@ -26,7 +27,6 @@ from openhcs.authoring.session.compilation import (
     run_blocking,
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
-from openhcs.core.execution.session_events import ErrorReported, StatusReported
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 

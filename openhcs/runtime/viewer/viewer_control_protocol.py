@@ -7,6 +7,10 @@ from enum import Enum
 from typing import cast
 
 import zmq
+from arraypipe.execution.viewer_contract_types import (
+    ViewerControlResponse,
+    ViewerSettlePhase,
+)
 from zmqruntime.config import TransportMode, ZMQConfig
 from zmqruntime.messages import (
     ControlRequestHeader,
@@ -23,10 +27,6 @@ from zmqruntime.viewer_protocol import (
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
-from openhcs.core.execution.viewer_contract_types import (
-    ViewerControlResponse,
-    ViewerSettlePhase,
-)
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 
 _VIEWER_CONTROL_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (

@@ -3,9 +3,9 @@ from __future__ import annotations
 from functools import lru_cache
 
 import numpy as np
+from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
-from openhcs.core.payload.image_shapes import apply_over_trailing_spatial_axes
 from openhcs.processing.backends.cellprofiler.morphology_family import morphology_label_filters_numba as morphology_label_filters_numba
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_convex_hull_numba import _convex_hull_image_numba
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (

@@ -7,18 +7,19 @@ from enum import Enum
 from functools import lru_cache
 from types import MappingProxyType
 
-from openhcs.core.equivalence.policy import (
+from arraypipe.equivalence.policy import (
     NonNegativeFloat,
     RuntimeEquivalencePolicy,
 )
-from openhcs.core.measurements.measurement_dialect import (
+from arraypipe.measurements.measurement_dialect import (
+    FeatureSuffixSourceName,
     MeasurementDialect,
     RuntimeMeasurementFeatureLookup,
-    FeatureSuffixSourceName,
     SeparateKeySourceName,
     SourceNameEncoding,
 )
-from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
+from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
+
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,

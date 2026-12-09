@@ -4,10 +4,10 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_coordinates import ComponentValue
 from polystore.streaming.receivers.core import GroupedWindowItems
 
-from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiPayloadLocalPlaneExpander
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDimensionStorage,

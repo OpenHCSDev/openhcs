@@ -2,6 +2,18 @@
 
 from __future__ import annotations
 
+from arraypipe.equivalence.cells import RuntimeCellSignature, runtime_cell_signature
+from arraypipe.equivalence.keys import (
+    RuntimeMeasurementFeatureKey,
+    RuntimeMeasurementSubjectKey,
+)
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_declarations import (
+    MeasurementStatistic,
+    ObjectCountFeatureMarker,
+    ObjectIdentifierFeatureMarker,
+    ObjectLocationFeatureMarker,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -18,11 +30,6 @@ from typing import cast, ClassVar
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 import numpy as np
 
-from openhcs.core.equivalence.cells import runtime_cell_signature
-from openhcs.core.equivalence.keys import (
-    RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementSubjectKey,
-)
 from benchmark.equivalence.measurement_facts import (
     RuntimeMeasurementFactList,
     RuntimeMeasurementFacts,
@@ -31,8 +38,6 @@ from benchmark.equivalence.measurement_facts import (
 from benchmark.equivalence.measurement_requirements import (
     RequiredRuntimeMeasurementProjection,
 )
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     ObjectCoreMeasurementFeature,
@@ -61,20 +66,12 @@ from typing import TYPE_CHECKING
 from benchmark.equivalence.row_identity import (
     RuntimeObjectMeasurementRowIdentity,
 )
-from openhcs.core.measurements.measurement_declarations import (
-    ObjectCountFeatureMarker,
-    ObjectIdentifierFeatureMarker,
-    ObjectLocationFeatureMarker,
-)
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureSemanticMarker,
 )
 if TYPE_CHECKING:
     pass
 from types import MappingProxyType
-from openhcs.core.equivalence.cells import (
-    RuntimeCellSignature,
-)
 from openhcs.core.equivalence.measurement_features import (
     object_measurement_feature_matches_marker,
 )

@@ -8,26 +8,29 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from itertools import zip_longest
 
+from arraypipe.axes.component_group_scope import (
+    ComponentGroupScope,
+    RuntimeExecutionAxisScope,
+)
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.dataset_sources.pattern_discovery import PatternDiscoveryEngine
+from arraypipe.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
+from arraypipe.payload.runtime_profile import (
+    RuntimeProfileFieldValue,
+    RuntimeProfileLogger,
+)
 from arraypipe.progress.types import (
     PatternGroupProgressPhase,
     RunningProgressStatus,
 )
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
-from openhcs.core.axes.component_group_scope import (
-    ComponentGroupScope,
-    RuntimeExecutionAxisScope,
-)
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.function_pattern_syntax import FunctionGroupKey
 from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
-from openhcs.core.dataset_sources.pattern_discovery import PatternDiscoveryEngine
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
-from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
 from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy
 from openhcs.core.source.source_pattern_resolution import SourceCandidatePath
 from openhcs.core.steps.function_io import (

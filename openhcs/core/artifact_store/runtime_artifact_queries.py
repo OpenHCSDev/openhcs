@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import cast
 
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+
 
 from openhcs.core.artifacts.kinds import SpatialGridArtifactType
 from openhcs.core.measurements.measurement_feature_queries import ColumnarMeasurementTableSchema
@@ -17,7 +19,6 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.measurements.runtime_spatial_grid import (
     SpatialGrid,
 )
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 
 

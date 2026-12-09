@@ -22,7 +22,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextEquals,
+)
 from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
@@ -42,15 +51,6 @@ from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepCo
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextEquals,
-)
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features

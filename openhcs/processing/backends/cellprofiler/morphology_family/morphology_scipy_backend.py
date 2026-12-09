@@ -2,8 +2,8 @@ from __future__ import annotations
 
 
 import numpy as np
+from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 
-from openhcs.core.payload.image_shapes import apply_over_trailing_spatial_axes
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_connected_components_numba import equal_value_components_numba
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (
     FOOTPRINT_OFFSET_2D_POLICY,

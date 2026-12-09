@@ -1,6 +1,9 @@
 """Execution bridge from generated CellProfiler modules to OpenHCS runtime state."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_profile import RuntimeProfileTimer
+
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -56,7 +59,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.payload.runtime_output_matching import (
     RuntimeMatchedOutput,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfileTimer
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )

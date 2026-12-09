@@ -1,7 +1,15 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextContains,
+)
 from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -33,14 +41,6 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextContains,
-)
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,

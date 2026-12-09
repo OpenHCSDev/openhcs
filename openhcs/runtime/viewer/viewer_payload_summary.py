@@ -5,11 +5,11 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Self, TypeAlias
 
+from arraypipe.axes.viewer_component_coordinates import ViewerComponentMetadataPayload
 from polystore.streaming_constants import StreamingDataType
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonValue
 
-from openhcs.core.axes.viewer_component_coordinates import ViewerComponentMetadataPayload
 from openhcs.runtime.viewer.viewer_array_summary import (
     ViewerArrayStatistics,
     ViewerArrayValueSummary,

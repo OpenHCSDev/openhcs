@@ -18,6 +18,7 @@ from typing import Any, ClassVar, cast
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.source_matching import source_component_metadata_value
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
@@ -40,7 +41,6 @@ from openhcs.core.payload.runtime_tabular_values import (
     measurement_row_mapping,
 )
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_matching import source_component_metadata_value
 
 from enum import Enum
 

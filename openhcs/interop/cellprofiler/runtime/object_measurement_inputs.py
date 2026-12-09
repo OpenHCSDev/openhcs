@@ -3,11 +3,12 @@ from __future__ import annotations
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
+from arraypipe.payload.runtime_profile import RuntimeProfileTimer
+
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.payload.runtime_profile import RuntimeProfileTimer
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter

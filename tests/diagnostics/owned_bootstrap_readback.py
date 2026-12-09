@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_matching import source_component_metadata_value
 
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
@@ -22,7 +23,6 @@ from openhcs.core.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
 )
-from openhcs.core.source.source_matching import source_component_metadata_value
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from python_introspect import to_jsonable

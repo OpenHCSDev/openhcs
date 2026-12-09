@@ -9,11 +9,11 @@ from arraypipe.source.source_metadata import (
     DeclaredSourceMetadata,
     SourceMetadataMapping,
 )
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.source_tile_geometry import SourceTileGeometry
 from polystore.tiff_header import TiffImageHeader
 
 from openhcs.core.dataset_sources.plane_stores import SourceMetadataEnricher
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 class ImageXpressTiffMetadataEnricher(SourceMetadataEnricher):

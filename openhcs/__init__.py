@@ -25,6 +25,7 @@ OpenHCSProcessEnvironment.project_dependency_import_policy()
 # workers and viewers import this package first and keep their parent's family.
 from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
 import openhcs.domains.microscopy.native_threading  # noqa: E402, F401
+import openhcs.domains.microscopy.source_matchers  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
 

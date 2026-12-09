@@ -6,9 +6,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 import logging
 
+from arraypipe.payload.runtime_profile import (
+    RuntimeProfileFieldValue,
+    RuntimeProfileLogger,
+)
+
 from openhcs.core.artifacts.kinds import ArtifactType, ObjectLabelsArtifactType
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     object_label_artifact_profile_fields,
 )

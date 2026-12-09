@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Mapping, Sequence
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_group_scope import ComponentGroupScope, UngroupedScope
 from arraypipe.payload.runtime_slice_memory import uses_accelerator
 from polystore.streaming.identity import StreamProducerIdentity
 
@@ -30,13 +31,11 @@ from openhcs.core.artifacts.plans import (
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
-from openhcs.core.axes.component_group_scope import UngroupedScope
 from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     CompiledSourceUniversePlan,
 )
 from openhcs.core.util.step_dependencies import UnresolvedStepInput
-from openhcs.core.axes.component_group_scope import ComponentGroupScope
 from openhcs.core.util.step_dependencies import StepInputDependency
 
 

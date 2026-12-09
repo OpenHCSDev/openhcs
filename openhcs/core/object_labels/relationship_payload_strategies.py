@@ -4,6 +4,7 @@ from abc import abstractmethod
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 
 from openhcs.core.object_labels.object_label_storage import (
@@ -22,7 +23,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     dense_object_label_id_domain,
 )
 from openhcs.core.object_labels.runtime_relationship_values import DirectedObjectRelationshipPayload
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 class ObjectRelationshipPayloadStrategy(MostDerivedContextStrategyMixin[ObjectRelationshipPayloadRequest]):

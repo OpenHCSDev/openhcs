@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.equivalence.keys import RuntimeMeasurementSourcePair
+
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.equivalence.keys import RuntimeMeasurementSourcePair
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 
 

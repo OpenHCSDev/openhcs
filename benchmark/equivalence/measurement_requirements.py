@@ -4,24 +4,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openhcs.core.equivalence.keys import (
+from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_declarations import (
+    MeasurementScope,
+    MeasurementStatistic,
+    ObjectIdentifierFeatureMarker,
+    ObjectLocationFeatureMarker,
+)
+
 from benchmark.equivalence.measurement_facts import (
     RuntimeDirectionalPairMeasurementDerivationContract,
     RuntimeRequiredMeasurementKeys,
 )
 from openhcs.core.equivalence.measurement_features import (
     object_measurement_feature_matches_marker,
-)
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_declarations import (
-    MeasurementScope,
-    MeasurementStatistic,
-    ObjectIdentifierFeatureMarker,
-    ObjectLocationFeatureMarker,
 )
 from openhcs.core.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,

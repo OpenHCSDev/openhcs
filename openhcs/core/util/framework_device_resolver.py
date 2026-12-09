@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from arraybridge import MemoryType
+from arraypipe.util.process_environment import ProcessEnvironment
 
 from openhcs.core.execution.step_plan_components import FrameworkDeviceAssignment
-from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 @dataclass(frozen=True, slots=True)

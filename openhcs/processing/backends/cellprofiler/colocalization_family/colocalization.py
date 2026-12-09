@@ -5,6 +5,7 @@ from __future__ import annotations
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
@@ -96,7 +97,6 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
     object_colocalization_threshold_reductions,
     thresholded_colocalization_metrics,
 )
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )

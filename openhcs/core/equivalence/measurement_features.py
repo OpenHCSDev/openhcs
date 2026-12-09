@@ -10,36 +10,36 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import ClassVar
 
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
-
-from openhcs.core.equivalence.cell_numeric_equivalence import (
+from arraypipe.equivalence.cell_numeric_equivalence import (
     finite_signature_number,
     runtime_cell_signature_counters_equivalent,
 )
-from openhcs.core.equivalence.cells import (
+from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
     RuntimeCellValueKind,
 )
-from openhcs.core.equivalence.keys import (
-    RuntimeMeasurementFeatureKey,
-)
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementFeatureSemanticProfile
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.equivalence.sparse_numeric_tolerances import (
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.equivalence.sparse_numeric_tolerances import (
     BinarySparseNumericTolerance,
     ObjectBoundarySparseNumericTolerance,
 )
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_declarations import (
+    MeasurementStatistic,
+    ObjectLocationFeatureMarker,
+)
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
+
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementFeatureSemanticProfile
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
     ObjectShapeDescriptorFeatureMarker,
     RuntimeMeasurementFeatureRelation,
     RuntimeMeasurementFeatureSemanticMarker,
 )
-from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
 
 RuntimeMeasurementFactCounterMapping = Mapping[

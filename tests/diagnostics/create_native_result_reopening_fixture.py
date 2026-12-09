@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 import numpy as np
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.roi import ROI, PointShape, load_rois_from_zip
@@ -17,10 +19,8 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.materialization.core import materialize
 from openhcs.core.materialization.options import ROIOptions
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from tests.materialization_plans import output_plan as materialization_output_plan
 
 

@@ -5,14 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from arraypipe.axes.axis_declarations import ColourAxis, StackAxis, TimeAxis
-from zmqruntime.config import NonBlankString
-
-from openhcs.core.axes.viewer_display import (
+from arraypipe.axes.viewer_display import (
     SeparatingViewerSlot,
     ViewerDisplaySettings,
     ViewerSlot,
     ViewerSlotFamily,
 )
+from zmqruntime.config import NonBlankString
+
 
 
 class FijiSlots(ViewerSlotFamily):

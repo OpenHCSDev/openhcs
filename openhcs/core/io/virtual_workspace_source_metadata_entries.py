@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.source.source_metadata import SourceMetadataMapping
 from arraypipe.source.source_metadata_records import DurableSourceMetadata
 
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     JsonValue,

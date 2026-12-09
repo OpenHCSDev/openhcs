@@ -6,18 +6,18 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from polystore.streaming_constants import StreamingDataType
-
-from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.core.axes.viewer_component_system import (
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
 )
-from openhcs.core.execution.viewer_contract_types import (
+from arraypipe.execution.viewer_contract_types import (
     SettlementComplete,
     ViewerSettlePhase,
     ViewerSettleProgress,
 )
+from polystore.streaming_constants import StreamingDataType
+
 from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariLayerHandle,

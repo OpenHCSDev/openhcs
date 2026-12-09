@@ -18,6 +18,7 @@ from typing import Any, ClassVar, Mapping
 from urllib.parse import quote
 
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.source.imported_metadata_table import ImportedMetadataTable
 from metaclass_registry import AutoRegisterMeta
 from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
@@ -48,7 +49,6 @@ from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
 )
-from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from benchmark.equivalence.runtime import RuntimeOutputSnapshot
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import (

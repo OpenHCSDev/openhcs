@@ -8,9 +8,9 @@ from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from arraypipe.components.component_values import AxisValues
+from arraypipe.source.source_matching import source_component_metadata_raw_value
 from arraypipe.source.source_metadata import SourceMetadataMapping
 
-from openhcs.core.source.source_matching import source_component_metadata_raw_value
 
 
 @dataclass(frozen=True, init=False)

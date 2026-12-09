@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import numpy as np
+from arraypipe.payload.runtime_profile import RuntimeProfiler
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -91,7 +92,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType

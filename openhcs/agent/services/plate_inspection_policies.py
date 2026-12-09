@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.dataset_sources.filename_parser import FilenameParser
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionConfidence,
@@ -12,7 +13,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateWorkspacePreparationOperation,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
-from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.dataset_sources.source import (
     DatasetSource,
     PreparedWorkspaceSource,

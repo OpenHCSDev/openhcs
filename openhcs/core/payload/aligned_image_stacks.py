@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Mapping
 
 import numpy as np
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.object_labels.object_label_storage import object_label_project_plane
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -26,7 +27,6 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 @dataclass(frozen=True)

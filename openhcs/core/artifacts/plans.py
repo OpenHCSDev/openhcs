@@ -20,6 +20,7 @@ from typing import ClassVar, Self, TypeVar, cast
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
 from arraypipe.artifacts.streaming import AutomaticStreaming, ViewerStreaming
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_group_scope import ComponentGroupScope, UngroupedScope
 from arraypipe.axes.component_set import ComponentSet
 from metaclass_registry import AutoRegisterMeta
 
@@ -27,7 +28,6 @@ from openhcs.core.artifacts.kinds import (
     ArtifactType,
     SpecialArtifactType,
 )
-from openhcs.core.axes.component_group_scope import ComponentGroupScope, UngroupedScope
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 

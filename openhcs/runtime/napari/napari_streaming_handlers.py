@@ -10,11 +10,11 @@ from dataclasses import dataclass, field
 from typing import ClassVar, TypeAlias
 
 import numpy as np
+from arraypipe.axes.viewer_component_coordinates import ComponentMap
+from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.core.axes.viewer_component_coordinates import ComponentMap
-from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,

@@ -7,10 +7,10 @@ from math import isfinite
 from typing import ClassVar, Mapping
 
 from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.source.source_matching import source_component_metadata_items
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.roi import ROI
 
-from openhcs.core.source.source_matching import source_component_metadata_items
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True, slots=True)

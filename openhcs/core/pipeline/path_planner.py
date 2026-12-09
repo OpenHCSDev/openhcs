@@ -21,6 +21,12 @@ from arraypipe.axes.axis_declarations import (
     GroupingDeclaration,
     Ungrouped,
 )
+from arraypipe.axes.component_group_scope import (
+    ComponentGroupScope,
+    DynamicGroupScope,
+    SingleKeyScope,
+    UngroupedScope,
+)
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
 
@@ -47,12 +53,6 @@ from objectstate import get_base_type_for_lazy
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     PIPELINE_INPUT_ARTIFACT,
-)
-from openhcs.core.axes.component_group_scope import (
-    ComponentGroupScope,
-    DynamicGroupScope,
-    SingleKeyScope,
-    UngroupedScope,
 )
 from openhcs.core.execution.step_plan_components import (
     InputConversionPlan,

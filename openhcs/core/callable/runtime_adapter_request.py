@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.artifacts.plans import (
@@ -12,7 +13,6 @@ from openhcs.core.artifacts.plans import (
     ArtifactSpecRef,
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_pattern_syntax import InvocationArtifactInputProjectionKey
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan

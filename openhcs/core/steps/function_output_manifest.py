@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
+from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.source.source_metadata_records import DurableSourceMetadata
 from arraypipe.source.source_path_identity import (
     source_path_identity,
@@ -27,9 +28,6 @@ from openhcs.core.source.source_pattern_resolution import SourcePatternResolutio
 from openhcs.core.util.step_dependencies import StepOutputInput
 from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
-)
-from openhcs.core.axes.component_group_scope import (
-    RuntimeExecutionAxisScope,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata

@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Annotated, TypeAlias
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.object_label_measurement_values import ObjectFeatureValueTable
@@ -11,7 +13,6 @@ from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
 )
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -85,7 +86,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepare_arccos_kernels
-from openhcs.core.payload.runtime_profile import RuntimeProfiler
 
 
 class MeasureObjectSizeShapeModule(

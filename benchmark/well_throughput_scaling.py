@@ -16,12 +16,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import psutil
+from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from arraypipe.config.partition_filter import PartitionFilterProcessor
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
     AxisStartedProgressPhase,
     ProgressEvent,
 )
+from arraypipe.source.source_matching import with_source_component_metadata
 from objectstate import set_global_config
 
 if TYPE_CHECKING:
@@ -42,7 +44,6 @@ from benchmark.openhcs_measured_run import (
     measured_execution_client,
 )
 from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
-from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -60,7 +61,6 @@ from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_matching import with_source_component_metadata
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,

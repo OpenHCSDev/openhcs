@@ -10,6 +10,15 @@ from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Tuple, Union, cast
 
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.dataset_sources.filename_parser import (
+    MetadataViewDocument,
+    MetadataViewEntry,
+)
+from arraypipe.dataset_sources.metadata_component_values import (
+    AnalysisResultDirectory,
+    MetadataComponentValueSet,
+)
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from metaclass_registry import AutoRegisterMeta
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
@@ -17,17 +26,9 @@ from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 
 from polystore.constants import Backend
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.filename_parser import (
-    MetadataViewDocument,
-    MetadataViewEntry,
-)
 from openhcs.core.dataset_sources.interfaces import (
     GetPixelSizeMetadataHandler,
     MetadataHandler,
-)
-from openhcs.core.dataset_sources.metadata_component_values import (
-    AnalysisResultDirectory,
-    MetadataComponentValueSet,
 )
 from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
@@ -40,7 +41,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     get_metadata_path,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,

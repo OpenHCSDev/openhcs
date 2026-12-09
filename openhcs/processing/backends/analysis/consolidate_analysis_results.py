@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.payload.vfs_protocol import DatasetInputDirectory
 
-from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,

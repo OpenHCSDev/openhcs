@@ -5,18 +5,11 @@ from __future__ import annotations
 import math
 from collections import Counter
 
-from openhcs.core.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
-from openhcs.core.equivalence.cells import RuntimeCellSignature, RuntimeCellValueKind
-from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
-from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementFeatureSemanticProfile
-from openhcs.core.equivalence.measurement_features import (
-    MeasurementFeatureStabilityPolicy,
-    SparseObjectBoundaryEquivalence,
-    SparseObjectBoundaryStatisticEquivalence,
-    object_measurement_feature_matches_marker,
-)
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.measurements.measurement_declarations import (
+from arraypipe.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
+from arraypipe.equivalence.cells import RuntimeCellSignature, RuntimeCellValueKind
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.measurements.measurement_declarations import (
     MeasurementStatistic,
     ObjectCalculatedFeatureMarker,
     ObjectCountFeatureMarker,
@@ -24,7 +17,15 @@ from openhcs.core.measurements.measurement_declarations import (
     ObjectIntensityFeatureMarker,
     ObjectLocationFeatureMarker,
 )
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from arraypipe.measurements.measurement_dialect import MeasurementDialect
+
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementFeatureSemanticProfile
+from openhcs.core.equivalence.measurement_features import (
+    MeasurementFeatureStabilityPolicy,
+    SparseObjectBoundaryEquivalence,
+    SparseObjectBoundaryStatisticEquivalence,
+    object_measurement_feature_matches_marker,
+)
 from openhcs.core.measurements.runtime_measurements import ObjectShapeDescriptorFeatureMarker
 
 

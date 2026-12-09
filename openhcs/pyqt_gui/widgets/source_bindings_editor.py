@@ -9,6 +9,11 @@ from typing import (
     cast,
 )
 
+from arraypipe.source.source_matchers import (
+    FromFileName,
+    PathIsImage,
+    SourceFileName,
+)
 from arraypipe.source.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
@@ -60,11 +65,6 @@ from openhcs.core.config.pipeline_config import (
 from openhcs.core.source.source_bindings_preview import (
     SourceBindingsPreview,
     SourceInventory,
-)
-from openhcs.core.source.source_matchers import (
-    FromFileName,
-    PathIsImage,
-    SourceFileName,
 )
 from openhcs.pyqt_gui.widgets.step_bindings_dialog import (
     StepBindingsDialog,

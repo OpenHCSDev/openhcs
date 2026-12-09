@@ -8,9 +8,9 @@ from functools import lru_cache
 from typing import Callable, Self
 
 import numpy as np
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,

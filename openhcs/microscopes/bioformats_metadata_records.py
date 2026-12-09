@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Any, ClassVar, Mapping
 
 from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.source.source_projection_set import SourceDatasetDiagnostic
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 BIOFORMATS_MANIFEST_FILENAME = "bioformats_spw.json"
 

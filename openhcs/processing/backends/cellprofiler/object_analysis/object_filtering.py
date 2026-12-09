@@ -5,6 +5,8 @@ from __future__ import annotations
 import inspect
 from typing import ClassVar
 
+from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
+
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -30,7 +32,6 @@ from openhcs.core.object_labels.runtime_relationships import (
 from collections.abc import Sequence
 from dataclasses import dataclass
 import numpy as np
-from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,

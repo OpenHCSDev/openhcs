@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
 from arraypipe.source.source_metadata_records import source_metadata_dict
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import tifffile
@@ -49,7 +50,6 @@ from openhcs.core.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.axes import Microscopy
 
 

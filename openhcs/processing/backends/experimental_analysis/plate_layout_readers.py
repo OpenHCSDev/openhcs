@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from openhcs.core.util.process_environment import BOOL_TRUE_STRINGS
+from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
+
 from openhcs.processing.backends.experimental_analysis.layout_rows import ExperimentalLayoutRowRole
 from openhcs.processing.backends.experimental_analysis.plate_layout_parser import (
     PlateLayoutRoleReader,

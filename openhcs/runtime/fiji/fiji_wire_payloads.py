@@ -6,21 +6,21 @@ from dataclasses import dataclass, field, replace
 from typing import ClassVar, TypeAlias
 
 import numpy as np
+from arraypipe.axes.viewer_batch_payloads import (
+    ViewerBatchPayloadFields,
+    ViewerDisplayBatchContext,
+)
+from arraypipe.axes.viewer_component_coordinates import (
+    ComponentValue,
+    ViewerComponentMetadataPayload,
+)
+from arraypipe.axes.viewer_component_system import ViewerMappingDisplayConfigInput
 from polystore.streaming.receivers.core import WindowProjectionPayloadProvider
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import ZMQConfig
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.core.axes.viewer_batch_payloads import (
-    ViewerBatchPayloadFields,
-    ViewerDisplayBatchContext,
-)
-from openhcs.core.axes.viewer_component_coordinates import (
-    ComponentValue,
-    ViewerComponentMetadataPayload,
-)
-from openhcs.core.axes.viewer_component_system import ViewerMappingDisplayConfigInput
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,

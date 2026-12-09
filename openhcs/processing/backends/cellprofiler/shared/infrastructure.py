@@ -10,10 +10,27 @@ from enum import Enum
 from typing import Callable, ClassVar
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
+from arraypipe.source.source_matchers import (
+    SourceFileName,
+    TextContains,
+    TextContainsRegex,
+    TextDoesNotContain,
+)
+from arraypipe.source.source_matching import source_metadata_component
 from arraypipe.source.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
     SourceFilterMatchType,
+)
+from arraypipe.source.source_selectors import (
+    ComponentSelector,
+    MetadataSelector,
+    SourceSelector,
+)
+from arraypipe.source.source_spatial_domain import VolumeSourceSpatialDomain
+from arraypipe.source.source_voxel_spacing import (
+    SourceVoxelSpacing,
+    SourceVoxelSpacingUnit,
 )
 
 
@@ -43,23 +60,6 @@ from openhcs.core.source.source_bindings import (
     SourceBindingOrigin,
 )
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_matchers import (
-    SourceFileName,
-    TextContains,
-    TextContainsRegex,
-    TextDoesNotContain,
-)
-from openhcs.core.source.source_matching import source_metadata_component
-from openhcs.core.source.source_selectors import (
-    ComponentSelector,
-    MetadataSelector,
-    SourceSelector,
-)
-from openhcs.core.source.source_spatial_domain import VolumeSourceSpatialDomain
-from openhcs.core.source.source_voxel_spacing import (
-    SourceVoxelSpacing,
-    SourceVoxelSpacingUnit,
-)
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     decode_cellprofiler_setting_literal,
 )

@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Generic, TypeVar
 
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+from arraypipe.source.source_location_schemes import resolve_source_file
+from arraypipe.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
@@ -23,8 +25,6 @@ from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.source.source_location_schemes import resolve_source_file
-from openhcs.core.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,

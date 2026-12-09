@@ -12,6 +12,7 @@ from typing import (
     Optional,
 )
 
+from arraypipe.execution.execution_visualizer import ExecutionVisualizerABC
 from arraypipe.execution.orchestrator_states import (
     OrchestratorExecFailed,
     OrchestratorExecuting,
@@ -50,7 +51,6 @@ from openhcs.core.orchestrator.execution_result import (
 )
 from openhcs.core.orchestrator.worker_execution import WorkerExecutorFactory
 from openhcs.core.orchestrator.worker_lanes import WorkerLaneExecutionPlan
-from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
 from openhcs.core.context.processing_context import CompiledContext
 from openhcs.core.execution.compiled_execution import CompiledRuntimeEnvironmentPlan
 from openhcs.core.steps.abstract import AbstractStep

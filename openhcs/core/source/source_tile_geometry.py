@@ -6,9 +6,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis, TileAxis
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.source_tile_geometry import SourceTileGeometry
 
-from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True, slots=True)

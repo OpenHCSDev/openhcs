@@ -13,6 +13,12 @@ from typing import Any, ClassVar, Generic, Self, TypeVar, get_type_hints
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.plane_provenance import PlaneProvenance
+from arraypipe.source.source_matching import (
+    SourceImageSetIdentity,
+    source_component_metadata_raw_value,
+    source_component_metadata_value,
+)
 from arraypipe.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataScalar,
@@ -31,12 +37,6 @@ from openhcs.core.source.source_image_identity import (
     common_source_path,
 )
 
-from openhcs.core.source.source_matching import (
-    SourceImageSetIdentity,
-    source_component_metadata_raw_value,
-    source_component_metadata_value,
-)
-from openhcs.core.payload.plane_provenance import PlaneProvenance
 SourceImageProvenancePlanePathValues = tuple[str | None, ...]
 SourceImageProvenancePlaneMetadataValues = tuple[SourceComponentMetadata | None, ...]
 SourceProvenanceInitValues = tuple[
