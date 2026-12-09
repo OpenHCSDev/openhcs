@@ -34,6 +34,7 @@ class KnowledgeBaseManifestField(str, Enum):
     SOURCE_PATH = "source_path"
     TAGS = "tags"
     SECTION_COUNT = "section_count"
+    PROJECTION = "projection"
 
 
 _DEFAULT_CACHE_SUBDIRS: dict[str, str] = {

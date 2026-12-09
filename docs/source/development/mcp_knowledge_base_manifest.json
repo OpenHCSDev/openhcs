@@ -112,7 +112,8 @@
         "recipes",
         "pipeline recipes"
       ],
-      "title": "OpenHCS example corpus map"
+      "title": "OpenHCS example corpus map",
+      "projection": "native_example_source"
     },
     {
       "document_id": "openhcs_official30_benchmark_recipes",
@@ -140,7 +141,8 @@
         "quality control",
         "segmentation"
       ],
-      "title": "OpenHCS official30 benchmark pipeline recipes"
+      "title": "OpenHCS official30 benchmark pipeline recipes",
+      "projection": "cellprofiler_recipe"
     },
     {
       "document_id": "openhcs_for_biologists_intro",

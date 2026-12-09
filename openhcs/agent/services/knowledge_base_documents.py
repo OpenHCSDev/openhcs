@@ -13,7 +13,6 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseSectionSummary,
     KnowledgeBaseSourceSpan,
 )
-from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.knowledge_manifest import (
@@ -25,8 +24,10 @@ from openhcs.agent.services.knowledge_base_search import (
     _RST_UNDERLINE_LEVELS,
     _is_rst_underline,
 )
-from openhcs.interop.cellprofiler.parser import CPPipeParser
-from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
+from openhcs.agent.services.knowledge_document_projection import (
+    KnowledgeDocumentProjection,
+    ProseProjection,
+)
 
 DEFAULT_MAX_DOCUMENT_CHARS = 12_000
 
@@ -40,8 +41,6 @@ MAX_SEARCH_HITS = 25
 class KnowledgeBaseIssueCode(str, Enum):
     DOCUMENT_MISSING = "knowledge_document_missing"
     DOCUMENT_UNKNOWN = "knowledge_document_unknown"
-    OFFICIAL30_CONVERSION_FAILED = "official30_conversion_failed"
-    OFFICIAL30_SOURCE_MISSING = "official30_source_missing"
     QUERY_EMPTY = "knowledge_query_empty"
     SECTION_UNKNOWN = "knowledge_section_unknown"
 
@@ -49,57 +48,13 @@ class KnowledgeBaseIssueCode(str, Enum):
 @dataclass(frozen=True, slots=True)
 class KnowledgeBaseDocumentSpec:
     document: KnowledgeBaseDocumentSummary
+    projection: type[KnowledgeDocumentProjection] = ProseProjection
 
 
-@dataclass(frozen=True, slots=True)
-class _Official30CaseModuleInventory:
-    case_name: str
-    cppipe_path: Path | None
-    modules: tuple[str, ...]
-
-    @classmethod
-    @lru_cache(maxsize=64)
-    def from_source(
-        cls, case_name: str, cppipe_path: Path, source_mtime_ns: int
-    ) -> _Official30CaseModuleInventory:
-        """Parse the declared source; cache identity includes its file revision."""
-        del source_mtime_ns
-
-        try:
-            modules = tuple(
-                module.name
-                for module in CPPipeParser(cppipe_path).parse()
-                if module.enabled
-            )
-        except (OSError, ValueError, UnicodeDecodeError):
-            modules = ()
-        return cls(case_name=case_name, cppipe_path=cppipe_path, modules=modules)
-
-    @property
-    def unique_modules(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys(self.modules))
-
-    def case_projection_lines(self) -> tuple[str, ...]:
-        """Render the inventory's case-projection lines for the official30 catalog."""
-        lines: list[str] = []
-        if self.modules:
-            lines.append("modules: " + ", ".join(self.unique_modules))
-        if self.cppipe_path is not None:
-            lines.append(f"resolved_cppipe_path: {self.cppipe_path}")
-        return tuple(lines)
 
 
-@dataclass(frozen=True, slots=True)
-class _Official30CaseProjection:
-    case: Mapping[str, JsonValue]
-    lines: tuple[str, ...]
-    source_heading_offset: int
 
 
-@dataclass(frozen=True, slots=True)
-class _Official30RecipeProjection:
-    lines: tuple[str, ...]
-    source_cases_by_heading_line: tuple[tuple[int, Mapping[str, JsonValue]], ...]
 
 
 def load_document_specs_from_manifest(
@@ -142,8 +97,23 @@ def _manifest_document_spec(document: JsonObject) -> KnowledgeBaseDocumentSpec:
                 document,
                 KnowledgeBaseManifestField.SECTION_COUNT,
             ),
-        )
+        ),
+        projection=KnowledgeDocumentProjection.named(
+            _manifest_optional_string(
+                document,
+                KnowledgeBaseManifestField.PROJECTION,
+                default=ProseProjection.projection_name,
+            )
+        ),
     )
+
+
+def _manifest_optional_string(
+    document: JsonObject, field: KnowledgeBaseManifestField, *, default: str
+) -> str:
+    if field.value not in document:
+        return default
+    return _manifest_string(document, field)
 
 
 def _manifest_value(
@@ -206,45 +176,11 @@ def _manifest_string_tuple(
     return tuple(value)
 
 
-@dataclass(frozen=True)
-class _Official30ManifestHeader:
-    manifest_version: JsonValue = "<unknown>"
-    default_pipeline_params: JsonValue = None
-    path_roots: JsonValue = None
-
-    @classmethod
-    def from_mapping(cls, payload: Mapping[str, JsonValue]) -> _Official30ManifestHeader:
-        return cls(
-            manifest_version=payload.get("manifest_version", "<unknown>"),
-            default_pipeline_params=payload.get("default_pipeline_params"),
-            path_roots=payload.get("path_roots"),
-        )
 
 
 _MARKDOWN_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 
 
-def _official30_public_source(
-    cppipe_path: str,
-    source_root: str,
-) -> str:
-    """Convert and render one manifest-resolved official30 case on demand."""
-
-    pipeline_steps, pipeline_config = import_cellprofiler_pipeline(
-        Path(cppipe_path),
-        source_root=Path(source_root),
-    )
-
-    return PipelineDocumentCodec.render(
-        PipelineDocumentCodec.from_values(
-            pipeline_config=pipeline_config,
-            pipeline_steps=pipeline_steps,
-        )
-    )
-
-
-def _native_example_source_section(section: KnowledgeBaseSectionSummary) -> bool:
-    return section.title.endswith(".py")
 
 
 def _parse_sections(lines: tuple[str, ...]) -> tuple[KnowledgeBaseSectionSummary, ...]:
