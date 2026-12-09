@@ -157,6 +157,10 @@ def component_filter_argument(args: argparse.Namespace) -> dict[str, list[str]]:
     return ComponentFilters.from_assignments(args.component_filters).as_mapping()
 
 
+REPEATED_ARGUMENT_ACTIONS = frozenset({"append", "extend"})
+"""argparse actions that accumulate onto their default."""
+
+
 def add_request_factory_option(
     parser: argparse.ArgumentParser,
     request_factory,
@@ -168,6 +172,10 @@ def add_request_factory_option(
     parameter = request_factory_parameter(request_factory, field_name)
     if "dest" not in kwargs and flags and all(flag.startswith("-") for flag in flags):
         kwargs["dest"] = field_name
+    if kwargs.get("action") in REPEATED_ARGUMENT_ACTIONS:
+        # argparse appends onto a default list, so a repeated option starts absent
+        # and the request factory's own default applies when it is never given.
+        kwargs.setdefault("default", argparse.SUPPRESS)
     if "default" not in kwargs and parameter.default is not inspect.Parameter.empty:
         kwargs["default"] = parameter.default
     if "type" not in kwargs and "action" not in kwargs:

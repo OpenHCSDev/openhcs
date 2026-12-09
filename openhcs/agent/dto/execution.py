@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from functools import wraps
 
 from arraypipe.debug.debug_view_models import DebugViewModel
@@ -16,11 +16,13 @@ from zmqruntime.config import (
 )
 
 from formbridge.contracts import (
+    AGENT_CLI_ARGUMENT_METADATA_KEY,
     AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AgentCliArgumentSpec,
     AgentCliRequest,
     AgentDataclassCliRequest,
     AgentError,
+    CliArgument,
 )
 from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
@@ -125,38 +127,8 @@ class RuntimeDebugInspectionRequest(
         )
 
 
-@dataclass(frozen=True, slots=True)
-class CliFieldSpec:
-    """Typed CLI argument metadata attached directly to a request dataclass field."""
-
-    help: str
-    positional: bool = False
-    flags: tuple[str, ...] = ()
-
-    def to_argument_spec(self, field_name: str) -> AgentCliArgumentSpec:
-        return AgentCliArgumentSpec(
-            field_name=field_name,
-            positional=self.positional,
-            flags=self.flags,
-            help=self.help,
-        )
-
-
-class FieldMetadataCliArgsMixin:
-    """Derive ``agent_cli_argument_specs`` from dataclass field metadata."""
-
-    @classmethod
-    def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
-        return tuple(
-            spec.to_argument_spec(f.name)
-            for f in fields(cls)
-            if (spec := f.metadata.get("cli")) is not None
-        )
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeDebugCommandRequest(
-    FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
 ):
     """Request one debug-worker command on a paused OpenHCS debug session.
@@ -169,7 +141,7 @@ class RuntimeDebugCommandRequest(
 
     debug_session_id: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 positional=True,
                 help="Exact debug session id reported by the execution server.",
             ),
@@ -177,7 +149,7 @@ class RuntimeDebugCommandRequest(
     )
     command_type: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 positional=True,
                 help=(
                     "DebugWorkerCommandRequest command type: toggle, step, "
@@ -204,7 +176,6 @@ class RuntimeDebugCommandResult(ExecutionConnectionFields):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeDebugArtifactExportRequest(
-    FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
 ):
     """Request server-side export of one paused debug worker's artifact.
@@ -216,7 +187,7 @@ class RuntimeDebugArtifactExportRequest(
 
     debug_session_id: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 positional=True,
                 help="Exact debug session id reported by the execution server.",
             ),
@@ -224,7 +195,7 @@ class RuntimeDebugArtifactExportRequest(
     )
     artifact_ref: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 positional=True,
                 help="Artifact ref string as reported by runtime-debug-values.",
             ),
@@ -232,7 +203,7 @@ class RuntimeDebugArtifactExportRequest(
     )
     export_root: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 flags=("--export-root",),
                 help="Writable agent root directory receiving the export.",
             ),
@@ -241,7 +212,7 @@ class RuntimeDebugArtifactExportRequest(
     snapshot_store_ref: str | None = field(
         default=None,
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 flags=("--snapshot-store-ref",),
                 help="Optional snapshot store reference for materialization.",
             ),
@@ -250,7 +221,7 @@ class RuntimeDebugArtifactExportRequest(
     snapshot_store_backend: str | None = field(
         default=None,
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 flags=("--snapshot-store-backend",),
                 help="Optional snapshot store backend for materialization.",
             ),

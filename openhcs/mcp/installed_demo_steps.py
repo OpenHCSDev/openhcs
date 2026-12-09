@@ -20,7 +20,6 @@ from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummar
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
-from openhcs.mcp.dev_client_commands.plate import GenerateSyntheticPlateCommandSpec
 from openhcs.mcp.dev_client_commands.plate_file_commands import QueryPlateFilesCommandSpec
 from openhcs.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
@@ -97,7 +96,7 @@ def _generate_plate(
     return _run_mcp(
         client,
         (
-            GenerateSyntheticPlateCommandSpec.command,
+            agent_capabilities.generate_synthetic_plate.cli_command,
             str(plate_path),
             "--grid-rows",
             "1",

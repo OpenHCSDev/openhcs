@@ -1,9 +1,14 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
-from formbridge.contracts import AgentDataclassCliRequest, AgentResultEnvelope
+from formbridge.contracts import (
+    AGENT_CLI_ARGUMENT_METADATA_KEY,
+    AgentDataclassCliRequest,
+    AgentResultEnvelope,
+    CliArgument,
+)
 from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
@@ -14,7 +19,14 @@ from openhcs.core.plate.synthetic_plate_generation import (
 class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
     """Request a bounded synthetic microscopy plate for MCP-driven workflows."""
 
-    output_dir: str
+    output_dir: str = field(
+        metadata={
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
+                positional=True,
+                help="Synthetic plate output directory under OPENHCS_AGENT_WRITE_ROOTS.",
+            ),
+        },
+    )
     grid_rows: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.grid_rows
     grid_cols: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.grid_cols
     tile_width: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.tile_width
@@ -33,15 +45,38 @@ class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
     shared_cell_fraction: float = (
         SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.shared_cell_fraction
     )
-    partition_values: tuple[str, ...] = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.partition_values
+    partition_values: tuple[str, ...] = field(
+        default=SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.partition_values,
+        metadata={
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
+                flags=("--partition-value",),
+                action="append",
+                help="Partition value to generate. Repeat for several.",
+            ),
+        },
+    )
     format: SyntheticPlateFormat = (
         SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.format
     )
-    openhcs_format: bool = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.openhcs_format
+    openhcs_format: bool = field(
+        default=SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.openhcs_format,
+        metadata={
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
+                flags=("--openhcs-format",),
+                action="store_true",
+                help="Also write openhcs_metadata.json for the generated plate.",
+            ),
+        },
     )
-    include_all_components: bool = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.include_all_components
+    include_all_components: bool = field(
+        default=SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.include_all_components,
+        metadata={
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
+                flags=("--omit-singleton-components",),
+                action="store_false",
+                help="Let the generator omit singleton filename components.",
+            ),
+        },
     )
     random_seed: int | None = (
         SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.random_seed
