@@ -177,13 +177,14 @@ class OMEROInstanceManager:
         try:
             connected = conn.connect()
         except (
-            Ice.ConnectionRefusedException,
+            Ice.SocketException,
             OSError,
             RuntimeError,
             TimeoutError,
             ValueError,
         ) as e:
-            # A refused connection is the answer "not running", which lets connect() start it.
+            # A refused or dropped connection means "not running yet": connect() starts the stack
+            # and the readiness wait keeps polling while the server still drops sessions.
             logger.warning(f"OMERO server not running or cannot connect: {e}")
             logger.debug("Full OMERO connection traceback", exc_info=True)
             return False
