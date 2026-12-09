@@ -10,20 +10,26 @@ from __future__ import annotations
 
 from typing import List, Tuple
 
-import numpy as np
 from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
+from arraypipe.callable.unified_registry import ImportedLibraryRegistry
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
 from openhcs.utils.import_utils import optional_import_placeholder
 
 
 
-class CupyRegistry(RuntimeTestingRegistryBase):
+cupy = optional_import_placeholder("cupy")
+
+
+class CupyRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
     """Clean CuPy registry with internal GPU handling logic."""
 
     # Registry name for auto-registration
     _registry_name = "cupy"
+    library_import = "cucim.skimage"
+    version_import = "cucim"
+    module_patterns = ("cupy", "cucim")
 
     # Library-specific exclusions (uses common ones)
     EXCLUSIONS = LibraryRegistryBase.COMMON_EXCLUSIONS
@@ -45,29 +51,9 @@ class CupyRegistry(RuntimeTestingRegistryBase):
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.CUPY.value
 
-    def __init__(self):
-        super().__init__("cupy")
-        self._cupy = optional_import_placeholder("cupy")
-        self._cucim = optional_import_placeholder("cucim")
-        self._cucim_skimage = optional_import_placeholder("cucim.skimage")
-
-    # ===== ESSENTIAL ABC METHODS =====
-    def get_library_version(self) -> str:
-        return self._cucim.__version__
-
     def is_library_available(self) -> bool:
-        return bool(self._cupy) and bool(self._cucim_skimage)
-
-    def get_library_object(self):
-        return self._cucim_skimage
-
-    def get_module_patterns(self) -> List[str]:
-        """Get module patterns for CuPy (includes cucim patterns)."""
-        return ["cupy", "cucim"]
-
-    def get_display_name(self) -> str:
-        """Get proper display name for CuPy."""
-        return "CuPy"
+        """cuCIM's catalogue runs on CuPy arrays, so both must import."""
+        return bool(cupy) and super().is_library_available()
 
     def _warmup_library(self) -> None:
         """
@@ -76,19 +62,19 @@ class CupyRegistry(RuntimeTestingRegistryBase):
         This mirrors GUI behavior (PyQtGraph imports CuPy early) so detached
         interpreters fail fast if CUDA libraries are missing.
         """
-        if not self._cupy or not self._cucim_skimage:
+        if not self.is_library_available():
             raise RuntimeError("CuPy or CuCIM not available for warm-up")
 
         try:
-            _ = self._cupy.zeros((1,), dtype=self.FLOAT_DTYPE)
-            self._cupy.cuda.runtime.deviceSynchronize()
+            _ = cupy.zeros((1,), dtype=self.FLOAT_DTYPE)
+            cupy.cuda.runtime.deviceSynchronize()
         except Exception as exc:
             raise RuntimeError(f"CuPy warm-up failed: {exc}") from exc
 
     # ===== HOOK IMPLEMENTATIONS =====
     def _create_array(self, shape: Tuple[int, ...], dtype):
         try:
-            return self._cupy.random.rand(*shape).astype(dtype)
+            return cupy.random.rand(*shape).astype(dtype)
         except Exception as e:
             # If CUDA initialization fails, raise a more descriptive error
             raise RuntimeError(
@@ -109,4 +95,4 @@ class CupyRegistry(RuntimeTestingRegistryBase):
     def _stack_2d_results(self, func, test_3d):
         """Stack 2D results using CuPy."""
         results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
-        return self._cupy.stack(results)
+        return cupy.stack(results)

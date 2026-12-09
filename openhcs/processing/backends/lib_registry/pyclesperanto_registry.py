@@ -11,15 +11,14 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from enum import Enum
-from typing import List, Tuple
 
 import numpy as np
 from arraypipe.callable.callable_declaration_values import POSITIONAL_PARAMETER_KINDS
 from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
+from arraypipe.callable.unified_registry import ImportedLibraryRegistry
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
-from openhcs.utils.import_utils import optional_import_placeholder
 
 
 
@@ -36,11 +35,13 @@ class PyclesperantoRuntimeParameter(Enum):
         return self.value if self.value in signature.parameters else None
 
 
-class PyclesperantoRegistry(RuntimeTestingRegistryBase):
+class PyclesperantoRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
     """Clean pyclesperanto registry with internal library-specific logic."""
 
     # Registry name for auto-registration
     _registry_name = "pyclesperanto"
+    library_import = "pyclesperanto"
+    module_patterns = ("pyclesperanto", "cle")
 
     # Library-specific exclusions extending common ones
     EXCLUSIONS = LibraryRegistryBase.COMMON_EXCLUSIONS | {
@@ -60,8 +61,7 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
     MEMORY_TYPE = MemoryType.PYCLESPERANTO.value
 
     def __init__(self):
-        super().__init__("pyclesperanto")
-        self._pyclesperanto = optional_import_placeholder("pyclesperanto")
+        super().__init__()
         # Internal constants for dtype handling
         self._BINARY_FUNCTIONS = {"binary_infsup", "binary_supinf"}
         self._UINT8_FUNCTIONS = {"mode", "mode_box", "mode_sphere"}
@@ -74,20 +74,6 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
             "input_image",
             "input_image0",
         }
-
-    # ===== ESSENTIAL ABC METHODS =====
-    def get_library_version(self) -> str:
-        return self._pyclesperanto.__version__
-
-    def is_library_available(self) -> bool:
-        return bool(self._pyclesperanto)
-
-    def get_library_object(self):
-        return self._pyclesperanto
-
-    def get_module_patterns(self) -> List[str]:
-        """Get module patterns for pyclesperanto (includes 'cle' alternative)."""
-        return ["pyclesperanto", "cle"]
 
     # ===== HOOK IMPLEMENTATIONS =====
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
@@ -143,4 +129,4 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
     def _stack_2d_results(self, func, test_3d):
         """Stack 2D results using CLE."""
         results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
-        return self._pyclesperanto.concatenate_along_z(*results)
+        return self.library_object.concatenate_along_z(*results)
