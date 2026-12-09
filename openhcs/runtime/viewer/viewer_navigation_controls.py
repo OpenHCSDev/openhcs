@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Self
 
 from arraypipe.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import (
     StreamProducerIdentity,
-    StreamProducerPayloadMapping,
 )
-
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -33,7 +31,6 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
     route_key: str
     axis_indices: Mapping[str, int] = field(default_factory=dict)
     display_axes: tuple[str, str] | None = None
-
 
     def requested_display_order(
         self,
@@ -195,17 +192,6 @@ class ViewerLayerRetirementControlOptions:
             if len(frozenset(producers)) != len(producers):
                 raise ValueError("Retirement producer identities must be distinct.")
 
-    @classmethod
-    def from_overrides(
-        cls, *, expected_producers: Mapping[
-            str, Sequence[StreamProducerIdentity | StreamProducerPayloadMapping]
-        ],
-    ) -> Self:
-        return cls(expected_producers={
-            route: tuple(StreamProducerIdentity.from_payload(value) for value in values)
-            for route, values in expected_producers.items()
-        })
-
 
 @dataclass(frozen=True, kw_only=True)
 class ViewerLayerIsolationControlOptions:
@@ -238,20 +224,6 @@ class ViewerLayerIsolationControlOptions:
             axis_indices=self.axis_indices,
             visible=True,
             selected=True,
-        )
-
-    @classmethod
-    def from_overrides(
-        cls,
-        *,
-        visible_route_keys: Sequence[str],
-        selected_route_key: str | None = None,
-        axis_indices: Mapping[str, int] | None = None,
-    ) -> Self:
-        return cls(
-            visible_route_keys=tuple(visible_route_keys),
-            selected_route_key=selected_route_key,
-            axis_indices=dict(axis_indices or {}),
         )
 
     @property

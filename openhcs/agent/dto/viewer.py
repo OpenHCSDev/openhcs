@@ -5,13 +5,12 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Annotated, ClassVar, Self, cast
+from typing import ClassVar, Self, cast
 
 from arraypipe.registry import KeyedAutoRegistry
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from formbridge.services.window_snapshot import (
-    WindowSnapshotCaptureScope,
     WindowSnapshotCaptureSpec,
     WindowSnapshotFrameCondition,
     WindowVisualObservation,
@@ -23,7 +22,6 @@ from python_introspect import (
     project_dataclass,
     to_jsonable,
 )
-from pydantic import BeforeValidator
 from zmqruntime.timeouts import OperationDeadline
 from zmqruntime.viewer_protocol import (
     ViewerImageIntensityControlOptions,
@@ -129,6 +127,7 @@ class ViewerWindowCloseRequest(ViewerWindowControlRequest):
 class ViewerWindowSnapshotRequest(
     WindowSnapshotCaptureSpec, ViewerWindowControlRequest
 ):
+    output_dir_path: str = str(DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR)
     frame_condition: WindowSnapshotFrameCondition = (
         WindowSnapshotFrameCondition.RENDER_COMPLETE
     )
@@ -156,53 +155,6 @@ class ViewerWindowSnapshotRequest(
 
     def snapshot_operation_deadline(self) -> OperationDeadline | None:
         return self.operation_deadline
-
-    @classmethod
-    def from_connection(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        output_dir_path: str | None = None,
-        capture_scope: str = WindowSnapshotCaptureScope.WIDGET.value,
-        frame_condition: WindowSnapshotFrameCondition = WindowSnapshotFrameCondition.RENDER_COMPLETE,
-        observation_timeout_s: float | None = None,
-    ) -> ViewerWindowSnapshotRequest:
-        if output_dir_path is None:
-            output_dir_path = str(DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR)
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            output_dir_path=output_dir_path,
-            capture_scope=WindowSnapshotCaptureScope(capture_scope),
-            frame_condition=WindowSnapshotFrameCondition(frame_condition),
-            observation_timeout_s=observation_timeout_s,
-        )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        output_dir_path: str | None = None,
-        capture_scope: str = WindowSnapshotCaptureScope.WIDGET.value,
-        frame_condition: WindowSnapshotFrameCondition = WindowSnapshotFrameCondition.RENDER_COMPLETE,
-        observation_timeout_s: float | None = None,
-    ) -> ViewerWindowSnapshotRequest:
-        return cls.from_connection(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            output_dir_path=output_dir_path,
-            capture_scope=capture_scope,
-            frame_condition=frame_condition,
-            observation_timeout_s=observation_timeout_s,
-        )
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **to_jsonable(self.capture_fields()),
-        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -391,43 +343,16 @@ class ViewerWindowNavigationRequest(ViewerWindowControlRequest):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowLayerIsolationRequest(ViewerWindowControlRequest):
-    isolation: ViewerLayerIsolationControlOptions
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        visible_route_keys: tuple[str, ...] | list[str],
-        selected_route_key: str | None = None,
-        axis_indices: dict[str, int] | None = None,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            isolation=ViewerLayerIsolationControlOptions.from_overrides(
-                visible_route_keys=visible_route_keys,
-                selected_route_key=selected_route_key,
-                axis_indices=axis_indices,
-            ),
-        )
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        payload: dict[str, JsonValue] = {}
-        payload.update(
-            {
-                "visible_route_keys": list(self.isolation.requested_visible_route_keys),
-                "selected_route_key": self.isolation.selected_route_key,
-                "axis_indices": dict(self.isolation.axis_indices),
-            }
-        )
-        return payload
+    isolation: ViewerLayerIsolationControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowLayerRetirementRequest(ViewerWindowPresentationRequest):
-    retirement: ViewerLayerRetirementControlOptions
+    retirement: ViewerLayerRetirementControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
     message_type = OpenHCSViewerControlMessageType.RETIRE_LAYERS.value
 
     @property
@@ -437,33 +362,6 @@ class ViewerWindowLayerRetirementRequest(ViewerWindowPresentationRequest):
     @property
     def control_payload(self):
         return self
-
-    @classmethod
-    def from_fields(
-        cls, *, connection: ExecutionConnectionSpec,
-        expected_producers: dict[
-            str,
-            list[Annotated[
-                StreamProducerIdentity,
-                BeforeValidator(StreamProducerIdentity.from_payload),
-            ]],
-        ],
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(
-            connection=connection, timeout_ms=timeout_ms,
-            retirement=ViewerLayerRetirementControlOptions.from_overrides(
-                expected_producers=expected_producers,
-            ),
-        )
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            "expected_producers": {
-                route: [to_jsonable(producer.to_payload()) for producer in producers]
-                for route, producers in self.retirement.expected_producers.items()
-            },
-        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
