@@ -59,7 +59,6 @@ from arraypipe.payload.runtime_plane_projection import (
 )
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value, as_runtime_value
 from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
