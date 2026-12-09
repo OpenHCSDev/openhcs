@@ -309,7 +309,7 @@ openhcs_describe_function
 
 Authorities:
 
-- `openhcs.core.config.GlobalPipelineConfig`
+- `arraypipe.config.GlobalPipelineConfig`
 - generated `PipelineConfig`
 - ObjectState lazy dataclass machinery:
   - `LazyDataclassFactory`
@@ -404,8 +404,8 @@ Implementation note:
 
 Authorities:
 
-- `openhcs.core.steps.function_step.FunctionStep`
-- `openhcs.core.steps.abstract.AbstractStep`
+- `arraypipe.steps.function_step.FunctionStep`
+- `arraypipe.steps.abstract.AbstractStep`
 - `FunctionStepTransportAuthority`
 - function catalog service
 - pycodify formatters

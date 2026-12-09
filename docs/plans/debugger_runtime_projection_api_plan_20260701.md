@@ -16,16 +16,16 @@ missing fact onto one of the authorities below.
 
 Allowed authorities:
 
-- `openhcs.core.progress.ProgressEvent`
-- `openhcs.core.debug.DebugProgressContext`
-- `openhcs.core.debug.DebugCursor`
-- `openhcs.core.debug.DebugEventType`
-- `openhcs.core.debug.DebugSession`
-- `openhcs.core.debug.DebugTerminalSummary`
-- `openhcs.core.debug.DebugSnapshot`
-- `openhcs.core.progress.projection.ExecutionRuntimeProjection`
-- `openhcs.core.progress.runtime_tree.RuntimeTreeNodeDeclarationBase`
-- `openhcs.core.progress.debug_projection.DebugRuntimeProjection`
+- `arraypipe.progress.ProgressEvent`
+- `arraypipe.debug.DebugProgressContext`
+- `arraypipe.debug.DebugCursor`
+- `arraypipe.debug.DebugEventType`
+- `arraypipe.debug.DebugSession`
+- `arraypipe.debug.DebugTerminalSummary`
+- `arraypipe.debug.DebugSnapshot`
+- `arraypipe.progress.projection.ExecutionRuntimeProjection`
+- `arraypipe.progress.runtime_tree.RuntimeTreeNodeDeclarationBase`
+- `arraypipe.progress.debug_projection.DebugRuntimeProjection`
 - `openhcs.core.debug_session_projection.DebugSessionPhaseDeclarationBase`
 - `openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.PipelineDebugActionDeclarationBase`
 - `openhcs.pyqt_gui.widgets.shared.services.debug_session_projection.PipelineDebugSessionContext`
@@ -759,8 +759,8 @@ Verified dynamic channels in the current codebase:
 
 Authority:
 
-- `openhcs.core.progress.types.ProgressEvent`
-- `openhcs.core.progress.projection.build_execution_runtime_projection(...)`
+- `arraypipe.progress.types.ProgressEvent`
+- `arraypipe.progress.projection.build_execution_runtime_projection(...)`
 - `openhcs.pyqt_gui.widgets.shared.services.progress_workflow_service.ProgressWorkflowService.on_progress(...)`
 
 Runtime facts available from `ProgressEvent`:
@@ -783,8 +783,8 @@ Concrete instruction:
 
 Authority:
 
-- `openhcs.core.debug.DebugProgressEventRequest.to_progress_event()`
-- `openhcs.core.debug.DebugProgressContext`
+- `arraypipe.debug.DebugProgressEventRequest.to_progress_event()`
+- `arraypipe.debug.DebugProgressContext`
 - `openhcs.pyqt_gui.widgets.shared.services.debug_progress_service.DebugProgressNotificationService`
 
 Runtime facts available from debug progress context:
@@ -809,8 +809,8 @@ Concrete instruction:
 
 Authority:
 
-- `openhcs.core.progress.live_measurements.LiveMeasurementProgressPayload`
-- `openhcs.core.progress.live_measurements.LiveMeasurementTablePreview`
+- `arraypipe.progress.live_measurements.LiveMeasurementProgressPayload`
+- `arraypipe.progress.live_measurements.LiveMeasurementTablePreview`
 - `openhcs.pyqt_gui.widgets.shared.services.live_measurement_progress_service.LiveMeasurementProgressNotificationService`
 - `openhcs.pyqt_gui.windows.live_measurements_window.LiveMeasurementTableModel`
 
@@ -838,9 +838,9 @@ Concrete instruction:
 
 Authority:
 
-- `openhcs.core.debug.DebugPausedWorkerController.runtime_inspection_view()`
-- `openhcs.core.debug.DebugRuntimeInspectionRequest`
-- `openhcs.core.debug.DebugRuntimeInspectionResponse`
+- `arraypipe.debug.DebugPausedWorkerController.runtime_inspection_view()`
+- `arraypipe.debug.DebugRuntimeInspectionRequest`
+- `arraypipe.debug.DebugRuntimeInspectionResponse`
 - `openhcs.runtime.zmq_debug_control.DebugRuntimeInspectionMessageStrategy`
 - `openhcs.runtime.zmq_execution_client.ZMQExecutionClient.get_debug_runtime_inspection(...)`
 
@@ -864,9 +864,9 @@ Concrete instruction:
 
 Authority:
 
-- `openhcs.core.debug.DebugSnapshot`
-- `openhcs.core.debug.DebugSnapshotStore`
-- `openhcs.core.debug.DebugSnapshotReadRequest`
+- `arraypipe.debug.DebugSnapshot`
+- `arraypipe.debug.DebugSnapshotStore`
+- `arraypipe.debug.DebugSnapshotReadRequest`
 - `openhcs.runtime.zmq_debug_control.DebugSnapshotReadMessageStrategy`
 
 Runtime facts available through snapshots:
@@ -1151,7 +1151,7 @@ Do not add a `DebugEventType -> ProgressStatus` or
 `DebugEventType -> DebugTimelineNodeState` dictionary. Also do not encode those
 fields as tuple payloads on `DebugEventType`. `DebugEventType` remains a closed
 wire enum. The semantic owner is a nominal declaration family in
-`openhcs.core.debug.debug_runtime`:
+`arraypipe.debug.debug_runtime`:
 
 ```python
 class DebugBoundaryOutcome(str, Enum):
@@ -1214,10 +1214,10 @@ self.debug_event.event_type
 ).progress_status` and delete
 `DebugProgressStatus._STATUS_BY_EVENT_TYPE`.
 
-Keep `DebugTimelineNodeState` in `openhcs.core.progress.debug_projection` for
+Keep `DebugTimelineNodeState` in `arraypipe.progress.debug_projection` for
 this slice, and derive started/completed/failed state from
 `DebugBoundaryEventDeclarationBase.for_event_type(event_type).boundary_outcome`.
-Do not import the projection module into `openhcs.core.debug.py`; the dependency
+Do not import the projection module into `arraypipe.debug.py`; the dependency
 direction remains projection importing core debug.
 
 Any existing use of `DebugEventType.reports_output_artifacts` moves to the
@@ -1335,7 +1335,7 @@ runtime aggregate. Its only permitted `events_by_execution` scan produces
 not recompute execution/plate/axis completion, failure, or percent rules already
 owned by `build_execution_runtime_projection(...)`. If the debugger needs more
 generic event topology, extract a public adapter hook from
-`openhcs.core.progress.projection` or use `zmqruntime.progress` directly instead
+`arraypipe.progress.projection` or use `zmqruntime.progress` directly instead
 of creating another traversal convention.
 
 If another host needs to supply the same information, use a protocol in the UI

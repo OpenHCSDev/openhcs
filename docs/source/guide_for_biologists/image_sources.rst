@@ -250,9 +250,12 @@ produced on another channel of the same declared image set, use the existing
 
 .. code-block:: python
 
-   from openhcs.core.artifacts.specs import ArtifactSpec
-   from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-   from openhcs.core.artifacts.relations import InputImageSetContextSourceRelation
+   from arraypipe.artifacts.specs import ArtifactSpec
+   from arraypipe.artifacts.payload_kinds import (
+       ImageArtifactType,
+       ObjectLabelsArtifactType,
+   )
+   from arraypipe.artifacts.relations import InputImageSetContextSourceRelation
 
    SIGNAL = ArtifactSpec.input(
        "Signal", ImageArtifactType, parameter_name="signal",
@@ -297,26 +300,26 @@ the same document. Filenames are exact examples; replace them with names present
 directly under the selected plate directory.
 
 ``PipelineConfig.source_bindings_config`` takes ``LazySourceBindingsConfig``
-from ``openhcs.core.config.pipeline_config``. ``SourceBindingsConfig`` names the concrete
+from ``arraypipe.config.pipeline_config``. ``SourceBindingsConfig`` names the concrete
 source-binding semantics; do not pass that concrete class to this lazy field.
 
 .. code-block:: python
 
    from openhcs.constants.input_source import ReadPipelineStart
-   from openhcs.core.config.pipeline_config import (
+   from arraypipe.config.pipeline_config import (
        LazyProcessingConfig,
        LazySourceBindingsConfig,
        LazyStepSourceBindingsConfig,
        PipelineConfig,
    )
-   from openhcs.core.source.source_bindings import (
+   from arraypipe.source.source_bindings import (
        NamedSourceBinding,
        SourceFileName,
        SourceFilterClause,
        SourceSelector,
        TextEquals,
    )
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.steps.function_step import FunctionStep
    from openhcs.processing.backends.processors.numpy_processor import (
        stack_percentile_normalize,
    )
@@ -430,8 +433,8 @@ values equal merely to satisfy validation.
 
 .. code-block:: python
 
-   from openhcs.core.config.pipeline_config import LazySourceBindingsConfig, PipelineConfig
-   from openhcs.core.source.source_bindings import (
+   from arraypipe.config.pipeline_config import LazySourceBindingsConfig, PipelineConfig
+   from arraypipe.source.source_bindings import (
        ComponentSelector,
        NamedSourceBinding,
        SourceSelector,

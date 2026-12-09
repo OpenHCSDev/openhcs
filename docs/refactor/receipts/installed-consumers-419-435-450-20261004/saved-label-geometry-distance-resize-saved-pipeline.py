@@ -7,8 +7,8 @@ from openhcs.constants.constants import (
     VariableComponents,
 )
 from openhcs.constants.input_source import InputSource
-from openhcs.core.artifacts import ObjectLabelsArtifactType
-from openhcs.core.config.pipeline_config import (
+from arraypipe.artifacts import ObjectLabelsArtifactType
+from arraypipe.config.pipeline_config import (
     LazyAnalysisConsolidationConfig,
     LazyCompilationDebugConfig,
     LazyDtypeConfig,
@@ -30,7 +30,7 @@ from openhcs.core.config.pipeline_config import (
     MultiprocessingStartMethod,
     PipelineConfig,
 )
-from openhcs.core.source.source_bindings import (
+from arraypipe.source.source_bindings import (
     ComponentSelector,
     LazySourceBindingsConfig,
     LazyStepSourceBindingsConfig,
@@ -42,14 +42,14 @@ from openhcs.core.source.source_bindings import (
     SourceProjectionRole,
     SourceSelector,
 )
-from openhcs.core.source.source_metadata import (
+from arraypipe.source.source_metadata import (
     SourceFilterClause,
     SourceFilterMatchType,
     SourceFilterSubject,
     SourceVoxelSpacing,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.steps.function_step import FunctionStep
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import ImageMathOperation
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import MorphOperation
 from openhcs.processing.func_registry import get_function

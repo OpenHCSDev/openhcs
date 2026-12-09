@@ -50,7 +50,7 @@ Nothing was left of the contract half.
 |---|---|---|
 | Function registry cache, compiled plans | runtime | reset |
 | Saved pipelines | durable | unchanged: they name functions through the catalog |
-| **User custom functions that import `openhcs.processing.materialization`** | durable | **K8-Q1 (owner): no tool; such files fail loudly on import and are edited to `openhcs.core.materialization`.** Same default as G7-Q1 and K4-Q1 |
+| **User custom functions that import `openhcs.processing.materialization`** | durable | **K8-Q1 (owner): no tool; such files fail loudly on import and are edited to `arraypipe.materialization`.** Same default as G7-Q1 and K4-Q1 |
 
 ## Template-crop file naming (coordinator-assigned; accepted: tests were stale)
 

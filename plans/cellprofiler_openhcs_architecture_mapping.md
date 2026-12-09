@@ -562,7 +562,7 @@ def test_abstraction_leak():
 ### 10.1 New Decorator for CellProfiler Modules
 
 ```python
-from openhcs.core.pipeline.cellprofiler_contracts import cellprofiler_module
+from arraypipe.pipeline.cellprofiler_contracts import cellprofiler_module
 
 @cellprofiler_module(
     module_name="IdentifyPrimaryObjects",

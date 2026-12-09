@@ -16,15 +16,15 @@ OpenHCS Implementation Path
 
 OpenHCS-specific modules:
 
-- ``openhcs.core.progress.types`` owns the registered stream (``ProgressStream``),
+- ``arraypipe.progress.types`` owns the registered stream (``ProgressStream``),
   phase (``ProgressPhase``), and status (``ProgressStatus``) semantics carried by
   ``ProgressEvent``.
-- ``openhcs.core.progress.registry`` owns OpenHCS semantic keying over the generic
+- ``arraypipe.progress.registry`` owns OpenHCS semantic keying over the generic
   registry.
-- ``openhcs.core.progress.projection``, ``openhcs.core.progress.debug_projection``,
-  and ``openhcs.core.progress.runtime_tree`` own the OpenHCS execution, debugger,
+- ``arraypipe.progress.projection``, ``arraypipe.progress.debug_projection``,
+  and ``arraypipe.progress.runtime_tree`` own the OpenHCS execution, debugger,
   and tree projections.
-- ``openhcs.core.progress`` emits worker events through the configured progress
+- ``arraypipe.progress`` emits worker events through the configured progress
   queue. ``openhcs.runtime.zmq.zmq_progress`` constructs execution-server events and
   owns the compiler queue adapter.
 
@@ -78,7 +78,7 @@ retained state to status text:
 - ``DebugExecutionPolicy`` installs the selected event sink and controls bounded
   execution, replay, axis selection, and the debugger-specific execution shape.
 
-These are nominal authorities in ``openhcs.core.debug.debug_runtime``. Consumers query their
+These are nominal authorities in ``arraypipe.debug.debug_runtime``. Consumers query their
 registries and typed values; they do not maintain command lists, event tables, or
 parallel debugger state machines.
 

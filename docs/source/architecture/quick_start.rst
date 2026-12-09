@@ -55,15 +55,15 @@ A minimal declaration uses an ordinary registered callable:
 
 .. code-block:: python
 
-   from openhcs.core.memory.decorators import numpy
+   from arraypipe.memory.decorators import numpy
    from openhcs.constants.input_source import ReadPipelineStart
-   from openhcs.core.config.pipeline_config import (
+   from arraypipe.config.pipeline_config import (
        LazyProcessingConfig,
        LazyStepSourceBindingsConfig,
        PipelineConfig,
    )
-   from openhcs.core.steps.function_step import FunctionStep
-   from openhcs.core.callable.processing_contracts import Pure2DContract
+   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def rescale(image, *, gain: float = 1.0):
@@ -173,7 +173,7 @@ The public importer lowers a ``.cppipe`` directly to the same declarations:
        source_root="/data/plate",
    )
 
-   from openhcs.core.io.pipeline_document import PipelineDocumentCodec
+   from arraypipe.io.pipeline_document import PipelineDocumentCodec
 
    pipeline_document = PipelineDocumentCodec.from_values(
        pipeline_config=pipeline_config,
@@ -223,13 +223,13 @@ For files such as ``A01_s1_DNA.tif`` and ``A01_s1_GFP.tif``:
 .. code-block:: python
 
    from openhcs.constants.input_source import ReadPipelineStart
-   from openhcs.core.config.pipeline_config import (
+   from arraypipe.config.pipeline_config import (
        LazyProcessingConfig,
        LazySourceBindingsConfig,
        LazyStepSourceBindingsConfig,
        PipelineConfig,
    )
-   from openhcs.core.source.source_bindings import (
+   from arraypipe.source.source_bindings import (
        ComponentSelector,
        FromFileName,
        MetadataExtractionRule,
@@ -241,7 +241,7 @@ For files such as ``A01_s1_DNA.tif`` and ``A01_s1_GFP.tif``:
        SourceSelector,
        TextContains,
    )
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
    from openhcs.processing.backends.processors.numpy_processor import (
        stack_percentile_normalize,

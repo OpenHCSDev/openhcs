@@ -3,9 +3,9 @@
 from pathlib import Path
 from openhcs.constants import AllComponents, GroupBy, Microscope, VariableComponents
 from openhcs.constants.input_source import InputSource
-from openhcs.core.artifacts import ArtifactInputPlan, ArtifactOutputPlan, ImageArtifactType
-from openhcs.core.config.pipeline_config import LazyPathPlanningConfig, LazyProcessingConfig, LazyVFSConfig, MaterializationBackend, PipelineConfig
-from openhcs.core.source.source_bindings import (
+from arraypipe.artifacts import ArtifactInputPlan, ArtifactOutputPlan, ImageArtifactType
+from arraypipe.config.pipeline_config import LazyPathPlanningConfig, LazyProcessingConfig, LazyVFSConfig, MaterializationBackend, PipelineConfig
+from arraypipe.source.source_bindings import (
     ComponentSelector,
     LazySourceBindingsConfig,
     LazyStepSourceBindingsConfig,
@@ -16,7 +16,7 @@ from openhcs.core.source.source_bindings import (
     SourceBindingMatchPlan,
     SourceSelector,
 )
-from openhcs.core.source.source_metadata import (
+from arraypipe.source.source_metadata import (
     MetadataExtractionRule,
     MetadataSource,
     SourceFilterClause,
@@ -25,7 +25,7 @@ from openhcs.core.source.source_metadata import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity import RescaleIntensityModule, rescale_intensity
 
 primary_binding, reference_binding = RescaleIntensityModule.declared_artifact_bindings(plan_type=ArtifactInputPlan, artifact_type=ImageArtifactType)

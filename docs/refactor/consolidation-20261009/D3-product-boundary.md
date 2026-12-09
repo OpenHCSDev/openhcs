@@ -30,7 +30,7 @@
 ## Guards
 
 `tests/unit/test_product_boundary_guards.py`:
-- Every removed module (`openhcs.introspection`, `openhcs.validation`, `openhcs.components`, `openhcs.core.components.multiprocessing`, `openhcs.utils.pipeline_migration`, `openhcs.agent.blind_recipe_audit`, `openhcs.mcp.recorded_evidence`, `openhcs.mcp.memory_diagnostic*`) is absent from the tree.
+- Every removed module (`openhcs.introspection`, `openhcs.validation`, `openhcs.components`, `arraypipe.components.multiprocessing`, `openhcs.utils.pipeline_migration`, `openhcs.agent.blind_recipe_audit`, `openhcs.mcp.recorded_evidence`, `openhcs.mcp.memory_diagnostic*`) is absent from the tree.
 - AST check: no module under `openhcs/` imports, or names as a dotted module string, a removed module or anything in `scripts` or `benchmark`.
 
 ## Tests

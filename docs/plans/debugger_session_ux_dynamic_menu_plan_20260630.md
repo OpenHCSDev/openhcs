@@ -39,7 +39,7 @@ still structurally weak:
   single richer session/action view model for the UI to render.
 
 This plan turns the debug toolbar into a typed session projection. The runtime
-authorities remain in `openhcs.core.debug.debug_runtime`; the UI bridge and Qt widget consume
+authorities remain in `arraypipe.debug.debug_runtime`; the UI bridge and Qt widget consume
 one OpenHCS GUI projection instead of each re-deriving availability.
 
 ## Existing Authorities
@@ -48,14 +48,14 @@ one OpenHCS GUI projection instead of each re-deriving availability.
 
 Keep these as runtime/session authorities:
 
-- `openhcs.core.debug.DebugCommandType`
-- `openhcs.core.debug.DebugCommandPolicyRow`
-- `openhcs.core.debug.DebugSession`
-- `openhcs.core.debug.DebugCursor`
-- `openhcs.core.debug.DebugPausedWorkerStatus`
-- `openhcs.core.debug.DebugExecutionConfig`
-- `openhcs.core.debug.DebugInvocationExecutionStrategy`
-- `openhcs.core.debug.DebugStepStopStrategy`
+- `arraypipe.debug.DebugCommandType`
+- `arraypipe.debug.DebugCommandPolicyRow`
+- `arraypipe.debug.DebugSession`
+- `arraypipe.debug.DebugCursor`
+- `arraypipe.debug.DebugPausedWorkerStatus`
+- `arraypipe.debug.DebugExecutionConfig`
+- `arraypipe.debug.DebugInvocationExecutionStrategy`
+- `arraypipe.debug.DebugStepStopStrategy`
 - `openhcs.core.debug_views.DebugViewModel`
 - `openhcs.core.debug_views.DebugViewSection`
 - `openhcs.core.debug_views.DebugViewTable`
@@ -189,7 +189,7 @@ from typing import TYPE_CHECKING, ClassVar, Protocol
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.debug.debug_runtime import DebugCommand, DebugCommandType
+from arraypipe.debug.debug_runtime import DebugCommand, DebugCommandType
 
 if TYPE_CHECKING:
     from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
@@ -449,7 +449,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from openhcs.core.debug.debug_runtime import DebugSession
+from arraypipe.debug.debug_runtime import DebugSession
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
     DebugActionPlacement,
     PipelineDebugActionDeclarationBase,
@@ -714,7 +714,7 @@ Update:
 `openhcs/pyqt_gui/widgets/debug_toolbar.py`
 
 ```python
-from openhcs.core.debug.debug_runtime import DebugCommandType
+from arraypipe.debug.debug_runtime import DebugCommandType
 from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
     DebugActionRenderModel,
     DebugToolbarActionProjector,

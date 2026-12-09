@@ -45,7 +45,7 @@ Production (Python under `openhcs/`): −1331 +1248. The net is small because th
 | `ExecutionStatus`, `is_error`, `is_cancelled`, `ExecutionResult.success/error/cancelled` | **derived** (the result subclasses) |
 | `ZMQExecutionAxisOutcome` | **derived** (`ExecutionResult.without_runtime_observation`) |
 | `NamedSourceBinding.input_plan` (`core/source_bindings.py`) | **unused** (no caller in `openhcs/`, tests, benchmark or scripts) |
-| `openhcs.core.context.ProcessingContext` re-export | **contract** (no re-exports) |
+| `arraypipe.context.ProcessingContext` re-export | **contract** (no re-exports) |
 
 **Tests-only** (behaviour the interface admits that no test exercises):
 - `ComponentGroupScope.of` removes duplicate keys and reads an empty key tuple as "no named keys"; `from_raw` kept duplicates and rejected an empty tuple. No producer of duplicate or empty keys is tested.

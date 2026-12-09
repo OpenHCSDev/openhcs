@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from openhcs.constants import GroupBy, Microscope, VariableComponents
-from openhcs.core.config.pipeline_config import (
+from arraypipe.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
@@ -12,7 +12,7 @@ from openhcs.core.config.pipeline_config import (
     MaterializationBackend,
     PipelineConfig,
 )
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 from openhcs.processing.backends.enhance.basic_processor_jax import (
     basic_flatfield_correction_jax,
 )

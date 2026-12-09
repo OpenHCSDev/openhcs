@@ -315,8 +315,8 @@ python -m pip install "openhcs[gui,mcp,viz]"
 from pathlib import Path
 
 from objectstate import set_global_config
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 
 plate_path = Path("/data/plate").resolve()

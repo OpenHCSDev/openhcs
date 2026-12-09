@@ -17,8 +17,8 @@ configuration objects.
 
 .. code-block:: python
 
-   from openhcs.core.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
+   from arraypipe.steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    def normalize(image, *, scale=1.0):
@@ -69,9 +69,9 @@ Compilation and execution
    from pathlib import Path
 
    from objectstate import set_global_config
-   from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-   from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-   from openhcs.core.progress.types import ProgressExecutionContext
+   from arraypipe.config.pipeline_config import GlobalPipelineConfig
+   from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+   from arraypipe.progress.types import ProgressExecutionContext
 
    plate_path = Path("/data/plate").resolve()
    set_global_config(GlobalPipelineConfig, GlobalPipelineConfig())
@@ -110,22 +110,22 @@ through the declaration-generated :doc:`../reference/configuration` rather than
 copying a static field table. These are the stable import locations for the
 main integration surface:
 
-``openhcs.core.steps.function_step.FunctionStep``
+``arraypipe.steps.function_step.FunctionStep``
    A declarative processing step.
 
-``openhcs.core.config.pipeline_config.PipelineConfig``
+``arraypipe.config.pipeline_config.PipelineConfig``
    Pipeline-wide source, execution, and materialization configuration.
 
-``openhcs.core.config.pipeline_config.GlobalPipelineConfig``
+``arraypipe.config.pipeline_config.GlobalPipelineConfig``
    Process-wide defaults installed in the ObjectState context.
 
-``openhcs.core.config.pipeline_config.ProcessingConfig``
+``arraypipe.config.pipeline_config.ProcessingConfig``
    Per-step axis and grouping semantics.
 
-``openhcs.core.orchestrator.orchestrator.PipelineOrchestrator``
+``arraypipe.orchestrator.orchestrator.PipelineOrchestrator``
    The application-facing compile and execute coordinator.
 
-``openhcs.core.execution.compiled_execution.CompiledExecutionBundle``
+``arraypipe.execution.compiled_execution.CompiledExecutionBundle``
    The typed product passed from compilation to execution.
 
 ``openhcs.interop.cellprofiler.pipeline_import.import_cellprofiler_pipeline``

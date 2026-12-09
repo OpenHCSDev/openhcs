@@ -731,7 +731,7 @@ from objectstate.lazy_factory import (
     ensure_global_config_context,
     rebuild_lazy_config_with_new_global_reference,
 )
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, LazyWellFilterConfig
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, LazyWellFilterConfig
 from openhcs.core.source_schema_workspace import SourceSchemaImageSetSelection
 
 
@@ -783,7 +783,7 @@ Remove imports that only supported benchmark-owned OpenHCS execution parsing:
 
 ```text
 openhcs.constants.MULTIPROCESSING_AXIS
-openhcs.core.config.MultiprocessingStartMethod
+arraypipe.config.MultiprocessingStartMethod
 ```
 
 Keep these product CellProfiler ingestion imports. They are the correct

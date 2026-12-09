@@ -30,9 +30,9 @@ nested step configuration.
 
 .. code-block:: python
 
-   from openhcs.core.memory.decorators import numpy
-   from openhcs.core.steps.function_step import FunctionStep
-   from openhcs.core.callable.processing_contracts import Pure2DContract
+   from arraypipe.memory.decorators import numpy
+   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def rescale(image, *, gain=1.0):

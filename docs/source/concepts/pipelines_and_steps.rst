@@ -13,8 +13,8 @@ FunctionStep
 
 .. code-block:: python
 
-   from openhcs.core.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
+   from arraypipe.steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    def normalize(image, *, low=1.0, high=99.0):

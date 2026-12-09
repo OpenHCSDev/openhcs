@@ -127,24 +127,24 @@ The dataclass owns the row schema, including the empty-row case.
    from dataclasses import dataclass
    import numpy as np
 
-   from openhcs.core.memory import numpy
-   from openhcs.core.artifacts.kinds import (
+   from arraypipe.memory import numpy
+   from arraypipe.artifacts.payload_kinds import (
        ImageArtifactType,
        MeasurementsArtifactType,
        ObjectLabelsArtifactType,
    )
-   from openhcs.core.artifacts.specs import MainFlowStackOutputSpec
-   from openhcs.core.artifacts.relations import ObjectMeasurementSubjectRelation
-   from openhcs.core.measurements.measurement_row_materialization import (
-       DataclassMeasurementColumnarRows,
+   from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+   from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+   from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+   from arraypipe.pipeline.function_contracts import artifact_outputs
+   from arraypipe.measurements.runtime_measurements import (
+       RuntimeMeasurementFeature,
+       RuntimeMeasurementFeatureOwner,
    )
-   from openhcs.core.pipeline.function_contracts import artifact_outputs
-   from openhcs.core.measurements.runtime_measurements import (
-       RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner,
-   )
-   from openhcs.core.callable.processing_contracts import Pure2DContract
-   from openhcs.core.materialization.core import MaterializationSpec
-   from openhcs.core.materialization.options import CsvOptions, ROIOptions
+   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.materialization.core import MaterializationSpec
+   from arraypipe.materialization.options import CsvOptions
+   from openhcs.domains.microscopy.roi.options import ROIOptions
 
    class FixtureFeature(RuntimeMeasurementFeature):
        PIXEL_COUNT = "pixel_count"
@@ -233,8 +233,8 @@ normal plate compilation/execution supplies image-source and runtime context.
 .. code-block:: python
    :name: callable-artifact-reference-check
 
-   from openhcs.core.callable.callable_contract import CallableContract
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.callable.callable_contract import CallableContract
+   from arraypipe.steps.function_step import FunctionStep
 
    fixture = np.zeros((8, 8), dtype=np.uint16)
    fixture[2:6, 3:7] = 1
@@ -283,21 +283,21 @@ This declaration block is for an operation that already produces labels and
 
    from dataclasses import dataclass
 
-   from openhcs.core.artifacts.kinds import (
+   from arraypipe.artifacts.payload_kinds import (
        ImageArtifactType,
        MeasurementsArtifactType,
        ObjectLabelsArtifactType,
    )
-   from openhcs.core.artifacts.specs import MainFlowStackOutputSpec
-   from openhcs.core.artifacts.relations import ObjectMeasurementSubjectRelation
-   from openhcs.core.measurements.measurement_row_materialization import (
-       DataclassMeasurementColumnarRows,
+   from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+   from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+   from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+   from arraypipe.measurements.runtime_measurements import (
+       ObjectCoreMeasurementFeature,
+       RuntimeMeasurementFeatureOwner,
    )
-   from openhcs.core.measurements.runtime_measurements import (
-       ObjectCoreMeasurementFeature, RuntimeMeasurementFeatureOwner,
-   )
-   from openhcs.core.materialization.core import MaterializationSpec
-   from openhcs.core.materialization.options import CsvOptions, PointROIOptions
+   from arraypipe.materialization.core import MaterializationSpec
+   from arraypipe.materialization.options import CsvOptions
+   from openhcs.domains.microscopy.roi.options import PointROIOptions
 
    class CentreFeatureOwner(RuntimeMeasurementFeatureOwner):
        @classmethod
@@ -380,8 +380,9 @@ keep its labels/rows declarations and replace its image declarations/decorator:
 .. code-block:: python
    :name: callable-artifact-diagnostic-reference
 
-   from openhcs.core.payload.aligned_image_payload import (
-       AlignedImageSliceContext, pack_aligned_image_outputs,
+   from arraypipe.payload.aligned_image_payload import (
+       AlignedImageSliceContext,
+       pack_aligned_image_outputs,
    )
 
    FIXTURE_DIAGNOSTIC = MainFlowStackOutputSpec.output(
@@ -434,12 +435,12 @@ as its own custom-function source:
 
    import numpy as np
 
-   from openhcs.core.memory import numpy
-   from openhcs.core.artifacts.specs import ArtifactSpec
-   from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-   from openhcs.core.pipeline.function_contracts import artifact_inputs
-   from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-   from openhcs.core.callable.processing_contracts import Pure2DContract
+   from arraypipe.memory import numpy
+   from arraypipe.artifacts.specs import ArtifactSpec
+   from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+   from arraypipe.pipeline.function_contracts import artifact_inputs
+   from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+   from arraypipe.callable.processing_contracts import Pure2DContract
 
    STORED_LABELS = ArtifactSpec.input(
        "fixture_labels", ObjectLabelsArtifactType, parameter_name="objects",
@@ -498,22 +499,21 @@ runtime axis, not biological object counts or an inferred well identity:
    from dataclasses import dataclass
    from typing import cast
 
-   from openhcs.core.artifacts.specs import ArtifactSpec
-   from openhcs.core.artifacts.kinds import (
-       MeasurementsArtifactType,
-       SpecialArtifactType,
+   from arraypipe.artifacts.specs import ArtifactSpec
+   from arraypipe.artifacts.kinds import SpecialArtifactType
+   from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+   from arraypipe.callable.callable_declarations import DatasetExecutionScope
+   from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+   from arraypipe.pipeline.function_contracts import (
+       artifact_inputs,
+       artifact_outputs,
+       execution_scope,
+       runtime_bound_parameters,
    )
-   from openhcs.core.callable.callable_contract import FunctionStepExecutionScope
-   from openhcs.core.measurements.measurement_row_materialization import (
-       DataclassMeasurementColumnarRows,
-   )
-   from openhcs.core.pipeline.function_contracts import (
-       artifact_inputs, artifact_outputs, execution_scope, runtime_bound_parameters,
-   )
-   from openhcs.core.measurements.runtime_measurements import MeasurementTable
-   from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
-   from openhcs.core.materialization.core import MaterializationSpec
-   from openhcs.core.materialization.options import CsvOptions
+   from arraypipe.measurements.runtime_measurements import MeasurementTable
+   from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
+   from arraypipe.materialization.core import MaterializationSpec
+   from arraypipe.materialization.options import CsvOptions
 
    @dataclass(frozen=True)
    class PlateSummaryRow:
@@ -527,7 +527,7 @@ runtime axis, not biological object counts or an inferred well identity:
        materialization=MaterializationSpec(CsvOptions()),
    )
 
-   @execution_scope(FunctionStepExecutionScope.PLATE)
+   @execution_scope(DatasetExecutionScope())
    @runtime_bound_parameters(RuntimeArtifactBatch)
    @artifact_inputs(PLATE_ROWS)
    @artifact_outputs(PLATE_SUMMARY)

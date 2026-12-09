@@ -200,7 +200,7 @@ Internal Parameter State
 
 Thread-Local Context State
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
-:py:class:`~openhcs.core.context.global_config._global_config_contexts` maintains thread-local context that affects placeholder resolution. This must be kept synchronized with form state during operations like reset.
+:py:class:`~arraypipe.context.global_config._global_config_contexts` maintains thread-local context that affects placeholder resolution. This must be kept synchronized with form state during operations like reset.
 
 Widget Display State
 ~~~~~~~~~~~~~~~~~~~~

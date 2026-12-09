@@ -23,7 +23,7 @@ The live table should:
 ### Existing event plane
 
 - Worker and compile phases already emit typed `ProgressEvent` dictionaries.
-- `openhcs.core.progress.types.ProgressEvent` already carries a `context`
+- `arraypipe.progress.types.ProgressEvent` already carries a `context`
   mapping.
 - `openhcs.runtime.zmq_execution_server.ZMQExecutionServer._forward_worker_progress`
   validates worker ownership and forwards enriched progress dictionaries to
@@ -44,11 +44,11 @@ state.
 - `openhcs.core.runtime_values.MeasurementTable.from_runtime_value(...)`
   reconstructs the native measurement view from a stored runtime value.
 - Native OpenHCS artifact writes go through
-  `openhcs.core.steps.function_runtime._save_artifact_value`.
+  `arraypipe.steps.function_runtime._save_artifact_value`.
 - CellProfiler adapter writes go through
   `openhcs.interop.cellprofiler.runtime.adapter` and record the same typed
   runtime values.
-- Step execution in `openhcs.core.orchestrator.orchestrator._execute_single_axis_static`
+- Step execution in `arraypipe.orchestrator.orchestrator._execute_single_axis_static`
   has one generic boundary after `step.process(...)`, before the
   `STEP_COMPLETED` event is emitted.
 
@@ -105,7 +105,7 @@ Relevant findings:
 ### 1. Core live measurement progress contract
 
 Add a nominal contract module, likely
-`openhcs.core.progress.live_measurements`.
+`arraypipe.progress.live_measurements`.
 
 Types:
 

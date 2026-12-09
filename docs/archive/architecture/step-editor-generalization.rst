@@ -188,7 +188,7 @@ The system eliminates hardcoded parameter mappings to adapt automatically when A
 
     def _find_pipeline_field_by_type(self, target_type):
         """Find pipeline field by type - no manual mappings."""
-        from openhcs.core.config.pipeline_config import PipelineConfig
+        from arraypipe.config.pipeline_config import PipelineConfig
 
         for field in dataclasses.fields(PipelineConfig):
             # Type-based matching eliminates hardcoded field names
@@ -329,7 +329,7 @@ Current FunctionStep Usage
 .. code-block:: python
 
     # Creating a FunctionStep (the only step type in OpenHCS)
-    from openhcs.core.steps.function_step import FunctionStep
+    from arraypipe.steps.function_step import FunctionStep
     from openhcs.processing.backends.processors.cupy_processor import tophat
     from openhcs.constants.constants import VariableComponents
 
@@ -395,7 +395,7 @@ Real Step Editor Implementation
 
             # Analyze AbstractStep constructor automatically
             from openhcs.textual_tui.widgets.shared.signature_analyzer import SignatureAnalyzer
-            from openhcs.core.steps.abstract import AbstractStep
+            from arraypipe.steps.abstract import AbstractStep
 
             param_info = SignatureAnalyzer.analyze(AbstractStep.__init__)
 

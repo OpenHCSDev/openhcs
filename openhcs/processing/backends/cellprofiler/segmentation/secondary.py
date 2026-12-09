@@ -7,6 +7,10 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary_label_filte
     SecondaryObjectLabels,
     _replacement_primary_output_from_relationship,
 )
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import (
+    SecondaryDistanceTransformBackendStrategy,
+    SecondaryPropagationBackendStrategy,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import (
     SecondaryMethod,
     SecondarySegmentationRequest,
@@ -749,6 +753,8 @@ class IdentifySecondaryObjectsModule(
 @processing_prepare(identify_secondary_objects)
 def _prepare_identify_secondary_objects() -> None:
     """Compile secondary-object threshold, distance, and propagation kernels."""
+    SecondaryDistanceTransformBackendStrategy.prepare_registered_family()
+    SecondaryPropagationBackendStrategy.prepare_registered_family()
     image = np.zeros((64, 64), dtype=np.float32)
     yy, xx = np.ogrid[:64, :64]
     image[(yy - 24) ** 2 + (xx - 24) ** 2 <= 18 * 18] = 0.7
