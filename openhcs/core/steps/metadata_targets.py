@@ -181,7 +181,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         metadata_document: dict[str, Any] | None = None,
         accepted_entries: VirtualWorkspaceSourceProjectionEntries | None = None,
     ) -> VirtualWorkspaceSourceProjectionEntries:
-        """Project the target's current storage state into plate metadata."""
+        """Project the target's current storage state into dataset metadata."""
 
         filemanager = context.require_filemanager()
         metadata_cache = context.require_metadata_cache()
@@ -192,7 +192,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         )
         handler = context.source_handler
         parser = handler.parser
-        microscope_type = handler.source_name
+        source_handler_name = handler.source_name
         saved_image_paths = tuple(
             str(Path(path).relative_to(self.dataset_root))
             for path in filemanager.list_image_files(
@@ -205,7 +205,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             projection_entries,
             serializer=SourceProjectionMetadataSerializer(parser),
             saved_image_paths=saved_image_paths,
-            source_handler_name=microscope_type,
+            source_handler_name=source_handler_name,
             source_filename_parser_name=parser.__class__.__name__,
             component_labels=metadata_cache,
             backend=self.backend,
@@ -515,7 +515,7 @@ class ProducedImageMetadataCapability(OpenHCSMetadataTarget):
 
 
 class PrimaryImageMetadataTarget(ProducedImageMetadataCapability):
-    """The persistent main-flow image directory owns primary plate identity."""
+    """The persistent main-flow image directory owns the primary dataset identity."""
 
     is_main = True
 
@@ -620,7 +620,7 @@ class RuntimeArtifactMetadataTarget(OpenHCSMetadataTarget):
         )
 
     def for_directory(self, directory: Path) -> RuntimeArtifactMetadataTarget:
-        """Retain the compiled plate/backend while projecting one declared directory."""
+        """Retain the compiled dataset/backend while projecting one declared directory."""
         sub_dir = directory.relative_to(self.dataset_root)
         return replace(
             self, output_dir=directory, sub_dir=str(sub_dir), results_dir=str(directory)

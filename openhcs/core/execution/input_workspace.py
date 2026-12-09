@@ -32,7 +32,7 @@ class PipelineImportDiagnostic:
 
 @dataclass(frozen=True, slots=True)
 class InputWorkspacePreparationRequest:
-    """Request to prepare a selected input tree before microscope initialization."""
+    """Request to prepare a selected input tree before source-handler initialization."""
 
     selected_path: Path
     selected_pipeline_path: Path | None = None

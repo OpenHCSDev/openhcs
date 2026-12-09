@@ -266,11 +266,8 @@ def save_materialized_data(
     *,
     output_identities: Sequence[FunctionOutputIdentity] = (),
 ) -> None:
-    """Save data to a materialized backend with microscope/Zarr metadata."""
-    save_kwargs: dict[str, BackendOptionValue] = {
-        "parser_name": context.source_handler.parser.__class__.__name__,
-        "microscope_type": context.source_handler.source_name,
-    }
+    """Save data to a materialized backend, with Zarr chunk coordinates when the backend is Zarr."""
+    save_kwargs: dict[str, BackendOptionValue] = {}
 
     if materialized_backend == Backend.ZARR.value:
         row, col = context.source_handler.parser.extract_component_coordinates(
