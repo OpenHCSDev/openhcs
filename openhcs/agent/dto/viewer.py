@@ -23,7 +23,7 @@ from python_introspect import (
     project_dataclass,
     to_jsonable,
 )
-from pydantic import BeforeValidator, StrictFloat, StrictInt
+from pydantic import BeforeValidator
 from zmqruntime.timeouts import OperationDeadline
 from zmqruntime.viewer_protocol import (
     ViewerImageIntensityControlOptions,
@@ -34,6 +34,7 @@ from zmqruntime.viewer_protocol import (
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import (
+    AGENT_REQUEST_FACTORY_FLATTENED_DEFAULTS_METADATA_KEY,
     AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
     AgentError,
     AgentResourceRef,
@@ -378,34 +379,14 @@ class ViewerWindowNativePresentationRequest(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowNavigationRequest(ViewerWindowControlRequest):
     navigation: ViewerNavigationControlOptions = field(
-        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+        metadata={
+            AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True,
+            AGENT_REQUEST_FACTORY_FLATTENED_DEFAULTS_METADATA_KEY: {
+                "visible": True,
+                "selected": True,
+            },
+        },
     )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        route_key: str,
-        axis_indices: dict[str, int] | None = None,
-        visible: bool | None = True,
-        selected: bool | None = True,
-        data_index: int | None = None,
-        display_axes: tuple[str, str] | None = None,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            navigation=ViewerNavigationControlOptions.from_overrides(
-                route_key=route_key,
-                axis_indices=axis_indices,
-                visible=visible,
-                selected=selected,
-                data_index=data_index,
-                display_axes=display_axes,
-            ),
-        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -489,41 +470,9 @@ class ViewerWindowLayerRetirementRequest(ViewerWindowPresentationRequest):
 class ViewerWindowIntensityWindowRequest(ViewerWindowControlRequest):
     """Apply a route-global window over payloads matching semantic coordinates."""
 
-    intensity_window: ViewerIntensityWindowControlOptions
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-        route_key: str,
-        axis_indices: dict[str, int] | None = None,
-        low_percentile: float = 1.0,
-        high_percentile: float = 99.0,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            intensity_window=ViewerIntensityWindowControlOptions.from_overrides(
-                route_key=route_key,
-                axis_indices=axis_indices,
-                low_percentile=low_percentile,
-                high_percentile=high_percentile,
-            ),
-        )
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        payload: dict[str, JsonValue] = {}
-        payload.update(
-            {
-                "route_key": self.intensity_window.route_key,
-                "axis_indices": dict(self.intensity_window.axis_indices),
-                "low_percentile": float(self.intensity_window.low_percentile),
-                "high_percentile": float(self.intensity_window.high_percentile),
-            }
-        )
-        return payload
+    intensity_window: ViewerIntensityWindowControlOptions = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -532,76 +481,12 @@ class ViewerWindowPolylineMeasurementRequest(ViewerWindowControlRequest):
         metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
     )
 
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        route_key: str,
-        vertices_yx: list[tuple[StrictFloat, StrictFloat]],
-        axis_indices: dict[str, StrictInt],
-        line_width: StrictInt = 1,
-        interpolation_order: StrictInt = 1,
-        max_samples: StrictInt = 4096,
-        max_pixels: StrictInt = 262144,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        ViewerPolylineControlOptions.validate_vertices(vertices_yx, 2)
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            measurement=ViewerPolylineControlOptions(
-                route_key=route_key,
-                vertices_yx=tuple(tuple(v) for v in vertices_yx),
-                axis_indices=dict(axis_indices),
-                line_width=line_width,
-                interpolation_order=interpolation_order,
-                max_samples=max_samples,
-                max_pixels=max_pixels,
-            ),
-        )
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowRegionMeasurementRequest(ViewerWindowControlRequest):
     measurement: ViewerRegionControlOptions = field(
         metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
     )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        route_key: str,
-        vertices_yx: list[tuple[StrictFloat, StrictFloat]],
-        axis_indices: dict[str, StrictInt],
-        background_vertices_yx: list[tuple[StrictFloat, StrictFloat]] | None = None,
-        support_threshold: StrictFloat | None = None,
-        background_sigma: StrictFloat = 2.0,
-        max_pixels: StrictInt = 262144,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        ViewerRegionControlOptions.validate_vertices(vertices_yx, 3)
-        if background_vertices_yx is not None:
-            ViewerRegionControlOptions.validate_vertices(background_vertices_yx, 3)
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            measurement=ViewerRegionControlOptions(
-                route_key=route_key,
-                vertices_yx=tuple(tuple(v) for v in vertices_yx),
-                axis_indices=dict(axis_indices),
-                background_vertices_yx=(
-                    tuple(tuple(v) for v in background_vertices_yx)
-                    if background_vertices_yx is not None
-                    else None
-                ),
-                support_threshold=support_threshold,
-                background_sigma=background_sigma,
-                max_pixels=max_pixels,
-            ),
-        )
 
 
 @dataclass(frozen=True, kw_only=True)

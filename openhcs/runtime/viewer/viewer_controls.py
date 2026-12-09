@@ -9,6 +9,7 @@ from numbers import Real
 from typing import ClassVar, Self
 
 import numpy as np
+from pydantic import StrictFloat, StrictInt
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
 from openhcs.runtime.viewer.viewer_control_options import (
@@ -150,8 +151,10 @@ class ViewerIntensityWindowControlOptions(ViewerRoutedImageControlOptions):
 class ViewerFeatureMeasurementControlOptions(ViewerRoutedImageControlOptions):
     """Read-only source-native XY measurement, never a rendered screenshot."""
 
-    vertices_yx: tuple[tuple[float, float], ...]
-    max_pixels: int = 262144
+    axis_indices: Mapping[str, StrictInt]
+    """Every measurement names its plane; there is no current-plane default."""
+    vertices_yx: tuple[tuple[StrictFloat, StrictFloat], ...]
+    max_pixels: StrictInt = 262144
     MAX_VERTICES: ClassVar[int] = 64
     MIN_VERTICES: ClassVar[int] = 2
     MAX_PIXELS: ClassVar[int] = 262144
@@ -192,9 +195,9 @@ class ViewerFeatureMeasurementControlOptions(ViewerRoutedImageControlOptions):
 class ViewerPolylineControlOptions(ViewerFeatureMeasurementControlOptions):
     """Polyline profile: inclusive endpoints, mean across a centred pixel band."""
 
-    line_width: int = 1
-    interpolation_order: int = 1
-    max_samples: int = 4096
+    line_width: StrictInt = 1
+    interpolation_order: StrictInt = 1
+    max_samples: StrictInt = 4096
 
     def __post_init__(self) -> None:
         ViewerFeatureMeasurementControlOptions.__post_init__(self)
@@ -213,9 +216,9 @@ class ViewerRegionControlOptions(ViewerFeatureMeasurementControlOptions):
     """An independently authored simple polygon, not a biological object mask."""
 
     MIN_VERTICES: ClassVar[int] = 3
-    background_vertices_yx: tuple[tuple[float, float], ...] | None = None
-    support_threshold: float | None = None
-    background_sigma: float = 2.0
+    background_vertices_yx: tuple[tuple[StrictFloat, StrictFloat], ...] | None = None
+    support_threshold: StrictFloat | None = None
+    background_sigma: StrictFloat = 2.0
 
     def __post_init__(self) -> None:
         ViewerFeatureMeasurementControlOptions.__post_init__(self)
