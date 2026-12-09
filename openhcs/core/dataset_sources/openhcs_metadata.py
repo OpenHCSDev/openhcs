@@ -64,7 +64,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
     Metadata handler for the OpenHCS pre-processed format.
 
     This handler reads metadata from an 'openhcs_metadata.json' file
-    located in the root of the plate folder.
+    located in the root of the dataset folder.
     """
 
     METADATA_FILENAME = METADATA_CONFIG.METADATA_FILENAME
@@ -159,7 +159,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         return {**document, FIELDS.SUBDIRECTORIES: subdirectories}
 
     def source_workspace_root(self, dataset_root: Union[str, Path]) -> Path:
-        """Keep projection selection separate from plate-relative storage addresses."""
+        """Keep projection selection separate from dataset-relative storage addresses."""
         return self._resolve_dataset_root(dataset_root)
 
     def source_diagnostics(
@@ -243,7 +243,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         resolved_root = self._resolve_dataset_root(dataset_root)
         if not self.filemanager.is_dir(str(resolved_root), Backend.DISK.value):
             raise MetadataNotFoundError(
-                f"OpenHCS plate path is not a directory: {resolved_root}"
+                f"OpenHCS dataset path is not a directory: {resolved_root}"
             )
 
         expected_file = resolved_root / self.METADATA_FILENAME
@@ -353,7 +353,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         """Derive artifact and result destinations from one accepted document.
 
         Projection records are read before workspace fields, as required by
-        completed-plate reconciliation. The same records then populate the
+        completed-dataset reconciliation. The same records then populate the
         result directories' source bindings; they are not decoded a second time.
         """
         dataset_root = Path(dataset_root)
@@ -686,23 +686,6 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         """Get objective lens information if available."""
         return self._get_optional_metadata_dict(dataset_root, FIELDS.OBJECTIVES)
 
-    def get_plate_acquisition_datetime(
-        self, dataset_root: Union[str, Path]
-    ) -> Optional[str]:
-        """Get plate acquisition datetime if available."""
-        return self._get_optional_metadata_str(dataset_root, FIELDS.ACQUISITION_DATETIME)
-
-    def get_plate_name(self, dataset_root: Union[str, Path]) -> Optional[str]:
-        """Get plate name if available."""
-        return self._get_optional_metadata_str(dataset_root, FIELDS.DATASET_NAME)
-
-    def _get_optional_metadata_str(
-        self, dataset_root: Union[str, Path], field: str
-    ) -> Optional[str]:
-        """Helper to get optional string metadata field."""
-        value = self._metadata_field(dataset_root, field)
-        return value if isinstance(value, str) and value else None
-
     def backend_availability(self, input_dir: Union[str, Path]) -> Dict[str, bool]:
         """
         Get available storage backends for the input directory.
@@ -815,7 +798,7 @@ def _openhcs_metadata_from_subdirectory(
         )
 
     return OpenHCSMetadata(
-        microscope_handler_name=str(subdirectory_data[FIELDS.SOURCE_HANDLER_NAME]),
+        source_handler_name=str(subdirectory_data[FIELDS.SOURCE_HANDLER_NAME]),
         source_filename_parser_name=str(
             subdirectory_data[FIELDS.SOURCE_FILENAME_PARSER_NAME]
         ),
@@ -1063,7 +1046,7 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
         )
 
         return OpenHCSMetadata(
-            microscope_handler_name=handler.source_name,
+            source_handler_name=handler.source_name,
             source_filename_parser_name=handler.parser.__class__.__name__,
             grid_dimensions=grid_dimensions,
             pixel_size=pixel_size,

@@ -3,7 +3,7 @@ The openhcsdata format: the kernel's own dataset source, reader and writer.
 
 This module provides the OpenHCSDatasetSource, which reads datasets
 that have been pre-processed and standardized into the OpenHCS format.
-The metadata for such plates is defined in an 'openhcs_metadata.json' file.
+The metadata for such datasets is defined in an 'openhcs_metadata.json' file.
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
     """
     DatasetSource for OpenHCS pre-processed format.
 
-    This handler reads plates that have been standardized, with metadata
+    This handler reads datasets that have been standardized, with metadata
     provided in an 'openhcs_metadata.json' file. It dynamically loads the
     appropriate FilenameParser based on the metadata.
     """
@@ -150,7 +150,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
             if not ParserClass:
                 raise ValueError(
                     f"Unknown or unsupported filename parser '{parser_name}' specified in "
-                    f"{OpenHCSMetadataHandler.METADATA_FILENAME} for plate {self.dataset_root}. "
+                    f"{OpenHCSMetadataHandler.METADATA_FILENAME} for dataset {self.dataset_root}. "
                     f"Available parsers: {list(available_parsers.keys())}"
                 )
 
@@ -160,20 +160,20 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
                     filemanager=self.filemanager, pattern_format=self.pattern_format
                 )
                 logger.info(
-                    f"OpenHCSHandler for plate {self.dataset_root} loaded source filename parser: {parser_name} with filemanager and pattern_format."
+                    f"OpenHCSHandler for dataset {self.dataset_root} loaded source filename parser: {parser_name} with filemanager and pattern_format."
                 )
             except TypeError:
                 try:
                     # Attempt with filemanager only
                     self._parser = ParserClass(filemanager=self.filemanager)
                     logger.info(
-                        f"OpenHCSHandler for plate {self.dataset_root} loaded source filename parser: {parser_name} with filemanager."
+                        f"OpenHCSHandler for dataset {self.dataset_root} loaded source filename parser: {parser_name} with filemanager."
                     )
                 except TypeError:
                     # Attempt with default constructor
                     self._parser = ParserClass()
                     logger.info(
-                        f"OpenHCSHandler for plate {self.dataset_root} loaded source filename parser: {parser_name} with default constructor."
+                        f"OpenHCSHandler for dataset {self.dataset_root} loaded source filename parser: {parser_name} with default constructor."
                     )
 
         return self._parser
@@ -545,7 +545,7 @@ def update_metadata_for_zarr_conversion(
                 path_prefix=zarr_subdir,
             ).metadata_dict(
                 SourceProjectionSet(tuple(materialized_projections)),
-                microscope_handler_name=context.source_handler.source_name,
+                source_handler_name=context.source_handler.source_name,
                 source_filename_parser_name=type(
                     context.source_handler.parser
                 ).__name__,

@@ -123,7 +123,6 @@ class MemoryOutputWriter:
         ]
         handler = context.source_handler
         parser = handler.parser
-        microscope_type = handler.source_name
         row, col = parser.extract_component_coordinates(plan.axis_id)
         context.filemanager.ensure_directory(
             plan.output_dir,
@@ -153,8 +152,6 @@ class MemoryOutputWriter:
                 ),
                 row=row,
                 col=col,
-                parser_name=parser.__class__.__name__,
-                microscope_type=microscope_type,
                 **({"tiff_config": config} if config is not None else {}),
             )
 

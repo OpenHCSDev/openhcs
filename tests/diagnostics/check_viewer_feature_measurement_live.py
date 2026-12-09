@@ -69,7 +69,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         paths.append(path)
     metadata = SourceProjectionSet(tuple(projections)).metadata_dict(
         parser=SourceSchemaFilenameParser(),
-        microscope_handler_name="source_bindings",
+        source_handler_name="source_bindings",
         source_filename_parser_name="SourceSchemaFilenameParser",
         grid_dimensions=[],
         pixel_size=1,

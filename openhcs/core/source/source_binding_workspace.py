@@ -412,7 +412,7 @@ class SourceBindingWorkspaceProjector:
 
         primary_metadata = projection_set.metadata_dict(
             parser=self.parser,
-            microscope_handler_name=(
+            source_handler_name=(
                 DeclaredFileSource.require_registered_source().source_name
             ),
             source_filename_parser_name=type(self.parser).__name__,
@@ -690,7 +690,7 @@ class SourceBindingWorkspaceProjector:
     ) -> tuple[SourceProjection, ...]:
         projections: list[SourceProjection] = []
         for source_set in source_sets:
-            well = self._source_set_well(source_set)
+            partition_value = self._source_set_partition_value(source_set)
             projection_indexes = dict.fromkeys(SourceProjectionRole.__registry__.values(), 0)
             for binding in bindings:
                 candidate = source_set.candidates_by_alias.get(binding.alias)
@@ -698,7 +698,7 @@ class SourceBindingWorkspaceProjector:
                     continue
                 projection_index = projection_indexes[binding.projection_role]
                 projection_indexes[binding.projection_role] += 1
-                address = candidate.for_candidate_source_set_projections(binding, well, projection_index, source_set)
+                address = candidate.for_candidate_source_set_projections(binding, partition_value, projection_index, source_set)
                 projections.append(
                     SourceBindingProjectionStrategy.__registry__[
                         binding.projection_role
@@ -720,7 +720,7 @@ class SourceBindingWorkspaceProjector:
                 )
         return tuple(projections)
 
-    def _source_set_well(self, source_set: _SourceSet) -> str:
+    def _source_set_partition_value(self, source_set: _SourceSet) -> str:
         fields = self.source_bindings.grouping_metadata_fields
         if not fields:
             return SourceAxisProjection.project(

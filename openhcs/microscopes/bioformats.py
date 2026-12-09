@@ -282,7 +282,7 @@ class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetS
         )
         metadata = projection_set.metadata_dict(
             parser=self.parser,
-            microscope_handler_name=self.source_name,
+            source_handler_name=self.source_name,
             source_filename_parser_name=type(self.parser).__name__,
             grid_dimensions=[1, 1],
             pixel_size=dataset.pixel_size,

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import Field, asdict, dataclass, field, fields
 from typing import Any, Dict, List, Mapping, Optional
 
 from arraypipe.axes.axis_declarations import AxisFamily
@@ -10,6 +10,7 @@ from arraypipe.dataset_sources.filename_parser import (
 )
 from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
+from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 
 
 
@@ -21,8 +22,11 @@ class OpenHCSMetadata:
     Fail-loud: All fields are required, no defaults, no fallbacks.
     """
 
-    microscope_handler_name: str = field(
-        metadata={"subdirectory_aggregation": "consistent"}
+    source_handler_name: str = field(
+        metadata={
+            "subdirectory_aggregation": "consistent",
+            "persisted_key": SourceProjectionMetadataSerializer.SOURCE_HANDLER_NAME_FIELD,
+        }
     )
     source_filename_parser_name: str = field(
         metadata={"subdirectory_aggregation": "consistent"}
@@ -59,7 +63,7 @@ class OpenHCSMetadata:
     def consistent_subdirectory_fields(cls) -> tuple[str, ...]:
         """Fields that must agree across every subdirectory of a dataset."""
         return tuple(
-            f.name
+            cls.persisted_key(f)
             for f in fields(cls)
             if f.metadata.get("subdirectory_aggregation") == "consistent"
         )
@@ -68,10 +72,15 @@ class OpenHCSMetadata:
     def merged_subdirectory_fields(cls) -> tuple[str, ...]:
         """Mapping fields merged across subdirectories of a dataset."""
         return tuple(
-            f.name
+            cls.persisted_key(f)
             for f in fields(cls)
             if f.metadata.get("subdirectory_aggregation") == "merge_mapping"
         )
+
+    @staticmethod
+    def persisted_key(declared_field: Field) -> str:
+        """The key this field is stored under in openhcs_metadata.json."""
+        return declared_field.metadata.get("persisted_key", declared_field.name)
 
     @staticmethod
     def collection_fields() -> tuple[str, ...]:
@@ -96,7 +105,10 @@ class OpenHCSMetadata:
     def to_document(self) -> Dict[str, Any]:
         """The persisted subdirectory record: value labels sit at top level."""
 
-        document = asdict(self)
+        document = {
+            self.persisted_key(declared_field): value
+            for declared_field, value in zip(fields(self), asdict(self).values())
+        }
         document.update(document.pop("axis_value_labels"))
         return document
 
@@ -105,7 +117,7 @@ class OpenHCSMetadata:
         cls,
         *,
         component_values: MetadataComponentValueSet,
-        microscope_handler_name: str,
+        source_handler_name: str,
         source_filename_parser_name: str,
         grid_dimensions: List[int],
         pixel_size: float,
@@ -123,7 +135,7 @@ class OpenHCSMetadata:
             return None if values is None else dict(values)
 
         return cls(
-            microscope_handler_name=microscope_handler_name,
+            source_handler_name=source_handler_name,
             source_filename_parser_name=source_filename_parser_name,
             grid_dimensions=grid_dimensions,
             pixel_size=pixel_size,
@@ -142,7 +154,7 @@ def build_metadata_view_document(
     dataset_root: object,
     source_handler: object,
 ) -> MetadataViewDocument:
-    """Build a metadata view document from a handler and microscope handler."""
+    """Build a metadata view document from a metadata handler and its source handler."""
 
     component_values = handler.component_value_set(dataset_root)
     grid_dims = handler.get_metadata_grid_dimensions(dataset_root)
@@ -157,7 +169,7 @@ def build_metadata_view_document(
 
     metadata = OpenHCSMetadata.from_component_value_set(
         component_values=component_values,
-        microscope_handler_name=source_handler.source_name,
+        source_handler_name=source_handler.source_name,
         source_filename_parser_name=parser.__class__.__name__,
         grid_dimensions=list(grid_dims),
         pixel_size=pixel_size,

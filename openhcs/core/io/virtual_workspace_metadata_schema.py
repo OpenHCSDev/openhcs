@@ -70,8 +70,6 @@ class OpenHCSMetadataFields:
     # Per-axis collection fields derive from axis.metadata_collection_field.
     # Collection fields owned by no axis; readers consume them from persisted plates.
     OBJECTIVES: str = "objectives"
-    ACQUISITION_DATETIME: str = "acquisition_datetime"
-    DATASET_NAME: str = "plate_name"
     DEFAULT_SUBDIRECTORY: str = "."
 
 

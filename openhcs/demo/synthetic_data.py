@@ -1190,7 +1190,7 @@ class SyntheticMicroscopyGenerator:
             self.parser, image_extension=self.parser.DEFAULT_EXTENSION, path_prefix=sub_dir
         ).metadata_dict(
             projections,
-            microscope_handler_name=self.source_handler.source_name,
+            source_handler_name=self.source_handler.source_name,
             source_filename_parser_name=type(self.parser).__name__,
             grid_dimensions=list(self.grid_size),
             pixel_size=pixel_size,
