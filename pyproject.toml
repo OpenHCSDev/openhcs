@@ -101,16 +101,16 @@ dependencies = [
     # System monitoring (required by ui/shared/system_monitor_core.py)
     "psutil>=5.9.0",
 
-    # External dependencies (PyPI versions for production builds)
-    "zmqruntime>=0.6.8",
-    "pycodify>=0.2.1",
-    "objectstate>=5.0.3",
-    "python-introspect>=0.4.1",
-    "metaclass-registry>=0.5.2",
-    "arraybridge>=0.5.2",
-    "polystore>=0.6.4",
-    "formbridge>=0.2.2",
-    "pyqt-reactive>=0.10.4",
+    # OpenHCSDev libraries, pinned exactly to the versions this release was built and tested with.
+    "zmqruntime==0.6.8",
+    "pycodify==0.2.1",
+    "objectstate==5.0.3",
+    "python-introspect==0.4.1",
+    "metaclass-registry==0.5.2",
+    "arraybridge==0.5.2",
+    "polystore==0.6.4",
+    "formbridge==0.2.2",
+    "pyqt-reactive==0.10.4",
 ]
 
 [project.optional-dependencies]
