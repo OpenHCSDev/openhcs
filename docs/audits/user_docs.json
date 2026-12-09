@@ -827,9 +827,9 @@
         "sha256": "f78d88aa3416b3818f6068828dcce5f0bc4edac55e2a0674b859721028f52fcf"
       },
       {
-        "path": "openhcs/desktop/update_worker.py",
+        "path": "openhcs_desktop_contract/update_worker.py",
         "role": "Creates and verifies a sibling replacement environment before publishing it and preserves the previous environment.",
-        "sha256": "917c5d2d4fb7693147f03c14096535d198151c65123b6d256a8b871cbecb54a7"
+        "sha256": "4a0518a6448d25c2907f860aed8bea5597c77287f4e878e1ae91e80f982ff43b"
       },
       {
         "path": "openhcs/desktop/deployment.py",
