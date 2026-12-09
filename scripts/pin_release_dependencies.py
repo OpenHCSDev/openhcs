@@ -5,10 +5,16 @@ The development ``pyproject.toml`` keeps lower bounds on the extracted packages
 (``external/*``), so main tracks their latest releases. A published OpenHCS
 release must not: an installer run weeks later would otherwise resolve
 first-party releases made after the tag, against which this release was never
-built or tested. At release time the workflow resolves each first-party
-requirement once to the newest PyPI release that satisfies it, and every job
-that builds the package applies those exact pins before building, so the
-sdist, every wheel and every installer carry the same set.
+built or tested (v0.8.7 met polystore 0.6.6 that way).
+
+CI installs the first-party packages from the submodules at the commit
+(``install_ci_candidate --dependency-source submodules``), and
+``validate_local_release_floors`` fails a release whose submodule differs from
+that package's ``v{version}`` tag. So the set that passed CI is exactly the
+versions the submodules declare at the release commit: the release pins those,
+and pinned and tested are the same set by construction. Every job that builds
+the package applies the same pins, so the sdist, every wheel and every
+installer carry one set.
 
     python -m scripts.pin_release_dependencies resolve > pins.json
     python -m scripts.pin_release_dependencies apply pins.json
@@ -20,7 +26,6 @@ import argparse
 import json
 import sys
 import tomllib
-import urllib.request
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,7 +35,6 @@ from packaging.utils import NormalizedName, canonicalize_name
 from packaging.version import Version
 
 from scripts.validate_local_release_floors import REPO_ROOT, discover_local_projects
-from scripts.wait_for_pypi_release import PYPI_JSON_BASE_URL
 
 
 @dataclass(frozen=True)
@@ -46,24 +50,6 @@ class FirstPartyRequirement:
     @property
     def name(self) -> NormalizedName:
         return canonicalize_name(self.requirement.name)
-
-    def newest_release(self) -> Version:
-        """The newest non-yanked, non-prerelease PyPI release satisfying the declaration."""
-        with urllib.request.urlopen(f"{PYPI_JSON_BASE_URL}/{self.name}/json", timeout=60) as response:
-            releases = json.load(response)["releases"]
-        candidates = [
-            Version(version)
-            for version, files in releases.items()
-            if files and not all(file["yanked"] for file in files)
-        ]
-        satisfying = [
-            version
-            for version in candidates
-            if not version.is_prerelease and self.requirement.specifier.contains(version)
-        ]
-        if not satisfying:
-            raise LookupError(f"No PyPI release of {self.name} satisfies {self.declared!r}.")
-        return max(satisfying)
 
     def pinned(self, version: str) -> str:
         """The declaration with its version specifier replaced by ``==version``."""
@@ -89,7 +75,21 @@ class ReleaseProject:
         )
 
     def resolve(self) -> dict[str, str]:
-        return {str(dependency.name): str(dependency.newest_release()) for dependency in self.first_party()}
+        """The version each first-party submodule declares at this commit: the version CI tested."""
+        tested: dict[NormalizedName, Version] = {
+            project.canonical_name: project.version
+            for project in discover_local_projects(self.path.parent)
+        }
+        pins: dict[str, str] = {}
+        for dependency in self.first_party():
+            version = tested[dependency.name]
+            if not dependency.requirement.specifier.contains(version, prereleases=True):
+                raise ValueError(
+                    f"{dependency.declared!r} does not admit {dependency.name}=={version}, "
+                    "the version its submodule declares at this commit."
+                )
+            pins[str(dependency.name)] = str(version)
+        return pins
 
     def apply(self, pins: Mapping[str, str]) -> None:
         text = self.path.read_text(encoding="utf-8")
