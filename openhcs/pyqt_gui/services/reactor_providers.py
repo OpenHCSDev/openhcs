@@ -32,7 +32,7 @@ from formbridge.protocols.log_providers import (
 )
 from formbridge.protocols.preview_formatter import register_preview_formatter
 
-import openhcs.serialization.pycodify_formatters  # noqa: F401
+import openhcs.core.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )

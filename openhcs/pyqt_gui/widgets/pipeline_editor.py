@@ -46,7 +46,7 @@ from pyqt_reactive.widgets.shared.manager_ui_scaffold import (
 from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
-import openhcs.serialization.pycodify_formatters  # noqa: F401
+import openhcs.core.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
@@ -54,11 +54,6 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineEditorWidgetIdentity,
 )
 from openhcs.authoring.session.dataset_document import authored_pipeline_config
-from openhcs.authoring.session.events import (
-    DatasetStateChanged,
-    PipelineMutationEvent,
-    SelectionChanged,
-)
 from openhcs.authoring.session.operations.pipelines import (
     AddPipelineStep,
     EditPipelineStep,
@@ -76,6 +71,11 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
 from openhcs.core.debug.debug_types import DebugCursor
+from openhcs.core.execution.session_events import (
+    DatasetStateChanged,
+    PipelineMutationEvent,
+    SelectionChanged,
+)
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.progress.debug_projection import DebugRuntimeProjection

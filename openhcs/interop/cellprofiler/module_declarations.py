@@ -19,6 +19,7 @@ from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConf
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
 )
+from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogDeclaration
 from openhcs.core.config.input_source import (
     InputSource,
     ReadPipelineStart,
@@ -59,7 +60,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
-from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import OpenHCSFunctionCatalogDeclaration
 from openhcs.core.axes.axis_declarations import (
     Axis,
     AxisFamily,

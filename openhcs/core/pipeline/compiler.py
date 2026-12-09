@@ -21,7 +21,6 @@ from typing import (
 import dill as pickle
 
 from polystore.constants import Backend
-from openhcs.constants.constants import READ_BACKEND, WRITE_BACKEND
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.function_pattern_syntax import (
@@ -29,6 +28,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     DeclaredPathResolver,
 )
 from openhcs.core.callable.function_step_transport import PipelineFunctionReferences
+from openhcs.core.constants import READ_BACKEND, WRITE_BACKEND
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import (

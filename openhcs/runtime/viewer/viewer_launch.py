@@ -12,8 +12,8 @@ from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
 from openhcs.core.config.streaming_config_declarations import ViewerFamily
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
+from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.core.util.xdg_paths import get_openhcs_log_dir
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.viewer.viewer_launch_environment import (
     ViewerLaunchContext,
     ViewerProcessPlatform,

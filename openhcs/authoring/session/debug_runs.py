@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from python_introspect import project_dataclass
 
 from openhcs.authoring.session.compilation import DatasetPipelineRequest, run_blocking
-from openhcs.authoring.session.events import StatusReported
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
     DebugCommandType,
@@ -19,6 +18,7 @@ from openhcs.core.debug.debug_runtime import (
 )
 from openhcs.core.debug.debug_types import DebugArtifactExportResponse
 from openhcs.core.debug.debug_runtime import WarmArtifactReplay
+from openhcs.core.execution.session_events import StatusReported
 from openhcs.runtime.zmq.zmq_execution_submission import ZMQExecutionRequestBuilder
 
 logger = logging.getLogger(__name__)

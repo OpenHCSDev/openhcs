@@ -43,9 +43,9 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     runtime_output_roots,
 )
 from openhcs.core.steps.function_step import FunctionStep
+from openhcs.core.util.import_authority import ImportRootEndpoint
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
-from openhcs.runtime.runtime_util.import_authority import ImportRootEndpoint
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_auxiliary_params import (
     ZMQAuxiliaryExecutionParams,

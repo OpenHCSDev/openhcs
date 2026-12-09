@@ -21,12 +21,10 @@ from typing import TYPE_CHECKING
 import openhcs
 
 from openhcs.ast_field_decoders import import_modules
-from openhcs.processing.backends.lib_registry.registry_service import RegistryService
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from openhcs.core.callable.registry_service import RegistryService
+from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
-    CustomFunctionRuntimeRegistry,
-)
 
 logger = logging.getLogger(__name__)
 

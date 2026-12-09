@@ -13,10 +13,10 @@ from typing import Any, List, Tuple
 import numpy as np
 
 from openhcs.constants import MemoryType
+from openhcs.core.callable.unified_registry import LibraryRegistryBase
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
 from openhcs.utils.import_utils import optional_import_placeholder
 
-from openhcs.processing.backends.lib_registry.unified_registry import LibraryRegistryBase
 
 skimage = optional_import_placeholder("skimage")
 

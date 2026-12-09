@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING, ClassVar
 from PySide6.QtCore import Signal
 
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
-from openhcs.authoring.session.events import (
-    AvailabilityChanged,
-    ExecutionStateChanged,
-    SessionEventObserver,
-)
 from pyqt_reactive.widgets.shared.responsive_groupbox_title import (
 ResponsiveGroupBoxTitle,
 )
 
+from openhcs.core.execution.session_events import (
+    AvailabilityChanged,
+    ExecutionStateChanged,
+    SessionEventObserver,
+)
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.session_rendering import SessionOperationButtons
 from openhcs.pyqt_gui.windows.help_window import HelpWindow

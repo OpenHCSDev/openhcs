@@ -7,10 +7,10 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from openhcs.authoring.session.events import StatusReported
 from polystore.constants import Backend
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.config.pipeline_config import PipelineConfig
+from openhcs.core.execution.session_events import StatusReported
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,

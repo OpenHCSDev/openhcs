@@ -17,7 +17,7 @@ from pathlib import Path
 from arraybridge import MemoryType
 
 import openhcs
-from openhcs.processing.backends.lib_registry.openhcs_catalog_eligibility import _source_declares_allowed_memory_type
+from openhcs.core.callable.catalog_eligibility import _source_declares_allowed_memory_type
 
 _OPENHCS_ROOT = Path(openhcs.__file__).parent
 _PROCESSING_PACKAGE = "openhcs.processing"

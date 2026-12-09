@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from python_introspect import project_dataclass
 
-from openhcs.authoring.session.events import StatusReported
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactHydrationContext,
     DebugCommandType,
@@ -20,6 +19,7 @@ from openhcs.core.debug.debug_types import (
     DebugSessionExecutionFieldsMixin,
     SnapshotStoreRefSnapshotStoreBackendMixin,
 )
+from openhcs.core.execution.session_events import StatusReported
 from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 

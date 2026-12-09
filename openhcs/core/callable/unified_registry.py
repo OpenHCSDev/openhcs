@@ -47,7 +47,7 @@ from typing import (
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from polystore import atomic_write_json
 
-from openhcs.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import CallableImportIdentity
 from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
@@ -833,8 +833,12 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         """Return implementation source mtimes that own discovery semantics."""
 
         source_paths = {
-            Path(__file__),
-            Path(inspect.getsourcefile(type(self)) or __file__),
+            Path(source_file)
+            for source_file in (
+                inspect.getsourcefile(LibraryRegistryBase),
+                inspect.getsourcefile(type(self)),
+            )
+            if source_file is not None
         }
         return {
             str(source_path): source_path.stat().st_mtime

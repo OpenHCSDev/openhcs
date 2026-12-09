@@ -26,9 +26,7 @@ from typing import Callable
 from arraybridge import MemoryType
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.memory import decorators
-from openhcs.core.util.xdg_paths import get_data_file_path
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+from openhcs.core.callable.custom_function_runtime import (
     CustomFunctionLifetime,
     CustomFunctionRuntimeRegistry,
     CustomFunctionSource,
@@ -38,9 +36,11 @@ from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     PersistedLifetime,
     ValidationError,
 )
+from openhcs.core.callable.registry_service import RegistryService
+from openhcs.core.callable.unified_registry import FunctionMetadata
+from openhcs.core.memory import decorators
+from openhcs.core.util.xdg_paths import get_data_file_path
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
-from openhcs.processing.backends.lib_registry.registry_service import RegistryService
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 from openhcs.processing.custom_functions.events import custom_function_changed
 from openhcs.processing.custom_functions.runtime_registry import (
     project_custom_function,

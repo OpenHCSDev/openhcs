@@ -20,13 +20,13 @@ from openhcs.authoring.session.compilation import (
     pipeline_fingerprint,
     run_blocking,
 )
-from openhcs.authoring.session.events import ErrorReported, StatusReported
 from openhcs.core.execution.execution_state import (
     ExecutionFailed,
     parse_terminal_status,
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.execution.orchestrator_states import OrchestratorExecFailed
+from openhcs.core.execution.session_events import ErrorReported, StatusReported
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 

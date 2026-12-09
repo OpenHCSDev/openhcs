@@ -11,9 +11,9 @@ from collections.abc import Callable
 from types import ModuleType
 from typing import Any
 
+from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogModule
 from openhcs.core.callable.processing_preparation import is_loaded_module
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import OpenHCSFunctionCatalogModule
 
 
 class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):

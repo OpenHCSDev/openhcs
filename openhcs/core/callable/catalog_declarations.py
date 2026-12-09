@@ -15,7 +15,7 @@ from typing import Any, ClassVar
 
 from metaclass_registry import LazyDiscoveryDict
 
-from openhcs.processing.backends.lib_registry.openhcs_catalog_eligibility import (
+from openhcs.core.callable.catalog_eligibility import (
     _module_source,
     _parsed_source,
 )

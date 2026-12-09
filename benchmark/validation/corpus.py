@@ -418,7 +418,7 @@ class ValidationCorpusPreparer:
     def _write_source_bindings(path: Path, config: SourceBindingsConfig) -> None:
         from pycodify import Assignment, generate_python_source
 
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
+        import openhcs.core.io.pycodify_formatters  # noqa: F401
 
         path.write_text(
             generate_python_source(
@@ -438,7 +438,7 @@ class ValidationCorpusPreparer:
 
         from pycodify import Assignment, BlankLine, CodeBlock, generate_python_source
 
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
+        import openhcs.core.io.pycodify_formatters  # noqa: F401
 
         lazy_config = LazySourceBindingsConfig(
             metadata_rules=config.metadata_rules,

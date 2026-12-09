@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from pycodify import SourceDocument
 
-import openhcs.serialization.pycodify_formatters
+import openhcs.core.io.pycodify_formatters
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.steps.function_step import FunctionStep
 

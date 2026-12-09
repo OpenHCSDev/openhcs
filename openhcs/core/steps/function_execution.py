@@ -9,7 +9,6 @@ from collections.abc import Callable, Mapping, Sequence
 from itertools import zip_longest
 
 from polystore.constants import Backend
-from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (
@@ -18,7 +17,9 @@ from openhcs.core.axes.component_group_scope import (
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.function_pattern_syntax import FunctionGroupKey
+from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
+from openhcs.core.dataset_sources.pattern_discovery import PatternDiscoveryEngine
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
@@ -40,7 +41,6 @@ from openhcs.core.steps.function_runtime import (
     PatternGroupExecutionRequest,
     _process_single_pattern_group,
 )
-from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
 from openhcs.core.progress.types import (
     PatternGroupProgressPhase,
     RunningProgressStatus,

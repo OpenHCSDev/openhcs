@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
@@ -33,14 +34,14 @@ class OpenHCSRuntimeImportAuthority:
 
     @classmethod
     def current(cls) -> Self:
-        """Derive the import root from this loaded authority declaration."""
+        """Derive the import root from the loaded target package spec."""
 
-        package_root = Path(__file__).resolve().parents[2]
-        if package_root.name != cls.package_name:
+        spec = importlib.util.find_spec(cls.package_name)
+        if spec is None or spec.origin is None:
             raise RuntimeError(
-                "Loaded runtime authority is not inside the OpenHCS package: "
-                f"{package_root}"
+                f"Cannot resolve loaded package origin for {cls.package_name!r}."
             )
+        package_root = Path(spec.origin).resolve().parent
         return cls(package_root.parent)
 
     def module_bootstrap_code(self, module_name: str) -> str:

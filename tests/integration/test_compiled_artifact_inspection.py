@@ -22,6 +22,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from openhcs.core.execution.session_events import RuntimeArtifactAvailable
 from openhcs.runtime.zmq.zmq_execution_signature import OpenHCSExecutionConfigBundle
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,
@@ -44,7 +45,6 @@ from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime.messages import ExecutionRecord
 from openhcs.authoring.session.compilation import CompiledDataset, wait_for_compile
-from openhcs.authoring.session.events import RuntimeArtifactAvailable
 from openhcs.authoring.session.progress_notifications import (
     RuntimeArtifactAvailableNotification,
 )

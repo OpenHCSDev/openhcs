@@ -11,9 +11,9 @@ from typing import Any
 
 from metaclass_registry import import_module_preserving_root_logging
 
-from openhcs.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name

@@ -33,19 +33,17 @@ from openhcs.core.callable.callable_declarations import (
     importable_function,
 )
 from openhcs.core.callable.callable_preparation import CallablePreparation
+from openhcs.core.callable.catalog_declarations import module_matches_catalog_declaration
+from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from openhcs.core.callable.preparation_cache_batch import PreparationCacheBatch
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
-    CustomFunctionRuntimeRegistry,
-)
-from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import module_matches_catalog_declaration
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.utils.environment import OpenHCSProcessEnvironment
-
-from openhcs.processing.backends.lib_registry.unified_registry import (
+from openhcs.core.callable.unified_registry import (
     LIBRARY_REGISTRIES,
     FunctionMetadata,
     LibraryRegistryBase,
 )
+from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.utils.environment import OpenHCSProcessEnvironment
+
 
 logger = logging.getLogger(__name__)
 
