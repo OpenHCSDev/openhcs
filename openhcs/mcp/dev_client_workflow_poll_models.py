@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
 from arraypipe.util.jsonable import Jsonable
-from metaclass_registry import AutoRegisterMeta
 from python_introspect import JsonValue, dataclass_from_mapping
 
 from formbridge.bridge.dto import UiStateSurfaceDocument
@@ -14,6 +12,7 @@ from openhcs.agent.dto.ui_bridge import UiPlateManagerState, UiSelectedPlateWork
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
 from openhcs.mcp.dev_client_models import McpDevToolResult
+from arraypipe.registry import KeyedAutoRegistry
 
 DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS = 0.5
 
@@ -21,13 +20,10 @@ DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS = 0.5
 DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS = 30.0
 
 
-class WorkflowPollSummaryStatus(ABC, metaclass=AutoRegisterMeta):
+class WorkflowPollSummaryStatus(KeyedAutoRegistry, registry_key="name"):
     """Machine-readable selected-workflow polling outcome; ``name`` is its spelling."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
 
     @classmethod
     def handle_mcp_error(cls) -> bool:

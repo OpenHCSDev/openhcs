@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
+from arraypipe.registry import KeyedAutoRegistry
 
 class ResultFilePreviewReader(ABC):
     """The previews a reader can build; each kind picks one."""
@@ -45,12 +45,10 @@ class ResultFileOpener(ABC):
         """Send the file's ROIs to the enabled viewers."""
 
 
-class ResultFileFormat(ABC, metaclass=AutoRegisterMeta):
+class ResultFileFormat(KeyedAutoRegistry, registry_key="name"):
     """One kind of result file."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     suffixes: ClassVar[tuple[str, ...]] = ()
     @classmethod
     def roi_stream_path(cls, full_path: str | None, key: str) -> str | None:

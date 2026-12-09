@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Annotated, ClassVar
 
@@ -15,9 +15,9 @@ from arraypipe.axes.viewer_display import (
     ViewerSlot,
     ViewerSlotFamily,
 )
-from metaclass_registry import AutoRegisterMeta
 from python_introspect import RegisteredClassChoices
 from zmqruntime.config import NonBlankString
+from arraypipe.registry import KeyedAutoRegistry
 
 
 
@@ -36,17 +36,15 @@ class NapariSlots(ViewerSlotFamily):
     default_slot = Stack
 
 
-class NapariVariableSizeHandling(ABC, metaclass=AutoRegisterMeta):
+class NapariVariableSizeHandling(KeyedAutoRegistry, registry_key="name"):
     """How to handle images with different sizes in the same layer.
 
     Each way is a subclass; ``name`` is its spelling in forms and on the wire.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[NapariVariableSizeHandling]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
 
     @classmethod
     def routing_context(cls, context):
@@ -68,7 +66,6 @@ class SeparateLayers(NapariVariableSizeHandling):
     @classmethod
     def routing_context(cls, context):
         from polystore.streaming_constants import StreamingDataType
-
 
         if context.address.stream_layer_data_type is not StreamingDataType.IMAGE:
             return context

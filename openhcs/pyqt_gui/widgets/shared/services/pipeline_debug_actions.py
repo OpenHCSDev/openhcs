@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
@@ -25,6 +25,7 @@ from openhcs.core.debug.debug_runtime import (
 )
 
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
+from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,14 +76,12 @@ class DebugActionDisabledReason(AgentError):
         )
 
 
-class DebugToolbarPlacement(ABC, metaclass=AutoRegisterMeta):
+class DebugToolbarPlacement(KeyedAutoRegistry, registry_key="name"):
     """Where the debug toolbar shows an action; ``name`` is its UI-bridge spelling."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[DebugToolbarPlacement]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     shown: ClassVar[bool] = True
     """Actions placed here get a toolbar button."""
     panel_order: ClassVar[int] = 0

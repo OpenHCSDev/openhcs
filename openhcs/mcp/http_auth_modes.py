@@ -5,24 +5,21 @@ from __future__ import annotations
 import hmac
 import os
 import time
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
+from arraypipe.registry import KeyedAutoRegistry
 
 
-class McpHttpAuthenticationMode(ABC, metaclass=AutoRegisterMeta):
+class McpHttpAuthenticationMode(KeyedAutoRegistry, registry_key="name"):
     """Authentication contract for one hosted MCP deployment.
 
     Each mode is a subclass; ``name`` is its spelling in
     ``OPENHCS_MCP_HTTP_AUTH_MODE`` and in the hosted plugin packet.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     requires_oauth: ClassVar[bool]
     """This mode requires the nested OAuth policy."""
     access_qualifier: ClassVar[str]

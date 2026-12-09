@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import argparse
-from abc import ABC
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar, TypeVar
 
-from metaclass_registry import AutoRegisterMeta
 
 from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
 from formbridge.contracts import AgentWarning
 from openhcs.agent.dto.authoring import AuthoringContextRequest
+from arraypipe.registry import KeyedAutoRegistry
 
 DEFAULT_CODE_DOCUMENT_MAX_CHARS = 2_000
 
@@ -18,16 +17,13 @@ DEFAULT_CODE_DOCUMENT_MAX_CHARS = 2_000
 PresentationValue = TypeVar("PresentationValue")
 
 
-class WidgetTreeOutputFormat(ABC, metaclass=AutoRegisterMeta):
+class WidgetTreeOutputFormat(KeyedAutoRegistry, registry_key="name"):
     """CLI presentation format for widget-tree command output.
 
     Each format is a subclass; ``name`` is its ``--output`` spelling.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     is_json: ClassVar[bool]
     """The command prints the JSON payload instead of rendering it."""
     default_max_nodes: ClassVar[int]

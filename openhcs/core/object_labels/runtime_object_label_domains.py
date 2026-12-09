@@ -24,12 +24,13 @@ from typing import ClassVar
 
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
+from arraypipe.registry import KeyedAutoRegistry
 
 
 DeclaredObjectIds = tuple[int, ...] | list[int] | None
 
 
-class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
+class ObjectLabelDomainScope(KeyedAutoRegistry, registry_key="name"):
     """How declared object-label IDs apply across dense label planes.
 
     Each scope is a subclass, used as a class; ``name`` is its spelling in
@@ -37,11 +38,9 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     measurement planes.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ObjectLabelDomainScope]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     ids_per_plane: ClassVar[bool]
     """Each label plane declares its own object IDs."""
 

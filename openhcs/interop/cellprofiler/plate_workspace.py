@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
 
@@ -17,7 +15,6 @@ from openhcs.core.execution.input_workspace import (
     InputWorkspacePreparationResult,
     PipelineImportDiagnostic,
 )
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
@@ -26,20 +23,19 @@ from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.pipeline_importer import CppipeImporter
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.registry import KeyedAutoRegistry
 
 
-class CellProfilerPipelineStage(ABC, metaclass=AutoRegisterMeta):
+class CellProfilerPipelineStage(KeyedAutoRegistry, registry_key="name"):
     """Tutorial stage a CellProfiler pipeline filename declares.
 
     Each stage is a subclass; registration order is the order pipelines of a
     folder are listed in.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[CellProfilerPipelineStage]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     filename_token: ClassVar[str | None] = None
     """Filename token naming this stage; ``None`` for the unlabelled stage."""
     chosen_when_unique: ClassVar[bool] = False

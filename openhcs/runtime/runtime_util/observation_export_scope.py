@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, ClassVar
+from abc import abstractmethod
+from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifact_store.runtime_export_models import RuntimeExportObservation
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
@@ -13,18 +12,16 @@ from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,
     ZMQRuntimeExecutionOutcomeExport,
 )
+from arraypipe.registry import KeyedAutoRegistry
 
 
-class ZMQRuntimeObservationExportScope(ABC, metaclass=AutoRegisterMeta):
+class ZMQRuntimeObservationExportScope(KeyedAutoRegistry, registry_key="name"):
     """Amount of runtime evidence requested from an ordinary execution.
 
     ``name`` is the scope's spelling on the wire and in agent requests.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     retains_runtime_values: ClassVar[bool]
     """Workers return their full runtime values for the export."""
 

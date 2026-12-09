@@ -12,28 +12,25 @@ import io
 import re
 import string
 from dataclasses import dataclass, field
-from abc import ABC
 from pathlib import Path
 from typing import Any, Callable, ClassVar, Dict, List, Optional
 
 _NAMED_PATH_BACKREFERENCE = re.compile(r"\\g<(?P<name>[^>]+)>")
 _PATH_TEMPLATE_FORMATTER = string.Formatter()
 
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
 from openhcs.core.materialization.path_scopes import SharedMaterializationRelativePathScope
 from openhcs.core.materialization.path_scopes import MaterializationRelativePathScope
+from arraypipe.registry import KeyedAutoRegistry
 
 
-class MaterializedFilenameIdentity(ABC, metaclass=AutoRegisterMeta):
+class MaterializedFilenameIdentity(KeyedAutoRegistry, registry_key="name"):
     """What a materialized artifact's filename is built from; ``name`` is its spelling."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[MaterializedFilenameIdentity]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
 
     @classmethod
     def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions) -> bool:

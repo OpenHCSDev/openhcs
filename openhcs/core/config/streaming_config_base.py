@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from enum import Enum
@@ -29,6 +29,7 @@ from zmqruntime.transport import get_default_transport_mode
 from zmqruntime.viewer_protocol import ViewerWireValue
 
 from openhcs.core.config.streaming_config_declarations import ViewerFamily
+from arraypipe.registry import KeyedAutoRegistry
 
 
 def inherit_fields_as_none(cls: type) -> type:
@@ -58,18 +59,16 @@ class StreamingConfigMeta(EnableableMeta, AutoRegisterMeta):
         return super().__new__(mcs, name, bases, attrs, **class_kwargs)
 
 
-class PartitionFilterMode(ABC, metaclass=AutoRegisterMeta):
+class PartitionFilterMode(KeyedAutoRegistry, registry_key="name"):
     """Whether a partition filter selects the values to include or to exclude.
 
     Each mode is a subclass carrying what it does; ``name`` is its spelling in
     forms and on the wire.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[PartitionFilterMode]]] = {}
 
-    name: ClassVar[str | None] = None
+    name: ClassVar[str | None]
     preview_prefix: ClassVar[str]
     """This mode's compact operator in a filter preview."""
     keeps_matches: ClassVar[bool]
@@ -329,7 +328,6 @@ class StreamingConfig(
     @abstractmethod
     def port(self) -> TcpPort:
         """Port for streaming communication. Each streamer type has its own default."""
-
 
     @classmethod
     @abstractmethod
