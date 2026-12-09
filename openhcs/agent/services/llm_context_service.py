@@ -6,11 +6,14 @@ from abc import ABC, abstractmethod
 from dataclasses import replace
 from typing import ClassVar
 
+from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
+from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.config import ConfigSchema
 from arraypipe.dataset_sources.source import DatasetSource
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.authoring_contexts import (
-    AuthoringContextDeclaration,
     CellProfilerTranslationContext,
     CustomFunctionAuthoringContext,
     CustomFunctionAuthoringRulesContext,
@@ -33,12 +36,10 @@ from openhcs.agent.authoring_contexts import (
     UiVisibleWorkflowAuthoringContext,
     UiVisibleWorkflowContext,
     ViewerReviewAuthoringContext,
-    ViewerReviewContext, FirstUseAuthoringContext,
+    ViewerReviewContext,
+    FirstUseAuthoringContext,
 )
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
-from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.config import ConfigSchema
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
@@ -449,7 +450,7 @@ class FirstUseOrientationSection(
     def render(cls, service: AgentAuthoringContextService) -> str:
         del service
         route_lines = []
-        for declaration in AuthoringContextDeclaration.__registry__.values():
+        for declaration in AuthoringContextDeclaration.registered():
             if declaration is cls or declaration.require_kind() == FirstUseAuthoringContext.kind:
                 continue
             route = declaration.require_route()

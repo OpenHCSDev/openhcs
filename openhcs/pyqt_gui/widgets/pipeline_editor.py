@@ -7,8 +7,8 @@ them on every pipeline event; every change goes through the session.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 
+from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.config.input_source import InputSource
 from arraypipe.config.pipeline_config import (
@@ -69,7 +69,6 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 import arraypipe.io.pycodify_formatters  # noqa: F401
-from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
@@ -93,7 +92,6 @@ from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,
     OperationPresenter,
     QtSessionEventRelay,
-    SessionOperationButtons,
 )
 from openhcs.pyqt_gui.widgets.debug_toolbar import DebugToolbarWidget
 from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (

@@ -1,0 +1,32 @@
+"""How OpenHCS presents itself to agents: its workflows and its domain operating guidance."""
+
+from __future__ import annotations
+
+from arraypipe.agent.profile import AgentProfile
+
+import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
+
+
+class OpenHCSAgentProfile(AgentProfile):
+    """OpenHCS's high-content microscopy guidance for local agents."""
+
+    application = "openhcs"
+    workflow_subject = "high-content microscopy"
+    local_domain_guidance = (
+        "For multisite image assembly or image-result quality control, use the registered "
+        "image_analysis_workflow context as the canonical operating guide rather than "
+        "reconstructing its rules from onboarding text. "
+        "Inspect the source model and take bounded representative samples "
+        "before authoring or loading image data. Keep ingestion and semantic selection "
+        "separate: recognized HCS layouts retain their native handler; CZI, OME-TIFF, and "
+        "other supported rich containers retain Bio-Formats/store decoding. "
+        "SourceBindingsConfig may name or select the planes emitted after discovery; "
+        "SourceBindingsSource is the fallback ingestion owner only for an otherwise "
+        "unrecognized arbitrary-file folder. "
+        "Choose the state owner from user intent. A UI-visible request uses capabilities for "
+        "the already-running OpenHCS GUI; use a headless route only when UI visibility is not "
+        "required. Both routes project the same typed declarations. "
+        "Use exposed MCP capabilities for UI and viewer interaction; do not inject "
+        "keyboard or mouse input through operating-system automation or a viewer console. "
+        "Validate execution results against bounded viewer evidence. "
+    )

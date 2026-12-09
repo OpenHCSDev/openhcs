@@ -10,11 +10,11 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from zmqruntime.messages import MessageFields, ProcessIdentity
 from zmqruntime.startup import EndpointStartupStatus
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentDataclassCliRequest, AgentResultEnvelope
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.function_parameter_dto import (

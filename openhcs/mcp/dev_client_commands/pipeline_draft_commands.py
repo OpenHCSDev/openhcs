@@ -3,9 +3,9 @@ from __future__ import annotations
 import argparse
 from typing import ClassVar
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from python_introspect import JsonValue, to_jsonable
 
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.pipeline import (
     PipelineSourceRenderRequest,

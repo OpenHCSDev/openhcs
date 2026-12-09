@@ -9,6 +9,7 @@ from math import isfinite
 from typing import ClassVar, TypeVar, cast
 
 import zmq
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from python_introspect import (
     JsonObject,
@@ -27,7 +28,6 @@ from zmqruntime.viewer_protocol import (
 )
 
 import openhcs.domains.microscopy.plate.plate_result_preview as core_plate_image_inventory
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentResourceRef, AgentWarning
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (

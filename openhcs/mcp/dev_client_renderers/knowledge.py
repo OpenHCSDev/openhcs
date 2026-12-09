@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from openhcs.agent.dto.architecture import (
-    ArchitectureTopic,
-    ArchitectureTopicPage,
-    ArchitectureTopicSummary,
-    InternalApiSymbol,
-)
-from openhcs.agent.dto.knowledge import (
+from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseCatalog,
     KnowledgeBaseDocument,
     KnowledgeBaseDocumentSummary,
     KnowledgeBaseSearchHit,
     KnowledgeBaseSearchResult,
     KnowledgeBaseSectionSummary,
+)
+
+from openhcs.agent.dto.architecture import (
+    ArchitectureTopic,
+    ArchitectureTopicPage,
+    ArchitectureTopicSummary,
+    InternalApiSymbol,
 )
 from openhcs.mcp.dev_client_render_options import (
     CatalogRenderOptions,

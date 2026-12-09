@@ -6,13 +6,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypeVar
 
-from arraypipe.execution.execution_state import ExecutionCompleted
-from zmqruntime.messages import ControlMessageType
-
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     agent_capabilities,
 )
+from arraypipe.execution.execution_state import ExecutionCompleted
+from zmqruntime.messages import ControlMessageType
+
 from openhcs.agent.dto.plate import PlateFileQueryResult
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState

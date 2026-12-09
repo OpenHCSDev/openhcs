@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import count
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
@@ -18,7 +19,6 @@ from arraypipe.io.pipeline_document import (
 from arraypipe.steps.function_step import FunctionStep
 
 
-from openhcs.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from formbridge.contracts import AgentError
 from python_introspect import JsonObject
 from openhcs.agent.dto.pipeline import (

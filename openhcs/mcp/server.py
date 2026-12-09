@@ -20,32 +20,34 @@ from inspect import (
 )
 from pathlib import Path
 
-from arraypipe.agent.exceptions import AgentFacingErrorMixin
-from arraypipe.mcp.execution import McpMainThreadDispatcher
-from arraypipe.session.session_policies import DispatcherThread
-
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
     AgentCapabilityRegistry,
     AgentCapabilitySurfaceSelection,
-    CapabilityMcpBinder,
     CapabilityTransport,
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
     agent_capability_declarations,
 )
-from python_introspect import JsonValue, to_jsonable
-
-import formbridge as formbridge_package
-import openhcs as openhcs_package
-from openhcs.agent.capabilities import get_capability_registry
-from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.mcp import (
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.mcp import (
     McpServerHealthResult,
     McpServerStaleErrorResult,
 )
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.mcp.execution import McpMainThreadDispatcher
+from arraypipe.session.session_policies import DispatcherThread
+
+from openhcs.agent.ui_connection import UiBridgeCapabilityMcpBinder
+from openhcs.agent.viewer_capabilities import ViewerCapabilityMcpBinder
+from python_introspect import JsonValue, to_jsonable
+
+import formbridge as formbridge_package
+from arraypipe.application import Application
+import openhcs as openhcs_package
+from openhcs.agent.capabilities import get_capability_registry
+from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
 from openhcs.mcp.context import (
@@ -160,7 +162,6 @@ MCP_SERVER_IMPORT_SOURCE_MTIMES_NS = {
     for path, mtime_ns in snapshot.mtime_entry(source_path)
 }
 MCP_SERVER_SOURCE_PATH = MCP_SERVER_SOURCE_PATHS[0]
-MCP_SERVER_OPENHCS_VERSION = openhcs_package.__version__
 
 
 def _required_mcp_source_mtime_ns(source_path: Path) -> int:
@@ -236,8 +237,8 @@ def _mcp_server_health() -> McpServerHealthResult:
         schema_version=SCHEMA_VERSION,
         status="ok",
         started_at_unix=MCP_SERVER_IMPORTED_AT_UNIX,
-        service="openhcs.mcp",
-        openhcs_version=MCP_SERVER_OPENHCS_VERSION,
+        service=f"{Application.active().name}.mcp",
+        application_version=Application.active().version,
         packaged_resources_ready=not missing_packaged_resource_paths,
         packaged_resource_count=len(MCP_SERVER_PACKAGED_RESOURCE_PATHS),
         missing_packaged_resource_paths=tuple(
@@ -275,7 +276,7 @@ def _mcp_resource_function_name(resource_name: str) -> str:
     )
 
 
-class McpCapabilityBinder(CapabilityMcpBinder):
+class McpCapabilityBinder(UiBridgeCapabilityMcpBinder, ViewerCapabilityMcpBinder):
     """MCP transport primitives an invocation composes into its tool or resource.
 
     Each capability's invocation decides its parameters, decoding and execution;

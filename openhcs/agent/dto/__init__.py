@@ -1,7 +1,7 @@
 """DTO exports for the headless OpenHCS agent API.
 
 The re-export surface is lazy: importing one concrete DTO submodule, such as
-``openhcs.agent.dto.common``, must not import the full agent DTO graph.
+``arraypipe.agent.dto.common``, must not import the full agent DTO graph.
 """
 
 from python_introspect import lazy_exports
@@ -9,11 +9,11 @@ from python_introspect import lazy_exports
 __all__ = lazy_exports(
     globals(),
     {
-        "openhcs.agent.dto.common": (
+        "arraypipe.agent.dto.common": (
             "SCHEMA_VERSION",
             "RenderedSource",
         ),
-        "openhcs.agent.dto.mcp": (
+        "arraypipe.agent.dto.mcp": (
             "McpServerHealthResult",
         ),
         "openhcs.agent.dto.authoring": (
@@ -26,7 +26,7 @@ __all__ = lazy_exports(
             "ArchitectureTopicSummary",
             "InternalApiSymbol",
         ),
-        "openhcs.agent.dto.config": (
+        "arraypipe.agent.dto.config": (
             "ConfigFieldSchema",
             "ConfigPatch",
             "ConfigRegisteredType",
@@ -57,7 +57,7 @@ __all__ = lazy_exports(
             "CustomFunctionRegistrationRequest",
             "CustomFunctionRegistrationResult",
         ),
-        "openhcs.agent.dto.knowledge": (
+        "arraypipe.agent.dto.knowledge": (
             "KnowledgeBaseCatalog",
             "KnowledgeBaseDocument",
             "KnowledgeBaseDocumentRequest",

@@ -291,7 +291,7 @@ def run(args) -> None:
     store = CustomFunctionManager.default_storage_directory()
     from zmqruntime.messages import ExecutionStatus
 
-    from openhcs.agent.capability_declarations import (
+    from arraypipe.agent.capability_declarations import (
         AgentCapabilitySearchResult,
         agent_capabilities,
     )
@@ -311,7 +311,7 @@ def run(args) -> None:
         FunctionCatalogPreparationState,
         FunctionDetail,
     )
-    from openhcs.agent.dto.knowledge import KnowledgeBaseDocument
+    from arraypipe.agent.dto.knowledge import KnowledgeBaseDocument
 
     servers = []
     handles = []

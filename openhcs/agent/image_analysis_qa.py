@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+
 from openhcs.agent.image_analysis_qa_gates import (
     ImageQaMissStage,
     SemanticGate,

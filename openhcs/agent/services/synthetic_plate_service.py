@@ -5,9 +5,9 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.plate import (
     PlatePathInspectionRequest,
     PlatePathInspectionResult,

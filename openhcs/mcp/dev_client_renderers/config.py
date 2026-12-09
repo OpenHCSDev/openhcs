@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 
-from openhcs.agent.dto.config import (
+from arraypipe.agent.dto.config import (
     ConfigFieldSchema,
     ConfigSchema,
     ConfigTypeSchema,
 )
+
 from openhcs.mcp.dev_client_render_options import CatalogRenderOptions
 from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 

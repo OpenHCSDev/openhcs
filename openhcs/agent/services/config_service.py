@@ -5,6 +5,16 @@ from __future__ import annotations
 from dataclasses import is_dataclass
 from itertools import count
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION, RenderedSource
+from arraypipe.agent.dto.config import (
+    ConfigFieldSchema,
+    ConfigPatch,
+    ConfigRef,
+    ConfigSchema,
+    ConfigSchemaRequest,
+    ConfigTypeSchema,
+    ConfigValidationResult,
+)
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.config.config_document import ConfigDocumentCodec
 
@@ -21,16 +31,6 @@ from openhcs.agent.services.config_schema_inspection import _field_schema
 from formbridge.services.parameter_help_service import class_docstring_text
 
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import RenderedSource, SCHEMA_VERSION
-from openhcs.agent.dto.config import (
-    ConfigFieldSchema,
-    ConfigPatch,
-    ConfigRef,
-    ConfigSchema,
-    ConfigSchemaRequest,
-    ConfigTypeSchema,
-    ConfigValidationResult,
-)
 from openhcs.agent.services.config_schema_types import (
     _config_registry_schemas,
     _type_repr,

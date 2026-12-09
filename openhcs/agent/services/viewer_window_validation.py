@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerWindowLayerState,

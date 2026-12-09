@@ -10,10 +10,10 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.session.session import Session
 from objectstate.object_state import ObjectStateRegistry
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiActionIdentity, UiActionInvokeRequest, UiActionSummary
 from openhcs.authoring.session.operations import SessionOperation

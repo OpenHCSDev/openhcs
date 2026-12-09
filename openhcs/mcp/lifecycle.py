@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from openhcs.agent.dto.mcp import McpProcessRecoveryFields
+
+from arraypipe.agent.dto.mcp import McpProcessRecoveryFields
+
 import errno
 from hashlib import sha256
 import json

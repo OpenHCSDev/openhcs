@@ -17,8 +17,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
+
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerEndpointDiscoveryResult,

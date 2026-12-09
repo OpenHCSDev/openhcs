@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.declared_axes import DeclaredAxes
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
@@ -31,7 +32,6 @@ from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError
 from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (

@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from formbridge.contracts import AgentResultEnvelope
-from python_introspect import JsonObject, JsonValue
-from openhcs.agent.dto.common import (
+from arraypipe.agent.dto.common import (
     EnabledStepOptionsFields,
     NamedStepDescriptorFields,
 )
-from openhcs.agent.dto.config import ConfigPatch
+from arraypipe.agent.dto.config import ConfigPatch
+from formbridge.contracts import AgentResultEnvelope
+from python_introspect import JsonObject
 from openhcs.agent.dto.functions import FunctionIdentity
 
 

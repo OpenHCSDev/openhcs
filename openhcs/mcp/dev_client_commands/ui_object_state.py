@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from formbridge.bridge.dto import (
     AllFields,
     UiObjectStateFieldFilter,
@@ -10,7 +11,6 @@ from formbridge.bridge.dto import (
     UiObjectStateFieldMutationRequest,
     UiObjectStateScopeListRequest,
 )
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,
     McpDevToolCall,

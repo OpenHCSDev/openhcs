@@ -213,10 +213,10 @@ async def _run_protocol_smoke() -> dict:
     if health.get("status") != "ok":
         raise AssertionError(f"Installed MCP health failed: {health}")
     installed_version = distribution("openhcs").version
-    if health.get("openhcs_version") != installed_version:
+    if health.get("application_version") != installed_version:
         raise AssertionError(
             "Installed MCP health version diverged from wheel metadata: "
-            f"health={health.get('openhcs_version')} wheel={installed_version}"
+            f"health={health.get('application_version')} wheel={installed_version}"
         )
     if not health.get("packaged_resources_ready"):
         raise AssertionError(f"Installed MCP resources are incomplete: {health}")

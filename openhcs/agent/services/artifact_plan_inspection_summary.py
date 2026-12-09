@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.execution.compiled_execution import CompiledExecutionBundle
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
@@ -10,7 +11,6 @@ from arraypipe.steps.function_artifact_materialization import planned_materializ
 from python_introspect import JsonObject, to_jsonable
 
 from formbridge.contracts import AgentWarning
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactInputPlanSummary,
     ArtifactMaterializationPathSummary,

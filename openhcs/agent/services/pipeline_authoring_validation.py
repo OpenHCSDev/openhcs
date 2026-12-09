@@ -6,6 +6,7 @@ import inspect
 from collections.abc import Mapping
 from typing import TypeAlias
 
+from arraypipe.agent.dto.config import ConfigPatch
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
@@ -14,7 +15,6 @@ from objectstate import get_base_type_for_lazy
 from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentWarning
-from openhcs.agent.dto.config import ConfigPatch
 from openhcs.agent.dto.pipeline import FunctionStepSpec, PipelineRef
 from openhcs.agent.services.config_patch_coercion import coerce_dataclass_patch_values
 from openhcs.agent.services.parameter_documentation_policy import PARAMETER_DOCUMENTATION_POLICY

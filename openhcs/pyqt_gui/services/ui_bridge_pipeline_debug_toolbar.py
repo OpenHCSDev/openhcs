@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from objectstate.object_state import ObjectStateRegistry
 
 from formbridge.bridge.contracts import (
@@ -15,7 +16,6 @@ from formbridge.bridge.dto import (
     UiActionInvokeRequest,
     UiActionSummary,
 )
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     PipelineDebugToolbarWidgetIdentity,

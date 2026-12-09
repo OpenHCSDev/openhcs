@@ -8,14 +8,14 @@ from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 
-from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from python_introspect import JsonObject, JsonValue
-
-from openhcs.agent.dto.knowledge import (
+from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseDocumentSummary,
     KnowledgeBaseSectionSummary,
     KnowledgeBaseSourceSpan,
 )
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from python_introspect import JsonObject, JsonValue
+
 from openhcs.agent.knowledge_manifest import (
     DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
     KnowledgeBaseManifestField,

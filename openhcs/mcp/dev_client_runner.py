@@ -9,12 +9,12 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from typing import TextIO
 
-from python_introspect import JsonObject, to_jsonable
-
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
 )
+from python_introspect import JsonObject, to_jsonable
+
 from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
 from openhcs.mcp.dev_client_cli_parsers import require_json_object_payload
 from openhcs.mcp.dev_client_commanding import McpDevCommandSpec

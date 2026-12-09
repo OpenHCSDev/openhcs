@@ -127,7 +127,7 @@ def run(args) -> None:
         from zmqruntime.config import TransportMode
         from zmqruntime.messages import ExecutionStatus
         from zmqruntime.transport import TransportEndpoint
-        from openhcs.agent.capability_declarations import agent_capabilities
+        from arraypipe.agent.capability_declarations import agent_capabilities
         from openhcs.agent.dto.runtime_bootstrap_dto import (
             RuntimeBootstrapState,
             RuntimeBootstrapCloseResult,

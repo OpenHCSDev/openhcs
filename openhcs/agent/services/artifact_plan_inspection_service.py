@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
@@ -19,7 +20,6 @@ from arraypipe.pipeline.artifact_declarations import MissingArtifactInputError
 from arraypipe.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,

@@ -8,7 +8,8 @@ from arraypipe.mcp.control_timeout import McpUiBridgeTimeoutPolicy
 from python_introspect import JsonValue
 
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest
-from openhcs.agent.capability_transport import CapabilityCliProjection
+from openhcs.agent.ui_connection import UiBridgeCapabilityCliProjection
+from openhcs.agent.viewer_capabilities import ViewerCapabilityCliProjection
 from openhcs.agent.dto.execution import RuntimeServerConnectionToolRequest
 from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,
@@ -132,7 +133,7 @@ class AgentCliRequestProjection:
         return McpToolArguments.from_payload(request.as_tool_arguments())
 
 
-class McpDevCliProjection(CapabilityCliProjection):
+class McpDevCliProjection(UiBridgeCapabilityCliProjection, ViewerCapabilityCliProjection):
     """Dev-client argument primitives a capability invocation composes."""
 
     @staticmethod

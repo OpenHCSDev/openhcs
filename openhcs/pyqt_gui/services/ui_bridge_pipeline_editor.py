@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import hashlib
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.bridge.dto import (
     UiStateSurfaceDocument,
     UiStateSurfaceRequest,

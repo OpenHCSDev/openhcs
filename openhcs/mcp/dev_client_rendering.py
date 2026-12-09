@@ -14,13 +14,13 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 from typing import ClassVar, TypeAlias
 
+from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
+from arraypipe.agent.capability_exposition import CapabilityWorkflowGroup
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.own_declarations import OwnDeclarations
 from python_introspect import JsonValue, to_jsonable
 
 from openhcs.agent.capabilities import get_agent_capability
-from openhcs.agent.capability_declarations import AgentCapabilityDeclaration
-from openhcs.agent.capability_exposition import CapabilityWorkflowGroup
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_render_options import (

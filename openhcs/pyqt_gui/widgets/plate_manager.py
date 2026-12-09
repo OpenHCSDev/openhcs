@@ -7,6 +7,7 @@ the :class:`DatasetListView` operations; changes arrive as session events.
 from __future__ import annotations
 
 
+from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.execution.session_events import (
     CompiledStateChanged,
@@ -31,7 +32,7 @@ from formbridge.services.window_code_document import use_external_code_editor
 import logging
 from dataclasses import fields, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import Optional, Tuple
 
 from objectstate import DataclassFieldAccess
 from objectstate.object_state import ObjectState, ObjectStateRegistry
@@ -52,7 +53,6 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 from formbridge.selection import SelectedItems, SelectionScope
-from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from openhcs.agent.dto.session import DatasetRootsRequest
 from openhcs.agent.ui_bridge_identities import (
     DatasetLiveMeasurementsStateSurfaceIdentity,
@@ -82,7 +82,6 @@ from openhcs.pyqt_gui.session_rendering import (
     OperationPresenter,
     QtSessionEventRelay,
     RequestPrompter,
-    SessionOperationButtons,
 )
 from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (
     OpenHCSSingleRowActionManagerMixin,

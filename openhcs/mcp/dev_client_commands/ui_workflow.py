@@ -4,12 +4,12 @@ import argparse
 import asyncio
 from typing import cast
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from formbridge.bridge.service import (
     DEFAULT_UI_BRIDGE_TIMEOUT_MS,
     UiBridgeGatewayTimeoutError,
 )
 from formbridge.selection import SelectedItems, SelectionScope
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.session import (
     DatasetRowState,
     SessionEventBatch,

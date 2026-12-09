@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from os import environ
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.execution.native_threading import native_thread_count_environment_keys
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.session import SessionEventBatch, SessionEventsRequest
 from formbridge.bridge.dto import (
     ActionUnavailable,

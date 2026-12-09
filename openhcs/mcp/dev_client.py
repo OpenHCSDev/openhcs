@@ -12,7 +12,8 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import TextIO
 
-from openhcs.agent.capability_declarations import LocalCapabilitySurfaceProfile
+from arraypipe.agent.capability_declarations import LocalCapabilitySurfaceProfile
+
 from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,
     McpDevToolCall,

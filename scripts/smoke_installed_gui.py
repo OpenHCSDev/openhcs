@@ -485,7 +485,7 @@ def _capture_installed_gui_snapshot(
     from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 
     from openhcs.agent.capabilities import UiSnapshotWindowCapability
-    from formbridge.bridge.dto import UiWindowCatalog, UiWindowSnapshotResult
+    from formbridge.bridge.dto import UiWindowSnapshotResult
     from openhcs.mcp.dev_client_commands.ui import WindowSnapshotCommandSpec
 
     execution = client.execute(
@@ -578,7 +578,7 @@ def run_installed_live_mcp_smoke(
         DesktopLocalCapabilitySurfaceProfile,
         agent_capabilities,
     )
-    from openhcs.agent.dto.mcp import McpServerHealthResult
+    from arraypipe.agent.dto.mcp import McpServerHealthResult
     from formbridge.bridge.dto import (
         UiActionInvokeResult,
         UiBridgeCatalog,
@@ -661,10 +661,10 @@ def run_installed_live_mcp_smoke(
         installed_version = distribution("openhcs").version
         if health.status != "ok" or not health.packaged_resources_ready:
             raise AssertionError(f"Installed MCP health is incomplete: {health}")
-        if health.openhcs_version != installed_version:
+        if health.application_version != installed_version:
             raise AssertionError(
                 "Installed GUI and MCP versions diverged: "
-                f"gui={installed_version} mcp={health.openhcs_version}"
+                f"gui={installed_version} mcp={health.application_version}"
             )
         server_source_path = Path(health.server_source_path).resolve()
         assert_not_source_checkout_import(
@@ -771,7 +771,7 @@ def run_installed_live_mcp_smoke(
         function_catalog=function_catalog,
         health_status=health.status,
         mcp_server_source_path=str(server_source_path),
-        mcp_server_version=health.openhcs_version,
+        mcp_server_version=health.application_version,
         snapshots=snapshots,
         window_count_after_action=len(windows_after.windows),
         window_count_before_action=len(windows_before.windows),
