@@ -48,7 +48,7 @@ from arraypipe.source.source_binding_plans import (
 
 from openhcs.core.axes.axis_filter import StepAxisFilterSet
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import AxisExecutionScope, FunctionStepExecutionScope
 from openhcs.core.callable.compiled_function_pattern import (
     CompiledFunctionPattern,
     compile_function_pattern,
@@ -556,7 +556,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         step_index: int,
         declarations: ArtifactGraph,
         group_scope: ComponentGroupScope,
-        execution_scope: FunctionStepExecutionScope = FunctionStepExecutionScope.AXIS,
+        execution_scope: FunctionStepExecutionScope = AxisExecutionScope(),
         source_bindings: StepSourceBindingsConfig | CompiledSourceBindingPlan = EMPTY_SOURCE_BINDINGS,
     ) -> ArtifactPlanMaps:
         """Compile artifact declarations into runtime I/O maps."""
@@ -1077,7 +1077,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
                 f"Invocation {invocation.key!r} input declaration "
                 f"{input_spec.ref()!r} does not match compiled plan {artifact_ref!r}."
             )
-        if invocation.contract.execution_scope.is_plate:
+        if invocation.contract.execution_scope.spans_dataset:
             projection = ArtifactInputProjectionPlan(
                 invocation_scope=invocation_scope,
                 producer_selection_scope=storage_plan.group_scope,
@@ -1850,7 +1850,7 @@ class PathPlannerPathAuthority:
 
         filename = (
             f"{name}_step{step_index}.pkl"
-            if execution_scope.is_plate
+            if execution_scope.spans_dataset
             else PipelinePathPlanner._build_axis_filename(
                 self.planner.ctx.axis_id,
                 name,
@@ -1894,7 +1894,7 @@ class PathPlannerStepAssemblyStage:
         input_dir, output_dir = self.step_io_dirs(main_input_dependency, step_index)
         group_scope = (
             UngroupedScope()
-            if execution_scope.is_plate
+            if execution_scope.spans_dataset
             else self.planner.execution_groups.get_execution_groups(
                 step,
                 input_component_scopes,
@@ -2005,7 +2005,7 @@ class PathPlannerStepAssemblyStage:
         step_index: int,
         *,
         declarations: ArtifactGraph = ArtifactGraph(),
-        execution_scope: FunctionStepExecutionScope = FunctionStepExecutionScope.AXIS,
+        execution_scope: FunctionStepExecutionScope = AxisExecutionScope(),
         source_bindings: StepSourceBindingsConfig | CompiledSourceBindingPlan = EMPTY_SOURCE_BINDINGS,
     ) -> StepInputDependency:
         """Resolve the explicit main-input edge for one step."""

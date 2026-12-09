@@ -312,14 +312,14 @@ class FuncStepContractValidator:
         sample_plan = pipeline_context.step_plans[sample_step_index]
         sample_plan.require_materialization_backends()
 
-        plate_scope_started = False
+        dataset_scope_started = False
 
         # Process each step in the pipeline
         for i, step in enumerate(steps):
-            plate_scope_started = step.validate_contract_in_pipeline(
+            dataset_scope_started = step.validate_contract_in_pipeline(
                 i,
                 pipeline_context,
-                plate_scope_started,
+                dataset_scope_started,
                 FuncStepContractValidator,
             )
 
@@ -328,7 +328,7 @@ class FuncStepContractValidator:
         step: FunctionStep,
         i: int,
         pipeline_context,
-        plate_scope_started: bool,
+        dataset_scope_started: bool,
     ) -> bool:
         if i not in pipeline_context.step_plans:
             raise AssertionError(
@@ -338,12 +338,12 @@ class FuncStepContractValidator:
         compiled_pattern = step_plan.require_compiled_function_pattern(step.name)
         try:
             execution_scope = compiled_pattern.execution_scope
-            if execution_scope.is_plate:
-                plate_scope_started = True
-            elif plate_scope_started:
+            if execution_scope.spans_dataset:
+                dataset_scope_started = True
+            elif dataset_scope_started:
                 raise ValueError(
                     f"Axis-scoped FunctionStep {step.name!r} cannot follow a "
-                    "plate-scoped FunctionStep. Plate execution is terminal."
+                    "dataset-scoped FunctionStep. Dataset execution is terminal."
                 )
             FuncStepContractValidator.validate_compiled_step_plan(
                 step_plan,
@@ -361,7 +361,7 @@ class FuncStepContractValidator:
             ) from exc
         step_plan.input_memory_type = input_type
         step_plan.output_memory_type = output_type
-        return plate_scope_started
+        return dataset_scope_started
 
     @staticmethod
     def validate_compiled_step_plan(step_plan) -> None:
@@ -371,16 +371,16 @@ class FuncStepContractValidator:
         invocations = tuple(compiled_pattern.iter_invocations())
         contracts = tuple(invocation.contract for invocation in invocations)
         FuncStepContractValidator.validate_artifact_input_scope_availability(step_plan)
-        if compiled_pattern.execution_scope.is_plate:
+        if compiled_pattern.execution_scope.spans_dataset:
             if compiled_pattern.is_grouped:
                 raise ValueError(
-                    f"Plate-scoped FunctionStep {step_name!r} cannot use a dict pattern."
+                    f"Dataset-scoped FunctionStep {step_name!r} cannot use a dict pattern."
                 )
             if (
                 not isinstance(step_plan.main_input_dependency, NoMainFlowInput)
             ):
                 raise ValueError(
-                    f"Plate-scoped FunctionStep {step_name!r} must compile with "
+                    f"Dataset-scoped FunctionStep {step_name!r} must compile with "
                     "NoMainFlowInput()."
                 )
             FuncStepContractValidator.validate_dataset_callable_contracts(
@@ -390,7 +390,7 @@ class FuncStepContractValidator:
             for invocation in invocations:
                 if invocation.runtime_parameter_bindings:
                     raise ValueError(
-                        f"Plate-scoped callable "
+                        f"Dataset-scoped callable "
                         f"{invocation.contract.function_name!r} in step "
                         f"{step_name!r} cannot use axis runtime parameter "
                         "bindings."
@@ -445,7 +445,7 @@ class FuncStepContractValidator:
             invocation.select_inputs(step_plan.artifact_inputs)
             for edge in invocation.artifact_input_edges:
                 edge.validate_scope_availability(
-                    is_plate=invocation.contract.execution_scope.is_plate
+                    spans_dataset=invocation.contract.execution_scope.spans_dataset
                 )
 
     @staticmethod
@@ -483,10 +483,10 @@ class FuncStepContractValidator:
                 f"No valid functions found in pattern for step {step_name}"
             )
         execution_scope = FunctionStepExecutionScope.require_uniform(contracts)
-        if execution_scope.is_plate:
+        if execution_scope.spans_dataset:
             if normalized.is_grouped:
                 raise ValueError(
-                    f"Plate-scoped FunctionStep {step_name!r} cannot use a dict pattern."
+                    f"Dataset-scoped FunctionStep {step_name!r} cannot use a dict pattern."
                 )
             FuncStepContractValidator.validate_dataset_callable_contracts(
                 contracts,
@@ -559,7 +559,7 @@ class FuncStepContractValidator:
                 f"No valid functions found in compiled pattern for step {step_name}"
             )
 
-        if compiled_pattern.execution_scope.is_plate:
+        if compiled_pattern.execution_scope.spans_dataset:
             FuncStepContractValidator.validate_dataset_callable_contracts(
                 tuple(invocation.contract for invocation in invocations),
                 step_name,
@@ -587,13 +587,13 @@ class FuncStepContractValidator:
         contracts: Sequence[CallableContract],
         step_name: str,
     ) -> None:
-        """Require the exact generic ABI for plate-scoped callables."""
+        """Require the exact generic ABI for dataset-scoped callables."""
         for contract in contracts:
             FuncStepContractValidator.validate_external_library_installation(
                 contract.func,
                 step_name,
             )
-            runtime_callable, parameter_name = contract.validate_plate_scoped_abi(
+            runtime_callable, parameter_name = contract.validate_dataset_scoped_abi(
                 step_name,
                 RuntimeArtifactBatch,
             )
@@ -601,12 +601,12 @@ class FuncStepContractValidator:
                 annotation = get_type_hints(runtime_callable).get(parameter_name)
             except Exception as exc:
                 raise ValueError(
-                    f"Cannot resolve {contract.function_name!r} plate batch "
+                    f"Cannot resolve {contract.function_name!r} dataset batch "
                     "annotation."
                 ) from exc
             if annotation is not RuntimeArtifactBatch:
                 raise TypeError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
+                    f"Dataset-scoped callable {contract.function_name!r} in step "
                     f"{step_name!r} parameter {parameter_name!r} must be "
                     "annotated RuntimeArtifactBatch."
                 )

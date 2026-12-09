@@ -394,11 +394,11 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
         return self.storage_plan is None
 
-    def validate_scope_availability(self, *, is_plate: bool) -> None:
+    def validate_scope_availability(self, *, spans_dataset: bool) -> None:
         """Validate this edge's projection against its storage plan when both exist."""
         if self.storage_plan is None or self.projection is None:
             return
-        if is_plate:
+        if spans_dataset:
             self.projection.validate_complete_producer_projection(self.storage_plan)
         else:
             self.projection.validate_axis_projection(self.storage_plan)
@@ -584,7 +584,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
         assignment: FrameworkDeviceAssignment,
     ) -> CompiledFunctionInvocation:
         """Bind this immutable invocation at the compiler's placement boundary."""
-        if self.contract.execution_scope.is_plate:
+        if self.contract.execution_scope.spans_dataset:
             input_device = HOST
         else:
             input_memory_type, _ = self.contract.require_memory_types()

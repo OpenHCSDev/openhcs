@@ -16,7 +16,7 @@ def validate_dataset_scoped_contexts(
         context_key: tuple(
             step_index
             for step_index, step_plan in sorted(context.step_plans.items())
-            if step_plan.execution_scope.is_plate
+            if step_plan.execution_scope.spans_dataset
         )
         for context_key, context in compiled_contexts.items()
     }
@@ -36,7 +36,7 @@ def validate_dataset_scoped_contexts(
             step_plan.step_name
             for step_index, step_plan in sorted(context.step_plans.items())
             if step_index > first_dataset_index
-            and step_plan.execution_scope.is_axis
+            and not step_plan.execution_scope.spans_dataset
         )
         for context_key, context in compiled_contexts.items()
     }

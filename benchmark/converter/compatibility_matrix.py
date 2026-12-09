@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import AxisExecutionScope, FunctionStepExecutionScope
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -115,7 +115,7 @@ class ModuleCompatibilityCoverage:
 
     @property
     def requires_processing_contract(self) -> bool:
-        return self.execution_scope is FunctionStepExecutionScope.AXIS
+        return self.execution_scope == AxisExecutionScope()
 
 
 @dataclass(frozen=True, slots=True)

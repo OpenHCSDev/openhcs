@@ -318,7 +318,7 @@ class ModuleCoverageArtifacts:
                     importable=module.importable,
                     function_names=";".join(module.function_names),
                     execution_scope=(
-                        module.execution_scope.value
+                        module.execution_scope.label
                         if module.execution_scope is not None
                         else ""
                     ),
