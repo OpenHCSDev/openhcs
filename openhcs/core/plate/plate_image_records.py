@@ -141,7 +141,7 @@ class PlateFileRecord(PlateFileRecordIdentityMixin, MetadataSourceRefMixin):
         return self.kind.streamable_roi_path(
             key=self.key,
             full_path=self.full_path,
-            roi_stream_path=self.file_format.roi_stream_path,
+            roi_stream_path=self.file_format.viewer_stream_path,
         )
 
     @property

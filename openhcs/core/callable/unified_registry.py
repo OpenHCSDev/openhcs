@@ -39,7 +39,6 @@ from typing import (
     Callable,
     Dict,
     List,
-    Mapping,
     Optional,
     Tuple,
 )
@@ -426,31 +425,31 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
                 parameters.insert(insert_index, enabled_parameter)
 
             @wraps(func)
-            def plate_wrapper(*args, **kwargs):
+            def dataset_scoped_wrapper(*args, **kwargs):
                 return func(*args, **Enableable.without_parameter(kwargs))
 
-            plate_wrapper.__signature__ = original_sig.replace(parameters=parameters)
-            plate_wrapper.__annotations__ = inspect.get_annotations(
+            dataset_scoped_wrapper.__signature__ = original_sig.replace(parameters=parameters)
+            dataset_scoped_wrapper.__annotations__ = inspect.get_annotations(
                 func,
                 eval_str=False,
             ).copy()
-            plate_wrapper.__annotations__[enabled_parameter.name] = (
+            dataset_scoped_wrapper.__annotations__[enabled_parameter.name] = (
                 enabled_parameter.annotation
             )
-            set_signature_analysis_target(plate_wrapper, func)
+            set_signature_analysis_target(dataset_scoped_wrapper, func)
             _set_registry_runtime_parameter_exclusions(
-                plate_wrapper,
-                plate_wrapper.__signature__,
+                dataset_scoped_wrapper,
+                dataset_scoped_wrapper.__signature__,
                 (),
                 source=func,
             )
 
             attach_callable_contract_metadata(
-                plate_wrapper,
+                dataset_scoped_wrapper,
                 raw_processing_function=func,
             )
-            mark_enableable(plate_wrapper, enabled_default=True)
-            return plate_wrapper
+            mark_enableable(dataset_scoped_wrapper, enabled_default=True)
+            return dataset_scoped_wrapper
 
         original_sig = inspect.signature(func, eval_str=True)
         allowed_semantic_control_names = (

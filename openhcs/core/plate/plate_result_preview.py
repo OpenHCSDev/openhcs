@@ -9,7 +9,7 @@ from pathlib import Path
 from polystore.roi import ROI, ROIShape, load_rois_from_zip
 from python_introspect import JsonValue, to_jsonable
 
-from openhcs.core.io.result_file_formats import ResultFilePreviewReader
+from openhcs.domains.microscopy.roi_result_files import RoiPreviewReader
 from openhcs.core.plate.plate_image_records import PlateResultFileRecord
 
 
@@ -31,7 +31,7 @@ class PlateResultFilePreview:
     omitted_reason: str | None = None
 
 
-class PlateResultFilePreviewReader(ResultFilePreviewReader):
+class PlateResultFilePreviewReader(RoiPreviewReader):
     """Read bounded previews for analysis result files."""
 
     DEFAULT_MAX_LINES = 8

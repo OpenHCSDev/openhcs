@@ -1,4 +1,4 @@
-"""Kinds of files a plate's result directories hold.
+"""Kinds of files a dataset's result directories hold.
 
 Each kind is a class: it declares the suffixes that identify it, picks the
 preview a reader builds for it, and picks what a browser does when the file is
@@ -27,11 +27,6 @@ class ResultFilePreviewReader(ABC):
     def csv_preview(cls, record, *, max_lines: int, max_bytes: int):
         """Preview the file as text lines plus parsed columns and rows."""
 
-    @classmethod
-    @abstractmethod
-    def roi_preview(cls, record, *, max_examples: int, max_bytes: int):
-        """Preview the ROIs the archive holds."""
-
 
 class ResultFileOpener(ABC):
     """What a file browser can do with a result file."""
@@ -40,18 +35,16 @@ class ResultFileOpener(ABC):
     def open_in_default_app(self, file_path: Path) -> None:
         """Hand the file to the desktop's default application."""
 
-    @abstractmethod
-    def stream_rois(self, file_path: Path) -> None:
-        """Send the file's ROIs to the enabled viewers."""
-
 
 class ResultFileFormat(KeyedAutoRegistry, registry_key="name"):
     """One kind of result file."""
 
     name: ClassVar[str | None]
     suffixes: ClassVar[tuple[str, ...]] = ()
+
     @classmethod
-    def roi_stream_path(cls, full_path: str | None, key: str) -> str | None:
+    def viewer_stream_path(cls, full_path: str | None, key: str) -> str | None:
+        """The path a viewer streams for this file; kinds that stream nothing return None."""
         return None
 
     @classmethod
@@ -122,26 +115,3 @@ class CsvResultFile(TextResultFile):
     @classmethod
     def preview(cls, reader, record, *, max_lines, max_bytes):
         return reader.csv_preview(record, max_lines=max_lines, max_bytes=max_bytes)
-
-
-class RoiArchiveResultFile(ResultFileFormat):
-    """A ``.roi.zip`` archive of ROIs."""
-
-    name = "ROI"
-    suffixes = (".roi.zip",)
-
-    @classmethod
-    def roi_stream_path(cls, full_path: str | None, key: str) -> str | None:
-        return full_path or key
-
-    @classmethod
-    def names_path(cls, file_path: Path) -> bool:
-        return file_path.name.endswith(cls.suffixes)
-
-    @classmethod
-    def preview(cls, reader, record, *, max_lines, max_bytes):
-        return reader.roi_preview(record, max_examples=max_lines, max_bytes=max_bytes)
-
-    @classmethod
-    def open_with(cls, opener: ResultFileOpener, file_path: Path) -> None:
-        opener.stream_rois(file_path)
