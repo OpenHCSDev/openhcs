@@ -10,7 +10,7 @@ from arraypipe.source.source_metadata_filters import SourceFilterClause
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.io.virtual_workspace_metadata_schema import OpenHCSMetadataPayload
+from openhcs.core.io.virtual_workspace_metadata_schema import WorkspaceMetadataPayload
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 
 
@@ -56,7 +56,7 @@ def _accept_source_binding_projection(
 class VirtualWorkspaceSourceProjectionCacheEntry:
     """One projection bound to the exact metadata document that produced it."""
 
-    metadata: OpenHCSMetadataPayload
+    metadata: WorkspaceMetadataPayload
     projection: VirtualWorkspaceSourceProjection | None
     axis_filtered_projections: dict[str, VirtualWorkspaceSourceProjection] = field(
         default_factory=dict, compare=False, repr=False,
@@ -126,14 +126,14 @@ class VirtualWorkspaceSourceProjectionCache:
     def projection_for(
         self,
         dataset_root: Path,
-        metadata: OpenHCSMetadataPayload,
+        metadata: WorkspaceMetadataPayload,
         *,
         source_bindings: SourceBindingsConfig | None = None,
     ) -> VirtualWorkspaceSourceProjection | None:
         dataset_key = str(dataset_root)
         cached = self.projections_by_dataset_root.get(dataset_key)
         if cached is None or cached.metadata is not metadata:
-            projection = VirtualWorkspaceSourceProjection.from_openhcs_metadata_if_available(
+            projection = VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(
                 dataset_root,
                 metadata,
             )

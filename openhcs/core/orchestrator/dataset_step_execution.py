@@ -42,7 +42,7 @@ from openhcs.core.orchestrator.execution_result import (
     RuntimeExecutionObservation,
 )
 from openhcs.core.steps.function_artifact_materialization import ArtifactMaterializationTargetPlan
-from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
+from openhcs.core.steps.metadata_targets import WorkspaceMetadataTarget
 
 
 def execute_dataset_scoped_steps(
@@ -164,7 +164,7 @@ def execute_dataset_scoped_steps(
                 owner_context,
                 owner_plan.require_function_execution_ready(),
             )
-            projection_entries = OpenHCSMetadataTarget.observe_for_step(
+            projection_entries = WorkspaceMetadataTarget.observe_for_step(
                 owner_context,
                 owner_plan.require_function_execution_ready(),
                 artifact_materializations=materializations,

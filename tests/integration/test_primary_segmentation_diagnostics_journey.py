@@ -136,7 +136,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from arraypipe.source.source_bindings import NamedSourceBinding
     from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
     from arraypipe.source.source_image_provenance import SourceImageProvenance
-    from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
+    from openhcs.core.steps.metadata_targets import WorkspaceMetadataTarget
     from openhcs.core.steps.function_step import FunctionStep
     from openhcs.core.io.virtual_workspace_metadata_schema import (
         FIELDS,
@@ -359,7 +359,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     primary_plan = context.step_plans[0]
     assert primary_plan.write_backend == "memory"
     assert primary_plan.materialized_output is None
-    OpenHCSMetadataTarget.finalize_completed_dataset(bundle.runtime_contexts)
+    WorkspaceMetadataTarget.finalize_completed_dataset(bundle.runtime_contexts)
     metadata_path = METADATA_CONFIG.metadata_path(primary_plan.output_dataset_root)
     metadata_document = json.loads(metadata_path.read_text())
     persisted_source_provenance = SourceImageProvenance.from_mapping(
@@ -374,11 +374,11 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     }
     from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
     from openhcs.domains.microscopy.plate.plate_result_file_inventory import PlateResultFileInventory
-    from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
+    from openhcs.core.dataset_sources.workspace_format import WorkspaceMetadataHandler
 
     result_inventory = PlateResultFileInventory.from_handler_and_configured_output_root(
         plate_path=metadata_path.parent,
-        metadata_handler=OpenHCSMetadataHandler(context.filemanager),
+        metadata_handler=WorkspaceMetadataHandler(context.filemanager),
         parser=context.source_handler.parser,
         path_config=orchestrator.get_effective_config().path_planning_config,
     )

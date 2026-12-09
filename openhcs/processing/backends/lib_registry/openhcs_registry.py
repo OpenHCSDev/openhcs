@@ -30,7 +30,7 @@ from openhcs.core.callable.catalog_declarations import (
     _registry_catalog_module_for_callable,
 )
 from openhcs.core.callable.catalog_eligibility import (
-    DeclaredOpenHCSCanonicalLookup,
+    DeclaredCanonicalLookup,
     _allowed_catalog_memory_types,
     _catalog_memory_types,
     _catalog_policy_context,
@@ -79,7 +79,7 @@ def _registered_wrapper(
 
 class OpenHCSRegistry(
     CustomFunctionCanonicalLookup,
-    DeclaredOpenHCSCanonicalLookup,
+    DeclaredCanonicalLookup,
     LibraryRegistryBase,
 ):
     """

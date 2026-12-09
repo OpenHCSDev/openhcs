@@ -27,7 +27,7 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     JsonValue,
     MetadataWriteError,
-    OpenHCSSubdirectoryPayload,
+    WorkspaceSubdirectoryPayload,
 )
 from openhcs.core.io.virtual_workspace_source_metadata_entries import (
     VirtualWorkspaceSourceMetadataEntries,
@@ -82,7 +82,7 @@ class VirtualWorkspaceSourceProjectionEntries:
 
     @staticmethod
     def _records_by_path(
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> dict[str, JsonValue]:
         for key in (FIELDS.WORKSPACE_MAPPING, FIELDS.SOURCE_METADATA):
             if not isinstance(subdirectory.get(key, {}), Mapping):
@@ -96,7 +96,7 @@ class VirtualWorkspaceSourceProjectionEntries:
 
     def merged_with_subdirectory(
         self,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> VirtualWorkspaceSourceProjectionEntries:
         """Admit current durable records, retaining the actual typed replacements."""
         records = self._records_by_path(subdirectory)
@@ -216,7 +216,7 @@ class VirtualWorkspaceSourceProjectionEntries:
     @classmethod
     def from_subdirectory(
         cls,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> VirtualWorkspaceSourceProjectionEntries:
         records = subdirectory.get("source_projection")
         if records is None:

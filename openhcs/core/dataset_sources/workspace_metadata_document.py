@@ -15,7 +15,7 @@ from arraypipe.source.source_projection_set import SourceProjectionMetadataSeria
 
 
 @dataclass(frozen=True)
-class OpenHCSMetadata:
+class WorkspaceMetadata:
     """
     Declarative OpenHCS metadata structure.
 
@@ -125,7 +125,7 @@ class OpenHCSMetadata:
         available_backends: Dict[str, bool],
         source_diagnostics: Optional[List[Dict[str, Any]]] = None,
         main: Optional[bool] = None,
-    ) -> OpenHCSMetadata:
+    ) -> WorkspaceMetadata:
         """Construct persisted metadata from per-axis value labels."""
 
         def serialized_values(
@@ -167,7 +167,7 @@ def build_metadata_view_document(
             f"{source_handler.__class__.__name__} cannot build metadata view without a parser."
         )
 
-    metadata = OpenHCSMetadata.from_component_value_set(
+    metadata = WorkspaceMetadata.from_component_value_set(
         component_values=component_values,
         source_handler_name=source_handler.source_name,
         source_filename_parser_name=parser.__class__.__name__,

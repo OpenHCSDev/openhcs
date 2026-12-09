@@ -30,7 +30,7 @@ from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (
     METADATA_CONFIG,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataSubdirectories,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 
@@ -147,10 +147,10 @@ class RuntimeOutputSnapshot:
         expected_paths = frozenset(path.absolute() for path in paths)
         images = []
         for root in dict.fromkeys(Path(root).absolute() for root in source_workspaces):
-            metadata = OpenHCSMetadataSubdirectories.from_path(
+            metadata = WorkspaceMetadataSubdirectories.from_path(
                 METADATA_CONFIG.metadata_path(root)
             ).metadata
-            workspace = VirtualWorkspaceSourceProjection.from_openhcs_metadata(
+            workspace = VirtualWorkspaceSourceProjection.from_workspace_metadata(
                 root, metadata
             )
             projections = tuple(

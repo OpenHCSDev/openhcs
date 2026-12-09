@@ -11,7 +11,7 @@ from polystore.filemanager import FileManager
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.io.virtual_workspace_metadata_schema import (
-    OpenHCSMetadataPayload,
+    WorkspaceMetadataPayload,
     VirtualWorkspaceMapping,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
@@ -36,7 +36,7 @@ class WorkspaceSourceProjections:
     filemanager: FileManager
     cache: VirtualWorkspaceSourceProjectionCache | None = None
     source_bindings: SourceBindingsConfig | None = None
-    _workspace_metadata_handler: OpenHCSMetadataHandler | None = field(
+    _workspace_metadata_handler: WorkspaceMetadataHandler | None = field(
         default=None, init=False, compare=False, repr=False,
     )
 
@@ -97,8 +97,8 @@ class WorkspaceSourceProjections:
             object.__setattr__(self, "_workspace_metadata_handler", workspace_handler)
         return handlers
 
-    def metadata_documents(self) -> tuple[OpenHCSMetadataPayload, ...]:
-        documents: list[OpenHCSMetadataPayload] = []
+    def metadata_documents(self) -> tuple[WorkspaceMetadataPayload, ...]:
+        documents: list[WorkspaceMetadataPayload] = []
         for metadata_handler in self.metadata_handlers():
             metadata = metadata_handler.source_workspace_metadata_document(
                 self.dataset_root
@@ -129,7 +129,7 @@ class WorkspaceSourceProjections:
         workspace_root = self.metadata_handler.source_workspace_root(self.dataset_root)
         for metadata in self.metadata_documents():
             if self.cache is None:
-                projection = VirtualWorkspaceSourceProjection.from_openhcs_metadata_if_available(
+                projection = VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(
                     workspace_root,
                     metadata,
                 )

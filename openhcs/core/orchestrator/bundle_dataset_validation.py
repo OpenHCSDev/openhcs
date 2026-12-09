@@ -76,7 +76,7 @@ def validate_dataset_scoped_contexts(
                         f"for step {step_index} ({step_plan.step_name!r}); context "
                         f"{context_key!r} differs."
                     )
-            if step_plan.create_openhcs_metadata:
+            if step_plan.create_workspace_metadata:
                 metadata_owners += 1
         if metadata_owners != 1:
             raise ValueError(

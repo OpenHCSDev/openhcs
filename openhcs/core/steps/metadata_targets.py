@@ -25,7 +25,7 @@ from polystore.base import VirtualBackend
 from polystore.virtual_workspace import SourcePixelRef
 
 from polystore.constants import Backend
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
@@ -40,14 +40,14 @@ from arraypipe.artifacts.kinds import ArtifactType
 
 
 @dataclass(frozen=True, kw_only=True)
-class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMeta):
+class WorkspaceMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMeta):
     """One compiled output location projected into OpenHCS metadata."""
 
     __registry_family__ = RegistryFamily("declaration_key")
     __key_extractor__ = staticmethod(extract_key_from_class_name)
     declaration_key: ClassVar[str | None] = None
     is_main: ClassVar[bool] = False
-    create_openhcs_metadata: bool = field(default=True, kw_only=True)
+    create_workspace_metadata: bool = field(default=True, kw_only=True)
 
     results_dir: str | None
     artifact_materializations: tuple[MaterializedRuntimeArtifact, ...] = field(
@@ -55,7 +55,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     )
 
     @classmethod
-    def from_plan(cls, plan: CompiledStepPlan) -> OpenHCSMetadataTarget | None:
+    def from_plan(cls, plan: CompiledStepPlan) -> WorkspaceMetadataTarget | None:
         """Resolve this declaration's independently compiled storage target."""
         backend = cls._plan_backend(plan)
         if backend is None or not cls.hosts_metadata_document(backend):
@@ -71,7 +71,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     @abstractmethod
     def _build_for_plan(
         cls, plan: CompiledStepPlan, backend: str
-    ) -> OpenHCSMetadataTarget:
+    ) -> WorkspaceMetadataTarget:
         """Build this target for a verified metadata-hosting ``backend``."""
 
     @staticmethod
@@ -84,7 +84,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         return not issubclass(STORAGE_BACKENDS[backend], VirtualBackend)
 
     @classmethod
-    def for_plan(cls, plan: CompiledStepPlan) -> tuple[OpenHCSMetadataTarget, ...]:
+    def for_plan(cls, plan: CompiledStepPlan) -> tuple[WorkspaceMetadataTarget, ...]:
         """Derive targets from their declarations, without a consumer roster."""
         return tuple(
             target
@@ -95,7 +95,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     @classmethod
     def from_execution(
         cls, context: ExecutingContext, plan: CompiledStepPlan
-    ) -> OpenHCSMetadataTarget | None:
+    ) -> WorkspaceMetadataTarget | None:
         """Resolve the target participating in this step's publication."""
         return cls.from_plan(plan)
 
@@ -106,14 +106,14 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         plan: CompiledStepPlan,
         *,
         artifact_materializations: tuple[MaterializedRuntimeArtifact, ...] = (),
-    ) -> tuple[OpenHCSMetadataTarget, ...]:
+    ) -> tuple[WorkspaceMetadataTarget, ...]:
         return tuple(
             target
             for declaration in cls.__registry__.values()
             if (owner := declaration.from_execution(context, plan)) is not None
             for target in replace(
                 owner, artifact_materializations=artifact_materializations,
-                create_openhcs_metadata=plan.create_openhcs_metadata,
+                create_workspace_metadata=plan.create_workspace_metadata,
             ).production_targets(context, plan)
         )
 
@@ -121,7 +121,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         self,
         context: ExecutingContext,
         plan: CompiledStepPlan,
-    ) -> tuple[OpenHCSMetadataTarget, ...]:
+    ) -> tuple[WorkspaceMetadataTarget, ...]:
         """Project this declaration's exact storage destinations for the step."""
         return (self,)
 
@@ -129,9 +129,9 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         self,
         context: ExecutingContext,
         *,
-        document: OpenHCSMetadataSubdirectories | None = None,
+        document: WorkspaceMetadataSubdirectories | None = None,
         accepted_entries: Mapping[str, VirtualWorkspaceSourceProjectionEntries] | None = None,
-    ) -> tuple[OpenHCSMetadataTarget, ...]:
+    ) -> tuple[WorkspaceMetadataTarget, ...]:
         """Resolve destinations after runtime values have been released."""
         return (self,)
 
@@ -233,7 +233,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         target = type(self).from_plan(plan)
         if target is None or self not in replace(
             target, artifact_materializations=self.artifact_materializations,
-            create_openhcs_metadata=self.create_openhcs_metadata,
+            create_workspace_metadata=self.create_workspace_metadata,
         ).production_targets(context, plan):
             raise ValueError("Produced metadata plan does not own this output target.")
         records = self.produced_records(context, plan)
@@ -448,14 +448,14 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         plan: CompiledStepPlan,
         *,
         artifact_materializations: tuple[MaterializedRuntimeArtifact, ...] = (),
-    ) -> Mapping[OpenHCSMetadataTarget, VirtualWorkspaceSourceProjectionEntries]:
+    ) -> Mapping[WorkspaceMetadataTarget, VirtualWorkspaceSourceProjectionEntries]:
         """Retain exact saved-image facts before payload release, without JSON I/O."""
         observations = {}
         for target in cls.for_execution(
             context, plan, artifact_materializations=artifact_materializations
         ):
             entries = target.produced_projection_entries(context, plan)
-            if target.create_openhcs_metadata or not entries.is_empty:
+            if target.create_workspace_metadata or not entries.is_empty:
                 observations[replace(target, artifact_materializations=())] = entries
         return MappingProxyType(observations)
 
@@ -468,15 +468,15 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     ) -> None:
         """Publish completed or partial saved outputs once at the receiving boundary."""
 
-        target_contexts: dict[OpenHCSMetadataTarget, ExecutingContext] = {}
+        target_contexts: dict[WorkspaceMetadataTarget, ExecutingContext] = {}
         for context in compiled_contexts.values():
             for plan in context.step_plans.values():
-                if not plan.create_openhcs_metadata:
+                if not plan.create_workspace_metadata:
                     continue
                 for target in cls.for_plan(plan):
                     target_contexts.setdefault(target, context)
 
-        produced_by_document: dict[Path, dict[OpenHCSMetadataTarget, list[VirtualWorkspaceSourceProjectionEntries]]] = {}
+        produced_by_document: dict[Path, dict[WorkspaceMetadataTarget, list[VirtualWorkspaceSourceProjectionEntries]]] = {}
         for observation in runtime_observations:
             for context_observation in observation.contexts:
                 context = compiled_contexts[context_observation.context_key]
@@ -484,11 +484,11 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
                     produced_by_document.setdefault(
                         METADATA_CONFIG.metadata_path(target.dataset_root), {}
                     ).setdefault(target, []).append(entries)
-                    if target.create_openhcs_metadata:
+                    if target.create_workspace_metadata:
                         target_contexts.setdefault(target, context)
 
         targets_by_document: dict[
-            Path, dict[OpenHCSMetadataTarget, ExecutingContext]
+            Path, dict[WorkspaceMetadataTarget, ExecutingContext]
         ] = {}
         for owner, context in target_contexts.items():
             targets_by_document.setdefault(
@@ -505,7 +505,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             )
 
 
-class ProducedImageMetadataCapability(OpenHCSMetadataTarget):
+class ProducedImageMetadataCapability(WorkspaceMetadataTarget):
     """Main-flow and checkpoint targets share the typed image-record projection."""
 
     def produced_records(
@@ -570,7 +570,7 @@ class MaterializedImageMetadataTarget(ProducedImageMetadataCapability):
         )
 
 
-class RuntimeArtifactMetadataTarget(OpenHCSMetadataTarget):
+class RuntimeArtifactMetadataTarget(WorkspaceMetadataTarget):
     """Saved artifacts own result destinations independently of image storage."""
 
     def stored_output_paths(self, context: ExecutingContext) -> tuple[str, ...]:
@@ -595,14 +595,14 @@ class RuntimeArtifactMetadataTarget(OpenHCSMetadataTarget):
         self,
         context: ExecutingContext,
         *,
-        document: OpenHCSMetadataSubdirectories | None = None,
+        document: WorkspaceMetadataSubdirectories | None = None,
         accepted_entries: Mapping[str, VirtualWorkspaceSourceProjectionEntries] | None = None,
     ) -> tuple[RuntimeArtifactMetadataTarget, ...]:
         """Use durable typed projections, without reloading cleaned artifact values."""
 
         if (document is None) != (accepted_entries is None):
             raise ValueError("Reconciliation requires one document and its admitted entries.")
-        handler = OpenHCSMetadataHandler(context.filemanager)
+        handler = WorkspaceMetadataHandler(context.filemanager)
         directories = (
             handler.reconciliation_directories(self.dataset_root, self.backend)
             if document is None else handler.reconciliation_directories_from_document(

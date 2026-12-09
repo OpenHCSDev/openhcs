@@ -21,7 +21,7 @@ from openhcs.core.steps.function_io import (
     zarr_output_batch_layout,
 )
 from openhcs.core.steps.function_output_manifest import step_output_manifest
-from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
+from openhcs.core.steps.metadata_targets import WorkspaceMetadataTarget
 from openhcs.core.steps.stream_output_batch import StreamOutputsAuthority, StreamPayload
 
 
@@ -38,7 +38,7 @@ def finalize_function_step_outputs(
         MaterializedImageOutputWriter.write_if_needed(context, plan)
         StreamOutputsAuthority.stream_outputs(context, plan)
         materializations = ArtifactMaterializationTargetPlan.materialize(context, plan)
-        projection_entries = OpenHCSMetadataTarget.observe_for_step(
+        projection_entries = WorkspaceMetadataTarget.observe_for_step(
             context, plan, artifact_materializations=materializations
         )
     else:
@@ -64,7 +64,7 @@ def finalize_function_step_outputs(
         )
         projection_entries = _profile_finalization_phase(
             "finalize_openhcs_metadata",
-            lambda: OpenHCSMetadataTarget.observe_for_step(
+            lambda: WorkspaceMetadataTarget.observe_for_step(
                 context, plan, artifact_materializations=materializations
             ),
             plan,

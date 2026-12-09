@@ -28,7 +28,7 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     METADATA_CONFIG,
     MetadataWriteError,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataSubdirectories,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 
@@ -198,10 +198,10 @@ class AtomicMetadataWriter:
     def reconcile_completed_dataset(
         self,
         metadata_path: str | Path,
-        target_contexts: Mapping[OpenHCSMetadataTarget, ExecutingContext],
+        target_contexts: Mapping[WorkspaceMetadataTarget, ExecutingContext],
         *,
         produced_entries_by_target: Mapping[
-            OpenHCSMetadataTarget, VirtualWorkspaceSourceProjectionEntries
+            WorkspaceMetadataTarget, VirtualWorkspaceSourceProjectionEntries
         ] = MappingProxyType({}),
     ) -> None:
         """Admit and reconcile all targets from one locked plate document."""
@@ -223,7 +223,7 @@ class AtomicMetadataWriter:
                 admitted[name] = VirtualWorkspaceSourceProjectionEntries.combine(
                     updates
                 ).merge_into_subdirectory(subdirectory)
-            document = OpenHCSMetadataSubdirectories(data)
+            document = WorkspaceMetadataSubdirectories(data)
             for name, subdirectory in document.items():
                 if name not in admitted:
                     admitted[name] = VirtualWorkspaceSourceProjectionEntries.from_subdirectory(subdirectory)

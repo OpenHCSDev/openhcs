@@ -39,7 +39,7 @@ from openhcs.core.config.pipeline_config import (
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataGenerator
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
 
@@ -474,7 +474,7 @@ class PipelineOrchestrator:
             )
 
             # Ensure complete OpenHCS metadata exists
-            self._ensure_openhcs_metadata(effective_config)
+            self._ensure_workspace_metadata(effective_config)
 
             logger.info(
                 "PipelineOrchestrator fully initialized with cached component keys and metadata."
@@ -542,7 +542,7 @@ class PipelineOrchestrator:
     def is_initialized(self) -> bool:
         return self._initialized
 
-    def _ensure_openhcs_metadata(self, resolved_config: GlobalPipelineConfig) -> None:
+    def _ensure_workspace_metadata(self, resolved_config: GlobalPipelineConfig) -> None:
         """Ensure complete OpenHCS metadata exists for the dataset.
 
         Uses the same context creation logic as pipeline execution to get full metadata
@@ -575,7 +575,7 @@ class PipelineOrchestrator:
         logger.debug(f"Using backend '{backend}' for metadata extraction")
 
         # Create metadata (will skip if already complete)
-        generator = OpenHCSMetadataGenerator(self.filemanager)
+        generator = WorkspaceMetadataGenerator(self.filemanager)
         generator.create_metadata(
             context,
             str(self.input_dir),
@@ -643,7 +643,7 @@ class PipelineOrchestrator:
         context.dataset_root = self.dataset_root  # Add dataset_root for path planner
 
         # CRITICAL: Pass metadata cache for OpenHCS metadata creation
-        # Extract cached metadata from service and convert to dict format expected by OpenHCSMetadataGenerator
+        # Extract cached metadata from service and convert to dict format expected by WorkspaceMetadataGenerator
         metadata_dict = {}
         for component in AxisFamily.active().axes:
             cached_metadata = self.metadata_cache.get_cached_metadata(

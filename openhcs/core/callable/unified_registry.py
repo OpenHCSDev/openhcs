@@ -32,7 +32,6 @@ import numpy as np
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path
 from typing import (
     Any,
@@ -89,20 +88,6 @@ def _set_registry_runtime_parameter_exclusions(
             *_registry_runtime_parameter_exclusions(signature, parameter_names),
         ),
     )
-
-
-# Enums for OpenHCS principle compliance (replace magic strings)
-class ModuleFilterComponents(Enum):
-    """Components to filter out when generating tags from module paths."""
-
-    BACKENDS = "backends"
-    PROCESSING = "processing"
-    OPENHCS = "openhcs"
-
-    @classmethod
-    def should_skip(cls, component: str) -> bool:
-        """Check if component should be skipped in tag generation."""
-        return any(component == item.value for item in cls)
 
 
 @dataclass(frozen=True)

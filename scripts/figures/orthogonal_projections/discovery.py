@@ -45,14 +45,14 @@ def get_source_handler(plate_path: Path):
     Returns:
         DatasetSource instance
     """
-    from openhcs.core.dataset_sources.openhcs_format import OpenHCSDatasetSource
+    from openhcs.core.dataset_sources.workspace_format import WorkspaceDatasetSource
     from polystore.filemanager import FileManager
     from polystore.base import storage_registry, ensure_storage_registry
 
     ensure_storage_registry()
     filemanager = FileManager(storage_registry)
 
-    handler = OpenHCSDatasetSource(filemanager=filemanager)
+    handler = WorkspaceDatasetSource(filemanager=filemanager)
     handler.dataset_root = Path(plate_path)
 
     return handler
