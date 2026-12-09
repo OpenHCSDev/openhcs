@@ -11,7 +11,7 @@ from benchmark.adapters.cellprofiler import (
     native_cellprofiler_reference_provenance,
 )
 from benchmark.adapters.openhcs import OpenHCSAdapter
-from benchmark.contracts.dataset import DatasetSpec
+from benchmark.contracts.dataset import AcquiredDataset, DatasetSpec
 from benchmark.contracts.tool_adapter import BenchmarkResult, ToolAdapter
 from benchmark.datasets.acquire import acquire_dataset
 from benchmark.datasets.visible_source import resolve_visible_source_path
@@ -36,6 +36,19 @@ class CellProfilerCompatibilityResult:
         )
 
 
+def benchmark_pipeline_params(
+    dataset_spec: DatasetSpec,
+    pipeline_name: str,
+    acquired: AcquiredDataset,
+) -> dict[str, Any]:
+    """The named pipeline's parameters with the acquired dataset's context."""
+    return {
+        **get_pipeline_spec(pipeline_name).parameters,
+        "dataset_id": dataset_spec.id,
+        "microscope_type": acquired.microscope_type,
+    }
+
+
 def run_benchmark(
     dataset_spec: DatasetSpec,
     tool_adapters: list[ToolAdapter],
@@ -56,13 +69,7 @@ def run_benchmark(
 
     acquired = acquire_dataset(dataset_spec)
     pipeline_spec = get_pipeline_spec(pipeline_name)
-
-    # Merge pipeline parameters with dataset-specific context
-    pipeline_params = {
-        **pipeline_spec.parameters,
-        "dataset_id": dataset_spec.id,
-        "microscope_type": acquired.microscope_type,
-    }
+    pipeline_params = benchmark_pipeline_params(dataset_spec, pipeline_name, acquired)
 
     results: list[BenchmarkResult] = []
     output_root = Path.cwd() / "benchmark_outputs"
@@ -99,11 +106,7 @@ def run_cellprofiler_compatibility_benchmark(
 
     acquired = acquire_dataset(dataset_spec)
     pipeline_spec = get_pipeline_spec(pipeline_name)
-    pipeline_params = {
-        **pipeline_spec.parameters,
-        "dataset_id": dataset_spec.id,
-        "microscope_type": acquired.microscope_type,
-    }
+    pipeline_params = benchmark_pipeline_params(dataset_spec, pipeline_name, acquired)
     output_root = Path.cwd() / "benchmark_outputs"
     output_root.mkdir(parents=True, exist_ok=True)
 

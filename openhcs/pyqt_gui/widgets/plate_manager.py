@@ -142,7 +142,7 @@ class PlateManagerWidget(
         selection_signal_attr="list_selection_changed",
     )
     ITEM_HOOKS = ManagerItemHooks(
-        id_projection=AttributeItemIdProjection("scope_id"),
+        id_projection=AttributeItemIdProjection("scope.scope_id"),
         preserve_selection_pred=lambda self: bool(self.plates),
     )
     LIST_ITEM_FORMAT = ListItemFormat(

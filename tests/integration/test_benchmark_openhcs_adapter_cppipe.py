@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 from typing import Any
 
 import pytest
@@ -13,13 +14,12 @@ from benchmark.adapters.openhcs import OpenHCSAdapter
 from benchmark.contracts.dataset import AcquiredDataset
 from benchmark.contracts.tool_adapter import (
     BenchmarkResult,
-    ToolAdapter,
     ToolExecutionError,
 )
 from benchmark.datasets.registry import BBBC021_SINGLE_PLATE
 from benchmark.metrics.time import TimeMetric
 from benchmark.pipelines.registry import NUCLEI_SEGMENTATION
-from benchmark.runner import run_benchmark
+from benchmark.runner import benchmark_pipeline_params
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
@@ -110,23 +110,13 @@ def test_openhcs_adapter_retains_declared_path_policy_and_explicit_exports(
     assert tiff_outputs == ()
 
 
-def test_openhcs_adapter_resolves_dataset_reference_cppipe(
-    tmp_path: Path,
-    monkeypatch,
-) -> None:
+def test_openhcs_adapter_resolves_dataset_reference_cppipe(tmp_path: Path) -> None:
     plate_path = _generate_plate(tmp_path / "plate")
-    cppipe_path = _write_cppipe(tmp_path / "identify_primary_objects.cppipe")
-
-    def _materialize_reference(self, reference_url: str, target_dir: Path) -> Path:
-        assert reference_url == BBBC021_SINGLE_PLATE.reference_cppipe_urls[0]
-        assert target_dir == (tmp_path / "benchmark_outputs" / "cppipe_references")
-        return cppipe_path
-
-    monkeypatch.setattr(
-        OpenHCSAdapter,
-        "_materialize_cppipe_reference",
-        _materialize_reference,
-    )
+    reference_url = BBBC021_SINGLE_PLATE.reference_cppipe_urls[0]
+    # The reference download keeps the URL's file name and reuses a file already there.
+    reference_dir = tmp_path / "benchmark_outputs" / "cppipe_references"
+    reference_dir.mkdir(parents=True)
+    cppipe_path = _write_cppipe(reference_dir / Path(urlparse(reference_url).path).name)
 
     result = _run_openhcs_adapter(
         OpenHCSAdapterRunCase(
@@ -175,9 +165,7 @@ def test_openhcs_adapter_rejects_reference_output_mismatch(tmp_path: Path) -> No
 
 def test_default_benchmark_pipeline_uses_dataset_cppipe_reference(
     tmp_path: Path,
-    monkeypatch,
 ) -> None:
-    adapter = _CapturingAdapter()
     acquired = AcquiredDataset(
         id=BBBC021_SINGLE_PLATE.id,
         path=tmp_path / "plate",
@@ -185,24 +173,15 @@ def test_default_benchmark_pipeline_uses_dataset_cppipe_reference(
         image_count=0,
         metadata={},
     )
-    acquired.path.mkdir()
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("benchmark.runner.acquire_dataset", lambda spec: acquired)
 
-    run_benchmark(
-        BBBC021_SINGLE_PLATE,
-        [adapter],
-        NUCLEI_SEGMENTATION.name,
-        metrics=[],
+    pipeline_params = benchmark_pipeline_params(
+        BBBC021_SINGLE_PLATE, NUCLEI_SEGMENTATION.name, acquired
     )
 
-    assert adapter.pipeline_params["cppipe_reference_index"] == 0
-    assert adapter.pipeline_params["dataset_id"] == BBBC021_SINGLE_PLATE.id
-    assert (
-        adapter.pipeline_params["microscope_type"]
-        == BBBC021_SINGLE_PLATE.microscope_type
-    )
-    assert "threshold_method" not in adapter.pipeline_params
+    assert pipeline_params["cppipe_reference_index"] == 0
+    assert pipeline_params["dataset_id"] == BBBC021_SINGLE_PLATE.id
+    assert pipeline_params["microscope_type"] == BBBC021_SINGLE_PLATE.microscope_type
+    assert "threshold_method" not in pipeline_params
 
 
 def test_openhcs_adapter_requires_converted_cppipe_source(
@@ -343,35 +322,6 @@ def _run_openhcs_adapter(run_case: OpenHCSAdapterRunCase) -> BenchmarkResult:
         metrics=[TimeMetric()],
         output_dir=run_case.output_dir,
     )
-
-
-class _CapturingAdapter(ToolAdapter):
-    name = "capture"
-    version = "test"
-
-    def __init__(self) -> None:
-        self.pipeline_params: dict[str, Any] = {}
-
-    def validate_installation(self) -> None:
-        return None
-
-    def run(
-        self,
-        dataset_path: Path,
-        pipeline_name: str,
-        pipeline_params: dict[str, Any],
-        metrics: list[Any],
-        output_dir: Path,
-    ) -> BenchmarkResult:
-        self.pipeline_params = dict(pipeline_params)
-        return BenchmarkResult(
-            tool_name=self.name,
-            dataset_id=str(pipeline_params["dataset_id"]),
-            pipeline_name=pipeline_name,
-            metrics={},
-            output_path=output_dir,
-            success=True,
-        )
 
 
 def _generate_plate(plate_path: Path) -> Path:

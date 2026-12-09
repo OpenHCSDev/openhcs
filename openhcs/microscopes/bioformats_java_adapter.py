@@ -9,7 +9,6 @@ from arraypipe.dataset_sources.plane_stores import (
     PlaneStoreAmbiguityError,
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
-    candidate_source_paths,
 )
 from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_path_identity import absolute_source_path
@@ -45,7 +44,7 @@ class BioFormatsJavaAdapter(SourcePlaneStoreAdapter):
         exclusions: list[BioFormatsPackedRgbSeriesExclusion] = []
         claimed_paths: set[Path] = set()
         container_claims: list[BioFormatsContainerClaim] = []
-        for source_path in candidate_source_paths(root):
+        for source_path in self.unclaimed_source_paths(root):
             if absolute_source_path(source_path) in claimed_paths:
                 continue
             if not self._declares_path(source_path):

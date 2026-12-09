@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import plistlib
@@ -16,7 +17,6 @@ from typing import Any
 from openhcs_desktop_contract.installation import DesktopInstallerSchemaVersion
 from packaging.requirements import Requirement
 
-from openhcs.utils.environment import OpenHCSProcessEnvironment
 from scripts.smoke_installed_gui import INSTALLED_GUI_SMOKE_TIMING
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -142,6 +142,27 @@ def _run_checked(
             f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
         )
     return completed
+
+
+@functools.cache
+def _installed_numba_cache_environment(python_executable: Path) -> dict[str, str]:
+    """The compiled-code cache variable the installed launchers export, from the installed app.
+
+    This script runs in the release interpreter, which has no OpenHCS runtime; the
+    installed interpreter owns OpenHCSProcessEnvironment.
+    """
+    probe = (
+        "import json\n"
+        "from openhcs.utils.environment import OpenHCSProcessEnvironment as E\n"
+        "print(json.dumps({E.numba_cache_key: str(E.current_numba_cache_path())}))\n"
+    )
+    completed = subprocess.run(
+        [str(python_executable), "-I", "-c", probe],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(completed.stdout.strip().splitlines()[-1])
 
 
 def _installed_distribution_probe(
@@ -335,9 +356,7 @@ def _smoke_installed_mcp(
     environment["OPENHCS_CPU_ONLY"] = "true"
     environment["XDG_CACHE_HOME"] = str((install_root / "mcp-cache").resolve())
     environment["XDG_DATA_HOME"] = str((install_root / "demo-data").resolve())
-    environment[OpenHCSProcessEnvironment.numba_cache_key] = str(
-        OpenHCSProcessEnvironment.current_numba_cache_path()
-    )
+    environment.update(_installed_numba_cache_environment(python_executable))
     completed = _run_checked(
         [
             str(python_executable),
@@ -367,9 +386,7 @@ def _smoke_installed_gui(
     environment["XDG_CACHE_HOME"] = str((install_root / "gui-cache").resolve())
     environment["XDG_CONFIG_HOME"] = str((install_root / "gui-config").resolve())
     environment["XDG_DATA_HOME"] = str((install_root / "gui-data").resolve())
-    environment[OpenHCSProcessEnvironment.numba_cache_key] = str(
-        OpenHCSProcessEnvironment.current_numba_cache_path()
-    )
+    environment.update(_installed_numba_cache_environment(python_executable))
     resolved_evidence_directory = (
         (install_root / "gui-evidence").resolve()
         if evidence_directory is None
@@ -420,9 +437,7 @@ def _smoke_installed_demo(
     environment["OPENHCS_AGENT_WRITE_ROOTS"] = str(demo_root)
     environment["XDG_CACHE_HOME"] = str((install_root / "mcp-cache").resolve())
     environment["XDG_DATA_HOME"] = str((install_root / "demo-data").resolve())
-    environment[OpenHCSProcessEnvironment.numba_cache_key] = str(
-        OpenHCSProcessEnvironment.current_numba_cache_path()
-    )
+    environment.update(_installed_numba_cache_environment(python_executable))
     command = [
         str(python_executable),
         "-I",

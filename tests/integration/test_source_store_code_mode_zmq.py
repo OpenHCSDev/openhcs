@@ -43,7 +43,6 @@ from arraypipe.source.source_selectors import SourceSelector
 from arraypipe.steps.function_step import FunctionStep
 from objectstate import set_global_config
 from ome_zarr.format import Format
-from polystore.bioformats_java import BioFormatsJavaContext
 from zmqruntime.execution.responses import (
     ExecutionSubmissionResponse,
     ExecutionWaitResult,
@@ -70,14 +69,6 @@ DEFAULT_CZI_FIXTURE = Path(
 DEFAULT_OME_TIFF_FIXTURE_ROOT = Path(
     "/tmp/openhcs-plane-store-fixtures/ome-tiff-companion"
 )
-
-
-class _NoJavaStores:
-    """Keep generated ordinary/NGFF fixture gates independent of Java."""
-
-    def declares_path(self, source_path: Path) -> bool:
-        del source_path
-        return False
 
 
 def _binding(alias: str, file_name: str | None = None) -> NamedSourceBinding:
@@ -202,16 +193,10 @@ def _submission(
 
 @pytest.mark.parametrize("fmt", NGFF_FORMATS, ids=lambda fmt: fmt.version)
 def test_code_mode_and_zmq_wire_preserve_mixed_store_sources(
-    monkeypatch,
     tmp_path: Path,
     fmt: Format,
 ) -> None:
     stores = _write_mixed_stores(tmp_path, fmt)
-    monkeypatch.setattr(
-        BioFormatsJavaContext,
-        "instance",
-        classmethod(lambda cls: _NoJavaStores()),
-    )
     bindings = tuple(
         _binding(alias, path.name) for alias, (path, _pixels) in stores.items()
     )
@@ -341,14 +326,8 @@ def _exec_config_source(source: str) -> GlobalPipelineConfig | PipelineConfig:
 
 
 def test_exact_coordinate_collision_fails_in_aggregate_store(
-    monkeypatch,
     tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(
-        BioFormatsJavaContext,
-        "instance",
-        classmethod(lambda cls: _NoJavaStores()),
-    )
     pixels = np.arange(12, dtype=np.uint16).reshape(3, 4)
     write_ngff_plate(tmp_path / "first.zarr", pixels)
     write_ngff_plate(tmp_path / "second.zarr", pixels + 1)
