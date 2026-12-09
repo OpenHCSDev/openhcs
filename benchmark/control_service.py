@@ -27,7 +27,8 @@ from benchmark.control import (
 from openhcs.agent.path_policy import AgentPathPolicy
 
 if TYPE_CHECKING:
-    from openhcs.authoring.session.session import Session
+    from arraypipe.session.session import Session
+
 
 
 class BenchmarkControlService:

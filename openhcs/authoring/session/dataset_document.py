@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.session.pipeline_scope import PipelineScopeIdentity
+from arraypipe.session.session import Session
 from metaclass_registry import AutoRegisterMeta
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from objectstate.value_semantics import semantic_values_equal
@@ -23,9 +25,7 @@ from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerCodeDocumentAuthority,
     PlateManagerOrchestratorCodePayload,
 )
-from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 
-from openhcs.authoring.session.session import Session
 @dataclass(frozen=True, kw_only=True, slots=True)
 class DatasetDocumentScope(ABC, metaclass=AutoRegisterMeta):
     """Which datasets a document covers, and what applying it may change."""

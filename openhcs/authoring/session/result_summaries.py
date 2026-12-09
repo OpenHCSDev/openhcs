@@ -6,9 +6,9 @@ import logging
 from pathlib import Path
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.session.execution_batch import ExecutionBatchRuntime
 
 
-from openhcs.authoring.session.execution_batch import ExecutionBatchRuntime
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 
 logger = logging.getLogger(__name__)

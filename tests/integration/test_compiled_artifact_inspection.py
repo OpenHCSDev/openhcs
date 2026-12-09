@@ -47,6 +47,10 @@ from arraypipe.runtime.zmq.zmq_control import (
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 from arraypipe.runtime.zmq.zmq_execution_signature import ExecutionConfigBundle
+from arraypipe.session.compilation import CompiledDataset, wait_for_compile
+from arraypipe.session.progress_notifications import RuntimeArtifactAvailableNotification
+from arraypipe.session.session import Session
+from arraypipe.session.session_policies import CallerThread
 from arraypipe.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
@@ -55,15 +59,9 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime.messages import ExecutionRecord
-from openhcs.authoring.session.compilation import CompiledDataset, wait_for_compile
-from openhcs.authoring.session.progress_notifications import (
-    RuntimeArtifactAvailableNotification,
-)
-from openhcs.authoring.session.session import Session
 from tests.context_support import (
     executing_context,
 )

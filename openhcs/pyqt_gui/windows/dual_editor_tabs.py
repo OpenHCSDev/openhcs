@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from functools import cache
 
+from arraypipe.session.compilation import CompiledDataset
+from arraypipe.session.progress_notifications import (
+    DebugSnapshotAvailableNotification,
+    RuntimeArtifactAvailableNotification,
+)
 from arraypipe.steps.abstract import AbstractStep
 from arraypipe.steps.function_step import FunctionStep
 from objectstate.context_manager import config_context
@@ -14,11 +19,6 @@ from python_introspect import SignatureAnalyzer
 from pyqt_reactive.widgets.function_list_editor import FunctionListEditorWidget
 from pyqt_reactive.widgets.shared import ActionTabMaterialization
 
-from openhcs.authoring.session.compilation import CompiledDataset
-from openhcs.authoring.session.progress_notifications import (
-    DebugSnapshotAvailableNotification,
-    RuntimeArtifactAvailableNotification,
-)
 from openhcs.pyqt_gui.ui_tab_identities import DualEditorTab
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewWidget
 from openhcs.pyqt_gui.widgets.step_parameter_editor import StepParameterEditorWidget

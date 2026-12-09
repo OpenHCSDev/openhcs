@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.session.session import Session
 from formbridge.bridge.in_process import (
     UiBridgeOperationTracker,
     UiObjectStateSnapshotProvider,
@@ -14,7 +15,6 @@ from formbridge.bridge.registry import (
     UiBridgeRegistrationContext,
     UiBridgeSurfaceRegistry,
 )
-from openhcs.authoring.session.session import Session
 from openhcs.pyqt_gui.services.ui_agent_bridge import OpenHCSUiAgentBridgeService
 import openhcs.pyqt_gui.services.ui_bridge_live_overview  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_pipeline_editor

@@ -12,13 +12,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.session.session import Session
+from arraypipe.session.session_policies import Operation
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.session import NoArgumentsRequest, SessionOperationResult
 
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.session_policies import Operation
 
 _SESSION_OPERATIONS = LazyDiscoveryDict(enable_cache=False)
 

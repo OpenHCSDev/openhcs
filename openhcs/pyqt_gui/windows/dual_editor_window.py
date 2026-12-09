@@ -16,6 +16,9 @@ from arraypipe.execution.session_events import (
     PipelineMutationEvent,
     SessionEventObserver,
 )
+from arraypipe.session.pipeline_scope import PipelineScopeIdentity
+from arraypipe.session.session import Session
+from arraypipe.session.step_scopes import StepEditorScope
 from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.function_step import FunctionStep
 from arraypipe.util.artifact_inspection import CompiledArtifactInspection
@@ -29,8 +32,6 @@ from pyqt_reactive.services.window_navigation import RegisteredWindowNavigationR
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.step_scopes import StepEditorScope
 from openhcs.pyqt_gui.session_rendering import QtSessionEventRelay
 from openhcs.pyqt_gui.windows import dual_editor_tabs  # noqa: F401 - declares the tabs
 from openhcs.pyqt_gui.windows.dual_editor_session import (
@@ -38,7 +39,6 @@ from openhcs.pyqt_gui.windows.dual_editor_session import (
     StepEditorTab,
     _nothing_to_do,
 )
-from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 
 logger = logging.getLogger(__name__)
 

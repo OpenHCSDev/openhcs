@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from arraypipe.config.config_cache import save_global_config_sync
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.session.pipeline_scope import PipelineScopeIdentity
+from arraypipe.session.step_scopes import StepEditorScope
 from arraypipe.steps.function_step import FunctionStep
 from objectstate import ObjectStateRegistry, ScopeKey
 import logging
@@ -21,7 +23,6 @@ from pyqt_reactive.services.scope_window_factory import (
 )
 
 from openhcs.agent.ui_bridge_identities import GlobalConfigWindowIdentity
-from openhcs.authoring.session.step_scopes import StepEditorScope
 from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
@@ -31,7 +32,6 @@ from openhcs.pyqt_gui.windows.dual_editor_tabs import (
     FunctionPatternTab,
     StepSettingsTab,
 )
-from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from objectstate.object_state import ObjectState
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow

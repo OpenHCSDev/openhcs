@@ -11,6 +11,9 @@ from abc import ABC, abstractmethod
 from typing import ClassVar
 
 from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
+from arraypipe.session.datasets import DatasetRow
+from arraypipe.session.pipeline_scope import PipelineScopeIdentity
+from arraypipe.session.session import Session
 from metaclass_registry import AutoRegisterMeta
 from formbridge.bridge.identities import UiStableWidgetIdentityDeclaration
 from objectstate.object_state import ObjectStateRegistry
@@ -27,7 +30,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListWidgetIdentity,
 )
 from openhcs.authoring.session.dataset_activity import DatasetActivity, output_relations
-from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
@@ -43,9 +45,7 @@ from openhcs.authoring.session.operations.datasets import (
 from openhcs.authoring.session.operations.pipelines import (
     InitializedDatasetOperation,
 )
-from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 
-from openhcs.authoring.session.session import Session
 class SessionView(ABC, metaclass=AutoRegisterMeta):
     """One frozen state a client renders, and the operations it offers."""
 

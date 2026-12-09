@@ -17,14 +17,12 @@ from arraypipe.artifact_store.runtime_stores import RuntimeValueStore
 from arraypipe.artifacts.plans import ArtifactPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.debug.debug_runtime import DebugArtifactRef, DebugSnapshot
+from arraypipe.session.progress_notifications import RuntimeArtifactAvailableNotification
 from arraypipe.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactStepInspection,
 )
 
-from openhcs.authoring.session.progress_notifications import (
-    RuntimeArtifactAvailableNotification,
-)
 
 
 @dataclass(frozen=True, slots=True)
