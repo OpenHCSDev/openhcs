@@ -64,7 +64,7 @@ def test_gui_journey_runs_the_same_operations_through_the_widgets(
         (scope_id,) = session.dataset_scope_ids()
         session.set_pipeline_source(scope_id, source)
         application.processEvents()
-        assert [row.scope_id for row in manager.plates] == [scope_id]
+        assert [row.scope.scope_id for row in manager.plates] == [scope_id]
         manager.item_list.setCurrentRow(0)
         application.processEvents()
         assert manager.selection_scope_ids() == (scope_id,)

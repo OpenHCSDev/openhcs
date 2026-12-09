@@ -122,6 +122,9 @@ def _run_main_window(port: int):
 
     from PySide6.QtCore import QTimer
 
+    # The application loads first, as every entry point does: from this checkout
+    # (PYTHONPATH) it activates external/*/src before arraypipe is imported.
+    import openhcs  # noqa: F401
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
     from openhcs.pyqt_gui.app import OpenHCSPyQtApp
     from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, get_default_ui_config
