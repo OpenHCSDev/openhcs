@@ -145,7 +145,10 @@ def run_pipeline(work_dir: Path, fields: int, tile: int, runs: int) -> dict:
     from openhcs.processing.backends.processors.cupy_processor import percentile_normalize
     from openhcs.processing import custom_functions
     from openhcs.processing.custom_functions import CustomFunctionManager
-    from openhcs.runtime.zmq.zmq_execution_client import OpenHCSExecutionSubmission, ZMQExecutionClient
+    from arraypipe.runtime.zmq.zmq_execution_client import (
+        PipelineExecutionSubmission,
+        ZMQExecutionClient,
+    )
     from zmqruntime.execution.responses import ExecutionSubmissionResponse, ExecutionWaitResult
 
     plate_dir = work_dir / "plate"
@@ -200,7 +203,7 @@ def run_pipeline(work_dir: Path, fields: int, tile: int, runs: int) -> dict:
     set_global_config(GlobalPipelineConfig, global_config)
 
     def submission(**extra):
-        return OpenHCSExecutionSubmission(
+        return PipelineExecutionSubmission(
             subject_id=plate_dir,
             pipeline_document=PipelineDocumentCodec.from_values(
                 pipeline_config=pipeline_config, pipeline_steps=steps),

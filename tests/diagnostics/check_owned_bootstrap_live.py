@@ -146,7 +146,7 @@ def run(args) -> None:
         from openhcs.mcp.dev_client_wire_models import McpDevServerSpec
         from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
         from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-        from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+        from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
         from python_introspect import to_jsonable
 
         modules = (openhcs, polystore, zmqruntime, metaclass_registry,

@@ -29,6 +29,9 @@ from arraypipe.dataset_sources.source import AutoDetectedSource
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.payload.image_file_serialization import ImageFileFormat
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     SourceFileName,
@@ -52,11 +55,6 @@ from openhcs.processing.backends.processors.numpy_processor import (
     stack_percentile_normalize,
 )
 from objectstate.lazy_factory import resolve_lazy_configurations_for_serialization
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQRuntimeExecutionObservationExport,
-)
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerCodeDocumentAuthority,
     PlateManagerOrchestratorCodePayload,
@@ -183,12 +181,12 @@ def _submission(
     plate_root: Path,
     observation_path: Path,
     compile_artifact_id: str | None = None,
-) -> OpenHCSExecutionSubmission:
+) -> PipelineExecutionSubmission:
     global_config, pipeline_config, pipeline_steps = _payload_values(
         payload,
         plate_root,
     )
-    return OpenHCSExecutionSubmission(
+    return PipelineExecutionSubmission(
         subject_id=plate_root,
         execution_subject_id=plate_root,
         pipeline_document=PipelineDocumentCodec.from_values(

@@ -36,6 +36,17 @@ from arraypipe.progress.types import (
     StepCompletedProgressPhase,
     SuccessProgressStatus,
 )
+from arraypipe.runtime.zmq.zmq_compilation import (
+    ZMQCompilationResult,
+    ZMQCompileArtifactRecord,
+)
+from arraypipe.runtime.zmq.zmq_control import (
+    ZMQControlMessageRouter,
+    ZMQControlRequestContext,
+)
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
+from arraypipe.runtime.zmq.zmq_execution_signature import ExecutionConfigBundle
 from arraypipe.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
@@ -45,7 +56,6 @@ from zmqruntime.config import TransportMode
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.authoring.session.session_policies import CallerThread
-from openhcs.runtime.zmq.zmq_execution_signature import OpenHCSExecutionConfigBundle
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime.messages import ExecutionRecord
@@ -54,16 +64,6 @@ from openhcs.authoring.session.progress_notifications import (
     RuntimeArtifactAvailableNotification,
 )
 from openhcs.authoring.session.session import Session
-from openhcs.runtime.zmq.zmq_compilation import (
-    ZMQCompilationResult,
-    ZMQCompileArtifactRecord,
-)
-from openhcs.runtime.zmq.zmq_control import (
-    ZMQControlMessageRouter,
-    ZMQControlRequestContext,
-)
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 from tests.context_support import (
     executing_context,
 )
@@ -188,7 +188,7 @@ def _compiled_record() -> tuple[ZMQCompileArtifactRecord, ArtifactOutputPlan]:
     )
     return (
         ZMQCompileArtifactRecord(
-            configs=OpenHCSExecutionConfigBundle(
+            configs=ExecutionConfigBundle(
                 GlobalPipelineConfig(), PipelineConfig()
             ),
             execution_id="compile-1",

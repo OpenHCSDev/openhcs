@@ -16,10 +16,10 @@ from arraypipe.debug.debug_runtime import (
 )
 from arraypipe.debug.debug_types import DebugArtifactExportResponse
 from arraypipe.execution.session_events import StatusReported
+from arraypipe.runtime.zmq.zmq_execution_submission import ZMQExecutionRequestBuilder
 from python_introspect import project_dataclass
 
 from openhcs.authoring.session.compilation import DatasetPipelineRequest, run_blocking
-from openhcs.runtime.zmq.zmq_execution_submission import ZMQExecutionRequestBuilder
 
 logger = logging.getLogger(__name__)
 

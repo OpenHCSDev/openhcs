@@ -15,6 +15,14 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
+from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_observation import (
+    ZMQRuntimeExecutionObservationExport,
+    ZMQRuntimeExecutionOutcomeExport,
+)
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime import DataControlPortPairAuthority
@@ -45,14 +53,6 @@ from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.mcp import server
 from openhcs.mcp.context import OpenHCSAgentContext
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
-from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQRuntimeExecutionObservationExport,
-    ZMQRuntimeExecutionOutcomeExport,
-)
-from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 def _synthetic_plate_and_pipeline(tmp_path: Path, *, wells: tuple[str, ...] = ("A01",)):
@@ -215,7 +215,7 @@ def test_measured_wrapper_retains_sources_and_receipt_for_ordinary_pipeline(
 ) -> None:
     plate, pipeline = _synthetic_plate_and_pipeline(tmp_path)
     evidence_dir = tmp_path / "evidence"
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=plate,
         pipeline_document=pipeline,
         global_config=GlobalPipelineConfig(),
@@ -269,7 +269,7 @@ def test_measured_wrapper_uses_declared_main_flow_output_policy(
     plate, pipeline = _synthetic_plate_and_pipeline(tmp_path)
     evidence_dir = tmp_path / "evidence"
     output_dir = tmp_path / "outputs"
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=plate,
         pipeline_document=pipeline,
         global_config=GlobalPipelineConfig(
@@ -312,7 +312,7 @@ def test_ordinary_execution_can_export_outcomes_without_value_observation(
 ) -> None:
     plate, pipeline = _synthetic_plate_and_pipeline(tmp_path)
     export_path = tmp_path / "outcomes.pkl.gz"
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=plate,
         pipeline_document=pipeline,
         global_config=GlobalPipelineConfig(materialize_runtime_artifacts=False),
@@ -382,7 +382,7 @@ def test_measured_repetitions_share_one_owned_ordinary_server(tmp_path: Path) ->
     ) as client:
         for repetition in range(2):
             evidence_dir = tmp_path / f"evidence-{repetition}"
-            submission = OpenHCSExecutionSubmission(
+            submission = PipelineExecutionSubmission(
                 subject_id=plate,
                 pipeline_document=pipeline,
                 global_config=GlobalPipelineConfig(

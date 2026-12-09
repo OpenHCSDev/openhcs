@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import TypeAlias
 
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime.client import (
     EndpointClientSession,
     EndpointConnectionAttempt,
@@ -21,7 +22,6 @@ from zmqruntime.startup import EndpointStartupStatus, EndpointStartupStatusCallb
 from zmqruntime.transport import TransportEndpoint
 
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 ProgressCallback: TypeAlias = Callable[[dict], None]
 

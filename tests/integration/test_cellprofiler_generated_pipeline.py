@@ -32,6 +32,12 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
+from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.runtime.zmq.zmq_execution_observation import (
+    ZMQ_RUNTIME_OBSERVATION_EXPORT_SCHEMA_VERSION,
+    ZMQRuntimeExecutionObservationExport,
+)
+from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
@@ -87,17 +93,11 @@ from arraypipe.artifacts.kinds import ArtifactType, SpecialArtifactType
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.processing.backends.cellprofiler import align
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from openhcs.runtime.zmq.zmq_execution_observation import (
-    ZMQ_RUNTIME_OBSERVATION_EXPORT_SCHEMA_VERSION,
-    ZMQRuntimeExecutionObservationExport,
-)
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.imagexpress import ImageXpressHandler
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 def _materialize_imported_sources(
@@ -192,7 +192,7 @@ def _execute_imported_cppipe_via_zmq(
     config_params = {
         "runtime_observation_export_path": str(observation_path),
     }
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=source_root,
         execution_subject_id=execution_dataset_root,
         selected_pipeline_path=cppipe_path,
@@ -222,7 +222,7 @@ def _execute_imported_cppipe_via_zmq(
             client.wait_for_completion(compile_id)
         ).require_complete("CellProfiler integration compilation")
 
-        execution_submission = OpenHCSExecutionSubmission(
+        execution_submission = PipelineExecutionSubmission(
             subject_id=source_root,
             execution_subject_id=execution_dataset_root,
             selected_pipeline_path=cppipe_path,
@@ -390,7 +390,7 @@ def test_invalid_public_cellprofiler_step_fails_during_zmq_compilation(
         ),
     )
     observation_path = tmp_path / "invalid_compile_observation.pkl"
-    submission = OpenHCSExecutionSubmission(
+    submission = PipelineExecutionSubmission(
         subject_id=source_root,
         execution_subject_id=source_root,
         selected_pipeline_path=selected_pipeline_path,
