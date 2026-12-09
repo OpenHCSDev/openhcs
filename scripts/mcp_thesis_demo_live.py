@@ -6,6 +6,9 @@ compiler/executor path. It is not a headless substitute for the demo.
 """
 
 from __future__ import annotations
+
+from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
+
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import ShowDatasetImages, ShowLiveResults
 
@@ -74,7 +77,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.core.config.config_cache import ConfigCacheSpec, save_config_sync
 from openhcs.ui.shared.plate_manager_code_document import PlateManagerDocumentAssignments
 from openhcs.mcp.dev_client import McpDevClient
 from openhcs.mcp.dev_client_core import (
@@ -1219,7 +1221,7 @@ from pathlib import Path
 from arraybridge.decorators import DtypeConversion
 from openhcs.constants.input_source import ReadPipelineStart
 from arraypipe.axes.axis_declarations import Ungrouped
-from openhcs.core.config.pipeline_config import (
+from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyDtypeConfig,
     LazyNapariStreamingConfig,
@@ -1236,7 +1238,7 @@ from arraypipe.source.source_bindings import (
     NamedSourceBinding,
     SourceSelector,
 )
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,
@@ -1578,7 +1580,7 @@ def authoring_schema_evidence(
         and registry["owner_type"]
     ]
     if path_prefix in {"napari_streaming_config", "fiji_streaming_config"}:
-        if "openhcs.core.config.StreamingConfig" not in registry_owners:
+        if "arraypipe.config.StreamingConfig" not in registry_owners:
             raise RehearsalFailure(
                 f"Streaming schema {path_prefix!r} lacks its live registry owner."
             )

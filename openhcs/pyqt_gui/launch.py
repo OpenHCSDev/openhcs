@@ -18,7 +18,8 @@ import sys
 import traceback
 from typing import Callable, Optional
 
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+
 from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
 from openhcs.pyqt_gui import apply_early_silent_log_level
 from openhcs.pyqt_gui.config import GuiLogLevel
@@ -174,7 +175,7 @@ def load_configuration(config_path: Optional[Path] = None):
             config = GlobalPipelineConfig()
         else:
             # Load cached configuration (matches TUI pattern)
-            from openhcs.core.config.config_cache import load_cached_global_config_sync
+            from arraypipe.config.config_cache import load_cached_global_config_sync
 
             config = load_cached_global_config_sync()
 

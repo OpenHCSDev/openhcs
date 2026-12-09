@@ -15,13 +15,13 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
+from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.processing.backends.cellprofiler.relations.relationship_numba_kernels import (
     _calculate_centroid_distances_numba,
     _calculate_minimum_distances_numba,

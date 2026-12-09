@@ -8,11 +8,17 @@ from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.processing_contracts import (
+    Pure2DContract,
+    Pure3DContract,
+)
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.vfs_protocol import DatasetInputFile
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
@@ -21,8 +27,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     OpencvBackendProvider,
 )
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
@@ -30,10 +34,6 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     SourceFileSettingBinding,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-    Pure3DContract,
 )
 
 class OperationMethod(Enum):

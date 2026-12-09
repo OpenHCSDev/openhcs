@@ -8,13 +8,14 @@ import csv
 import json
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+
 from benchmark.cellprofiler_comparison import (
     NativeReferenceArtifactProfile,
     _comparison_pipeline_params,
     _native_reference_location,
     load_comparison_cases,
 )
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from benchmark.equivalence.outputs import image_paths, table_paths
 
 FIELDNAMES = (

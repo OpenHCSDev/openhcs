@@ -3,7 +3,11 @@
 from __future__ import annotations
 from collections.abc import Iterator
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
@@ -18,13 +22,13 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
     MeasurementTable,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 
 
 from collections.abc import Callable, Sequence
@@ -64,8 +68,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 )
 import numpy as np
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
@@ -84,11 +86,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 
 
 class ImageQualityThresholdAggregate(Enum):

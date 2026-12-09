@@ -11,6 +11,7 @@ from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from arraypipe.callable.registry_service import RegistryService
 from threadpoolctl import threadpool_info
 from zmqruntime import OperationCancellation
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
@@ -23,7 +24,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPreparationState,
 )
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
-from openhcs.core.callable.registry_service import RegistryService
 
 
 class FunctionCatalogPreparation:

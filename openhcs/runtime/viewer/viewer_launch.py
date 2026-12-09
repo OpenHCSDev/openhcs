@@ -7,12 +7,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypeAlias
 
+from arraypipe.config.streaming_config_declarations import ViewerFamily
+from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from zmqruntime.config import TransportMode
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.core.config.streaming_config_declarations import ViewerFamily
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.application import OpenHCS
 from openhcs.runtime.viewer.viewer_launch_environment import (
     ViewerLaunchContext,

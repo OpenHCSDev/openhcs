@@ -4,6 +4,16 @@ from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.callable.runtime_batch_contracts import (
+    RuntimeBatchInvocationRequest,
+    SliceIndexRuntimeParameter,
+)
+from arraypipe.callable.runtime_batch_executors import (
+    RuntimePure2DSliceBatchRequest,
+    measurement_image_batch_executor,
+    pure_2d_batch_executor,
+)
 from arraypipe.equivalence.measurement_features import TieSensitiveLocationValueFeatureRelation
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -12,6 +22,7 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureRelationDeclaration,
     RuntimeMeasurementFeatureSemanticMarker,
 )
+from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import dense_object_label_measurement_row_domain
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
@@ -23,6 +34,12 @@ from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentit
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar
+
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    runtime_bound_parameters,
+    special_inputs,
+)
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
@@ -57,15 +74,6 @@ import logging
 import time
 from typing import TypeAlias
 import numpy as np
-from openhcs.core.memory import numpy as numpy_decorator
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
-from openhcs.core.callable.runtime_batch_executors import (
-    RuntimePure2DSliceBatchRequest,
-    measurement_image_batch_executor,
-    pure_2d_batch_executor,
-)
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,
 )
@@ -78,7 +86,6 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     ObjectIntensityArrays,
     ObjectIntensityFeatureValues,
 )
-from openhcs.core.callable.processing_contracts import FlexibleContract
 
 logger = logging.getLogger(__name__)
 ObjectIntensityRuntimeRequest: TypeAlias = (

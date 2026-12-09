@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.dataset_sources.source import (
+    AutoDetectedSource,
+    DatasetSource,
+    DatasetSourceChoice,
+    DeclaredFileSource,
+)
 from polystore.filemanager import FileManager
 
 from openhcs.agent.dto.plate_inspection_summary_dto import (
@@ -16,12 +22,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
 from openhcs.agent.services.plate_inspection_components import _PLATE_METADATA_ERRORS
 from openhcs.agent.ui_bridge_identities import DatasetListCodeDocumentIdentity
 from openhcs.authoring.session.operations.datasets import InitializeDatasets
-from openhcs.core.dataset_sources.source import (
-    AutoDetectedSource,
-    DatasetSource,
-    DatasetSourceChoice,
-    DeclaredFileSource,
-)
 
 
 class PlateInspectionHandlerCandidateProjection:

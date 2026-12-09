@@ -9,9 +9,9 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import Iterator, Mapping
 
+from arraypipe.config.pipeline_config import Backend
 from arraypipe.payload.vfs_protocol import FileManagerLike
 
-from openhcs.core.config.pipeline_config import Backend
 
 
 class BenchmarkProgressEventKind(Enum):

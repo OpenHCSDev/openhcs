@@ -4,12 +4,14 @@ from __future__ import annotations
 from typing import Annotated, TypeAlias
 
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
 )
 from arraypipe.measurements.object_label_measurement_values import ObjectFeatureValueTable
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
@@ -31,6 +33,10 @@ from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     FieldsStoredColumnsRows,
     MeasurementObjectRowIdentity,
+)
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    special_inputs,
 )
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
@@ -62,9 +68,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_module import (
     ShapeMeasurementFeatureSchema,
     ZeroFilledShapeFeature,
 )
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -83,8 +86,6 @@ from types import MappingProxyType
 import numpy as np
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.memory import numpy as numpy_decorator
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepare_arccos_kernels
 

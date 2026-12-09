@@ -5,6 +5,8 @@ from __future__ import annotations
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.declared_axes import DeclaredAxes
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.config.streaming_config_base import StreamingConfig
+from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.source.plane_address import PlaneAddress
@@ -14,11 +16,13 @@ from arraypipe.source.source_image_provenance import (
 )
 from arraypipe.source.source_projection import SourcePlaneProjection
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.source.source_workspace_projection import (
+    VirtualWorkspaceSourceProjection,
+    VirtualWorkspaceSourceProjectionBuilder,
+)
 
 from openhcs.agent.services.plate_inspection_filename_parser import PlateInspectionFileQueryProjection
 from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
-from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 
 import json
 from dataclasses import replace
@@ -40,10 +44,6 @@ from openhcs.agent.dto.viewer import ViewerWindowStateResult
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from openhcs.constants import Backend
-from openhcs.core.source.source_workspace_projection import (
-    VirtualWorkspaceSourceProjection,
-    VirtualWorkspaceSourceProjectionBuilder,
-)
 from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
 from openhcs.runtime.viewer.viewer_launch import (

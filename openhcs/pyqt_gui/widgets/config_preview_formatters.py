@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from formbridge.utils.preview_formatters import check_enabled_field, resolve_preview_label
 
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 
 
 def format_partition_filter_config(

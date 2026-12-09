@@ -150,7 +150,7 @@ def run(args) -> None:
         from python_introspect import to_jsonable
 
         modules = (openhcs, polystore, zmqruntime, metaclass_registry,
-                   importlib.import_module('openhcs.core._tabular_native'),
+                   importlib.import_module('openhcs.processing.backends.cellprofiler._tabular_native'),
                    importlib.import_module('openhcs.processing.backends.cellprofiler._granularity_native'))
         receipt['imports'] = {module.__name__: module.__file__ for module in modules}
         assert all(Path(module.__file__).resolve().is_relative_to(SOURCE) for module in modules)
@@ -320,11 +320,16 @@ def run(args) -> None:
                 page = call('openhcs_search_functions', dict(query=name, limit=5), FunctionCatalogPage)
                 assert registered.functions[0].function_id in {entry.function_id for entry in page.items}
                 save()
-            from openhcs.core.config.pipeline_config import (PipelineConfig, LazyPathPlanningConfig,
-                                             LazyVFSConfig, MaterializeToDisk,
-                                             LazyStepMaterializationConfig, LazyProcessingConfig)
-            from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-            from openhcs.core.steps.function_step import FunctionStep
+            from arraypipe.config.pipeline_config import (
+                PipelineConfig,
+                LazyPathPlanningConfig,
+                LazyVFSConfig,
+                MaterializeToDisk,
+                LazyStepMaterializationConfig,
+                LazyProcessingConfig,
+            )
+            from arraypipe.io.pipeline_document import PipelineDocumentCodec
+            from arraypipe.steps.function_step import FunctionStep
             from openhcs.processing.custom_functions import (
                 select_volume_fixture_planes_v2, inspect_volume_fixture_v2,
             )

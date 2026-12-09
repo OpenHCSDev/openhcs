@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -9,7 +10,6 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest

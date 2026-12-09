@@ -20,13 +20,13 @@ from pathlib import Path
 
 import psutil
 import pytest
+from arraypipe.config.pipeline_config import PipelineConfig
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.steps.function_step import FunctionStep
 
 from benchmark.contracts.measured_run_receipt import MeasuredPipelineRunReceipt
 from benchmark.contracts.run_artifacts import MeasuredPipelineRunArtifact
 
-from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 

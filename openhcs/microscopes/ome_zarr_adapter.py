@@ -3,6 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.dataset_sources.plane_stores import (
+    PlaneStoreUnavailableError,
+    SourcePlaneStoreAdapter,
+)
 from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
@@ -12,10 +16,6 @@ from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.ome_zarr_metadata import OmeZarrLocation
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.plane_stores import (
-    PlaneStoreUnavailableError,
-    SourcePlaneStoreAdapter,
-)
 from openhcs.microscopes.bioformats_metadata import _relative_path
 from openhcs.microscopes.ome_zarr_ngff_candidates import (
     _ngff_image_candidates,

@@ -33,8 +33,8 @@ from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
 import openhcs.domains.microscopy.native_threading  # noqa: E402, F401
 import openhcs.domains.microscopy.source_matchers  # noqa: E402, F401
 import openhcs.domains.microscopy.roi_result_files  # noqa: E402, F401
-import openhcs.core.artifacts.kinds  # noqa: E402, F401
-import openhcs.core.artifacts.relations  # noqa: E402, F401
+import arraypipe.artifacts.payload_kinds  # noqa: E402, F401
+import arraypipe.artifacts.payload_relations  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
 

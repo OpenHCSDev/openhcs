@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from openhcs.core.memory import torch as torch_func
+from arraypipe.memory import torch as torch_func
+
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
 
 # For type checking only

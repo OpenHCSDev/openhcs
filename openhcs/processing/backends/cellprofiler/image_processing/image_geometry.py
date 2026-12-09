@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import InputStackBroadcastSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from dataclasses import replace
 from enum import Enum
-from openhcs.core.artifacts.relations import InputStackBroadcastSourceRelation
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
@@ -163,11 +166,11 @@ from typing import Any
 import numpy as np
 from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.memory.decorators import numpy
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.pipeline.function_contracts import special_inputs
-from openhcs.core.callable.processing_contracts import (
+from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
 )

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import PathPlanningConfig
+from arraypipe.dataset_sources.source import DatasetSourceChoice
 from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
@@ -56,8 +58,6 @@ from openhcs.agent.services.plate_inspection_policies import (
     PlateInspectionWorkspacePreparationPolicy,
 )
 from openhcs.constants.constants import Backend
-from openhcs.core.config.pipeline_config import PathPlanningConfig
-from openhcs.core.dataset_sources.source import DatasetSourceChoice
 
 _PLATE_INSPECTION_ERRORS: tuple[type[Exception], ...] = (
     AgentPathPolicyError,
@@ -82,7 +82,7 @@ from openhcs.domains.microscopy.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileSelection,
 )
-from openhcs.core.dataset_sources.source import DatasetSource
+from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.dataset_sources.metadata_component_values import AnalysisResultDirectory
 

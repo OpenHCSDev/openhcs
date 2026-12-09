@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
+from arraypipe.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from zmqruntime.messages import ExecutionRecord
 
 from formbridge.contracts import AgentError
 from openhcs.authoring.session.submission import SubmittedExecution
-from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 
 ResultT = TypeVar("ResultT")
 

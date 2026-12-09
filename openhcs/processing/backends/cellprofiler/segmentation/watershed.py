@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 from typing import Callable
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
-from python_introspect import set_signature_analysis_target
-from openhcs.core.callable.callable_request_decorators import (
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_request_decorators import (
     attach_processing_prepare,
     callable_request,
 )
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
+from python_introspect import set_signature_analysis_target
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -38,7 +42,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import WatershedInputTopology
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import LegacyWatershedBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_strategies import (
@@ -349,17 +352,15 @@ class WatershedModule(MeasurementArtifactOutputModule, ObjectArtifactOutputModul
 import logging
 import numpy as np
 from arraybridge.types import MemoryType
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import special_inputs
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.memory.decorators import numpy
+from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
+from arraypipe.callable.processing_contracts import Pure2DContract
 logger = logging.getLogger(__name__)
 
 

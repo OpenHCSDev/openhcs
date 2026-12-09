@@ -20,38 +20,38 @@ from threading import RLock
 from typing import Any, ClassVar, Dict, List, Tuple
 from weakref import WeakKeyDictionary
 
-from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
-from arraypipe.util.stated_types import require_stated_parameter_types
-from metaclass_registry import import_module_preserving_root_logging
-import openhcs.processing
-from openhcs.core.callable.catalog_declarations import (
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.catalog_declarations import (
     FunctionCatalogModule,
     _catalog_declaration_for_callable,
     _registry_catalog_module_for_callable,
 )
-from openhcs.core.callable.catalog_eligibility import (
+from arraypipe.callable.catalog_eligibility import (
     DeclaredCanonicalLookup,
     _allowed_catalog_memory_types,
     _catalog_memory_types,
     _catalog_policy_context,
     _module_in_this_catalog,
 )
-from openhcs.core.callable.custom_function_runtime import (
+from arraypipe.callable.custom_function_runtime import (
     CustomFunctionCanonicalLookup,
     CustomFunctionRuntimeRegistry,
 )
-from openhcs.core.callable.unified_registry import (
-    FunctionMetadata,
-    LibraryRegistryBase,
-)
-
-from openhcs.constants import MemoryType
-from openhcs.core.callable.callable_contract import CallableContract
-from python_introspect import is_declared_public_name
-from openhcs.core.callable.processing_contracts import (
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.processing_contracts import (
     FlexibleContract,
     ProcessingContract,
 )
+from arraypipe.callable.unified_registry import (
+    FunctionMetadata,
+    LibraryRegistryBase,
+)
+from arraypipe.util.stated_types import require_stated_parameter_types
+from metaclass_registry import import_module_preserving_root_logging
+import openhcs.processing
+
+from openhcs.constants import MemoryType
+from python_introspect import is_declared_public_name
 
 logger = logging.getLogger(__name__)
 

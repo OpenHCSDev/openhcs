@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from arraypipe.config.config_document import ConfigDocumentCodec
 from pyqt_reactive.windows.config_window import ConfigDocumentFormat, ConfigWindow
 
-from openhcs.core.config.config_document import ConfigDocumentCodec
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 
 

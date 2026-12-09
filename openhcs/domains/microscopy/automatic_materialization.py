@@ -1,25 +1,26 @@
 """What OpenHCS materializes automatically for each of its artifact types.
 
-The generic planner (:mod:`openhcs.core.pipeline.artifact_planning`) asks the most
+The generic planner (:mod:`arraypipe.pipeline.artifact_planning`) asks the most
 derived strategy registered for an output's artifact type. OpenHCS images become
 TIFF files, object labels become ImageJ ROI archives plus label images, and
 measurement tables become CSV files. Registered from ``openhcs/__init__.py``.
 """
 from __future__ import annotations
 
-from openhcs.core.artifacts.kinds import (
+from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.materialization.options import (
+from arraypipe.materialization.options import (
     CsvOptions,
     ImageFileOptions,
     NameByArtifactName,
 )
-from openhcs.core.materialization.persistence import TerminalMaterializationSpec
+from arraypipe.materialization.persistence import TerminalMaterializationSpec
+from arraypipe.pipeline.artifact_planning import AutomaticArtifactOutputMaterializationStrategy
+
 from arraypipe.artifacts.payloads import ArtifactMaterializationPayload
-from openhcs.core.pipeline.artifact_planning import AutomaticArtifactOutputMaterializationStrategy
 from openhcs.domains.microscopy.roi.options import ROIOptions
 
 

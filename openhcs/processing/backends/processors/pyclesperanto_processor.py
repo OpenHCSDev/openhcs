@@ -11,12 +11,12 @@ from typing import List, Optional
 
 from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.memory import pyclesperanto as pyclesperanto_func
+from arraypipe.pipeline.function_contracts import artifact_inputs
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.utils.import_utils import optional_import_placeholder
-from openhcs.core.memory import pyclesperanto as pyclesperanto_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
     StackProjectionMethod,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.config.streaming_config_declarations import ViewerFamily
 from zmqruntime.viewer_state import ViewerInstance, ViewerStateManager
 from formbridge.bridge.dto import (
     UiLiveOverviewItem,
@@ -9,7 +10,6 @@ from formbridge.bridge.dto import (
     UiLiveOverviewSection,
     UiLiveOverviewSeverity,
 )
-from openhcs.core.config.streaming_config_declarations import ViewerFamily
 from formbridge.bridge.contracts import (
     UiLiveOverviewContributorABC,
     UiLiveOverviewContributorIdentity,

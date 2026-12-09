@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Annotated, ClassVar
 
 import numpy as np
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
@@ -17,6 +18,7 @@ from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridShapeFields,
     SpatialGridSpacingFields,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
@@ -26,8 +28,6 @@ from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.callable.processing_contracts import Pure2DContract
-from openhcs.core.memory.decorators import numpy
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels import (
     _apply_circle_mask_numba,

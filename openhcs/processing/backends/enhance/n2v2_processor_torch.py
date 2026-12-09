@@ -10,10 +10,10 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from arraypipe.memory import torch as torch_func
 from arraypipe.payload.vfs_protocol import DatasetInputFile, DatasetOutputFile
 
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.core.memory import torch as torch_func
 from openhcs.processing.backends.enhance.n2v2_unet_torch import (
     N2V2UNet,
     extract_patches_vectorized,

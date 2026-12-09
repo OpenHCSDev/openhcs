@@ -11,6 +11,7 @@ from typing import Annotated, Self, TypeVar
 
 from annotated_types import Gt, Le
 
+from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from arraypipe.util.jsonable import Jsonable
 from python_introspect import (
     JsonObject,
@@ -53,7 +54,6 @@ from zmqruntime.viewer_protocol import (
     ViewerTransportEndpoint,
 )
 
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerIntensityWindowControlOptions as ViewerIntensityWindowControlOptions,
 )

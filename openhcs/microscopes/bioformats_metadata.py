@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.dataset_sources.plane_stores import (
+    PlaneStoreAmbiguityError,
+    PlaneStoreUnavailableError,
+)
 from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
@@ -19,10 +23,6 @@ from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.plane_stores import (
-    PlaneStoreAmbiguityError,
-    PlaneStoreUnavailableError,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsImage,

@@ -13,8 +13,17 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 
+from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.config.pipeline_config import LazyPathPlanningConfig
+from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
+from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.execution.input_workspace import (
+    InputWorkspacePreparationRequest,
+    InputWorkspacePreparationResult,
+)
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 from arraypipe.source.source_matching import source_component_metadata_values
+from arraypipe.steps.function_step import FunctionStep
 from polystore.streaming.identity import StreamProducerIdentity
 
 from benchmark.cellprofiler_comparison import (
@@ -27,16 +36,7 @@ from benchmark.contracts.comparison_manifest import (
     ManifestCasePayload,
 )
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.core.config.pipeline_config import LazyPathPlanningConfig
-from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
-from openhcs.core.execution.input_workspace import (
-    InputWorkspacePreparationRequest,
-    InputWorkspacePreparationResult,
-)
-from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )

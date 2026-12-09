@@ -15,10 +15,10 @@ from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.config.pipeline_config import LazyProcessingConfig, PipelineConfig
+from arraypipe.steps.function_step import FunctionStep
 
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.core.config.pipeline_config import LazyProcessingConfig, PipelineConfig
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress
 
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (

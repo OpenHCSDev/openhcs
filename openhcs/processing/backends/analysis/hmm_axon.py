@@ -9,17 +9,17 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import networkx as nx
 import numpy as np
-
-from openhcs.constants.constants import Backend
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import (
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import (
     CsvOptions,
     JsonOptions,
     TextOptions,
     TiffStackOptions,
 )
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_outputs
+from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_outputs
+
+from openhcs.constants.constants import Backend
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
     _compile_hmm_analysis_results,

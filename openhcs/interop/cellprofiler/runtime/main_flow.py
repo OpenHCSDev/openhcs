@@ -5,8 +5,8 @@ from __future__ import annotations
 from arraypipe.payload.runtime_array_values import array_geometry
 from arraypipe.payload.runtime_plane_projection import owned_runtime_value
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 
 def cellprofiler_main_flow_output(

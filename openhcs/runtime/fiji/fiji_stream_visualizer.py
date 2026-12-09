@@ -11,10 +11,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from arraypipe.config.streaming_config_factory import StreamingViewerRuntimeConfig
 from polystore.filemanager import FileManager
 
 from openhcs.runtime.viewer.viewer_families import FijiViewer
-from openhcs.core.config.streaming_config_factory import StreamingViewerRuntimeConfig
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerPythonArguments,
     DetachedViewerPythonExpression,

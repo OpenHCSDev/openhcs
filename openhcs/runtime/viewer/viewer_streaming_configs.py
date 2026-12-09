@@ -20,19 +20,19 @@ from arraypipe.axes.axis_declarations import (
     TimeAxis,
 )
 from arraypipe.config.config_sections import GlobalConfigSection
-from objectstate import abbreviation
-from zmqruntime.config import PositiveInteger, TcpPort
-
-from openhcs.core.config.streaming_config_base import (
+from arraypipe.config.streaming_config_base import (
     AxisRoleModeDisplayConfig,
     StreamingConfig,
     inherit_fields_as_none,
     role_slot_field,
 )
-from openhcs.core.config.streaming_config_factory import (
+from arraypipe.config.streaming_config_factory import (
     StreamingConfigBehaviorMixin,
     ViewerProcessLaunchConfig,
 )
+from objectstate import abbreviation
+from zmqruntime.config import PositiveInteger, TcpPort
+
 from openhcs.runtime.viewer.fiji_display_settings import (
     FijiDisplaySettings,
     FijiSlots,
@@ -169,8 +169,8 @@ class FijiStreamingConfig(
 
 def __getattr__(name: str):
     if name.startswith("Lazy"):
-        import openhcs.core.config.pipeline_config
-        import openhcs.core.config.streaming_config_base  # noqa: F401
+        import arraypipe.config.pipeline_config
+        import arraypipe.config.streaming_config_base  # noqa: F401
 
         if name in globals():
             return globals()[name]

@@ -5,6 +5,7 @@ private plate, segmentation replacement, mocked runtime or biological verdict.
 """
 
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.progress.types import ProgressExecutionContext
 
 import numpy as np
@@ -14,7 +15,6 @@ from openhcs.interop.cellprofiler.object_label_variants import (
     UneditedLabels,
 )
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 def _field(empty=False):
@@ -31,7 +31,7 @@ def _field(empty=False):
     "mode", ["empty", "disabled", "watershed-disabled", "intensity", "shape"]
 )
 def test_real_registered_ipo_returns_same_run_stage_pixels(mode):
-    from openhcs.core.config.pipeline_config import DtypeConfig
+    from arraypipe.config.pipeline_config import DtypeConfig
     from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
     from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import FillHolesOption
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
@@ -111,18 +111,19 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     )
     from arraypipe.config.input_source import ReadPipelineStart
     from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-    from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-    from openhcs.core.config.pipeline_config import (
+    from arraypipe.artifacts.payload_kinds import (
+        ImageArtifactType,
+        ObjectLabelsArtifactType,
+    )
+    from arraypipe.config.pipeline_config import (
         GlobalPipelineConfig,
         LazyProcessingConfig,
         LazySourceBindingsConfig,
         PipelineConfig,
     )
-    from openhcs.core.orchestrator.execution_result import (
-    MergeAllRuntimeRecords,
-)
-    from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-    from openhcs.core.io.pipeline_document import PipelineDocumentCodec
+    from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
+    from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+    from arraypipe.io.pipeline_document import PipelineDocumentCodec
     from arraypipe.object_labels.object_label_storage import object_label_dense_array
     from arraypipe.source.source_metadata_filters import SourceFilterClause
     from arraypipe.source.source_matchers import (
@@ -134,15 +135,15 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         SourceSelector,
     )
     from arraypipe.source.source_bindings import NamedSourceBinding
-    from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
+    from arraypipe.config.pipeline_config import StepSourceBindingsConfig
     from arraypipe.source.source_image_provenance import SourceImageProvenance
-    from openhcs.core.steps.metadata_targets import WorkspaceMetadataTarget
-    from openhcs.core.steps.function_step import FunctionStep
-    from openhcs.core.io.virtual_workspace_metadata_schema import (
+    from arraypipe.steps.metadata_targets import WorkspaceMetadataTarget
+    from arraypipe.steps.function_step import FunctionStep
+    from arraypipe.io.virtual_workspace_metadata_schema import (
         FIELDS,
         METADATA_CONFIG,
     )
-    from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
+    from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
     from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
         IdentifyPrimaryObjectsModule,
@@ -156,7 +157,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         identify_secondary_objects,
     )
     from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
-    from openhcs.core.materialization.input_projections import MaterializationInput
+    from arraypipe.materialization.input_projections import MaterializationInput
     from python_introspect import to_jsonable
 
     def binding(module, plan_type, artifact_type):
@@ -374,7 +375,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     }
     from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
     from openhcs.domains.microscopy.plate.plate_result_file_inventory import PlateResultFileInventory
-    from openhcs.core.dataset_sources.workspace_format import WorkspaceMetadataHandler
+    from arraypipe.dataset_sources.workspace_format import WorkspaceMetadataHandler
 
     result_inventory = PlateResultFileInventory.from_handler_and_configured_output_root(
         plate_path=metadata_path.parent,

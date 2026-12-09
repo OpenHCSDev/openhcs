@@ -23,10 +23,22 @@ from arraypipe.axes.axis_declarations import (
     GroupingDeclaration,
     Ungrouped,
 )
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_declarations import CallableImportIdentity
+from arraypipe.callable.catalog_declarations import FunctionCatalogDeclaration
+from arraypipe.callable.invocation_artifacts import (
+    ArtifactDeclarationStepContext,
+    ArtifactInputPlan,
+)
 from arraypipe.config.input_source import (
     InputSource,
     ReadPipelineStart,
     ReadPreviousStep,
+)
+from arraypipe.config.pipeline_config import (
+    ProcessingConfig,
+    SourceBindingsConfig,
+    StepSourceBindingsConfig,
 )
 from arraypipe.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
@@ -34,20 +46,6 @@ from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
-from openhcs.core.callable.callable_declarations import (
-    CallableImportIdentity,
-)
-from openhcs.core.callable.catalog_declarations import FunctionCatalogDeclaration
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.config.pipeline_config import (
-    ProcessingConfig,
-    StepSourceBindingsConfig,
-    SourceBindingsConfig,
-)
-from openhcs.core.callable.invocation_artifacts import (
-    ArtifactDeclarationStepContext,
-    ArtifactInputPlan,
-)
 from openhcs.interop.cellprofiler.module_artifact_contracts import (
     CellProfilerModuleArtifactContracts,
 )
@@ -72,7 +70,7 @@ from openhcs.interop.cellprofiler_setting_normalization import (
 _CELLPROFILER_BACKEND_PACKAGE = "openhcs.processing.backends.cellprofiler"
 _CELLPROFILER_MODULE_REGISTRY = LazyDiscoveryDict(enable_cache=False)
 
-from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
+from arraypipe.callable.function_pattern_syntax import NormalizedFunctionItem
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 
 

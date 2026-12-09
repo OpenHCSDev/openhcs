@@ -6,8 +6,15 @@ import json
 from pathlib import Path
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.io.virtual_workspace_metadata_schema import (
+    METADATA_CONFIG,
+    WorkspaceMetadataSubdirectories,
+)
+from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
@@ -17,13 +24,6 @@ from arraypipe.source.source_projection import PlaneAddress
 
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.io.virtual_workspace_metadata_schema import (
-    METADATA_CONFIG,
-    WorkspaceMetadataSubdirectories,
-)
-from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from python_introspect import to_jsonable

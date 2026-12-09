@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 
 import time
 from typing import Any
@@ -19,15 +26,9 @@ from typing import Any
 import numpy as np
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
-from openhcs.core.artifacts.kinds import (
-    ObjectLabelsArtifactType,
-    MeasurementsArtifactType,
-)
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
-    runtime_bound_parameters,
-)
+from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
@@ -47,7 +48,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
     CellProfilerObjectMeasurementVectorBatchBinding,
     CellProfilerObjectMeasurementVectorBinding,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )
@@ -69,9 +69,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
 )
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import ImageMathOperation as MathOperation
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )

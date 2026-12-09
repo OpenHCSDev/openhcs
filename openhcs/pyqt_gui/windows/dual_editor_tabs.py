@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from functools import cache
 
+from arraypipe.steps.abstract import AbstractStep
+from arraypipe.steps.function_step import FunctionStep
 from objectstate.context_manager import config_context
 from objectstate.object_state import ObjectStateRegistry
 from PySide6.QtCore import Qt
@@ -17,8 +19,6 @@ from openhcs.authoring.session.progress_notifications import (
     DebugSnapshotAvailableNotification,
     RuntimeArtifactAvailableNotification,
 )
-from openhcs.core.steps.abstract import AbstractStep
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.pyqt_gui.ui_tab_identities import DualEditorTab
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewWidget
 from openhcs.pyqt_gui.widgets.step_parameter_editor import StepParameterEditorWidget

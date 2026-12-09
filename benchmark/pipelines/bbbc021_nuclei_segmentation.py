@@ -19,12 +19,13 @@ Backend options (uncomment one):
 - GPU (CUDA): preprocess_cupy + identify_primary_objects_cupy (cupy/cucim)
 """
 
-# Core imports
-from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.config.pipeline_config import (
+from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepMaterializationConfig,
 )
+from arraypipe.steps.function_step import FunctionStep
+
+# Core imports
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 
 # ============================================================================

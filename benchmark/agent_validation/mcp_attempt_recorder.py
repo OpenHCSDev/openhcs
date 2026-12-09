@@ -17,6 +17,10 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
+from arraypipe.callable.function_reference import FunctionReference
+from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
+from arraypipe.steps.function_step import FunctionStep
 from python_introspect import JsonObject, dataclass_from_mapping, to_jsonable
 
 from benchmark.agent_validation.contracts import (
@@ -55,10 +59,6 @@ from openhcs.agent.dto.session import DatasetListState
 from openhcs.agent.dto.functions import FunctionDetail
 from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
 from formbridge.bridge.dto import UiCodeDocument
-from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-from openhcs.core.callable.function_reference import FunctionReference
-from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolResult,

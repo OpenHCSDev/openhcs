@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from metaclass_registry import AutoRegisterMeta
 
@@ -37,7 +38,6 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlField,
 )
 
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 ControlReply = dict[str, object]
 
 

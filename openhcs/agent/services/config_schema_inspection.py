@@ -7,6 +7,7 @@ from enum import Enum
 from pathlib import Path
 from typing import get_type_hints
 
+from arraypipe.steps.abstract import AbstractStep
 from python_introspect import enum_input_values
 
 from formbridge.services.parameter_help_service import (
@@ -20,7 +21,6 @@ from openhcs.agent.services.config_schema_types import (
     _registered_type_values,
     _type_repr,
 )
-from openhcs.core.steps.abstract import AbstractStep
 
 
 def _field_schema(cls: type) -> tuple[ConfigFieldSchema, ...]:

@@ -24,9 +24,8 @@ from pathlib import Path
 from typing import Callable
 
 from arraybridge import MemoryType
-
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.custom_function_runtime import (
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.custom_function_runtime import (
     CustomFunctionLifetime,
     CustomFunctionRuntimeRegistry,
     CustomFunctionSource,
@@ -36,9 +35,10 @@ from openhcs.core.callable.custom_function_runtime import (
     PersistedLifetime,
     ValidationError,
 )
-from openhcs.core.callable.registry_service import RegistryService
-from openhcs.core.callable.unified_registry import FunctionMetadata
-from openhcs.core.memory import decorators
+from arraypipe.callable.registry_service import RegistryService
+from arraypipe.callable.unified_registry import FunctionMetadata
+
+from arraypipe.memory import decorators
 from openhcs.application import OpenHCS
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
 from openhcs.processing.custom_functions.events import custom_function_changed

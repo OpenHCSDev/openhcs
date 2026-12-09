@@ -6,11 +6,11 @@ from enum import Enum
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 
 
 class CPAPropertyName(str, Enum):

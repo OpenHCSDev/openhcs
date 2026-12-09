@@ -6,12 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import PipelineConfig
+from arraypipe.steps.function_step import FunctionStep
 from arraypipe.util.stated_types import require_stream_producer_identity
 
 from polystore.streaming.identity import StreamProducerIdentity, StreamProducerOrigin
 
-from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.core.steps.function_step import FunctionStep
 
 
 @dataclass(frozen=True, slots=True)

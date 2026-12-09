@@ -5,9 +5,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+
 
 from openhcs.authoring.session.execution_batch import ExecutionBatchRuntime
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 
 logger = logging.getLogger(__name__)

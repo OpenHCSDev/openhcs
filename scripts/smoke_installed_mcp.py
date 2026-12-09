@@ -274,9 +274,9 @@ async def _run_measured_execution_protocol_smoke(
     """Complete one ordinary source-backed job through the installed MCP process."""
 
     from benchmark.contracts.run_artifacts import MeasuredPipelineRunArtifact
-    from openhcs.core.config.pipeline_config import PipelineConfig
-    from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-    from openhcs.core.steps.function_step import FunctionStep
+    from arraypipe.config.pipeline_config import PipelineConfig
+    from arraypipe.io.pipeline_document import PipelineDocumentCodec
+    from arraypipe.steps.function_step import FunctionStep
     from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
     plate = output_dir / "protocol_plate"

@@ -9,13 +9,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, TypeVar
 
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.dataset_sources.dataset_scopes import DatasetScope
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.util.artifact_inspection import CompiledArtifactInspection
 from zmqruntime.execution import ExecutionSubmissionResponse, ExecutionWaitResult
 
-from openhcs.core.util.artifact_inspection import CompiledArtifactInspection
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.dataset_sources.dataset_scopes import DatasetScope
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.runtime.zmq.zmq_auxiliary_params import (
     TransportValue,
     ZMQAuxiliaryExecutionParams,

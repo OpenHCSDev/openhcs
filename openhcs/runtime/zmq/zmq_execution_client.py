@@ -28,6 +28,11 @@ from arraypipe.debug.debug_types import (
     DebugSnapshotReadRequest,
 )
 from arraypipe.execution.execution_state import ExecutionOutputSummary
+from arraypipe.util.artifact_inspection import (
+    CompiledArtifactInspection,
+    CompiledArtifactInspectionRequest,
+    CompiledArtifactInspectionResponse,
+)
 from typing_extensions import override
 from zmqruntime import (
     EndpointApplicationCompatibility,
@@ -62,11 +67,6 @@ from openhcs.application.import_authority import (
 from openhcs.application.zmq_config import (
     OPENHCS_ZMQ_CONFIG,
     OpenHCSZMQConfig,
-)
-from openhcs.core.util.artifact_inspection import (
-    CompiledArtifactInspection,
-    CompiledArtifactInspectionRequest,
-    CompiledArtifactInspectionResponse,
 )
 from openhcs.application import OpenHCS
 from openhcs.processing.custom_functions.manager import CustomFunctionManager

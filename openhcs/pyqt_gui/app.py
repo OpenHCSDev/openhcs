@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import sys
 from collections.abc import Callable
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from objectstate import spawn_thread_with_context
 from polystore.base import storage_registry
 from polystore.filemanager import FileManager
@@ -20,7 +21,6 @@ from pyqt_reactive.utils.scroll_filter import install_shift_wheel_scrolling
 
 from openhcs import __version__ as OPENHCS_VERSION
 from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.branding import openhcs_application_icon
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig
 from openhcs.pyqt_gui.main import OpenHCSMainWindow

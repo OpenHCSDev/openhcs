@@ -6,6 +6,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.callable.unified_registry import FunctionMetadata
+
 
 from openhcs.agent.dto.function_parameter_dto import FunctionParameterSpec
 from openhcs.agent.dto.functions import FunctionCatalogEntry
@@ -13,7 +15,6 @@ from openhcs.agent.services.parameter_documentation_policy import (
     PARAMETER_DOCUMENTATION_POLICY,
     SummaryView,
 )
-from openhcs.core.callable.unified_registry import FunctionMetadata
 
 
 class CatalogSearchRank(ABC):

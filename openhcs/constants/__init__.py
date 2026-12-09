@@ -14,15 +14,15 @@ from arraypipe.constants import (
     REQUIRES_DISK_WRITE,
     WRITE_BACKEND,
 )
+from arraypipe.payload.image_extensions import (
+    DEFAULT_IMAGE_EXTENSIONS,
+    LOADABLE_IMAGE_EXTENSIONS,
+)
 
 # These imports are re-exported through __all__
 from openhcs.constants.constants import (  # Backend constants; Memory constants; I/O constants; Pipeline constants; Default constants
     Backend,
     MemoryType,
-)
-from openhcs.core.constants import (
-    DEFAULT_IMAGE_EXTENSIONS,
-    LOADABLE_IMAGE_EXTENSIONS,
 )
 
 __all__ = [

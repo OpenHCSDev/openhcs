@@ -9,10 +9,12 @@ methods and colocalization metrics.
 import logging
 from typing import List, Tuple
 
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions, JsonOptions
+from arraypipe.memory import cupy as cupy_func
+from arraypipe.pipeline.function_contracts import artifact_outputs
 
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.memory import cupy as cupy_func
-from openhcs.core.pipeline.function_contracts import artifact_outputs
+
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     analyze_colocalization,
     create_colocalization_map,
@@ -25,7 +27,6 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     MultiChannelResult,
     ThresholdMethod,
 )
-from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.processing.backends.analysis.cell_counting_cupy_detectors import (
     _detect_cells_single_method,
     cp,

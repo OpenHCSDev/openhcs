@@ -7,13 +7,13 @@ import os
 from abc import abstractmethod
 from pathlib import Path
 
+from arraypipe.dataset_sources.source import DiskOnlyDatasetSource
+from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
+from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
 from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.source import DiskOnlyDatasetSource
-from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
-from openhcs.core.io.virtual_workspace_metadata_schema import FIELDS
 from openhcs.domains.microscopy.axes import Microscopy
 
 logger = logging.getLogger(__name__)

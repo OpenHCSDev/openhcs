@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.source.imported_metadata_table import (
     ImportedMetadataJoin,
@@ -24,7 +25,6 @@ from arraypipe.source.source_metadata_filters import (
     SourceFilterClause,
 )
 
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.module_artifact_declarations import SourceSetupCellProfilerModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting

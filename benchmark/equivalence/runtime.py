@@ -2,6 +2,14 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
+from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementBearingArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+    RelationshipsArtifactType,
+)
 from arraypipe.axes.component_group_scope import ComponentGroupScope
 from arraypipe.equivalence.cell_numeric_equivalence import (
     finite_signature_number as _finite_signature_number,
@@ -57,12 +65,12 @@ from arraypipe.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
+from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.source.source_image_provenance import SourceImageProvenanceIdentity
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
-from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 
 import base64
 import binascii
@@ -84,7 +92,7 @@ from PIL import Image, UnidentifiedImageError
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
-import openhcs.core.artifact_store.runtime_artifact_queries as runtime_artifact_queries
+import arraypipe.artifact_store.runtime_artifact_queries as runtime_artifact_queries
 import arraypipe.measurements.measurement_feature_queries as measurement_feature_queries
 import arraypipe.measurements.measurement_row_materialization as measurement_row_materialization
 import arraypipe.equivalence.cells as equivalence_cells
@@ -101,20 +109,10 @@ import benchmark.equivalence.row_identity as equivalence_row_identity
 import benchmark.equivalence.table_snapshots as table_snapshots
 import arraypipe.measurements.runtime_measurements as runtime_measurements
 from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin
-from openhcs.core.artifacts.kinds import (
-    ObjectLabelsArtifactType,
-    MeasurementsArtifactType,
-    MeasurementBearingArtifactType,
-    RelationshipsArtifactType,
-)
-from openhcs.core.artifact_store.runtime_execution_validation import (
-    RuntimeArtifactExecutionObservation,
-)
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     MostDerivedContextStrategyMixin,
 )
-from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from benchmark.equivalence.comparison import _image_pixels_equivalent
 from benchmark.equivalence.images import RuntimeImageSnapshot
 from benchmark.equivalence.table_snapshots import (

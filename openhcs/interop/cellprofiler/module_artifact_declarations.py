@@ -7,37 +7,42 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import ClassVar
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import (
+    ImageMeasurementSubjectRelation,
+    InputImageSetContextSourceRelation,
+    ObjectMeasurementSubjectRelation,
+)
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import (
     ArtifactSpec,
     ArtifactSpecCollection,
 )
+from arraypipe.callable.callable_contract import (
+    CallableContract,
+    CallableProjection,
+)
+from arraypipe.callable.callable_declarations import ImagePayloadConsumption
+from arraypipe.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
+from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.measurements.runtime_measurements import MeasurementScope
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from openhcs.core.artifacts.relations import (
-    ImageMeasurementSubjectRelation,
-    InputImageSetContextSourceRelation,
-    ObjectMeasurementSubjectRelation,
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableKwargs,
+    RuntimeFunctionOutput,
 )
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
-)
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.callable.callable_contract import (
-    CallableProjection,
-    CallableContract,
-)
-from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -47,10 +52,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableKwargs,
-    RuntimeFunctionOutput,
-)
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,

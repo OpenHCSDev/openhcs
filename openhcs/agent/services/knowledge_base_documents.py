@@ -8,6 +8,7 @@ from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.dto.knowledge import (
@@ -24,7 +25,6 @@ from openhcs.agent.services.knowledge_base_search import (
     _RST_UNDERLINE_LEVELS,
     _is_rst_underline,
 )
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 

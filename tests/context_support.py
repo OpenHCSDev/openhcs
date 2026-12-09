@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import inspect
 
-from openhcs.core.context.processing_context import (
+from arraypipe.context.processing_context import (
     CompiledContext,
     CompilingContext,
     ExecutingContext,
 )
+
 
 _INIT_PARAMETERS = frozenset(
     inspect.signature(CompilingContext.__init__).parameters

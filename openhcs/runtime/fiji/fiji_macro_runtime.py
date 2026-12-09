@@ -9,9 +9,10 @@ from tempfile import TemporaryDirectory
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.payload.image_file_serialization import ImageFileFormat
+
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,

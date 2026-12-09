@@ -1,6 +1,7 @@
 """Synthetic identity-plus-three contract; no file IO or biological semantics."""
 
-from openhcs.core.memory import numpy
+from arraypipe.memory import numpy
+
 
 
 @numpy

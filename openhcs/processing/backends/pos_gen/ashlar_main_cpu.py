@@ -11,9 +11,9 @@ import logging
 from typing import Tuple, List
 import numpy as np
 import pandas as pd
+from arraypipe.memory import numpy as numpy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
-from openhcs.core.memory import numpy as numpy_func
 from openhcs.processing.backends.pos_gen.ashlar_config import (
     AshlarAlignmentConfig,
     AshlarPositionRequest,

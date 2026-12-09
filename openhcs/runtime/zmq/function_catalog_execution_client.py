@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import CancelledError
 
+from arraypipe.callable.function_reference import FunctionReference
 from zmqruntime import (
     EndpointApplicationCompatibility,
     OperationCancellation,
@@ -50,7 +51,6 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 

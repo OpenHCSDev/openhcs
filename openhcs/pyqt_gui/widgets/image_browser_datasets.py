@@ -8,6 +8,8 @@ from functools import cached_property
 from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.config.pipeline_config import get_all_streaming_ports
+from arraypipe.config.streaming_config_base import StreamingConfig
 from objectstate import ScopeKey
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from pyqt_reactive.widgets.grid_selector import GridAddressing
@@ -21,8 +23,6 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabelSource,
 )
 
-from openhcs.core.config.pipeline_config import get_all_streaming_ports
-from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.domains.microscopy.plate.plate_image_inventory import PlateFileInventory
 from openhcs.domains.microscopy.plate.plate_image_records import (
     FILE_NAME_FIELD,

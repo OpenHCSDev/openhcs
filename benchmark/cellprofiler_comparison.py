@@ -14,6 +14,9 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.config.streaming_config_base import PartitionFilterConfig
+
 from benchmark.adapters.cellprofiler import (
     CellProfilerAdapter,
     native_cellprofiler_reference_is_complete,
@@ -38,9 +41,7 @@ from benchmark.runner import (
     run_cellprofiler_cppipe_parity,
 )
 from benchmark.timing import BenchmarkPhase, additive_phase_total_seconds
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.module_setting_coverage import SettingUnmapped
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from benchmark.equivalence.outputs import image_paths, table_paths
 
 if TYPE_CHECKING:

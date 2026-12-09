@@ -4,11 +4,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.registry import KeyedAutoRegistry
 
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_float,
@@ -17,7 +18,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import (
     GaussianKernel1D,
     MaskedLinearFilterRequest,
@@ -73,9 +73,9 @@ from enum import Enum
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.memory.decorators import numpy as numpy_decorator
-from openhcs.core.callable.runtime_batch_executors import (
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory.decorators import numpy as numpy_decorator
+from arraypipe.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,
 )
@@ -90,7 +90,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaBackendProvider,
     OpencvBackendProvider,
 )
-from openhcs.core.callable.processing_contracts import (
+from arraypipe.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
 )

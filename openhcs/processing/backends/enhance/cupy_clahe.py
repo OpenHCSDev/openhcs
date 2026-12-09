@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 
-from openhcs.core.memory import cupy as cupy_func
+from arraypipe.memory import cupy as cupy_func
+
 from openhcs.utils.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency

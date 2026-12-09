@@ -28,17 +28,18 @@ from openhcs.interop.cellprofiler.object_label_variants import (
 )
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.memory import numpy
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory import numpy
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.pipeline.function_contracts import (
-    special_inputs,
-)
+from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
@@ -58,12 +59,10 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
+from arraypipe.callable.processing_contracts import Pure2DContract
 
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 
 

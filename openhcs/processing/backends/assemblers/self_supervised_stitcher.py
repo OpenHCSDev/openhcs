@@ -3,10 +3,10 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Optional, Tuple
 
+from arraypipe.memory import torch as torch_backend_func
 from arraypipe.payload.vfs_protocol import DatasetInputFile
 
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.core.memory import torch as torch_backend_func
 from openhcs.processing.backends.assemblers.self_supervised_stitcher_models import (
     FeatureEncoder,
     HomographyPredictionNet,

@@ -4,8 +4,19 @@ from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import (
+    ArtifactMeasurementSubjectRelation,
+    ObjectArtifactMemberSubjectRelation,
+    ObjectMeasurementSubjectRelation,
+)
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
@@ -16,17 +27,6 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
 
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.artifacts.relations import (
-    ArtifactMeasurementSubjectRelation,
-    ObjectArtifactMemberSubjectRelation,
-    ObjectMeasurementSubjectRelation,
-)
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions
 from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     MetaXpressWavelengthSettings,
     segment_metaxpress_round_objects,

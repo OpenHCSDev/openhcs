@@ -7,6 +7,13 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.config.pipeline_config import (
+    LazyProcessingConfig,
+    LazyStepMaterializationConfig,
+    PipelineConfig,
+)
+from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
+from arraypipe.steps.function_step import FunctionStep
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.agent_validation.challenge_functions import (
@@ -14,13 +21,6 @@ from benchmark.agent_validation.challenge_functions import (
 )
 from benchmark.agent_validation.contracts import DiagnosticCheck, ScoringCase
 from benchmark.agent_validation.declarations import ValidationTaskDeclaration
-from openhcs.core.config.pipeline_config import (
-    LazyProcessingConfig,
-    LazyStepMaterializationConfig,
-    PipelineConfig,
-)
-from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
 
 
 class DiagnosticPerturbationDeclaration(ABC, metaclass=AutoRegisterMeta):

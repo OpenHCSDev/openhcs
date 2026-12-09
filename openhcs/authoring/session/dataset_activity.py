@@ -3,13 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import PathPlanningConfig
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.pipeline.path_planner import PipelinePathPlanner
+
 from openhcs.agent.dto.session import OutputRelation
 from openhcs.authoring.session.dataset_status import PlateStatusPresenter
 from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.session import Session
-from openhcs.core.config.pipeline_config import PathPlanningConfig
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.pipeline.path_planner import PipelinePathPlanner
 
 
 def output_relations(

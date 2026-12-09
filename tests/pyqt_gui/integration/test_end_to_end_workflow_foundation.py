@@ -43,13 +43,13 @@ from openhcs.authoring.session.operations.datasets import (
     InitializeDatasets,
 )
 
-from openhcs.core.config.pipeline_config import (
+from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyStepMaterializationConfig,
     PipelineConfig,
 )
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, get_default_ui_config
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
@@ -495,8 +495,8 @@ def _create_synthetic_plate(tmp_path: Path) -> Path:
 
 def _create_test_global_config() -> GlobalPipelineConfig:
     """Create test global configuration with known values."""
-    from openhcs.core.config.streaming_config_base import PartitionFilterConfig
-    from openhcs.core.config.pipeline_config import PathPlanningConfig
+    from arraypipe.config.streaming_config_base import PartitionFilterConfig
+    from arraypipe.config.pipeline_config import PathPlanningConfig
 
     return GlobalPipelineConfig(
         num_workers=8,

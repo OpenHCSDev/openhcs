@@ -6,6 +6,7 @@ from enum import Enum
 from string import Formatter
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
 from arraypipe.measurements.measurement_declarations import (
     MeasuredObjectAnchorFeatureMarker,
@@ -26,9 +27,9 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import lru_cache, partial
@@ -39,7 +40,6 @@ from typing import (
     TypeVar,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     CellProfilerModuleAuthority,
 )

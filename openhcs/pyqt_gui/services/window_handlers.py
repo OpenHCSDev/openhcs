@@ -6,6 +6,9 @@ Called during application initialization.
 
 from __future__ import annotations
 
+from arraypipe.config.config_cache import save_global_config_sync
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.steps.function_step import FunctionStep
 from objectstate import ObjectStateRegistry, ScopeKey
 import logging
 import re
@@ -19,8 +22,6 @@ from pyqt_reactive.services.scope_window_factory import (
 
 from openhcs.agent.ui_bridge_identities import GlobalConfigWindowIdentity
 from openhcs.authoring.session.step_scopes import StepEditorScope
-from openhcs.core.config.config_cache import save_global_config_sync
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
@@ -34,8 +35,6 @@ from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from objectstate.object_state import ObjectState
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
-from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.core.steps.function_step import FunctionStep
 
 logger = logging.getLogger(__name__)
 

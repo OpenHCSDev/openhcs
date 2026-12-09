@@ -18,10 +18,10 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
 )
+from arraypipe.callable.custom_function_runtime import ValidationError
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.editors.simple_code_editor import CodeEditorDialog
 from pyqt_reactive.widgets.shared import BaseFormDialog
-from openhcs.core.callable.custom_function_runtime import ValidationError
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.signals import custom_function_signals
 from openhcs.processing.custom_functions.templates import get_default_template

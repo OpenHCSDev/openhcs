@@ -18,7 +18,18 @@ from dataclasses import (
 from pathlib import Path
 from typing import Any
 
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.config.pipeline_config import (
+    CompilationDebugConfig,
+    GlobalPipelineConfig,
+    LazyCompilationDebugConfig,
+    MaterializeToDisk,
+    PipelineConfig,
+)
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.steps.abstract import AbstractStep
 from objectstate import replace_raw
 
 from benchmark.adapters.cppipe_source import (
@@ -43,13 +54,6 @@ from benchmark.contracts.tool_adapter import (
     ToolNotInstalledError,
 )
 from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
-from openhcs.core.config.pipeline_config import (
-    CompilationDebugConfig,
-    GlobalPipelineConfig,
-    LazyCompilationDebugConfig,
-    MaterializeToDisk,
-    PipelineConfig,
-)
 from benchmark.equivalence.report import RuntimeEquivalenceReport
 from benchmark.equivalence.outputs import RuntimeOutputSnapshot
 from benchmark.equivalence.native_shape_rows import shape_rows_on_their_labels
@@ -57,13 +61,9 @@ from benchmark.equivalence.report import (
     RuntimeEquivalenceDifference,
     RuntimeEquivalenceDifferenceKind,
 )
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from benchmark.equivalence.runtime import (
     runtime_reference_artifact_equivalence,
 )
-from openhcs.core.steps.abstract import AbstractStep
 from openhcs.interop.cellprofiler.measurement_dialect import (
     cellprofiler_runtime_equivalence_policy,
 )

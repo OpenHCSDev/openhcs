@@ -3,14 +3,14 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from arraypipe.callable.function_reference import (
+    FunctionReference,
+    RegistryFunctionReference,
+)
 from formbridge.contracts import AgentError
 from openhcs.agent.services.function_catalog_service_base import (
     FunctionCatalogServiceABC,
     UnknownFunctionIdError,
-)
-from openhcs.core.callable.function_reference import (
-    FunctionReference,
-    RegistryFunctionReference,
 )
 from openhcs.ui.shared.plate_manager_code_document import PlateManagerDocumentAssignments
 

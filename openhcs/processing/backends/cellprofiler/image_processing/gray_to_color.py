@@ -7,26 +7,26 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.callable.callable_decorators import creates_payload_axis
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from openhcs.core.callable.callable_decorators import creates_payload_axis
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.processing_contracts import Pure3DContract
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.pipeline.function_contracts import (
     composed_image_payload,
     required_axis_roles,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from metaclass_registry import AutoRegisterMeta
+
+from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock

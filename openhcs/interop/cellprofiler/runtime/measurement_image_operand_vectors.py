@@ -14,8 +14,8 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementTable,
 )
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 

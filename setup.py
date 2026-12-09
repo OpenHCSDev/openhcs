@@ -95,7 +95,7 @@ class GranularityNativeExtension(OpenHCSNativeExtension):
 class TabularNativeExtension(OpenHCSNativeExtension):
     @property
     def qualified_module_name(self) -> str:
-        return "openhcs.core._tabular_native"
+        return "openhcs.processing.backends.cellprofiler._tabular_native"
 
 
 class MedianNativeExtension(OpenHCSNativeExtension):

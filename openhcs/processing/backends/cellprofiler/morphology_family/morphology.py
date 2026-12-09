@@ -7,13 +7,26 @@ behavior when explicitly requested.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.callable.object_label_execution_modes import (
     FullStackLabels,
     MatchImageStackLabels,
 )
+from arraypipe.callable.processing_contracts import (
+    FlexibleContract,
+    Pure2DContract,
+    Pure3DContract,
+)
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_domain_strategies import (
     DenseObjectLabelConsecutiveRelabelingStrategy,
     ObjectLabelIdDomainStrategy,
@@ -32,22 +45,24 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
+from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    special_inputs,
+)
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 
 from collections.abc import Callable
 import numpy as np
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
     ObjectArtifactOutputModule,
@@ -95,14 +110,10 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
 import logging
 import time
 from typing import ClassVar
 from arraybridge.types import MemoryType
-from openhcs.core.memory.decorators import numpy as numpy_decorator
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
-from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import (
     CentroidStats,
@@ -132,11 +143,6 @@ from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )
 from arraybridge import SliceBySliceRuntimeParameter
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-    Pure2DContract,
-    Pure3DContract,
-)
 MORPHOLOGY_STRATEGY_REGISTRY_KEY = "strategy_label"
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

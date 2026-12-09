@@ -27,7 +27,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
     """Two known cropped planes, one field, sparse channel/Z cross product."""
     import numpy as np
     from polystore.virtual_workspace import SourcePixelRef
-    from openhcs.core.payload.image_file_serialization import ImageFileFormat
+    from arraypipe.payload.image_file_serialization import ImageFileFormat
     from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
     from arraypipe.source.source_voxel_spacing import (
         SourceVoxelSpacing,
@@ -39,7 +39,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         SourcePlaneProjection,
     )
     from arraypipe.source.source_spatial_domain import SourceSpatialDomain
-    from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
+    from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
     from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 
     root.mkdir()

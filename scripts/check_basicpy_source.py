@@ -9,9 +9,6 @@ import unittest
 from pathlib import Path
 
 from packaging.requirements import Requirement
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
-)
 
 ROOT = Path(__file__).resolve().parents[1]
 WRAPPER = ROOT / "openhcs/processing/backends/enhance/basic_processor_jax.py"

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.context.processing_context import ExecutingContext
+from arraypipe.context.step_execution_observation import StepExecutionObservation
 from arraypipe.measurements.measurement_row_materialization import (
     ColumnarRowColumnOverlay,
     MeasurementProjectedColumnarRows,
@@ -22,7 +24,6 @@ from arraypipe.source.source_matching import (
     SourceImageSetIdentityPolicy,
 )
 
-from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CellProfilerMeasurementDialect,
 )
@@ -33,7 +34,6 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from openhcs.core.context.processing_context import ExecutingContext
 from dataclasses import dataclass, field
 
 

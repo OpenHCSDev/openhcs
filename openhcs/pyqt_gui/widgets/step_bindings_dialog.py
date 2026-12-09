@@ -15,7 +15,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.source.source_binding_plans import SourceBindingMatchField
+from arraypipe.source.source_binding_workspace import SourceCandidate
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_metadata_filters import SourceFilterClause
 from arraypipe.source.source_selectors import ComponentSelector, MetadataSelector
@@ -30,8 +32,6 @@ from pyqt_reactive.widgets.editable_table import (
 )
 from pyqt_reactive.widgets.shared.scoped_table_widget import ScopedTableWidget
 
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_binding_workspace import SourceCandidate
 
 
 def source_binding_suggestions(

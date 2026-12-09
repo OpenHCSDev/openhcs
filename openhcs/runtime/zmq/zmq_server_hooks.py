@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from arraypipe.execution.execution_state import ExecutionOutputSummary
+from arraypipe.orchestrator.bundle_execution_results import BundleExecutionExtras
 from zmqruntime.messages import (
     ExecutionStatus,
     MessageFields,
     ResponseType,
 )
 
-from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryParamField
 from python_introspect import to_jsonable
 

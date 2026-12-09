@@ -5,15 +5,28 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+    RelationshipsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
     ObjectLabelVariantData,
+)
+from arraypipe.object_labels.runtime_relationships import (
+    DirectedObjectRelationshipPayload,
+    ObjectRelationshipDeclaration,
 )
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
@@ -22,6 +35,11 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
+from arraypipe.pipeline.function_contracts import (
+    runtime_bound_parameters,
+    special_inputs,
+)
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
@@ -47,25 +65,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     MethodKeyedStrategy,
 )
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    ObjectRelationshipDeclaration,
-)
 from openhcs.interop.cellprofiler.object_label_variants import SmallRemovedLabels
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-    RelationshipsArtifactType,
-)
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import (
-    runtime_bound_parameters,
-    special_inputs,
-)
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.interop.cellprofiler.setting_names import (
     RepeatedSettingSequence,
     SettingNameFamily,
@@ -84,16 +86,12 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,

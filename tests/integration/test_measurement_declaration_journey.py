@@ -3,17 +3,43 @@
 from __future__ import annotations
 
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
+from arraypipe.callable.function_step_document import FunctionStepDocumentCodec
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.invocation_contract_providers import MainFlowArtifactContractProvider
+from arraypipe.callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyProcessingConfig,
+    LazySourceBindingsConfig,
+    PipelineConfig,
+    StepSourceBindingsConfig,
+)
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_feature_queries import measurement_values_for_feature
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureOwner,
 )
+from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.pipeline.function_contracts import artifact_outputs
 from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.source.source_binding_plans import PairByOrder
 from arraypipe.source.source_bindings import NamedSourceBinding
@@ -26,10 +52,8 @@ from arraypipe.source.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
+from arraypipe.steps.function_step import FunctionStep
 
-from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-from openhcs.core.callable.invocation_contract_providers import MainFlowArtifactContractProvider
-from openhcs.core.materialization.contracts import MaterializationSpec
 from dataclasses import dataclass, replace
 from csv import DictReader
 from inspect import unwrap
@@ -43,29 +67,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyProcessingConfig,
-    LazySourceBindingsConfig,
-    PipelineConfig,
-    StepSourceBindingsConfig,
-)
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.function_step_document import FunctionStepDocumentCodec
-from openhcs.core.memory import numpy
-from openhcs.core.orchestrator.execution_result import (
-    MergeAllRuntimeRecords,
-)
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -85,16 +86,11 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
-)
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,
     register_custom_function,
 )
-from openhcs.core.materialization.options import CsvOptions
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 @dataclass(frozen=True)
@@ -485,7 +481,7 @@ def test_omitted_secondary_selector_still_fails_closed(tmp_path):
 def test_explicit_measurement_rosters_preserve_compiled_source_groups(
     tmp_path, producer_group_by,
 ):
-    from openhcs.core.steps.function_execution import FunctionStepExecutor
+    from arraypipe.steps.function_execution import FunctionStepExecutor
 
     _write_plate(tmp_path)
     original = _document()

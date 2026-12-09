@@ -4,12 +4,18 @@ from dataclasses import dataclass
 from typing import Annotated, Tuple, TypeAlias
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
 )
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory import numpy
 from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from arraypipe.object_labels.runtime_object_label_domains import (
@@ -22,21 +28,15 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     object_label_value_with_dense_labels,
 )
+from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.processing_contracts import Pure2DContract
-from openhcs.core.memory import numpy
-from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

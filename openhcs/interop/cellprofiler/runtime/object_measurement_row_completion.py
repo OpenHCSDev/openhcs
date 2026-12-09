@@ -26,6 +26,7 @@ from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
@@ -33,7 +34,6 @@ from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     StrategyLabelRegistryMixin,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 
 class CellProfilerModuleAuthority:

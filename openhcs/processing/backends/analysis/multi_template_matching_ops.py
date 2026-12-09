@@ -8,16 +8,17 @@ import MTM
 import cv2
 import numpy as np
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 
 from arraypipe.artifacts.kinds import SpecialArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import (
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import (
     CsvOptions,
     NameByArtifactName,
     TiffStackOptions,
 )
+
 
 
 class TemplatePaddingMode(Enum):

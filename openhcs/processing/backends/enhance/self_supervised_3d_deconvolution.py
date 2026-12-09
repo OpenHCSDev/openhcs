@@ -10,8 +10,8 @@ import logging
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
+from arraypipe.memory import torch as torch_func
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.core.memory import torch as torch_func
 from openhcs.processing.backends.enhance.deconvolution import (
     DeconvolutionBlurMode,
     DeconvolutionBlurOperator,

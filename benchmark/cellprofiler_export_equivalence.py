@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
@@ -37,7 +38,6 @@ from benchmark.equivalence.runtime import (
     RuntimeMeasurementSnapshotCachePayload,
     runtime_measurement_equivalence,
 )
-from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAPropertyName
 from openhcs.interop.cellprofiler.analyst_projection import (
     CellProfilerRelationshipProjectionName,

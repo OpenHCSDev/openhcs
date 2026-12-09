@@ -1,7 +1,21 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
+from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.callable.function_patterns import MainFlowInputProjection
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    LazySourceBindingsConfig,
+    LazyStepMaterializationConfig,
+    PipelineConfig,
+)
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
@@ -14,34 +28,19 @@ from arraypipe.source.source_selectors import (
     SourceSelector,
 )
 
-from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
 from csv import DictReader
 from inspect import unwrap
 
 import numpy as np
 import pytest
 import tifffile
+from arraypipe.steps.function_step import FunctionStep
 
 from openhcs.agent.services.artifact_plan_inspection_service import (
     AgentProgressQueue,
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    LazySourceBindingsConfig,
-    LazyStepMaterializationConfig,
-    PipelineConfig,
-)
-from openhcs.core.callable.function_patterns import MainFlowInputProjection
-from openhcs.core.orchestrator.execution_result import (
-    MergeAllRuntimeRecords,
-)
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,
     register_custom_function,
@@ -51,7 +50,6 @@ from polystore.roi import load_rois_from_zip
 # Reuse the public reference's authoritative code block, not a copied callable.
 from tests.fixtures.callable_artifact_reference import reference_namespace  # noqa: F401
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 @pytest.fixture

@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
@@ -16,9 +21,11 @@ from arraypipe.payload.runtime_image_values import (
     project_image_mask_to_data_domain,
 )
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+)
 
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
@@ -66,13 +73,7 @@ from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeCallableKwargs,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PreservesMainFlowOutputModule,
 )
@@ -89,7 +90,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.core.callable.processing_contracts import FlexibleContract
 
 class IntensityChoice(Enum):
     """CellProfiler CorrectIlluminationCalculate intensity source."""

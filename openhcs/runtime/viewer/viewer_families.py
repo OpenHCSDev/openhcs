@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.config.streaming_config_declarations import ViewerFamily
 from polystore.constants import Backend
 
-from openhcs.core.config.streaming_config_declarations import ViewerFamily
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 

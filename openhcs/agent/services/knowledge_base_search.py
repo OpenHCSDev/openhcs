@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.io.pipeline_import import PipelineDocumentImporter
+
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentSummary
-from openhcs.core.io.pipeline_import import PipelineDocumentImporter
 
 
 @dataclass(frozen=True, slots=True)

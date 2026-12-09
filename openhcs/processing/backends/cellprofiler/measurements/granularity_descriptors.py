@@ -11,6 +11,7 @@ from types import MappingProxyType
 
 import cv2
 import numpy as np
+from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from arraypipe.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
 from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
@@ -23,7 +24,6 @@ from arraypipe.payload.runtime_tabular_values import FieldsColumnarRows
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry.caches import ProcessLocalBoundedCache, SynchronizedBoundedCache
 
-from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.processing.backends.cellprofiler._granularity_native import sample_order_one_grid as _sample_order_one_grid
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (

@@ -19,13 +19,13 @@ from functools import lru_cache
 from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
 
 import numpy as np
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
-from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.constants.constants import MemoryType
-from openhcs.core.callable.callable_contract import CallableContract
 
 _BACKEND_KEY_SEPARATOR = ":"
 _SELECTION_SUFFIXES = ("BackendProvider", "BackendSelection")

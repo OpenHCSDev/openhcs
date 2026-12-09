@@ -5,10 +5,10 @@ import time
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import TransportMode, ZMQConfig
 
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiRoiManagerProvider
 from openhcs.runtime.fiji.fiji_viewer_server import (
     _ACK_SUCCESS,

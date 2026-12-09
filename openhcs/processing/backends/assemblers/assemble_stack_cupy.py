@@ -10,8 +10,10 @@ from __future__ import annotations
 import logging
 from typing import List, Tuple, Union
 
-from openhcs.core.memory import cupy as cupy_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs
+from arraypipe.callable.processing_contracts import VolumetricToSliceContract
+from arraypipe.memory import cupy as cupy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs
+
 from openhcs.processing.backends.assemblers.assemble_stack_cupy_masks import (
     _create_batch_dynamic_masks_gpu,
     _create_batch_fixed_masks_gpu,
@@ -21,9 +23,6 @@ from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
     max_tile_overlaps,
-)
-from openhcs.core.callable.processing_contracts import (
-    VolumetricToSliceContract,
 )
 from openhcs.utils.import_utils import optional_import_placeholder
 

@@ -2,14 +2,32 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
+from arraypipe.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
+from arraypipe.artifact_store.runtime_artifact_records import (
+    RuntimeArtifactLocation,
+    RuntimeArtifactQuery,
+    StoredRuntimeValue,
+)
 from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+    ObjectLineageArtifactType,
+    RelationshipsArtifactType,
+    SpatialGridArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
 from arraypipe.measurements.measurement_table_joins import join_measurement_tables
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import (
@@ -22,15 +40,6 @@ from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.util.artifact_key_selection import AdapterRecordedArtifactOutputPolicy
 
-from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
-from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactLocation,
-    RuntimeArtifactQuery,
-    StoredRuntimeValue,
-)
-from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 
 import time
 from collections.abc import Sequence
@@ -41,20 +50,10 @@ import numpy as np
 
 from openhcs.constants.constants import Backend
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-    ObjectLineageArtifactType,
-    RelationshipsArtifactType,
-    SpatialGridArtifactType,
-)
-from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
 RelationshipIdVector = np.ndarray | Sequence[int]
 
 

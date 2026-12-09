@@ -4,6 +4,7 @@ from itertools import product
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
@@ -19,7 +20,6 @@ from polystore.virtual_workspace import SourcePixelRef
 from polystore.zarr_batch import ZarrStoredBatchSemantics
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata import (
     _physical_path_identities,

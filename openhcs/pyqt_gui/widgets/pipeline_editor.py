@@ -11,6 +11,12 @@ from abc import ABC, abstractmethod
 
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.config.input_source import InputSource
+from arraypipe.config.pipeline_config import (
+    PipelineConfig,
+    ProcessingConfig,
+    SourceBindingsConfig,
+    source_bindings_defaults_to_base,
+)
 from arraypipe.debug.debug_session_projection import DebugSessionProjectionContext
 from arraypipe.debug.debug_types import DebugCursor
 from arraypipe.execution.session_events import (
@@ -18,7 +24,11 @@ from arraypipe.execution.session_events import (
     PipelineMutationEvent,
     SelectionChanged,
 )
+from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.debug_projection import DebugRuntimeProjection
+from arraypipe.source.source_binding_context import SourceBindingContext
+from arraypipe.steps.function_step import FunctionSpec, FunctionStep
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -56,7 +66,7 @@ from pyqt_reactive.widgets.shared.manager_ui_scaffold import (
 from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
-import openhcs.core.io.pycodify_formatters  # noqa: F401
+import arraypipe.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
@@ -72,16 +82,6 @@ from openhcs.authoring.session.operations.pipelines import (
 from openhcs.authoring.session.pipelines import PipelineObjectStateBinding
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import PipelineStepsView
-from openhcs.core.config.pipeline_config import (
-    PipelineConfig,
-    ProcessingConfig,
-    SourceBindingsConfig,
-    source_bindings_defaults_to_base,
-)
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.source.source_binding_context import SourceBindingContext
-from openhcs.core.steps.function_step import FunctionSpec, FunctionStep
 from openhcs.pyqt_gui.services.embedded_code_documents import (
     EmbeddedCodeDocumentRegistrationABC,
 )

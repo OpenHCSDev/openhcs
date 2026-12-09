@@ -18,10 +18,10 @@ logger = logging.getLogger(__name__)
 import pyclesperanto as cle
 
 # OpenHCS imports
-from openhcs.core.memory import pyclesperanto as pyclesperanto_func
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions, JsonOptions
+from arraypipe.memory import pyclesperanto as pyclesperanto_func
+from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions, JsonOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     analyze_colocalization,
     create_colocalization_map,

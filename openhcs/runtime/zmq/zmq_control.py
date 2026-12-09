@@ -26,6 +26,12 @@ from arraypipe.debug.debug_types import (
     DebugRuntimeInspectionResponse,
     DebugSnapshotReadRequest,
 )
+from arraypipe.debug.debug_views import runtime_inspection_view
+from arraypipe.util.artifact_inspection import (
+    CompiledArtifactInspection,
+    CompiledArtifactInspectionRequest,
+    CompiledArtifactInspectionResponse,
+)
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 from zmqruntime.messages import MessageFields, ResponseType
 
@@ -59,12 +65,6 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.core.debug.debug_views import runtime_inspection_view
-from openhcs.core.util.artifact_inspection import (
-    CompiledArtifactInspection,
-    CompiledArtifactInspectionRequest,
-    CompiledArtifactInspectionResponse,
-)
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.zmq.zmq_compilation import ZMQCompileArtifactRecord
 @dataclass(frozen=True, slots=True)

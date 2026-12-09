@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar, Mapping
 
+from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from arraypipe.source.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_projection_set import SourceDatasetDiagnostic
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
-from openhcs.core.dataset_sources.plane_stores import PlaneStoreUnavailableError
 
 BIOFORMATS_MANIFEST_FILENAME = "bioformats_spw.json"
 

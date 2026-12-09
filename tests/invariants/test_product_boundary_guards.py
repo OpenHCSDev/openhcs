@@ -13,7 +13,7 @@ PRODUCT_ROOT = PROJECT_ROOT / "openhcs"
 REMOVED_MODULES = (
     "openhcs.agent.blind_recipe_audit",
     "openhcs.components",
-    "openhcs.core.components.multiprocessing",
+    "arraypipe.components.multiprocessing",
     "openhcs.introspection",
     "openhcs.mcp.memory_diagnostic",
     "openhcs.mcp.memory_diagnostic_launch",

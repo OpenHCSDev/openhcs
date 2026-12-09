@@ -4,23 +4,23 @@ from dataclasses import replace
 from functools import lru_cache
 
 from arraypipe.artifacts.main_flow_specs import ArtifactSpecAccumulator
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import InputObjectMeasurementSourceRelation
 from arraypipe.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
 from arraypipe.artifacts.relations import InputGroupLineageSourceRelation
-from openhcs.core.artifacts.relations import InputObjectMeasurementSourceRelation
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

@@ -5,9 +5,10 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import ClassVar
 
+from arraypipe.artifact_store.runtime_export_models import RuntimeExportObservation
+from arraypipe.execution.compiled_execution import CompiledExecutionBundle
 
-from openhcs.core.artifact_store.runtime_export_models import RuntimeExportObservation
-from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
+
 from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,
     ZMQRuntimeExecutionOutcomeExport,

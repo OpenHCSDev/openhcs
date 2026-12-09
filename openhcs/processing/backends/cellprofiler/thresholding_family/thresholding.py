@@ -5,9 +5,16 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
@@ -15,14 +22,10 @@ from arraypipe.payload.aligned_image_execution_modes import (
 )
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import ArtifactSpecRelation
-from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -56,8 +59,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     _ThresholdEmbeddedMaskRuntimeParameter,
 )
 
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
@@ -70,9 +71,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdScope,
     ThresholdScope,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 
 logger = logging.getLogger(__name__)

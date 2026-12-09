@@ -17,13 +17,14 @@ from collections.abc import Callable, Mapping
 from importlib.machinery import PathFinder
 from typing import TYPE_CHECKING
 
+from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from arraypipe.callable.registry_service import RegistryService
+from arraypipe.callable.unified_registry import FunctionMetadata
+
 
 import openhcs
 
 from openhcs.ast_field_decoders import import_modules
-from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
-from openhcs.core.callable.registry_service import RegistryService
-from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
 logger = logging.getLogger(__name__)

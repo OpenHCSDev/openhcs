@@ -4,10 +4,14 @@
 from pathlib import Path
 
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.config.pipeline_config import (
+    LazyDtypeConfig,
+    LazyStepMaterializationConfig,
+)
 
-from openhcs.core.config.pipeline_config import LazyDtypeConfig, LazyStepMaterializationConfig
 from arraybridge.decorators import DtypeConversion
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
+
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,
     count_cells_single_channel,

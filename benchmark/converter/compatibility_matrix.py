@@ -7,8 +7,13 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.callable_declarations import AxisExecutionScope, FunctionStepExecutionScope
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_declarations import (
+    AxisExecutionScope,
+    FunctionStepExecutionScope,
+)
+from arraypipe.callable.processing_contracts import ProcessingContract
+
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -21,9 +26,6 @@ from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from openhcs.core.callable.processing_contracts import (
-    ProcessingContract,
-)
 
 from .cppipe_corpus import (
     CPPipeCorpusCase,

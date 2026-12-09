@@ -9,11 +9,31 @@ Refactored using Systematic Code Refactoring Framework:
 """
 
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyDtypeConfig,
+    LazyPathPlanningConfig,
+    LazyProcessingConfig,
+    LazySequentialProcessingConfig,
+    LazyStepMaterializationConfig,
+    LazyVFSConfig,
+    MaterializationBackend,
+    PathPlanningConfig,
+    PipelineConfig,
+    VFSConfig,
+    ZarrConfig,
+)
+from arraypipe.config.streaming_config_base import (
+    LazyStepPartitionFilterConfig,
+    StepPartitionFilterConfig,
+)
+from arraypipe.dataset_sources.source import DatasetSourceChoice
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.steps.function_step import FunctionStep as Step
 
-from openhcs.core.config.streaming_config_base import StepPartitionFilterConfig
-from openhcs.core.dataset_sources.source import DatasetSourceChoice
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
 import json
 import os
@@ -22,31 +42,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Union
 
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    MaterializationBackend,
-    PathPlanningConfig,
-    VFSConfig,
-    Backend,
-    ZarrConfig,
-)
 from openhcs.runtime.viewer.napari_display_settings import PadToMaxSize
-from openhcs.core.config.pipeline_config import (
-    LazyStepMaterializationConfig,
-    LazyPathPlanningConfig,
-    LazyDtypeConfig,
-    LazyProcessingConfig,
-    LazySequentialProcessingConfig,
-    LazyVFSConfig,
-)
 from openhcs.runtime.viewer.viewer_streaming_configs import (
     LazyNapariStreamingConfig,
     LazyFijiStreamingConfig,
 )
-from openhcs.core.config.streaming_config_base import LazyStepPartitionFilterConfig
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.steps.function_step import FunctionStep as Step
 
 # Processing functions
 from openhcs.processing.backends.assemblers.assemble_stack_cpu import assemble_stack_cpu
@@ -78,7 +78,6 @@ from tests.integration.helpers.fixture_utils import (
 )
 
 from objectstate import set_global_config
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.domains.microscopy.axes import Microscopy
 
 
@@ -403,7 +402,7 @@ def _validate_metadata_structure(metadata: Dict) -> List[str]:
 
 def _get_materialization_subdir() -> str:
     """Get the actual subdirectory name used by LazyStepMaterializationConfig."""
-    from openhcs.core.config.pipeline_config import StepMaterializationConfig
+    from arraypipe.config.pipeline_config import StepMaterializationConfig
 
     return StepMaterializationConfig().sub_dir
 
@@ -787,13 +786,11 @@ def _execute_pipeline_with_mode(
             materialization_backend = MaterializationBackend.__registry__[test_config.backend_config]
 
         # Create pipeline config with lazy configs
-        from openhcs.core.config.pipeline_config import (
+        from arraypipe.config.pipeline_config import (
             LazyPathPlanningConfig,
             LazySequentialProcessingConfig,
         )
-        from openhcs.core.config.streaming_config_base import (
-            LazyStepPartitionFilterConfig,
-        )
+        from arraypipe.config.streaming_config_base import LazyStepPartitionFilterConfig
 
         pipeline_config = PipelineConfig(
             path_planning_config=LazyPathPlanningConfig(

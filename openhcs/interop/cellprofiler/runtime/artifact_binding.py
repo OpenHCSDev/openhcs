@@ -7,8 +7,17 @@ from dataclasses import dataclass, replace
 import inspect
 from typing import cast, get_origin
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.function_patterns import (
+    InvocationArtifactInputEdgePlan,
+    MainFlowInputProjection,
+)
 from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirementRequest
 from arraypipe.measurements.measurement_table_joins import shared_measurement_row_axis_domain
 from arraypipe.measurements.runtime_measurements import (
@@ -22,30 +31,19 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+    RuntimeFunctionOutput,
+)
 
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.callable.function_patterns import (
-    InvocationArtifactInputEdgePlan,
-    MainFlowInputProjection,
-)
-from openhcs.core.pipeline.function_contracts import (
-    object_label_input_execution_mode_from_callable,
-)
 from openhcs.interop.cellprofiler.image_normalization import (
     attach_source_image_provenance,
     normalize_cellprofiler_image_payload,
 )
 from openhcs.interop.cellprofiler.runtime.adapter import (
     CellProfilerRuntimeAdapter,
-)
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeCallableKwargs,
-    RuntimeFunctionOutput,
 )
 
 

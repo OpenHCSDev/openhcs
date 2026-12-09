@@ -1,11 +1,20 @@
 """Default automatic/named publication through actual registered ImageMath."""
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    LazyProcessingConfig,
+)
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.io.virtual_workspace_metadata_schema import WorkspaceMetadataSubdirectories
+from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
+from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.source.source_matchers import FromFileName
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
-from openhcs.core.io.virtual_workspace_metadata_schema import WorkspaceMetadataSubdirectories
-from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from dataclasses import replace
 from hashlib import sha256
 import json
@@ -13,27 +22,16 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from skimage.color import rgb2gray
 import tifffile
 
 from openhcs.agent.services.artifact_plan_inspection_service import (
     AgentProgressQueue, CompileInspectionInput, InProcessCompileInspectionGateway,
 )
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    LazyProcessingConfig,
-)
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.core.orchestrator.execution_result import (
-    MergeAllRuntimeRecords,
-)
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 @pytest.mark.parametrize("rgb", (False, True))

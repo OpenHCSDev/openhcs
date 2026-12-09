@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.payload.runtime_array_values import RuntimeArrayData, array_geometry
 from arraypipe.payload.runtime_image_values import (
     ImagePayload,
@@ -16,7 +20,6 @@ from arraypipe.payload.runtime_plane_projection import (
 )
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -27,9 +30,7 @@ from typing import TYPE_CHECKING, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.memory.decorators import numpy as numpy_decorator
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     enum_member_with_payload,
@@ -51,9 +52,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
-)
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
 )
 
 class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):

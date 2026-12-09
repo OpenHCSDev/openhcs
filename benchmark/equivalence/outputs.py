@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
+from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.io.virtual_workspace_metadata import (
+    METADATA_CONFIG,
+    WorkspaceMetadataSubdirectories,
+)
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.source.source_binding_roles import SourceArtifactRole
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
@@ -16,21 +23,12 @@ from os.path import commonprefix
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.equivalence.images import RuntimeImageSnapshot
 from benchmark.equivalence.table_snapshots import (
     RuntimeTableSnapshot,
-)
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.artifact_store.runtime_execution_validation import (
-    RuntimeArtifactExecutionObservation,
-)
-from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.io.virtual_workspace_metadata import (
-    METADATA_CONFIG,
-    WorkspaceMetadataSubdirectories,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 

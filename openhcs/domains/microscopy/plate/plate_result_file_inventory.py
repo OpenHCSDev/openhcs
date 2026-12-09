@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arraypipe.dataset_sources.metadata_component_values import AnalysisResultDirectory
+from arraypipe.io.result_file_formats import ResultFileFormat
+from arraypipe.payload.image_file_serialization import ImageFileFormat
+from arraypipe.pipeline.path_planner import PathPlannerPathAuthority
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import JsonValue
 
 from polystore.constants import Backend
-from openhcs.core.io.result_file_formats import ResultFileFormat
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.pipeline.path_planner import PathPlannerPathAuthority
 from openhcs.domains.microscopy.plate.plate_image_records import (
     FILE_NAME_FIELD,
     PlateResultFileRecord,

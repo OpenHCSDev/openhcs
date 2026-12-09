@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
+from arraypipe.dataset_sources.plane_stores import (
+    PlaneStoreUnavailableError,
+    SourcePlaneStoreAdapter,
+)
+from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
@@ -21,11 +26,6 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.dataset_sources.plane_stores import (
-    PlaneStoreUnavailableError,
-    SourcePlaneStoreAdapter,
-)
 from openhcs.microscopes.bioformats_java_extractors import _absolute_path
 from openhcs.microscopes.bioformats_metadata import (
     BioFormatsStoreMetadata,

@@ -12,9 +12,12 @@ from dataclasses import dataclass
 from typing import NamedTuple, Tuple, get_type_hints
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.materialization.options import ImageFileOptions, NameByArtifactName
+from arraypipe.materialization.persistence import TerminalMaterializationSpec
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
@@ -27,13 +30,10 @@ from arraypipe.artifacts.relations import (
     ArtifactSidecarSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
 )
-from openhcs.core.materialization.options import ImageFileOptions, NameByArtifactName
-from openhcs.core.materialization.persistence import TerminalMaterializationSpec
 
 @dataclass(frozen=True, slots=True)
 class DiagnosticPlaneSource:

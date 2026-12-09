@@ -11,7 +11,7 @@ All functions follow OpenHCS contracts:
 
 For analysis functions that produce structured outputs (cell counts, measurements, etc.):
     - Use @artifact_outputs decorator to declare outputs
-    - Use materialization functions from openhcs.core.materialization
+    - Use materialization functions from arraypipe.materialization
     - Return tuple: (processed_image, analysis_result_1, analysis_result_2, ...)
 """
 
@@ -77,7 +77,7 @@ def get_template_for_memory_type(memory_type: str) -> str:
 
 # Template constants with proper typing and documentation
 
-NUMPY_TEMPLATE = """from openhcs.core.memory import numpy
+NUMPY_TEMPLATE = """from arraypipe.memory import numpy
 import numpy as np
 
 # =============================================================================
@@ -90,7 +90,7 @@ import numpy as np
 #   @jax           - JAX arrays (CPU/GPU/TPU)
 #   @pyclesperanto - GPU via OpenCL (AMD/NVIDIA/Intel)
 #
-# Import: from openhcs.core.memory import numpy, cupy, torch, ...
+# Import: from arraypipe.memory import numpy, cupy, torch, ...
 # =============================================================================
 
 @numpy
@@ -117,12 +117,12 @@ def my_custom_function(image, scale: float = 1.0, offset: float = 0.0):
 # 1. Import the typed artifact declaration and row container:
 #
 #    from dataclasses import dataclass
-#    from openhcs.core.artifacts.kinds import MeasurementsArtifactType
-#    from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
+#    from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+#    from arraypipe.artifacts.payload_relations import ArtifactMeasurementSubjectRelation
 #    from arraypipe.artifacts.specs import ArtifactSpec
 #    from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-#    from openhcs.core.pipeline.function_contracts import artifact_outputs
-#    from openhcs.core.materialization import csv_only
+#    from arraypipe.pipeline.function_contracts import artifact_outputs
+#    from arraypipe.materialization import csv_only
 #
 # 2. Declare the semantic output and derive its columns from the row dataclass:
 #
