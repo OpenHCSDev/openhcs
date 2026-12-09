@@ -36,6 +36,7 @@ from zmqruntime.config import TransportMode
 
 from formbridge.contracts import (
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
+    AgentDataclassCliRequest,
     AgentError,
     AgentResultEnvelope,
     AgentResourceRef,
@@ -343,49 +344,12 @@ class PlatePathInspectionRequest(DatasetTarget):
 
 
 @dataclass(frozen=True)
-class PlateImageSampleRequest(PlateImageSampleOptionsMixin, DatasetTarget):
+class PlateImageSampleRequest(PlateImageSampleOptionsMixin, DatasetTarget, AgentDataclassCliRequest):
     """Request a bounded pixel sample from an image exposed by a plate."""
 
     plate_path: str
     image_path: str
     pattern_format: str | None = None
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        plate_path: str,
-        image_path: str,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        y: int = 0,
-        x: int = 0,
-        height: int = 32,
-        width: int = 32,
-        resolution_index: int | None = None,
-        max_auto_resolution_size: int = (
-            PlateInspectionDefaults.DEFAULT_MAX_AUTO_RESOLUTION_SIZE
-        ),
-        include_array_values: bool = True,
-        max_array_elements: int = 4096,
-    ) -> PlateImageSampleRequest:
-        return cls(
-            plate_path=plate_path,
-            image_path=image_path,
-            source_format=source_format,
-            pattern_format=pattern_format,
-            y=y,
-            x=x,
-            height=height,
-            width=width,
-            resolution_index=resolution_index,
-            max_auto_resolution_size=max_auto_resolution_size,
-            include_array_values=include_array_values,
-            max_array_elements=max_array_elements,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
 
 
 @dataclass(frozen=True)

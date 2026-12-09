@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Annotated, ClassVar, Self, cast
@@ -44,6 +44,7 @@ from openhcs.agent.dto.execution_connection import (
 )
 from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
+    FlattenedOptionsViewerRequest,
     ViewerWindowControlRequest,
 )
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
@@ -122,26 +123,6 @@ class ViewerWindowCloseRequest(ViewerWindowControlRequest):
         if not self.confirmed:
             raise ValueError("Viewer close requires confirmed=true.")
 
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        confirmed: bool,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(
-            connection=connection,
-            timeout_ms=timeout_ms,
-            confirmed=confirmed,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **self.connection_tool_arguments(),
-            "confirmed": self.confirmed,
-        }
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowSnapshotRequest(
@@ -217,9 +198,8 @@ class ViewerWindowSnapshotRequest(
             observation_timeout_s=observation_timeout_s,
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
         return {
-            **self.connection_tool_arguments(),
             **to_jsonable(self.capture_fields()),
         }
 
@@ -280,8 +260,8 @@ class ViewerWindowStateRequest(ViewerWindowControlRequest):
             include_response=include_response,
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
+        payload: dict[str, JsonValue] = {}
         payload.update(cast(dict[str, JsonValue], to_jsonable(self.state_controls)))
         payload["include_response"] = self.include_response
         return payload
@@ -337,8 +317,8 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
+        payload: dict[str, JsonValue] = {}
         payload.update(
             cast(
                 dict[str, JsonValue],
@@ -349,7 +329,7 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
         return payload
 
 
-class ViewerWindowPresentationRequest(ViewerWindowControlRequest, ABC):
+class ViewerWindowPresentationRequest(ViewerWindowControlRequest):
     """One typed operation owns its payload and native reply declaration."""
 
     message_type: ClassVar[str]
@@ -384,27 +364,9 @@ class ViewerWindowViewportRequest(ControlPayloadViewerWindowPresentationRequest)
     def result_type(self):
         return ViewerWindowViewportResult
 
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        connection: ExecutionConnectionSpec,
-        presentation: ViewerNativeViewportPresentation,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(
-            connection=connection, timeout_ms=timeout_ms, presentation=presentation
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **self.connection_tool_arguments(),
-            "presentation": to_jsonable(self.presentation),
-        }
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageIntensityRequest(ViewerWindowControlRequest):
+class ViewerWindowImageIntensityRequest(FlattenedOptionsViewerRequest):
     """Apply a complete native presentation to one mounted image route."""
 
     intensity: ViewerImageIntensityControlOptions
@@ -424,14 +386,9 @@ class ViewerWindowImageIntensityRequest(ViewerWindowControlRequest):
             intensity=ViewerImageIntensityControlOptions(route_key, presentation),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
-        payload.update(to_jsonable(self.intensity))
-        return payload
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageColorRequest(ViewerWindowPresentationRequest):
+class ViewerWindowImageColorRequest(FlattenedOptionsViewerRequest, ViewerWindowPresentationRequest):
     color: ViewerImageColorControlOptions
     message_type = OpenHCSViewerControlMessageType.IMAGE_COLOR.value
 
@@ -452,9 +409,6 @@ class ViewerWindowImageColorRequest(ViewerWindowPresentationRequest):
         return cls(connection=connection, timeout_ms=timeout_ms,
                    color=ViewerImageColorControlOptions(route_key, presentation))
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {**self.connection_tool_arguments(), **to_jsonable(self.color)}
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowNativePresentationRequest(
@@ -467,20 +421,9 @@ class ViewerWindowNativePresentationRequest(
     def result_type(self):
         return ViewerWindowNativePresentationResult
 
-    @classmethod
-    def from_fields(
-        cls, *, connection: ExecutionConnectionSpec,
-        presentation: ViewerNativeWindowControlOptions,
-        timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ) -> Self:
-        return cls(connection=connection, timeout_ms=timeout_ms, presentation=presentation)
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {**self.connection_tool_arguments(), "presentation": to_jsonable(self.presentation)}
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowNavigationRequest(ViewerWindowControlRequest):
+class ViewerWindowNavigationRequest(FlattenedOptionsViewerRequest):
     navigation: ViewerNavigationControlOptions
 
     @classmethod
@@ -509,11 +452,6 @@ class ViewerWindowNavigationRequest(ViewerWindowControlRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
-        payload.update(cast(dict[str, JsonValue], to_jsonable(self.navigation)))
-        return payload
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowLayerIsolationRequest(ViewerWindowControlRequest):
@@ -539,8 +477,8 @@ class ViewerWindowLayerIsolationRequest(ViewerWindowControlRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
+        payload: dict[str, JsonValue] = {}
         payload.update(
             {
                 "visible_route_keys": list(self.isolation.requested_visible_route_keys),
@@ -583,9 +521,8 @@ class ViewerWindowLayerRetirementRequest(ViewerWindowPresentationRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
         return {
-            **self.connection_tool_arguments(),
             "expected_producers": {
                 route: [to_jsonable(producer.to_payload()) for producer in producers]
                 for route, producers in self.retirement.expected_producers.items()
@@ -621,8 +558,8 @@ class ViewerWindowIntensityWindowRequest(ViewerWindowControlRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        payload = self.connection_tool_arguments()
+    def option_tool_arguments(self) -> dict[str, JsonValue]:
+        payload: dict[str, JsonValue] = {}
         payload.update(
             {
                 "route_key": self.intensity_window.route_key,
@@ -635,7 +572,7 @@ class ViewerWindowIntensityWindowRequest(ViewerWindowControlRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowPolylineMeasurementRequest(ViewerWindowControlRequest):
+class ViewerWindowPolylineMeasurementRequest(FlattenedOptionsViewerRequest):
     measurement: ViewerPolylineControlOptions
 
     @classmethod
@@ -667,12 +604,9 @@ class ViewerWindowPolylineMeasurementRequest(ViewerWindowControlRequest):
             ),
         )
 
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {**self.connection_tool_arguments(), **to_jsonable(self.measurement)}
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowRegionMeasurementRequest(ViewerWindowControlRequest):
+class ViewerWindowRegionMeasurementRequest(FlattenedOptionsViewerRequest):
     measurement: ViewerRegionControlOptions
 
     @classmethod
@@ -709,9 +643,6 @@ class ViewerWindowRegionMeasurementRequest(ViewerWindowControlRequest):
                 max_pixels=max_pixels,
             ),
         )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {**self.connection_tool_arguments(), **to_jsonable(self.measurement)}
 
 
 @dataclass(frozen=True, kw_only=True)
