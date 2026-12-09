@@ -98,6 +98,19 @@ finally {
 
 # MSIX versions have four numeric parts.
 $openhcsVersion = & $pythonExe -I -c "import openhcs; print(openhcs.__version__)"
+
+# The desktop launchers set the process environment before starting Python; the
+# package starts its interpreter directly, so the interpreter's own startup sets
+# it. Numba's cache must not live beside the kernels: the package is read-only.
+Set-Content -LiteralPath (Join-Path $python "Lib\site-packages\sitecustomize.py") -Encoding UTF8 -Value @(
+    '"""Startup environment of the packaged OpenHCS interpreter."""',
+    "import os",
+    "from openhcs.utils.environment import OpenHCSProcessEnvironment",
+    "os.environ.setdefault(",
+    "    OpenHCSProcessEnvironment.numba_cache_key,",
+    "    str(OpenHCSProcessEnvironment.current_numba_cache_path()),",
+    ")"
+)
 $packageVersion = (($openhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @("0", "0", "0", "0"))[0..3] -join "."
 (Get-Content -LiteralPath (Join-Path $source "AppxManifest.xml.in") -Raw).
     Replace("@IDENTITY_NAME@", $IdentityName).
