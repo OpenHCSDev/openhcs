@@ -12,7 +12,7 @@ from polystore.streaming.viewer_transport import (
     ViewerStreamSourceMetadata,
 )
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

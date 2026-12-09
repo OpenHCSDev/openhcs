@@ -6,13 +6,13 @@ from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     CentrosomeNumpyBackend,
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.utils.numba_runtime import njit
 
 NDIMAGE_CONSTANT_MODE = "constant"
 

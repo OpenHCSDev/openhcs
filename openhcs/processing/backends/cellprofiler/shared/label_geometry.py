@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import numpy as np
 
+from openhcs.core.util.numba_runtime import NUMBA_RUNTIME, njit
 from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import CellProfilerLabelHull
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _grouped_minimum_positions
 from openhcs.processing.backends.numpy_runtime import (
     numpy_avx512_skx_svml_symbol_available,
 )
-from openhcs.utils.numba_runtime import NUMBA_RUNTIME, njit
 
 _NUMPY_124_SVML_ACOS_AVAILABLE = (
     NUMBA_RUNTIME.is_available

@@ -7,7 +7,7 @@ from typing import TypeAlias
 from polystore.streaming.receivers.core.metadata_presentation import ComponentMetadataPresentationABC
 
 from openhcs.core.axes.axis_declarations import PartitionAxis
-from openhcs.runtime.viewer.declared_axes import DeclaredAxes
+from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,

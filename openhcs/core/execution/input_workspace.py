@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openhcs.authoring.session.events import StatusReported
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG

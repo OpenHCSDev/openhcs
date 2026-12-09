@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Dict, Mapping, Optional, Tuple, Union
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.viewer_transport import ViewerMetadataHandlerABC
 from polystore.filemanager import FileManager

@@ -52,7 +52,7 @@ from typing import (
 
 import numpy as np
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,

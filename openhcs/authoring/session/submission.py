@@ -26,7 +26,7 @@ from openhcs.core.execution.execution_state import (
     parse_terminal_status,
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
-from openhcs.constants.constants import OrchestratorExecFailed
+from openhcs.core.execution.orchestrator_states import OrchestratorExecFailed
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 

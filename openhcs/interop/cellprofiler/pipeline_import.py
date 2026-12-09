@@ -14,7 +14,6 @@ from objectstate.lazy_factory import (
 )
 
 from openhcs.constants import Backend
-from openhcs.constants.input_source import InputSource, ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
@@ -28,6 +27,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     FunctionPatternSyntax,
 )
+from openhcs.core.config.input_source import InputSource, ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepSourceBindingsConfig,

@@ -10,6 +10,7 @@ from collections.abc import Callable
 import logging
 from typing import ClassVar
 
+from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -24,7 +25,6 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_descripto
     object_granularity_values,
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import GranularityReconstructionBackendStrategy
-from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 import numpy as np
 
 from openhcs.core.memory.decorators import numpy

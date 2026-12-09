@@ -11,6 +11,7 @@ from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_distance_markers import CellProfiler4DistanceMarkerBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
     WatershedInputs,
@@ -20,7 +21,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_types impor
     WatershedMethod,
     WatershedParameters,
 )
-from openhcs.utils.numba_runtime import njit
 
 
 logger = logging.getLogger(__name__)

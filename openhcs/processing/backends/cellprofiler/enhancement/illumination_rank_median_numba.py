@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from openhcs.utils.numba_runtime import njit
+from openhcs.core.util.numba_runtime import njit
 
 
 @njit(cache=True)

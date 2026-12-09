@@ -18,8 +18,8 @@ from openhcs.core.callable.processing_preparation import (
     CompilerPreparedAutoRegisterFamily,
     PreparationOperation,
 )
+from openhcs.core.util.numba_runtime import NUMBA_RUNTIME
 from openhcs.utils.environment import OpenHCSProcessEnvironment
-from openhcs.utils.numba_runtime import NUMBA_RUNTIME
 
 
 class PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily(CompilerPreparedAutoRegisterFamily):

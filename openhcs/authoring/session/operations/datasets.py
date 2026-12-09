@@ -25,13 +25,13 @@ from openhcs.authoring.session.operations import (
     RendererOperation,
     SessionOperation,
 )
-from openhcs.constants.constants import (
+from openhcs.core.execution.execution_state import TerminalExecutionStatus
+from openhcs.core.execution.orchestrator_states import (
     OrchestratorCompileFailed,
     OrchestratorExecFailed,
     OrchestratorInitFailed,
     OrchestratorState,
 )
-from openhcs.core.execution.execution_state import TerminalExecutionStatus
 
 
 class PromptedOperation(SessionOperation):

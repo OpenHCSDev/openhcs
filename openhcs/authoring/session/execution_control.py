@@ -10,12 +10,12 @@ from zmqruntime import EndpointShutdownMode
 from zmqruntime.shutdown import EndpointShutdownService
 
 from openhcs.authoring.session.events import ErrorReported
-from openhcs.constants.constants import OrchestratorExecFailed
 from openhcs.core.execution.execution_state import (
     ExecutionCancelled,
     ExecutionFailed,
 )
 from openhcs.core.execution.manager_execution_state import ManagerExecutionState
+from openhcs.core.execution.orchestrator_states import OrchestratorExecFailed
 
 logger = logging.getLogger(__name__)
 

@@ -23,6 +23,7 @@ from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementInd
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import FieldsColumnarRows
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler._granularity_native import sample_order_one_grid as _sample_order_one_grid
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (
@@ -30,7 +31,6 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstru
     granularity_reconstruction_series,
     log_profile,
 )
-from openhcs.utils.numba_runtime import njit
 
 GRANULARITY_SPECTRUM_LENGTH = 16
 

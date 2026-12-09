@@ -36,7 +36,6 @@ import openhcs.serialization.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
-from openhcs.constants.constants import OrchestratorCreated
 from openhcs.core.config.pipeline_config import (
     PartitionFilterConfig,
     get_all_streaming_ports,

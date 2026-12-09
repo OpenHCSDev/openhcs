@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, TypeVar, cast
 
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactLocation,

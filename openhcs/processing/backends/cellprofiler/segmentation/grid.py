@@ -1,7 +1,6 @@
 """Grid-label backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
@@ -21,6 +20,7 @@ from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
 from metaclass_registry import AutoRegisterMeta
+from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
 )

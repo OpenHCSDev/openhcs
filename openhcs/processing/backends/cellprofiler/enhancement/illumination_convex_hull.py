@@ -6,6 +6,7 @@ import numpy as np
 from arraybridge.types import MemoryType
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
@@ -21,7 +22,6 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     _cellprofiler_line_points,
     _fill_cellprofiler_line_points_numba,
 )
-from openhcs.utils.numba_runtime import njit
 
 
 class ConvexHullSmoothingBackendStrategy(

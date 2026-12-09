@@ -5,6 +5,7 @@ from __future__ import annotations
 from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.invocation_contract_providers import MainFlowArtifactContractProvider
+from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.progress.types import ProgressExecutionContext
@@ -21,7 +22,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
-from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (

@@ -16,7 +16,7 @@ from polystore.backend_registry import STORAGE_BACKENDS
 from polystore.base import VirtualBackend
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan

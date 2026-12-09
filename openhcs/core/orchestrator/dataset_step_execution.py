@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import (
     RuntimeArtifactBatch,
     replace_runtime_artifact_payload,

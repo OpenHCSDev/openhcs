@@ -108,7 +108,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         CompileInspectionInput,
         InProcessCompileInspectionGateway,
     )
-    from openhcs.constants.input_source import ReadPipelineStart
+    from openhcs.core.config.input_source import ReadPipelineStart
     from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
     from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
     from openhcs.core.config.pipeline_config import (

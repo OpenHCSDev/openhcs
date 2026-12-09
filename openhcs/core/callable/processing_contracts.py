@@ -32,7 +32,6 @@ from openhcs.core.callable.runtime_batch_executors import (
     Pure2DSliceBatchExecutor,
     RuntimePure2DSliceBatchRequest,
 )
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_slice_context import PlaneSliceStackFields
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
@@ -58,6 +57,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.callable.variable_component_stack_requirement import AlwaysRequiresVariableComponentStack, SemanticControlVariableComponentStackRequirement
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 # ---------------------------------------------------------------------------

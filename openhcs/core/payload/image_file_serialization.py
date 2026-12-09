@@ -247,7 +247,7 @@ class ImageFileRevision:
         return md5(content, usedforsecurity=False).hexdigest()
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ImageFileFormat(

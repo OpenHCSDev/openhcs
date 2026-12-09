@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from openhcs.utils.numba_runtime import njit
+from openhcs.core.util.numba_runtime import njit
 
 
 def feret_diameters_from_labels(

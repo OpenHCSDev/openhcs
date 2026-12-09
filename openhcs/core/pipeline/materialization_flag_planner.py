@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Sequence
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.dataset_sources.source import DatasetSource

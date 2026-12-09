@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from openhcs._registry import NominalTypeKeyedRegistry
+from openhcs.core.registry import NominalTypeKeyedRegistry
 
 
 class ObjectLabelIdDomainStrategy(

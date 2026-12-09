@@ -7,7 +7,7 @@ from typing import Union
 
 from polystore.filemanager import FileManager
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source import (

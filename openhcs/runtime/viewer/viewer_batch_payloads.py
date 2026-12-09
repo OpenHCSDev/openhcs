@@ -11,7 +11,7 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
-from openhcs.runtime.viewer.declared_axes import DeclaredAxes
+from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_component_system import (

@@ -7,7 +7,7 @@ Generated: 2025-10-21 01:49:14.400609
 # Edit this pipeline and save to apply changes
 
 # Automatically collected imports
-from openhcs.constants.input_source import ReadPipelineStart
+from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyProcessingConfig,

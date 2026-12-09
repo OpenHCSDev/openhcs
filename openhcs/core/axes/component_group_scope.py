@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_matching import SourceAxisMetadataScope, SourceImageSetIdentity
 from openhcs.core.source.source_metadata import SourceMetadataFields, SourceMetadataScalar

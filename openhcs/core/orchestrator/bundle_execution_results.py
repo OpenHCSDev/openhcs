@@ -5,17 +5,17 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import ClassVar, Mapping, Optional
 
-from openhcs.constants.constants import (
-    Backend,
-    OrchestratorCompleted,
-    OrchestratorExecFailed,
-)
+from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactLocation,
     RuntimeArtifactQuery,
 )
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
+from openhcs.core.execution.orchestrator_states import (
+    OrchestratorCompleted,
+    OrchestratorExecFailed,
+)
 from openhcs.core.orchestrator.execution_result import (
     ExecutionResult,
     RuntimeExecutionObservation,

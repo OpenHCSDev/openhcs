@@ -14,7 +14,7 @@ from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import WireView
 from zmqruntime.viewer_protocol import ViewerControlResponseField, ViewerProtocolStatus
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ViewerSettlePhase(KeyedAutoRegistry, registry_key="name"):

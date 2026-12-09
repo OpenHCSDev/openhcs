@@ -20,13 +20,8 @@ from typing import (
 
 import dill as pickle
 
-from openhcs.constants.constants import (
-    OrchestratorCompileFailed,
-    OrchestratorCompiled,
-    READ_BACKEND,
-    WRITE_BACKEND,
-    Backend,
-)
+from polystore.constants import Backend
+from openhcs.constants.constants import READ_BACKEND, WRITE_BACKEND
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.function_pattern_syntax import (
@@ -47,6 +42,10 @@ from openhcs.core.config.pipeline_config import (
     StreamingConfig,
 )
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
+from openhcs.core.execution.orchestrator_states import (
+    OrchestratorCompiled,
+    OrchestratorCompileFailed,
+)
 from openhcs.core.execution.step_plan_components import (
     InputConversionPlan,
     RuntimeArtifactMaterializationPlan,

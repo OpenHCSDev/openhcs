@@ -31,7 +31,7 @@ from openhcs.core.axes.axis_declarations import (
     StackAxis,
     TimeAxis,
 )
-from openhcs.runtime.viewer.declared_axes import DeclaredAxis
+from openhcs.core.axes.declared_axes import DeclaredAxis
 
 logger = logging.getLogger(__name__)
 

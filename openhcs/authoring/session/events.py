@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from openhcs.core.execution.execution_state import ExecutionCompletionPayload
-from openhcs.constants.constants import OrchestratorState
 from openhcs.core.execution.manager_execution_state import ManagerExecutionState
+from openhcs.core.execution.orchestrator_states import OrchestratorState
 
 
 @dataclass(frozen=True)

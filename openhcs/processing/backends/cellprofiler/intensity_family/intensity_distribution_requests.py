@@ -5,10 +5,10 @@ from dataclasses import dataclass
 import numpy as np
 from metaclass_registry.caches import ProcessLocalBoundedCache
 
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import BinCountWantsScaledMixin
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import SecondaryPropagationBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import ArrayContentIdentity
-from openhcs.utils.numba_runtime import njit
 
 
 @dataclass

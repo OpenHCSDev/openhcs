@@ -8,7 +8,7 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ArtifactSidecarRole(KeyedAutoRegistry, registry_key="name"):

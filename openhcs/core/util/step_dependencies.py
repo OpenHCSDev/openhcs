@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
     MainFlowInputProjection,

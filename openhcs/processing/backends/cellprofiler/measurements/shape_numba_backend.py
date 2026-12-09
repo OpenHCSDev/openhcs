@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,
@@ -18,7 +19,6 @@ from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import (
     _numpy124_aquicksort_indices,
     _numpy124_ordered_label_maximum_indices,
 )
-from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
 
 class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeMeasurementBackendStrategy):

@@ -7,6 +7,7 @@ import time
 
 import numpy as np
 
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.measurements.zernike import (
     IntensityZernikeMoments,
     ShapeZernikeBackendStrategy,
@@ -22,7 +23,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     LegacyFastNumpyBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import minimum_enclosing_circle_from_labels
-from openhcs.utils.numba_runtime import njit
 
 
 class LegacyFastNumpyShapeZernikeBackendStrategy(

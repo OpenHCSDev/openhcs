@@ -9,6 +9,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
+from openhcs.core.util.numba_runtime import NUMBA_RUNTIME, njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
@@ -17,7 +18,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.numpy_runtime import (
     numpy_avx512_skx_svml_symbol_available,
 )
-from openhcs.utils.numba_runtime import NUMBA_RUNTIME, njit
 
 _NUMPY_124_SVML_POW_AVAILABLE = (
     NUMBA_RUNTIME.is_available

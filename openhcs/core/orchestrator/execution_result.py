@@ -15,7 +15,7 @@ from types import MappingProxyType
 from typing import ClassVar, Mapping
 
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
     StoredRuntimeValue,

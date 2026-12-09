@@ -18,7 +18,7 @@ from zmqruntime.viewer_protocol import (
 )
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 
-from openhcs.runtime.viewer.declared_axes import DeclaredAxes
+from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,

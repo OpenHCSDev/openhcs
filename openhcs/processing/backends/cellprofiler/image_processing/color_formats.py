@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from matplotlib.colors import CSS4_COLORS, to_rgb
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class CellProfilerColorFormat(KeyedAutoRegistry, registry_key="format_key"):

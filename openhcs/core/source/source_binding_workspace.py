@@ -12,7 +12,7 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     get_metadata_path,

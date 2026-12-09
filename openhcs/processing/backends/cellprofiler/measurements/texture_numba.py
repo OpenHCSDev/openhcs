@@ -5,12 +5,12 @@ from abc import abstractmethod
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.utils.numba_runtime import njit
 
 ObjectIntensityCrops = tuple[np.ndarray, tuple[np.ndarray, ...]]
 

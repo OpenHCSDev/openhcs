@@ -8,6 +8,7 @@ Refactored using Systematic Code Refactoring Framework:
 - Reduced verbosity and defensive programming patterns
 """
 
+from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.dataset_sources.source import DatasetSourceChoice
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
@@ -18,7 +19,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Union
 
-from openhcs.constants.input_source import ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     MaterializationBackend,

@@ -76,7 +76,6 @@ from openhcs.authoring.session.operations.datasets import (
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
 from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.constants.constants import OrchestratorCreated
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,

@@ -11,6 +11,7 @@ from arraybridge.types import MemoryType
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
+from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import RadialDistributionArrays
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_requests import (
     RadialCenterDistanceFields,
@@ -43,7 +44,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 
 logger = logging.getLogger(__name__)
 

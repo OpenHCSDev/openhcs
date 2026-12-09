@@ -7,7 +7,7 @@ from typing import Mapping, Union
 
 from polystore.filemanager import FileManager
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.components.component_values import AxisValues
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup

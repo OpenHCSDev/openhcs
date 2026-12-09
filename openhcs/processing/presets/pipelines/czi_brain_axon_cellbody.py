@@ -31,9 +31,9 @@ from polystore.base import (
 from polystore.filemanager import FileManager
 from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
+from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
@@ -285,7 +285,15 @@ def _declared_crop_candidates(
 
     selected: list[SourceCandidate] = []
     for channel_label in selection.ordered_channel_labels:
-        matches = tuple(candidate for candidate in dataset.candidates if candidate.component_labels.get(Microscopy.Site.name) == selection.site_label and candidate.component_labels.get(Microscopy.Channel.name) == channel_label if candidate.for_candidate_declared_crop_candidates())
+        matches = tuple(
+            candidate
+            for candidate in dataset.candidates
+            if candidate.component_labels.get(Microscopy.Site.name) == selection.site_label
+            and candidate.component_labels.get(Microscopy.Channel.name) == channel_label
+            and candidate.matches_declared_axis_values(
+                ((Microscopy.ZIndex, "1"), (Microscopy.Timepoint, "1"))
+            )
+        )
         if len(matches) != 1:
             raise ValueError(
                 f"Expected exactly one {channel_label!r} plane in "
