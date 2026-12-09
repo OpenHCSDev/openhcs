@@ -23,7 +23,6 @@ jobs:
     timeout-minutes: 90
     env:
       OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.8' }}
-      TEST_PUBLISHER: CN=OpenHCS Package Test
     steps:
       - name: Enable Windows long paths
         shell: pwsh
@@ -54,22 +53,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Rendering the installer contract failed." }
           Get-Content (Join-Path $env:RUNNER_TEMP "installer_contract.json")
 
-      - name: Build the package
+      - name: Build the package with the Store identity
         shell: pwsh
         run: |
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
           & packaging/msix/Build-Msix.ps1 `
             -ContractPath (Join-Path $env:RUNNER_TEMP "installer_contract.json") `
             -OutputPath (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") `
-            -IdentityName "OpenHCS.PackageTest" `
-            -Publisher $env:TEST_PUBLISHER `
-            -PublisherDisplayName "OpenHCS"
-          Get-Item (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") | Select-Object Name, Length
+            -IdentityName $identity.identity_name `
+            -Publisher $identity.publisher `
+            -PublisherDisplayName $identity.publisher_display_name
+          # The Store signs the package it receives; this unsigned copy is the upload.
+          Copy-Item (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") (Join-Path $env:RUNNER_TEMP "OpenHCS-Store-Upload.msix")
+          Get-Item (Join-Path $env:RUNNER_TEMP "OpenHCS-Store-Upload.msix") | Select-Object Name, Length
 
       - name: Sign with a throwaway test certificate and trust it
         shell: pwsh
         run: |
+          # A throwaway certificate whose subject is the Store publisher, so the test
+          # install exercises exactly the identity the Store will sign.
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
           $certificate = New-SelfSignedCertificate -Type CodeSigningCert `
-            -Subject $env:TEST_PUBLISHER -CertStoreLocation Cert:\CurrentUser\My `
+            -Subject $identity.publisher -CertStoreLocation Cert:\CurrentUser\My `
             -KeyUsage DigitalSignature -TextExtension @("2.5.29.19={text}")
           $password = ConvertTo-SecureString -String ([Guid]::NewGuid().ToString()) -AsPlainText -Force
           $pfx = Join-Path $env:RUNNER_TEMP "test.pfx"
@@ -102,7 +107,8 @@ jobs:
         shell: pwsh
         run: |
           Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP "OpenHCS.msix")
-          $package = Get-AppxPackage -Name "OpenHCS.PackageTest"
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
+          $package = Get-AppxPackage -Name $identity.identity_name
           "installed: $($package.PackageFullName) at $($package.InstallLocation)"
           $result = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.txt"
           Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
@@ -164,5 +170,5 @@ jobs:
         with:
           name: openhcs-msix
           path: |
-            ${{ runner.temp }}/OpenHCS.msix
+            ${{ runner.temp }}/OpenHCS-Store-Upload.msix
             ${{ runner.temp }}/msix-codeintegrity.json
