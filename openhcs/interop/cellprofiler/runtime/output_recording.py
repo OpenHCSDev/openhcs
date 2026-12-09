@@ -24,10 +24,8 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_output_matching import RuntimeMatchedOutput
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerImageRequest,
-)
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     cellprofiler_profile_payload_fields,
 )

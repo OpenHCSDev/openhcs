@@ -20,6 +20,7 @@ from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import CurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -66,7 +67,6 @@ from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
-from openhcs.interop.cellprofiler.runtime.measurement_recording import CurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (

@@ -8,10 +8,8 @@ from openhcs.core.dataset_sources.filename_parser import (
     MetadataViewDocument,
     MetadataViewEntry,
 )
-from openhcs.core.dataset_sources.interfaces import (
-    MetadataComponentValueSet,
-    MetadataHandler,
-)
+from openhcs.core.dataset_sources.interfaces import MetadataHandler
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 
 
 @dataclass(frozen=True)

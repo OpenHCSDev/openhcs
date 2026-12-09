@@ -29,10 +29,8 @@ from formbridge.bridge.contracts import (
 )
 from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrationContext
 from openhcs.authoring.session.views import PipelineStepsView
-from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug import (
-    PipelineDebugSessionStateSurfaceProvider,
-    PipelineDebugToolbarActionProvider,
-)
+from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug import PipelineDebugSessionStateSurfaceProvider
+from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug_toolbar import PipelineDebugToolbarActionProvider
 from openhcs.pyqt_gui.services.ui_bridge_session_actions import (
     SessionOperationActionProvider,
 )

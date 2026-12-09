@@ -25,7 +25,7 @@ from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     NoObjectNameMeasurementRecordMixin,
     ProducedImagePayloadMeasurementRecordMixin,
 )

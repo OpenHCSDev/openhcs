@@ -4,10 +4,8 @@ from typing import Union
 
 from polystore.filemanager import FileManager
 
-from openhcs.core.dataset_sources.interfaces import (
-    DiskImageFileListingMetadataHandler,
-    MetadataComponentValueSet,
-)
+from openhcs.core.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 

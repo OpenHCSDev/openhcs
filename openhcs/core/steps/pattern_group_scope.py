@@ -15,7 +15,7 @@ from openhcs.core.axes.component_group_scope import (
     RuntimeFixedComponentValues,
 )
 from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.callable.compiled_function_pattern import CompiledFunctionGroup
+from openhcs.core.callable.compiled_function_group import CompiledFunctionGroup
 from openhcs.core.callable.function_pattern_syntax import RuntimeComponentValue
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
 from openhcs.core.context.processing_context import ExecutingContext

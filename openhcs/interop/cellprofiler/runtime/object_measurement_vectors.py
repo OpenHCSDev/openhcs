@@ -31,9 +31,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerSliceAlignedValues,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerSliceAlignedValues
 from openhcs.interop.cellprofiler.runtime.object_label_measurements import (
     ObjectLabelMeasurementSliceRequest,
 )

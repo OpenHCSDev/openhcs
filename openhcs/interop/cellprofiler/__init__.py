@@ -28,7 +28,7 @@ from openhcs.interop.cellprofiler.parser import (
     ModuleBlock,
     ModuleSetting,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import (
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerImageRequest,
     CellProfilerMeasurementImage,
     CellProfilerSliceAlignedValues,
@@ -60,6 +60,7 @@ from openhcs.interop.cellprofiler import (
     compile_time_contracts as _compile_time_contracts,
     module_measurement_artifact_declarations as module_measurement_artifact_declarations,
     module_object_artifact_declarations as module_object_artifact_declarations,
+    module_object_lineage_declarations as module_object_lineage_declarations,
 )
 from openhcs.interop.cellprofiler.runtime import (
     output_recorders as output_recorders,

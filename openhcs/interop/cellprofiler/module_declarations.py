@@ -48,9 +48,7 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
 from openhcs.interop.cellprofiler.module_settings import (
     CellProfilerModuleSettings,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    TableMeasurementRecordRowsMixin,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import TableMeasurementRecordRowsMixin
 from openhcs.interop.cellprofiler.setting_names import (
     setting_name_matches,
 )

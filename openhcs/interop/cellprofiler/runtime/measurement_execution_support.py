@@ -28,7 +28,7 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _execute_runtime_batch_invocation,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerMeasurementImage
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     measurement_table_rows,
 )

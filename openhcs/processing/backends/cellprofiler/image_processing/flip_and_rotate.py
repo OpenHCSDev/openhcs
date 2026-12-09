@@ -23,7 +23,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiter
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
 )

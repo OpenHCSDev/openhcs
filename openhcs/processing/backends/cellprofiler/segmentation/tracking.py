@@ -23,6 +23,10 @@ from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features imp
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
 )
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
+    CurrentPayloadMeasurementRecordMixin,
+    NoObjectNameMeasurementRecordMixin,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_backend import (
     TrackingMethod,
     TrackObjectsMethodStrategy,
@@ -93,10 +97,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    CurrentPayloadMeasurementRecordMixin,
-    NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,

@@ -22,10 +22,12 @@ from openhcs.core.dataset_sources.filename_parser import (
     MetadataViewEntry,
 )
 from openhcs.core.dataset_sources.interfaces import (
-    AnalysisResultDirectory,
     GetPixelSizeMetadataHandler,
-    MetadataComponentValueSet,
     MetadataHandler,
+)
+from openhcs.core.dataset_sources.metadata_component_values import (
+    AnalysisResultDirectory,
+    MetadataComponentValueSet,
 )
 from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter

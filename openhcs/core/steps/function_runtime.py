@@ -24,12 +24,10 @@ from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
 from openhcs.core.payload.aligned_image_contexts import ImagePayloadStackComposition
 from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
+from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
 from openhcs.core.source.source_image_identity import SourceImageIdentity
-from openhcs.core.source.source_pattern_resolution import (
-    SourceBindingCandidateMatcher,
-    SourcePatternResolutionContext,
-)
+from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
 from openhcs.core.source.source_universe_requests import (
     SourceFileUniverse,
     SourceUniverseRequest,

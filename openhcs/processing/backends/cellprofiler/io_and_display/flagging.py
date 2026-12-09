@@ -17,9 +17,7 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser import ModuleSetting
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    NoObjectNameMeasurementRecordMixin,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,

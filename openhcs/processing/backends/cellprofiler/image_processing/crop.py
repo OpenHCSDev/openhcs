@@ -33,14 +33,14 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
+    NoObjectNameMeasurementRecordMixin,
+    ProducedImageMeasurementRecordMixin,
+)
 from openhcs.interop.cellprofiler.setting_names import (
     OptionalSettingSymbol,
     optional_setting_value,
     required_setting_value,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    NoObjectNameMeasurementRecordMixin,
-    ProducedImageMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

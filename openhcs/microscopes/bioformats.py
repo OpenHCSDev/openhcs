@@ -10,6 +10,7 @@ from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
 
 from openhcs.constants.constants import Backend
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
@@ -29,7 +30,6 @@ from openhcs.core.dataset_sources.source import (
 )
 from openhcs.core.dataset_sources.interfaces import (
     GetPixelSizeMetadataHandler,
-    MetadataComponentValueSet,
     MetadataHandler,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser

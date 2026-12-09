@@ -39,8 +39,8 @@ from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
     ObjectArtifactOutputModule,
-    ObjectLineageTransformContractModule,
 )
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

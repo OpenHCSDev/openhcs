@@ -16,7 +16,7 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     IntensityFeature,
     ObjectLocationFeature,
 )
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredObjectMeasurementRowPolicy,
     DenseColumnarObjectMeasurementRowsMixin,

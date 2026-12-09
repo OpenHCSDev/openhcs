@@ -85,10 +85,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerImageRequest,
-    CellProfilerMeasurementImage,
-)
 from openhcs.core.measurements.measurement_image_alignment import (
     MeasurementImageReferenceDomain,
     ObjectLabelsReference,
@@ -100,6 +96,10 @@ from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,
     object_measurement_batch_group_key,
     object_measurement_runtime_inputs,
+)
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
+    CellProfilerImageRequest,
+    CellProfilerMeasurementImage,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_source_name_for_specs,

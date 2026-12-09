@@ -10,7 +10,7 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableKwargs,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerImageRequest
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 
 
 class ObjectLabelDrivenPrimaryImageInputPolicy:
