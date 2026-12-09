@@ -376,7 +376,7 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
                     source=ViewerStreamSource(
                         identity=ViewerStreamSourceIdentity(
                             source_handler=compiled_context.source_handler,
-                            plate_path=str(plate_dir),
+                            dataset_root=str(plate_dir),
                         ),
                         metadata=BatchViewerStreamSourceMetadata({}),
                     ),

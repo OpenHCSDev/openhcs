@@ -199,7 +199,7 @@ class StreamingConfigBehaviorMixin:
     ) -> StreamingViewerSurface:
         source = ViewerStreamSourceIdentity(
             source_handler=context.source_handler,
-            plate_path=context.dataset_root,
+            dataset_root=context.dataset_root,
         )
         return self.viewer_surface(source, context.transport_config)
 

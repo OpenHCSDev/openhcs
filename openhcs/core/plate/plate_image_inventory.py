@@ -265,7 +265,7 @@ class PlateImageInventory:
         filemanager: FileManager,
         backend: str,
     ) -> PlateImageRecord:
-        resolved_plate_path = projection.resolve_plate_path(plate_path)
+        resolved_plate_path = projection.resolve_dataset_root(plate_path)
         full_virtual_path = str(resolved_plate_path / image_file)
         lookup = VirtualWorkspacePathLookup.from_paths(
             image_file,
