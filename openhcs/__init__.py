@@ -13,7 +13,7 @@ import sys
 from openhcs._source_dependencies import ensure_source_checkout_external_paths
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
-__version__ = "0.8.8"
+__version__ = "0.8.9"
 
 OpenHCSProcessEnvironment.project_dependency_import_policy()
 
