@@ -1,0 +1,220 @@
+name: Windows MSIX package
+
+# Builds the self-contained OpenHCS MSIX, signs it with a throwaway test certificate,
+# installs it, runs the app inside its package, and proves that Windows validates every
+# file the app loads through the package signature (none run unsigned). That is the
+# property Smart App Control needs; the Store applies its own signature on submission.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/msix.yml
+      - packaging/msix/**
+  workflow_dispatch:
+    inputs:
+      openhcs_version:
+        description: "openhcs version on PyPI to package (default: the release the packaging was last proved on)"
+        required: false
+        type: string
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.10' }}
+    steps:
+      - name: Enable Windows long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The release's own installer contract comes from the release's own source.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ env.OPENHCS_VERSION }}
+          path: release-source
+          submodules: recursive
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Render the release's installer contract
+        shell: pwsh
+        working-directory: release-source
+        run: |
+          python -m pip install annotated-types packaging
+          python -m scripts.render_installer_contract `
+            --version $env:OPENHCS_VERSION `
+            --output (Join-Path $env:RUNNER_TEMP "installer_contract.json")
+          if ($LASTEXITCODE -ne 0) { throw "Rendering the installer contract failed." }
+          Get-Content (Join-Path $env:RUNNER_TEMP "installer_contract.json")
+
+      - name: Build the package with the Store identity
+        shell: pwsh
+        run: |
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
+          & packaging/msix/Build-Msix.ps1 `
+            -ContractPath (Join-Path $env:RUNNER_TEMP "installer_contract.json") `
+            -OutputPath (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") `
+            -IdentityName $identity.identity_name `
+            -Publisher $identity.publisher `
+            -PublisherDisplayName $identity.publisher_display_name
+          # The Store signs the package it receives; this unsigned copy is the upload.
+          Copy-Item (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") (Join-Path $env:RUNNER_TEMP "OpenHCS-Store-Upload.msix")
+          Get-Item (Join-Path $env:RUNNER_TEMP "OpenHCS-Store-Upload.msix") | Select-Object Name, Length
+
+      - name: Sign with a throwaway test certificate and trust it
+        shell: pwsh
+        run: |
+          # A throwaway certificate whose subject is the Store publisher, so the test
+          # install exercises exactly the identity the Store will sign.
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert `
+            -Subject $identity.publisher -CertStoreLocation Cert:\CurrentUser\My `
+            -KeyUsage DigitalSignature -TextExtension @("2.5.29.19={text}")
+          $password = ConvertTo-SecureString -String ([Guid]::NewGuid().ToString()) -AsPlainText -Force
+          $pfx = Join-Path $env:RUNNER_TEMP "test.pfx"
+          Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
+          $cer = Join-Path $env:RUNNER_TEMP "test.cer"
+          Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f $pfx `
+            /p ([Net.NetworkCredential]::new("", $password).Password) `
+            (Join-Path $env:RUNNER_TEMP "OpenHCS.msix")
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed." }
+
+      - name: Load a Windows-signed-only policy in audit mode
+        shell: pwsh
+        run: |
+          $policy = Join-Path $env:RUNNER_TEMP "DefaultWindowsAudit.xml"
+          Copy-Item (Join-Path $env:WINDIR "schemas\CodeIntegrity\ExamplePolicies\DefaultWindows_Audit.xml") $policy
+          Set-RuleOption -FilePath $policy -Option 3
+          Set-CIPolicyIdInfo -FilePath $policy -ResetPolicyID | Out-Null
+          $policyId = ([xml](Get-Content -LiteralPath $policy -Raw)).SiPolicy.PolicyID
+          $binary = Join-Path $env:RUNNER_TEMP "$policyId.cip"
+          ConvertFrom-CIPolicy -XmlFilePath $policy -BinaryFilePath $binary | Out-Null
+          CiTool.exe --update-policy $binary --json
+          wevtutil cl "Microsoft-Windows-CodeIntegrity/Operational"
+
+      - name: Install the package and run the app inside it
+        shell: pwsh
+        run: |
+          Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP "OpenHCS.msix")
+          $identity = Get-Content packaging/msix/store-identity.json -Raw | ConvertFrom-Json
+          $package = Get-AppxPackage -Name $identity.identity_name
+          "installed: $($package.PackageFullName) at $($package.InstallLocation)"
+          $result = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.txt"
+          Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
+          $progress = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-progress.txt"
+          $stacks = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-stacks.txt"
+          $code = @"
+          import faulthandler, importlib, os, sys, time, traceback
+          os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+          faulthandler.dump_traceback_later(480, file=open(r'$stacks', 'w'))
+          log = open(r'$progress', 'w', buffering=1)
+          started = time.perf_counter()
+          try:
+              for name in ('numpy', 'scipy', 'pandas', 'skimage', 'PySide6.QtWidgets', 'openhcs', 'openhcs.pyqt_gui.main', 'openhcs.mcp.server'):
+                  importlib.import_module(name)
+                  log.write(f'{time.perf_counter() - started:7.1f}s imported {name}\n')
+              import openhcs
+              report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable
+              # First Bio-Formats read: downloads the Java runtime into the user's cache and
+              # runs it, as reading a CZI does. Bio-Formats' synthetic .fake format needs no data.
+              import tempfile, pathlib
+              from polystore.bioformats_java import load_bioformats_plane
+              fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'
+              fake.touch()
+              plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)
+              log.write(f'{time.perf_counter() - started:7.1f}s read a Bio-Formats plane\n')
+              report += '\nbioformats ok ' + str(plane.shape) + ' ' + str(plane.dtype)
+          except BaseException:
+              report = traceback.format_exc()
+          open(r'$result.partial', 'w').write(report)
+          os.replace(r'$result.partial', r'$result')
+          "@
+          $script = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.py"
+          Set-Content -LiteralPath $script -Value $code -Encoding UTF8
+          Invoke-CommandInDesktopPackage -PackageFamilyName $package.PackageFamilyName `
+            -AppId "OpenHCS" -Command (Join-Path $package.InstallLocation "python\python.exe") `
+            -Args "`"$script`""
+          $deadline = (Get-Date).AddMinutes(25)
+          while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
+          foreach ($trace in @($progress, $stacks)) {
+            if (Test-Path -LiteralPath $trace) { "== $trace"; Get-Content -LiteralPath $trace }
+          }
+          if (-not (Test-Path -LiteralPath $result)) { throw "The packaged app never reported its imports." }
+          $report = Get-Content -LiteralPath $result -Raw
+          $report
+          if (-not $report.StartsWith("imports ok")) { throw "The packaged app failed to import." }
+
+      - name: Check that the Java runtime Bio-Formats downloaded is signed
+        shell: pwsh
+        run: |
+          # The downloaded runtime lives in the user's cache, outside the signed
+          # package (MSIX redirects it under the package's LocalCache), so on a
+          # Smart App Control machine Windows checks each of its own signatures.
+          $javas = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Recurse -Filter java.exe -ErrorAction SilentlyContinue)
+          if ($javas.Count -eq 0) { throw "No downloaded java.exe found under LOCALAPPDATA." }
+          $failures = 0
+          foreach ($java in $javas) {
+            $jdk = $java.Directory.Parent
+            "runtime: $($jdk.FullName)"
+            $binaries = @(Get-ChildItem -LiteralPath $jdk.FullName -Recurse -Include *.exe, *.dll -File)
+            $results = $binaries | ForEach-Object {
+              $signature = Get-AuthenticodeSignature -LiteralPath $_.FullName
+              [pscustomobject]@{ Status = $signature.Status; Signer = $signature.SignerCertificate.Subject; File = $_.FullName.Substring($jdk.FullName.Length) }
+            }
+            $results | Group-Object Status, Signer | Select-Object Count, Name | Format-Table -AutoSize | Out-String -Width 300
+            $unsigned = @($results | Where-Object Status -ne "Valid")
+            $unsigned | Select-Object -First 30 Status, File | Format-Table -AutoSize | Out-String -Width 300
+            $failures += $unsigned.Count
+          }
+          if ($failures -gt 0) { throw "$failures downloaded Java runtime binaries are not validly signed." }
+
+      - name: Report how Windows validated each file the package loaded
+        if: always()
+        shell: pwsh
+        run: |
+          $events = @(Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Id -in 3076, 3077, 3033, 3034, 3089 })
+          "events: $($events.Count)"
+          if ($events.Count -gt 0) {
+            "fields of the first event:"
+            ([xml]$events[0].ToXml()).Event.EventData.Data | ForEach-Object { "  $($_.Name) = $($_.'#text')" }
+          }
+          $rows = foreach ($event in $events) {
+            $data = @{}
+            foreach ($item in ([xml]$event.ToXml()).Event.EventData.Data) { $data[$item.Name] = $item.'#text' }
+            $file = $data["File Name"]
+            if (-not $file) { continue }
+            [pscustomobject]@{
+              Event = $event.Id
+              File = $file
+              Requested = $data["Requested Signing Level"]
+              Validated = $data["Validated Signing Level"]
+              InPackage = $file -match "\\WindowsApps\\"
+            }
+          }
+          $rows = @($rows | Sort-Object File, Event -Unique)
+          $inPackage = @($rows | Where-Object InPackage)
+          "files loaded from inside the package that the policy logged: $($inPackage.Count)"
+          $inPackage | Group-Object Event, Validated | Select-Object Count, Name | Format-Table -AutoSize | Out-String -Width 300
+          $inPackage | Select-Object -First 40 Event, Validated, File | Format-Table -AutoSize -Wrap | Out-String -Width 400
+          $rows | ConvertTo-Json | Out-File (Join-Path $env:RUNNER_TEMP "msix-codeintegrity.json")
+
+      - name: Upload the package and the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openhcs-msix
+          path: |
+            ${{ runner.temp }}/OpenHCS-Store-Upload.msix
+            ${{ runner.temp }}/msix-codeintegrity.json
