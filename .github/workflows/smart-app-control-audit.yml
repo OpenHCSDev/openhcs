@@ -22,17 +22,18 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - name: Load Smart App Control policy in audit mode
+      - name: Load a Windows-signed-only policy in audit mode
         shell: pwsh
         run: |
           Set-StrictMode -Version Latest
           $examples = Join-Path $env:WINDIR "schemas\CodeIntegrity\ExamplePolicies"
           Get-ChildItem -LiteralPath $examples | Select-Object -ExpandProperty Name
-          $source = Join-Path $examples "SmartAppControl.xml"
-          if (-not (Test-Path -LiteralPath $source)) {
-            throw "This runner image does not ship SmartAppControl.xml."
-          }
-          $policy = Join-Path $env:RUNNER_TEMP "SmartAppControlAudit.xml"
+          # SmartAppControl.xml loads but logs nothing on Windows Server runners, so audit
+          # with DefaultWindows: it reports every binary Windows itself did not sign, and
+          # the report's signature column shows which are unsigned (what Smart App Control
+          # blocks when a file has no reputation).
+          $source = Join-Path $examples "DefaultWindows_Audit.xml"
+          $policy = Join-Path $env:RUNNER_TEMP "DefaultWindowsAudit.xml"
           Copy-Item -LiteralPath $source -Destination $policy
           Set-RuleOption -FilePath $policy -Option 3              # Enabled:Audit Mode
           Set-CIPolicyIdInfo -FilePath $policy -ResetPolicyID | Out-Null
