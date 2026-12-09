@@ -109,11 +109,11 @@ class SourceSelectionRole(ABC):
     def candidate_inspection_paths(
         cls,
         selected_handler: DatasetSource,
-        plate_path: Path,
+        dataset_root: Path,
         max_files_to_parse: int,
     ) -> tuple[str, ...]:
         """Return physical source paths when this role exposes format-specific candidates."""
-        del selected_handler, plate_path, max_files_to_parse
+        del selected_handler, dataset_root, max_files_to_parse
         return ()
 
 
@@ -142,14 +142,14 @@ class BroadStoreSource(SourceSelectionRole):
     def candidate_inspection_paths(
         cls,
         selected_handler: DatasetSource,
-        plate_path: Path,
+        dataset_root: Path,
         max_files_to_parse: int,
     ) -> tuple[str, ...]:
         try:
             return tuple(
                 str(path)
                 for path in selected_handler.metadata_handler.physical_source_paths(
-                    plate_path
+                    dataset_root
                 )[:max_files_to_parse]
             )
         except (OSError, LookupError, RuntimeError, TypeError, ValueError):
@@ -283,12 +283,12 @@ class DatasetSourceChoice(ABC):
     def format_specific_inspection_targets(
         cls,
         selected_handler: DatasetSource,
-        plate_path: Path,
+        dataset_root: Path,
         *,
         max_files_to_parse: int,
     ) -> tuple[tuple[str, ...], tuple[type[DatasetSource], ...]]:
         """Return source paths and format-specific handlers to probe for this choice."""
-        del selected_handler, plate_path, max_files_to_parse
+        del selected_handler, dataset_root, max_files_to_parse
         return (), ()
 
     @classmethod
@@ -711,13 +711,13 @@ class AutoDetectedSource(DatasetSourceChoice):
     def format_specific_inspection_targets(
         cls,
         selected_handler: DatasetSource,
-        plate_path: Path,
+        dataset_root: Path,
         *,
         max_files_to_parse: int,
     ) -> tuple[tuple[str, ...], tuple[type[DatasetSource], ...]]:
         source_paths = type(selected_handler).source_selection_role().candidate_inspection_paths(
             selected_handler,
-            plate_path,
+            dataset_root,
             max_files_to_parse,
         )
         if not source_paths:

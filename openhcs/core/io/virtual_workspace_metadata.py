@@ -119,7 +119,7 @@ class AtomicMetadataWriter:
         *,
         serializer: SourceProjectionMetadataSerializer,
         saved_image_paths: Sequence[str],
-        microscope_handler_name: str,
+        source_handler_name: str,
         source_filename_parser_name: str,
         component_labels: Mapping[type[Axis], Mapping[str, str | None] | None],
         backend: str,
@@ -167,7 +167,7 @@ class AtomicMetadataWriter:
                     serializer.component_metadata(projections, labels=component_labels)
                 )
             subdirectory[FIELDS.IMAGE_FILES] = list(published_paths)
-            subdirectory[FIELDS.SOURCE_HANDLER_NAME] = microscope_handler_name
+            subdirectory[FIELDS.SOURCE_HANDLER_NAME] = source_handler_name
             subdirectory[FIELDS.SOURCE_FILENAME_PARSER_NAME] = (
                 source_filename_parser_name
             )

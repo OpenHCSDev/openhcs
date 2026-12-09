@@ -17,6 +17,9 @@ from objectstate import abbreviation
 from python_introspect import AnnotatedDataclassValidationMixin, Enableable
 from zmqruntime.config import PositiveFloat
 
+from openhcs.core.config.pipeline_config import MaterializationBackend
+from polystore.constants import Backend
+
 
 
 class NormalizationMethod(Enum):
@@ -244,3 +247,10 @@ class ExperimentalAnalysisConfig(AnnotatedDataclassValidationMixin):
 
     export_heatmaps: Annotated[bool, abbreviation("heatmaps")] = True
     """Whether to generate heatmap visualizations."""
+
+
+class MaterializeToOmeroLocal(MaterializationBackend):
+    """Write materialized outputs to a local OMERO server (a microscopy image store)."""
+
+    name = "omero_local"
+    backend = Backend.OMERO_LOCAL
