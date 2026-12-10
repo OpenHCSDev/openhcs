@@ -221,11 +221,11 @@ class OpenHCSWindowCreationAuthority:
             logger.warning("Could not find PlateManager for step editor")
             return None
 
-        orchestrator = ObjectStateRegistry.get_object(editor_scope.plate_scope)
+        orchestrator = ObjectStateRegistry.get_object(editor_scope.dataset_scope)
         if not orchestrator:
             logger.warning(
                 "No orchestrator found for plate scope: %s",
-                editor_scope.plate_scope,
+                editor_scope.dataset_scope,
             )
             return None
 
@@ -239,13 +239,13 @@ class OpenHCSWindowCreationAuthority:
             is_new=False,
             orchestrator=orchestrator,
             step_index=editor_scope.step_token.index,
-            plate_scope=editor_scope.plate_scope,
+            plate_scope=editor_scope.dataset_scope,
             compiled_artifact_inspection_provider=(
                 plate_manager.session.compiled_inspection
             ),
             before_mutation=(
                 lambda: plate_manager.session.require_definition_mutation_allowed(
-                    editor_scope.plate_scope
+                    editor_scope.dataset_scope
                 )
             ),
             parent=None,
@@ -281,7 +281,7 @@ class OpenHCSWindowCreationAuthority:
         from objectstate import ObjectStateRegistry
 
         pipeline_state = ObjectStateRegistry.get_by_scope(
-            PipelineScopeIdentity.from_plate_scope(plate_scope).scope_id
+            PipelineScopeIdentity.from_dataset_scope(plate_scope).scope_id
         )
         if pipeline_state is None:
             logger.debug("No pipeline state for %s", plate_scope)

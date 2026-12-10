@@ -266,7 +266,7 @@ class PipelineStepsView(SessionView):
             )
         return PipelineStepsState(
             scope_id=scope_id,
-            pipeline_scope_id=PipelineScopeIdentity.from_plate_scope(scope_id).scope_id,
+            pipeline_scope_id=PipelineScopeIdentity.from_dataset_scope(scope_id).scope_id,
             steps=tuple(steps),
             event_sequence=session.event_log.last_sequence,
         )

@@ -105,7 +105,7 @@ class DualEditorWindow(TabbedEditorWindow, SessionEventObserver):
         # slots weakly, so the connection does not keep this window alive.
         relay.published.connect(self._on_session_record)
         plate_scope = self.edited.plate_scope
-        pipeline_scope = PipelineScopeIdentity.from_plate_scope(plate_scope).scope_id
+        pipeline_scope = PipelineScopeIdentity.from_dataset_scope(plate_scope).scope_id
 
         def follow_restored_pipeline(dirty_states, _triggering_scope) -> None:
             if any(scope_id == pipeline_scope for scope_id, _state in dirty_states):

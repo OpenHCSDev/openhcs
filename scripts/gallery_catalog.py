@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from enum import Enum
 from html import escape
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Self
+from typing import ClassVar, Self
 
-from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
 
 import openhcs  # noqa: F401  # Activate recorded source dependencies before UI imports.
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+from arraypipe.session.step_scopes import StepEditorScope
 
 # isort: split
 
@@ -43,9 +44,6 @@ from openhcs.agent.ui_bridge_identities import (
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.pyqt_gui.ui_tab_identities import DualEditorTab, PlateViewerTab
-
-if TYPE_CHECKING:
-    from arraypipe.session.step_scopes import StepEditorScope
 
 
 RELEASE_MEDIA_SCHEMA_VERSION = "openhcs.release-media.v7"
@@ -338,6 +336,26 @@ class UiContextCaptureTargetABC(GalleryCaptureTargetABC, ABC):
         """Capture this target through its declaration-owned workflow leaf."""
 
 
+def _is_step_scope(scope: StepEditorScope) -> bool:
+    return not scope.is_function_scope
+
+
+def _is_function_scope(scope: StepEditorScope) -> bool:
+    return scope.is_function_scope
+
+
+def _step_scope_id(scope: StepEditorScope) -> str:
+    return scope.step_scope_id
+
+
+def _function_scope_id(scope: StepEditorScope) -> str:
+    return scope.scope_id
+
+
+def _pipeline_scope_id(scope: StepEditorScope) -> str:
+    return scope.dataset_scope
+
+
 class ObjectStateCaptureScopeRole(str, Enum):
     """ObjectState editor scopes with member-owned discovery semantics."""
 
@@ -357,24 +375,9 @@ class ObjectStateCaptureScopeRole(str, Enum):
         member.navigation_field_path = navigation_field_path
         return member
 
-    STEP = (
-        "step",
-        lambda scope: not scope.is_function_scope,
-        lambda scope: scope.step_scope_id,
-        None,
-    )
-    FUNCTION = (
-        "function",
-        lambda scope: scope.is_function_scope,
-        lambda scope: scope.scope_id,
-        FUNCTION_FIELD_ROOT,
-    )
-    PIPELINE = (
-        "pipeline",
-        lambda scope: not scope.is_function_scope,
-        lambda scope: scope.plate_scope,
-        None,
-    )
+    STEP = ("step", _is_step_scope, _step_scope_id, None)
+    FUNCTION = ("function", _is_function_scope, _function_scope_id, FUNCTION_FIELD_ROOT)
+    PIPELINE = ("pipeline", _is_step_scope, _pipeline_scope_id, None)
 
     @property
     def requires_nested_navigation(self) -> bool:
@@ -384,8 +387,6 @@ class ObjectStateCaptureScopeRole(str, Enum):
 
     def resolve(self, scope_ids: Sequence[str]) -> str:
         """Resolve one unambiguous live scope through this member's leaf rules."""
-
-        from arraypipe.session.step_scopes import StepEditorScope
 
         parsed_scopes = []
         for scope_id in scope_ids:
