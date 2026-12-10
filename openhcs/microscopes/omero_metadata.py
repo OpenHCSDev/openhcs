@@ -135,14 +135,14 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         self._metadata_cache[plate_id] = metadata
         return metadata
 
-    def find_metadata_file(self, dataset_root: str | Path) -> Path:
+    def find_metadata_file(self) -> Path:
         """
         OMERO doesn't use metadata files, but detects based on /omero/ path pattern.
 
         Returns the dataset_root itself if it matches the OMERO virtual path pattern,
         otherwise raises MetadataNotFoundError.
         """
-        dataset_root = Path(dataset_root)
+        dataset_root = Path(self.dataset_root)
         # OMERO plates use virtual paths like /omero/plate_123
         if str(dataset_root).startswith("/omero/plate_"):
             return dataset_root
@@ -150,7 +150,7 @@ class OMEROMetadataHandler(ImageMetadataHandler):
             f"OMERO plate path must use /omero/plate_<id>, got {dataset_root}"
         )
 
-    def _extract_plate_id(self, dataset_root: str | Path | int) -> int:
+    def _extract_plate_id(self) -> int:
         """
         Extract plate_id from various path formats.
 
@@ -168,31 +168,30 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         Raises:
             ValueError: If path format is invalid
         """
-        if isinstance(dataset_root, int):
-            return dataset_root
+        if isinstance(self.dataset_root, int):
+            return self.dataset_root
 
         # Extract from path: /omero/plate_57 or /omero/plate_57_outputs
-        path_str = str(Path(dataset_root).name)  # Get just the filename part
+        path_str = str(Path(self.dataset_root).name)  # Get just the filename part
 
         # Match 'plate_<id>' or 'plate_<id>_<suffix>'
         match = re.match(r"plate_(\d+)", path_str)
         if not match:
             raise ValueError(
-                f"Invalid OMERO path format: {dataset_root}. Expected /omero/plate_<id> or /omero/plate_<id>_<suffix>"
+                f"Invalid OMERO path format: {self.dataset_root}. Expected /omero/plate_<id> or /omero/plate_<id>_<suffix>"
             )
 
         return int(match.group(1))
 
     def component_value_set(
         self,
-        dataset_root: str | Path | int,
     ) -> MetadataComponentValueSet:
         """Return one cached nominal metadata projection for the OMERO plate."""
 
-        plate_id = self._extract_plate_id(dataset_root)
+        plate_id = self._extract_plate_id()
         return self._load_plate_metadata(plate_id)
 
-    def get_grid_dimensions(self, dataset_root: str | Path | int) -> tuple[int, int]:
+    def get_grid_dimensions(self) -> tuple[int, int]:
         """
         Extract grid dimensions from OMERO plate metadata.
 
@@ -202,7 +201,7 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         Returns:
             Tuple of (rows, cols) representing the grid dimensions
         """
-        plate_id = self._extract_plate_id(dataset_root)
+        plate_id = self._extract_plate_id()
         conn = self._get_omero_conn()
         plate = conn.getObject("Plate", plate_id)
 
@@ -229,13 +228,13 @@ class OMEROMetadataHandler(ImageMetadataHandler):
             f"{self.GRID_DIMENSIONS_METADATA_KEY}."
         )
 
-    def get_pixel_size(self, dataset_root: str | Path | int) -> float:
+    def get_pixel_size(self) -> float:
         """
         Get pixel size from OMERO image metadata.
 
         Queries the first image in the plate for pixel size.
         """
-        plate_id = self._extract_plate_id(dataset_root)
+        plate_id = self._extract_plate_id()
         conn = self._get_omero_conn()
         plate = conn.getObject("Plate", plate_id)
 
@@ -255,7 +254,7 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         raise ValueError(f"OMERO Plate {plate_id} does not declare pixel size.")
 
     def get_image_files(
-        self, dataset_root: str | Path | int, all_subdirs: bool = False
+        self, all_subdirs: bool = False
     ) -> list[str]:
         """
         Get list of virtual filenames from OMERO backend.
@@ -267,7 +266,7 @@ class OMEROMetadataHandler(ImageMetadataHandler):
             all_subdirs: Unused for OMERO (no subdirectories), kept for interface compatibility
         """
         plate_id = (
-            dataset_root if isinstance(dataset_root, int) else int(Path(dataset_root).name)
+            self.dataset_root if isinstance(self.dataset_root, int) else int(Path(self.dataset_root).name)
         )
 
         # Get OMERO backend from registry

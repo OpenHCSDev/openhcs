@@ -8,6 +8,7 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from pathlib import Path
 
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.source import DiskOnlyDatasetSource, FormatSpecificSource
 from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
@@ -28,6 +29,8 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
     No workspace directory is created: the mapping lives in OpenHCS metadata
     and is read through the virtual workspace backend.
     """
+
+    metadata_handler: ImageMetadataHandler
 
     @classmethod
     def supports_explicit_incomplete_export(cls) -> bool:
@@ -64,8 +67,8 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
                 virtual_path: source_ref.to_workspace_mapping()
                 for virtual_path, source_ref in workspace_mapping.items()
             },
-            FIELDS.SOURCE_METADATA: self.metadata_handler.source_metadata_by_path(
-                dataset_root, self.parser, workspace_mapping
+            FIELDS.SOURCE_METADATA: self.metadata_handler.at(dataset_root).source_metadata_by_path(
+                self.parser, workspace_mapping
             ),
             FIELDS.AVAILABLE_BACKENDS: {
                 Backend.DISK.value: True,
@@ -73,12 +76,10 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
             },
             FIELDS.SOURCE_HANDLER_NAME: self.source_name,
             FIELDS.SOURCE_FILENAME_PARSER_NAME: self.parser.__class__.__name__,
-            FIELDS.GRID_DIMENSIONS: self.metadata_handler.get_grid_dimensions(
-                dataset_root
-            ),
-            FIELDS.PIXEL_SIZE: self.metadata_handler.get_metadata_pixel_size(
-                dataset_root
-            ),
+            FIELDS.GRID_DIMENSIONS: self.metadata_handler.at(dataset_root).get_grid_dimensions(
+                ),
+            FIELDS.PIXEL_SIZE: self.metadata_handler.at(dataset_root).get_metadata_pixel_size(
+                ),
         }
         AtomicMetadataWriter().merge_subdirectory_metadata(
             metadata_path, {self.root_dir: metadata_dict}
@@ -110,7 +111,7 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
         from polystore.exceptions import MetadataNotFoundError
 
 
-        metadata = WorkspaceMetadataHandler(filemanager)._load_metadata_dict(dataset_root)
+        metadata = WorkspaceMetadataHandler(filemanager).at(dataset_root)._load_metadata_dict()
         if FIELDS.SUBDIRECTORIES not in metadata:
             raise MetadataNotFoundError(
                 f"'{FIELDS.SUBDIRECTORIES}' is missing from metadata for {dataset_root}."

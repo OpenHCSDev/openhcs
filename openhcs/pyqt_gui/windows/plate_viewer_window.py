@@ -33,6 +33,7 @@ from openhcs.processing.backends.analysis.consolidate_analysis_results import (
     consolidate_results_directories,
 )
 from openhcs.pyqt_gui.widgets.image_browser_datasets import OrchestratorDataset
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +315,7 @@ class PlateViewerWindow(BaseFormDialog):
         layout.setContentsMargins(5, 5, 5, 5)
 
         try:
-            metadata_handler = self.orchestrator.source_handler.metadata_handler
+            metadata_handler: MetadataHandler = self.orchestrator.source_handler.metadata_handler
             plate_path = self.orchestrator.dataset_root
             document = build_metadata_view_document(metadata_handler,
                 plate_path,
@@ -349,12 +350,11 @@ class PlateViewerWindow(BaseFormDialog):
         try:
             # Find results directories from the metadata handler's format contract.
             plate_path = self.orchestrator.dataset_root
-            metadata_handler = self.orchestrator.source_handler.metadata_handler
+            metadata_handler: MetadataHandler = self.orchestrator.source_handler.metadata_handler
             results_dirs = [
                 result_directory.path
-                for result_directory in metadata_handler.analysis_result_directories(
-                    plate_path
-                )
+                for result_directory in metadata_handler.at(plate_path).analysis_result_directories(
+                    )
             ]
 
             if not results_dirs:

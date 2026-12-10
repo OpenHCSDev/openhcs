@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import AnalysisResultDirectory
 from arraypipe.io.result_file_formats import ResultFileFormat
 from arraypipe.payload.image_file_serialization import ImageFileFormat
@@ -61,7 +62,7 @@ class PlateResultFileInventory:
         """Read handler-declared artifacts plus the configured OpenHCS output root."""
         handler_inventory = cls.from_directories(
             plate_path=plate_path,
-            result_directories=metadata_handler.analysis_result_directories(plate_path),
+            result_directories=metadata_handler.at(plate_path).analysis_result_directories(),
             parser=parser,
         )
         direct_output_inventory = cls.from_configured_output_root(
@@ -181,7 +182,7 @@ class PlateResultFileInventory:
     ) -> PlateResultFileInventory:
         return cls.from_directories(
             plate_path=plate_path,
-            result_directories=metadata_handler.analysis_result_directories(plate_path),
+            result_directories=metadata_handler.at(plate_path).analysis_result_directories(),
             parser=parser,
         )
 

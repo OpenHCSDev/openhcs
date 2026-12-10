@@ -393,7 +393,7 @@ def czi_brain_axon_cellbody_demo_contribution(
     source_workspace = resolved_session_root / "source_workspaces" / demo_id
 
     def prepare() -> None:
-        dataset = BioFormatsMetadataHandler().source_dataset(resolved_source)
+        dataset = BioFormatsMetadataHandler().at(resolved_source).source_dataset()
         if not np.isclose(dataset.pixel_size, selection.pixel_size):
             raise ValueError(
                 f"Source pixel size {dataset.pixel_size} conflicts with the "

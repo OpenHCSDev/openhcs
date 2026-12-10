@@ -123,7 +123,7 @@ class PlateStreamingService:
     ) -> VirtualWorkspaceSourceProjection | None:
         """Carry inventory-owned physical image identities into viewer loading."""
         builder = VirtualWorkspaceSourceProjectionBuilder(
-            context.handler.metadata_handler.source_workspace_root(context.plate_path)
+            context.handler.metadata_handler.at(context.plate_path).source_workspace_root()
         )
         projections = {}
         for record in records:
@@ -167,7 +167,7 @@ class PlateStreamingService:
             )
         state = ViewerWindowStateResult.from_mapping(json.loads(data))
         builder = VirtualWorkspaceSourceProjectionBuilder(
-            context.handler.metadata_handler.source_workspace_root(context.plate_path)
+            context.handler.metadata_handler.at(context.plate_path).source_workspace_root()
         )
         projections = {}
         producers = []

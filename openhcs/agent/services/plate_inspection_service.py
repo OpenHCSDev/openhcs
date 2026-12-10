@@ -7,6 +7,7 @@ from pathlib import Path
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from arraypipe.config.pipeline_config import PathPlanningConfig
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.source import DatasetSourceChoice
 from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
@@ -523,7 +524,7 @@ class PlateInspectionService:
                 record,
                 record.sample(
                     filemanager,
-                    plate_path=handler.metadata_handler.source_workspace_root(plate_path),
+                    plate_path=handler.metadata_handler.at(plate_path).source_workspace_root(),
                     request=ImageSamplingRequest(
                         origin_yx=(request.y, request.x),
                         shape_yx=(request.height, request.width),
@@ -1003,7 +1004,7 @@ class PlateInspectionService:
         warnings: list[AgentWarning],
     ) -> str | None:
         try:
-            metadata_path = handler.metadata_handler.find_metadata_file(plate_path)
+            metadata_path = handler.metadata_handler.at(plate_path).find_metadata_file()
             return str(metadata_path)
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
@@ -1021,7 +1022,8 @@ class PlateInspectionService:
         warnings: list[AgentWarning],
     ) -> tuple[int, int] | None:
         try:
-            dims = handler.metadata_handler.get_grid_dimensions(plate_path)
+            mh = handler.metadata_handler
+            dims = mh.at(plate_path).get_grid_dimensions() if isinstance(mh, ImageMetadataHandler) else None
             return (int(dims[0]), int(dims[1]))
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
@@ -1039,7 +1041,10 @@ class PlateInspectionService:
         warnings: list[AgentWarning],
     ) -> float | None:
         try:
-            return float(handler.metadata_handler.get_pixel_size(plate_path))
+            mh = handler.metadata_handler
+            if not isinstance(mh, ImageMetadataHandler):
+                return None
+            return float(mh.at(plate_path).get_pixel_size())
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
@@ -1305,9 +1310,8 @@ class PlateInspectionService:
         try:
             return tuple(
                 dict(diagnostic)
-                for diagnostic in handler.metadata_handler.source_diagnostics(
-                    plate_path
-                )
+                for diagnostic in handler.metadata_handler.at(plate_path).source_diagnostics(
+                    )
             )
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(

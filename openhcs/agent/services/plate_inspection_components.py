@@ -131,7 +131,7 @@ class PlateInspectionComponentMetadataAccess:
         plate_path: Path,
     ) -> PlateInspectionComponentCollection:
         return PlateInspectionMetadataComponentProjection.from_value_set(
-            metadata_handler.component_value_set(plate_path)
+            metadata_handler.at(plate_path).component_value_set()
         )
 
 
