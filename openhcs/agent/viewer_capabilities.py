@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from abc import abstractmethod
+from argparse import ArgumentParser, Namespace
+from collections.abc import Mapping
+from inspect import Parameter
+from inspect import signature as inspect_signature
+from typing import get_type_hints
+
 from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentServiceInvocation,
@@ -17,20 +24,11 @@ from arraypipe.agent.capability_exposition import (
 )
 from arraypipe.agent.capability_transport import (
     CapabilityCliProjection,
+    ToolName,
     _keyword_parameter,
     require_agent_type_contract,
-    tool_name,
 )
-
-
-from abc import abstractmethod
-from argparse import ArgumentParser, Namespace
-from collections.abc import Mapping
-from inspect import Parameter, signature as inspect_signature
-
 from python_introspect import JsonValue
-from typing import get_type_hints
-
 from zmqruntime.client import EndpointShutdownResult
 
 from openhcs.agent.dto.viewer import (
@@ -74,8 +72,9 @@ from openhcs.agent.dto.viewer_validation_dto import (
     ViewerWindowValidationSummaryResult,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
-
+from openhcs.runtime.viewer.viewer_navigation_controls import (
+    ViewerNavigationControlOptions,
+)
 
 
 class ViewerCapabilityMcpBinder(CapabilityMcpBinder):
@@ -218,7 +217,7 @@ class ViewerWindowCapability(AgentCapabilityDeclaration):
 
 
 class ViewerSnapshotWindowCapability(ViewerWindowCapability):
-    name = tool_name("viewer_snapshot_window")
+    wire_name = ToolName("viewer_snapshot_window")
     cli_command = "snapshot-viewer"
     title = "Snapshot viewer window"
     description = "Captures a running OpenHCS viewer window, such as Napari, through its ZMQ control socket."
@@ -236,7 +235,7 @@ class ViewerSnapshotWindowCapability(ViewerWindowCapability):
 
 
 class CloseViewerWindowCapability(ViewerWindowCapability):
-    name = tool_name("close_viewer_window")
+    wire_name = ToolName("close_viewer_window")
     title = "Close viewer window"
     description = (
         "Closes one explicitly selected running viewer through its declared ZMQ "
@@ -260,7 +259,7 @@ class CloseViewerWindowCapability(ViewerWindowCapability):
 
 
 class GetViewerWindowStateCapability(ViewerWindowCapability):
-    name = tool_name("get_viewer_window_state")
+    wire_name = ToolName("get_viewer_window_state")
     cli_command = "viewer-state"
     title = "Get viewer window state"
     description = (
@@ -284,7 +283,7 @@ class GetViewerWindowStateCapability(ViewerWindowCapability):
 
 
 class GetViewerWindowPayloadsCapability(ViewerWindowCapability):
-    name = tool_name("get_viewer_window_payloads")
+    wire_name = ToolName("get_viewer_window_payloads")
     cli_command = "viewer-payloads"
     title = "Get viewer window payloads"
     description = (
@@ -310,7 +309,7 @@ class GetViewerWindowPayloadsCapability(ViewerWindowCapability):
 
 
 class MeasureViewerPolylineCapability(ViewerWindowCapability):
-    name = tool_name("measure_viewer_polyline")
+    wire_name = ToolName("measure_viewer_polyline")
     title = "Measure native viewer polyline and intensity profile"
     description = (
         "Read-only bounded source-native (y,x) ruler/polyline with exact route and route-local axis_indices. "
@@ -334,7 +333,7 @@ class MeasureViewerPolylineCapability(ViewerWindowCapability):
 
 
 class MeasureViewerRegionCapability(ViewerWindowCapability):
-    name = tool_name("measure_viewer_region")
+    wire_name = ToolName("measure_viewer_region")
     title = "Measure independent native region and background support"
     description = (
         "Read-only bounded independent simple polygon on one exact scalar2D original image route/axis coordinate. "
@@ -359,7 +358,7 @@ class MeasureViewerRegionCapability(ViewerWindowCapability):
 
 
 class SampleViewerWindowImageCapability(ViewerWindowCapability):
-    name = tool_name("sample_viewer_window_image")
+    wire_name = ToolName("sample_viewer_window_image")
     cli_command = "sample-viewer-image"
     title = "Sample viewer image payload"
     description = (
@@ -384,7 +383,7 @@ class SampleViewerWindowImageCapability(ViewerWindowCapability):
 
 
 class SummarizeViewerWindowRoisCapability(ViewerWindowCapability):
-    name = tool_name("summarize_viewer_window_rois")
+    wire_name = ToolName("summarize_viewer_window_rois")
     cli_command = "viewer-rois"
     title = "Summarize viewer ROI payload"
     description = (
@@ -419,7 +418,7 @@ class ViewerNativePresentationCapability(ViewerWindowCapability):
 
 
 class SetViewerViewportCapability(ViewerNativePresentationCapability):
-    name = tool_name("set_viewer_viewport")
+    wire_name = ToolName("set_viewer_viewport")
     cli_command = "viewer-viewport"
     title = "Set native viewer viewport"
     description = (
@@ -434,7 +433,7 @@ class SetViewerViewportCapability(ViewerNativePresentationCapability):
 
 
 class SetViewerImageColorCapability(ViewerNativePresentationCapability):
-    name = tool_name("set_viewer_image_color")
+    wire_name = ToolName("set_viewer_image_color")
     cli_command = "viewer-image-color"
     title = "Set native image colormap and blending"
     description = (
@@ -450,7 +449,7 @@ class SetViewerImageColorCapability(ViewerNativePresentationCapability):
 
 
 class SetViewerNativeWindowCapability(ViewerNativePresentationCapability):
-    name = tool_name("set_viewer_native_window")
+    wire_name = ToolName("set_viewer_native_window")
     cli_command = "viewer-native-window"
     title = "Read, focus or position the exact detached viewer window"
     description = (
@@ -467,7 +466,7 @@ class SetViewerNativeWindowCapability(ViewerNativePresentationCapability):
 
 
 class SetViewerImageIntensityCapability(ViewerWindowCapability):
-    name = tool_name("set_viewer_image_intensity")
+    wire_name = ToolName("set_viewer_image_intensity")
     title = "Set native viewer image intensity"
     description = (
         "Applies complete finite ordered contrast_limits and positive finite gamma "
@@ -489,7 +488,7 @@ class SetViewerImageIntensityCapability(ViewerWindowCapability):
 
 
 class NavigateViewerWindowCapability(ViewerWindowCapability):
-    name = tool_name("navigate_viewer_window")
+    wire_name = ToolName("navigate_viewer_window")
     cli_command = "navigate-viewer"
     title = "Navigate viewer window"
     description = (
@@ -522,7 +521,7 @@ class NavigateViewerWindowCapability(ViewerWindowCapability):
 
 
 class RetireViewerWindowLayersCapability(ViewerNativePresentationCapability):
-    name = tool_name("retire_viewer_window_layers")
+    wire_name = ToolName("retire_viewer_window_layers")
     cli_command = "retire-viewer"
     title = "Retire explicit viewer layers"
     description = (
@@ -542,7 +541,7 @@ class RetireViewerWindowLayersCapability(ViewerNativePresentationCapability):
 
 
 class IsolateViewerWindowLayersCapability(ViewerWindowCapability):
-    name = tool_name("isolate_viewer_window_layers")
+    wire_name = ToolName("isolate_viewer_window_layers")
     cli_command = "isolate-viewer"
     title = "Isolate viewer layers"
     description = (
@@ -562,7 +561,7 @@ class IsolateViewerWindowLayersCapability(ViewerWindowCapability):
 
 
 class ApplyViewerIntensityWindowCapability(ViewerWindowCapability):
-    name = tool_name("apply_viewer_intensity_window")
+    wire_name = ToolName("apply_viewer_intensity_window")
     cli_command = "viewer-intensity-window"
     title = "Apply viewer intensity window"
     description = (
@@ -588,7 +587,7 @@ class ApplyViewerIntensityWindowCapability(ViewerWindowCapability):
 
 
 class ProbeViewerWindowCapability(ViewerWindowCapability):
-    name = tool_name("probe_viewer_window")
+    wire_name = ToolName("probe_viewer_window")
     cli_command = "probe-viewer"
     title = "Probe viewer window"
     description = "Quickly reports whether a running OpenHCS viewer control endpoint is reachable."
@@ -607,7 +606,7 @@ class ProbeViewerWindowCapability(ViewerWindowCapability):
 
 
 class ValidateViewerWindowStateCapability(ViewerWindowCapability):
-    name = tool_name("validate_viewer_window_state")
+    wire_name = ToolName("validate_viewer_window_state")
     cli_command = "validate-viewer"
     title = "Validate viewer window state"
     description = (

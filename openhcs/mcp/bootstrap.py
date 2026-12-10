@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from typing import TypedDict
 
+from arraypipe.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
 from arraypipe.agent.capability_declarations import LocalCapabilitySurfaceProfile
 from arraypipe.mcp.execution import McpMainThreadDispatcher
 from arraypipe.mcp.socket import (
@@ -20,7 +21,6 @@ from arraypipe.mcp.socket import (
 )
 from arraypipe.mcp.stdio import McpStdioTransport
 
-from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
 
 from mcp.server.fastmcp import FastMCP
 

@@ -7,12 +7,12 @@ from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import singledispatch
 from typing import Self, TypeVar, cast, get_args
 
+from arraypipe.agent.capabilities import get_agent_capability
 from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
 from arraypipe.agent.dto.mcp import McpBoundaryFailure, McpFailurePayload
 from python_introspect import JsonObject, JsonValue, dataclass_from_mapping
 
 from formbridge.contracts import AgentError, AgentResultEnvelope
-from openhcs.agent.capabilities import get_agent_capability
 from openhcs.mcp.dev_client_wire_models import (
     McpDevClientPhase,
     McpDevPayloadFailure,

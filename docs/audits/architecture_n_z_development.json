@@ -630,7 +630,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Headless MCP Session wiring binding DispatcherThread over McpMainThreadDispatcher.",
-        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
+        "sha256": "29497f0d01c88fa29ed9208d819da91ffc0207d9ddf3f9dc8f42ca8f466aea61"
       },
       {
         "path": "openhcs/mcp/execution.py",
@@ -2404,7 +2404,7 @@
       {
         "path": "openhcs/mcp/dev_client_commanding.py",
         "role": "One-shot command orchestration and selected-surface preflight before subprocess construction.",
-        "sha256": "5a06f926ba9bd4ea3a080091d8fa8d3c654b28e6cc1994b8b6a515e2318a4645"
+        "sha256": "0365fea9153227caf77c280dcaf092e4c2ee98be9f3d7d1b9f82dd39b4299c2e"
       },
       {
         "path": "openhcs/mcp/dev_client_core.py",
@@ -2464,7 +2464,7 @@
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Installed stdio bootstrap, surface selection, and stale-process boundary.",
-        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
+        "sha256": "86c1623a13717e90f946bc613709ae594a0931d12f01bbcac1d140755abda583"
       },
       {
         "path": "openhcs/mcp/stdio.py",
@@ -2519,7 +2519,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Owns declaration-derived progress execution and verbose delayed thread-stack diagnostics across the full invocation.",
-        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
+        "sha256": "29497f0d01c88fa29ed9208d819da91ffc0207d9ddf3f9dc8f42ca8f466aea61"
       },
       {
         "path": "openhcs/agent/ui_bridge_environment.py",
@@ -2585,7 +2585,7 @@
       {
         "path": "scripts/sync_mcp_release_metadata.py",
         "role": "Version and MCP metadata projection implementation.",
-        "sha256": "95b40ffc3c85af929a553f6fbc9fbaded3c7a40ba7a92bf4eeb6227747a784ca"
+        "sha256": "7dc0ec579e4df64cd3657b56ccdc5f34be27dec73c39127563f16ce0a5db778f"
       },
       {
         "path": "scripts/release.py",

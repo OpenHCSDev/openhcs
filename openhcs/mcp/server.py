@@ -20,6 +20,7 @@ from inspect import (
 )
 from pathlib import Path
 
+from arraypipe.agent.capabilities import get_capability_registry
 from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
@@ -46,7 +47,6 @@ from python_introspect import JsonValue, to_jsonable
 import formbridge as formbridge_package
 from arraypipe.application import Application
 import openhcs as openhcs_package
-from openhcs.agent.capabilities import get_capability_registry
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.mcp.context import (

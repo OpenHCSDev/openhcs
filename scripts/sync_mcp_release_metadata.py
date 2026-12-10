@@ -164,11 +164,11 @@ def desktop_package_requirement(
 ) -> str:
     """Project the exact desktop requirement from available authorities."""
     if capability_requirements:
-        from openhcs.agent.capabilities import (
-            CapabilityTransport,
+        from arraypipe.agent.capabilities import (
             DesktopLocalCapabilitySurfaceProfile,
             get_capability_registry,
         )
+        from arraypipe.agent.capability_declarations import CapabilityTransport
 
         profile = DesktopLocalCapabilitySurfaceProfile()
         registry = get_capability_registry(

@@ -17,6 +17,11 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.agent.capabilities import (
+    DescribeFunctionCapability,
+    RegisterCustomFunctionCapability,
+    get_agent_capability,
+)
 from arraypipe.agent.dto.common import RenderedSource
 from arraypipe.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
 from arraypipe.agent.dto.functions import FunctionDetail
@@ -44,13 +49,10 @@ from benchmark.agent_validation.journal import AttemptJournal
 from benchmark.metrics.memory import MemoryMetric
 from openhcs.agent.capabilities import (
     AddFunctionStepCapability,
-    DescribeFunctionCapability,
     InspectPipelineSourceArtifactPlanCapability,
-    RegisterCustomFunctionCapability,
     RenderPipelineSourceCapability,
     SessionDatasetsCapability,
     ValidatePipelineCapability,
-    get_agent_capability,
 )
 from openhcs.agent.ui_bridge_capabilities import (
     UiApplyCodeDocumentCapability,

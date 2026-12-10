@@ -7,6 +7,7 @@ compiler/executor path. It is not a headless substitute for the demo.
 
 from __future__ import annotations
 
+from arraypipe.agent.capabilities import DescribeConfigSchemaCapability
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
 
 from openhcs.authoring.session.operations import SessionOperation
@@ -44,7 +45,6 @@ from zmqruntime import (
 from zmqruntime.transport import resolve_transport_mode
 
 from openhcs.agent.capabilities import (
-    DescribeConfigSchemaCapability,
     GetAuthoringContextCapability,
     InspectPipelineSourceArtifactPlanCapability,
     InspectPlatePathCapability,
