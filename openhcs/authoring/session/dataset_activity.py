@@ -6,7 +6,7 @@ from pathlib import Path
 from arraypipe.config.pipeline_config import PathPlanningConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.pipeline.path_planner import PipelinePathPlanner
-from arraypipe.session.dataset_status import PlateStatusPresenter
+from arraypipe.session.dataset_status import DatasetStatusPresenter
 from arraypipe.session.datasets import DatasetRow
 from arraypipe.session.session import Session
 
@@ -120,7 +120,7 @@ class DatasetActivity:
             return phase.status_prefix
         if self.runtime is not None:
             return self.runtime.formatted_status
-        pending_prefix = PlateStatusPresenter.pending_status_prefix(
+        pending_prefix = DatasetStatusPresenter.pending_status_prefix(
             is_init_pending=self.scope_id in self.session.init_pending,
             is_compile_pending=self.scope_id in self.session.compile_pending,
             is_execution_active=self.execution_active,

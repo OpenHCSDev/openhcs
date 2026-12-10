@@ -167,7 +167,7 @@ def apply_dataset_document(
         current = (
             session.pipeline_steps(scope_id)
             if ObjectStateRegistry.get_by_scope(
-                PipelineScopeIdentity.from_plate_scope(scope_id).scope_id
+                PipelineScopeIdentity.from_dataset_scope(scope_id).scope_id
             )
             is not None
             else []
