@@ -10,7 +10,6 @@ import numpy as np
 from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
@@ -49,14 +48,13 @@ from openhcs.processing.backends.cellprofiler.measurements.calculate_statistics_
     _v_factors,
     _z_factors,
 )
+from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering import _FilterMeasurementTablesRuntimeParameter
 
 
-class _CalculateStatisticsMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
+class _CalculateStatisticsMeasurementTablesRuntimeParameter(
+    _FilterMeasurementTablesRuntimeParameter,
+):
     """Measurement artifacts selected by the compiled module contract."""
-
-    parameter_name = "measurement_tables"
-    annotation_type = tuple[MeasurementTable, ...]
-    parameter_default = ()
 
 
 class CalculateStatisticsInputPolicy(CellProfilerObjectInputPolicyMixin):

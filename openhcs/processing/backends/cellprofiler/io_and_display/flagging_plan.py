@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Self
 
-from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -28,6 +27,7 @@ from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria i
     FlagDefinition,
     _flag_boolean,
 )
+from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering import _FilterMeasurementTablesRuntimeParameter
 
 
 @dataclass
@@ -44,12 +44,10 @@ class FlagResult:
     pass_fail: str
 
 
-class _FlagImageMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
+class _FlagImageMeasurementTablesRuntimeParameter(
+    _FilterMeasurementTablesRuntimeParameter,
+):
     """Measurement artifacts selected from repeated FlagImage criteria."""
-
-    parameter_name = "measurement_tables"
-    annotation_type = tuple[MeasurementTable, ...]
-    parameter_default = ()
 
 
 class FlagImageInputPolicy(CellProfilerObjectInputPolicyMixin):
