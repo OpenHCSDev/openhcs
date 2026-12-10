@@ -1455,7 +1455,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         tables = ColumnarMeasurementTableSchema.tables_for_object(
             tuple(declared_tables), child_spec.name
         )
-        child_labels = self.unprojected_object_labels(child_spec)
+        child_labels = self.request.declared_artifact_value(child_spec)
         core_rows = ObjectLocationMeasurementRows(
             child_labels,
             child_spec.name,

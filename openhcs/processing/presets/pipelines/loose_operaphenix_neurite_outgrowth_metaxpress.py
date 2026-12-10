@@ -46,13 +46,13 @@ def build_loose_operaphenix_neurite_metaxpress_pipeline(
         func=(
             neurite_outgrowth_metaxpress,
             {
-                "neurite_channel_index": inputs.channel_index(inputs.smi312),
+                "neurite_channel_index": inputs.channel_stack.index(inputs.smi312),
                 "illumination": NeuriteIllumination.FLUORESCENCE,
                 "cell_body": MetaXpressCellBodySettings(
                     approximate_max_width=30.0,
                     minimum_area=200.0,
                     intensity_above_local_background=1000.0,
-                    channel_index=inputs.channel_index(inputs.cell_body_source),
+                    channel_index=inputs.channel_stack.index(inputs.cell_body_source),
                 ),
                 "outgrowth": MetaXpressOutgrowthSettings(
                     maximum_width=4.0,
@@ -64,7 +64,7 @@ def build_loose_operaphenix_neurite_metaxpress_pipeline(
                 ),
                 "use_nuclear_stain": True,
                 "nuclear_stain": MetaXpressNuclearSettings(
-                    channel_index=inputs.channel_index(inputs.hoechst),
+                    channel_index=inputs.channel_stack.index(inputs.hoechst),
                     approx_min_width=5.0,
                     approx_max_width=30.0,
                     intensity_above_local_background=5000.0,

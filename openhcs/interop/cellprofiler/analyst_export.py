@@ -508,7 +508,7 @@ class CellProfilerAnalystProjectionBuilder:
                         ),
                         identity_fields=(
                             row_projection.dialect.image_id_field().name,
-                            row_projection.object_id_field(subject).name,
+                            row_projection.dialect.object_id_field(subject).name,
                         ),
                         values_equal=lambda left, right: bool(left == right),
                     ),
@@ -850,7 +850,7 @@ class CellProfilerAnalystProjectionBuilder:
             if subject is None:
                 raise ValueError('CPA object aggregate requires an object subject.')
             subject.for_subject_collect_image_aggregates()
-            object_id_field = row_projection.object_id_field(subject)
+            object_id_field = row_projection.dialect.object_id_field(subject)
             feature_fields = tuple(
                 field_spec
                 for field_spec in object_table.columns
@@ -987,7 +987,7 @@ class CellProfilerAnalystProjectionBuilder:
             return
         identities = (
             row_projection.dialect.image_id_field(),
-            row_projection.object_id_field(subject),
+            row_projection.dialect.object_id_field(subject),
         )
         columns = {name: rows.column_values(name) for name in rows.columns}
         for field_spec in identities:

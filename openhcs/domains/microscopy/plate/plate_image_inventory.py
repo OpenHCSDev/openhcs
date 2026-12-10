@@ -530,10 +530,6 @@ class PlateFileInventory:
             truncated_count=max(0, len(matched) - start - len(records)),
         )
 
-    def require_image_record(self, image_path: str) -> PlateImageRecord:
-        """Return a uniquely matching image record from this file inventory."""
-        return self.image_inventory.require_record(image_path)
-
     def require_file_record(
         self,
         file_path: str,

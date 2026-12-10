@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from functools import lru_cache
 from types import MappingProxyType
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
@@ -171,7 +172,7 @@ class ObjectZernikeDescriptorDeclaration(
             feature_name,
             family=cls.descriptor_family(),
             family_names=cls.descriptor_family_names(),
-            allow_source_qualified=cls.allows_source_qualified_feature_name(),
+            allow_source_qualified=cls.allows_source_qualified_feature_name,
         )
         if descriptor is None or descriptor.family is not cls.descriptor_family():
             return None
@@ -204,10 +205,7 @@ class ObjectZernikeDescriptorDeclaration(
             return None
         return 2
 
-    @classmethod
-    def allows_source_qualified_feature_name(cls) -> bool:
-        """Return whether this descriptor family carries source tokens in names."""
-        return False
+    allows_source_qualified_feature_name: ClassVar[bool] = False
 
     @classmethod
     @abstractmethod
@@ -358,9 +356,7 @@ class IntensityMagnitudeObjectZernikeDescriptorDeclaration(
     def descriptor_family(cls) -> ObjectZernikeDescriptorFeature:
         return ObjectZernikeDescriptorFeature.INTENSITY_MAGNITUDE
 
-    @classmethod
-    def allows_source_qualified_feature_name(cls) -> bool:
-        return True
+    allows_source_qualified_feature_name = True
 
     @classmethod
     def _feature_name(
