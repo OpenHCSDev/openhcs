@@ -610,12 +610,27 @@ class RelateObjectsModule(
             target_id_field="parent_id",
             producer_module_number=module.module_num,
         )
+        save_children = optional_setting_value(module, cls.save_children_setting)
+        output_objects = (
+            ArtifactSpec.output(
+                required_setting_value(module, cls.output_object_setting),
+                ObjectLabelsArtifactType,
+                relations=(SourceStackLineageSourceRelation(source=child_input.ref()),),
+            )
+            if save_children is not None and parse_cellprofiler_bool(save_children)
+            else None
+        )
         inherited_outputs = super().artifact_contract_outputs(
             module,
             invocation_key=invocation_key,
             step_context=step_context,
             artifact_inputs=artifact_inputs,
         )
+        if output_objects is not None:
+            # The saved-child binding derives this output too; the module owns it.
+            inherited_outputs = cls.outputs_not_redeclared(
+                inherited_outputs, (output_objects.ref(),)
+            )
         outputs = [
             ArtifactSpec.output(
                 parent_relationship.artifact_name(),
@@ -635,13 +650,7 @@ class RelateObjectsModule(
             ),
             *inherited_outputs,
         ]
-        save_children = optional_setting_value(module, cls.save_children_setting)
-        if save_children is not None and parse_cellprofiler_bool(save_children):
-            output_objects = ArtifactSpec.output(
-                required_setting_value(module, cls.output_object_setting),
-                ObjectLabelsArtifactType,
-                relations=(SourceStackLineageSourceRelation(source=child_input.ref()),),
-            )
+        if output_objects is not None:
             outputs.insert(0, output_objects)
             outputs.insert(
                 3,
