@@ -128,7 +128,7 @@ class ObjectArtifactOutputModule(
             spec for spec in resolved_outputs if spec.ref() not in main_flow_refs
         )
         if any(
-            spec.artifact_type.handle_finalize_artifact_contract_outputs() for spec in main_flow_outputs
+            spec.artifact_type.handle_finalize_artifact_contract_outputs for spec in main_flow_outputs
         ):
             return (*main_flow_outputs, *artifact_outputs)
         first_object_index = next(

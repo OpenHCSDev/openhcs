@@ -54,8 +54,7 @@ class AutomaticObjectLabelsArtifactOutputMaterializationStrategy(
             ),
         )
 
-    def materializes_consumed_outputs(self) -> bool:
-        return True
+    materializes_consumed_outputs = True
 
 
 class AutomaticMeasurementsArtifactOutputMaterializationStrategy(

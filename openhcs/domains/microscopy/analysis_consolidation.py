@@ -80,7 +80,7 @@ class RuntimeAnalysisConsolidationInputs:
             config, plan, saved.materialization,
             (
                 (Path(output.path), output.require_text_content())
-                for output in saved.outputs_for_backend(backend)
+                for output in saved.outputs_by_backend.get(backend, ())
                 if analysis_file_path_is_included(
                     Path(output.path),
                     analysis_consolidation_config=config,
