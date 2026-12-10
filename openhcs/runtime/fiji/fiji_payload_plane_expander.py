@@ -121,10 +121,7 @@ class FijiPayloadLocalPlaneExpander:
     ) -> None:
         if component not in item.metadata:
             return
-        normalized = ViewerComponentMetadataNormalizer(self.declared_axes).normalize_value(
-            component,
-            item.metadata[component],
-        )
+        normalized = ViewerComponentMetadataNormalizer(self.declared_axes).declared_axes.normalize_value(component, item.metadata[component])
         if len(values) != 1 or normalized != values[0]:
             raise ValueError(
                 "Fiji item scalar metadata conflicts with its payload-local "

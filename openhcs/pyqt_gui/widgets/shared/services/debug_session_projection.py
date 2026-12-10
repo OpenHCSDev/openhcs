@@ -111,7 +111,7 @@ class DebugToolbarActionProjector:
         cls,
         context: DebugSessionProjectionContext,
     ) -> bool:
-        return context.phase.handle_execution_pending_without_session()
+        return context.phase.handle_execution_pending_without_session
 
 
 @dataclass(frozen=True, slots=True)

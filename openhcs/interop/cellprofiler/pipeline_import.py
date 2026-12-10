@@ -954,7 +954,7 @@ def _lower_module_batch(
     ) == Counter(source_group_keys)
     has_unscoped_single_invocation = len(units) == 1 and not lineage_keys[0]
     follows_previous_main_flow = (
-        len(units) == 1 and processing_config.input_source.handle_lower_module_batch()
+        len(units) == 1 and processing_config.input_source.handle_lower_module_batch
     )
     public_pattern: FunctionPatternSyntax | None = None
     lowered_units = units

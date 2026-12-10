@@ -543,7 +543,7 @@ class RuntimeInputBindingRequest:
                 bound[parameter_name] = values[0]
             elif len(values) > 1:
                 if any(
-                    edge.spec.artifact_type.handle_bind_parameters() for edge in edges
+                    edge.spec.artifact_type.handle_bind_parameters for edge in edges
                 ):
                     raise TypeError(
                         f"{self.module_name} scalar runtime input "

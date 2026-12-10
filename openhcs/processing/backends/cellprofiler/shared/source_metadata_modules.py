@@ -45,7 +45,7 @@ def _images_filters(module: ModuleBlock) -> tuple[SourceFilterClause, ...]:
     )
     filtering_mode = module.get_setting("Filter images?", "").strip().casefold()
     if "images" in filtering_mode and not any(
-        clause.match_type.handle_images_filters() for clause in filters
+        clause.match_type.handle_images_filters for clause in filters
     ):
         filters.insert(
             0,
