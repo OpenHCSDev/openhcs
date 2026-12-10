@@ -32,7 +32,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
 
     # Legacy mode has been completely purged
 
-    def find_metadata_file(self, dataset_root: Union[str, Path]):
+    def find_metadata_file(self):
         """
         Find the Index.xml file in the plate directory.
 
@@ -46,6 +46,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             FileNotFoundError: If no Index.xml file is found
         """
         # Ensure dataset_root is a Path object
+        dataset_root = self.dataset_root
         if isinstance(dataset_root, str):
             dataset_root = Path(dataset_root)
 
@@ -71,7 +72,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             "Opera Phenix metadata requires Index.xml file."
         )
 
-    def get_grid_dimensions(self, dataset_root: Union[str, Path]):
+    def get_grid_dimensions(self):
         """
         Get grid dimensions for stitching from Index.xml file.
 
@@ -87,6 +88,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             OperaPhenixXmlContentError: If grid dimensions cannot be determined
         """
         # Ensure dataset_root is a Path object
+        dataset_root = self.dataset_root
         if isinstance(dataset_root, str):
             dataset_root = Path(dataset_root)
 
@@ -95,7 +97,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             raise FileNotFoundError(f"Plate path does not exist: {dataset_root}")
 
         # Find the Index.xml file - this will raise FileNotFoundError if not found
-        index_xml = self.find_metadata_file(dataset_root)
+        index_xml = self.at(dataset_root).find_metadata_file()
 
         # Use the OperaPhenixXmlParser to get the grid size
         # This will raise appropriate exceptions if parsing fails
@@ -115,7 +117,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
         # FIXED: Return (rows, cols) for MIST compatibility instead of (cols, rows)
         return (grid_size[1], grid_size[0])
 
-    def get_pixel_size(self, dataset_root: Union[str, Path]):
+    def get_pixel_size(self):
         """
         Get the pixel size from Index.xml file.
 
@@ -131,6 +133,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             OperaPhenixXmlContentError: If pixel size cannot be determined
         """
         # Ensure dataset_root is a Path object
+        dataset_root = self.dataset_root
         if isinstance(dataset_root, str):
             dataset_root = Path(dataset_root)
 
@@ -139,7 +142,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             raise FileNotFoundError(f"Plate path does not exist: {dataset_root}")
 
         # Find the Index.xml file - this will raise FileNotFoundError if not found
-        index_xml = self.find_metadata_file(dataset_root)
+        index_xml = self.at(dataset_root).find_metadata_file()
 
         # Use the OperaPhenixXmlParser to get the pixel size
         # This will raise appropriate exceptions if parsing fails
@@ -158,17 +161,17 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
 
     def component_value_set(
         self,
-        dataset_root: Union[str, Path],
     ) -> MetadataComponentValueSet:
         """Return channel labels declared by Opera Phenix Index.xml."""
 
+        dataset_root = self.dataset_root
         try:
             # Ensure dataset_root is a Path object
             if isinstance(dataset_root, str):
                 dataset_root = Path(dataset_root)
 
             # Find and parse Index.xml
-            index_xml = self.find_metadata_file(dataset_root)
+            index_xml = self.at(dataset_root).find_metadata_file()
             xml_parser = self.create_xml_parser(index_xml)
 
             # Extract channel information

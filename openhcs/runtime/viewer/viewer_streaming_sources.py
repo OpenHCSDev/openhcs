@@ -1,4 +1,5 @@
 from __future__ import annotations
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -35,10 +36,12 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
 
     def plate_image_metadata(self) -> ImagePayloadMetadata:
         """Return acquisition-owned calibration for source-pixel coordinates."""
+        metadata_handler = self.source_handler.metadata_handler
+        if not isinstance(metadata_handler, ImageMetadataHandler):
+            raise TypeError(f'Expected ImageMetadataHandler, got {type(metadata_handler).__name__}')
         return ImagePayloadMetadata(
-            source_voxel_spacing=self.source_handler.metadata_handler.source_voxel_spacing(
-                self.plate_path
-            )
+            source_voxel_spacing=metadata_handler.at(self.plate_path).source_voxel_spacing(
+                )
         )
 
     def calibrated_metadata(

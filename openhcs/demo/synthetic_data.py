@@ -1,3 +1,4 @@
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 #!/usr/bin/env python3
 """
 Generate synthetic microscopy images for OpenHCS demonstrations and tests.
@@ -1178,7 +1179,10 @@ class SyntheticMicroscopyGenerator:
         print("\nGenerating OpenHCS metadata...")
 
         # Serialize one typed authority: only planes actually written by this run.
-        spacing = self.source_handler.metadata_handler.source_voxel_spacing(self.output_dir)
+        metadata_handler = self.source_handler.metadata_handler
+        if not isinstance(metadata_handler, ImageMetadataHandler):
+            raise TypeError(f'Expected ImageMetadataHandler, got {type(metadata_handler).__name__}')
+        spacing = metadata_handler.at(self.output_dir).source_voxel_spacing()
         pixel_size = SourceVoxelSpacing.require_physical_pixel_size((spacing,))
         calibrated_planes = []
         for plane in self._source_planes:

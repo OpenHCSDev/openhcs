@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.source.source_projection import SourceProjection
 from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
@@ -55,7 +56,7 @@ class PlateImageInventory:
         """
 
         handler.register_source_backends(filemanager)
-        source_dataset = handler.metadata_handler.source_dataset(plate_path)
+        source_dataset = handler.metadata_handler.at(plate_path).source_dataset()
         if source_dataset is not None:
             return cls.from_source_dataset(
                 plate_path=plate_path,
@@ -156,7 +157,7 @@ class PlateImageInventory:
         backend: str,
         all_subdirs: bool = True,
     ) -> PlateImageInventory:
-        source_dataset = handler.metadata_handler.source_dataset(plate_path)
+        source_dataset = handler.metadata_handler.at(plate_path).source_dataset()
         if source_dataset is not None:
             return cls.from_source_dataset(
                 plate_path=plate_path,
@@ -164,11 +165,15 @@ class PlateImageInventory:
                 filemanager=filemanager,
                 source_dataset=source_dataset,
             )
+        metadata_handler = handler.metadata_handler
+        if not isinstance(metadata_handler, ImageMetadataHandler):
+            raise TypeError(
+                f"Expected ImageMetadataHandler for {plate_path}, got {type(metadata_handler).__name__}"
+            )
         image_files = tuple(
             str(image_file)
             for image_file in sorted(
-                handler.metadata_handler.get_image_files(
-                    plate_path,
+                metadata_handler.at(plate_path).get_image_files(
                     all_subdirs=all_subdirs,
                 )
             )

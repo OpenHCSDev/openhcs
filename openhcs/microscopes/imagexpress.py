@@ -102,7 +102,7 @@ class ImageXpressHandler(
         )
 
         workspace_mapping = self.acquisition_workspace_mapping(
-            self.metadata_handler.get_image_files(dataset_root, all_subdirs=True),
+            self.metadata_handler.at(dataset_root).get_image_files(all_subdirs=True),
             backend=Backend.DISK.value,
         )
 

@@ -1,3 +1,4 @@
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 """Default automatic/named publication through actual registered ImageMath."""
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -94,7 +95,7 @@ def test_registered_mixed_image_math_publishes_once_in_both_operand_orders(tmp_p
         image, = (image for image in saved if image.name.endswith('_' + name + '.tif'))
         np.testing.assert_array_equal(tifffile.imread(image), pixels)
         relative = str(image.relative_to(plate))
-        metadata = projection.source_projections_by_virtual_path[relative].persisted_image_metadata()
+        metadata: ImagePayloadMetadata = projection.source_projections_by_virtual_path[relative].persisted_image_metadata()
         assert metadata.source_voxel_spacing == SourceVoxelSpacing((0.5, 0.5))
         assert metadata.source_component_metadata['well'] == 'A01'
         assert metadata.source_component_metadata['channel'] == ('2' if name in ('ColorIndependent', 'Reverse') else '1')

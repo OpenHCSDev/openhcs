@@ -109,7 +109,7 @@ class PlateInspectionHandlerCandidateProjection:
             metadata_diagnostic = str(exc)
         try:
             metadata_file_path = str(
-                handler.metadata_handler.find_metadata_file(plate_path)
+                handler.metadata_handler.at(plate_path).find_metadata_file()
             )
         except _PLATE_METADATA_ERRORS as exc:
             if metadata_diagnostic is None:

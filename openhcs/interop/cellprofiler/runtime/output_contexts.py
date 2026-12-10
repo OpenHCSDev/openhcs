@@ -1,6 +1,7 @@
 """CellProfiler output value and source-context policies."""
 
 from __future__ import annotations
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
 from abc import ABC
 from dataclasses import dataclass, replace
@@ -30,7 +31,8 @@ class CellProfilerObjectLabelOutputSourceContext:
         """Return spacing stamped from the CP parent image, or absence."""
         if self.parent_image_payload is None:
             return SourceVoxelSpacing()
-        return self.parent_image_payload.metadata.source_voxel_spacing
+        metadata: ImagePayloadMetadata = self.parent_image_payload.metadata
+        return metadata.source_voxel_spacing
 
     def for_source_context_record(self, object_labels, request: CellProfilerOutputRecordRequest) -> None:
         """Handle source_context presence for ObjectLabelsOutputRecorder.record."""

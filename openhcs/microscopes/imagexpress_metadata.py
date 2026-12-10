@@ -219,9 +219,8 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
 
     def _read_htd_content(
         self,
-        dataset_root: Union[str, Path],
     ) -> str:
-        htd_file = self.find_metadata_file(dataset_root)
+        htd_file = self.find_metadata_file()
         encodings_to_try = ("utf-8", "windows-1252", "latin-1", "cp1252", "iso-8859-1")
 
         for encoding in encodings_to_try:
@@ -237,7 +236,6 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
 
     def find_metadata_file(
         self,
-        dataset_root: Union[str, Path],
     ) -> Path:
         """
         Find the HTD file for an ImageXpress plate.
@@ -252,6 +250,7 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
             TypeError: If dataset_root is not a valid path type
         """
         # Ensure dataset_root is a Path object
+        dataset_root = self.dataset_root
         if isinstance(dataset_root, str):
             dataset_root = Path(dataset_root)
         elif not isinstance(dataset_root, Path):
@@ -288,7 +287,6 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
 
     def get_grid_dimensions(
         self,
-        dataset_root: Union[str, Path],
     ) -> Tuple[int, int]:
         """
         Get grid dimensions for stitching from HTD file.
@@ -303,7 +301,7 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
             ValueError: If grid dimensions cannot be determined from metadata
         """
         try:
-            htd_content = self._read_htd_content(dataset_root)
+            htd_content = self._read_htd_content()
 
             # Extract grid dimensions - try multiple formats
             # First try the new format with "XSites" and "YSites"
@@ -328,17 +326,16 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
 
             # Fail loudly if grid dimensions cannot be determined
             raise ValueError(
-                f"Could not find grid dimensions in HTD metadata for {dataset_root}"
+                f"Could not find grid dimensions in HTD metadata for {self.dataset_root}"
             )
         except Exception as e:
             # Fail loudly on any error
             raise ValueError(
-                f"Error parsing ImageXpress grid dimensions for {dataset_root}: {e}"
+                f"Error parsing ImageXpress grid dimensions for {self.dataset_root}: {e}"
             )
 
     def get_pixel_size(
         self,
-        dataset_root: Union[str, Path],
     ) -> float:
         """
         Get pixel size from ImageXpress HTD metadata.
@@ -351,7 +348,7 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
         Raises:
             ValueError: If pixel size cannot be determined from metadata
         """
-        htd_content = self._read_htd_content(dataset_root)
+        htd_content = self._read_htd_content()
         pixel_size_match = re.search(
             r'"(?:PixelSizeUM|PixelSizeMicrons|PixelSize)",\s*([0-9]+(?:\.[0-9]+)?)',
             htd_content,
@@ -360,16 +357,15 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
             return float(pixel_size_match.group(1))
 
         raise ValueError(
-            f"ImageXpress HTD metadata does not declare pixel size for {dataset_root}"
+            f"ImageXpress HTD metadata does not declare pixel size for {self.dataset_root}"
         )
 
     def component_value_set(
         self,
-        dataset_root: Union[str, Path],
     ) -> MetadataComponentValueSet:
         """Return the channel labels declared by ImageXpress HTD metadata."""
 
-        htd_content = self._read_htd_content(dataset_root)
+        htd_content = self._read_htd_content()
         channel_mapping: dict[str, str | None] = {}
         wave_pattern = re.compile(r'"WaveName(\d+)", "([^"]*)"')
         for wave_num, wave_name in wave_pattern.findall(htd_content):

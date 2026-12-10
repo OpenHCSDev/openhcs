@@ -63,29 +63,27 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
         self.filemanager = filemanager
         self.source_bindings = source_bindings or SourceBindingsConfig()
 
-    def source_dataset(self, dataset_root: Union[str, Path]) -> SourcePlaneDataset:
+    def source_dataset(self) -> SourcePlaneDataset:
         return SourcePlaneStoreAdapter.discover_dataset(
-            dataset_root, source_bindings=self.source_bindings
+            self.dataset_root, source_bindings=self.source_bindings
         )
 
     def source_diagnostics(
         self,
-        dataset_root: Union[str, Path],
     ) -> tuple[Mapping[str, object], ...]:
         """Project decoder-owned dataset diagnostics for metadata consumers."""
 
         return tuple(
             dict(diagnostic.metadata_payload())
-            for diagnostic in self.source_dataset(dataset_root).diagnostics
+            for diagnostic in self.source_dataset().diagnostics
         )
 
     def physical_source_paths(
         self,
-        dataset_root: Union[str, Path],
     ) -> tuple[Path, ...]:
         """Return store-declared physical containers, not projected plane names."""
 
-        dataset = self.source_dataset(dataset_root)
+        dataset = self.source_dataset()
         return tuple(
             dict.fromkeys(
                 dataset.root / candidate.relative_path
@@ -95,11 +93,10 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
 
     def _component_values(
         self,
-        dataset_root: Union[str, Path],
         component: type[Axis],
     ) -> Optional[Dict[str, Optional[str]]]:
         values: dict[str, str | None] = {}
-        for candidate in self.source_dataset(dataset_root).candidates:
+        for candidate in self.source_dataset().candidates:
             address = candidate.declared_address
             if address is None:
                 raise ValueError("Store candidate lacks an exact plane address.")
@@ -113,52 +110,49 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
             values[coordinate] = label if label is not None else previous
         return dict(sorted(values.items())) or None
 
-    def find_metadata_file(self, dataset_root: Union[str, Path]) -> Path:
+    def find_metadata_file(self) -> Path:
         try:
-            self.source_dataset(dataset_root)
+            self.source_dataset()
         except PlaneStoreUnavailableError as exc:
             raise FileNotFoundError(
-                f"No addressable Bio-Formats source dataset found for {dataset_root}."
+                f"No addressable Bio-Formats source dataset found for {self.dataset_root}."
             ) from exc
-        return Path(dataset_root)
+        return Path(self.dataset_root)
 
-    def get_grid_dimensions(self, dataset_root: Union[str, Path]) -> tuple[int, int]:
-        del dataset_root
+    def get_grid_dimensions(self) -> tuple[int, int]:
         return (1, 1)
 
-    def get_metadata_pixel_size(self, dataset_root: Union[str, Path]) -> float:
+    def get_metadata_pixel_size(self) -> float:
         """Retain the dataset's numeric view without asserting physical units."""
-        return self.source_dataset(dataset_root).pixel_size
+        return self.source_dataset().pixel_size
 
     def _source_voxel_spacings(
-        self, dataset_root: Union[str, Path]
+        self
     ) -> tuple[SourceVoxelSpacing, ...]:
         return tuple(
             SourceVoxelSpacing.from_source_metadata(candidate.metadata)
-            for candidate in self.source_dataset(dataset_root).candidates
+            for candidate in self.source_dataset().candidates
         )
 
     def component_value_set(
         self,
-        dataset_root: Union[str, Path],
     ) -> MetadataComponentValueSet:
         """Derive all component labels from exact store plane declarations."""
 
         return MetadataComponentValueSet(
             (
-                (component, self._component_values(dataset_root, component))
+                (component, self._component_values(component))
                 for component in AxisFamily.active().axes
             )
         )
 
     def get_image_files(
         self,
-        dataset_root: Union[str, Path],
         all_subdirs: bool = False,
     ) -> list[str]:
         del all_subdirs
         parser = BioFormatsFilenameParser()
-        return [_item for candidate in self.source_dataset(dataset_root).candidates for _item in candidate.for_candidate_get_image_files(parser)]
+        return [_item for candidate in self.source_dataset().candidates for _item in candidate.for_candidate_get_image_files(parser)]
 
 
 class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetSource):
@@ -178,7 +172,7 @@ class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetS
         try:
             BioFormatsMetadataHandler(
                 filemanager, source_bindings_config
-            ).find_metadata_file(dataset_root)
+            ).at(dataset_root).find_metadata_file()
         except (FileNotFoundError, TypeError):
             return False
         return True
@@ -260,7 +254,7 @@ class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetS
         if refresh_dataset:
             self._write_dataset(
                 dataset_root,
-                self.source_metadata_handler.source_dataset(dataset_root),
+                self.source_metadata_handler.at(dataset_root).source_dataset(),
                 filemanager,
             )
         self.metadata_handler = WorkspaceMetadataHandler(filemanager)
