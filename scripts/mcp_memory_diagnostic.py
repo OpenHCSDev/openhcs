@@ -29,9 +29,9 @@ from python_introspect import dataclass_from_mapping
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 
 if TYPE_CHECKING:
+    from arraypipe.agent.capability_declarations import LocalCapabilitySurfaceProfile
     from arraypipe.agent.dto.mcp import McpServerHealthResult
 
-    from openhcs.agent.capabilities import LocalCapabilitySurfaceProfile
     from openhcs.mcp.dev_client_cli_models import McpDevToolCall
     from openhcs.mcp.dev_client_models import McpDevToolResult
     from openhcs.mcp.dev_client_sessions import McpDevStdioSession
@@ -305,11 +305,11 @@ class MemoryDiagnosticMcpClient:
         return result
 
     async def health(self) -> McpServerHealthResult:
-        from openhcs.agent.capabilities import (
-        GetAuthoringContextCapability,
-        HealthCheckCapability,
-        SearchCapabilitiesCapability,
-    )
+        from arraypipe.agent.capabilities import (
+            HealthCheckCapability,
+            SearchCapabilitiesCapability,
+        )
+        from openhcs.agent.capabilities import GetAuthoringContextCapability
         from arraypipe.agent.dto.mcp import McpServerHealthResult
 
         result = await self.call(HealthCheckCapability.name, {})
@@ -345,7 +345,7 @@ def serve(surface_profile: LocalCapabilitySurfaceProfile) -> None:
 
 def read_request_sequence(path: Path) -> tuple[McpDevToolCall, ...]:
     """Decode bounded read-only calls through the existing MCP request owner."""
-    from openhcs.agent.capabilities import get_agent_capability
+    from arraypipe.agent.capabilities import get_agent_capability
     from openhcs.mcp.dev_client_cli_models import McpDevToolCall
 
     if path.stat().st_size > 64 * 1024:
@@ -374,11 +374,11 @@ async def diagnose(
     round_interval_seconds: float = 0.0,
     gc_at_end: bool = False,
 ) -> MemoryDiagnosticReport:
-    from openhcs.agent.capabilities import (
-        GetAuthoringContextCapability,
+    from arraypipe.agent.capabilities import (
         HealthCheckCapability,
         SearchCapabilitiesCapability,
     )
+    from openhcs.agent.capabilities import GetAuthoringContextCapability
     from openhcs.mcp.dev_client_cli_models import McpDevToolCall
     from openhcs.mcp.dev_client_sessions import McpDevStdioSession
     from scripts.mcp_memory_diagnostic_launch import DiagnosticServerSpec
@@ -503,7 +503,7 @@ def main() -> None:
     if args.source_identity:
         print(json.dumps(asdict(DiagnosticSourceIdentity.capture())))
         return
-    from openhcs.agent.capabilities import (
+    from arraypipe.agent.capability_declarations import (
         FullLocalCapabilitySurfaceProfile,
         LocalCapabilitySurfaceProfile,
     )

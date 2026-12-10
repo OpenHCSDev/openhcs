@@ -104,7 +104,7 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Defines capability identity, transport availability, effects, and surface metadata on registered declarations.",
-        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
+        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
       }
     ],
     "findings": [],
@@ -1580,12 +1580,12 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares capability identity, services, side effects, security, transport availability, and surface profiles.",
-        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
+        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
       },
       {
         "path": "openhcs/mcp/dev_client_commanding.py",
         "role": "Validates one-shot development commands against the selected surface before starting an MCP subprocess.",
-        "sha256": "5a06f926ba9bd4ea3a080091d8fa8d3c654b28e6cc1994b8b6a515e2318a4645"
+        "sha256": "0365fea9153227caf77c280dcaf092e4c2ee98be9f3d7d1b9f82dd39b4299c2e"
       },
       {
         "path": "openhcs/mcp/dev_client.py",
@@ -1600,7 +1600,7 @@
       {
         "path": "openhcs/mcp/server.py",
         "role": "Binds the selected declaration registry into the local stdio MCP server.",
-        "sha256": "202ad8a15bae6ff9d99291737a543c1b5bd2094ab6d38f11d49e81ba3c2a8f17"
+        "sha256": "29497f0d01c88fa29ed9208d819da91ffc0207d9ddf3f9dc8f42ca8f466aea61"
       },
       {
         "path": "openhcs/mcp/control_timeout.py",
@@ -1625,7 +1625,7 @@
       {
         "path": "openhcs/mcp/context.py",
         "role": "Composes local stdio authoring with the persisted desktop execution endpoint while keeping hosted HTTP self-contained.",
-        "sha256": "5b9351edc568577ceb7c97375c882ad1497c3ea5d56538510dee6e24d3f66ad4"
+        "sha256": "2d554146e52d16c5cdc1fffb620787c6898a4e6c9752d8e80eabe0b433245aee"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -1650,7 +1650,7 @@
       {
         "path": "openhcs/mcp/http.py",
         "role": "Builds the stateless hosted Streamable HTTP server and rejects mutating hosted declarations.",
-        "sha256": "cac880ea5dfee3cc545c80d09c4a20ab960f40c1104fe1cb724ff34a56d93956"
+        "sha256": "31ae5165accf41761acad6c922331e0a31da968c52d4b32eb6db5544752040cf"
       },
       {
         "path": "openhcs/mcp/http_auth.py",

@@ -11,16 +11,16 @@ import sys
 import tempfile
 from typing import ClassVar
 
+from arraypipe.agent.capabilities import (
+    get_agent_capability,
+    get_capability_registry,
+)
 from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
 from arraypipe.agent.capability_transport import require_agent_type_contract
 from metaclass_registry import AutoRegisterMeta, register_once
 from metaclass_registry.own_declarations import OwnDeclarations
 
 
-from openhcs.agent.capabilities import (
-    get_agent_capability,
-    get_capability_registry,
-)
 from python_introspect import JsonValue
 from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,

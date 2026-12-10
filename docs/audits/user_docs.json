@@ -1024,7 +1024,7 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
+        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
       },
       {
         "path": "openhcs/agent/services/architecture_projection_service.py",
@@ -2069,7 +2069,7 @@
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
+        "sha256": "86c1623a13717e90f946bc613709ae594a0931d12f01bbcac1d140755abda583"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -2629,7 +2629,7 @@
       {
         "path": "openhcs/mcp/context.py",
         "role": "Projects the local MCP catalogue endpoint from the canonical UI configuration.",
-        "sha256": "5b9351edc568577ceb7c97375c882ad1497c3ea5d56538510dee6e24d3f66ad4"
+        "sha256": "2d554146e52d16c5cdc1fffb620787c6898a4e6c9752d8e80eabe0b433245aee"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2872,7 +2872,7 @@
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
+        "sha256": "86c1623a13717e90f946bc613709ae594a0931d12f01bbcac1d140755abda583"
       },
       {
         "path": "openhcs/mcp/client_registration.py",
@@ -2887,7 +2887,7 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
+        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
       },
       {
         "path": "packaging/mcpb/openhcs/manifest.json",

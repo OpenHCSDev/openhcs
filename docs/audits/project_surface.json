@@ -78,7 +78,7 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the MCP discovery, authoring, execution, UI, and viewer-review capabilities and their surface policies.",
-        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
+        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
       },
       {
         "path": "openhcs/mcp/client_registration.py",

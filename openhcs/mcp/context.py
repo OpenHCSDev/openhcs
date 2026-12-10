@@ -6,13 +6,11 @@ from functools import cached_property
 
 from arraypipe.agent.context import AgentContext
 from arraypipe.agent.path_policy import AgentPathPolicy
-from arraypipe.agent.services.config_service import ConfigService
-from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
-from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
-from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
-from arraypipe.agent.services.runtime_server_service import RuntimeServerService
+from arraypipe.agent.services.function_catalog_service_base import (
+    FunctionCatalogServiceABC,
+)
 from arraypipe.application import Application
+from formbridge.bridge.service import UiBridgeService
 
 from openhcs.agent.services.architecture_projection_service import (
     ArchitectureProjectionService,
@@ -39,9 +37,8 @@ from openhcs.agent.services.viewer_endpoint_discovery import (
     ViewerEndpointDiscoveryService,
 )
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
-
-from formbridge.bridge.service import UiBridgeService
 
 
 class OpenHCSAgentContext(AgentContext):
@@ -55,19 +52,10 @@ class OpenHCSAgentContext(AgentContext):
     def viewer_endpoint_discovery_service(self) -> ViewerEndpointDiscoveryService:
         return ViewerEndpointDiscoveryService()
 
-    @cached_property
-    def endpoint_function_catalog(self) -> EndpointFunctionCatalogServiceABC:
-        """Compose one typed endpoint authority for local catalog/control tools."""
-        endpoint = load_cached_ui_execution_endpoint_sync()
-        return ZMQFunctionCatalogService(lambda: endpoint, path_policy=self.path_policy)
+    def execution_endpoint(self) -> OpenHCSZMQConfig:
+        """The running GUI's execution endpoint, as its UI config last published it."""
 
-    @cached_property
-    def function_catalog(self) -> FunctionCatalogServiceABC:
-        return self.endpoint_function_catalog
-
-    @cached_property
-    def config_service(self) -> ConfigService:
-        return ConfigService()
+        return load_cached_ui_execution_endpoint_sync()
 
     @cached_property
     def architecture_service(self) -> ArchitectureProjectionService:
@@ -80,10 +68,6 @@ class OpenHCSAgentContext(AgentContext):
     @cached_property
     def authoring_context_service(self) -> AgentAuthoringContextService:
         return AgentAuthoringContextService(self.function_catalog, self.config_service)
-
-    @cached_property
-    def knowledge_base_service(self) -> KnowledgeBaseService:
-        return KnowledgeBaseService()
 
     @cached_property
     def plate_inspection_service(self) -> PlateInspectionService:
@@ -103,10 +87,6 @@ class OpenHCSAgentContext(AgentContext):
             path_policy=self.path_policy,
             config_service=self.config_service,
         )
-
-    @cached_property
-    def runtime_server_service(self) -> RuntimeServerService:
-        return RuntimeServerService(path_policy=self.path_policy)
 
     @cached_property
     def ui_bridge_service(self) -> UiBridgeService:

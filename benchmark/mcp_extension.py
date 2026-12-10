@@ -7,6 +7,16 @@ product package never imports this repository-only package.
 
 from __future__ import annotations
 
+from arraypipe.agent.capabilities import AgentDataclassRequestServiceInvocation
+from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
+from arraypipe.agent.capability_transport import ToolName
+from arraypipe.agent.capability_exposition import (
+    AgentCapabilityExposition,
+    CapabilityTargetContext,
+    CapabilityVisibility,
+    CapabilityWorkflowGroup,
+)
+
 from benchmark.contracts.control import (
     BenchmarkCaseCatalog,
     BenchmarkCaseDiscoveryRequest,
@@ -20,15 +30,7 @@ from benchmark.contracts.control import (
 )
 from benchmark.contracts.measured_run_receipt import MeasuredPipelineRunReceipt
 from benchmark.control_service import BenchmarkControlService
-from openhcs.agent.capabilities import (
-    AgentCapabilityDeclaration,
-    AgentCapabilityExposition,
-    AgentDataclassRequestServiceInvocation,
-    CapabilityTargetContext,
-    CapabilityVisibility,
-    CapabilityWorkflowGroup,
-    CapabilityWorkflowStage,
-)
+from openhcs.agent.capabilities import CapabilityWorkflowStage
 
 
 class BenchmarkCapability(AgentCapabilityDeclaration):
@@ -51,7 +53,7 @@ class MeasuredPipelineCapability(BenchmarkCapability):
 
 
 class DiscoverBenchmarkCasesCapability(BenchmarkCapability):
-    name = "openhcs_list_benchmark_cases"
+    wire_name = ToolName("list_benchmark_cases")
     title = "List benchmark cases"
     description = (
         "Select exact comparison-manifest case names and report source readiness "
@@ -69,7 +71,7 @@ class DiscoverBenchmarkCasesCapability(BenchmarkCapability):
 
 
 class InspectBenchmarkRunCapability(BenchmarkCapability):
-    name = "openhcs_inspect_benchmark_run"
+    wire_name = ToolName("inspect_benchmark_run")
     title = "Inspect benchmark run"
     description = (
         "Returns the typed recorded rerun invocation and lifecycle status, "
@@ -86,7 +88,7 @@ class InspectBenchmarkRunCapability(BenchmarkCapability):
 
 
 class ReportBenchmarkRunCapability(BenchmarkCapability):
-    name = "openhcs_report_benchmark_run"
+    wire_name = ToolName("report_benchmark_run")
     title = "Report benchmark run"
     description = (
         "Render a bounded comparison-suite report from the same typed receipt "
@@ -102,7 +104,7 @@ class ReportBenchmarkRunCapability(BenchmarkCapability):
 
 
 class InspectMeasuredPipelineRunCapability(MeasuredPipelineCapability):
-    name = "openhcs_inspect_measured_pipeline_run"
+    wire_name = ToolName("inspect_measured_pipeline_run")
     title = "Inspect measured pipeline run"
     description = (
         "Inspect a completed ordinary OpenHCS pipeline measurement from its typed "
@@ -119,7 +121,7 @@ class InspectMeasuredPipelineRunCapability(MeasuredPipelineCapability):
 
 
 class FinalizeMeasuredPipelineRunCapability(BenchmarkCapability):
-    name = "openhcs_finalize_measured_pipeline_run"
+    wire_name = ToolName("finalize_measured_pipeline_run")
     title = "Finalize measured pipeline run"
     description = (
         "Validate the runtime observation and retain a typed benchmark receipt "
@@ -145,7 +147,7 @@ class FinalizeMeasuredPipelineRunCapability(BenchmarkCapability):
 
 
 class ReportMeasuredPipelineRunCapability(MeasuredPipelineCapability):
-    name = "openhcs_report_measured_pipeline_run"
+    wire_name = ToolName("report_measured_pipeline_run")
     title = "Report measured pipeline run"
     description = (
         "Render a concise report from the same bounded completed-run receipt "

@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, Generic, TypeVar
 
+from arraypipe.agent.capabilities import get_agent_capability
 from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     LocalCapabilitySurfaceProfile,
@@ -19,7 +20,6 @@ from arraypipe.mcp.control_timeout import (
 from python_introspect import JsonValue
 from zmqruntime.config import TransportMode
 
-from openhcs.agent.capabilities import get_agent_capability
 from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 

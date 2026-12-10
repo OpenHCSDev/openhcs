@@ -573,7 +573,7 @@ def run_installed_live_mcp_smoke(
 ) -> InstalledLiveMcpSmokeResult:
     """Operate one live packaged GUI through one packaged desktop MCP session."""
 
-    from openhcs.agent.capabilities import (
+    from arraypipe.agent.capabilities import (
         DesktopLocalCapabilitySurfaceProfile,
         HealthCheckCapability,
     )
