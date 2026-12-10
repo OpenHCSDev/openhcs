@@ -350,9 +350,6 @@ class QRoiListWidget(QtW.QTableView):
     def refresh(self) -> None:
         self._roi_model.refresh()
 
-    def rowCount(self) -> int:
-        return self._roi_model.rowCount()
-
     def select_rows(self, rows: Iterable[int]) -> None:
         selection_model = self.selectionModel()
         blocker = QtCore.QSignalBlocker(selection_model)
@@ -363,7 +360,7 @@ class QRoiListWidget(QtW.QTableView):
                 | QtCore.QItemSelectionModel.SelectionFlag.Rows
             )
             valid_rows = [
-                row for row in sorted(set(rows)) if 0 <= row < self.rowCount()
+                row for row in sorted(set(rows)) if 0 <= row < self._roi_model.rowCount()
             ]
             selection = QtCore.QItemSelection()
             if valid_rows:

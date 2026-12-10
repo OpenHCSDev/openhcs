@@ -122,11 +122,6 @@ class LooseOperaPhenixNeuriteInputs:
             if source is not None
         )
 
-    def channel_index(self, source: SemanticImageSource) -> int:
-        """Resolve a semantic source against the owned assembled-stack order."""
-
-        return self.channel_stack.index(source)
-
 
 def _exact_image_binding(
     source: SemanticImageSource,

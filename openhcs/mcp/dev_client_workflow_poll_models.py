@@ -25,27 +25,17 @@ class WorkflowPollSummaryStatus(KeyedAutoRegistry, registry_key="name"):
 
     name: ClassVar[str | None]
 
-    @classmethod
-    def handle_mcp_error(cls) -> bool:
-        """Dispatch behavior for mcp_error."""
-        return True
+    handle_mcp_error: ClassVar[bool] = True
 
-    @classmethod
-    def handle_poll_workflow_state(cls) -> bool:
-        """Dispatch behavior for _poll_workflow_state."""
-        return False
+    handle_poll_workflow_state: ClassVar[bool] = False
 
 
 class PollCompleted(WorkflowPollSummaryStatus):
     name = "completed"
 
-    @classmethod
-    def handle_mcp_error(cls) -> bool:
-        return False
+    handle_mcp_error = False
 
-    @classmethod
-    def handle_poll_workflow_state(cls) -> bool:
-        return True
+    handle_poll_workflow_state = True
 
 
 class PollFailed(WorkflowPollSummaryStatus):
@@ -136,7 +126,7 @@ class WorkflowPollSummary(Jsonable):
 
     @property
     def mcp_error(self) -> bool:
-        return self.status.handle_mcp_error()
+        return self.status.handle_mcp_error
 
     def append_skip_reason_line(self, lines: list[str]) -> None:
         """Append the formatted skip-reason line when this summary recorded one."""

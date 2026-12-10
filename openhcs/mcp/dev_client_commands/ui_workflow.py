@@ -336,7 +336,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         status = terminal_status or PollTimedOut
         return (
             status,
-            status.handle_poll_workflow_state(),
+            status.handle_poll_workflow_state,
             poll_count,
             transient_poll_error_count,
         )

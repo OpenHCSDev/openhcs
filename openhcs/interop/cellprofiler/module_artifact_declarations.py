@@ -108,9 +108,7 @@ class NonExecutableCellProfilerModule(CellProfilerModule):
 
     function_name = None
 
-    @classmethod
-    def emits_function_step(cls) -> bool:
-        return False
+    emits_function_step = False
 
     @classmethod
     def answer_emits_function_step(cls, executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]], module) -> None:

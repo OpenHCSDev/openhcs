@@ -517,7 +517,7 @@ class PlateInspectionService:
                 ImageFileSelection,
                 warnings,
             )
-            record = inventory.require_image_record(request.image_path)
+            record = inventory.image_inventory.require_record(request.image_path)
             source_path = self._path_policy.assert_readable(record.source_path)
             sample = PlateImageSampler.from_storage_sample(
                 record,

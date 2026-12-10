@@ -248,7 +248,7 @@ class CPATableRowProjection:
 
         layout = measurement_table_row_layout_from_fields(table.rows.fields)
         structural_fields = (
-            (self.dialect.image_id_field(), self.object_id_field(subject))
+            (self.dialect.image_id_field(), self.dialect.object_id_field(subject))
             if subject.scope.is_object
             else (
                 (self.dialect.image_id_field(),)
@@ -346,7 +346,7 @@ class CPATableRowProjection:
             )
             is not None
         ):
-            return self.object_id_field(subject)
+            return self.dialect.object_id_field(subject)
         if field_name in MeasurementRowAxisField.field_names():
             return None
         fields_by_name = {field.name: field for field in table.rows.fields}
@@ -433,9 +433,6 @@ class CPATableRowProjection:
             (tuple(fields),), context=f"CPA table {table.name!r} projected fields"
         )
         return MeasurementSparseColumnarRows(MappingProxyType(columns), fields=declared)
-
-    def object_id_field(self, subject: MeasurementSubject) -> FieldSpec:
-        return self.dialect.object_id_field(subject)
 
     def image_numbers_for_relationship(
         self, record: StoredRuntimeValue, relationship: ObjectRelationship

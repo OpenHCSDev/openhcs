@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import ClassVar
+
 from arraypipe.debug.debug_view_models import DebugCursorFields
 from arraypipe.progress.types import ProgressIdentity
 from arraypipe.session.live_measurements import UiLiveMeasurementEntryState
@@ -139,9 +141,7 @@ class UiDebugActionState(ActionIdLabelMixin, SelectedScopeIdsCarrier):
         """Handle action presence for PipelineDebugSessionStateSurfaceRenderer._action_line."""
         return '' if self.disabled_error is None else f' disabled={self.disabled_error.code}'
 
-    def for_action_overview_sections(self) -> bool:
-        """Handle action presence for PipelineDebugSessionStateSurfaceProvider.overview_sections."""
-        return False
+    for_action_overview_sections: ClassVar[bool] = False
 
     def for_action_revision_token(self):
         """Handle action presence for PipelineDebugSessionStateSurfaceProvider._revision_token."""
@@ -164,8 +164,7 @@ class UiDebugActionState(ActionIdLabelMixin, SelectedScopeIdsCarrier):
 class ForActionOverviewSectionsUiDebugActionState(UiDebugActionState):
     """UiDebugActionState subtype where for_action_overview_sections holds."""
 
-    def for_action_overview_sections(self) -> bool:
-        return True
+    for_action_overview_sections = True
 
     def when_for_action_overview_sections(self):
         return (self,)

@@ -442,7 +442,7 @@ class RelationshipMeasurementRows:
         slice_index: int | None = None,
         slice_count: int | None = None,
     ) -> RuntimeCallableArgument:
-        labels = self.unprojected_object_labels(spec)
+        labels = self.request.declared_artifact_value(spec)
         if slice_index is None:
             return RuntimeSliceProjection.object_label_endpoint(labels)
         context = RuntimeSliceProjection.context_for_value(
@@ -468,8 +468,3 @@ class RelationshipMeasurementRows:
             )
         return labels.labels
 
-    def unprojected_object_labels(
-        self,
-        spec: ArtifactSpec,
-    ) -> RuntimeCallableArgument:
-        return self.request.declared_artifact_value(spec)

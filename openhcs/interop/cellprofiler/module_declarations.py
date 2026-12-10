@@ -439,10 +439,7 @@ class CellProfilerModule(
             )
         return config
 
-    @classmethod
-    def emits_function_step(cls) -> bool:
-        """Return whether an enabled parsed module emits an executable step."""
-        return True
+    emits_function_step: ClassVar[bool] = True
 
     @classmethod
     def validate_pipeline_import(cls, module: ModuleBlock) -> None:
