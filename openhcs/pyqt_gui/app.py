@@ -88,10 +88,6 @@ class OpenHCSPyQtApp(QApplication):
         logger.info("OpenHCS PySide6 application initialized")
 
     @property
-    def pipeline_runtime_config(self) -> GlobalPipelineConfig:
-        return self.runtime_context.pipeline_runtime
-
-    @property
     def ui_config(self):
         return self.runtime_context.ui_config
 
@@ -120,13 +116,13 @@ class OpenHCSPyQtApp(QApplication):
 
 
         # The process's global config: UI placeholders and orchestrator creation both read it.
-        set_global_config(GlobalPipelineConfig, self.pipeline_runtime_config)
+        set_global_config(GlobalPipelineConfig, self.runtime_context.pipeline_runtime)
 
         # Register GlobalPipelineConfig ObjectState (singleton, persists for app lifetime)
         # This is the root of the ObjectState hierarchy
         # scope_id="" (empty string) for global scope - visible to all orchestrators
         global_state = ObjectState(
-            object_instance=self.pipeline_runtime_config,
+            object_instance=self.runtime_context.pipeline_runtime,
             scope_id="",  # Empty string = global scope
         )
         ObjectStateRegistry.register(global_state, _skip_snapshot=True)
