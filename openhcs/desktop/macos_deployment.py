@@ -22,9 +22,9 @@ from openhcs.desktop.deployment import (
     _discard_transaction_path,
     _path_exists,
 )
-from openhcs.mcp.bootstrap import (
-    MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE,
-    MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE,
+from arraypipe.mcp.bootstrap import (
+    mcp_installation_pointer_environment_variable,
+    mcp_stable_launch_command_environment_variable,
 )
 from openhcs.resources.brand import BrandAsset, brand_asset_path
 from openhcs.utils.environment import OpenHCSProcessEnvironment
@@ -84,11 +84,11 @@ class MacOSDesktopDeployment(DesktopDeployment):
                     f"{shlex.quote(str(cls.application_launcher_path(context)))}"
                 ),
                 (
-                    f"export {MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE}="
+                    f"export {mcp_stable_launch_command_environment_variable()}="
                     f"{shlex.quote(stable_command)}"
                 ),
                 (
-                    f"export {MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE}="
+                    f"export {mcp_installation_pointer_environment_variable()}="
                     f"{shlex.quote(str(context.installation_pointer))}"
                 ),
                 f'exec {shlex.quote(str(entry_point))} "$@"',

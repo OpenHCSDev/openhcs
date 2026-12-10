@@ -38,7 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int | None:
         )
     if arguments[:1] == ["mcp"]:
         return _run_with_arguments(
-            _load_main("openhcs.mcp.bootstrap"),
+            _load_main("arraypipe.mcp.bootstrap"),
             arguments[1:],
         )
     if arguments[:1] == ["gui"]:

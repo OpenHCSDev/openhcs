@@ -25,9 +25,9 @@ from openhcs.desktop.deployment import (
     _remove_path,
 )
 from openhcs.gui_startup import STARTUP_HANDOFF_EVENT_ENVIRONMENT
-from openhcs.mcp.bootstrap import (
-    MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE,
-    MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE,
+from arraypipe.mcp.bootstrap import (
+    mcp_installation_pointer_environment_variable,
+    mcp_stable_launch_command_environment_variable,
 )
 from openhcs.resources.brand import BrandAsset, brand_asset_path
 from openhcs.utils.environment import OpenHCSProcessEnvironment
@@ -182,11 +182,11 @@ class WindowsDesktopDeployment(DesktopDeployment):
                     f"{_powershell_literal(str(context.uv_executable))}"
                 ),
                 (
-                    f"$env:{MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE} = "
+                    f"$env:{mcp_stable_launch_command_environment_variable()} = "
                     f"{_powershell_literal(stable_command)}"
                 ),
                 (
-                    f"$env:{MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE} = "
+                    f"$env:{mcp_installation_pointer_environment_variable()} = "
                     f"{_powershell_literal(str(context.installation_pointer))}"
                 ),
                 "& $entryPoint @args",
@@ -237,10 +237,10 @@ class WindowsDesktopDeployment(DesktopDeployment):
                 DESKTOP_RESTART_EXECUTABLE_ENVIRONMENT_VARIABLE
             ),
             "__OPENHCS_MCP_INSTALLATION_POINTER_ENVIRONMENT__": (
-                MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
+                mcp_installation_pointer_environment_variable()
             ),
             "__OPENHCS_MCP_STABLE_COMMAND_ENVIRONMENT__": (
-                MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE
+                mcp_stable_launch_command_environment_variable()
             ),
             "__OPENHCS_STARTUP_HANDOFF_EVENT__": (STARTUP_HANDOFF_EVENT_ENVIRONMENT),
             "__OPENHCS_STABLE_MCP_COMMAND_JSON__": cls._stable_mcp_command(

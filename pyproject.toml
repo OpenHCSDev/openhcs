@@ -110,7 +110,7 @@ dependencies = [
     "arraybridge>=0.5.2",
     "polystore>=0.6.6",
     "formbridge>=0.2.3",
-    "arraypipe[mcp]>=0.41.0",
+    "arraypipe[mcp]>=0.42.0",
     "pyqt-reactive>=0.10.5",
 ]
 
@@ -304,9 +304,9 @@ openhcs = "openhcs.cli:main"
 
 # Utility scripts
 openhcs-recache = "openhcs.utils.recache_function_registry:main"
-openhcs-mcp = "openhcs.mcp.bootstrap:main"
+openhcs-mcp = "openhcs.mcp.entrypoints:main_stdio"
 openhcs-mcp-register = "openhcs.mcp.client_registration:main"
-openhcs-mcp-http = "openhcs.mcp.http:main"
+openhcs-mcp-http = "openhcs.mcp.entrypoints:main_http"
 openhcs-mcp-dev = "openhcs.mcp.dev_client:main"
 openhcs-mcp-demo = "openhcs.mcp.installed_demo:main"
 openhcs-benchmark = "benchmark.cellprofiler_benchmark_cli:main"

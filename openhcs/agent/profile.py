@@ -19,6 +19,27 @@ class OpenHCSAgentProfile(AgentProfile):
     application = "openhcs"
     workflow_subject = "high-content microscopy"
     session_type = OpenHCSSession
+    source_package_names = ("openhcs", "formbridge", "arraypipe")
+    mcp_server_profile_module = "openhcs.mcp.binder"
+
+
+    @classmethod
+    def local_onboarding_guidance(cls) -> str:
+        from arraypipe.agent.capability_declarations import agent_capabilities
+        from arraypipe.application import Application
+
+        application = Application.active()
+        return (
+            f"If {application.display_name} is unfamiliar, call "
+            f"{agent_capabilities.get_authoring_context.name} with "
+            "kind='first_use' before choosing tools. That context is a compact orientation and "
+            "intent router: follow it with the one task-specific context relevant to the request "
+            "instead of loading every guide. "
+            "Return to these operating guides after a handoff or when the task changes; "
+            "they are useful beyond first use. "
+        )
+
+
     local_domain_guidance = (
         "For multisite image assembly or image-result quality control, use the registered "
         "image_analysis_workflow context as the canonical operating guide rather than "
@@ -46,3 +67,4 @@ class UiAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
     config_type = UIConfig
     aliases = ("ui", "ui_config")
     authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
+

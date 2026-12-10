@@ -1,6 +1,7 @@
-"""Run the OpenHCS MCP stdio server through the fail-soft bootstrap."""
+"""Run the OpenHCS MCP server via `python -m openhcs.mcp`."""
 
-from openhcs.mcp.bootstrap import main
+import openhcs  # noqa: F401
+from arraypipe.mcp.bootstrap import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
