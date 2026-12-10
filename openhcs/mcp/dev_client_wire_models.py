@@ -20,7 +20,7 @@ from formbridge.runtime_platform import AgentRuntimePlatform
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
+from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 DEFAULT_CALL_TIMEOUT_SECONDS = 5.0
@@ -112,7 +112,7 @@ class McpDevServerSpec:
         default_factory=FullLocalCapabilitySurfaceProfile
     )
     mcp_environment_keys: ClassVar[tuple[str, ...]] = (
-        MCP_VERBOSE_ENVIRONMENT_VARIABLE,
+        mcp_verbose_environment_variable(),
     )
 
     def environment(self) -> dict[str, str]:

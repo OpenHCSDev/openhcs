@@ -27,7 +27,7 @@ from zmqruntime.config import TransportMode
 import openhcs
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
+from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
 from openhcs.mcp.dev_client_runner import McpDevClient
 from openhcs.mcp.installed_demo_neurite_source import (
     _source_records,
@@ -231,7 +231,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     os.environ.setdefault(OpenHCSProcessEnvironment.cpu_only_key, "true")
-    os.environ.setdefault(MCP_VERBOSE_ENVIRONMENT_VARIABLE, "1")
+    os.environ.setdefault(mcp_verbose_environment_variable(), "1")
     configure_native_thread_environment(1)
     session_root = args.output_root
     if session_root is None:

@@ -44,7 +44,7 @@ from openhcs.desktop.deployment import (
     DesktopDeploymentContext,
     DesktopDeploymentError,
 )
-from openhcs.mcp.bootstrap import MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
+from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
 from openhcs.authoring.session.dataset_document import (
     AllDatasetDocumentScope,
     apply_dataset_document,
@@ -277,7 +277,7 @@ class DesktopRuntimeEnvironment:
             )
 
         raw_installation_pointer = os.environ.get(
-            MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
+            mcp_installation_pointer_environment_variable()
         )
         installation_pointer = (
             None

@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 from arraypipe.mcp.http_auth import McpHttpAuthenticationMode
 
-from openhcs.mcp.http import hosted_capability_registry
+from arraypipe.mcp.http import hosted_capability_registry
 from openhcs.resources.brand import BRAND_PRIMARY_COLOR
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

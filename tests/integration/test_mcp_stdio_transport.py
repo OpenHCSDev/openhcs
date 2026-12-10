@@ -17,7 +17,7 @@ def test_mcp_stdio_bootstrap_failure_keeps_transport_open(tmp_path):
         "\n".join((
             "import runpy",
             f"runpy.run_path({str(loader)!r})['load_readonly_native_extensions']()",
-            "import openhcs.mcp.server as openhcs_mcp_server",
+            "import arraypipe.mcp.server as openhcs_mcp_server",
             "",
             "def fail_build_server(**kwargs):",
             "    del kwargs",

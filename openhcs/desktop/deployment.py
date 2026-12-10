@@ -18,7 +18,7 @@ from arraypipe.registry import NominalTypeKeyedRegistry
 from packaging.utils import canonicalize_name
 
 from formbridge.runtime_platform import AgentRuntimePlatform
-from openhcs.mcp.bootstrap import MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
+from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
 from openhcs.mcp.client_registration import (
     ClientSkillSyncResult,
     refresh_managed_client_skills,
@@ -339,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parse_arguments(argv)
     pointer = arguments.installation_pointer
     if pointer is None:
-        raw_pointer = os.environ.get(MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE)
+        raw_pointer = os.environ.get(mcp_installation_pointer_environment_variable())
         if raw_pointer is None:
             raise DesktopDeploymentError(
                 "OpenHCS was not launched through a native installer-managed "
