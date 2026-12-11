@@ -11,7 +11,7 @@ from arraypipe.execution.session_events import (
     RuntimeArtifactAvailable,
 )
 from arraypipe.steps.abstract import AbstractStep
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionSpec, FunctionStep
 from objectstate.context_manager import config_context
 from objectstate.object_state import ObjectStateRegistry
 from PySide6.QtCore import Qt
@@ -138,6 +138,9 @@ class FunctionPatternTab(StepEditorTab):
         self.edit.apply_function_pattern(self.editor.current_pattern)
 
     def refresh_from_state(self) -> None:
+        pattern = self.edit.function_pattern()
+        if self.edit.normalized_function_pattern(self.editor.current_pattern) != pattern:
+            self._show_pattern(pattern)
         self.editor.refresh_from_context()
 
     def set_step_index(self, index: int) -> None:
@@ -146,8 +149,11 @@ class FunctionPatternTab(StepEditorTab):
     def pipeline_step_replaced(self, step: FunctionStep) -> None:
         pattern = step.func
         if pattern:
-            self.editor._initialize_pattern_data(pattern)
-            self.editor._populate_function_list()
+            self._show_pattern(pattern)
+
+    def _show_pattern(self, pattern: FunctionSpec) -> None:
+        self.editor._initialize_pattern_data(pattern)
+        self.editor._populate_function_list()
 
     def _on_function_pattern_changed(self) -> None:
         edit = self.edit

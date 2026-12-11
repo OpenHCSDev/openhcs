@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 from PySide6.QtCore import Signal, QTimer
+from arraypipe.authoring.function_step_code_document import FunctionStepCodeDocumentDriver
 from arraypipe.authoring.session.step_edit import StepEditorStateRequest
 from arraypipe.config.pipeline_config import PipelineConfig, SourceBindingsConfig
 from arraypipe.source.source_binding_context import SourceBindingContext
@@ -47,6 +48,9 @@ from pyqt_reactive.widgets.shared.scrollable_form_body import (
     create_scrollable_form_body,
 )
 from pyqt_reactive.widgets.shared.scrollable_form_mixin import ScrollableFormMixin
+from pyqt_reactive.widgets.shared.scope_style_applier import (
+    apply_scope_color_scheme_to_widget_tree,
+)
 from pyqt_reactive.services.parameter_ops_service import ParameterOpsService
 from formbridge.services.code_editor_form_updater import CodeEditorFormUpdater
 from formbridge.services.window_code_document import (
@@ -56,9 +60,6 @@ from formbridge.services.window_code_document import (
 from pyqt_reactive.widgets.editors.simple_code_editor import SimpleCodeEditorService
 from pyqt_reactive.theming import ColorScheme, WidgetTheme
 from formbridge.forms.layout_constants import CURRENT_LAYOUT
-from openhcs.pyqt_gui.services.function_step_code_document import (
-    FunctionStepCodeDocumentDriver,
-)
 
 from formbridge.forms.parameter_type_utils import ParameterTypeUtils
 from objectstate.object_state import ObjectStateRegistry
@@ -231,10 +232,6 @@ class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QW
         )
 
     def apply_scope_color_scheme(self, scheme) -> None:
-        from pyqt_reactive.widgets.shared.scope_style_applier import (
-            apply_scope_color_scheme_to_widget_tree,
-        )
-
         apply_scope_color_scheme_to_widget_tree(self.form_manager, scheme)
 
     def use_pipeline_config(self, pipeline_config) -> None:
@@ -458,13 +455,9 @@ class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QW
             value: New value
         """
         del value
-        try:
-            self.step = self.state.to_object()
-            logger.debug("Synchronized step from ObjectState after %s", param_name)
-            self.step_parameter_changed.emit()
-
-        except Exception as e:
-            logger.error(f"Error updating step parameter {param_name}: {e}")
+        self.step = self.state.to_object()
+        logger.debug("Synchronized step from ObjectState after %s", param_name)
+        self.step_parameter_changed.emit()
 
     def update_step(self, step: FunctionStep):
         """Update the step and refresh the form."""
@@ -503,43 +496,22 @@ class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QW
                 self.service_adapter.show_error_dialog(
                     f"Failed to open code editor: {str(e)}"
                 )
+            raise
 
     def _handle_edited_step_code(self, edited_code: str) -> None:
         """Handle the edited step code from code editor."""
-        try:
-            self._code_document_driver.apply_source(edited_code)
-            logger.info("Updated step from code editor: %s", self.step.name)
-
-        except Exception as e:
-            logger.error(f"Failed to apply edited step code: {e}")
-            raise
+        self._code_document_driver.apply_source(edited_code)
+        logger.info("Updated step from code editor: %s", self.step.name)
 
     def _refresh_code_document_context(self) -> None:
         """Refresh live context before rendering this step as source."""
         ParameterOpsService().refresh_with_live_context(self.form_manager)
 
     def _current_step_for_code_document(self) -> FunctionStep:
-        """Return the current step with the live function-pattern tab applied."""
-        current_step = self.state.to_object()
-        parent_window = self.window()
-        func = parent_window.func_editor.current_pattern
-        current_step.func = func
-        logger.debug("Using live func from function list editor: %r", func)
-        return current_step
+        """Read the shared state, including the function-pattern tab's edits."""
+        return self.state.to_object()
 
     def _apply_step_from_code_document(self, new_step: FunctionStep) -> None:
-        """Apply a parsed code-mode step through the normal form path."""
-        self.step = new_step
-
-        CodeEditorFormUpdater.update_form_from_instance(
-            self.form_manager,
-            new_step,
-            broadcast_callback=None,
-        )
-
-        parent_window = self.window()
-        func_editor = parent_window.func_editor
-        func_editor._apply_edited_pattern(new_step.func)
-        logger.debug("Updated function list editor with new func: %r", new_step.func)
-
+        """Apply through the form's state writer; tab observers refresh from it."""
+        self.update_step(new_step)
         self.step_parameter_changed.emit()
