@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import Callable, Self
 
 import numpy as np
-from arraypipe.payload.runtime_profile import RuntimeProfileLogger
+from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -54,7 +54,7 @@ def log_threshold_profile(label: str, seconds: float, **fields: object) -> None:
 
 
 @dataclass(frozen=True)
-class CellProfilerThresholdProfiler:
+class CellProfilerThresholdProfiler(RuntimePhaseProfiler):
     """Bound profiler for the CellProfiler threshold execution timeline."""
 
     sink: Callable[..., None]
@@ -80,14 +80,6 @@ class CellProfilerThresholdProfiler:
             function=self.function_name,
             **metadata,
         )
-
-    def record_method(
-        self,
-        phase_name: str,
-        phase_started_at: float,
-        threshold_method: CellProfilerThresholdMethod,
-    ) -> None:
-        self.record(phase_name, phase_started_at, method=threshold_method.value)
 
     def record_global_raw(
         self,

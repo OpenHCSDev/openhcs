@@ -22,7 +22,7 @@ from pyqt_reactive.utils.scroll_filter import install_shift_wheel_scrolling
 
 from openhcs import __version__ as OPENHCS_VERSION
 from openhcs.pyqt_gui.branding import openhcs_application_icon
-from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig
+from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig, OpenHCS
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
 from openhcs.pyqt_gui.services.reactor_providers import register_reactor_providers
 from openhcs.pyqt_gui.startup_readiness import MainWindowStartupReadiness
@@ -60,7 +60,7 @@ class OpenHCSPyQtApp(QApplication):
         qInstallMessageHandler(_qt_message_handler)
 
         # Application metadata
-        self.setApplicationName("OpenHCS")
+        self.setApplicationName(OpenHCS.__name__)
         self.setApplicationVersion(OPENHCS_VERSION)
         self.setOrganizationName("OpenHCS Development Team")
         self.setOrganizationDomain("openhcs.org")

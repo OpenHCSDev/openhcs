@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraybridge.types import MemoryType
-from arraypipe.payload.runtime_profile import RuntimeProfileLogger
+from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
@@ -128,7 +128,7 @@ def log_watershed_profile(label: str, seconds: float, **fields: object) -> None:
 
 
 @dataclass(frozen=True)
-class WatershedProfiler:
+class WatershedProfiler(RuntimePhaseProfiler):
     """Bound profiler for CellProfiler watershed execution phases."""
 
     def record(self, label: str, started_at: float, **fields: object) -> None:
@@ -138,11 +138,6 @@ class WatershedProfiler:
         self, label: str, started_at: float, factor: int, **fields: object
     ) -> None:
         self.record(label, started_at, factor=factor, **fields)
-
-    def record_method(
-        self, label: str, started_at: float, method: WatershedMethod, **fields: object
-    ) -> None:
-        self.record(label, started_at, method=method.value, **fields)
 
 
 @dataclass(frozen=True, slots=True)
