@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from functools import cache
 
-from arraypipe.session.compilation import CompiledDataset
-from arraypipe.session.progress_notifications import (
-    DebugSnapshotAvailableNotification,
-    RuntimeArtifactAvailableNotification,
+from arraypipe.execution.session_events import (
+    CompiledStateChanged,
+    DatasetConfigChanged,
+    DebugSnapshotAvailable,
+    RuntimeArtifactAvailable,
 )
 from arraypipe.steps.abstract import AbstractStep
 from arraypipe.steps.function_step import FunctionStep
@@ -65,7 +66,6 @@ class StepSettingsTab(StepEditorTab):
                 before_mutation=edit.before_mutation,
             )
         self.editor.form_manager.parameter_changed.connect(self._on_form_parameter_changed)
-        self._orchestrator_config_signals: list = []
         return ActionTabMaterialization(self.editor, self.editor.get_action_buttons())
 
     def form_managers(self):
@@ -88,19 +88,11 @@ class StepSettingsTab(StepEditorTab):
     def set_step_index(self, index: int) -> None:
         self.editor.step_index = index
 
-    def follow_orchestrator_config(self, signal) -> None:
-        """Re-resolve placeholders whenever this plate's pipeline config is replaced."""
-        signal.connect(self._on_orchestrator_config_changed)
-        self._orchestrator_config_signals.append(signal)
-
     def release(self) -> None:
-        for signal in self._orchestrator_config_signals:
-            signal.disconnect(self._on_orchestrator_config_changed)
-        self._orchestrator_config_signals.clear()
         self.editor.tree_helper.cleanup_subscriptions()
 
-    def _on_orchestrator_config_changed(self, plate_scope: str, _effective_config) -> None:
-        if plate_scope == self.edit.plate_scope:
+    def on_dataset_config_changed(self, event: DatasetConfigChanged) -> None:
+        if event.scope_id == self.edit.plate_scope:
             self.editor.use_pipeline_config(self.edit.orchestrator.pipeline_config)
 
     def _on_form_parameter_changed(self, param_name: str, value) -> None:
@@ -177,7 +169,6 @@ class ArtifactsTab(StepEditorTab):
             inspection=self.edit.compiled_inspection(),
             step_index=self.edit.list_position,
         )
-        self._followed: list[tuple] = []
         return ActionTabMaterialization(self.view)
 
     def refresh_from_state(self) -> None:
@@ -191,47 +182,17 @@ class ArtifactsTab(StepEditorTab):
         del step
         self.view.set_inspection(None)
 
-    def follow_artifact_signals(
-        self,
-        *,
-        compiled_artifact_signal,
-        runtime_artifact_signal,
-        debug_snapshot_signal,
-    ) -> None:
-        """Show compile and runtime artifacts as the plate manager announces them."""
-        for signal, slot in (
-            (compiled_artifact_signal, self._on_compiled_artifact_state_changed),
-            (runtime_artifact_signal, self._on_runtime_artifact_available),
-            (debug_snapshot_signal, self._on_debug_snapshot_available),
-        ):
-            signal.connect(slot)
-            self._followed.append((signal, slot))
+    def on_compiled_state_changed(self, event: CompiledStateChanged) -> None:
+        if event.scope_id == self.edit.plate_scope:
+            self.view.set_inspection(None if event.compiled is None else event.compiled.inspection)
 
-    def release(self) -> None:
-        for signal, slot in self._followed:
-            signal.disconnect(slot)
-        self._followed.clear()
-
-    def _on_compiled_artifact_state_changed(
-        self,
-        plate_path: str,
-        state: CompiledDataset | None,
-    ) -> None:
-        if plate_path != self.edit.plate_scope:
-            return
-        self.view.set_inspection(None if state is None else state.inspection)
-
-    def _on_runtime_artifact_available(
-        self,
-        notification: RuntimeArtifactAvailableNotification,
-    ) -> None:
+    def on_runtime_artifact_available(self, event: RuntimeArtifactAvailable) -> None:
+        notification = event.notification
         if notification.event.subject_id == self.edit.plate_scope:
             self.view.apply_runtime_notification(notification)
 
-    def _on_debug_snapshot_available(
-        self,
-        notification: DebugSnapshotAvailableNotification,
-    ) -> None:
+    def on_debug_snapshot_available(self, event: DebugSnapshotAvailable) -> None:
+        notification = event.notification
         snapshot = notification.snapshot
         if notification.progress_event.subject_id == self.edit.plate_scope and snapshot is not None:
             self.view.apply_debug_snapshot(snapshot)

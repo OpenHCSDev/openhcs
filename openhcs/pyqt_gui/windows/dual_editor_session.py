@@ -10,6 +10,7 @@ from typing import Any, ClassVar, cast
 
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.pipeline_config import SourceBindingsConfig
+from arraypipe.execution.session_events import SessionEventObserver
 from arraypipe.session.step_scopes import build_step_scope_id
 from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.function_step import FunctionSpec, FunctionStep
@@ -26,7 +27,7 @@ def _nothing_to_do(*_args: object) -> None:
     """Default for the hooks a caller may leave out."""
 
 
-class StepEditorTab(EditorTab):
+class StepEditorTab(SessionEventObserver, EditorTab):
     """A tab of the step editor. Subclass it to add a tab; the window needs no change."""
 
     @property

@@ -10,18 +10,14 @@ from __future__ import annotations
 from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.execution.session_events import (
-    CompiledStateChanged,
-    DatasetConfigChanged,
     DatasetFailureEvent,
     DatasetsChanged,
     DatasetStateChanged,
-    DebugSnapshotAvailable,
     ErrorReported,
     GlobalConfigChanged,
     LiveMeasurementAvailable,
     LogsCleared,
     PipelineChanged,
-    RuntimeArtifactAvailable,
     RuntimeProjectionChanged,
     SelectionChanged,
     StatusReported,
@@ -157,11 +153,7 @@ class PlateManagerWidget(
 
     # Qt projections of session events, for other GUI components.
     plate_selected = Signal(str)
-    orchestrator_config_changed = Signal(str, object)
-    compiled_artifact_inspection_changed = Signal(str, object)
     runtime_progress_projection_changed = Signal(object)
-    debug_snapshot_available = Signal(object)
-    runtime_artifact_available = Signal(object)
     clear_subprocess_logs = Signal()
 
     def __init__(
@@ -251,20 +243,8 @@ class PlateManagerWidget(
         self._post_update_list()
         self.plate_selected.emit(event.current_scope_id)
 
-    def on_dataset_config_changed(self, event: DatasetConfigChanged) -> None:
-        self.orchestrator_config_changed.emit(event.scope_id, event.effective_config)
-
-    def on_compiled_state_changed(self, event: CompiledStateChanged) -> None:
-        self.compiled_artifact_inspection_changed.emit(event.scope_id, event.compiled)
-
     def on_runtime_projection_changed(self, event: RuntimeProjectionChanged) -> None:
         self.runtime_progress_projection_changed.emit(event.projection)
-
-    def on_debug_snapshot_available(self, event: DebugSnapshotAvailable) -> None:
-        self.debug_snapshot_available.emit(event.notification)
-
-    def on_runtime_artifact_available(self, event: RuntimeArtifactAvailable) -> None:
-        self.runtime_artifact_available.emit(event.notification)
 
     def on_live_measurement_available(self, event: LiveMeasurementAvailable) -> None:
         if self.live_measurements_window is not None:

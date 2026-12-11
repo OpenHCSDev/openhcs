@@ -117,6 +117,8 @@ class DualEditorWindow(TabbedEditorWindow, SessionEventObserver):
 
     def _on_session_record(self, record) -> None:
         self.on_session_event(record.event)
+        for tab in self.tabs:
+            tab.on_session_event(record.event)
 
     def on_pipeline_mutated(self, event: PipelineMutationEvent) -> None:
         self._follow_pipeline(event.scope_id)
