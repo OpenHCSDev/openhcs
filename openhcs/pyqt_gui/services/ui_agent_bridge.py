@@ -16,7 +16,7 @@ from formbridge.contracts import AgentError
 from formbridge.services.main_thread_dispatch import MainThreadDispatcher
 from pyqt_reactive.services.ui_thread_dispatch import UiThreadDispatcher
 
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     SessionEventBatch,
     SessionEventSummary,
     SessionEventsRequest,
@@ -29,10 +29,10 @@ from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,
 )
+from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
 )
 from openhcs.pyqt_gui.services.ui_code_document_validator import DeclarativeCodeDocumentAstValidator
 from openhcs.ui.shared.plate_manager_code_document import (

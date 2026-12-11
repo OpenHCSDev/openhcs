@@ -69,18 +69,18 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 import arraypipe.io.pycodify_formatters  # noqa: F401
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
-    PipelineEditorWidgetIdentity,
 )
 from openhcs.authoring.session.dataset_document import authored_pipeline_config
-from openhcs.authoring.session.operations.pipelines import (
+from arraypipe.authoring.session.operations.pipelines import (
     AddPipelineStep,
     EditPipelineStep,
     ShowPipelineCode,
 )
-from openhcs.authoring.session.views import PipelineStepsView
+from arraypipe.authoring.session.views import PipelineStepsView
 from openhcs.pyqt_gui.services.embedded_code_documents import (
     EmbeddedCodeDocumentRegistrationABC,
 )

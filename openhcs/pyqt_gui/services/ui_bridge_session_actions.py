@@ -16,7 +16,7 @@ from objectstate.object_state import ObjectStateRegistry
 
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiActionIdentity, UiActionInvokeRequest, UiActionSummary
-from openhcs.authoring.session.operations import SessionOperation
+from arraypipe.authoring.session.operations import SessionOperation
 from formbridge.bridge.contracts import (
     UiActionDispatch,
     UiActionProviderABC,

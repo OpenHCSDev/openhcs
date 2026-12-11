@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     AboutOpenHCSWindowIdentity,
     GlobalConfigWindowIdentity,
@@ -11,8 +12,6 @@ from openhcs.agent.ui_bridge_identities import (
     KnowledgeBaseWindowIdentity,
     LogViewerWindowIdentity,
     MainWindowWidgetIdentity,
-    PipelineEditorWidgetIdentity,
-    DatasetListWidgetIdentity,
     SystemMonitorWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )

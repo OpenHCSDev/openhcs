@@ -53,13 +53,13 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 from formbridge.selection import SelectedItems, SelectionScope
-from openhcs.agent.dto.session import DatasetRootsRequest
+from arraypipe.agent.dto.session import DatasetRootsRequest
+from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     DatasetLiveMeasurementsStateSurfaceIdentity,
     DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
 )
-from openhcs.authoring.session.dataset_activity import (
+from arraypipe.authoring.session.dataset_activity import (
     DatasetActivity,
     output_relations,
 )
@@ -68,14 +68,14 @@ from openhcs.authoring.session.dataset_document import (
     DatasetDocumentScope,
     render_dataset_document,
 )
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations.datasets import (
     AddDatasets,
     EditDatasetConfig,
     ShowDatasetCode,
     ShowDatasetImages,
     ShowLiveResults,
 )
-from openhcs.authoring.session.views import DatasetListView
+from arraypipe.authoring.session.views import DatasetListView
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,

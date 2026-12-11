@@ -20,19 +20,18 @@ from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProj
 from pyqt_reactive.services.window_manager import WindowManager
 from pyqt_reactive.widgets.shared.dock_layout import DockPanes
 
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     AboutOpenHCSWindowIdentity,
     ImageBrowserWindowIdentity,
     KnowledgeBaseWindowIdentity,
     LogViewerWindowIdentity,
-    PipelineEditorWidgetIdentity,
-    DatasetListWidgetIdentity,
     ZmqServerManagerWindowIdentity,
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
-from openhcs.agent.dto.session import PipelineFileRequest
+from arraypipe.agent.dto.session import PipelineFileRequest
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.authoring.session.operations.pipelines import LoadPipelineFile
+from arraypipe.authoring.session.operations.pipelines import LoadPipelineFile
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_config import (
     StartupWindowPresentation,

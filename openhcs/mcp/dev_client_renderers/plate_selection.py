@@ -9,7 +9,7 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageSampleResult,
 )
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
-from openhcs.agent.dto.session import DatasetRowState
+from arraypipe.agent.dto.session import DatasetRowState
 from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from openhcs.mcp.dev_client_renderers.plate import (
     PlateFileQueryRenderer,

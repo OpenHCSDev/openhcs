@@ -7,7 +7,7 @@ from arraypipe.agent.dto.common import RenderedSource
 
 
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     DatasetListState,
     SessionEventBatch,
     SessionOperationResult,

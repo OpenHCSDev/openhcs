@@ -13,10 +13,8 @@ from formbridge.bridge.dto import (
     UiStateSurfaceSummary,
 )
 from openhcs.agent.dto.ui_bridge import UiPipelineEditorState
-from openhcs.agent.ui_bridge_identities import (
-    PipelineEditorStateSurfaceIdentityDeclaration,
-    PipelineEditorWidgetIdentity,
-)
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity
+from openhcs.agent.ui_bridge_identities import PipelineEditorStateSurfaceIdentityDeclaration
 from python_introspect import to_jsonable
 from objectstate.object_state import ObjectStateRegistry
 from formbridge.bridge.contracts import (
@@ -28,7 +26,7 @@ from formbridge.bridge.contracts import (
     state_surface_ids_for_action,
 )
 from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrationContext
-from openhcs.authoring.session.views import PipelineStepsView
+from arraypipe.authoring.session.views import PipelineStepsView
 from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug import PipelineDebugSessionStateSurfaceProvider
 from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug_toolbar import PipelineDebugToolbarActionProvider
 from openhcs.pyqt_gui.services.ui_bridge_session_actions import (

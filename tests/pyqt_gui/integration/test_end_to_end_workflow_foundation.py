@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 from pyqt_reactive.forms.parameter_form_manager import ParameterFormManager
 
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations.datasets import (
     AddDatasets,
     EditDatasetConfig,
     InitializeDatasets,

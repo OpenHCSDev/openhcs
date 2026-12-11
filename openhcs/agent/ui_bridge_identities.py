@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from formbridge.bridge.identities import (
     UiCodeDocumentIdentityDeclaration,
     UiStableWidgetIdentityDeclaration,
@@ -9,16 +10,6 @@ from formbridge.bridge.identities import (
     UiStateSurfaceIdentityDeclarationBase,
     UiWidgetIdentityDeclaration,
 )
-
-
-class DatasetListWidgetIdentity(UiStableWidgetIdentityDeclaration):
-    value = "datasets"
-    title = "Datasets"
-
-
-class PipelineEditorWidgetIdentity(UiStableWidgetIdentityDeclaration):
-    value = "pipeline_editor"
-    title = "Pipeline Editor"
 
 
 class PipelineDebugToolbarWidgetIdentity(UiWidgetIdentityDeclaration):
