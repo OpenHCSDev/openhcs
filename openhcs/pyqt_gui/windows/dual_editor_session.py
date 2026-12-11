@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import Any, ClassVar, cast
+from dataclasses import dataclass
+from typing import ClassVar, cast
 
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.authoring.session.step_edit import StepEditState
 from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.execution.session_events import SessionEventObserver
-from arraypipe.session.step_scopes import build_step_scope_id
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.source.source_binding_context import SourceBindingContext
-from arraypipe.steps.function_step import FunctionSpec, FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 from arraypipe.util.artifact_inspection import CompiledArtifactInspection
-from objectstate import ObjectState, ObjectStateEditSession
 from pyqt_reactive.windows.tabbed_editor_window import EditedObject, EditorTab, SaveRefused
 
-from openhcs.pyqt_gui.widgets.step_parameter_editor import StepEditorStateRequest
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +41,12 @@ class StepEditorTab(SessionEventObserver, EditorTab):
 
 
 @dataclass(eq=False)
-class StepEdit(EditedObject):
+class StepEdit(StepEditState, EditedObject):
     """One ``FunctionStep`` of a plate's pipeline while it is being edited."""
 
     tab_family: ClassVar[type[EditorTab]] = StepEditorTab
 
-    #: The step object the pipeline holds; replaced when another editor saves this step.
-    pipeline_step: FunctionStep
-    plate_scope: str
-    orchestrator: Any
+    orchestrator: PipelineOrchestrator
     is_new: bool = False
     list_position: int | None = None
     on_save: Callable[[FunctionStep], None] = _nothing_to_do
@@ -63,23 +57,6 @@ class StepEdit(EditedObject):
     compiled_artifact_inspection_provider: Callable[
         [str], CompiledArtifactInspection | None
     ] = _nothing_to_do
-    #: The clone that is edited, so unsaved changes never reach the pipeline's object.
-    step: FunctionStep = field(init=False)
-    _scope_id: str = field(init=False)
-    _state: ObjectState = field(init=False)
-
-    def __post_init__(self) -> None:
-        self.step = copy.deepcopy(self.pipeline_step)
-        self._scope_id = build_step_scope_id(self.plate_scope, self.step)
-        self._state = StepEditorStateRequest(self._scope_id).resolve()
-
-    @property
-    def scope_id(self) -> str:
-        return self._scope_id
-
-    @property
-    def state(self) -> ObjectState:
-        return self._state
 
     def title(self) -> str:
         name = str(self._state.get_current_values()["name"])
@@ -92,31 +69,6 @@ class StepEdit(EditedObject):
 
     def require_mutation_allowed(self) -> None:
         self.before_mutation()
-
-    def object_session(self) -> ObjectStateEditSession[FunctionStep]:
-        """The ObjectState edit boundary for this step."""
-        return ObjectStateEditSession(
-            state_provider=lambda: self._state,
-            fallback_object=self.step,
-            expected_type=FunctionStep,
-        )
-
-    def function_pattern(self) -> FunctionSpec:
-        """The function pattern the ObjectState currently holds."""
-        return cast(FunctionSpec, self.object_session().parameter_value("func"))
-
-    @staticmethod
-    def normalized_function_pattern(pattern: FunctionSpec) -> FunctionSpec:
-        return cast(
-            FunctionSpec,
-            FunctionStepTransportAuthority.normalize_function_spec(pattern),
-        )
-
-    def apply_function_pattern(self, pattern: FunctionSpec) -> FunctionSpec:
-        """Normalize a function pattern and write it to the ObjectState."""
-        normalized = self.normalized_function_pattern(pattern)
-        self.object_session().update_parameter("func", normalized)
-        return normalized
 
     def compiled_inspection(self) -> CompiledArtifactInspection | None:
         """The plate's current compiled artifact inspection, if it has been compiled."""
