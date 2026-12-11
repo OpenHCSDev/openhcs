@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
+from arraypipe.authoring.code_document_normalization import CodeDocumentNormalizationStrategy
 from arraypipe.config.pipeline_config import get_all_streaming_ports
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
@@ -46,7 +47,7 @@ from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
-from openhcs.pyqt_gui.services.code_document_normalization import CodeDocumentNormalizationStrategy
+import openhcs.pyqt_gui.services.code_document_normalization  # noqa: F401 — registers the plate provider
 from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
