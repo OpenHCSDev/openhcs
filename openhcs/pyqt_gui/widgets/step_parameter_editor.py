@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
 )
 from PySide6.QtCore import Signal, QTimer
+from arraypipe.authoring.session.step_edit import StepEditorStateRequest
 from arraypipe.config.pipeline_config import PipelineConfig, SourceBindingsConfig
 from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.abstract import AbstractStep
@@ -60,32 +61,9 @@ from openhcs.pyqt_gui.services.function_step_code_document import (
 )
 
 from formbridge.forms.parameter_type_utils import ParameterTypeUtils
-from objectstate.object_state import ObjectState, ObjectStateRegistry
+from objectstate.object_state import ObjectStateRegistry
 
 logger = logging.getLogger(__name__)
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class StepEditorStateRequest:
-    """Required ObjectState lookup for opening a step editor."""
-
-    scope_id: str | None
-
-    def resolve(self) -> ObjectState:
-        if self.scope_id is None:
-            raise RuntimeError(
-                "StepParameterEditorWidget requires a scope_id. "
-                "PipelineEditor must register the step before opening the editor."
-            )
-
-        state = ObjectStateRegistry.get_by_scope(self.scope_id)
-        if state is None:
-            raise RuntimeError(
-                f"ObjectState not found for scope_id={self.scope_id}. "
-                "PipelineEditor must register the step before opening the editor. "
-                f"Registry has: {[s.scope_id for s in ObjectStateRegistry.get_all()]}"
-            )
-        return state
 
 
 class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QWidget):
