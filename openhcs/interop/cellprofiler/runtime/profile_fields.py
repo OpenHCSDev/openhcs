@@ -88,7 +88,7 @@ def object_label_artifact_profile_fields(
     source_component_metadata = value.for_value_object_label_artifact_profile_fields(source_component_metadata)
     domain = value.domain
     return {
-        "label_shape": ObjectLabelStorageStrategy.for_value(value).label_shape(value),
+        "label_shape": ObjectLabelStorageStrategy.for_value(value).label_shape(),
         "declared_object_count": domain.declared_object_count,
         "declared_object_ids": len(domain.declared_object_ids),
         "declared_object_id_domains": len(domain.declared_object_id_domains),

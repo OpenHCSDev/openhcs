@@ -1076,7 +1076,7 @@ def _draw_object_labels(
     import skimage.segmentation
 
     for label_plane in ObjectLabelStorageStrategy.for_value(labels).rendering_layers(
-        labels, source_spatial_shape_yx=labels.source_spatial_shape_yx,
+        source_spatial_shape_yx=labels.source_spatial_shape_yx,
     ):
         if label_plane.ndim != 2:
             raise ValueError(
