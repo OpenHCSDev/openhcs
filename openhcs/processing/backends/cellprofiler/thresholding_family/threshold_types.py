@@ -115,8 +115,11 @@ def clip_threshold(
 ThresholdScope = CellProfilerThresholdScope
 
 
-@dataclass(frozen=True)
-class ThresholdMeasurementFields(ThresholdMeasurementFeatureRecord):
+@dataclass(frozen=True, kw_only=True)
+class ThresholdMeasurementFields(
+    ThresholdMeasurementFeatureRecord,
+    ThresholdDiagnosticFields,
+):
     """Fields shared by every threshold measurement row schema."""
 
     slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
@@ -125,13 +128,12 @@ class ThresholdMeasurementFields(ThresholdMeasurementFeatureRecord):
 
 
 @dataclass(frozen=True)
-class ObjectThresholdResult(ThresholdDiagnosticFields, ThresholdMeasurementFields):
+class ObjectThresholdResult(ThresholdMeasurementFields):
     """Threshold measurement row emitted by global thresholding."""
 
 
 @dataclass(frozen=True)
 class AdaptiveObjectThresholdResult(
-    ThresholdDiagnosticFields,
     GuideThresholdMeasurementField,
     ThresholdMeasurementFields,
 ):

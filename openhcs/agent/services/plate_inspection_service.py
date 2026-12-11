@@ -1023,7 +1023,7 @@ class PlateInspectionService:
     ) -> tuple[int, int] | None:
         try:
             mh = handler.metadata_handler
-            dims = mh.at(plate_path).get_grid_dimensions() if isinstance(mh, ImageMetadataHandler) else None
+            dims = mh.handle_grid_dimensions(plate_path)
             return (int(dims[0]), int(dims[1]))
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
@@ -1042,9 +1042,7 @@ class PlateInspectionService:
     ) -> float | None:
         try:
             mh = handler.metadata_handler
-            if not isinstance(mh, ImageMetadataHandler):
-                return None
-            return float(mh.at(plate_path).get_pixel_size())
+            return mh.handle_pixel_size(plate_path)
         except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(

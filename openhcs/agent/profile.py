@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from arraypipe.agent.profile import AgentProfile
 from arraypipe.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
+from arraypipe.application import Application
 
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
@@ -25,8 +27,6 @@ class OpenHCSAgentProfile(AgentProfile):
 
     @classmethod
     def local_onboarding_guidance(cls) -> str:
-        from arraypipe.agent.capability_declarations import agent_capabilities
-        from arraypipe.application import Application
 
         application = Application.active()
         return (
