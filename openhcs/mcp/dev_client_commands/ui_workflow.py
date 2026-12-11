@@ -10,7 +10,7 @@ from formbridge.bridge.service import (
     UiBridgeGatewayTimeoutError,
 )
 from formbridge.selection import SelectedItems, SelectionScope
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     DatasetRowState,
     SessionEventBatch,
     SessionEventsRequest,

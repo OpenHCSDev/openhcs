@@ -6,7 +6,7 @@ from arraypipe.execution.manager_execution_state import ManagerExecutionState
 
 
 
-from openhcs.agent.dto.session import DatasetRowState
+from arraypipe.agent.dto.session import DatasetRowState
 from formbridge.bridge.dto import (
     UiBridgeOperationRef,
     UiBridgeOperationStatus,

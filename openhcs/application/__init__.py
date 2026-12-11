@@ -25,7 +25,6 @@ class OpenHCS(Application):
     zmq_config = OPENHCS_ZMQ_CONFIG
     function_library_package = "openhcs.processing.backends.lib_registry"
     native_function_package = "openhcs.processing.backends"
-    function_registry_module = "openhcs.processing.func_registry"
     execution_launcher_module = "openhcs.runtime.execution_server_main"
     agent_profile_module = "openhcs.agent.profile"
     knowledge_layout = OPENHCS_KNOWLEDGE_LAYOUT

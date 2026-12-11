@@ -16,7 +16,7 @@ from formbridge.bridge.identities import (
     UiLiveOverviewStateSurfaceIdentityDeclaration,
     UiStateSurfaceIdentityDeclarationBase,
 )
-from openhcs.agent.dto.session import DatasetRowState, PipelineStepState
+from arraypipe.agent.dto.session import DatasetRowState, PipelineStepState
 from openhcs.agent.dto.ui_bridge import (
     UiDebugActionState,
     UiDebugRuntimeFrameState,

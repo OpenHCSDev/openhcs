@@ -24,7 +24,7 @@ from metaclass_registry import AutoRegisterMeta
 from formbridge.contracts import AgentError
 from python_introspect import to_jsonable
 
-from openhcs.authoring.session.operations import SkipIfNoKeyLabelMixin
+from arraypipe.authoring.session.operations import SkipIfNoKeyLabelMixin
 
 from arraypipe.registry import KeyedAutoRegistry
 

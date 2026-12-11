@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from formbridge.contracts import AgentWarning
-from openhcs.authoring.session.operations import RendererOperation
+from arraypipe.authoring.session.operations import RendererOperation
 
 
 class CheckForUpdates(RendererOperation):

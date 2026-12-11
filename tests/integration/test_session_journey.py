@@ -23,7 +23,7 @@ from arraypipe.steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations.datasets import (
     AddDatasets,
     InitializeDatasets,
 )

@@ -19,14 +19,12 @@ from formbridge.bridge.dto import (
     UiStateSurfaceSummary,
 )
 from openhcs.agent.dto.ui_bridge import UiPlateManagerState
-from openhcs.agent.ui_bridge_identities import (
-    DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
-)
+from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
+from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from python_introspect import to_jsonable
 from objectstate.object_state import ObjectStateRegistry
-from openhcs.agent.dto.session import DatasetRowState
-from openhcs.authoring.session.views import DatasetListView
+from arraypipe.agent.dto.session import DatasetRowState
+from arraypipe.authoring.session.views import DatasetListView
 from pyqt_reactive.services.scope_color_service import ScopeColorService
 from openhcs.pyqt_gui.services.ui_bridge_live_measurements import (
     _UI_STATE_PROJECTION_ERRORS,

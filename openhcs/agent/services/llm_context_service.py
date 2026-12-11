@@ -47,9 +47,9 @@ from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.authoring.session.operations import SessionOperation
+from arraypipe.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.application import RestartApplication
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations.datasets import (
     DatasetWorkflowOperation,
     ShowLiveResults,
 )

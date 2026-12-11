@@ -21,13 +21,13 @@ from metaclass_registry import AutoRegisterMeta
 from PySide6.QtCore import QObject, Signal
 
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.session import SessionOperationResult
-from openhcs.authoring.session.operations import SessionOperation
+from arraypipe.agent.dto.session import SessionOperationResult
+from arraypipe.authoring.session.operations import SessionOperation
 from openhcs.pyqt_gui.widgets.shared.services.qt_widget_edit_commit import (
     commit_focused_widget_edits,
 )
 
-from openhcs.authoring.session.views import SessionView
+from arraypipe.authoring.session.views import SessionView
 logger = logging.getLogger(__name__)
 
 

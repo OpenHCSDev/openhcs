@@ -21,7 +21,7 @@ from arraypipe.execution.orchestrator_states import (
 )
 from python_introspect import JsonValue
 
-from openhcs.agent.dto.session import DatasetListState, DatasetRowState
+from arraypipe.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.mcp.dev_client_cli_models import McpDevToolCall
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_models import McpDevToolResult

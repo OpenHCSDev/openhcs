@@ -28,7 +28,6 @@ from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
 from openhcs.pyqt_gui.windows.dual_editor_tabs import (
-    ArtifactsTab,
     FunctionPatternTab,
     StepSettingsTab,
 )
@@ -251,13 +250,6 @@ class OpenHCSWindowCreationAuthority:
             parent=None,
         )
         window.connect_session_events(plate_manager.session)
-        window.tab(ArtifactsTab).follow_artifact_signals(
-            compiled_artifact_signal=(
-                plate_manager.compiled_artifact_inspection_changed
-            ),
-            runtime_artifact_signal=plate_manager.runtime_artifact_available,
-            debug_snapshot_signal=plate_manager.debug_snapshot_available,
-        )
         self._select_step_editor_tab(window, editor_scope)
         self._show_window(window)
         return window

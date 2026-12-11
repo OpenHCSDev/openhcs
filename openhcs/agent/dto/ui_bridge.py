@@ -13,7 +13,7 @@ from python_introspect import (
     JsonObject,
 )
 import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     DatasetExecutionLifecycleFields,
     DatasetRowState,
     PipelineStepState,
@@ -25,8 +25,8 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
-from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
+from arraypipe.authoring.session.operations import SessionOperation
+from arraypipe.authoring.session.operations.datasets import DatasetWorkflowOperation
 from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     PipelineDebugToolbarWidgetIdentity,

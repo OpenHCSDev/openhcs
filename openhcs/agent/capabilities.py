@@ -85,7 +85,7 @@ from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     DatasetListState,
     DatasetRequest,
     PipelineStepsState,
@@ -95,8 +95,8 @@ from openhcs.agent.dto.session import (
 )
 from openhcs.agent.dto.viewer import ViewerEndpointDiscoveryResult
 from openhcs.agent.ui_connection import AgentConnectionRequestServiceInvocation
-from openhcs.authoring.session.operations import HeadlessOperation, SessionOperation
-from openhcs.authoring.session.views import DatasetListView, PipelineStepsView
+from arraypipe.authoring.session.operations import HeadlessOperation, SessionOperation
+from arraypipe.authoring.session.views import DatasetListView, PipelineStepsView
 
 
 class ArchitectureCapability(

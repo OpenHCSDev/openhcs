@@ -63,10 +63,9 @@ from pyqt_reactive.widgets.system_monitor import SystemMonitorWidget
 from zmqruntime import EndpointConnectionCancelledError
 
 from formbridge.selection import AllItems, SelectedItems
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     MainWindowWidgetIdentity,
-    PipelineEditorWidgetIdentity,
-    DatasetListWidgetIdentity,
     SystemMonitorWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )

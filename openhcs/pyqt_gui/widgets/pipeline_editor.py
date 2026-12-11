@@ -69,18 +69,18 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 import arraypipe.io.pycodify_formatters  # noqa: F401
+from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
-    PipelineEditorWidgetIdentity,
 )
 from openhcs.authoring.session.dataset_document import authored_pipeline_config
-from openhcs.authoring.session.operations.pipelines import (
+from arraypipe.authoring.session.operations.pipelines import (
     AddPipelineStep,
     EditPipelineStep,
     ShowPipelineCode,
 )
-from openhcs.authoring.session.views import PipelineStepsView
+from arraypipe.authoring.session.views import PipelineStepsView
 from openhcs.pyqt_gui.services.embedded_code_documents import (
     EmbeddedCodeDocumentRegistrationABC,
 )
@@ -102,7 +102,6 @@ from openhcs.pyqt_gui.widgets.shared.services.pipeline_editor_workflows import (
     PipelineEditorDebugWorkflow,
     PipelineEditorFunctionPresentation,
 )
-from openhcs.pyqt_gui.windows.dual_editor_tabs import ArtifactsTab, StepSettingsTab
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
 
 logger = logging.getLogger(__name__)
@@ -607,7 +606,6 @@ class PipelineEditorWidget(
         step_index: int | None = None,
     ) -> DualEditorWindow:
         scope_id = self.current_plate
-        plate_manager = self.service_adapter.main_window.plate_manager_widget
         editor = DualEditorWindow(
             step_data=step,
             is_new=is_new,
@@ -629,14 +627,6 @@ class PipelineEditorWidget(
             **({} if step_index is None else {"step_index": step_index}),
         )
         editor.connect_session_events(self.session)
-        editor.tab(StepSettingsTab).follow_orchestrator_config(
-            plate_manager.orchestrator_config_changed
-        )
-        editor.tab(ArtifactsTab).follow_artifact_signals(
-            compiled_artifact_signal=plate_manager.compiled_artifact_inspection_changed,
-            runtime_artifact_signal=plate_manager.runtime_artifact_available,
-            debug_snapshot_signal=plate_manager.debug_snapshot_available,
-        )
         editor.show()
         editor.raise_()
         editor.activateWindow()
