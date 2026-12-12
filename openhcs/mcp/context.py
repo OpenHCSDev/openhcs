@@ -9,6 +9,9 @@ from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.agent.services.function_catalog_service_base import (
     FunctionCatalogServiceABC,
 )
+from arraypipe.agent.services.object_state_field_help_service import (
+    ObjectStateFieldHelpService,
+)
 from arraypipe.application import Application
 from formbridge.bridge.service import UiBridgeService
 
@@ -20,9 +23,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
-from openhcs.agent.services.object_state_field_help_service import (
-    ObjectStateFieldHelpService,
-)
 from openhcs.agent.services.pipeline_authoring_service import (
     PipelineAuthoringService,
 )
@@ -102,7 +102,7 @@ class OpenHCSAgentContext(AgentContext):
 
     @cached_property
     def object_state_field_help_service(self) -> ObjectStateFieldHelpService:
-        return ObjectStateFieldHelpService(self.ui_bridge_service, self.function_catalog)
+        return self.create_object_state_field_help_service(self.ui_bridge_service)
 
     @cached_property
     def viewer_window_service(self) -> ViewerWindowService:
