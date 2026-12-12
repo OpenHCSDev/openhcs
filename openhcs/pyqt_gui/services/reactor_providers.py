@@ -1,7 +1,7 @@
 """OpenHCS adapters for pyqt-reactive host contracts.
 
 This module registers OpenHCS-specific providers with pyqt-reactive:
-- Codegen provider for Python code generation
+- Shared arraypipe provider for Python code generation
 - Endpoint function catalog for discoverable functions
 - Log discovery provider
 - Server scan provider
@@ -13,15 +13,15 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from arraypipe.authoring.code_document_normalization import CodeDocumentNormalizationStrategy
+from arraypipe.authoring.codegen_provider import ArraypipeCodegenProvider
 from arraypipe.config.pipeline_config import get_all_streaming_ports
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from formbridge.core.log_utils import LogFileInfo
-from formbridge.protocols.codegen_provider import CodegenProviderABC, register_codegen_provider
+from formbridge.protocols.codegen_provider import register_codegen_provider
 from formbridge.protocols.component_selection import (
     ComponentSelectionProviderABC,
     FunctionSelectionProviderABC,
@@ -36,8 +36,11 @@ from formbridge.protocols.log_providers import (
     register_server_scan_provider,
 )
 from formbridge.protocols.preview_formatter import register_preview_formatter
+from formbridge.services.service_registry import ServiceRegistry
+from formbridge.services.zmq_server_scan_service import ZMQServerScanService
+from pyqt_reactive.dialogs.group_by_selector_dialog import GroupBySelectorDialog
+from zmqruntime.execution.logs import ExecutionWorkerLogObservation
 
-import arraypipe.io.pycodify_formatters  # noqa: F401
 from openhcs.application.log_files import (
     classify_log_file,
     discover_logs,
@@ -51,8 +54,6 @@ import openhcs.pyqt_gui.services.code_document_normalization  # noqa: F401 — r
 from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
-DeclarationT = TypeVar("DeclarationT")
-
 
 @dataclass
 class OpenHCSFormGenConfig(FormGenConfig):
@@ -65,42 +66,6 @@ class OpenHCSFormGenConfig(FormGenConfig):
     performance_log_filename: str = "performance.log"
     path_cache_file: str | None = None
     external_editor_env_var: str = "OPENHCS_USE_EXTERNAL_EDITOR"
-
-
-class OpenHCSCodegenProvider(CodegenProviderABC):
-    """Codegen provider backed by pycodify with OpenHCS formatters."""
-
-    def render_assignment(
-        self,
-        value: object,
-        *,
-        assignment_name: str,
-        header: str,
-        clean_mode: bool,
-    ) -> str:
-        from pycodify import Assignment, generate_python_source
-
-        return generate_python_source(
-            Assignment(assignment_name, value),
-            header=header,
-            clean_mode=clean_mode,
-        )
-
-    def normalize_source(
-        self,
-        source: str,
-        *,
-        declaration_type: type[DeclarationT],
-        clean_mode: bool,
-    ) -> str:
-
-        return CodeDocumentNormalizationStrategy.for_declaration_type(
-            declaration_type
-        ).normalize_source(
-            source,
-            declaration_type=declaration_type,
-            clean_mode=clean_mode,
-        )
 
 
 class OpenHCSLogDiscoveryProvider(LogDiscoveryProviderABC):
@@ -140,12 +105,6 @@ class OpenHCSServerScanProvider(ServerScanProviderABC):
         self._config_provider = config_provider
 
     def scan_for_server_logs(self) -> list[LogFileInfo]:
-        from pathlib import Path
-
-        from formbridge.services.zmq_server_scan_service import ZMQServerScanService
-        from zmqruntime.execution.logs import ExecutionWorkerLogObservation
-
-
         config = self._config_provider()
         discovered = []
         ports_to_scan = (
@@ -212,9 +171,6 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
         return axis
 
     def _get_plate_manager(self):
-        from formbridge.services.service_registry import ServiceRegistry
-
-
         return ServiceRegistry.get(PlateManagerWidget)
 
     def _get_current_orchestrator(self) -> PipelineOrchestrator | None:
@@ -262,8 +218,6 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
         parent: Any | None = None,
         **context: Any,
     ) -> list[str] | None:
-        from pyqt_reactive.dialogs.group_by_selector_dialog import GroupBySelectorDialog
-
         return GroupBySelectorDialog.select_components(
             available_components=list(available_components),
             selected_components=list(selected_components),
@@ -315,7 +269,7 @@ def register_reactor_providers(
     set_form_config(config)
 
     # Providers
-    register_codegen_provider(OpenHCSCodegenProvider())
+    register_codegen_provider(ArraypipeCodegenProvider())
     register_log_discovery_provider(OpenHCSLogDiscoveryProvider(ui_config_provider))
     register_server_scan_provider(
         OpenHCSServerScanProvider(lambda: ui_config_provider().zmq)
