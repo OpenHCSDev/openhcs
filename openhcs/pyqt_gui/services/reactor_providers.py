@@ -17,13 +17,13 @@ from typing import Any
 
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.authoring.codegen_provider import ArraypipeCodegenProvider
+from arraypipe.authoring.component_selection import OrchestratorComponentSelectionProvider
 from arraypipe.config.pipeline_config import get_all_streaming_ports
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from formbridge.core.log_utils import LogFileInfo
 from formbridge.protocols.codegen_provider import register_codegen_provider
 from formbridge.protocols.component_selection import (
-    ComponentSelectionProviderABC,
     FunctionSelectionProviderABC,
     register_component_selection_provider,
     register_function_selection_provider,
@@ -148,27 +148,8 @@ class OpenHCSServerScanProvider(ServerScanProviderABC):
         return discovered
 
 
-class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
+class OpenHCSComponentSelectionProvider(OrchestratorComponentSelectionProvider):
     """Component selection provider backed by OpenHCS orchestrator metadata."""
-
-    def is_grouped(self, group_by: Any) -> bool:
-        return bool(group_by.grouping_axes())
-
-    def grouping_label(self, group_by: Any) -> str:
-        return group_by.name.replace("_", " ").title()
-
-    def grouping_overlaps_variable_components(
-        self,
-        group_by: Any,
-        variable_components: Iterable[Any],
-    ) -> bool:
-        variable = tuple(variable_components)
-        return any(axis in variable for axis in group_by.grouping_axes())
-
-    @staticmethod
-    def _grouping_axis(group_by: Any):
-        (axis,) = group_by.grouping_axes()
-        return axis
 
     def _get_plate_manager(self):
         return ServiceRegistry.get(PlateManagerWidget)
@@ -184,31 +165,6 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
         if orchestrator is None:
             return None
         return orchestrator.state.initialized_orchestrator(orchestrator)
-
-    def has_components_available(self, group_by: Any) -> bool:
-        """Check if components are available without fetching them all."""
-        orchestrator = self._get_current_orchestrator()
-        if orchestrator is None:
-            return False
-        return bool(orchestrator.get_component_keys(self._grouping_axis(group_by)))
-
-    def get_component_keys(self, group_by: Any) -> list[str]:
-        orchestrator = self._get_current_orchestrator()
-        if orchestrator is None:
-            raise RuntimeError(
-                "Component selection requires an initialized plate orchestrator."
-            )
-        return orchestrator.get_component_keys(self._grouping_axis(group_by))
-
-    def get_component_display_name(
-        self, group_by: Any, component_key: str
-    ) -> str | None:
-        orchestrator = self._get_current_orchestrator()
-        if orchestrator is None:
-            return None
-        return orchestrator.metadata_cache.get_component_metadata(
-            self._grouping_axis(group_by), component_key
-        )
 
     def select_components(
         self,
