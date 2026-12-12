@@ -22,13 +22,13 @@ from arraypipe.progress.types import ProgressEvent, ProgressQueue, set_progress_
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.execution_artifact_plan_dto import (
+from arraypipe.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,
     PipelineSourceArtifactPlanInspectionRequest,
 )
-from openhcs.agent.services.artifact_plan_inspection_summary import (
+from arraypipe.agent.services.artifact_plan_inspection_summary import (
+    ArtifactPlanProjectionService,
     CompileInspectionResult,
-    artifact_plan_inspection_from_compilation,
 )
 logger = logging.getLogger(__name__)
 
@@ -146,10 +146,12 @@ class ArtifactPlanInspectionService:
         *,
         path_policy: AgentPathPolicy,
         config_service: ConfigService,
+        projection_service: ArtifactPlanProjectionService,
         compile_inspection_gateway: CompileInspectionGatewayABC | None = None,
     ) -> None:
         self._path_policy = path_policy
         self._config_service = config_service
+        self._projection_service = projection_service
         self._compile_inspection_gateway = (
             compile_inspection_gateway or InProcessCompileInspectionGateway()
         )
@@ -254,7 +256,7 @@ class ArtifactPlanInspectionService:
                     ),
                 )
             )
-        return artifact_plan_inspection_from_compilation(
+        return self._projection_service.from_compilation(
             plate_path=str(plate),
             axis_filter=axis_filter,
             compilation=compilation,

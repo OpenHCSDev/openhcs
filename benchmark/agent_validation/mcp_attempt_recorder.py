@@ -58,7 +58,7 @@ from openhcs.agent.ui_bridge_capabilities import (
     UiApplyCodeDocumentCapability,
     UiGetCodeDocumentCapability,
 )
-from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
+from arraypipe.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.agent.dto.session import DatasetListState
 from formbridge.bridge.dto import UiCodeDocument
 from openhcs.mcp.dev_client_models import (

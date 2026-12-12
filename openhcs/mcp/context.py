@@ -79,6 +79,7 @@ class OpenHCSAgentContext(AgentContext):
         return ArtifactPlanInspectionService(
             path_policy=self.path_policy,
             config_service=self.config_service,
+            projection_service=self.artifact_plan_projection_service,
         )
 
     @cached_property

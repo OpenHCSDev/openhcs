@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from inspect import getdoc
 
-from openhcs.agent.dto.execution_artifact_plan_dto import (
+from arraypipe.agent.dto.execution_artifact_plan_dto import (
     ArtifactInputPlanSummary,
     ArtifactMaterializationPlanSummary,
     ArtifactPlanInspection,

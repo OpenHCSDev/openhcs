@@ -82,7 +82,7 @@ __all__ = lazy_exports(
             "RuntimeServerScanRequest",
             "RuntimeServerScanResult",
         ),
-        "openhcs.agent.dto.execution_artifact_plan_dto": (
+        "arraypipe.agent.dto.execution_artifact_plan_dto": (
             "ArtifactInputPlanSummary",
             "ArtifactMaterializationPathSummary",
             "ArtifactMaterializationPlanSummary",
