@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from concurrent.futures import Future
-from dataclasses import dataclass, field
-from typing import Self
 
 from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QFont
@@ -29,6 +27,10 @@ from arraypipe.agent.dto.functions import (
 )
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionUnavailableError
+from arraypipe.authoring.function_catalog import (
+    FunctionCatalogEntryMap,
+    FunctionModuleTreeNode,
+)
 from pyqt_reactive.core.future_completion import FutureCompletion
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared.function_table_browser import (
@@ -39,9 +41,6 @@ from pyqt_reactive.widgets.shared.function_table_browser import (
 from openhcs.pyqt_gui.custom_functions.signals import custom_function_signals
 
 logger = logging.getLogger(__name__)
-
-
-FunctionCatalogEntryMap = Mapping[str, FunctionCatalogEntry]
 
 
 def function_table_rows(
@@ -58,75 +57,6 @@ def function_table_rows(
         )
         for function_id, entry in entries.items()
     }
-
-
-@dataclass(slots=True)
-class FunctionModuleTreeNode:
-    """One module declaration and every endpoint function below it."""
-
-    name: str
-    full_path: str
-    direct_function_ids: list[str] = field(default_factory=list)
-    children: dict[str, Self] = field(default_factory=dict)
-
-    @classmethod
-    def coerce_optional(cls, value: object) -> Self | None:
-        return value if isinstance(value, cls) else None
-
-    @classmethod
-    def forest(cls, entries: FunctionCatalogEntryMap) -> tuple[Self, ...]:
-        """Build the module forest directly from endpoint catalog declarations."""
-        roots: dict[str, Self] = {}
-        for function_id, entry in entries.items():
-            path_parts = tuple(filter(None, (entry.module or "unknown").split(".")))
-            if not path_parts:
-                path_parts = ("unknown",)
-
-            siblings = roots
-            full_path_parts: list[str] = []
-            for part in path_parts:
-                full_path_parts.append(part)
-                node = siblings.get(part)
-                if node is None:
-                    node = cls(name=part, full_path=".".join(full_path_parts))
-                    siblings[part] = node
-                siblings = node.children
-            node.direct_function_ids.append(function_id)
-        return tuple(roots.values())
-
-    @property
-    def function_ids(self) -> tuple[str, ...]:
-        """Return every endpoint function owned by this module subtree."""
-        return (
-            *self.direct_function_ids,
-            *(
-                function_id
-                for child in self.children.values()
-                for function_id in child.function_ids
-            ),
-        )
-
-    @property
-    def function_count(self) -> int:
-        """Return the number of endpoint functions in this module subtree."""
-        return len(self.direct_function_ids) + sum(
-            child.function_count for child in self.children.values()
-        )
-
-    def entries_for_subtree(
-        self,
-        catalog_entries: FunctionCatalogEntryMap,
-    ) -> dict[str, FunctionCatalogEntry]:
-        function_ids = frozenset(self.function_ids)
-        return {
-            function_id: metadata
-            for function_id, metadata in catalog_entries.items()
-            if function_id in function_ids
-        }
-
-    def filter_description(self) -> str:
-        """Return the module filter description shown beside the row count."""
-        return f"filtered by module: {self.full_path}"
 
 
 class FunctionSelectorDialog(QDialog):
@@ -298,15 +228,17 @@ class FunctionSelectorDialog(QDialog):
         module_node: FunctionModuleTreeNode,
     ) -> None:
         """Append one typed module subtree to the Qt tree projection."""
-        module_item = QTreeWidgetItem(parent_container)
-        module_item.setText(
-            0,
-            f"{module_node.name} ({module_node.function_count} functions)",
-        )
-        module_item.setData(0, Qt.ItemDataRole.UserRole, module_node)
-        module_item.setExpanded(False)
-        for child in module_node.children.values():
-            self._append_module_tree_item(module_item, child)
+        pending = [(parent_container, module_node)]
+        while pending:
+            parent, node = pending.pop()
+            module_item = QTreeWidgetItem(parent)
+            module_item.setText(0, f"{node.name} ({node.function_count} functions)")
+            module_item.setData(0, Qt.ItemDataRole.UserRole, node)
+            module_item.setExpanded(False)
+            pending.extend(
+                (module_item, child)
+                for child in reversed(tuple(node.children.values()))
+            )
 
     def setup_ui(self):
         """Setup the dual-pane user interface with tree, filters, and table."""
@@ -448,7 +380,7 @@ class FunctionSelectorDialog(QDialog):
         )
 
         if node is not None:
-            entries = node.entries_for_subtree(self.catalog_entries)
+            entries = node.entries
             self._update_filtered_view(entries, node.filter_description())
         else:
             # No data means show all functions
