@@ -13,7 +13,7 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseSectionSummary,
 )
 
-from openhcs.agent.dto.architecture import (
+from arraypipe.agent.dto.architecture import (
     ArchitectureTopic,
     ArchitectureTopicPage,
     ArchitectureTopicSummary,
@@ -216,9 +216,9 @@ class ArchitectureTopicRenderer(InternalSymbolPresentation):
         if payload.concepts:
             lines.append("Concepts:")
             lines.extend(f"- {concept}" for concept in payload.concepts)
-        if payload.cellprofiler_translation_notes:
-            lines.append("CellProfiler notes:")
-            lines.extend(f"- {note}" for note in payload.cellprofiler_translation_notes)
+        if payload.application_translation_notes:
+            lines.append("Application translation notes:")
+            lines.extend(f"- {note}" for note in payload.application_translation_notes)
         if payload.internal_symbols:
             lines.append("Internal symbols:")
             for symbol in payload.internal_symbols:

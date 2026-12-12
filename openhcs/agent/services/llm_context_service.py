@@ -176,7 +176,7 @@ class CellProfilerTranslationBridgeSection(
         topic = CellProfilerTranslationArchitectureTopic()
         concept_lines = "\n".join(f"- {concept}" for concept in topic.concepts_text)
         note_lines = "\n".join(
-            f"- {note}" for note in topic.cellprofiler_translation_notes_text
+            f"- {note}" for note in topic.application_translation_notes_text
         )
         return f"""=== CELLPROFILER MENTAL MODEL BRIDGE ===
 - If you know CellProfiler, use that model first: CellProfiler compatibility is integrated into OpenHCS compilation and runtime through source bindings, FunctionStep declarations, artifact contracts, runtime values, materialization, and measurements.
