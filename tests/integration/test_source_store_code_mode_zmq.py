@@ -32,6 +32,10 @@ from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
+from arraypipe.session.code_document import (
+    PlateManagerCodeDocumentAuthority,
+    PlateManagerOrchestratorCodePayload,
+)
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     SourceFileName,
@@ -54,10 +58,6 @@ from openhcs.processing.backends.processors.numpy_processor import (
     stack_percentile_normalize,
 )
 from objectstate.lazy_factory import resolve_lazy_configurations_for_serialization
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerCodeDocumentAuthority,
-    PlateManagerOrchestratorCodePayload,
-)
 from tests.ome_zarr_fixture import NGFF_FORMATS, write_ngff_plate
 from openhcs.domains.microscopy.axes import Microscopy
 

@@ -8,6 +8,12 @@ from dataclasses import dataclass, replace
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.callable.function_reference import FunctionReference
+from arraypipe.session.code_document import (
+    PlateManagerCodeDocumentAuthority,
+    PlateManagerCodeNamespace,
+    PlateManagerDocumentAssignments,
+    PlateManagerOrchestratorCodePayload,
+)
 from arraypipe.session.session import Session
 from formbridge.bridge.dto import UiActionInvokeRequest
 from formbridge.bridge.in_process import UiAgentBridgeService
@@ -35,12 +41,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
 )
 from openhcs.pyqt_gui.services.ui_code_document_validator import DeclarativeCodeDocumentAstValidator
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerCodeDocumentAuthority,
-    PlateManagerCodeNamespace,
-    PlateManagerDocumentAssignments,
-    PlateManagerOrchestratorCodePayload,
-)
 from formbridge.bridge.in_process import UiCodeDocumentValidationError
 
 _ORCHESTRATOR_CODE_DOCUMENT_EXAMPLE = PlateManagerDocumentAssignments(

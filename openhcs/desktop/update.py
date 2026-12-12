@@ -18,6 +18,12 @@ from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import urlparse
 from uuid import uuid4
 
+from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
+from arraypipe.session.dataset_document import (
+    AllDatasetDocumentScope,
+    apply_dataset_document,
+    render_dataset_document,
+)
 from objectstate.object_state import ObjectStateRegistry
 import openhcs.pyqt_gui
 from openhcs.application import OpenHCS
@@ -45,14 +51,6 @@ from openhcs.desktop.deployment import (
     DesktopDeploymentError,
 )
 from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
-from openhcs.authoring.session.dataset_document import (
-    AllDatasetDocumentScope,
-    apply_dataset_document,
-    render_dataset_document,
-)
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerCodeDocumentAuthority,
-)
 
 from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 LATEST_RELEASE_API_URL = (

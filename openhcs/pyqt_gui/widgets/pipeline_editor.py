@@ -27,6 +27,7 @@ from arraypipe.execution.session_events import (
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.debug_projection import DebugRuntimeProjection
+from arraypipe.session.dataset_document import authored_pipeline_config
 from arraypipe.session.pipelines import PipelineObjectStateBinding
 from arraypipe.session.session import Session
 from arraypipe.source.source_binding_context import SourceBindingContext
@@ -74,7 +75,6 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
 )
-from openhcs.authoring.session.dataset_document import authored_pipeline_config
 from arraypipe.authoring.session.operations.pipelines import (
     AddPipelineStep,
     EditPipelineStep,

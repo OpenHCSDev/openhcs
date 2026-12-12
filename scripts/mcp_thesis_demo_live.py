@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from arraypipe.agent.capabilities import DescribeConfigSchemaCapability
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
+from arraypipe.session.code_document import PlateManagerDocumentAssignments
 
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import ShowDatasetImages, ShowLiveResults
@@ -81,7 +82,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.ui.shared.plate_manager_code_document import PlateManagerDocumentAssignments
 from openhcs.mcp.dev_client import McpDevClient
 from openhcs.mcp.dev_client_wire_models import (
     DEFAULT_CALL_TIMEOUT_SECONDS,

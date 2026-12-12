@@ -3,6 +3,10 @@ from __future__ import annotations
 import hashlib
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.session.dataset_document import (
+    AllDatasetDocumentScope,
+    DatasetDocumentScope,
+)
 from objectstate.object_state import ObjectStateRegistry
 
 from formbridge.bridge.contracts import (
@@ -31,10 +35,6 @@ from formbridge.bridge.in_process import (
 from formbridge.contracts import AgentError
 from formbridge.selection import AllItems, SelectedItems, SelectionScope
 from openhcs.agent.ui_bridge_identities import DatasetListCodeDocumentIdentity
-from openhcs.authoring.session.dataset_document import (
-    AllDatasetDocumentScope,
-    DatasetDocumentScope,
-)
 from openhcs.pyqt_gui.services.ui_agent_bridge import UiCodeDocumentExecutionService
 
 _UI_DOCUMENT_ERRORS: tuple[type[Exception], ...] = (
