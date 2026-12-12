@@ -7,82 +7,41 @@ from collections.abc import Callable
 from arraypipe.agent.dto.function_parameter_dto import (
     CellProfilerArtifactBindingSummary,
     CellProfilerModuleDeclarationSummary,
-    FunctionArtifactSpec,
     FunctionRuntimeContractSummary,
 )
-from arraypipe.artifacts.payload_kinds import (
-    MeasurementsArtifactType,
-    RelationshipsArtifactType,
+from arraypipe.agent.services.function_catalog_contract_summary import (
+    artifact_specs,
 )
-from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.agent.services.function_catalog_contract_summary import (
+    materialization_rule as shared_materialization_rule,
+)
+from arraypipe.agent.services.function_catalog_contract_summary import (
+    measurement_rule as shared_measurement_rule,
+)
+from arraypipe.agent.services.function_catalog_contract_summary import (
+    pattern_compatibility_rule as shared_pattern_compatibility_rule,
+)
+from arraypipe.agent.services.function_catalog_contract_summary import (
+    source_binding_rule as shared_source_binding_rule,
+)
 from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.unified_registry import FunctionMetadata
-
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import setting_names
-
-MAX_FUNCTION_DETAIL_DOC_CHARS = 50000
-
-
-def _noop_status_callback(_message: str) -> None:
-    """Default status callback when no caller progress listener is attached."""
-
-
-def _import_path(module: str, name: str) -> str:
-    if not module:
-        return name
-    return f"{module}.{name}"
-
-
-def _import_path_candidates(
-    function_id: str, metadata: FunctionMetadata
-) -> frozenset[str]:
-    func = metadata.func
-    module = _metadata_module(metadata)
-    return frozenset(
-        (
-            candidate
-            for candidate in (
-                _import_path(module, _metadata_display_name(function_id, metadata)),
-                _import_path(func.__module__, func.__name__),
-                _import_path(func.__module__, func.__qualname__),
-                _import_path(module, func.__name__),
-                _import_path(module, func.__qualname__),
-            )
-            if candidate
-        )
-    )
-
-
-def _metadata_display_name(function_id: str, metadata: FunctionMetadata) -> str:
-    if metadata.display_name:
-        return metadata.display_name
-    return function_id.rsplit(":", 1)[-1]
-
-
-def _metadata_module(metadata: FunctionMetadata) -> str:
-    if metadata.module:
-        return metadata.module
-    return metadata.func.__module__
 
 
 def _runtime_contract_summary(
     func: Callable, contract: CallableContract | None = None
 ) -> FunctionRuntimeContractSummary:
     contract = contract or CallableContract.from_callable(func)
-    artifact_inputs = _artifact_specs(contract.artifact_inputs)
-    artifact_outputs = _artifact_specs(contract.artifact_outputs)
+    artifact_inputs = artifact_specs(contract.artifact_inputs)
+    artifact_outputs = artifact_specs(contract.artifact_outputs)
     cellprofiler_module = _cellprofiler_module_summary(contract)
     is_cellprofiler_module = cellprofiler_module is not None
-    callable_kind = (
-        "cellprofiler_module" if is_cellprofiler_module else "regular"
-    )
+    callable_kind = "cellprofiler_module" if is_cellprofiler_module else "regular"
     return FunctionRuntimeContractSummary(
         callable_kind=callable_kind,
-        processing_contract=(
-            contract.for_contract_runtime_contract_summary()
-        ),
+        processing_contract=(contract.for_contract_runtime_contract_summary()),
         runtime_bound_parameters=contract.runtime_bound_parameter_names,
         required_axis_roles=tuple(
             role.__name__ for role in contract.required_axis_roles
@@ -94,21 +53,6 @@ def _runtime_contract_summary(
         materialization_rule=_materialization_rule(is_cellprofiler_module, contract),
         measurement_rule=_measurement_rule(is_cellprofiler_module, contract),
         pattern_compatibility_rule=_pattern_compatibility_rule(is_cellprofiler_module),
-    )
-
-
-def _artifact_specs(specs) -> tuple[FunctionArtifactSpec, ...]:
-    return tuple((_artifact_spec(spec) for spec in specs))
-
-
-def _artifact_spec(spec: ArtifactSpec) -> FunctionArtifactSpec:
-    return FunctionArtifactSpec(
-        name=spec.name,
-        kind=spec.artifact_type.value,
-        required=spec.required,
-        sidecar_role=spec.for_spec_artifact_spec(),
-        materialization_uses_source_identity_filename=spec.materialization_uses_source_identity_filename(),
-        viewer_streaming=spec.viewer_streaming.name,
     )
 
 
@@ -168,9 +112,7 @@ def _source_binding_rule(
             "payloads as function kwargs. When multiple label producers are available, "
             "select the exact intended output name; omission remains ambiguous and fails closed."
         )
-    if contract.artifact_inputs:
-        return "Artifact input bindings are resolved from canonical CallableContract artifact_inputs during compilation."
-    return None
+    return shared_source_binding_rule(contract)
 
 
 def _materialization_rule(
@@ -179,21 +121,16 @@ def _materialization_rule(
 ) -> str | None:
     if is_cellprofiler_module:
         return "Concrete CellProfiler sidecars and materialized artifacts are derived from canonical callable artifact outputs and the runtime plan, not chosen by MCP."
-    if contract.artifact_outputs:
-        return "Artifact output materialization is derived from output artifact kinds and compile/runtime materialization policy."
-    return None
+    return shared_materialization_rule(contract)
 
 
 def _measurement_rule(
     is_cellprofiler_module: bool,
     contract: CallableContract,
 ) -> str | None:
-    measurement_kinds = {MeasurementsArtifactType, RelationshipsArtifactType}
-    if any(
-        spec.artifact_type in measurement_kinds
-        for spec in (*contract.artifact_inputs, *contract.artifact_outputs)
-    ):
-        return "Measurement and relationship rows are projected by the selected runtime plan and materialized as declared artifacts."
+    shared_rule = shared_measurement_rule(contract)
+    if shared_rule is not None:
+        return shared_rule
     if is_cellprofiler_module:
         return "If this module emits measurements, row ownership and sharing are declaration/runtime-plan behavior rather than agent-authored wiring."
     return None
@@ -202,20 +139,11 @@ def _measurement_rule(
 def _pattern_compatibility_rule(
     is_cellprofiler_module: bool,
 ) -> str:
-    dict_rule = "Dictionary keys are normalized group identities selected by group_by, may intentionally cover only a subset of available component values, and omit groups that should not be invoked; compilation rejects keys absent from the available component domain."
     if is_cellprofiler_module:
-        return f"Generated CellProfiler lowering uses one CP module contract per FunctionStep by default. Do not mix multiple CP module callables in one generated step unless declarations and compile-time invocation contracts explicitly allow it. {dict_rule}"
-    return f"Regular OpenHCS callables may participate in standard FunctionStep callable, tuple, list, or dict patterns subject to compiler validation. {dict_rule}"
-
-
-def _bounded_detail_doc(
-    doc: str, *, max_doc_chars: int
-) -> tuple[str, bool, int]:
-    effective_max_doc_chars = max(0, min(max_doc_chars, MAX_FUNCTION_DETAIL_DOC_CHARS))
-    if len(doc) <= effective_max_doc_chars:
-        return (doc, False, effective_max_doc_chars)
-    return (
-        doc[:effective_max_doc_chars].rstrip(),
-        True,
-        effective_max_doc_chars,
-    )
+        return (
+            "Generated CellProfiler lowering uses one CP module contract per FunctionStep "
+            "by default. Do not mix multiple CP module callables in one generated step "
+            "unless declarations and compile-time invocation contracts explicitly allow it. "
+            f"{shared_pattern_compatibility_rule()}"
+        )
+    return shared_pattern_compatibility_rule()
