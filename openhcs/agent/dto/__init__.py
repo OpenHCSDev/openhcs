@@ -99,7 +99,7 @@ __all__ = lazy_exports(
         "arraypipe.agent.dto.execution_connection": (
             "ExecutionConnectionSpec",
         ),
-        "openhcs.agent.dto.pipeline": (
+        "arraypipe.agent.dto.pipeline": (
             "CreatePipelineRequest",
             "FunctionSpecRef",
             "FunctionStepAddRequest",

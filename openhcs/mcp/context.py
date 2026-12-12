@@ -12,6 +12,7 @@ from arraypipe.agent.services.function_catalog_service_base import (
 from arraypipe.agent.services.object_state_field_help_service import (
     ObjectStateFieldHelpService,
 )
+from arraypipe.agent.services.pipeline_authoring_service import PipelineAuthoringService
 from arraypipe.application import Application
 from formbridge.bridge.service import UiBridgeService
 
@@ -20,9 +21,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
-from openhcs.agent.services.pipeline_authoring_service import (
-    PipelineAuthoringService,
-)
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
 from openhcs.agent.services.selected_plate_service import SelectedPlateService
