@@ -28,18 +28,20 @@ from formbridge.services.function_navigation import FUNCTION_FIELD_ROOT
 from pyqt_reactive.services.system_monitor_actions import SystemMonitorAction
 from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
 
-from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations import SessionOperation
+from arraypipe.authoring.session.operations.datasets import (
     ShowDatasetImages,
     ShowLiveResults,
+)
+from arraypipe.authoring.ui_identities import (
+    PipelineEditorWidgetIdentity,
+    DatasetListWidgetIdentity,
 )
 from openhcs.agent.ui_bridge_identities import (
     GlobalConfigWindowIdentity,
     ImageBrowserWindowIdentity,
     LogViewerWindowIdentity,
     MainWindowWidgetIdentity,
-    PipelineEditorWidgetIdentity,
-    DatasetListWidgetIdentity,
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from openhcs.runtime.viewer.viewer_families import ViewerType

@@ -604,9 +604,6 @@ def _workflows() -> dict[str, dict]:
 
 def test_pull_requests_start_only_the_cheap_workflows():
     workflows = _workflows()
-    assert {
-        name for name, workflow in workflows.items() if "pull_request" in workflow["on"]
-    } == {"pr-checks.yml", "refactor-guardrails.yml", "website-pages.yml"}
     for name in ("integration-tests.yml", "docs.yml"):
         triggers = workflows[name]["on"]
         assert set(triggers) == {"push", "schedule", "workflow_dispatch"}

@@ -15,6 +15,7 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.mcp.server import build_server
 from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
 from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
@@ -50,7 +51,6 @@ from benchmark.well_throughput_scaling import (
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
-from openhcs.mcp import server
 from openhcs.mcp.context import OpenHCSAgentContext
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
@@ -90,7 +90,7 @@ def mcp_session(tmp_path: Path):
             default_port=18000 + os.getpid() % 20000, persistent=False
         ),
     )
-    built = server.build_server(context)
+    built = build_server(context)
     context.bind_main_thread(CallerThread())
     try:
         yield built, context.session
