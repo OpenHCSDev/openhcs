@@ -41,6 +41,15 @@ from arraypipe.agent.capability_transport import (
     tool_name,
 )
 from arraypipe.agent.dto.common import RenderedSource
+from arraypipe.agent.dto.pipeline import (
+    CreatePipelineRequest,
+    FunctionStepAddRequest,
+    PipelineRef,
+    PipelineSourceRenderRequest,
+    PipelineSpec,
+    PipelineValidationRequest,
+    PipelineValidationResult,
+)
 
 from openhcs.agent import (
     ui_bridge_capabilities as ui_bridge_capabilities,
@@ -61,15 +70,6 @@ from arraypipe.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,
     PipelineSourceArtifactPlanInspectionRequest,
     SourceWorkspaceSummary,
-)
-from openhcs.agent.dto.pipeline import (
-    CreatePipelineRequest,
-    FunctionStepAddRequest,
-    PipelineRef,
-    PipelineSourceRenderRequest,
-    PipelineSpec,
-    PipelineValidationRequest,
-    PipelineValidationResult,
 )
 from openhcs.agent.dto.plate import (
     PlateFileQueryRequest,
