@@ -57,7 +57,7 @@ from openhcs.agent.dto.authoring import (
     AuthoringContext,
     AuthoringContextRequest,
 )
-from openhcs.agent.dto.execution_artifact_plan_dto import (
+from arraypipe.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,
     PipelineSourceArtifactPlanInspectionRequest,
     SourceWorkspaceSummary,
