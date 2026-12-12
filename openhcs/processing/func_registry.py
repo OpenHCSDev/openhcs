@@ -15,9 +15,7 @@ import threading
 import types
 from collections.abc import Callable, Mapping
 from importlib.machinery import PathFinder
-from typing import TYPE_CHECKING
 
-from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from arraypipe.callable.registry_service import RegistryService
 from arraypipe.callable.unified_registry import FunctionMetadata
@@ -168,24 +166,6 @@ def _create_external_virtual_modules(all_functions: Mapping[str, FunctionMetadat
         )
 
 
-def synchronize_custom_function_sources() -> None:
-    """Reconcile persisted custom declarations with their runtime projection."""
-
-
-    manager = CustomFunctionManager()
-    source_revision = manager.source_revision()
-    with _registry_lock:
-        if source_revision == CustomFunctionRuntimeRegistry.source_revision():
-            return
-
-    loaded_count = manager.load_all_custom_functions()
-    if loaded_count:
-        logger.info(
-            "Loaded %d custom function declaration(s)",
-            loaded_count,
-        )
-
-
 def initialize_registry() -> None:
     """Prepare canonical metadata, custom sources, and public import projections."""
 
@@ -198,7 +178,7 @@ def initialize_registry() -> None:
     # Load the canonical projection first so custom name claims are checked
     # against proof already owned by the registry, without a copied sidecar.
     RegistryService.get_all_functions_with_metadata()
-    synchronize_custom_function_sources()
+    CustomFunctionManager().load_all_custom_functions()
     metadata = RegistryService.get_all_functions_with_metadata()
     _create_external_virtual_modules(metadata)
 
