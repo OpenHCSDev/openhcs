@@ -15,9 +15,6 @@ from arraypipe.agent.services.object_state_field_help_service import (
 from arraypipe.application import Application
 from formbridge.bridge.service import UiBridgeService
 
-from openhcs.agent.services.architecture_projection_service import (
-    ArchitectureProjectionService,
-)
 from openhcs.agent.services.artifact_plan_inspection_service import (
     ArtifactPlanInspectionService,
 )
@@ -56,10 +53,6 @@ class OpenHCSAgentContext(AgentContext):
         """The running GUI's execution endpoint, as its UI config last published it."""
 
         return load_cached_ui_execution_endpoint_sync()
-
-    @cached_property
-    def architecture_service(self) -> ArchitectureProjectionService:
-        return ArchitectureProjectionService()
 
     @cached_property
     def pipeline_service(self) -> PipelineAuthoringService:

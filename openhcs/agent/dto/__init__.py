@@ -20,7 +20,7 @@ __all__ = lazy_exports(
             "AuthoringContext",
             "AuthoringContextRequest",
         ),
-        "openhcs.agent.dto.architecture": (
+        "arraypipe.agent.dto.architecture": (
             "ArchitectureTopic",
             "ArchitectureTopicPage",
             "ArchitectureTopicSummary",

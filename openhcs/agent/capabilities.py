@@ -48,7 +48,7 @@ from openhcs.agent import (
 from openhcs.agent import (
     viewer_capabilities as viewer_capabilities,
 )
-from openhcs.agent.dto.architecture import (
+from arraypipe.agent.dto.architecture import (
     ArchitectureTopic,
     ArchitectureTopicPage,
     InternalApiSymbol,

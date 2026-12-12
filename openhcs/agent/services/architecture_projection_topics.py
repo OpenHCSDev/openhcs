@@ -18,7 +18,7 @@ from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProj
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.steps.function_step import FunctionStep
 
-from openhcs.agent.services.architecture_projection_service import (
+from arraypipe.agent.services.architecture_projection_service import (
     ArchitectureTopicProjection,
     InternalApiSymbolSpec,
 )
@@ -96,7 +96,7 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
         "The importer derives stack axes, post-stack grouping, previous-step versus pipeline-start main flow, and exact named artifact contracts from source, module, callable, and producer declarations.",
         "The returned public declarations enter the ordinary OpenHCS compile and execution path without a generated-pipeline or retained .cppipe runtime carrier.",
     )
-    cellprofiler_translation_notes_text = (
+    application_translation_notes_text = (
         "A CellProfiler Image name becomes an OpenHCS semantic source binding or runtime image input.",
         "A CellProfiler Object name becomes an OpenHCS object-label runtime value or artifact contract.",
         "A CellProfiler Measure module becomes a backend function whose typed measurement or relationship observations are recorded in RuntimeValueStore independently of file materialization.",
