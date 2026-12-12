@@ -11,8 +11,8 @@ from arraypipe.callable.function_reference import (
     FunctionReference,
     RegistryFunctionReference,
 )
+from arraypipe.session.code_document import PlateManagerDocumentAssignments
 from formbridge.contracts import AgentError
-from openhcs.ui.shared.plate_manager_code_document import PlateManagerDocumentAssignments
 
 
 class DeclarativeCodeDocumentAstValidator(ast.NodeVisitor):

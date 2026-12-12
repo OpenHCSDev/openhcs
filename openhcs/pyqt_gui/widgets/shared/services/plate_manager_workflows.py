@@ -5,17 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from arraypipe.session.session import Session
-from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
-
-from openhcs.authoring.session.dataset_document import (
+from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
+from arraypipe.session.dataset_document import (
     AllDatasetDocumentScope,
     DatasetDocumentScope,
     apply_dataset_document,
 )
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerCodeDocumentAuthority,
-)
+from arraypipe.session.session import Session
+from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
+
 
 @dataclass(frozen=True, slots=True)
 class PlateManagerCodeWorkflow(ManagerCodeExecutionWorkflow):

@@ -6,10 +6,11 @@ from arraypipe.authoring.code_document_normalization import (
     CodeDocumentNormalizationStrategy,
     DeclarationT,
 )
-from openhcs.ui.shared.plate_manager_code_document import (
+from arraypipe.session.code_document import (
     PlateManagerCodeDocumentAuthority,
     PlateManagerOrchestratorCodePayload,
 )
+
 
 
 class PlateManagerDocumentNormalizationStrategy(CodeDocumentNormalizationStrategy):

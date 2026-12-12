@@ -13,6 +13,7 @@ from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
+from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
 from arraypipe.steps.function_step import FunctionStep
 
 from openhcs.authoring.session.operations.datasets import ShowLiveResults
@@ -52,9 +53,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerTransportEndpoint,
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerCodeDocumentAuthority,
-)
 from scripts.mcp_assay_showcase import (
     ScenarioBlueprint,
     ShowcaseFailure,

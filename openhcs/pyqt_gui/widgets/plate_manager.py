@@ -22,6 +22,11 @@ from arraypipe.execution.session_events import (
     SelectionChanged,
     StatusReported,
 )
+from arraypipe.session.dataset_document import (
+    DatasetDocument,
+    DatasetDocumentScope,
+    render_dataset_document,
+)
 from arraypipe.session.datasets import DatasetRow
 from arraypipe.session.session import Session
 from formbridge.services.window_code_document import use_external_code_editor
@@ -58,11 +63,6 @@ from openhcs.agent.ui_bridge_identities import (
 from arraypipe.authoring.session.dataset_activity import (
     DatasetActivity,
     output_relations,
-)
-from openhcs.authoring.session.dataset_document import (
-    DatasetDocument,
-    DatasetDocumentScope,
-    render_dataset_document,
 )
 from arraypipe.authoring.session.operations.datasets import (
     AddDatasets,

@@ -14,6 +14,7 @@ from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
 from arraypipe.dataset_sources.source import DatasetSource
+from arraypipe.session.code_document import PlateManagerDocumentAssignments
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.authoring_contexts import (
@@ -59,9 +60,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
-from openhcs.ui.shared.plate_manager_code_document import (
-    PlateManagerDocumentAssignments,
-)
 
 
 class AuthoringContextSection(ABC, metaclass=AutoRegisterMeta):
