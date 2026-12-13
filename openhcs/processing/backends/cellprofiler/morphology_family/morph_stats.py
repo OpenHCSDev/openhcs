@@ -12,6 +12,13 @@ class PlaneStats:
     slice_index: int
 
 
+@dataclass(frozen=True)
+class PlaneObjectCountStats(PlaneStats):
+    """Per-plane object-count summary row."""
+
+    object_count: int
+
+
 @dataclass(frozen=True, kw_only=True)
 class ObjectRemovalStats(PlaneStats):
     """Shared object-removal count summary."""

@@ -12,7 +12,10 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import OpenLineStructuringElement
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectCountTransitionStats
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (
+    ObjectCountTransitionStats,
+    PlaneObjectCountStats,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_area_numba,
@@ -38,14 +41,12 @@ class ObjectRemovalTransitionStats(ObjectCountTransitionStats):
     objects_removed: int
 
 
-@dataclass(frozen=True)
-class ResizeObjectsStats:
-    slice_index: int
+@dataclass(frozen=True, kw_only=True)
+class ResizeObjectsStats(PlaneObjectCountStats):
     original_height: int
     original_width: int
     new_height: int
     new_width: int
-    object_count: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -60,9 +61,7 @@ class ErosionStats(ObjectRemovalTransitionStats):
 
 
 @dataclass(frozen=True)
-class DilationStats:
-    slice_index: int
-    object_count: int
+class DilationStats(PlaneObjectCountStats):
     mean_area_before: float
     mean_area_after: float
 
@@ -75,9 +74,8 @@ class DilationStats3D:
 
 
 @dataclass(frozen=True)
-class CentroidStats:
-    slice_index: int
-    object_count: int
+class CentroidStats(PlaneObjectCountStats):
+    """Per-plane centroid object-count summary."""
 
 
 class HorizontalOpenLineStructuringElement(OpenLineStructuringElement):
