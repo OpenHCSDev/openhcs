@@ -117,7 +117,7 @@ from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
-from openhcs.pyqt_gui.windows.dual_editor_window import (
+from arraypipe.qt.windows.dual_editor_window import (
     select_step_editor_tab_after_time_travel,
     step_function_scope,
 )

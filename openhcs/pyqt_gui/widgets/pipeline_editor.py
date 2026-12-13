@@ -97,10 +97,10 @@ from formbridge.bridge.contracts import (
     UiOwnedStateSurfaceDeclaration,
     state_surface_declaration_for_identity,
 )
-from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (
-    OpenHCSSingleRowActionManagerMixin,
+from arraypipe.qt.widgets.shared.manager_mixins import (
+    SingleRowActionManagerMixin,
 )
-from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
+from arraypipe.qt.windows.dual_editor_window import DualEditorWindow
 
 logger = logging.getLogger(__name__)
 
@@ -204,7 +204,7 @@ class StepTooltipBuilder:
 
 
 class PipelineEditorWidget(
-    OpenHCSSingleRowActionManagerMixin,
+    SingleRowActionManagerMixin,
     AbstractManagerWidget,
 ):
     """Build and edit the ordered processing steps for the current dataset.

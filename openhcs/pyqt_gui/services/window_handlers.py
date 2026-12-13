@@ -33,7 +33,7 @@ from arraypipe.qt.windows.dual_editor_tabs import (
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from objectstate.object_state import ObjectState
-from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
+from arraypipe.qt.windows.dual_editor_window import DualEditorWindow
 
 logger = logging.getLogger(__name__)
 

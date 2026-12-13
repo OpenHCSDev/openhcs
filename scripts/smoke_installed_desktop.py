@@ -279,7 +279,7 @@ def _smoke_desktop_restart_worker(
 
     worker_probe = (
         "from pathlib import Path; "
-        "from openhcs.desktop import restart_worker; "
+        "from arraypipe.desktop import restart_worker; "
         "print(Path(restart_worker.__file__).resolve())"
     )
     worker_path = Path(

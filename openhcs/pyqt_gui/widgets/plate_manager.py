@@ -80,8 +80,8 @@ from arraypipe.authoring.session.operations.datasets import (
 )
 from arraypipe.authoring.session.views import DatasetListView
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (
-    OpenHCSSingleRowActionManagerMixin,
+from arraypipe.qt.widgets.shared.manager_mixins import (
+    SingleRowActionManagerMixin,
 )
 from openhcs.pyqt_gui.widgets.shared.services.plate_manager_workflows import (
     PlateManagerCodeWorkflow,
@@ -94,7 +94,7 @@ logger = logging.getLogger(__name__)
 
 
 class PlateManagerWidget(
-    OpenHCSSingleRowActionManagerMixin,
+    SingleRowActionManagerMixin,
     AbstractManagerWidget,
 ):
     """Manage datasets through initialization, compilation, and execution.

@@ -975,7 +975,7 @@ class StepEditorValidator:
     @staticmethod
     def find_step_editor_window() -> Optional[Any]:
         """Find the visible declaration-owned step editor window."""
-        from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
+        from arraypipe.qt.windows.dual_editor_window import DualEditorWindow
 
         for widget in QApplication.topLevelWidgets():
             if isinstance(widget, DualEditorWindow) and widget.isVisible():

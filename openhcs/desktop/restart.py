@@ -10,6 +10,7 @@ import subprocess
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 from PySide6.QtCore import QTimer
 
+import arraypipe.desktop.restart_worker as restart_worker_module
 from openhcs.desktop.update import (
     DesktopRestartEnvironment,
     DesktopRestartPurpose,
@@ -71,7 +72,8 @@ class DesktopSessionRestart:
     def start(self, *, parent_pid: int | None = None) -> bool:
         if not self.session.is_complete:
             raise DesktopUpdateError("The saved OpenHCS restart session is incomplete.")
-        worker = Path(__file__).with_name("restart_worker.py")
+        worker_file = restart_worker_module.__file__
+        worker = Path(worker_file).resolve() if worker_file else Path()
         if not worker.is_file():
             raise DesktopUpdateError("The OpenHCS restart worker is unavailable.")
 
