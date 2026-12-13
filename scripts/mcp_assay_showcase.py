@@ -40,7 +40,7 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.mcp.dev_client import McpDevClient
+from arraypipe.mcp.dev_client_runner import McpDevClient
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = os.environ.get("PYTHON_BIN", sys.executable)

@@ -1,8 +1,17 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.mcp.dev_client_cli_options import McpToolArguments
+from arraypipe.mcp.dev_client_cli_parsers import (
+    add_component_filter_option,
+    add_request_field_option,
+    component_filter_argument,
+    request_field_parameter,
+)
+from arraypipe.mcp.dev_client_commanding import SingleToolCommandSpec
 from python_introspect import JsonValue
 
 from openhcs.agent.dto.plate import (
@@ -10,15 +19,20 @@ from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
     SelectedPlateFileQueryTarget,
 )
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
-from openhcs.mcp.dev_client_cli_options import McpToolArguments
-from openhcs.mcp.dev_client_cli_parsers import (
-    add_component_filter_option,
-    add_request_field_option,
-    component_filter_argument,
-    plate_file_stream_kind_default,
+from openhcs.domains.microscopy.plate.plate_file_inventory import (
+    AllFileSelection,
+    PlateFileSelection,
 )
-from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
+
+
+def plate_file_stream_kind_default(
+    request_type: type,
+    file_paths: Sequence[str],
+) -> type[PlateFileSelection]:
+    """Resolve the CLI stream-kind default through the request DTO."""
+    if file_paths:
+        return AllFileSelection
+    return request_field_parameter(request_type, "kind").default
 
 
 class QueryPlateFilesCommandSpec(SingleToolCommandSpec):

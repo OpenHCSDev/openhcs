@@ -13,17 +13,19 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageSampleRequest,
 )
 from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
-from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
-from openhcs.mcp.dev_client_cli_options import McpToolArguments, ui_connection_arguments
-from openhcs.mcp.dev_client_cli_parsers import (
+from arraypipe.mcp.dev_client_cli_models import add_ui_connection_options
+from arraypipe.mcp.dev_client_cli_options import McpToolArguments, ui_connection_arguments
+from arraypipe.mcp.dev_client_cli_parsers import (
     add_component_filter_option,
     add_request_field_option,
     component_filter_argument,
-    plate_file_stream_kind_default,
     request_field_bool_default,
 )
-from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs.mcp.dev_client_commands.plate_file_commands import PlateFileStreamCommandOptions
+from arraypipe.mcp.dev_client_commanding import SingleToolCommandSpec
+from openhcs.mcp.dev_client_commands.plate_file_commands import (
+    PlateFileStreamCommandOptions,
+    plate_file_stream_kind_default,
+)
 
 
 class SelectedPlateImagesCommandSpec(SingleToolCommandSpec):

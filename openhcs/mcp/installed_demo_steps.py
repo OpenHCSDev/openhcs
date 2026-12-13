@@ -24,10 +24,10 @@ from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from arraypipe.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
+from arraypipe.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
 from openhcs.mcp.dev_client_commands.plate_file_commands import QueryPlateFilesCommandSpec
-from openhcs.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
-from openhcs.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
+from arraypipe.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
+from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 
 
 

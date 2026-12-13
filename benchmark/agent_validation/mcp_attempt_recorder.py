@@ -2,7 +2,7 @@
 
 The recorder does not accept a caller-authored list of OpenHCS semantics.  It
 derives those semantics from the nominal capability declarations and typed
-results emitted by a real :class:`~openhcs.mcp.dev_client_runner.McpDevClient`
+results emitted by a real :class:`~arraypipe.mcp.dev_client_runner.McpDevClient`
 session.  Human/agent observations remain explicit, but compiler, catalogue,
 artifact, and execution evidence cannot be asserted without a matching MCP
 receipt.
@@ -51,21 +51,21 @@ from benchmark.agent_validation.contracts import (
 )
 from benchmark.agent_validation.journal import AttemptJournal
 from benchmark.metrics.memory import MemoryMetric
-from openhcs.agent.capabilities import (
+from arraypipe.agent.capabilities import (
     AddFunctionStepCapability,
     InspectPipelineSourceArtifactPlanCapability,
     RenderPipelineSourceCapability,
     SessionDatasetsCapability,
     ValidatePipelineCapability,
 )
-from openhcs.agent.ui_bridge_capabilities import (
+from arraypipe.agent.ui_bridge_capabilities import (
     UiApplyCodeDocumentCapability,
     UiGetCodeDocumentCapability,
 )
 from arraypipe.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.agent.dto.session import DatasetListState
 from formbridge.bridge.dto import UiCodeDocument
-from openhcs.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
+from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 
 
 @dataclass(frozen=True, slots=True)

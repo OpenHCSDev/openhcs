@@ -59,18 +59,12 @@ from zmqruntime import (
 )
 from zmqruntime.transport import resolve_transport_mode
 
-from openhcs.agent.capabilities import (
-    GetAuthoringContextCapability,
-    InspectPipelineSourceArtifactPlanCapability,
-    InspectPlatePathCapability,
-    SamplePlateImageCapability,
-)
-from openhcs.agent.ui_bridge_capabilities import (
+from arraypipe.agent.capabilities import InspectPipelineSourceArtifactPlanCapability
+from arraypipe.agent.ui_bridge_capabilities import (
     UiCloseWindowCapability,
     UiFocusWindowCapability,
     UiGetStateSurfaceCapability,
     UiGetWidgetTreeCapability,
-    UiInspectSelectedPlateImagesCapability,
     UiInvokeActionCapability,
     UiInvokeWidgetActionCapability,
     UiListActionsCapability,
@@ -78,8 +72,15 @@ from openhcs.agent.ui_bridge_capabilities import (
     UiNavigateWindowCapability,
     UiSnapshotWindowCapability,
 )
+from openhcs.agent.capabilities import (
+    GetAuthoringContextCapability,
+    InspectPlatePathCapability,
+    SamplePlateImageCapability,
+)
+from openhcs.agent.ui_bridge_capabilities import (
+    UiInspectSelectedPlateImagesCapability,
+)
 from formbridge.bridge.dto import (
-    UiActionIdentity,
     UiActionSummary,
     UiCodeDocumentSummary,
     UiWindowSummary,
@@ -92,7 +93,7 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.mcp.dev_client import McpDevClient
+from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.pyqt_gui.config import (
     AgentUiBridgeConfig,
     UIConfig,
