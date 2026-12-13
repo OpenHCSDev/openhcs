@@ -48,7 +48,7 @@ import openhcs  # noqa: F401  # Activate recorded source dependencies before ext
 from polystore.streaming.identity import StreamProducerIdentity, StreamProducerOrigin
 from zmqruntime import TransportMode
 
-from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowKind
+from arraypipe.agent.dto.ui_bridge import UiSelectedDatasetWorkflowKind
 from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from zmqruntime.viewer_protocol import ViewerTransportEndpoint
@@ -378,7 +378,7 @@ class MasterDemoOperations(ABC):
     def run_workflow(
         self,
         item: ScheduledDemo,
-        workflow: UiSelectedPlateWorkflowKind,
+        workflow: UiSelectedDatasetWorkflowKind,
     ) -> None:
         """Run one declared workflow for the scheduled plate."""
 
@@ -764,7 +764,7 @@ def run_scheduled_workflows(
     operations.assert_port_available(item)
     stage_observer("select")
     operations.select_plate(item)
-    for workflow in UiSelectedPlateWorkflowKind:
+    for workflow in UiSelectedDatasetWorkflowKind:
         stage_observer(workflow.name.casefold())
         operations.run_workflow(item, workflow)
 
@@ -1522,7 +1522,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
     def run_workflow(
         self,
         item: ScheduledDemo,
-        workflow: UiSelectedPlateWorkflowKind,
+        workflow: UiSelectedDatasetWorkflowKind,
     ) -> None:
         payload = self._first_payload(
             self._execute(

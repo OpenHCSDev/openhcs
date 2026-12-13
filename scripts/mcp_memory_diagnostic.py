@@ -305,11 +305,7 @@ class MemoryDiagnosticMcpClient:
         return result
 
     async def health(self) -> McpServerHealthResult:
-        from arraypipe.agent.capabilities import (
-            HealthCheckCapability,
-            SearchCapabilitiesCapability,
-        )
-        from openhcs.agent.capabilities import GetAuthoringContextCapability
+        from arraypipe.agent.capabilities import HealthCheckCapability
         from arraypipe.agent.dto.mcp import McpServerHealthResult
 
         result = await self.call(HealthCheckCapability.name, {})
@@ -378,7 +374,7 @@ async def diagnose(
         HealthCheckCapability,
         SearchCapabilitiesCapability,
     )
-    from openhcs.agent.capabilities import GetAuthoringContextCapability
+    from arraypipe.agent.capabilities import GetAuthoringContextCapability
     from arraypipe.mcp.dev_client_call_models import McpDevToolCall
     from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
     from scripts.mcp_memory_diagnostic_launch import DiagnosticServerSpec

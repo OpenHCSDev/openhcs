@@ -181,11 +181,9 @@ __all__ = lazy_exports(
         ),
         "arraypipe.agent.dto.ui_bridge": (
             "UiDatasetListState",
-        ),
-        "openhcs.agent.dto.ui_bridge": (
-            "UiSelectedPlateWorkflowKind",
-            "UiSelectedPlateWorkflowRequest",
-            "UiSelectedPlateWorkflowResult",
+            "UiSelectedDatasetWorkflowKind",
+            "UiSelectedDatasetWorkflowRequest",
+            "UiSelectedDatasetWorkflowResult",
         ),
     },
 )

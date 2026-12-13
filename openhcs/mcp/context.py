@@ -9,51 +9,31 @@ from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.agent.services.function_catalog_service_base import (
     FunctionCatalogServiceABC,
 )
-from arraypipe.agent.services.object_state_field_help_service import (
-    ObjectStateFieldHelpService,
-)
-from arraypipe.agent.services.pipeline_authoring_service import PipelineAuthoringService
-from arraypipe.agent.services.viewer_endpoint_discovery import ViewerEndpointDiscoveryService
-from arraypipe.agent.services.viewer_window_service import ViewerWindowService
 from arraypipe.application import Application
-from formbridge.bridge.service import UiBridgeService
 
+import openhcs.agent.services.llm_context_service  # noqa: F401  (registers OpenHCS authoring context sections)
+import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
 from openhcs.agent.services.selected_plate_service import SelectedPlateService
 from openhcs.agent.services.synthetic_plate_service import (
     SyntheticPlateGenerationService,
 )
-from openhcs.agent.services.ui_bridge_service import OpenHCSUiBridgeService
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
 
 
 class OpenHCSAgentContext(AgentContext):
-    """OpenHCS's agent services: plates, viewers, the running GUI and its catalog."""
+    """OpenHCS's microscopy agent services on top of ArrayPipe's AgentContext."""
 
     @classmethod
     def coerce_optional(cls, value: object) -> OpenHCSAgentContext | None:
         return value if isinstance(value, cls) else None
 
-    @cached_property
-    def viewer_endpoint_discovery_service(self) -> ViewerEndpointDiscoveryService:
-        return ViewerEndpointDiscoveryService()
-
     def execution_endpoint(self) -> OpenHCSZMQConfig:
         """The running GUI's execution endpoint, as its UI config last published it."""
-
         return load_cached_ui_execution_endpoint_sync()
-
-    @cached_property
-    def pipeline_service(self) -> PipelineAuthoringService:
-        return PipelineAuthoringService(self.function_catalog, self.config_service)
-
-    @cached_property
-    def authoring_context_service(self) -> AgentAuthoringContextService:
-        return AgentAuthoringContextService(self.function_catalog, self.config_service)
 
     @cached_property
     def plate_inspection_service(self) -> PlateInspectionService:
@@ -68,24 +48,12 @@ class OpenHCSAgentContext(AgentContext):
         return SyntheticPlateGenerationService(self.path_policy, self.plate_inspection_service)
 
     @cached_property
-    def ui_bridge_service(self) -> UiBridgeService:
-        return OpenHCSUiBridgeService(path_policy=self.path_policy)
-
-    @cached_property
     def selected_plate_service(self) -> SelectedPlateService:
         return SelectedPlateService(
             self.ui_bridge_service,
             self.plate_inspection_service,
             self.plate_streaming_service,
         )
-
-    @cached_property
-    def object_state_field_help_service(self) -> ObjectStateFieldHelpService:
-        return self.create_object_state_field_help_service(self.ui_bridge_service)
-
-    @cached_property
-    def viewer_window_service(self) -> ViewerWindowService:
-        return ViewerWindowService(path_policy=self.path_policy)
 
 
 class HostedOpenHCSAgentContext(OpenHCSAgentContext):

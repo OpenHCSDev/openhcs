@@ -2,18 +2,14 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from dataclasses import replace
-from typing import ClassVar
-
 from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
 from arraypipe.agent.capability_declarations import agent_capabilities
-from arraypipe.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
-from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.dto.config import ConfigSchema
-from arraypipe.agent.services.config_service import ConfigService
-from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
-from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
+from arraypipe.agent.services.authoring_context_service import (
+    AgentAuthoringContextService,
+    AuthoringContextSection,
+    StaticAuthoringContextSection,
+)
 from arraypipe.authoring.ui_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
@@ -21,8 +17,8 @@ from arraypipe.authoring.ui_identities import (
 )
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.session.code_document import PlateManagerDocumentAssignments
-from metaclass_registry import AutoRegisterMeta
 
+import openhcs.agent.capabilities  # noqa: F401  (registers OpenHCS capabilities referenced by sections)
 from openhcs.agent.authoring_contexts import (
     CellProfilerTranslationContext,
     CustomFunctionAuthoringContext,
@@ -52,7 +48,6 @@ from openhcs.agent.authoring_contexts import (
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
-from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from arraypipe.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.application import RestartApplication
 from arraypipe.authoring.session.operations.datasets import (
@@ -60,57 +55,6 @@ from arraypipe.authoring.session.operations.datasets import (
     ShowLiveResults,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
-
-
-class AuthoringContextSection(ABC, metaclass=AutoRegisterMeta):
-    """Nominal section rendered into authoring contexts that share its tags."""
-
-    __registry__: ClassVar[dict[str, type[AuthoringContextSection]]] = {}
-    __registry_key__ = "section_id"
-    __skip_if_no_key__ = True
-
-    section_id: ClassVar[str | None] = None
-
-    @classmethod
-    @abstractmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        raise NotImplementedError
-
-    @classmethod
-    def context_facets(cls) -> tuple[type[AuthoringContextDeclaration], ...]:
-        return AuthoringContextDeclaration.facets_for(cls)
-
-    @classmethod
-    def belongs_to(cls, context: type[AuthoringContextDeclaration]) -> bool:
-        context_facets = context.context_facets()
-        return any(facet in context_facets for facet in cls.context_facets())
-
-
-class StaticAuthoringContextSection(AuthoringContextSection):
-    """Authoring-context section with declaration-owned static content."""
-
-    content: ClassVar[str]
-
-    @classmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        return cls.content
-
-
-def render_authoring_context_sections(
-    context: type[AuthoringContextDeclaration],
-    service: AgentAuthoringContextService,
-) -> tuple[str, ...]:
-    """Render one intent header, its matching sections, and bounded deepening links."""
-    route = context.require_route()
-    sections = tuple(
-        section_type.render(service)
-        for section_type in AuthoringContextSection.__registry__.values()
-        if section_type.belongs_to(context)
-    )
-    header = f"=== {route.title.upper()} ===\nUse this context when {route.use_when}."
-    deepening = service.render_knowledge_targets(context)
-    return (header, *sections, deepening)
 
 
 class CatalogPreparationReadinessSection(
@@ -202,7 +146,7 @@ class RuntimeUiCoordinationSection(
             if issubclass(operation, DatasetWorkflowOperation)
         )
         return f"""=== RUNTIME AND UI COORDINATION ===
-- If the OpenHCS UI is open and the user should see the work, use the UI bridge path: read/apply {code_document_id} as one complete document ({document_fields}), then dispatch {workflow_names} through {agent_capabilities.ui_selected_plate_workflow.name}.
+- If the OpenHCS UI is open and the user should see the work, use the UI bridge path: read/apply {code_document_id} as one complete document ({document_fields}), then dispatch {workflow_names} through {agent_capabilities.ui_selected_dataset_workflow.name}.
 - The headless session (the openhcs_session_* and dataset tools) is a session with no renderer: it can execute, stream to viewers, and write output datasets, but its rows, ObjectState snapshots and selection belong to the MCP process, not to an open UI; use the UI path when the user should see the work.
 - A UI bridge mutation receipt and a workflow terminal state are separate evidence. Retain the returned operation_id, wait once with {agent_capabilities.ui_wait_for_operation_receipt.name} only for bridge receipt terminality, then wait with {agent_capabilities.ui_session_events.name}(after_sequence=<the action's event_sequence>) and read {state_surface_id} with {agent_capabilities.ui_get_state_surface.name} when events arrive, until the selected plate's compile/run state is terminal; do not poll on a timer.
 - An observation timeout does not mean the job failed or stopped. Keep the operation and execution identities, inspect bridge health, then resume reading the same receipt or workflow state. If a mutation response was lost, reconcile current state before retrying; do not issue another Run to test whether the first one started.
@@ -516,7 +460,7 @@ class UiVisibleWorkflowStepsSection(
 - Read, validate, and apply the PlateManager code document with {agent_capabilities.ui_list_code_documents.name}, {agent_capabilities.ui_get_code_document.name}, {agent_capabilities.ui_validate_code_document.name}, and {agent_capabilities.ui_apply_code_document.name}.
 - Add the containing plate directory and initialize with auto-detection. Recognized HCS layouts and CZI/OME stores keep their detected handler; use SourceBindingsConfig only for semantic selection/naming after discovery, or as the SourceBindingsSource ingestion declaration for an otherwise unrecognized arbitrary-file folder.
 - For a write within existing task authorisation: read, explain, re-read, validate, then apply using the fresh document revision and declared confirmation policy; retain the mutation receipt and snapshot facts. Follow "Task authorization" in openhcs_architecture_quick_start for actions outside that authority.
-- Use kind="{PipelineAuthoringContext.require_kind()}" when revising functions or configuration, then return to this UI-owned route. Bound the pipeline's execution well filter for the first run; a viewer-only filter does not reduce processing. Dispatch init, compile, and run through {agent_capabilities.ui_selected_plate_workflow.name} with the current selection revision token, and follow the receipt/workflow distinction above.
+- Use kind="{PipelineAuthoringContext.require_kind()}" when revising functions or configuration, then return to this UI-owned route. Bound the pipeline's execution well filter for the first run; a viewer-only filter does not reduce processing. Dispatch init, compile, and run through {agent_capabilities.ui_selected_dataset_workflow.name} with the current selection revision token, and follow the receipt/workflow distinction above.
 - After terminal execution, request kind="{ViewerReviewAuthoringContext.require_kind()}" for native-resolution source/result and ROI checks before accepting the analysis; successful execution alone does not establish scientific accuracy.
 - For an assay with measurement outputs, completion includes reading the live-measurement surface and reconciling its object identifiers and row cardinality with final labels/ROIs. Invoke the declared Plate Manager Results action when the user should see the same retained tables; do not scrape the widget tree to reconstruct them.
 - Retrieve the targeted code/UI knowledge document below only if the ownership boundary remains unclear."""
@@ -599,100 +543,3 @@ class ObjectStateEditingStepsSection(
 - Apply field changes with {agent_capabilities.ui_mutate_object_state_field.name}; keep save/commit explicit through managed UI actions so dirty/default markers remain inspectable.
 - A field-mutation request token is idempotency, not a base-revision guard. Confirm branch head, re-read the exact field immediately before one small approved mutation, and verify the field and related state surface immediately afterward; prefer a revision-checked code document for related atomic changes.
 - List recovery state with {agent_capabilities.ui_list_snapshots.name} and {agent_capabilities.ui_list_branches.name}. Use {agent_capabilities.ui_restore_snapshot.name} for an approved exact rollback, {agent_capabilities.ui_time_travel_head.name} to return to the current branch head, and {agent_capabilities.ui_switch_branch.name} only for an intentional branch change. Re-read the affected field and state surface after every recovery mutation."""
-
-
-class AgentAuthoringContextService:
-    """Build bounded, registry-grounded context for agents authoring OpenHCS."""
-
-    def __init__(
-        self,
-        function_catalog: FunctionCatalogServiceABC | None = None,
-        config_service: ConfigService | None = None,
-        knowledge_base: KnowledgeBaseService | None = None,
-        *,
-        max_functions: int = 25,
-        max_config_fields: int = 8,
-    ) -> None:
-        self._function_catalog = function_catalog or FunctionCatalogService()
-        self._config_service = config_service or ConfigService()
-        self._knowledge_base = knowledge_base or KnowledgeBaseService()
-        self._max_functions = max_functions
-        self._max_config_fields = max_config_fields
-
-    @property
-    def function_catalog(self) -> FunctionCatalogServiceABC:
-        return self._function_catalog
-
-    @property
-    def config_service(self) -> ConfigService:
-        return self._config_service
-
-    @property
-    def knowledge_base(self) -> KnowledgeBaseService:
-        return self._knowledge_base
-
-    @property
-    def max_functions(self) -> int:
-        return self._max_functions
-
-    @property
-    def max_config_fields(self) -> int:
-        return self._max_config_fields
-
-    def get_authoring_context(self, kind: str = "first_use") -> AuthoringContext:
-        context_declaration = AuthoringContextDeclaration.from_request(kind)
-        return AuthoringContext(
-            schema_version=SCHEMA_VERSION,
-            kind=context_declaration.require_kind(),
-            content="\n\n".join(
-                render_authoring_context_sections(context_declaration, self)
-            ),
-        )
-
-    def render_knowledge_targets(
-        self,
-        context: type[AuthoringContextDeclaration],
-    ) -> str:
-        """Project declaration-owned deepening targets from the live KB catalog."""
-        targets = context.require_route().knowledge_targets
-        catalog = self.knowledge_base.list_documents()
-        documents_by_id = {
-            document.document_id: document for document in catalog.documents
-        }
-        lines = [
-            "=== DEEPEN ONLY WHEN NEEDED ===",
-            (
-                f"Retrieve one relevant source-backed target with "
-                f"{agent_capabilities.get_knowledge_document.name}; use its returned "
-                "section ids to narrow further instead of loading every document."
-            ),
-        ]
-        for target in targets:
-            try:
-                document = documents_by_id[target.document_id]
-            except KeyError as exc:
-                raise RuntimeError(
-                    f"Authoring context {context.require_kind()!r} targets unknown "
-                    f"knowledge document {target.document_id!r}."
-                ) from exc
-            target_id = target.document_id
-            target_id = target.for_target_render_knowledge_targets(target_id)
-            lines.append(f"- {target_id} — {document.title}")
-        return "\n".join(lines)
-
-    def get_bounded_authoring_context(
-        self,
-        request: AuthoringContextRequest,
-    ) -> AuthoringContext:
-        if request.max_chars < 0:
-            raise ValueError("max_chars must be nonnegative.")
-        context = self.get_authoring_context(request.kind)
-        if len(context.content) <= request.max_chars:
-            return context
-        return replace(
-            context,
-            content=(
-                context.content[: request.max_chars]
-                + f"\n...<truncated {len(context.content) - request.max_chars} chars>"
-            ),
-        )

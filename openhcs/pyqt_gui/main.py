@@ -48,11 +48,10 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
     consolidate_multi_plate_summaries,
 )
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
+import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
+import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
 from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.services.main_window_workflows import build_main_window_specs
-from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import (
-    OpenHCSUiBridgeCompositionRoot,
-)
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
@@ -70,7 +69,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
     ui_config_type = UIConfig
     shortcut_config_type = ShortcutConfig
     session_class = OpenHCSSession
-    ui_bridge_composition_root_class = OpenHCSUiBridgeCompositionRoot
 
     UI_STATE_SURFACE_DECLARATIONS = (
         UiOwnedStateSurfaceDeclaration(
