@@ -218,7 +218,7 @@ class TopologyCrossing(NeuriteTopologyClass):
     def pixels(topology, cell_body_labels):
         return _as_pixels((
             np.asarray(list(topology.shared_trace_owners()), dtype=int),
-            *(crossing.core_coordinates(topology.path_coordinates)
+            *(crossing.in_coordinates(topology.path_coordinates).core_coordinates
               for crossing in topology.resolved_crossings),
         ))
 

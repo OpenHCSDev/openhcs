@@ -122,7 +122,8 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
 
     def layer_state_for(self, route_key: str) -> dict[str, NapariWireValue]:
         dimension_state = self.server.layer_route_state.route(route_key).dimension_state()
-        items = self.server.component_groups.existing_items_for(route_key)
+        group = self.server.component_groups.group(route_key)
+        items = group.existing_items()
         layer = self.mounted_layer(route_key)
         intensity_control = NapariNativeImageIntensityPresentation.for_layer(layer)
         native_intensity = (
@@ -146,7 +147,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         payload_summaries = self.payload_summaries_for(dimension_state, item_tuple)
         producer_identities = tuple(
             sorted(
-                self.server.component_groups.producer_identities_for(route_key),
+                group.producer_identities(),
                 key=lambda producer: producer.output_key,
             )
         )
@@ -516,7 +517,7 @@ class NapariViewerStateProjection(NapariViewerProjectionABC[ViewerStateControlOp
                     self.server.component_groups
                 ),
                 ViewerControlField.COMPONENT_ITEM_COUNT.value: sum(
-                    self.server.component_groups.item_count(route_key)
+                    self.server.component_groups.group(route_key).item_count()
                     for route_key in route_keys
                 ),
             }
@@ -557,7 +558,7 @@ class NapariViewerPayloadProjection(
                 self.request.max_total_shape_payloads
             )
         layer_state = self.layer_state_for(route_key)
-        items = self.server.component_groups.existing_items_for(route_key)
+        items = self.server.component_groups.group(route_key).existing_items()
         item_tuple: tuple[NapariStreamLayerItem, ...] = ()
         if items is not None:
             item_tuple = tuple(items)

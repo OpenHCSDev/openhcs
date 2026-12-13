@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -41,25 +42,70 @@ class _ResolvedCrossing:
             tuple(path + path_offset for path in self.core_paths),
         )
 
-    def outward_arms(self, path_coordinates: tuple[np.ndarray, ...]) -> list[np.ndarray]:
+    def in_coordinates(
+        self,
+        path_coordinates: tuple[np.ndarray, ...],
+    ) -> _ResolvedCrossingGeometry:
+        """Bind this resolved crossing to one topology's path coordinates."""
+        return _ResolvedCrossingGeometry(
+            crossing=self,
+            path_coordinates=path_coordinates,
+        )
+
+    def supports_owner(self, owner: int, path_owners: np.ndarray) -> bool:
+        return any(int(path_owners[path]) == owner for path in self.arm_paths)
+
+    def crossover_paths(self, path_owners: np.ndarray) -> tuple[int, ...]:
+        owners = Counter(int(path_owners[path]) for path in self.arm_paths
+                         if path_owners[path] > 0)
+        return tuple(path for path in self.arm_paths if owners[int(path_owners[path])] == 2)
+
+
+@dataclass(frozen=True)
+class _ResolvedCrossingGeometry:
+    """One resolved crossing bound to its topology path coordinates."""
+
+    crossing: _ResolvedCrossing
+    path_coordinates: tuple[np.ndarray, ...]
+
+    @cached_property
+    def core_coordinates(self) -> np.ndarray:
+        if not self.crossing.core_paths:
+            return np.empty((0, 2), dtype=int)
+        return np.concatenate(
+            [self.path_coordinates[path] for path in self.crossing.core_paths]
+        )
+
+    @cached_property
+    def outward_arms(self) -> list[np.ndarray]:
         """Each arm's pixels, ordered from the core outwards."""
         return [
-            path_coordinates[path] if endpoint == 0 else path_coordinates[path][::-1]
-            for path, endpoint in self.arms
+            self.path_coordinates[path]
+            if endpoint == 0
+            else self.path_coordinates[path][::-1]
+            for path, endpoint in self.crossing.arms
         ]
 
-    def replaced_span(
-        self, path_coordinates: tuple[np.ndarray, ...], lookahead: int,
+    def regional_core_coordinates(
+        self,
+        shape: tuple[int, int],
+        origin: tuple[int, int],
     ) -> np.ndarray:
+        coordinates = self.core_coordinates - origin
+        inside = np.all((coordinates >= 0) & (coordinates < shape), axis=1)
+        return coordinates[inside]
+
+    def replaced_span(self, lookahead: int) -> np.ndarray:
         """The core and each arm's first ``lookahead`` pixels: the span whose
         medial axis the crossing distorts, which the owners' routes replace."""
         return np.concatenate([
-            self.core_coordinates(path_coordinates),
-            *(arm[:lookahead] for arm in self.outward_arms(path_coordinates)),
+            self.core_coordinates,
+            *(arm[:lookahead] for arm in self.outward_arms),
         ])
 
     def arm_owners(
-        self, owner_skeleton: np.ndarray, path_coordinates: tuple[np.ndarray, ...],
+        self,
+        owner_skeleton: np.ndarray,
         lookahead: int,
     ) -> tuple[int, ...]:
         """The owner of each arm: the label at its outer pixel, where the
@@ -71,11 +117,12 @@ class _ResolvedCrossing:
         """
         return tuple(
             int(owner_skeleton[tuple(arm[min(lookahead, len(arm) - 1)])])
-            for arm in self.outward_arms(path_coordinates)
+            for arm in self.outward_arms
         )
 
     def passages(
-        self, arm_owners: Sequence[int], path_coordinates: tuple[np.ndarray, ...],
+        self,
+        arm_owners: Sequence[int],
         lookahead: int,
     ) -> tuple[np.ndarray, np.ndarray, dict[int, list[np.ndarray]]]:
         """Return the pixels this crossing replaces, its crossing pixel, and
@@ -89,9 +136,9 @@ class _ResolvedCrossing:
         core through which the owners' passages are shortest, so a straight
         neurite stays straight through it.
         """
-        core = self.core_coordinates(path_coordinates)
-        outward = self.outward_arms(path_coordinates)
-        replaced = self.replaced_span(path_coordinates, lookahead)
+        core = self.core_coordinates
+        outward = self.outward_arms
+        replaced = self.replaced_span(lookahead)
         outer_by_owner: dict[int, list[np.ndarray]] = defaultdict(list)
         for owner, arm in zip(arm_owners, outward):
             if owner > 0:
@@ -108,27 +155,6 @@ class _ResolvedCrossing:
         order = np.lexsort((candidates[:, 1], candidates[:, 0], offsets,
                             np.round(passage_lengths, 9)))
         return replaced, candidates[order[0]], dict(outer_by_owner)
-
-    def supports_owner(self, owner: int, path_owners: np.ndarray) -> bool:
-        return any(int(path_owners[path]) == owner for path in self.arm_paths)
-
-    def crossover_paths(self, path_owners: np.ndarray) -> tuple[int, ...]:
-        owners = Counter(int(path_owners[path]) for path in self.arm_paths
-                         if path_owners[path] > 0)
-        return tuple(path for path in self.arm_paths if owners[int(path_owners[path])] == 2)
-
-    def core_coordinates(self, path_coordinates: tuple[np.ndarray, ...]) -> np.ndarray:
-        if not self.core_paths:
-            return np.empty((0, 2), dtype=int)
-        return np.concatenate([path_coordinates[path] for path in self.core_paths])
-
-    def regional_core_coordinates(
-        self, path_coordinates: tuple[np.ndarray, ...], shape: tuple[int, int],
-        origin: tuple[int, int],
-    ) -> np.ndarray:
-        coordinates = self.core_coordinates(path_coordinates) - origin
-        inside = np.all((coordinates >= 0) & (coordinates < shape), axis=1)
-        return coordinates[inside]
 
 
 def _merge_nearby_nodes(

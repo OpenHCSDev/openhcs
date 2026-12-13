@@ -1,7 +1,7 @@
 """CellProfiler object-measurement row ownership and completion policies."""
 
 from __future__ import annotations
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -443,31 +443,6 @@ class CellProfilerObjectMeasurementRowPolicy(
             for field_name in MeasurementRowAxisField.object_id_field_names()
         )
 
-    def row_has_measured_object(
-        self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
-        *,
-        metadata_fields: Collection[str],
-    ) -> bool:
-        """Return whether a source row should consume an object row identity."""
-        return self.row_has_result_payload(
-            row_mapping,
-            metadata_fields=metadata_fields,
-        )
-
-    def row_has_result_payload(
-        self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
-        *,
-        metadata_fields: Collection[str],
-    ) -> bool:
-        """Return whether a row carries result values, not just identity padding."""
-        return self.measurement_values_have_result_payload(
-            value
-            for field_name, value in row_mapping.items()
-            if field_name not in metadata_fields
-        )
-
     def measurement_values_have_result_payload(
         self,
         values: Iterable[RuntimeCallableArgument],
@@ -479,14 +454,12 @@ class CellProfilerObjectMeasurementRowPolicy(
         """Return whether a measurement cell is an observed value, not padding."""
         return MeasurementScalarLiteral(value).is_present_measurement_value
 
-    def retains_unmeasured_compact_row(
+    def retains_unmeasured_compact_row_for_schema(
         self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
-        *,
         schema: ObjectMeasurementRowCompletionSchema,
     ) -> bool:
         """Return whether compact row projection should keep an unmeasured row."""
-        del row_mapping, schema
+        del schema
         return True
 
     def required_object_ids_for_axis(
@@ -877,8 +850,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
                 }
             if axis_key not in axis_keys:
                 axis_keys.append(axis_key)
-            measured = self.row_has_measured_object(
-                row_mapping,
+            measured = self.for_row(row_mapping).has_measured_object(
                 metadata_fields=metadata_fields,
             )
             row_entries.append((row_mapping, axis_key, measured))
@@ -886,8 +858,9 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
             ordinal_by_axis_label
         )
         for row_mapping, axis_key, measured in row_entries:
-            if not measured and not self.retains_unmeasured_compact_row(
-                row_mapping,
+            if not measured and not self.for_row(
+                row_mapping
+            ).retains_unmeasured_compact_row(
                 schema=schema,
             ):
                 continue

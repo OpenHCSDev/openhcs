@@ -176,9 +176,10 @@ def _analyze_topology(
                 transitions[first].add(second)
                 transitions[second].add(first)
 
-    root_labels_by_path = _TopologyResult.soma_ownership_seeds(
-        cell_body_labels, outgrowth_width_px, path_coordinates,
+    soma_neighborhood = _TopologyResult.soma_neighborhood(
+        cell_body_labels, outgrowth_width_px,
     )
+    root_labels_by_path = soma_neighborhood.ownership_seeds(path_coordinates)
 
     path_owners, path_distances = _propagate_path_owners(
         path_lengths,
@@ -236,8 +237,8 @@ def _analyze_topology(
         transitions,
         roots_by_cell,
     )
-    process_roots = _TopologyResult.soma_process_roots(
-        cell_body_labels, outgrowth_width_px, path_coordinates, transitions, path_owners,
+    process_roots = soma_neighborhood.process_roots(
+        path_coordinates, transitions, path_owners,
     )
     resolved_crossings = tuple(
         _ResolvedCrossing(node, crossing_arms_by_node[node],

@@ -52,8 +52,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 
 
+@dataclass(frozen=True, slots=True)
 class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):
-    """Absorbed DefineGrid function variant.
+    """Absorbed DefineGrid function variant bound to its declaring module.
 
     Each variant is a subclass keyed by the function it runs.
     """
@@ -63,8 +64,10 @@ class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):
     requires_object_input: ClassVar[bool]
     """The variant derives the grid from object labels."""
 
+    module: ModuleBlock
+
     @staticmethod
-    def from_module(module: ModuleBlock) -> type[DefineGridVariant]:
+    def from_module(module: ModuleBlock) -> DefineGridVariant:
         method = DefineGridManualModule.DefinitionMethod.from_literal(
             _setting_value(
                 module,
@@ -72,11 +75,12 @@ class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):
                 default=DefineGridManualModule.definition_method_default.value,
             )
         )
-        return (
+        variant_cls = (
             AutomaticGrid
             if method is DefineGridManualModule.DefinitionMethod.automatic
             else ManualGrid
         )
+        return variant_cls(module)
 
     @staticmethod
     def for_function(function_name: str) -> type[DefineGridVariant]:
@@ -87,17 +91,18 @@ class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):
         """Answer requires_object_input branch on openhcs.processing.backends.cellprofiler.segmentation.grid.DefineGridVariant."""
         return ObjectLabelsArtifactType
 
-    @classmethod
-    def handle_bind_settings(cls, module, owner: type[DefineGridManualModule]) -> None:
+    def handle_bind_settings(self, owner: type[DefineGridManualModule]) -> None:
         """Dispatch behavior for bind_settings."""
         pass
 
-    @classmethod
-    def handle_define_grid_bound_kwargs(cls, module: ModuleBlock, kwargs, binder: SettingsBinder) -> None:
+    def handle_define_grid_bound_kwargs(
+        self, kwargs, binder: SettingsBinder
+    ) -> None:
         """Dispatch behavior for define_grid_bound_kwargs."""
         pass
 
 
+@dataclass(frozen=True, slots=True)
 class ManualGrid(DefineGridVariant):
     """A grid placed from two coordinate pairs on an image."""
 
@@ -108,19 +113,22 @@ class ManualGrid(DefineGridVariant):
     def answer_requires_object_input(cls):
         return ImageArtifactType
 
-    @classmethod
-    def handle_bind_settings(cls, module, owner: type[DefineGridManualModule]) -> None:
-        manual_method = optional_setting_value(module, owner.manual_definition_method_setting)
+    def handle_bind_settings(self, owner: type[DefineGridManualModule]) -> None:
+        manual_method = optional_setting_value(
+            self.module, owner.manual_definition_method_setting
+        )
         if manual_method is not None and 'coordinate' not in manual_method.casefold():
             raise NotImplementedError('Headless DefineGrid supports coordinate-based manual grids only.')
 
-    @classmethod
-    def handle_define_grid_bound_kwargs(cls, module: ModuleBlock, kwargs, binder: SettingsBinder) -> None:
-        first_x, first_y = _coordinate_pair(_setting_value(module, DefineGridManualModule.first_coordinates_setting, default='100,100'))
-        second_x, second_y = _coordinate_pair(_setting_value(module, DefineGridManualModule.second_coordinates_setting, default='200,200'))
-        kwargs.update({'first_spot_x': first_x, 'first_spot_y': first_y, 'first_spot_row': TypedGridSetting(module, binder, DefineGridManualModule.first_row_setting, default='1').value, 'first_spot_col': TypedGridSetting(module, binder, DefineGridManualModule.first_column_setting, default='1').value, 'second_spot_x': second_x, 'second_spot_y': second_y, 'second_spot_row': TypedGridSetting(module, binder, DefineGridManualModule.second_row_setting, default='8').value, 'second_spot_col': TypedGridSetting(module, binder, DefineGridManualModule.second_column_setting, default='12').value})
+    def handle_define_grid_bound_kwargs(
+        self, kwargs, binder: SettingsBinder
+    ) -> None:
+        first_x, first_y = _coordinate_pair(_setting_value(self.module, DefineGridManualModule.first_coordinates_setting, default='100,100'))
+        second_x, second_y = _coordinate_pair(_setting_value(self.module, DefineGridManualModule.second_coordinates_setting, default='200,200'))
+        kwargs.update({'first_spot_x': first_x, 'first_spot_y': first_y, 'first_spot_row': TypedGridSetting(self.module, binder, DefineGridManualModule.first_row_setting, default='1').value, 'first_spot_col': TypedGridSetting(self.module, binder, DefineGridManualModule.first_column_setting, default='1').value, 'second_spot_x': second_x, 'second_spot_y': second_y, 'second_spot_row': TypedGridSetting(self.module, binder, DefineGridManualModule.second_row_setting, default='8').value, 'second_spot_col': TypedGridSetting(self.module, binder, DefineGridManualModule.second_column_setting, default='12').value})
 
 
+@dataclass(frozen=True, slots=True)
 class AutomaticGrid(DefineGridVariant):
     """A grid derived from previously identified objects."""
 
@@ -161,7 +169,7 @@ def define_grid_bound_kwargs(
             )
         ),
     }
-    DefineGridVariant.from_module(module).handle_define_grid_bound_kwargs(module, kwargs, binder)
+    DefineGridVariant.from_module(module).handle_define_grid_bound_kwargs(kwargs, binder)
     return kwargs
 
 
@@ -387,7 +395,7 @@ class DefineGridManualModule(
         """Bind scalar rows and the two coordinate-pair compound rows."""
 
         variant = DefineGridVariant.from_module(module)
-        variant.handle_bind_settings(module, cls)
+        variant.handle_bind_settings(cls)
         reuse_previous = optional_setting_value(module, cls.reuse_previous_grid_setting)
         if reuse_previous is not None and parse_cellprofiler_bool(reuse_previous):
             raise NotImplementedError(

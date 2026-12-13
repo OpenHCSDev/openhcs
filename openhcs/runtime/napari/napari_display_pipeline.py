@@ -443,7 +443,7 @@ class NapariLayerDisplayPipeline:
         ) in self.server.layer_route_state.mounted_dimension_states():
             if route_key == updated_route_key:
                 continue
-            items = self.server.component_groups.existing_items_for(route_key)
+            items = self.server.component_groups.group(route_key).existing_items()
             if not items:
                 continue
 

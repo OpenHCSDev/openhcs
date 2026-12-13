@@ -41,9 +41,9 @@ class NeuriteAdmissionResult:
         transition. This distinct support is confined to the original root
         neighborhood and nearest accepted soma; it cannot admit remote tracks.
         """
-        _, neighborhood = _TopologyResult.soma_neighborhood(
+        neighborhood = _SomaNeighborhood.from_cell_bodies(
             cell_body_labels, self.outgrowth_width_px,
-        )
+        ).nearest_soma_labels
         return np.where(
             self.planes.soma_attachment_response >= minimum_response,
             neighborhood, 0,
@@ -65,6 +65,95 @@ class NeuriteAdmissionResult:
             (self.mask | (bodies > 0)).astype(np.float32, copy=False)
         )
         return np.asarray(skeleton) > 0
+
+
+@dataclass(frozen=True)
+class _SomaNeighborhood:
+    """Computed distance field and nearest soma labels for one attachment width."""
+
+    soma_distance: np.ndarray
+    nearest_soma_labels: np.ndarray
+
+    @classmethod
+    def from_cell_bodies(
+        cls,
+        cell_body_labels: np.ndarray,
+        outgrowth_width_px: float,
+    ) -> _SomaNeighborhood:
+        distance, nearest = ndi.distance_transform_edt(
+            cell_body_labels == 0, return_indices=True,
+        )
+        labels = np.where(
+            distance <= _TopologyResult.soma_attachment_radius(outgrowth_width_px),
+            cell_body_labels[tuple(nearest)], 0,
+        )
+        return cls(soma_distance=distance, nearest_soma_labels=labels)
+
+    def ownership_seeds(
+        self,
+        path_coordinates: Sequence[np.ndarray],
+    ) -> dict[int, tuple[int, ...]]:
+        """Near-body evidence seeds ownership, not biological process count."""
+        roots = {}
+        for path, coordinates in enumerate(path_coordinates):
+            labels = self.nearest_soma_labels[tuple(coordinates.T)]
+            labels = labels[labels > 0]
+            if labels.size:
+                roots[path] = tuple(
+                    label for label, _ in Counter(map(int, labels)).most_common()
+                )
+        return roots
+
+    def process_roots(
+        self,
+        path_coordinates: Sequence[np.ndarray],
+        transitions: Mapping[int, Iterable[int]],
+        path_owners: np.ndarray,
+    ) -> dict[int, tuple[int, ...]]:
+        """Seed proximal attachments, not every daughter in the root zone.
+
+        A near-soma branch can put its stem and daughters inside the same
+        neighborhood. Only a local minimum of distance to that soma starts a
+        process. Connected equal-distance paths form one attachment plateau;
+        distinct exits separated by a more distal junction remain separate.
+        """
+        proximity_by_owner: dict[int, dict[int, float]] = defaultdict(dict)
+        for path, coordinates in enumerate(path_coordinates):
+            owner = int(path_owners[path])
+            if owner <= 0:
+                continue
+            labels = self.nearest_soma_labels[tuple(coordinates.T)]
+            path_distances = self.soma_distance[tuple(coordinates.T)]
+            if np.any(labels == owner):
+                proximity_by_owner[owner][path] = float(
+                    path_distances[labels == owner].min()
+                )
+        roots: dict[int, list[int]] = defaultdict(list)
+        for owner, proximity in proximity_by_owner.items():
+            remaining = set(proximity)
+            while remaining:
+                seed = min(remaining)
+                plateau = {seed}
+                frontier = [seed]
+                remaining.remove(seed)
+                while frontier:
+                    path = frontier.pop()
+                    adjacent = {
+                        neighbor for neighbor in transitions[path]
+                        if neighbor in remaining
+                        and proximity[neighbor] == proximity[seed]
+                    }
+                    remaining.difference_update(adjacent)
+                    plateau.update(adjacent)
+                    frontier.extend(sorted(adjacent))
+                if any(
+                    neighbor in proximity
+                    and proximity[neighbor] < proximity[seed]
+                    for path in plateau for neighbor in transitions[path]
+                ):
+                    continue
+                roots[owner].append(min(plateau))
+        return {owner: tuple(sorted(paths)) for owner, paths in roots.items()}
 
 
 @dataclass(frozen=True)
@@ -367,85 +456,10 @@ class _TopologyResult:
     @classmethod
     def soma_neighborhood(
         cls, cell_body_labels: np.ndarray, outgrowth_width_px: float,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        distance, nearest = ndi.distance_transform_edt(
-            cell_body_labels == 0, return_indices=True,
-        )
-        labels = np.where(
-            distance <= cls.soma_attachment_radius(outgrowth_width_px),
-            cell_body_labels[tuple(nearest)], 0,
-        )
-        return distance, labels
-
-    @classmethod
-    def soma_ownership_seeds(
-        cls, cell_body_labels: np.ndarray, outgrowth_width_px: float,
-        path_coordinates: Sequence[np.ndarray],
-    ) -> dict[int, tuple[int, ...]]:
-        """Near-body evidence seeds ownership, not biological process count."""
-        _, neighborhood = cls.soma_neighborhood(cell_body_labels, outgrowth_width_px)
-        roots = {}
-        for path, coordinates in enumerate(path_coordinates):
-            labels = neighborhood[tuple(coordinates.T)]
-            labels = labels[labels > 0]
-            if labels.size:
-                roots[path] = tuple(label for label, _ in Counter(map(int, labels)).most_common())
-        return roots
-
-    @classmethod
-    def soma_process_roots(
-        cls, cell_body_labels: np.ndarray, outgrowth_width_px: float,
-        path_coordinates: Sequence[np.ndarray],
-        transitions: Mapping[int, Iterable[int]],
-        path_owners: np.ndarray,
-    ) -> dict[int, tuple[int, ...]]:
-        """Seed proximal attachments, not every daughter in the root zone.
-
-        A near-soma branch can put its stem and daughters inside the same
-        neighborhood. Only a local minimum of distance to that soma starts a
-        process. Connected equal-distance paths form one attachment plateau;
-        distinct exits separated by a more distal junction remain separate.
-        """
-        distance, neighborhood = cls.soma_neighborhood(
+    ) -> _SomaNeighborhood:
+        return _SomaNeighborhood.from_cell_bodies(
             cell_body_labels, outgrowth_width_px,
         )
-        proximity_by_owner: dict[int, dict[int, float]] = defaultdict(dict)
-        for path, coordinates in enumerate(path_coordinates):
-            owner = int(path_owners[path])
-            if owner <= 0:
-                continue
-            labels = neighborhood[tuple(coordinates.T)]
-            path_distances = distance[tuple(coordinates.T)]
-            if np.any(labels == owner):
-                proximity_by_owner[owner][path] = float(
-                    path_distances[labels == owner].min()
-                )
-        roots: dict[int, list[int]] = defaultdict(list)
-        for owner, proximity in proximity_by_owner.items():
-            remaining = set(proximity)
-            while remaining:
-                seed = min(remaining)
-                plateau = {seed}
-                frontier = [seed]
-                remaining.remove(seed)
-                while frontier:
-                    path = frontier.pop()
-                    adjacent = {
-                        neighbor for neighbor in transitions[path]
-                        if neighbor in remaining
-                        and proximity[neighbor] == proximity[seed]
-                    }
-                    remaining.difference_update(adjacent)
-                    plateau.update(adjacent)
-                    frontier.extend(sorted(adjacent))
-                if any(
-                    neighbor in proximity
-                    and proximity[neighbor] < proximity[seed]
-                    for path in plateau for neighbor in transitions[path]
-                ):
-                    continue
-                roots[owner].append(min(plateau))
-        return {owner: tuple(sorted(paths)) for owner, paths in roots.items()}
 
     def classify_owned_endpoints(
         self,
@@ -603,9 +617,11 @@ class _TopologyResult:
                          for path in crossing.core_paths)
 
     def crossing_core_coordinates(self, *, owner: int) -> np.ndarray:
-        coordinates = [crossing.core_coordinates(self.path_coordinates)
-                       for crossing in self.resolved_crossings
-                       if crossing.supports_owner(owner, self.path_owners)]
+        coordinates = [
+            crossing.in_coordinates(self.path_coordinates).core_coordinates
+            for crossing in self.resolved_crossings
+            if crossing.supports_owner(owner, self.path_owners)
+        ]
         return np.concatenate(coordinates) if coordinates else np.empty((0, 2), dtype=int)
 
     def crossing_core_mask(
@@ -615,9 +631,9 @@ class _TopologyResult:
         """Project the physical cores reserved by resolved logical crossings."""
         mask = np.zeros(shape, dtype=bool)
         for crossing in self.resolved_crossings:
-            coordinates = crossing.regional_core_coordinates(
-                self.path_coordinates, shape, origin,
-            )
+            coordinates = crossing.in_coordinates(
+                self.path_coordinates
+            ).regional_core_coordinates(shape, origin)
             mask[tuple(coordinates.T)] = True
         return mask
 
@@ -630,9 +646,9 @@ class _TopologyResult:
         for crossing in self.resolved_crossings:
             if not crossing.supports_owner(owner, self.path_owners):
                 continue
-            coordinates = crossing.regional_core_coordinates(
-                self.path_coordinates, occupied_owners.shape, origin,
-            )
+            coordinates = crossing.in_coordinates(
+                self.path_coordinates
+            ).regional_core_coordinates(occupied_owners.shape, origin)
             current = occupied_owners[tuple(coordinates.T)]
             arm_owners = self.path_owners[list(crossing.arm_paths)]
             coordinates = coordinates[(current == 0) | np.isin(current, arm_owners)]
@@ -646,7 +662,13 @@ class _TopologyResult:
         lookahead = self.crossing_lookahead(outgrowth_width_px)
         mask = np.zeros(shape, dtype=bool)
         for crossing in self.resolved_crossings:
-            mask[tuple(crossing.replaced_span(self.path_coordinates, lookahead).T)] = True
+            mask[
+                tuple(
+                    crossing.in_coordinates(self.path_coordinates)
+                    .replaced_span(lookahead)
+                    .T
+                )
+            ] = True
         return mask
 
     def crossing_routes(
@@ -675,11 +697,12 @@ class _TopologyResult:
             return coordinates[np.all((coordinates >= 0) & (coordinates < shape), axis=1)]
 
         for crossing in self.resolved_crossings:
-            arm_owners = crossing.arm_owners(owner_skeleton, self.path_coordinates, lookahead)
+            geometry = crossing.in_coordinates(self.path_coordinates)
+            arm_owners = geometry.arm_owners(owner_skeleton, lookahead)
             if owner not in arm_owners:
                 continue
-            crossing_pixels, centre, outer_by_owner = crossing.passages(
-                arm_owners, self.path_coordinates, lookahead,
+            crossing_pixels, centre, outer_by_owner = geometry.passages(
+                arm_owners, lookahead,
             )
             replaced[tuple(inside(crossing_pixels - offset).T)] = True
             for outer in outer_by_owner[owner]:

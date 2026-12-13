@@ -308,38 +308,45 @@ class NapariStreamLayerItem(NapariStreamLayerMetadataFields):
         ))
 
 
+@dataclass(frozen=True, slots=True)
+class NapariComponentLayerGroup:
+    """One Napari layer route bound to its accumulated component-group store."""
+
+    store: NapariComponentGroupStore
+    layer_key: str
+
+    def producer_identities(self) -> frozenset[StreamProducerIdentity]:
+        return frozenset(item.producer for item in self.existing_items() or ())
+
+    def items(self) -> list[NapariStreamLayerItem]:
+        if self.layer_key not in self.store.groups:
+            self.store.groups[self.layer_key] = []
+        return self.store.groups[self.layer_key]
+
+    def existing_items(self) -> list[NapariStreamLayerItem] | None:
+        if self.layer_key not in self.store.groups:
+            return None
+        return self.store.groups[self.layer_key]
+
+    def item_count(self) -> int:
+        items = self.existing_items()
+        if items is None:
+            return 0
+        return len(items)
+
+    def purge(self) -> None:
+        self.store.groups.pop(self.layer_key, None)
+
+
 @dataclass(slots=True)
 class NapariComponentGroupStore:
     """Own accumulated stream items by Napari layer route."""
 
     groups: dict[str, list[NapariStreamLayerItem]] = field(default_factory=dict)
 
-    def producer_identities_for(self, layer_key: str) -> frozenset[StreamProducerIdentity]:
-        return frozenset(
-            item.producer for item in self.existing_items_for(layer_key) or ()
-        )
-
-    def items_for(self, layer_key: str) -> list[NapariStreamLayerItem]:
-        if layer_key not in self.groups:
-            self.groups[layer_key] = []
-        return self.groups[layer_key]
-
-    def existing_items_for(
-        self,
-        layer_key: str,
-    ) -> list[NapariStreamLayerItem] | None:
-        if layer_key not in self.groups:
-            return None
-        return self.groups[layer_key]
-
-    def item_count(self, layer_key: str) -> int:
-        items = self.existing_items_for(layer_key)
-        if items is None:
-            return 0
-        return len(items)
-
-    def purge(self, layer_key: str) -> None:
-        self.groups.pop(layer_key, None)
+    def group(self, layer_key: str) -> NapariComponentLayerGroup:
+        """Bind one Napari layer route to this component-group store."""
+        return NapariComponentLayerGroup(store=self, layer_key=layer_key)
 
     def clear(self) -> None:
         self.groups.clear()
