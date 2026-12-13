@@ -16,7 +16,7 @@ from arraypipe.authoring.ui_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
 )
 from arraypipe.dataset_sources.source import DatasetSource
-from arraypipe.session.code_document import PlateManagerDocumentAssignments
+from arraypipe.session.code_document import DatasetManagerDocumentAssignments
 
 import openhcs.agent.capabilities  # noqa: F401  (registers OpenHCS capabilities referenced by sections)
 from openhcs.agent.authoring_contexts import (
@@ -139,7 +139,7 @@ class RuntimeUiCoordinationSection(
         del service
         code_document_id = DatasetListCodeDocumentIdentity.require_value()
         state_surface_id = DatasetListStateSurfaceIdentity.require_value()
-        document_fields = ", ".join(PlateManagerDocumentAssignments.names())
+        document_fields = ", ".join(DatasetManagerDocumentAssignments.names())
         workflow_names = ", ".join(
             operation.operation_id
             for operation in SessionOperation.all()

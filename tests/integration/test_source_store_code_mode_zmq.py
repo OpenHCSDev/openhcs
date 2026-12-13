@@ -33,8 +33,8 @@ from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.session.code_document import (
-    PlateManagerCodeDocumentAuthority,
-    PlateManagerOrchestratorCodePayload,
+    DatasetManagerCodeDocumentAuthority,
+    DatasetManagerOrchestratorCodePayload,
 )
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
@@ -128,7 +128,7 @@ def _code_mode_round_trip(
     plate_root: Path,
     bindings: tuple[NamedSourceBinding, ...],
     output_root: Path,
-) -> tuple[str, PlateManagerOrchestratorCodePayload]:
+) -> tuple[str, DatasetManagerOrchestratorCodePayload]:
     global_config = _global_config()
     pipeline_config = PipelineConfig(
         source_bindings_config=LazySourceBindingsConfig(bindings=bindings),
@@ -139,19 +139,19 @@ def _code_mode_round_trip(
             materialization_backend=MaterializeToDisk,
         ),
     )
-    payload = PlateManagerCodeDocumentAuthority.from_values(
+    payload = DatasetManagerCodeDocumentAuthority.from_values(
         plate_paths=[plate_root],
         pipeline_data={plate_root: [_source_step()]},
         global_pipeline_config=global_config,
         per_plate_configs={plate_root: pipeline_config},
     )
-    source = PlateManagerCodeDocumentAuthority.render(payload)
-    restored = PlateManagerCodeDocumentAuthority.from_source(source)
+    source = DatasetManagerCodeDocumentAuthority.render(payload)
+    restored = DatasetManagerCodeDocumentAuthority.from_source(source)
     return source, restored
 
 
 def _payload_values(
-    payload: PlateManagerOrchestratorCodePayload,
+    payload: DatasetManagerOrchestratorCodePayload,
     plate_root: Path,
 ) -> tuple[GlobalPipelineConfig, PipelineConfig, list[FunctionStep]]:
     scope_id = str(plate_root)
@@ -168,7 +168,7 @@ def _payload_values(
 
 def _submission(
     *,
-    payload: PlateManagerOrchestratorCodePayload,
+    payload: DatasetManagerOrchestratorCodePayload,
     plate_root: Path,
     observation_path: Path,
     compile_artifact_id: str | None = None,
