@@ -93,11 +93,11 @@ from formbridge.bridge.dto import (
 )
 from python_introspect import dataclass_from_mapping
 from formbridge.bridge.identities import ManagedWindowWidgetIdentity
+from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.qt.config import ArrayPipeUiBridgeServerConfig
 from openhcs.pyqt_gui.config import (
-    AgentUiBridgeConfig,
     UIConfig,
-    UIConfigCacheEnvironment,
     get_default_ui_config,
 )
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
@@ -533,7 +533,7 @@ def matching_pids(argv_sequence: tuple[str, ...]) -> list[int]:
 def isolated_ui_bridge_endpoint(port: int) -> TransportEndpoint:
     """Resolve the exact bridge endpoint declared for an isolated owned UI."""
 
-    connection = replace(AgentUiBridgeConfig.from_environment(), port=port)
+    connection = replace(ArrayPipeUiBridgeServerConfig.from_environment(), port=port)
     return TransportEndpoint(
         host=connection.host,
         port=connection.require_port("isolated UI bridge port"),

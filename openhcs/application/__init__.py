@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from arraypipe.application import Application, InstalledDistribution
 from formbridge.core.log_utils import LogFileInfo, LogType
 
@@ -45,8 +44,6 @@ class OpenHCS(Application):
         "openhcs.runtime.napari.napari_stream_visualizer",
     )
     github_repository = "OpenHCSDev/openhcs"
-    ui_bridge_descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"
-    ui_bridge_descriptor_directory_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"
 
     @classmethod
     def classify_extra_log_file(cls, log_path: Path) -> LogFileInfo | None:
@@ -67,11 +64,3 @@ class OpenHCS(Application):
     @classmethod
     def desktop_windows_icon_path(cls) -> Path | None:
         return brand_asset_path(BrandAsset.WINDOWS_ICON)
-
-    @classmethod
-    def mcp_child_environment_keys(cls) -> tuple[str, ...]:
-        return (
-            cls.ui_bridge_descriptor_file_variable,
-            cls.ui_bridge_descriptor_directory_variable,
-            *UIConfigCacheEnvironment.child_process_environment_keys(),
-        )
