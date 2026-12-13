@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from arraypipe.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from polystore.streaming.receivers.napari.viewport_presentation import NapariNativeViewportPresentation
@@ -19,25 +20,26 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, slots=True)
 class NapariComponentAwareDisplayCoordinator:
     """Route loaded payload data into debounced Napari layer updates."""
+
+    server: NapariDisplayPipelineServerHost
 
     def display(
         self,
         *,
         data: LayerData,
         stream_layer_context: NapariStreamLayerContext,
-        server: NapariDisplayPipelineServerHost,
     ) -> None:
         routed_data = data
-        self._reconcile_deleted_layers(server)
+        self.reconcile_deleted_layers()
         route = self._route(
             data=routed_data,
             stream_layer_context=stream_layer_context,
-            server=server,
         )
         self._log_route(route)
-        group = self._group_for(server, route.route_key)
+        group = self._group_for(route.route_key)
         self._upsert_item(
             data=routed_data,
             route=route,
@@ -48,7 +50,7 @@ class NapariComponentAwareDisplayCoordinator:
             route.route_key,
             route.item_address.stream_layer_data_type,
         )
-        server.display_pipeline.schedule_layer_update(
+        self.server.display_pipeline.schedule_layer_update(
             route.route_key,
             route.item_address.stream_layer_data_type,
             route,
@@ -56,22 +58,22 @@ class NapariComponentAwareDisplayCoordinator:
             group,
         )
 
-    @staticmethod
     def _route(
+        self,
         *,
         data: LayerData,
         stream_layer_context: NapariStreamLayerContext,
-        server: NapariDisplayPipelineServerHost,
     ) -> NapariLayerRoute:
+        del data
         effective_context = (
             stream_layer_context.display_config.variable_size_handling.routing_context(
                 stream_layer_context
             )
         )
         route = effective_context.layer_route(
-            layer_route_state=server.layer_route_state,
+            layer_route_state=self.server.layer_route_state,
         )
-        server.layer_route_state.route(route.route_key).set_title(route.layer_title)
+        self.server.layer_route_state.route(route.route_key).set_title(route.layer_title)
         return route
 
     @staticmethod
@@ -90,29 +92,23 @@ class NapariComponentAwareDisplayCoordinator:
             route.component_info,
         )
 
-    @staticmethod
-    def _reconcile_deleted_layers(
-        server: NapariDisplayPipelineServerHost,
-    ) -> None:
+    def reconcile_deleted_layers(self) -> None:
         """Purge every route whose native layer was removed from the viewer."""
 
-        for layer_key in tuple(server.layer_route_state.layers):
-            NapariComponentAwareDisplayCoordinator._reconcile_deleted_layer(
-                server,
-                layer_key,
-            )
+        for layer_key in tuple(self.server.layer_route_state.layers):
+            self._reconcile_deleted_layer(layer_key)
 
-    @staticmethod
     def _reconcile_deleted_layer(
-        server: NapariDisplayPipelineServerHost,
+        self,
         layer_key: str,
     ) -> None:
+        server = self.server
         if (
             layer_key in server.layer_route_state.layers
             and server.layer_route_state.layers[layer_key] not in server.viewer.layers
         ):
             num_items = server.component_groups.item_count(layer_key)
-            NapariComponentAwareDisplayCoordinator.purge_route(server, layer_key)
+            self.purge_route(layer_key)
             logger.info(
                 "🔬 NAPARI PROCESS: Reconciling state — '%s' was deleted from viewer; "
                 "purged stale caches (had %d items in component_groups)",
@@ -120,9 +116,9 @@ class NapariComponentAwareDisplayCoordinator:
                 num_items,
             )
 
-    @staticmethod
-    def purge_route(server: NapariDisplayPipelineServerHost, route_key: str) -> None:
+    def purge_route(self, route_key: str) -> None:
         """The one route-release recipe, for native deletion and explicit retirement."""
+        server = self.server
         server.layer_route_state.route(route_key).purge()
         server.display_pipeline.purge_display_work(route_key)
         server.component_groups.purge(route_key)
@@ -130,9 +126,11 @@ class NapariComponentAwareDisplayCoordinator:
         server.batch_processors.purge(route_key)
 
     def retire_layers(
-        self, server: NapariDisplayPipelineServerHost, request: ViewerWindowLayerRetirementRequest,
+        self,
+        request: ViewerWindowLayerRetirementRequest,
     ) -> tuple[str, ...]:
         """Validate the whole observed set before any ordinary native removal."""
+        server = self.server
         with server.layer_route_state.mutation_boundary():
             viewer = server.require_viewer()
             request.control_deadline().remaining_seconds()
@@ -156,18 +154,18 @@ class NapariComponentAwareDisplayCoordinator:
             request.control_deadline().remaining_seconds()
             for route in routes:
                 viewer.layers.remove(server.layer_route_state.route(route).layer())
-                self.purge_route(server, route)
+                self.purge_route(route)
             server.display_pipeline.reconcile_mounted_axis_projections(rematerialize=True)
             if viewport is not None:
                 viewport.apply(presentation)
             return routes
 
-    @staticmethod
     def _group_for(
-        server: NapariDisplayPipelineServerHost,
+        self,
         layer_key: str,
     ) -> list[NapariStreamLayerItem]:
         """Stage intake on its pending generation, never overwrite mounted facts."""
+        server = self.server
         if server.replace_layers:
             return []
         pending = server.layer_route_state.route(layer_key).pending_update()
@@ -214,6 +212,3 @@ class NapariComponentAwareDisplayCoordinator:
             existing_index,
             len(group),
         )
-
-
-_NAPARI_COMPONENT_DISPLAY_COORDINATOR = NapariComponentAwareDisplayCoordinator()

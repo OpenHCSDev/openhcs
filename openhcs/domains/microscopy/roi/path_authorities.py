@@ -78,8 +78,8 @@ class ROICandidatePathAuthority:
             )
         paths = PathHelper(base_path, options)
         return (
-            paths.primary_output_path(options),
-            paths.related_output_path(options, options.summary_suffix),
+            paths.primary_output_path(),
+            paths.related_output_path(options.summary_suffix),
         )
 
 

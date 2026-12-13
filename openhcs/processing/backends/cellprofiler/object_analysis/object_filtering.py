@@ -88,6 +88,7 @@ class FilterObjectsRemovedObjectSourceRelation(
 class FilterObjectsRuntimeInputPlan:
     """Runtime object-label partition for one FilterObjects invocation."""
 
+    request: RuntimeInputBindingRequest
     object_specs: tuple[ArtifactSpec, ...]
     enclosing_spec: ArtifactSpec | None
     measurement_features: tuple[str, ...]
@@ -179,6 +180,7 @@ class FilterObjectsRuntimeInputPlan:
                 if relationship is not None:
                     measurement_relationship_specs.append(relationship)
         return cls(
+            request=request,
             object_specs=object_specs,
             enclosing_spec=enclosing_spec,
             measurement_features=measurement_features,
@@ -259,26 +261,25 @@ class FilterObjectsRuntimeInputPlan:
             return None
         return self.object_specs[0]
 
-    def bind_measurement_inputs(
-        self, request: RuntimeInputBindingRequest
-    ) -> dict[str, RuntimeCallableArgument]:
+    @property
+    def scoped_request(self) -> RuntimeInputBindingRequest:
+        return self.request.with_object_inputs(self.object_specs)
+
+    def bind_measurement_inputs(self) -> dict[str, RuntimeCallableArgument]:
         """Return FilterObjects measurement bindings owned by this runtime plan."""
-        scoped_request = request.with_object_inputs(self.object_specs)
-        measurement_values = self.measurement_vector(scoped_request)
+        measurement_values = self.measurement_vector()
         if measurement_values is not None:
             return {
                 _FilterMeasurementValuesRuntimeParameter.require_parameter_name(): measurement_values
             }
-        measurement_tables = self.measurement_tables(scoped_request)
+        measurement_tables = self.measurement_tables()
         if measurement_tables is None:
             return {}
         return {
             MeasurementTablesRuntimeParameter.require_parameter_name(): measurement_tables
         }
 
-    def measurement_vector(
-        self, request: RuntimeInputBindingRequest
-    ) -> RuntimeCallableArgument | None:
+    def measurement_vector(self) -> RuntimeCallableArgument | None:
         object_spec = self.primary_object_spec
         if object_spec is None:
             return None
@@ -286,10 +287,11 @@ class FilterObjectsRuntimeInputPlan:
         if len(feature_names) != 1:
             return None
         feature_name = str(feature_names[0])
-        labels = request.label_payload_for(object_spec)
+        scoped_request = self.scoped_request
+        labels = scoped_request.label_payload_for(object_spec)
         return (
             CellProfilerObjectMeasurementVectorBinding.for_object(
-                request,
+                scoped_request,
                 object_ref=object_spec,
                 feature_name=feature_name,
                 labels=labels,
@@ -298,41 +300,44 @@ class FilterObjectsRuntimeInputPlan:
             .runtime_value
         )
 
-    def measurement_tables(
-        self, request: RuntimeInputBindingRequest
-    ) -> tuple[MeasurementTable, ...] | None:
+    def measurement_tables(self) -> tuple[MeasurementTable, ...] | None:
         object_spec = self.primary_object_spec
         if object_spec is None:
             return None
         feature_names = self.measurement_features
         if not feature_names:
             return None
-        labels = request.label_payload_for(object_spec)
+        scoped_request = self.scoped_request
+        labels = scoped_request.label_payload_for(object_spec)
         tables_by_identity: dict[int, MeasurementTable] = {}
         for feature_name in feature_names:
             binding = CellProfilerObjectMeasurementVectorBinding.for_object(
-                request,
+                scoped_request,
                 object_ref=object_spec,
                 feature_name=str(feature_name),
                 labels=labels,
             )
-            tables = binding.measurement_tables(request.adapter, match_group=False)
+            tables = binding.measurement_tables(
+                scoped_request.adapter, match_group=False
+            )
             for table in tables:
                 table_identity = id(table)
                 if table_identity not in tables_by_identity:
                     tables_by_identity[table_identity] = table
         if not tables_by_identity:
             raise ValueError(
-                f"{request.adapter.request.require_callable_contract().module_name} declared measurement inputs do not "
+                f"{scoped_request.adapter.request.require_callable_contract().module_name} declared measurement inputs do not "
                 f"provide features {feature_names!r} for object {object_spec.name!r}."
             )
         return tuple(tables_by_identity.values())
 
-    def for_plan_bind_runtime_inputs(self, bound, request: RuntimeInputBindingRequest) -> None:
+    def for_plan_bind_runtime_inputs(self, bound) -> None:
         """Handle plan presence for FilterObjectsInputPolicy.bind_runtime_inputs."""
         if self.enclosing_spec is not None:
             parameter_name = _FilterEnclosingLabelsRuntimeParameter.require_parameter_name()
-            bound[parameter_name] = request.label_argument_for(self.enclosing_spec, parameter_name)
+            bound[parameter_name] = self.request.label_argument_for(
+                self.enclosing_spec, parameter_name
+            )
 
 
 class FilterObjectsInputPolicy(
@@ -351,10 +356,8 @@ class FilterObjectsInputPolicy(
         request: RuntimeInputBindingRequest,
     ) -> dict[str, RuntimeCallableArgument]:
         plan = FilterObjectsRuntimeInputPlan.from_request(request)
-        bound = super().bind_runtime_inputs(
-            request.with_object_inputs(plan.object_specs)
-        )
-        bound.update(plan.bind_measurement_inputs(request))
+        bound = super().bind_runtime_inputs(plan.scoped_request)
+        bound.update(plan.bind_measurement_inputs())
         measurement_tables = tuple(
             bound.get(MeasurementTablesRuntimeParameter.require_parameter_name())
             or ()
@@ -375,7 +378,7 @@ class FilterObjectsInputPolicy(
             ),
             measurement_features=len(plan.measurement_features),
         )
-        plan.for_plan_bind_runtime_inputs(bound, request)
+        plan.for_plan_bind_runtime_inputs(bound)
         if plan.measurement_relationship_specs:
             bound[
                 _FilterParentChildRelationshipsRuntimeParameter.require_parameter_name()

@@ -56,7 +56,9 @@ from openhcs.runtime.napari.napari_control_action_base import (
     NapariAcceptedControlRequest,
     NapariControlAction,
 )
-from openhcs.runtime.napari.napari_display_coordinator import _NAPARI_COMPONENT_DISPLAY_COORDINATOR
+from openhcs.runtime.napari.napari_display_coordinator import (
+    NapariComponentAwareDisplayCoordinator,
+)
 from openhcs.runtime.napari.napari_display_pipeline import (
     NapariDisplayPipelineServerHost,
     NapariLayerDisplayPipeline,
@@ -606,15 +608,16 @@ class NapariViewerServer(
                 "clearing stream state",
                 len(pending_updates),
             )
+        coordinator = NapariComponentAwareDisplayCoordinator(self)
         if self.viewer is not None:
-            _NAPARI_COMPONENT_DISPLAY_COORDINATOR._reconcile_deleted_layers(self)
+            coordinator.reconcile_deleted_layers()
         retained_routes = frozenset(self.layer_route_state.layers)
         for route_key in tuple(
             self.layer_route_state.layer_titles.keys()
             | self.component_groups.groups.keys()
         ):
             if route_key not in retained_routes:
-                _NAPARI_COMPONENT_DISPLAY_COORDINATOR.purge_route(self, route_key)
+                coordinator.purge_route(route_key)
         self.component_values.retain_routes(retained_routes)
         self.display_pipeline.reconcile_mounted_axis_projections(rematerialize=True)
         if not retained_routes:
@@ -754,10 +757,9 @@ class NapariViewerServer(
                     payload_address.components,
                     napari_array_summary(item.data),
                 )
-            _NAPARI_COMPONENT_DISPLAY_COORDINATOR.display(
+            NapariComponentAwareDisplayCoordinator(self).display(
                 data=item.data,
                 stream_layer_context=payload,
-                server=self,
             )
             self.send_ack(payload.transfer, status=_ACK_SUCCESS)
 

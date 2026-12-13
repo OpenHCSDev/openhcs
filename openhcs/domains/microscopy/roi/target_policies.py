@@ -47,7 +47,7 @@ class CombinedROIMaterializationTargetPolicy(
         return (
             ROIMaterializationTarget(
                 archive=ROIMaterializationArchiveIdentity(
-                    request.paths.primary_output_path(request.options)
+                    request.paths.primary_output_path()
                 ),
                 items=request.materialization_input.unprojected_items,
             ),
@@ -69,7 +69,7 @@ class ComponentAddressedCombinedROIMaterializationTargetPolicy(
         request: ROIMaterializationTargetRequest,
     ) -> ROIMaterializationTargets:
         item = request.materialization_input.items[0]
-        output_path = request.paths.primary_output_path(request.options)
+        output_path = request.paths.primary_output_path()
         item_metadata = item.metadata
         archive = (
             ROIMaterializationArchiveIdentity(path=output_path)

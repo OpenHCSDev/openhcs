@@ -146,7 +146,7 @@ def write_spatial_graph_swc(
     )
     return [
         TextOutput(
-            path=ctx.paths(options).primary_output_path(options),
+            path=ctx.paths(options).primary_output_path(),
             content=content,
         )
     ]
@@ -219,7 +219,7 @@ def write_point_roi_zip(
         raise ValueError("Point ROI ZIP requires at least one measured object.")
     metadata = ImagePayloadMetadata(source_provenance=provenance)
     output = PointROIOutput(
-        path=ctx.paths(options).primary_output_path(options),
+        path=ctx.paths(options).primary_output_path(),
         content=ROIArchiveSourceMetadata.bind(rois, metadata),
         metadata=metadata,
     )
@@ -284,7 +284,7 @@ def write_spatial_graph_roi_zip(
 
     return [
         Output(
-            path=ctx.paths(options).primary_output_path(options),
+            path=ctx.paths(options).primary_output_path(),
             content=ROIArchiveSourceMetadata.bind(rois, source_metadata),
             metadata=source_metadata,
         )
