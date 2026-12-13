@@ -14,7 +14,7 @@ from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
 from arraypipe.callable.unified_registry import ImportedLibraryRegistry
-from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
+from arraypipe.callable.runtime_testing_registry import RuntimeTestingRegistryBase
 
 
 class SkimageRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
@@ -55,7 +55,3 @@ class SkimageRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
     def _generate_function_name(self, name: str, module_name: str) -> str:
         """Generate function name with module prefix."""
         return f"{module_name}.{name}"
-
-    def _stack_2d_results(self, func, test_3d):
-        """Stack 2D results using NumPy."""
-        return np.stack([func(test_3d[z]) for z in range(test_3d.shape[0])])

@@ -24,7 +24,7 @@ from arraypipe.callable.callable_preparation import PersistentNumbaKernelPrepara
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
-from openhcs.processing.backends._strategy import MethodKeyedStrategy
+from arraypipe.registry import MethodKeyedStrategy
 from arraybridge.types import MemoryType
 
 _BACKEND_KEY_SEPARATOR = ":"

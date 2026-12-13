@@ -11,7 +11,6 @@ from abc import abstractmethod
 from typing import List, Optional, Tuple
 
 from arraybridge import MemoryType
-from arraybridge.libraries import ArrayLibrary
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import cupy as cupy_func
@@ -20,7 +19,7 @@ from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.util.import_utils import optional_import_placeholder
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.processing.backends._strategy import MethodKeyedStrategy
+from arraypipe.registry import MethodKeyedStrategy
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
     EdgeMagnitudeMethod,
