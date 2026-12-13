@@ -23,7 +23,9 @@ from pyqt_reactive.utils.scroll_filter import install_shift_wheel_scrolling
 
 from openhcs import __version__ as OPENHCS_VERSION
 from openhcs.pyqt_gui.branding import openhcs_application_icon
-from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig, OpenHCS
+from arraypipe.qt.config import QtGuiRuntimeContext
+from openhcs.application import OpenHCS
+from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
 from openhcs.pyqt_gui.services.reactor_providers import register_reactor_providers
 
@@ -42,7 +44,7 @@ class OpenHCSPyQtApp(QApplication):
         self,
         argv: list,
         *,
-        runtime_context: PyQtGuiRuntimeContext,
+        runtime_context: QtGuiRuntimeContext[UIConfig],
     ):
         """
         Initialize the OpenHCS PySide6 application.

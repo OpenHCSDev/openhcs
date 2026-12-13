@@ -51,7 +51,8 @@ from arraypipe.config.pipeline_config import (
 )
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
-from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, get_default_ui_config
+from arraypipe.qt.config import QtGuiRuntimeContext
+from openhcs.pyqt_gui.config import get_default_ui_config
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from arraypipe.qt.windows.config_window import ArrayPipeConfigWindow
@@ -629,7 +630,7 @@ def _launch_application(context: WorkflowContext) -> WorkflowContext:
 
 def _access_plate_manager(context: WorkflowContext) -> WorkflowContext:
     """Access the declaration-owned Plate Manager dock pane."""
-    plate_manager_widget = context.main_window.embedded_widgets.require_plate_manager()
+    plate_manager_widget = context.main_window.embedded_widgets.require_dataset_manager()
     if not isinstance(plate_manager_widget, PlateManagerWidget):
         raise AssertionError("The Plate Manager pane does not own PlateManagerWidget")
 
@@ -1294,7 +1295,7 @@ class TestPyQtGUIWorkflowFoundation:
         )
         app = OpenHCSPyQtApp(
             sys.argv,
-            runtime_context=PyQtGuiRuntimeContext(
+            runtime_context=QtGuiRuntimeContext(
                 replace(base_ui_config, zmq=test_zmq_config),
                 pipeline_runtime=_create_test_global_config(),
             ),
@@ -1382,7 +1383,7 @@ class TestPyQtGUIWorkflowFoundation:
                                 pass
                         widget.floating_windows.clear()
 
-                        plate_manager = widget.embedded_widgets.require_plate_manager()
+                        plate_manager = widget.embedded_widgets.require_dataset_manager()
                         plates = list(plate_manager.plates)
                         if plates:
                             plate_manager.perform_delete(plates)

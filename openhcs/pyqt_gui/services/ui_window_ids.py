@@ -6,17 +6,17 @@ from typing import ClassVar
 
 from arraypipe.authoring.ui_identities import (
     DatasetListWidgetIdentity,
+    GlobalConfigWindowIdentity,
     KnowledgeBaseWindowIdentity,
     LogViewerWindowIdentity,
+    MainWindowWidgetIdentity,
     PipelineEditorWidgetIdentity,
     SystemMonitorWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )
 from openhcs.agent.ui_bridge_identities import (
     AboutOpenHCSWindowIdentity,
-    GlobalConfigWindowIdentity,
     ImageBrowserWindowIdentity,
-    MainWindowWidgetIdentity,
 )
 
 
