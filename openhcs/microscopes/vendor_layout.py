@@ -19,6 +19,7 @@ from polystore.virtual_workspace import SourcePixelRef
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
+from polystore.exceptions import MetadataNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +109,6 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
         filemanager: FileManager,
     ) -> Path:
         """Rename mapped files to their padded vendor spelling with a Z index."""
-        from polystore.exceptions import MetadataNotFoundError
 
 
         metadata = WorkspaceMetadataHandler(filemanager).at(dataset_root)._load_metadata_dict()

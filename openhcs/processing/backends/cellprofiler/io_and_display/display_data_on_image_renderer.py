@@ -13,6 +13,7 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from skimage.measure import regionprops
 import cv2
+from matplotlib import cm
 
 
 class DisplayMode(Enum):
@@ -142,7 +143,6 @@ class DisplayDataOnImageRenderer:
                 )
             if request.display_mode == DisplayMode.COLOR and measurements is not None:
                 # Color map mode
-                from matplotlib import cm
 
                 # Get colormap
                 cmap = cm.get_cmap(request.colormap)

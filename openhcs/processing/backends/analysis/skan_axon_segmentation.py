@@ -11,6 +11,9 @@ import pandas as pd
 
 from openhcs.processing.backends.analysis.skan_axon_metrics import AnalysisDimension
 from openhcs.utils.skan_runtime import SKAN_RUNTIME
+from skimage import filters
+from skimage import morphology
+from skimage.measure import label
 
 
 logger = logging.getLogger(__name__)
@@ -46,7 +49,6 @@ class ImageEdge(Enum):
 # Helper functions for segmentation and preprocessing
 def _segment_axons(image_stack, threshold_method, threshold_value):
     """Segment axons from grayscale image."""
-    from skimage import filters
 
     if threshold_method == ThresholdMethod.OTSU:
         # Global Otsu thresholding
@@ -76,7 +78,6 @@ def _segment_axons(image_stack, threshold_method, threshold_value):
 
 def _remove_small_objects(binary_stack, min_size):
     """Remove small objects from binary image."""
-    from skimage import morphology
 
     # Apply to each slice to preserve 3D connectivity
     cleaned_stack = np.zeros_like(binary_stack)
@@ -97,7 +98,6 @@ def _remove_small_objects(binary_stack, min_size):
 
 def _skeletonize_3d(binary_stack):
     """Create 3D skeleton from binary image."""
-    from skimage import morphology
 
     # Use 3D skeletonization to preserve connectivity
     skeleton_stack = morphology.skeletonize(binary_stack)
@@ -172,7 +172,6 @@ def _filter_by_edge(binary_stack: np.ndarray, edge: ImageEdge) -> np.ndarray:
     Returns:
         Filtered binary mask with only objects touching the specified edge
     """
-    from skimage.measure import label
 
     if not isinstance(edge, ImageEdge):
         raise TypeError(

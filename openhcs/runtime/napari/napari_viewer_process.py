@@ -18,6 +18,7 @@ from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 import openhcs.runtime.napari.napari_control_actions  # noqa: E402, F401
 import openhcs.runtime.napari.napari_intensity_control_actions  # noqa: E402, F401
 import openhcs.runtime.napari.napari_layer_display_handlers  # noqa: E402, F401
+import polystore
 
 try:
     import napari
@@ -107,7 +108,6 @@ def run_napari_viewer_process(
         font_dpi: Explicit Qt font DPI applied before viewer construction
         listen_host: Explicit TCP bind interface; defaults to local-only
     """
-    import polystore
 
     logger.warning(
         "Viewer import provenance: server=%s; openhcs_root=%s; polystore=%s",

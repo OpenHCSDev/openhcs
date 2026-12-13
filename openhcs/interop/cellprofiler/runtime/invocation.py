@@ -25,13 +25,14 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 
 
+@dataclass(frozen=True, kw_only=True)
 class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
     """Shared source-image identity behavior for CellProfiler runtime records."""
 
     SOURCE_ALIASES_FIELD_NAME: ClassVar[str]
 
-    source_aliases: tuple[str, ...]
     payload: RuntimeCallableArgument
+    source_aliases: tuple[str, ...] = ()
 
     @property
     def has_source_identity(self) -> bool:

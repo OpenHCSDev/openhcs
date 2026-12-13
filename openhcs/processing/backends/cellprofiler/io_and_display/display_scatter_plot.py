@@ -23,6 +23,7 @@ from openhcs.processing.backends.cellprofiler.io_and_display.display_modules imp
     _measurement_vector,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_renderers import ScatterPlotData
+import json
 
 
 class MeasurementSource(Enum):
@@ -68,7 +69,6 @@ def display_scatter_plot(
 
     Returns:
         Tuple of (original image, scatter plot data)"""
-    import json
 
     x_vals = _measurement_vector(
         measurement_tables,

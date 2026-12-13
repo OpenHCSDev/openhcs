@@ -16,7 +16,9 @@ from arraypipe.dataset_sources.source import (
 )
 from polystore.filemanager import FileManager
 
+from polystore.backend_registry import register_cleanup_callback
 from polystore.constants import Backend
+from polystore.omero_local import OMEROLocalBackend
 from openhcs.microscopes.omero_metadata import OMEROFilenameParser, OMEROMetadataHandler
 from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
 
@@ -113,10 +115,6 @@ class OMEROPlateRoot(DatasetRootRule):
 
     @classmethod
     def prepare_storage(cls, dataset_id: str, storage_registry) -> str:
-        from polystore.backend_registry import register_cleanup_callback
-        from polystore.omero_local import OMEROLocalBackend
-
-
         omero_manager = OMEROInstanceManager()
         if not omero_manager.connect(timeout=60):
             raise RuntimeError("OMERO server not available")

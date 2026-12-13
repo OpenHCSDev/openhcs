@@ -19,6 +19,8 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiter
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 from scipy.ndimage import distance_transform_edt
+import matplotlib
+from matplotlib.cm import ScalarMappable
 
 
 class DistanceMethod(CellProfilerLiteralEnumMixin, Enum):
@@ -230,8 +232,6 @@ class NeighborRetainedImageRequest:
         self, metric_image: np.ndarray, colormap_name: str
     ) -> np.ndarray:
         """Color one object metric image using CellProfiler-style masked RGB output."""
-        import matplotlib
-        from matplotlib.cm import ScalarMappable
 
         cmap_name = str(colormap_name).strip() or "Default"
         if cmap_name.lower() == "default":

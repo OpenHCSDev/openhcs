@@ -40,6 +40,7 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiWireValue,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -245,7 +246,6 @@ class FijiBatchDispatcher:
 
     def process_image_message(self, message: bytes) -> dict:
         """Parse, copy, and queue one incoming Fiji batch message."""
-        import json
 
         try:
             data = json.loads(message.decode("utf-8"))

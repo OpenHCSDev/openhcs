@@ -69,7 +69,6 @@ def non_local_means_denoise_planes(
     Returns:
         Denoised plane, with the dtype and intensity semantics of scikit-image.
     """
-    from skimage.restoration import denoise_nl_means
 
     if image.ndim != 2:
         raise ValueError(
@@ -286,6 +285,7 @@ from openhcs.processing.backends.processors.weighted_projection import (
     NumpyWeightedProjectionKernelPreparation,
     _indexed_weighted_projection,
 )
+from skimage.restoration import denoise_nl_means
 
 
 @numpy_func(contract=VolumetricToSliceContract)

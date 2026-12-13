@@ -28,7 +28,6 @@ from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
@@ -53,14 +52,14 @@ class RuntimeInputBindingRequest:
 
     adapter: CellProfilerRuntimeAdapter
     kwargs: RuntimeCallableKwargs
-    current_image: RuntimeArrayData
+    current_image: RuntimeCallableArgument
     selected_object_inputs: tuple[ArtifactSpec, ...] | None = None
 
     @classmethod
     def for_image(
         cls,
         adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeArrayData,
+        current_image: RuntimeCallableArgument,
         *,
         kwargs: RuntimeCallableKwargs | None = None,
     ) -> RuntimeInputBindingRequest:

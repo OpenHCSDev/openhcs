@@ -18,6 +18,8 @@ from arraypipe.axes.viewer_display import (
 from python_introspect import RegisteredClassChoices
 from zmqruntime.config import NonBlankString
 from arraypipe.registry import KeyedAutoRegistry
+from polystore.streaming_constants import StreamingDataType
+import numpy as np
 
 
 
@@ -65,7 +67,6 @@ class SeparateLayers(NapariVariableSizeHandling):
 
     @classmethod
     def routing_context(cls, context):
-        from polystore.streaming_constants import StreamingDataType
 
         if context.address.stream_layer_data_type is not StreamingDataType.IMAGE:
             return context
@@ -111,7 +112,6 @@ class PadToMaxSize(NapariVariableSizeHandling):
 
     @classmethod
     def materialize_layer_items(cls, layer_items: list, *, route_key: str) -> list:
-        import numpy as np
 
         shapes = {item.data.shape for item in layer_items}
         if len(shapes) <= 1:

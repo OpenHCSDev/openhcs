@@ -38,6 +38,7 @@ from openhcs.domains.microscopy.roi.targets import (
     ROIMaterializationTargetRequest,
     roi_emits_variable_component_planes,
 )
+from polystore.roi import extract_rois_from_labeled_mask
 
 
 def _roi_output_path_projection(
@@ -70,7 +71,6 @@ def _write_roi_zip(
     options: ROIOptions,
     ctx: MaterializationContext,
 ) -> list[Output]:
-    from polystore.roi import extract_rois_from_labeled_mask
 
     request = ROIMaterializationTargetRequest.from_context(data, options, ctx)
     materialization_input = request.materialization_input

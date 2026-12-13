@@ -9,6 +9,7 @@ from arraypipe.util.import_utils import create_placeholder_class, optional_impor
 # For type checking only
 # Import torch modules using optional_import
 from arraypipe.util.lazy_gpu_imports import torch
+import logging
 
 nn = optional_import_or_none("torch.nn") if torch else None
 F = optional_import_or_none("torch.nn.functional") if torch else None
@@ -166,7 +167,6 @@ def dl_edof_unsupervised(
     # Memory usage warning for large images
     total_elements = Z_orig * H_orig * W_orig
     if total_elements > 100_000_000:  # 100M elements
-        import logging
 
         logger = logging.getLogger(__name__)
         logger.warning(
@@ -183,7 +183,6 @@ def dl_edof_unsupervised(
     total_patches = num_patches_h * num_patches_w
 
     if total_patches > 1000:
-        import logging
 
         logger = logging.getLogger(__name__)
         logger.warning(

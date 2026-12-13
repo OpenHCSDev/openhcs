@@ -20,6 +20,8 @@ from openhcs.processing.backends.cellprofiler.measurements.classification_types 
     SingleMeasurementClassificationRule,
     _ClassificationRuntimeInputParameter,
 )
+import matplotlib
+from matplotlib.cm import ScalarMappable
 
 
 class _ClassifiedImageRuleIndicesRuntimeParameter(_ClassificationRuntimeInputParameter):
@@ -174,8 +176,6 @@ def _classification_rule_measurement_feature(
 def classification_rgb_image(classified_labels: np.ndarray) -> np.ndarray:
     """Render CP's zero-background classified-label colormap image."""
 
-    import matplotlib
-    from matplotlib.cm import ScalarMappable
 
     labels = np.asarray(classified_labels, dtype=np.int32)
     bin_count = int(labels.max()) if labels.size else 0

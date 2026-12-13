@@ -11,6 +11,7 @@ from typing import Dict, List, Tuple
 
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from arraypipe.util.import_utils import optional_import_placeholder
+import time
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
@@ -317,7 +318,6 @@ def benchmark_phase_correlation_methods(
     """
     Benchmark different phase correlation methods for performance and accuracy.
     """
-    import time
 
     results = {}
 
