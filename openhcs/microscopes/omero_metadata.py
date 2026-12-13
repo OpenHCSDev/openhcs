@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import ClassVar
 
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
-from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore import (
@@ -20,6 +19,7 @@ from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
 
 
 logger = logging.getLogger(__name__)
@@ -289,7 +289,7 @@ OMERO_ADDRESS_AXES = (
 """PolyStore's OMERO address components bound to the microscopy axes."""
 
 
-class OMEROFilenameParser(FilenameParser):
+class OMEROFilenameParser(MicroscopyFilenameParser):
     """
     Parser for OMERO virtual filenames.
 

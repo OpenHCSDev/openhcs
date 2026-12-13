@@ -3,13 +3,12 @@
 import logging
 import re
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Optional, Tuple
 
 from arraypipe.components.parser_metaprogramming import (
     FilenameParseResult,
     format_filename_component,
 )
-from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore.exceptions import MetadataNotFoundError
@@ -17,12 +16,13 @@ from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
 
 
 logger = logging.getLogger(__name__)
 
 
-class ImageXpressFilenameParser(FilenameParser):
+class ImageXpressFilenameParser(MicroscopyFilenameParser):
     """
     Parser for ImageXpress microscope filenames.
 
