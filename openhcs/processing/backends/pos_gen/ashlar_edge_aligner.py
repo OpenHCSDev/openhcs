@@ -24,8 +24,34 @@ logger = logging.getLogger(__name__)
 class ArrayEdgeAligner:
     """
     Array-based EdgeAligner that implements the complete Ashlar algorithm
-    but works directly with numpy arrays instead of file readers.
+    but works directly with array backends instead of file readers.
     """
+
+    _intersection_cls = Intersection
+
+    def _prepare_image_stack(self, image_stack):
+        return image_stack
+
+    def _as_cpu(self, value):
+        return np.asarray(value)
+
+    def _to_array(self, value, *, dtype=None):
+        return np.array(value, dtype=dtype)
+
+    def _empty_array(self, shape):
+        return np.empty(shape)
+
+    def _full_array(self, shape, fill_value):
+        return np.full(shape, fill_value)
+
+    def _register_images(self, img1, img2, *, upsample):
+        return ashlar_register_no_preprocessing(img1, img2, upsample=upsample)
+
+    def _nccw_images(self, img1, img2):
+        return ashlar_nccw_no_preprocessing(img1, img2)
+
+    def _crop_image(self, img, offset, shape):
+        return ashlar_crop(img, offset, shape)
 
     def __init__(
         self,
@@ -38,14 +64,14 @@ class ArrayEdgeAligner:
         Initialize array-based EdgeAligner for pure position calculation.
 
         Args:
-            image_stack: 3D numpy array (num_tiles, height, width) - preprocessed grayscale
+            image_stack: 3D array (num_tiles, height, width) - preprocessed grayscale
             positions: 2D array of tile positions (num_tiles, 2) in pixels
             tile_size: Array [height, width] of tile dimensions
             alignment_config: Shared Ashlar alignment parameters
         """
-        self.image_stack = image_stack
-        self.positions = positions.astype(float)
-        self.tile_size = np.array(tile_size)
+        self.image_stack = self._prepare_image_stack(image_stack)
+        self.positions = self._to_array(positions, dtype=float)
+        self.tile_size = self._to_array(tile_size)
         self.pixel_size = alignment_config.pixel_size
         self.max_shift = alignment_config.max_shift
         self.max_shift_pixels = self.max_shift / self.pixel_size
@@ -60,19 +86,21 @@ class ArrayEdgeAligner:
         self.max_permutation_tries = alignment_config.max_permutation_tries
         self.window_size_factor = alignment_config.window_size_factor
         self._cache = {}
-        self.errors_negative_sampled = np.empty(0)
+        self.errors_negative_sampled = self._empty_array(0)
 
         # Build neighbors graph
         self.neighbors_graph = self._build_neighbors_graph()
 
     def _build_neighbors_graph(self):
         """Build graph of neighboring (overlapping) tiles."""
-        pdist = scipy.spatial.distance.pdist(self.positions, metric="cityblock")
+        positions_cpu = self._as_cpu(self.positions)
+        tile_size_cpu = self._as_cpu(self.tile_size)
+        pdist = scipy.spatial.distance.pdist(positions_cpu, metric="cityblock")
         sp = scipy.spatial.distance.squareform(pdist)
-        max_distance = self.tile_size.max() + 1
+        max_distance = tile_size_cpu.max() + 1
         edges = zip(*np.nonzero((sp > 0) & (sp < max_distance)))
         graph = nx.from_edgelist(edges)
-        graph.add_nodes_from(range(len(self.positions)))
+        graph.add_nodes_from(range(len(positions_cpu)))
         return graph
 
     def run(self):
@@ -86,9 +114,11 @@ class ArrayEdgeAligner:
 
     def check_overlaps(self):
         """Check if tiles actually overlap based on positions."""
+        positions_cpu = self._as_cpu(self.positions)
+        tile_size_cpu = self._as_cpu(self.tile_size)
         overlaps = np.array(
             [
-                self.tile_size - abs(self.positions[t1] - self.positions[t2])
+                tile_size_cpu - np.abs(positions_cpu[t1] - positions_cpu[t2])
                 for t1, t2 in self.neighbors_graph.edges
             ]
         )
@@ -113,9 +143,11 @@ class ArrayEdgeAligner:
             self.max_error = np.inf
             return
 
-        widths = np.array([self.intersection(t1, t2).shape.min() for t1, t2 in edges])
-        w = widths.max()
-        max_offset = self.tile_size[0] - w
+        widths = np.array(
+            [self._as_cpu(self.intersection(t1, t2).shape).min() for t1, t2 in edges]
+        )
+        w = int(widths.max())
+        max_offset = int(self._as_cpu(self.tile_size)[0]) - w
 
         # Number of possible pairs minus number of actual neighbor pairs
         num_distant_pairs = num_tiles * (num_tiles - 1) // 2 - len(edges)
@@ -150,10 +182,11 @@ class ArrayEdgeAligner:
                 elif (t1, t2) in edges:
                     # Neighbors OK if either strip is entirely outside the
                     # expected overlap region (based on nominal positions)
-                    its = self.intersection(t1, t2, np.repeat(w, 2))
-                    ioff1, ioff2 = its.offsets[:, 0]
+                    its = self.intersection(t1, t2, self._full_array(2, w))
+                    ioff1, ioff2 = self._as_cpu(its.offsets[:, 0])
+                    its_shape = self._as_cpu(its.shape)
                     if (
-                        its.shape[0] > its.shape[1]
+                        its_shape[0] > its_shape[1]
                         or not (ioff1 - w <= o1 <= ioff1 + w)
                         or not (ioff2 - w <= o2 <= ioff2 + w)
                     ):
@@ -166,18 +199,13 @@ class ArrayEdgeAligner:
 
         errors = np.empty(n)
         for i, ((t1, t2), (offset1, offset2)) in enumerate(zip(pairs, offsets)):
-            # if self.verbose and (i % 10 == 9 or i == n - 1):
-            #     sys.stdout.write(f'\r    quantifying alignment error {i + 1}/{n}')
-            #     sys.stdout.flush()
             img1 = self.image_stack[t1][offset1 : offset1 + w, :]
             img2 = self.image_stack[t2][offset2 : offset2 + w, :]
-            _, errors[i] = ashlar_register_no_preprocessing(
+            _, errors[i] = self._register_images(
                 img1, img2, upsample=self.permutation_upsample
             )
-        # if self.verbose:
-        #     print()
-        self.errors_negative_sampled = errors
-        self.max_error = np.percentile(errors, self.alpha * 100)
+        self.errors_negative_sampled = self._to_array(errors)
+        self.max_error = float(np.percentile(errors, self.alpha * 100))
 
     def register_all(self):
         """Register all neighboring tile pairs."""
@@ -189,11 +217,13 @@ class ArrayEdgeAligner:
             self.register_pair(t1, t2)
         if self.verbose:
             print()
-        self.all_errors = np.array([x[1] for x in self._cache.values()])
+        self.all_errors = self._to_array([x[1] for x in self._cache.values()])
 
         # Set error values above the threshold to infinity
         for k, v in self._cache.items():
-            if v[1] > self.max_error or any(np.abs(v[0]) > self.max_shift_pixels):
+            if v[1] > self.max_error or np.any(
+                np.abs(self._as_cpu(v[0])) > self.max_shift_pixels
+            ):
                 self._cache[k] = (v[0], np.inf)
 
     def register_pair(self, t1, t2):
@@ -210,10 +240,10 @@ class ArrayEdgeAligner:
             # starts at the nominal size and doubles until it's at least
             # window_size_factor of the tile size. If the nominal overlap is
             # already that large or greater, we only use that one size.
-            smin = self.intersection(key[0], key[1]).shape
-            smax = np.round(self.tile_size * self.window_size_factor)
+            smin = self._as_cpu(self.intersection(key[0], key[1]).shape)
+            smax = np.round(self._as_cpu(self.tile_size) * self.window_size_factor)
             sizes = [smin]
-            while any(sizes[-1] < smax):
+            while np.any(sizes[-1] < smax):
                 sizes.append(sizes[-1] * 2)
             # Test each window size with validation
             results = []
@@ -221,7 +251,7 @@ class ArrayEdgeAligner:
                 try:
                     result = self._register(key[0], key[1], s)
                     results.append(result)
-                except Exception:
+                except (ArithmeticError, RuntimeError, TypeError, ValueError):
                     # If this window size fails, use infinite error
                     results.append((np.array([0.0, 0.0]), np.inf))
             # Use the shift from the window size that gave the lowest error
@@ -231,7 +261,7 @@ class ArrayEdgeAligner:
             # metric on these images. This should be even lower than the error
             # computed above.
             _, o1, o2 = self.overlap(key[0], key[1], shift=shift)
-            error = ashlar_nccw_no_preprocessing(o1, o2)
+            error = self._nccw_images(o1, o2)
             self._cache[key] = (shift, error)
         if t1 > t2:
             shift = -shift
@@ -243,32 +273,36 @@ class ArrayEdgeAligner:
         its, img1, img2 = self.overlap(t1, t2, min_size)
         # Account for padding, flipping the sign depending on the direction
         # between the tiles
-        p1, p2 = self.positions[[t1, t2]]
+        p1, p2 = self._as_cpu(self.positions[[t1, t2]])
         sx = 1 if p1[1] >= p2[1] else -1
         sy = 1 if p1[0] >= p2[0] else -1
-        padding = its.padding * [sy, sx]
-        shift, error = ashlar_register_no_preprocessing(
+        padding = self._as_cpu(its.padding) * np.array([sy, sx])
+        shift, error = self._register_images(
             img1, img2, upsample=self.upsample_factor
         )
-        shift += padding
-        return shift, error
+        shift = np.asarray(self._as_cpu(shift), dtype=float) + padding
+        return shift, float(error)
 
     def intersection(self, t1, t2, min_size=0, shift=None):
         """Calculate intersection region between two tiles."""
-        corners1 = self.positions[[t1, t2]]
+        corners1 = self.positions[[t1, t2]].copy()
         if shift is not None:
-            corners1[1] += shift
+            corners1[1] += self._to_array(shift)
         corners2 = corners1 + self.tile_size
-        return Intersection(corners1, corners2, min_size)
+        return self._intersection_cls(corners1, corners2, min_size)
 
     def crop(self, tile_id, offset, shape):
         """Crop image from tile at given offset and shape."""
         img = self.image_stack[tile_id]
-        return ashlar_crop(img, offset, shape)
+        return self._crop_image(img, offset, shape)
 
     def overlap(self, t1, t2, min_size=0, shift=None):
         """Extract overlapping regions between two tiles."""
         its = self.intersection(t1, t2, min_size, shift)
+        if np.any(self._as_cpu(its.shape) <= 0):
+            raise ValueError(
+                f"Invalid intersection shape {its.shape} for tiles {t1}, {t2}"
+            )
         img1 = self.crop(t1, its.offsets[0], its.shape)
         img2 = self.crop(t2, its.offsets[1], its.shape)
         return its, img1, img2
@@ -298,15 +332,15 @@ class ArrayEdgeAligner:
         for c in nx.connected_components(self.spanning_tree):
             cc = self.spanning_tree.subgraph(c)
             center = nx.center(cc)[0]
-            shifts[center] = np.array([0, 0])
+            shifts[center] = np.array([0.0, 0.0])
             for edge in nx.traversal.bfs_edges(cc, center):
                 source, dest = edge
                 if source not in shifts:
                     source, dest = dest, source
-                shift = self.register_pair(source, dest)[0]
+                shift = self._as_cpu(self.register_pair(source, dest)[0])
                 shifts[dest] = shifts[source] + shift
         if shifts:
-            self.shifts = np.array([s for _, s in sorted(shifts.items())])
+            self.shifts = self._to_array([s for _, s in sorted(shifts.items())])
             self.final_positions = self.positions + self.shifts
         else:
             # TODO: fill in shifts and positions with 0x2 arrays
@@ -320,7 +354,10 @@ class ArrayEdgeAligner:
         # Fit LR model on positions of largest connected component
         cc0 = list(components[0])
         self.lr = sklearn.linear_model.LinearRegression()
-        self.lr.fit(self.positions[cc0], self.final_positions[cc0])
+        self.lr.fit(
+            self._as_cpu(self.positions[cc0]),
+            self._as_cpu(self.final_positions[cc0]),
+        )
 
         # Fix up degenerate transform matrix. This happens when the spanning
         # tree is completely edgeless or cc0's metadata positions fall in a
@@ -337,12 +374,12 @@ class ArrayEdgeAligner:
         # the predictions of the model
         for cc in components[1:]:
             nodes = list(cc)
-            centroid_m = np.mean(self.positions[nodes], axis=0)
-            centroid_f = np.mean(self.final_positions[nodes], axis=0)
+            centroid_m = np.mean(self._as_cpu(self.positions[nodes]), axis=0)
+            centroid_f = np.mean(self._as_cpu(self.final_positions[nodes]), axis=0)
             shift = self.lr.predict([centroid_m])[0] - centroid_f
-            self.final_positions[nodes] += shift
+            self.final_positions[nodes] += self._to_array(shift)
 
         # Adjust positions and model intercept to put origin at 0,0
         self.origin = self.final_positions.min(axis=0)
         self.final_positions -= self.origin
-        self.lr.intercept_ -= self.origin
+        self.lr.intercept_ -= self._as_cpu(self.origin)
