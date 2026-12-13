@@ -8,7 +8,7 @@ import numpy as np
 import scipy.ndimage
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import ImageLabelsMixin
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_heatmap import ImageLabelsMixin
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
     control_points_for_label_image,

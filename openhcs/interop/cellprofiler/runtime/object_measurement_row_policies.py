@@ -177,17 +177,6 @@ class CellProfilerObjectMeasurementRowPolicy(
         """Return the object identity projection for rows emitted by this module."""
         return MeasurementObjectRowIdentity(type(self).row_identity)
 
-    def object_identity_for_label_payload(
-        self, label_payload: RuntimeCallableArgument
-    ) -> MeasurementObjectRowIdentity:
-        """Return row identity for a concrete object-measurement label domain."""
-        if not isinstance(label_payload, ObjectLabelValue):
-            raise TypeError(
-                "Object measurement row identity requires an ObjectLabelValue, "
-                f"got {type(label_payload).__name__}."
-            )
-        return label_payload.measurement_object_row_identity(self.object_identity())
-
     def object_identity_for_rows(
         self,
         rows: ColumnarRows,
