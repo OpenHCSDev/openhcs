@@ -16,9 +16,8 @@ from formbridge.bridge.registry import (
     UiBridgeSurfaceRegistry,
 )
 from openhcs.pyqt_gui.services.ui_agent_bridge import OpenHCSUiAgentBridgeService
-import openhcs.pyqt_gui.services.ui_bridge_live_overview  # noqa: F401  (provider set)
+import arraypipe.qt.services.ui_bridge_live_overview  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_pipeline_editor
-import openhcs.pyqt_gui.services.ui_bridge_pipeline_debug
 import openhcs.pyqt_gui.services.ui_bridge_pipeline_debug_toolbar  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager
 import openhcs.pyqt_gui.services.ui_bridge_plate_orchestrator_document

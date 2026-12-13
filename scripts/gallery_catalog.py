@@ -34,13 +34,13 @@ from arraypipe.authoring.session.operations.datasets import (
     ShowLiveResults,
 )
 from arraypipe.authoring.ui_identities import (
-    PipelineEditorWidgetIdentity,
     DatasetListWidgetIdentity,
+    LogViewerWindowIdentity,
+    PipelineEditorWidgetIdentity,
 )
 from openhcs.agent.ui_bridge_identities import (
     GlobalConfigWindowIdentity,
     ImageBrowserWindowIdentity,
-    LogViewerWindowIdentity,
     MainWindowWidgetIdentity,
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration

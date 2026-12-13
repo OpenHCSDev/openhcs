@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.ui_bridge import UiDatasetListState
 from arraypipe.execution.execution_state import ExecutionFailed
 from arraypipe.qt.services.ui_bridge_session_actions import SessionOperationActionProvider
 from formbridge.selection import AllItems, SelectionScope
@@ -19,9 +20,10 @@ from formbridge.bridge.dto import (
     UiStateSurfaceRequest,
     UiStateSurfaceSummary,
 )
-from openhcs.agent.dto.ui_bridge import UiPlateManagerState
-from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
+from arraypipe.authoring.ui_identities import (
+    DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
+)
 from python_introspect import to_jsonable
 from objectstate.object_state import ObjectStateRegistry
 from arraypipe.agent.dto.session import DatasetRowState
@@ -141,7 +143,7 @@ class PlateManagerStateSurfaceProvider(
             snapshot_provider=snapshot_provider,
         )
 
-    def _project(self, selection_mode: str) -> UiPlateManagerState:
+    def _project(self, selection_mode: str) -> UiDatasetListState:
         """The session's dataset list view, with the GUI's scope accents."""
 
         view = DatasetListView.state_of(self._manager.session)
@@ -156,7 +158,7 @@ class PlateManagerStateSurfaceProvider(
             for row in view.rows
             if SelectionScope.named(selection_mode).keeps(row.selected)
         )
-        return UiPlateManagerState(
+        return UiDatasetListState(
             schema_version=SCHEMA_VERSION,
             summary=self.summary(),
             selection_mode=selection_mode,
@@ -277,7 +279,7 @@ class PlateManagerStateSurfaceProvider(
         selection_mode = request.resolved_selection_mode(
             AllItems
         )
-        state = UiPlateManagerState(
+        state = UiDatasetListState(
             schema_version=SCHEMA_VERSION,
             summary=self.summary(),
             selection_mode=selection_mode,
@@ -294,7 +296,7 @@ class PlateManagerStateSurfaceProvider(
         return self._document_from_state(state)
 
     @staticmethod
-    def _document_from_state(state: UiPlateManagerState) -> UiStateSurfaceDocument:
+    def _document_from_state(state: UiDatasetListState) -> UiStateSurfaceDocument:
         payload = to_jsonable(state)
         if not isinstance(payload, dict):
             raise TypeError(
@@ -314,7 +316,7 @@ class PlateManagerStateSurfaceProvider(
             errors=state.errors,
         )
 
-    def _revision_token(self, state: UiPlateManagerState) -> str:
+    def _revision_token(self, state: UiDatasetListState) -> str:
         row_parts = tuple(self._row_revision_part(row) for row in state.rows)
         parts = (
             self.identity.revision_key,

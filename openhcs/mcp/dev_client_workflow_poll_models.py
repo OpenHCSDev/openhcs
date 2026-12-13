@@ -4,12 +4,13 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
+from arraypipe.agent.dto.ui_bridge import UiDatasetListState
 from arraypipe.mcp.dev_client_models import McpDevToolResult
 from arraypipe.util.jsonable import Jsonable
 from python_introspect import JsonValue, dataclass_from_mapping
 
 from formbridge.bridge.dto import UiStateSurfaceDocument
-from openhcs.agent.dto.ui_bridge import UiPlateManagerState, UiSelectedPlateWorkflowKind
+from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowKind
 from arraypipe.authoring.session.operations import SessionOperation
 from arraypipe.authoring.session.operations.datasets import DatasetWorkflowOperation
 from arraypipe.registry import KeyedAutoRegistry
@@ -188,9 +189,9 @@ def state_surface_document(result: McpDevToolResult) -> UiStateSurfaceDocument |
     return result.decoded_payload_as(UiStateSurfaceDocument)
 
 
-def plate_manager_state(result: McpDevToolResult) -> UiPlateManagerState | None:
+def plate_manager_state(result: McpDevToolResult) -> UiDatasetListState | None:
     """The PlateManager state carried by a state-surface read, decoded once."""
     document = state_surface_document(result)
     if document is None or not document.payload:
         return None
-    return dataclass_from_mapping(UiPlateManagerState, document.payload)
+    return dataclass_from_mapping(UiDatasetListState, document.payload)

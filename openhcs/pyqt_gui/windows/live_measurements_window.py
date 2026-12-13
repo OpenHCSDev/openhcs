@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.qt.config import ProgressUIConfig
 from arraypipe.session.live_measurements import (
     LiveMeasurementTable,
     LiveMeasurementTableEntry,
@@ -31,7 +32,6 @@ from PySide6.QtWidgets import (
 from pyqt_reactive.theming import ColorScheme
 
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.pyqt_gui.widgets.image_browser_datasets import OrchestratorDataset
 

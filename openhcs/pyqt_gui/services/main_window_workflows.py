@@ -30,13 +30,13 @@ from pyqt_reactive.widgets.shared.dock_layout import DockPanes
 from arraypipe.authoring.ui_identities import (
     DatasetListWidgetIdentity,
     KnowledgeBaseWindowIdentity,
+    LogViewerWindowIdentity,
     PipelineEditorWidgetIdentity,
+    ZmqServerManagerWindowIdentity,
 )
 from openhcs.agent.ui_bridge_identities import (
     AboutOpenHCSWindowIdentity,
     ImageBrowserWindowIdentity,
-    LogViewerWindowIdentity,
-    ZmqServerManagerWindowIdentity,
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from arraypipe.agent.dto.session import PipelineFileRequest

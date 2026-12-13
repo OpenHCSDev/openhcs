@@ -15,6 +15,11 @@ from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from arraypipe.authoring.ui_identities import (
+    DatasetListCodeDocumentIdentity,
+    DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
+)
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 
@@ -35,11 +40,6 @@ import openhcs  # noqa: F401  # Activate recorded source dependencies before ext
 # isort: split
 
 from polystore.streaming.identity import StreamProducerIdentity
-from openhcs.agent.ui_bridge_identities import (
-    DatasetListCodeDocumentIdentity,
-    DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
-)
 from arraypipe.mcp.dev_client_runner import McpDevClient
 
 ROOT = Path(__file__).resolve().parents[1]

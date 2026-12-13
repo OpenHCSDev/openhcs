@@ -33,10 +33,10 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowResult,
 )
 from openhcs.agent.services.ui_bridge_service import UiBridgeSelectedPlateWorkflowOperation
-from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
+from arraypipe.authoring.ui_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
 )
 from arraypipe.authoring.code_document_validator import DeclarativeCodeDocumentAstValidator
 from formbridge.bridge.in_process import UiCodeDocumentValidationError

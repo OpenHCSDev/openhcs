@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.authoring.ui_identities import DatasetListStateSurfaceIdentity
 from arraypipe.mcp.dev_client_call_models import McpDevToolCall
 from arraypipe.mcp.dev_client_render_options import (
     JsonWidgetTree,
@@ -16,7 +17,6 @@ from formbridge.services.window_snapshot import (
     WindowSnapshotCaptureScope,
     WindowSnapshotFrameCondition,
 )
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from arraypipe.mcp.dev_client_cli_models import add_ui_connection_options
 from arraypipe.mcp.dev_client_cli_options import (
     state_surface_tool_arguments,

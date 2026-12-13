@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.ui_bridge import UiPipelineEditorState
+from arraypipe.qt.services.ui_bridge_pipeline_debug import PipelineDebugSessionStateSurfaceProvider
 from arraypipe.qt.services.ui_bridge_session_actions import SessionOperationActionProvider
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
@@ -13,9 +15,10 @@ from formbridge.bridge.dto import (
     UiStateSurfaceRequest,
     UiStateSurfaceSummary,
 )
-from openhcs.agent.dto.ui_bridge import UiPipelineEditorState
-from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity
-from openhcs.agent.ui_bridge_identities import PipelineEditorStateSurfaceIdentityDeclaration
+from arraypipe.authoring.ui_identities import (
+    PipelineEditorStateSurfaceIdentityDeclaration,
+    PipelineEditorWidgetIdentity,
+)
 from python_introspect import to_jsonable
 from objectstate.object_state import ObjectStateRegistry
 from formbridge.bridge.contracts import (
@@ -28,7 +31,6 @@ from formbridge.bridge.contracts import (
 )
 from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrationContext
 from arraypipe.authoring.session.views import PipelineStepsView
-from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug import PipelineDebugSessionStateSurfaceProvider
 from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug_toolbar import PipelineDebugToolbarActionProvider
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 
@@ -87,7 +89,7 @@ class PipelineEditorStateSurfaceProvider(UiStateSurfaceProviderABC):
             schema_version=state.schema_version,
             summary=state.summary,
             object_state_token=state.object_state_token,
-            current_plate_scope_id=state.current_plate_scope_id,
+            current_dataset_scope_id=state.current_dataset_scope_id,
             pipeline_scope_id=state.pipeline_scope_id,
             steps=state.steps,
             selected_scope_ids=state.selected_scope_ids,
@@ -110,7 +112,7 @@ class PipelineEditorStateSurfaceProvider(UiStateSurfaceProviderABC):
             schema_version=SCHEMA_VERSION,
             summary=self.summary(),
             object_state_token=ObjectStateRegistry.get_token(),
-            current_plate_scope_id=view.scope_id,
+            current_dataset_scope_id=view.scope_id,
             pipeline_scope_id=view.pipeline_scope_id,
             steps=steps,
             selected_scope_ids=selected,
@@ -147,7 +149,7 @@ class PipelineEditorStateSurfaceProvider(UiStateSurfaceProviderABC):
             self._snapshot_provider.current_branch_head_snapshot_id(),
             str(ObjectStateRegistry.get_current_snapshot_index()),
             selection_mode,
-            state.current_plate_scope_id,
+            state.current_dataset_scope_id,
             state.pipeline_scope_id,
             state.selected_scope_ids,
             step_parts,
@@ -166,7 +168,7 @@ class PipelineEditorStateSurfaceProvider(UiStateSurfaceProviderABC):
             schema_version=SCHEMA_VERSION,
             summary=self.summary(),
             object_state_token=ObjectStateRegistry.get_token(),
-            current_plate_scope_id=None,
+            current_dataset_scope_id=None,
             pipeline_scope_id=None,
             steps=(),
             selected_scope_ids=(),

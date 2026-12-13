@@ -5,6 +5,7 @@ Combines image browsing and metadata viewing in a single window with tabs.
 """
 
 from arraypipe.dataset_sources.workspace_metadata_document import build_metadata_view_document
+from arraypipe.qt.config import ProgressUIConfig
 from objectstate import ScopeKey
 import logging
 
@@ -26,7 +27,6 @@ from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared import BaseFormDialog
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.processing.backends.analysis.consolidate_analysis_results import (

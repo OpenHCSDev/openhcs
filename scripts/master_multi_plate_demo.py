@@ -10,6 +10,11 @@ exact accent projected by the running OpenHCS UI for that plate scope.
 from __future__ import annotations
 
 from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.authoring.ui_identities import (
+    DatasetListCodeDocumentIdentity,
+    DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
+)
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
@@ -44,11 +49,6 @@ from polystore.streaming.identity import StreamProducerIdentity, StreamProducerO
 from zmqruntime import TransportMode
 
 from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowKind
-from openhcs.agent.ui_bridge_identities import (
-    DatasetListCodeDocumentIdentity,
-    DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
-)
 from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from zmqruntime.viewer_protocol import ViewerTransportEndpoint

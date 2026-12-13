@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.authoring.ui_identities import DatasetListCodeDocumentIdentity
 from arraypipe.dataset_sources.source import (
     AutoDetectedSource,
     DatasetSource,
@@ -20,7 +21,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionWorkflowScope,
 )
 from openhcs.agent.services.plate_inspection_components import _PLATE_METADATA_ERRORS
-from openhcs.agent.ui_bridge_identities import DatasetListCodeDocumentIdentity
 from arraypipe.authoring.session.operations.datasets import InitializeDatasets
 
 
