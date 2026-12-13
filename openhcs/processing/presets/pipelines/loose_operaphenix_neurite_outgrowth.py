@@ -58,7 +58,9 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_
 from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import identify_primary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE
+from openhcs.processing.backends.analysis.neurite_outgrowth_engine import (
+    CELLPROFILER_NEURITE_ENGINE_PROFILE,
+)
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features
 from openhcs.processing.backends.cellprofiler.intensity_family.image_intensity import measure_image_intensity
 from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis

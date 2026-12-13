@@ -69,8 +69,10 @@ from openhcs.microscopes.imagexpress import ImageXpressHandler
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
     neurite_outgrowth_metaxpress,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
+from openhcs.processing.backends.analysis.neurite_outgrowth_engine import (
     CellProfilerNeuriteEngineProfile,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     MetaXpressOutgrowthSettings,
