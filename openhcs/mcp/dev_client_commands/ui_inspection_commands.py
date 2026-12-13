@@ -9,6 +9,7 @@ from arraypipe.mcp.dev_client_render_options import (
     OutlineWidgetTree,
     WidgetTreeOutputFormat,
 )
+from arraypipe.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
 from formbridge.bridge.dto import UiWidgetTreeRequest, UiWindowSnapshotRequest
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.services.window_snapshot import (
@@ -27,7 +28,6 @@ from arraypipe.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     UiBridgeCommandSpec,
 )
-from openhcs.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
 
 
 class StateSurfaceCommandSpec(CapabilityBackedCommandSpec):
