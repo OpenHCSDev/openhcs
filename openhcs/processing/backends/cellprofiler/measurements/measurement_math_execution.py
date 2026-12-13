@@ -27,7 +27,6 @@ from metaclass_registry.strategies import (
 )
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import (
     ImageMathOperation as MathOperation,
     RegistryKeyEnumMemberAttrMixin,
@@ -61,13 +60,6 @@ class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     )
     FLOOR = ("floor", "Rounded down to the next-lowest integer")
     CEILING = ("ceiling", "Rounded up to the next-highest integer")
-
-    @classmethod
-    def from_cellprofiler_literal(
-        cls, value: CalculateMathRoundingMethod | str
-    ) -> CalculateMathRoundingMethod:
-        """Return the rounding mode named by a CellProfiler setting literal."""
-        return coerce_cellprofiler_enum(cls, value)
 
 
 RoundingMethod = CalculateMathRoundingMethod

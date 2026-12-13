@@ -40,7 +40,7 @@ from arraypipe.pipeline.function_contracts import (
 )
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
-from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import MissingObjectMeasurementValueStrategy
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValueStrategy
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import MeasureObjectIntensityDistributionModule
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_backend import (
     RadialDistributionBackendStrategy,

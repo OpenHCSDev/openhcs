@@ -137,7 +137,9 @@ def _benchmark_rank_median_compact_domain(
     path: Path,
     repeats: int,
 ) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.enhancement.illumination import NativeNumpyRankMedianSmoothingBackendStrategy
+    from openhcs.processing.backends.cellprofiler.enhancement.illumination_rank_median_backends import (
+        NativeNumpyRankMedianSmoothingBackendStrategy,
+    )
 
     fixture = np.load(path)
     strategy = NativeNumpyRankMedianSmoothingBackendStrategy()

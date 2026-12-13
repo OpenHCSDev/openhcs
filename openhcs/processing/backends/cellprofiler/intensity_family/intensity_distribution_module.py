@@ -17,9 +17,7 @@ from metaclass_registry.strategies import enum_member_with_payload
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
-    MissingObjectMeasurementValuePolicy,
-)
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
 )

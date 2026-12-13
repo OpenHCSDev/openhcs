@@ -25,11 +25,9 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     ObjectLocationFeature,
 )
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredObjectMeasurementRowPolicy,
-)
-from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
-    MissingObjectMeasurementValuePolicy,
 )
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_execution import (
