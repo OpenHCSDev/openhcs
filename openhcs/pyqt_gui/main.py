@@ -13,6 +13,7 @@ from arraypipe.qt.services.main_window_workflows import MainWindowSpecDefinition
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from objectstate import get_live_global_config
+from pyqt_reactive.services.system_monitor_actions import SystemMonitorExtraAction
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox
 
@@ -77,9 +78,14 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
             ),
         )
 
-    def _connect_system_monitor_extras(self) -> None:
-        self.system_monitor.show_test_plate_generator.connect(
-            self.show_synthetic_plate_generator
+    def _extra_system_monitor_actions(self) -> tuple[SystemMonitorExtraAction, ...]:
+        return (
+            SystemMonitorExtraAction(
+                action_id="test_plate",
+                label="Test Plate",
+                tooltip="Generate synthetic test plate",
+                callback=self.show_synthetic_plate_generator,
+            ),
         )
 
     def _populate_view_menu_extras(self, view_menu: QMenu) -> None:
