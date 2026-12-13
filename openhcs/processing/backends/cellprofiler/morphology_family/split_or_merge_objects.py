@@ -81,9 +81,9 @@ class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
                     backend_provider=request.morphology_backend_provider,
                 ),
             )
-        return DenseObjectLabelConsecutiveRelabelingStrategy.for_labels(
+        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(
             output_labels
-        ).relabel(output_labels)
+        ).relabel()
 
 
 @numpy_decorator(contract=Pure2DContract)

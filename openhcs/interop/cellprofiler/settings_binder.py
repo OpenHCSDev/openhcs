@@ -565,43 +565,9 @@ class SettingsBinder:
             )
         return resolve_source_file(location, self.source_root)
 
-    def bind(self, module: ModuleBlock) -> dict[str, CellProfilerSettingValue]:
-        """Bind one parser-owned module's declared settings."""
-        return {
-            parameter.name: parameter.value
-            for parameter in self.bind_with_details(module)
-        }
-
-    def bind_declared(
-        self,
-        module: ModuleBlock,
-        bindings: tuple[SettingToKeywordBinding, ...],
-    ) -> dict[str, CellProfilerSettingValue]:
-        """Bind an explicit setting-to-kwarg declaration for one module."""
-        kwargs: dict[str, CellProfilerSettingValue] = {}
-        for binding in bindings:
-            binding.bind(module, kwargs, self)
-        return kwargs
-
-    def bind_with_details(self, module: ModuleBlock) -> list[BoundParameter]:
-        """Bind parser-owned settings and preserve source-row provenance."""
-        if not isinstance(module, ModuleBlock):
-            raise TypeError(
-                "SettingsBinder.bind_with_details requires a ModuleBlock, "
-                f"got {type(module).__name__}."
-            )
-        result: list[BoundParameter] = []
-        for key, value in module.settings.items():
-            normalized_key = normalize_cellprofiler_setting_name(key)
-            result.append(
-                BoundParameter(
-                    name=normalized_key,
-                    value=self.parse_value(key, value),
-                    original_key=key,
-                    original_value=value,
-                )
-            )
-        return result
+    def for_module(self, module: ModuleBlock) -> ModuleSettingsBinder:
+        """Bind this settings binder to one parsed CellProfiler module block."""
+        return ModuleSettingsBinder(binder=self, module=module)
 
     def parse_value(self, key: str, value: str) -> CellProfilerSettingValue:
         """Parse one CellProfiler setting value into a Python value."""
@@ -638,3 +604,40 @@ def _parse_cellprofiler_csv_value(value: str) -> tuple[int | float, ...] | list[
         return tuple(float(part) if "." in part else int(part) for part in parts)
     except ValueError:
         return parts
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleSettingsBinder:
+    """One CellProfiler module block bound to a SettingsBinder."""
+
+    module: ModuleBlock
+    binder: SettingsBinder
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.module, ModuleBlock):
+            raise TypeError(
+                "ModuleSettingsBinder requires a ModuleBlock, "
+                f"got {type(self.module).__name__}."
+            )
+
+    def bind_declared(
+        self,
+        bindings: tuple[SettingToKeywordBinding, ...],
+    ) -> dict[str, CellProfilerSettingValue]:
+        """Bind an explicit setting-to-kwarg declaration for this module."""
+        kwargs: dict[str, CellProfilerSettingValue] = {}
+        for binding in bindings:
+            binding.bind(self.module, kwargs, self.binder)
+        return kwargs
+
+    def bind_with_details(self) -> list[BoundParameter]:
+        """Bind parser-owned settings and preserve source-row provenance."""
+        return [
+            BoundParameter(
+                name=normalize_cellprofiler_setting_name(key),
+                value=self.binder.parse_value(key, value),
+                original_key=key,
+                original_value=value,
+            )
+            for key, value in self.module.settings.items()
+        ]

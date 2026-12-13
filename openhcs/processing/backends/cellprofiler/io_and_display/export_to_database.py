@@ -588,7 +588,9 @@ class ExportToDatabaseModule(ArtifactExportModule):
             dict.fromkeys((*property_image_names, *thumbnail_image_names))
         )
         thumbnail_image_name_set = frozenset(thumbnail_image_names)
-        available_image_names = available.name_set_of_artifact_type(ImageArtifactType)
+        available_image_names = available.for_artifact_type(
+            ImageArtifactType
+        ).name_set()
         missing_images = tuple(
             name for name in selected_image_names if name not in available_image_names
         )

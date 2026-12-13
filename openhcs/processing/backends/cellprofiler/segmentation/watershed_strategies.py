@@ -481,8 +481,8 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
             labels = watershed_resize_labels(labels, input_shape)
         if parameters.exclude_border:
             labels = clear_border(labels)
-        return DenseObjectLabelConsecutiveRelabelingStrategy.for_labels(labels).relabel(
-            labels, dtype=np.int32
+        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(labels).relabel(
+            dtype=np.int32
         )
 
 

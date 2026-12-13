@@ -77,7 +77,7 @@ class ObjectIntensityPreparedLabels:
         label_array = np.ascontiguousarray(dense_labels, dtype=np.int32)
         projection = ConsecutiveObjectLabelIdProjection.from_dense_array(label_array)
         relabeled_labels = np.ascontiguousarray(
-            projection.relabel_numpy_array(label_array, dtype=np.int32), dtype=np.int32
+            projection.relabel_numpy_array(dtype=np.int32), dtype=np.int32
         )
         label_to_index = cls.label_to_index_for_projection(projection)
         foreground_index = (
