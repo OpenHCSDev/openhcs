@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from math import isfinite
 
 import numpy as np
+from arraypipe.materialization.contracts import MaterializationContext
 from arraypipe.materialization.outputs import (
     Output,
     TextOutput,
@@ -22,8 +23,8 @@ from openhcs.domains.microscopy.roi.options import (
     SWCOptions,
 )
 from openhcs.domains.microscopy.roi.outputs import PointROIOutput
-from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 
 
 def _swc_xyz(

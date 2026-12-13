@@ -30,8 +30,8 @@ from openhcs.domains.microscopy.plate.plate_image_records import (
 )
 from openhcs.domains.microscopy.roi_result_files import RoiStreamOpener
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-from openhcs.runtime.viewer.viewer_streaming_lifecycle import RoiStreamingRequest
-from openhcs.runtime.viewer.viewer_streaming_service import (
+from arraypipe.runtime.viewer.viewer_streaming_lifecycle import RoiStreamingRequest
+from arraypipe.runtime.viewer.viewer_streaming_service import (
     ImageStreamingRequest,
     StreamingService,
 )

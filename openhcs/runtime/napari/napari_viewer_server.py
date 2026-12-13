@@ -188,7 +188,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_route_component_tracker import (
+from arraypipe.runtime.viewer.viewer_route_component_tracker import (
     ViewerLayerAxisProjectionRequestBuilder,
     ViewerRouteComponentValueTracker,
 )
@@ -1575,6 +1575,7 @@ class NapariLayerDisplayPipeline:
             ViewerLayerAxisProjectionRequestBuilder.from_component_axis_semantics(
                 route_key=layer_key,
                 component_axis_semantics=component_axis_semantics,
+                stack_slot=NapariSlots.Stack,
                 layer_items=layer_items,
                 route_value_tracker=self.server.component_values,
                 aggregate_component_values=aggregate_axis_bindings.component_values,

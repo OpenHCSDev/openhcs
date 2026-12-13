@@ -12,7 +12,7 @@ from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProj
 from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_axis_presentation import (
     NapariAggregateAxisBindingSet,
     NapariAxisPresentation,

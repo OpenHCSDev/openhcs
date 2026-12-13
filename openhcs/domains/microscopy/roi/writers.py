@@ -25,7 +25,7 @@ from openhcs.domains.microscopy.roi.path_authorities import (
     ROICandidatePathAuthority,
     ROIPrimaryPathAuthority,
 )
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.domains.microscopy.roi.spatial_graph_writers import (
     write_point_roi_zip,
     write_spatial_graph_roi_zip,

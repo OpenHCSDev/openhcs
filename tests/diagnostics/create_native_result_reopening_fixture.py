@@ -18,7 +18,7 @@ from polystore.filemanager import FileManager
 from polystore.roi import ROI, PointShape, load_rois_from_zip
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from tests.materialization_plans import output_plan as materialization_output_plan
 
 

@@ -25,7 +25,7 @@ from arraypipe.source.source_projection import PlaneAddress
 
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from python_introspect import to_jsonable
 from polystore.roi import load_rois_from_zip
 from openhcs.domains.microscopy.axes import Microscopy
