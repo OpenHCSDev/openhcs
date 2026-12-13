@@ -490,28 +490,14 @@ class CellProfilerAnalystProjectionBuilder:
             if object_name is None:
                 raise ValueError("CPA object table requires an object subject.")
             object_table_values.append(
-                CellProfilerProjectedTable(
+                CellProfilerProjectedTable.from_columnar_batches(
                     table_name=row_projection.dialect.object_table_name(object_name),
-                    rows=MeasurementSparseColumnarRows.from_columnar_batches(
-                        rows
-                        or (
-                            MeasurementSparseColumnarRows(
-                                MappingProxyType(
-                                    {
-                                        field.name: ()
-                                        for field in object_columns_by_subject[subject]
-                                    }
-                                ),
-                                fields=object_columns_by_subject[subject],
-                            ),
-                        ),
-                        identity_fields=(
-                            row_projection.dialect.image_id_field().name,
-                            row_projection.dialect.object_id_field(subject).name,
-                        ),
-                        values_equal=lambda left, right: bool(left == right),
+                    batches=rows,
+                    columns=object_columns_by_subject[subject],
+                    identity_fields=(
+                        row_projection.dialect.image_id_field().name,
+                        row_projection.dialect.object_id_field(subject).name,
                     ),
-                    columns=object_columns_by_subject.get(subject, ()),
                     subject=subject,
                 )
             )

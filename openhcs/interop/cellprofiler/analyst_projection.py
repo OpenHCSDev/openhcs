@@ -928,22 +928,11 @@ class CPASQLiteRenderer:
                     fields=batch_fields,
                 )
             )
-        return CellProfilerProjectedTable(
+        return CellProfilerProjectedTable.from_columnar_batches(
             table_name=table_name,
-            rows=MeasurementSparseColumnarRows.from_columnar_batches(
-                batches
-                or (
-                    MeasurementSparseColumnarRows(
-                        MappingProxyType(
-                            {field.name: () for field in combined_columns}
-                        ),
-                        fields=combined_columns,
-                    ),
-                ),
-                identity_fields=(image_id.name, object_id.name),
-                values_equal=lambda left, right: bool(left == right),
-            ),
+            batches=batches,
             columns=combined_columns,
+            identity_fields=(image_id.name, object_id.name),
         )
 
     def _write_table(

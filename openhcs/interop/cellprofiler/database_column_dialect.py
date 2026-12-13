@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.measurements.measurement_sparse_columnar_rows import (
+    MeasurementSparseColumnarRows,
+)
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
@@ -193,6 +196,34 @@ class CellProfilerProjectedTable:
                 f"contain undeclared fields {undeclared!r}."
             )
         object.__setattr__(self, "columns", columns)
+
+    @classmethod
+    def from_columnar_batches(
+        cls,
+        *,
+        table_name: str,
+        batches: Sequence[ColumnarRows],
+        columns: tuple[FieldSpec, ...],
+        identity_fields: tuple[str, ...],
+        subject: MeasurementSubject | None = None,
+    ) -> CellProfilerProjectedTable:
+        """Build one projected table by joining columnar batches on identity fields."""
+        non_empty_batches = batches or (
+            MeasurementSparseColumnarRows(
+                MappingProxyType({field.name: () for field in columns}),
+                fields=columns,
+            ),
+        )
+        return cls(
+            table_name=table_name,
+            rows=MeasurementSparseColumnarRows.from_columnar_batches(
+                non_empty_batches,
+                identity_fields=identity_fields,
+                values_equal=lambda left, right: bool(left == right),
+            ),
+            columns=columns,
+            subject=subject,
+        )
 
     def for_table_build(self, settings):
         """Handle table presence for CellProfilerAnalystProjectionBuilder.build."""

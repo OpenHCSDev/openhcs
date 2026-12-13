@@ -21,45 +21,53 @@ def warn_data(message):
 class Intersection:
     """Calculate intersection region between two tiles (extracted from Ashlar)."""
 
+    @classmethod
+    def _array_module(cls):
+        return np
+
     def __init__(self, corners1, corners2, min_size=0):
+        xp = self._array_module()
         if np.isscalar(min_size):
-            min_size = np.repeat(min_size, 2)
+            min_size = xp.full(2, min_size)
+        else:
+            min_size = xp.asarray(min_size)
         self._calculate(corners1, corners2, min_size)
 
     def _calculate(self, corners1, corners2, min_size):
         """Calculate intersection parameters with robust boundary validation."""
+        xp = self._array_module()
         # corners1 and corners2 are arrays of shape (2, 2) containing
         # the upper-left and lower-right corners of the two tiles
         max_shape = (corners2 - corners1).max(axis=0)
-        min_size = min_size.clip(1, max_shape)
+        min_size = xp.clip(min_size, 1, max_shape)
         position = corners1.max(axis=0)
-        initial_shape = np.floor(corners2.min(axis=0) - position).astype(int)
-        clipped_shape = np.maximum(initial_shape, min_size)
-        self.shape = np.ceil(clipped_shape).astype(int)
+        initial_shape = xp.floor(corners2.min(axis=0) - position).astype(int)
+        clipped_shape = xp.maximum(initial_shape, min_size)
+        self.shape = xp.ceil(clipped_shape).astype(int)
         self.padding = self.shape - initial_shape
 
         # Calculate offsets with boundary validation
-        raw_offsets = np.maximum(position - corners1 - self.padding, 0)
+        raw_offsets = xp.maximum(position - corners1 - self.padding, 0)
 
         # Validate that offsets + shape don't exceed tile boundaries
         tile_sizes = corners2 - corners1
         for i in range(2):
             # Ensure offset + shape <= tile_size for each tile
             max_offset = tile_sizes[i] - self.shape
-            raw_offsets[i] = np.minimum(raw_offsets[i], np.maximum(max_offset, 0))
+            raw_offsets[i] = xp.minimum(raw_offsets[i], xp.maximum(max_offset, 0))
 
             # Ensure shape doesn't exceed available space
             available_space = tile_sizes[i] - raw_offsets[i]
-            self.shape = np.minimum(self.shape, available_space.astype(int))
+            self.shape = xp.minimum(self.shape, available_space.astype(int))
 
         # Final validation - ensure shape is positive
-        self.shape = np.maximum(self.shape, 1)
+        self.shape = xp.maximum(self.shape, 1)
 
         self.offsets = raw_offsets.astype(int)
 
         # Calculate fractional offset difference for subpixel accuracy
         offset_diff = self.offsets[1] - self.offsets[0]
-        self.offset_diff_frac = offset_diff - offset_diff.round()
+        self.offset_diff_frac = offset_diff - xp.round(offset_diff)
 
 
 def _get_window(shape):
