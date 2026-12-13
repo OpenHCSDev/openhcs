@@ -110,7 +110,7 @@ class ObjectSizeShapeFeatureArrayOwner(ABC, metaclass=AutoRegisterMeta):
         return (
             feature_values,
             measured_object_ids,
-            tuple(int(value) for value in measurement.object_indices(labels)),
+            tuple(int(value) for value in measurement.object_indices()),
         )
 
 
@@ -122,26 +122,29 @@ class ObjectSizeShapeFeatureMeasurement(ObjectSizeShapeFeatureArrayOwner):
     labels: np.ndarray
     object_domain: tuple[int, ...] | None = None
 
-    def object_indices(self, labels: np.ndarray) -> np.ndarray:
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "labels", np.asarray(self.labels, dtype=np.int32))
+
+    def object_indices(self) -> np.ndarray:
         """Return the declared CellProfiler object-index axis."""
         if self.object_domain is not None:
             return np.asarray(self.object_domain, dtype=np.int32)
         return np.arange(
             1,
-            int(labels.max(initial=0)) + 1,
+            int(self.labels.max(initial=0)) + 1,
             dtype=np.int32,
         )
 
     def feature_arrays(self) -> ShapeFeatureArrays:
         """Return feature arrays and measured label ids for 2-D or 3-D labels."""
-        label_array = np.asarray(self.labels, dtype=np.int32)
-        if label_array.ndim == 2:
-            return self._feature_arrays_2d(label_array)
-        if label_array.ndim == 3:
-            return self._feature_arrays_3d(label_array)
-        raise ValueError(f"Object labels must be 2D or 3D, got {label_array.ndim}D.")
+        if self.labels.ndim == 2:
+            return self._feature_arrays_2d()
+        if self.labels.ndim == 3:
+            return self._feature_arrays_3d()
+        raise ValueError(f"Object labels must be 2D or 3D, got {self.labels.ndim}D.")
 
-    def _feature_arrays_2d(self, labels: np.ndarray) -> ShapeFeatureArrays:
+    def _feature_arrays_2d(self) -> ShapeFeatureArrays:
+        labels = self.labels
         total_started_at = time.perf_counter()
         phase_started_at = time.perf_counter()
         shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
@@ -176,7 +179,7 @@ class ObjectSizeShapeFeatureMeasurement(ObjectSizeShapeFeatureArrayOwner):
             objects=int(region_props.label.size),
         )
         measured_labels = np.asarray(region_props.label)
-        object_indices = self.object_indices(labels)
+        object_indices = self.object_indices()
         nobjects = len(object_indices)
         if nobjects == 0:
             return ({}, measured_labels)
@@ -315,7 +318,8 @@ class ObjectSizeShapeFeatureMeasurement(ObjectSizeShapeFeatureArrayOwner):
         )
         return (features, measured_labels)
 
-    def _feature_arrays_3d(self, labels: np.ndarray) -> ShapeFeatureArrays:
+    def _feature_arrays_3d(self) -> ShapeFeatureArrays:
+        labels = self.labels
         total_started_at = time.perf_counter()
         capture_array_fixture(
             "measure_object_size_shape_3d_input",

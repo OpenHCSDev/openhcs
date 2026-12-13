@@ -260,8 +260,7 @@ class CalculateMathInputPolicy(
     ) -> RuntimeCallableArgument:
         labels = request.adapter.get_objects(count_object_name)
         domain = labels.object_label_domain()
-        object_id_domains = domain.scope.plane_domains(
-            labels,
+        object_id_domains = domain.scope(labels).plane_domains(
             domain=domain,
         )
         counts = tuple(float(len(object_ids)) for object_ids in object_id_domains)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 import sys
 
@@ -19,6 +20,77 @@ from openhcs.processing.backends.pos_gen.ashlar_registration_core import (
 
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class AshlarTilePair:
+    """Neighboring tile pair bound to one Ashlar edge aligner."""
+
+    aligner: ArrayEdgeAligner
+    t1: int
+    t2: int
+
+    def intersection(self, min_size=0, shift=None):
+        """Calculate intersection region between this pair's two tiles."""
+        corners1 = self.aligner.positions[[self.t1, self.t2]].copy()
+        if shift is not None:
+            corners1[1] += self.aligner._to_array(shift)
+        corners2 = corners1 + self.aligner.tile_size
+        return self.aligner._intersection_cls(corners1, corners2, min_size)
+
+    def overlap(self, min_size=0, shift=None):
+        """Extract overlapping regions between this pair's two tiles."""
+        its = self.intersection(min_size, shift)
+        if np.any(self.aligner._as_cpu(its.shape) <= 0):
+            raise ValueError(
+                f"Invalid intersection shape {its.shape} for tiles {self.t1}, {self.t2}"
+            )
+        img1 = self.aligner.crop(self.t1, its.offsets[0], its.shape)
+        img2 = self.aligner.crop(self.t2, its.offsets[1], its.shape)
+        return its, img1, img2
+
+    def register(self, min_size=0):
+        """Register this tile pair with a given minimum overlap window size."""
+        its, img1, img2 = self.overlap(min_size)
+        p1, p2 = self.aligner._as_cpu(self.aligner.positions[[self.t1, self.t2]])
+        sx = 1 if p1[1] >= p2[1] else -1
+        sy = 1 if p1[0] >= p2[0] else -1
+        padding = self.aligner._as_cpu(its.padding) * np.array([sy, sx])
+        shift, error = self.aligner._register_images(
+            img1, img2, upsample=self.aligner.upsample_factor
+        )
+        shift = np.asarray(self.aligner._as_cpu(shift), dtype=float) + padding
+        return shift, float(error)
+
+    def register_pair(self):
+        """Return relative shift between images and the alignment error."""
+        key = tuple(sorted((self.t1, self.t2)))
+        try:
+            shift, error = self.aligner._cache[key]
+        except KeyError:
+            ordered = self.aligner.tile_pair(*key)
+            smin = self.aligner._as_cpu(ordered.intersection().shape)
+            smax = np.round(
+                self.aligner._as_cpu(self.aligner.tile_size)
+                * self.aligner.window_size_factor
+            )
+            sizes = [smin]
+            while np.any(sizes[-1] < smax):
+                sizes.append(sizes[-1] * 2)
+            results = []
+            for s in sizes:
+                try:
+                    result = ordered.register(s)
+                    results.append(result)
+                except (ArithmeticError, RuntimeError, TypeError, ValueError):
+                    results.append((np.array([0.0, 0.0]), np.inf))
+            shift, _ = min(results, key=lambda r: r[1])
+            _, o1, o2 = ordered.overlap(shift=shift)
+            error = self.aligner._nccw_images(o1, o2)
+            self.aligner._cache[key] = (shift, error)
+        if self.t1 > self.t2:
+            shift = -shift
+        return shift.copy(), error
 
 
 class ArrayEdgeAligner:
@@ -144,7 +216,10 @@ class ArrayEdgeAligner:
             return
 
         widths = np.array(
-            [self._as_cpu(self.intersection(t1, t2).shape).min() for t1, t2 in edges]
+            [
+                self._as_cpu(self.tile_pair(t1, t2).intersection().shape).min()
+                for t1, t2 in edges
+            ]
         )
         w = int(widths.max())
         max_offset = int(self._as_cpu(self.tile_size)[0]) - w
@@ -182,7 +257,9 @@ class ArrayEdgeAligner:
                 elif (t1, t2) in edges:
                     # Neighbors OK if either strip is entirely outside the
                     # expected overlap region (based on nominal positions)
-                    its = self.intersection(t1, t2, self._full_array(2, w))
+                    its = self.tile_pair(t1, t2).intersection(
+                        self._full_array(2, w)
+                    )
                     ioff1, ioff2 = self._as_cpu(its.offsets[:, 0])
                     its_shape = self._as_cpu(its.shape)
                     if (
@@ -214,7 +291,7 @@ class ArrayEdgeAligner:
             if self.verbose:
                 sys.stdout.write(f"\r    aligning edge {i}/{n}")
                 sys.stdout.flush()
-            self.register_pair(t1, t2)
+            self.tile_pair(t1, t2).register_pair()
         if self.verbose:
             print()
         self.all_errors = self._to_array([x[1] for x in self._cache.values()])
@@ -226,86 +303,14 @@ class ArrayEdgeAligner:
             ):
                 self._cache[k] = (v[0], np.inf)
 
-    def register_pair(self, t1, t2):
-        """Return relative shift between images and the alignment error."""
-        key = tuple(sorted((t1, t2)))
-        try:
-            shift, error = self._cache[key]
-        except KeyError:
-            # Test a series of increasing overlap window sizes to help avoid
-            # missing alignments when the stage position error is large relative
-            # to the tile overlap. Simply using a large overlap in all cases
-            # limits the maximum achievable correlation thus increasing the
-            # error metric, leading to worse overall results. The window size
-            # starts at the nominal size and doubles until it's at least
-            # window_size_factor of the tile size. If the nominal overlap is
-            # already that large or greater, we only use that one size.
-            smin = self._as_cpu(self.intersection(key[0], key[1]).shape)
-            smax = np.round(self._as_cpu(self.tile_size) * self.window_size_factor)
-            sizes = [smin]
-            while np.any(sizes[-1] < smax):
-                sizes.append(sizes[-1] * 2)
-            # Test each window size with validation
-            results = []
-            for s in sizes:
-                try:
-                    result = self._register(key[0], key[1], s)
-                    results.append(result)
-                except (ArithmeticError, RuntimeError, TypeError, ValueError):
-                    # If this window size fails, use infinite error
-                    results.append((np.array([0.0, 0.0]), np.inf))
-            # Use the shift from the window size that gave the lowest error
-            shift, _ = min(results, key=lambda r: r[1])
-            # Extract the images from the nominal overlap window but with the
-            # shift applied to the second tile's position, and compute the error
-            # metric on these images. This should be even lower than the error
-            # computed above.
-            _, o1, o2 = self.overlap(key[0], key[1], shift=shift)
-            error = self._nccw_images(o1, o2)
-            self._cache[key] = (shift, error)
-        if t1 > t2:
-            shift = -shift
-        # Return copy of shift to prevent corruption of cached values
-        return shift.copy(), error
-
-    def _register(self, t1, t2, min_size=0):
-        """Register a single tile pair with given minimum size."""
-        its, img1, img2 = self.overlap(t1, t2, min_size)
-        # Account for padding, flipping the sign depending on the direction
-        # between the tiles
-        p1, p2 = self._as_cpu(self.positions[[t1, t2]])
-        sx = 1 if p1[1] >= p2[1] else -1
-        sy = 1 if p1[0] >= p2[0] else -1
-        padding = self._as_cpu(its.padding) * np.array([sy, sx])
-        shift, error = self._register_images(
-            img1, img2, upsample=self.upsample_factor
-        )
-        shift = np.asarray(self._as_cpu(shift), dtype=float) + padding
-        return shift, float(error)
-
-    def intersection(self, t1, t2, min_size=0, shift=None):
-        """Calculate intersection region between two tiles."""
-        corners1 = self.positions[[t1, t2]].copy()
-        if shift is not None:
-            corners1[1] += self._to_array(shift)
-        corners2 = corners1 + self.tile_size
-        return self._intersection_cls(corners1, corners2, min_size)
+    def tile_pair(self, t1: int, t2: int) -> AshlarTilePair:
+        """Bind two tile indices to this aligner for overlap and registration."""
+        return AshlarTilePair(self, t1, t2)
 
     def crop(self, tile_id, offset, shape):
         """Crop image from tile at given offset and shape."""
         img = self.image_stack[tile_id]
         return self._crop_image(img, offset, shape)
-
-    def overlap(self, t1, t2, min_size=0, shift=None):
-        """Extract overlapping regions between two tiles."""
-        its = self.intersection(t1, t2, min_size, shift)
-        if np.any(self._as_cpu(its.shape) <= 0):
-            raise ValueError(
-                f"Invalid intersection shape {its.shape} for tiles {t1}, {t2}"
-            )
-        img1 = self.crop(t1, its.offsets[0], its.shape)
-        img2 = self.crop(t2, its.offsets[1], its.shape)
-        return its, img1, img2
 
     def build_spanning_tree(self):
         """Build minimum spanning tree from registered edges."""
@@ -337,7 +342,7 @@ class ArrayEdgeAligner:
                 source, dest = edge
                 if source not in shifts:
                     source, dest = dest, source
-                shift = self._as_cpu(self.register_pair(source, dest)[0])
+                shift = self._as_cpu(self.tile_pair(source, dest).register_pair()[0])
                 shifts[dest] = shifts[source] + shift
         if shifts:
             self.shifts = self._to_array([s for _, s in sorted(shifts.items())])
