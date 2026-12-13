@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from inspect import getdoc
-
 from arraypipe.agent.capabilities import (
     AgentDataclassRequestServiceInvocation,
     AgentFromFieldsServiceInvocation,
@@ -13,14 +10,9 @@ from arraypipe.agent.capabilities import (
     DiscoveryCapability,
     HostedTransportCapabilityMixin,
     KnowledgeCapability,
-    PipelineDraftCapability,
-    SessionCapability,
-    StatusSessionCapability,
 )
 from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
-    AgentCapabilityInvocation,
-    AgentDataclassInputMixin,
     AgentServiceInvocation,
     MainThreadProgressCapability,
     ProgressAcknowledgedCapability,
@@ -40,35 +32,19 @@ from arraypipe.agent.capability_transport import (
     ToolName,
     tool_name,
 )
-from arraypipe.agent.dto.authoring import (
-    AuthoringContext,
-    AuthoringContextRequest,
-)
-from arraypipe.agent.dto.common import RenderedSource
-from arraypipe.agent.dto.pipeline import (
-    CreatePipelineRequest,
-    FunctionStepAddRequest,
-    PipelineRef,
-    PipelineSourceRenderRequest,
-    PipelineSpec,
-    PipelineValidationRequest,
-    PipelineValidationResult,
-)
-from arraypipe.agent.dto.viewer import ViewerEndpointDiscoveryResult
-
-from openhcs.agent import (
-    ui_bridge_capabilities as ui_bridge_capabilities,
-)
-from arraypipe.agent import viewer_capabilities
 from arraypipe.agent.dto.architecture import (
     ArchitectureTopic,
     ArchitectureTopicPage,
     InternalApiSymbol,
 )
-from arraypipe.agent.dto.execution_artifact_plan_dto import (
-    ArtifactPlanInspection,
-    PipelineSourceArtifactPlanInspectionRequest,
-    SourceWorkspaceSummary,
+from arraypipe.agent.dto.authoring import (
+    AuthoringContext,
+    AuthoringContextRequest,
+)
+from arraypipe.agent.dto.viewer import ViewerEndpointDiscoveryResult
+from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
+from openhcs.agent import (
+    ui_bridge_capabilities as ui_bridge_capabilities,
 )
 from openhcs.agent.dto.plate import (
     PlateFileQueryRequest,
@@ -84,17 +60,6 @@ from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
-from arraypipe.agent.dto.session import (
-    DatasetListState,
-    DatasetRequest,
-    PipelineStepsState,
-    SessionEventBatch,
-    SessionEventsRequest,
-    SessionEventSummary,
-)
-from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
-from arraypipe.authoring.session.operations import HeadlessOperation, SessionOperation
-from arraypipe.authoring.session.views import DatasetListView, PipelineStepsView
 
 
 class ArchitectureCapability(
@@ -378,211 +343,4 @@ class DescribeInternalSymbolCapability(ArchitectureCapability):
     invocation = AgentScalarServiceInvocation(
         service=lambda context: context.architecture_service,
         method=lambda service, value: service.describe_internal_symbol(value),
-    )
-
-
-class CreatePipelineCapability(PipelineDraftCapability):
-    wire_name = ToolName("create_pipeline")
-    title = "Create draft pipeline"
-    description = (
-        "Creates an in-memory agent-authored OpenHCS pipeline document, using "
-        "the referenced PipelineConfig or a new default PipelineConfig."
-    )
-    service = "pipeline_authoring"
-    mutating = True
-    side_effects = ("creates_in_memory_pipeline_ref",)
-    output_contract = PipelineRef
-    input_contract = CreatePipelineRequest
-    invocation = AgentDataclassRequestServiceInvocation(
-        service=lambda context: context.pipeline_service,
-        method=lambda service, request: service.create_pipeline_from_request(request),
-    )
-
-
-class AddFunctionStepCapability(PipelineDraftCapability):
-    wire_name = ToolName("add_function_step")
-    title = "Add FunctionStep"
-    description = (
-        "Adds a FunctionStepSpec resolved through the OpenHCS function registry."
-    )
-    service = "pipeline_authoring"
-    mutating = True
-    side_effects = ("mutates_in_memory_pipeline_ref",)
-    input_contract = FunctionStepAddRequest
-    output_contract = PipelineSpec
-    invocation = AgentFromFieldsServiceInvocation(
-        service=lambda context: context.pipeline_service,
-        method=lambda service, request: service.add_function_step_from_request(request),
-    )
-
-
-class ValidatePipelineCapability(PipelineDraftCapability):
-    wire_name = ToolName("validate_pipeline")
-    title = "Validate draft pipeline"
-    description = (
-        "Validates function references and constructs the complete OpenHCS "
-        "PipelineDocument owned by the draft."
-    )
-    service = "pipeline_authoring"
-    exposition = PipelineDraftCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.VALIDATION,
-    )
-    input_contract = PipelineValidationRequest
-    output_contract = PipelineValidationResult
-    invocation = AgentDataclassRequestServiceInvocation(
-        service=lambda context: context.pipeline_service,
-        method=lambda service, request: service.validate(request.pipeline_id),
-    )
-
-
-class RenderPipelineSourceCapability(PipelineDraftCapability):
-    wire_name = ToolName("render_pipeline_source")
-    title = "Render pipeline source"
-    description = (
-        "Renders an authored PipelineDocument as Python source containing its "
-        "PipelineConfig and FunctionStep declarations."
-    )
-    service = "pipeline_authoring"
-    input_contract = PipelineSourceRenderRequest
-    output_contract = RenderedSource
-    invocation = AgentDataclassRequestServiceInvocation(
-        service=lambda context: context.pipeline_service,
-        method=lambda service, request: service.render_source(
-            request.pipeline_id,
-            clean=request.clean,
-        ),
-    )
-
-
-class InspectPipelineSourceArtifactPlanCapability(
-    MainThreadProgressCapability, PipelineDraftCapability
-):
-    wire_name = ToolName("inspect_pipeline_source_artifact_plan")
-    cli_command = "artifact-plan"
-    title = "Inspect source artifact plan"
-    description = (
-        "Compiles a complete pycodified PipelineDocument with an explicit progress queue "
-        "and returns bounded axis, step, group-key, virtual source-workspace, "
-        "path, main-flow checkpoint, viewer-streaming, and artifact-output plans."
-        " Initialization may persist workspace metadata; the plate must be under "
-        "an authorized write root. Use an explicitly staged writable plate when "
-        "preserving read-only originals."
-        f" Source workspace: {getdoc(SourceWorkspaceSummary)}"
-    )
-    service = "execution_session"
-    mutating = True
-    side_effects = ("may_persist_workspace_metadata",)
-    exposition = PipelineDraftCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.VALIDATION,
-    )
-    input_contract = PipelineSourceArtifactPlanInspectionRequest
-    output_contract = ArtifactPlanInspection
-    invocation = AgentFromFieldsServiceInvocation(
-        service=lambda context: context.artifact_plan_service,
-        method=lambda service, request: service.inspect(request),
-    )
-
-
-# ---------------------------------------------------------------------------
-# Session operations: each headless session operation is one MCP tool
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class SessionOperationInvocation(AgentDataclassInputMixin, AgentCapabilityInvocation):
-    """Invoke one session operation on the context's session."""
-
-    operation: type[SessionOperation]
-
-    def execute(self, context: object, *arguments: object) -> object:
-        (request,) = arguments
-        return self.operation.invoke(context.session, request)
-
-
-def _session_operation_capability(
-    operation: type[SessionOperation],
-) -> type[SessionCapability]:
-    """The MCP tool derived from one headless session operation."""
-
-    return type(
-        f"{operation.__name__}Capability",
-        (SessionCapability,),
-        {
-            "__module__": __name__,
-            "__doc__": operation.__doc__,
-            "wire_name": ToolName(operation.operation_id),
-            "title": operation.tooltip,
-            "description": operation.description,
-            "mutating": bool(operation.side_effects),
-            "side_effects": operation.side_effects,
-            "input_contract": operation.request,
-            "output_contract": operation.result,
-            "invocation": SessionOperationInvocation(operation),
-        },
-    )
-
-
-SESSION_OPERATION_CAPABILITIES = tuple(
-    _session_operation_capability(operation)
-    for operation in SessionOperation.all()
-    if issubclass(operation, HeadlessOperation)
-)
-
-
-class SessionDatasetsCapability(StatusSessionCapability):
-    wire_name = ToolName("session_datasets")
-    title = "Session datasets"
-    description = (
-        "Returns the session's dataset rows (initialized, compiled, pending, "
-        "running, terminal status, progress) and the operations available for "
-        "the current selection."
-    )
-    output_contract = DatasetListState
-    invocation = AgentServiceInvocation(
-        service=lambda context: context.session,
-        method=lambda session: DatasetListView.state_of(session),
-    )
-
-
-class SessionPipelineCapability(StatusSessionCapability):
-    wire_name = ToolName("session_pipeline")
-    title = "Session dataset pipeline"
-    description = "Returns one dataset's pipeline steps as the session holds them."
-    input_contract = DatasetRequest
-    output_contract = PipelineStepsState
-    invocation = AgentDataclassRequestServiceInvocation(
-        service=lambda context: context.session,
-        method=lambda session, request: PipelineStepsView.state_of(
-            session, request.scope_id
-        ),
-    )
-
-
-class SessionEventsCapability(ProgressAcknowledgedCapability, StatusSessionCapability):
-    wire_name = ToolName("session_events")
-    title = "Session events"
-    description = (
-        "Returns the session events published after after_sequence, waiting up "
-        "to timeout_seconds for the first one. Operations return the sequence "
-        "they started at; pass it here instead of polling dataset state."
-    )
-    input_contract = SessionEventsRequest
-    output_contract = SessionEventBatch
-    invocation = AgentDataclassRequestServiceInvocation(
-        service=lambda context: context.session,
-        method=lambda session, request: SessionEventBatch(
-            events=tuple(
-                SessionEventSummary(
-                    sequence=record.sequence,
-                    kind=record.event.kind,
-                    scope_id=record.event.scope_id,
-                    message=record.event.message,
-                )
-                for record in session.event_log.after(
-                    request.after_sequence,
-                    timeout_seconds=request.timeout_seconds,
-                )
-            ),
-            last_sequence=session.event_log.last_sequence,
-        ),
     )

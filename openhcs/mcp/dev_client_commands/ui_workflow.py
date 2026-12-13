@@ -24,16 +24,33 @@ from arraypipe.agent.dto.session import (
     SessionEventBatch,
     SessionEventsRequest,
 )
-from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowKind
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
-from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
-from openhcs.mcp.dev_client_cli_options import (
-    selected_workflow_tool_arguments,
+from arraypipe.mcp.dev_client_cli_models import add_ui_connection_options
+from arraypipe.mcp.dev_client_cli_options import (
     state_surface_tool_arguments,
     ui_request_tool_arguments,
     workflow_operation_receipt_tool_arguments,
 )
-from openhcs.mcp.dev_client_commanding import CapabilityBackedCommandSpec
+from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
+from openhcs.agent.dto.ui_bridge import (
+    UiSelectedPlateWorkflowKind,
+    UiSelectedPlateWorkflowRequest,
+)
+from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
+from python_introspect import JsonValue
+
+
+def selected_workflow_tool_arguments(
+    args: argparse.Namespace,
+) -> dict[str, JsonValue]:
+    request = UiSelectedPlateWorkflowRequest.from_fields(
+        workflow=UiSelectedPlateWorkflowKind(args.workflow),
+        require_confirmation=args.require_confirmation,
+    )
+    return ui_request_tool_arguments(
+        args,
+        request,
+        timeout_ms=args.timeout_ms,
+    )
 from openhcs.mcp.dev_client_renderers.ui_state_surfaces import PlateManagerStateSurfaceRenderer
 from openhcs.mcp.dev_client_workflow_poll_models import (
     DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,

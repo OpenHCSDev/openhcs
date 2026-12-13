@@ -29,7 +29,7 @@ from zmqruntime.config import TransportMode
 import openhcs
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
-from openhcs.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.mcp.installed_demo_neurite_source import (
     _source_records,
     build_portable_neurite_source,

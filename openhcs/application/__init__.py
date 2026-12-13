@@ -36,6 +36,7 @@ class OpenHCS(Application):
     agent_plugin_manifest_path = AGENT_PLUGIN_MANIFEST_PATH
     extra_log_prefixes = ("napari_detached_",)
     mcp_renderer_packages = ("openhcs.mcp.dev_client_renderers",)
+    mcp_command_packages = ("openhcs.mcp.dev_client_commands",)
     ui_bridge_descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"
     ui_bridge_descriptor_directory_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"
 

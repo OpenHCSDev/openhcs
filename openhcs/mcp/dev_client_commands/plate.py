@@ -10,12 +10,12 @@ from openhcs.agent.dto.plate import (
     PlateImageSampleRequest,
     PlatePathInspectionRequest,
 )
-from openhcs.mcp.dev_client_cli_options import McpToolArguments
-from openhcs.mcp.dev_client_cli_parsers import (
+from arraypipe.mcp.dev_client_cli_options import McpToolArguments
+from arraypipe.mcp.dev_client_cli_parsers import (
     add_request_field_option,
     request_field_bool_default,
 )
-from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
+from arraypipe.mcp.dev_client_commanding import SingleToolCommandSpec
 
 
 class InspectPlateCommandSpec(SingleToolCommandSpec):

@@ -30,7 +30,7 @@ from benchmark.contracts.control import (
 )
 from benchmark.contracts.measured_run_receipt import MeasuredPipelineRunReceipt
 from benchmark.control_service import BenchmarkControlService
-from openhcs.agent.capabilities import CapabilityWorkflowStage
+from arraypipe.agent.capability_exposition import CapabilityWorkflowStage
 
 
 class BenchmarkCapability(AgentCapabilityDeclaration):

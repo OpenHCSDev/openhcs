@@ -16,14 +16,14 @@ from formbridge.services.window_snapshot import (
     WindowSnapshotFrameCondition,
 )
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
-from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
-from openhcs.mcp.dev_client_cli_options import (
+from arraypipe.mcp.dev_client_cli_models import add_ui_connection_options
+from arraypipe.mcp.dev_client_cli_options import (
     state_surface_tool_arguments,
     ui_request_tool_arguments,
     ui_tool_arguments,
 )
-from openhcs.mcp.dev_client_cli_parsers import add_request_field_option
-from openhcs.mcp.dev_client_commanding import (
+from arraypipe.mcp.dev_client_cli_parsers import add_request_field_option
+from arraypipe.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     UiBridgeCommandSpec,
 )

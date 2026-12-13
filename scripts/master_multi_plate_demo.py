@@ -49,7 +49,7 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.mcp.dev_client import McpDevClient
+from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from zmqruntime.viewer_protocol import ViewerTransportEndpoint
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG

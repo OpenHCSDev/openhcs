@@ -30,8 +30,7 @@ if TYPE_CHECKING:
         UiWindowCatalog,
         UiWindowSnapshotResult,
     )
-    from openhcs.mcp.dev_client import McpDevClient
-    from openhcs.mcp.dev_client_runner import McpDevCommandExecution
+    from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
     from openhcs.pyqt_gui.config import UIConfig
     from openhcs.application.zmq_config import OpenHCSZMQConfig
 
@@ -483,7 +482,7 @@ def _capture_installed_gui_snapshot(
 
     from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 
-    from openhcs.agent.ui_bridge_capabilities import UiSnapshotWindowCapability
+    from arraypipe.agent.ui_bridge_capabilities import UiSnapshotWindowCapability
     from formbridge.bridge.dto import UiWindowSnapshotResult
     from openhcs.mcp.dev_client_commands.ui_inspection_commands import WindowSnapshotCommandSpec
 
@@ -577,7 +576,7 @@ def run_installed_live_mcp_smoke(
         DesktopLocalCapabilitySurfaceProfile,
         HealthCheckCapability,
     )
-    from openhcs.agent.ui_bridge_capabilities import (
+    from arraypipe.agent.ui_bridge_capabilities import (
         UiBridgeStatusCapability,
         UiInvokeActionCapability,
         UiListBridgesCapability,
@@ -596,9 +595,9 @@ def run_installed_live_mcp_smoke(
         DatasetListWidgetIdentity,
     )
     from openhcs.authoring.session.operations.datasets import ShowDatasetCode
-    from openhcs.mcp.dev_client import McpDevClient
-    from openhcs.mcp.dev_client_commanding import CapabilityBackedCommandSpec
-    from openhcs.mcp.dev_client_commands.ui import InvokeActionCommandSpec
+    from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
+    from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
+    from arraypipe.mcp.dev_client_runner import McpDevClient
     from openhcs.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
 
     journal.record(InstalledGuiSmokePhase.WAITING_FOR_FUNCTION_CATALOG)
