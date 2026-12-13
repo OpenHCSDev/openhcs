@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any
+from typing import Any, ClassVar
 
 from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
@@ -40,7 +40,7 @@ from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 class ObjectLabelsSourceStackLineageSourceRelation(SourceStackLineageSourceRelation):
     """Source-stack lineage relation whose source and target are both object labels."""
 
-    relation_key = None
+    relation_key: ClassVar[str | None] = None
     source_artifact_type = ObjectLabelsArtifactType
     target_artifact_type = ObjectLabelsArtifactType
 

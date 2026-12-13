@@ -53,10 +53,15 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import 
     _cellprofiler_foreground_image,
     _relabel,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
+from openhcs.processing.backends.analysis.neurite_outgrowth_detection import (
+    _identify_cell_bodies_cellprofiler,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_engine import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
-    NUCLEI_OUTPUT,
     CellProfilerNeuriteEngineProfile,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
+    NUCLEI_OUTPUT,
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     MetaXpressOutgrowthSettings,
@@ -64,7 +69,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     PixelCellBodySettings,
     PixelNuclearSettings,
     PixelOutgrowthSettings,
-    _identify_cell_bodies_cellprofiler,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
 

@@ -1,69 +1,65 @@
 """Classification backends for CellProfiler-compatible object measurements."""
 
 from __future__ import annotations
+
+import json
 from abc import ABC, abstractmethod
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, replace
-from typing import Annotated, Any, ClassVar
-from arraypipe.artifacts.payload_kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from enum import Enum
+from typing import Annotated
+
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_pattern_syntax import NormalizedFunctionItem
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
-from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.measurements.measurement_row_materialization import (
+    DataclassMeasurementColumnarRows,
+)
+from arraypipe.measurements.measurement_sparse_columnar_rows import (
+    MeasurementSparseColumnarRows,
+)
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from metaclass_registry.strategies import enum_member_with_payload
 
-
-from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
+from openhcs.interop.cellprofiler.cellprofiler_literals import (
+    CellProfilerLiteralEnumMixin,
+)
+from openhcs.interop.cellprofiler.module_measurement_features import (
+    FormattingMeasurementFeatureTemplate,
+)
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
+from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+    RuntimeInputBindingRequest,
+)
+from openhcs.interop.cellprofiler.runtime.measurement_rows import (
+    ModuleOwnedResultMeasurementRows,
+)
 from openhcs.interop.cellprofiler.setting_names import (
-    SettingNameFamily,
-    block_setting_value,
     normalized_symbol_name,
-    repeating_setting_blocks,
     setting_name_matches,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     MeasurementFeatureSettingBinding,
     SettingToKeywordBinding,
+    SettingsBinder,
     cellprofiler_setting_literal,
-    parse_cellprofiler_bool,
+    coerce_cellprofiler_enum,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ObjectMeasurementArtifactOutputModule,
-    ObjectArtifactInputModule,
-)
-from openhcs.interop.cellprofiler.setting_names import (
-    setting_values,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_rows import ModuleOwnedResultMeasurementRows
-from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
-from openhcs.interop.cellprofiler.runtime.artifact_binding import (
-    RuntimeInputBindingRequest,
-)
-
-from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from openhcs.processing.backends.cellprofiler.measurements.classification_parameters import (
     _ClassificationMeasurementVectorRuntimeParameter,
     _ClassificationRuleValuesRuntimeParameter,
     _SingleClassifiedImageOutputRuntimeBinding,
 )
+from openhcs.processing.backends.cellprofiler.measurements.classification_settings import (
+    ClassifyObjectsSettingsMixin,
+)
 from openhcs.processing.backends.cellprofiler.measurements.classification_types import (
-    ClassificationBinChoice,
-    ClassificationThresholdMethod,
     ClassifiedImageOutput,
     ClassifiedImageSourceRelation,
-    ClassifyObjectsMeasurementInputPolicy,
     SingleMeasurementClassificationRule,
     _ClassificationResultFieldRole,
 )
@@ -93,7 +89,9 @@ class _ClassificationMeasurementValuesRuntimeParameter(
 
     @classmethod
     def runtime_binding_active(cls, request: RuntimeInputBindingRequest) -> bool:
-        return not _ClassificationRuleValuesRuntimeParameter.runtime_binding_active(request)
+        return not _ClassificationRuleValuesRuntimeParameter.runtime_binding_active(
+            request
+        )
 
     @classmethod
     def measurement_feature_binding(cls) -> MeasurementFeatureSettingBinding:
@@ -104,7 +102,9 @@ class _ClassificationMeasurementValuesRuntimeParameter(
         return ClassifyObjectsSingleMeasurementModule.output_image_binding
 
 
-class ClassificationMethodClassificationModeRuntimeParameter(_ClassificationModeRuntimeParameter):
+class ClassificationMethodClassificationModeRuntimeParameter(
+    _ClassificationModeRuntimeParameter
+):
     """Shared classification_method override beneath _ClassificationModeRuntimeParameter."""
 
     @classmethod
@@ -138,120 +138,10 @@ class _ClassificationMeasurement2ValuesRuntimeParameter(
         return ClassifyObjectsSingleMeasurementModule.second_measurement_feature_binding
 
 
-class ClassifyObjectsSingleMeasurementModule(
-    NoObjectNameMeasurementRecordMixin,
-    ClassifyObjectsMeasurementInputPolicy,
-    ObjectArtifactInputModule,
-    PriorMeasurementArtifactInputModule,
-    ObjectMeasurementArtifactOutputModule,
-):
+class ClassifyObjectsSingleMeasurementModule(ClassifyObjectsSettingsMixin):
     module_name = "ClassifyObjectsSingleMeasurement"
     function_name = "classify_objects_single_measurement"
     function_variants = ("classify_objects_two_measurements",)
-    validated = True
-    aliases = ("ClassifyObjects", "ClassifyObjectsTwoMeasurements")
-    confidence = 0.0
-    measurement_category_prefixes = (("classify",),)
-    ignored_settings = ("Hidden",)
-    classification_decision_count_setting = SettingNameFamily(
-        "Make each classification decision on how many measurements?"
-    )
-    input_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Select the object to be classified",
-        aliases=("Select the object name",),
-    )
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    single_measurement_feature_setting = SettingNameFamily(
-        "Select the measurement to classify by"
-    )
-    single_measurement_feature_binding = MeasurementFeatureSettingBinding(
-        single_measurement_feature_setting,
-        "measurement_feature",
-    )
-    first_measurement_feature_setting = SettingNameFamily(
-        "Select the first measurement"
-    )
-    first_measurement_feature_binding = MeasurementFeatureSettingBinding(
-        first_measurement_feature_setting,
-        "measurement1_feature",
-    )
-    second_measurement_feature_setting = SettingNameFamily(
-        "Select the second measurement"
-    )
-    second_measurement_feature_binding = MeasurementFeatureSettingBinding(
-        second_measurement_feature_setting,
-        "measurement2_feature",
-    )
-    bin_spacing_setting = SettingNameFamily("Select bin spacing")
-    bin_count_setting = SettingNameFamily("Number of bins")
-    low_threshold_setting = SettingNameFamily("Lower threshold")
-    high_threshold_setting = SettingNameFamily("Upper threshold")
-    wants_low_bin_setting = SettingNameFamily(
-        "Use a bin for objects below the threshold?"
-    )
-    wants_high_bin_setting = SettingNameFamily(
-        "Use a bin for objects above the threshold?"
-    )
-    custom_thresholds_setting = SettingNameFamily(
-        "Enter the custom thresholds separating the values between bins"
-    )
-    bin_names_setting = SettingNameFamily("Enter the bin names separated by commas")
-    give_bin_names_setting = SettingNameFamily(
-        "Give each bin a name?",
-        aliases=("Use custom names for the bins?",),
-    )
-    threshold_method_setting = SettingNameFamily("Method to select the cutoff")
-    threshold_value_setting = SettingNameFamily("Enter the cutoff value")
-    low_low_bin_name_setting = SettingNameFamily("Enter the low-low bin name")
-    low_high_bin_name_setting = SettingNameFamily("Enter the low-high bin name")
-    high_low_bin_name_setting = SettingNameFamily("Enter the high-low bin name")
-    high_high_bin_name_setting = SettingNameFamily("Enter the high-high bin name")
-    retain_image_setting = SettingNameFamily(
-        "Retain an image of the classified objects?"
-    )
-    output_image_setting = SettingNameFamily(
-        "Name the output image",
-        aliases=("Enter the image name",),
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting,
-        ImageArtifactType,
-        "retained_image_name",
-        repeated=True,
-    )
-    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_objects_binding,
-        single_measurement_feature_binding,
-        first_measurement_feature_binding,
-        second_measurement_feature_binding,
-        output_image_binding,
-    )
-    classification_decision_default = "Single measurement"
-    measurement_feature_default = ""
-    bin_spacing_default = "Evenly spaced bins"
-
-    bin_count_default = "3"
-    low_threshold_default = "0.0"
-    high_threshold_default = "1.0"
-    wants_low_bin_default = "No"
-    wants_high_bin_default = "No"
-    custom_thresholds_default = "0,1"
-    bin_names_default = ""
-    threshold_method_default = "Mean"
-    threshold_value_default = "0.5"
-    low_low_bin_name_default = "low_low"
-    low_high_bin_name_default = "low_high"
-    high_low_bin_name_default = "high_low"
-    high_high_bin_name_default = "high_high"
-
-    class MeasurementFeatureTemplate(FormattingMeasurementFeatureTemplate):
-        """Templated CellProfiler ClassifyObjects measurement features."""
-
-        OBJECTS_PER_BIN = ("Classify_{bin_name}_NumObjectsPerBin", int)
-        PERCENT_PER_BIN = ("Classify_{bin_name}_PctObjectsPerBin", float)
-        OBJECT_CLASS = ("Classify_{bin_name}", int)
 
     @dataclass(frozen=True, slots=True)
     class MeasurementRows(ModuleOwnedResultMeasurementRows):
@@ -396,8 +286,10 @@ class ClassifyObjectsSingleMeasurementModule(
     @classmethod
     def _classification_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
-    ) -> RuntimeCallableKwargs:
-        return ClassificationMethod.from_module(cls, module)._behavior.bind_settings(cls, module, binder)
+    ) -> Mapping[str, object]:
+        return ClassificationMethod.from_module(cls, module)._behavior.bind_settings(
+            cls, module, binder
+        )
 
     @classmethod
     def bind_settings(cls, module, *, binder):
@@ -437,22 +329,6 @@ class ClassifyObjectsSingleMeasurementModule(
         return cls._finalize_bound_settings(module, binder=binder, bound=bound)
 
     @classmethod
-    def indexed_setting_value(
-        cls,
-        module: ModuleBlock,
-        setting_name: str | SettingNameFamily,
-        *,
-        default: str,
-        value_index: int = 0,
-    ) -> str:
-        values = setting_values(module, setting_name)
-        if not values:
-            return default
-        if value_index < len(values):
-            return values[value_index]
-        return values[-1]
-
-    @classmethod
     def resolve_function(
         cls,
         module: ModuleBlock,
@@ -478,390 +354,9 @@ class ClassifyObjectsSingleMeasurementModule(
             invocation=invocation,
             step_context=step_context,
         )
-        return ClassificationMethod.from_callable_contract(invocation.contract).finalize_module_blocks(
-            cls, blocks, invocation
-        )
-
-    @classmethod
-    def _block_with_scalar_classification_output(cls, block):
-        records = tuple(
-            record
-            for record in block.iter_settings()
-            if not setting_name_matches(record.name, "Hidden")
-            and not setting_name_matches(record.name, cls.retain_image_setting)
-            and not setting_name_matches(record.name, cls.output_image_setting)
-        )
-        return replace(
-            block,
-            setting_records=[
-                *records,
-                ModuleSetting("Hidden", "1"),
-                ModuleSetting(cls.retain_image_setting.canonical, "No"),
-            ],
-        )
-
-    @classmethod
-    def _block_with_retained_scalar_classification_output(
-        cls,
-        block,
-        *,
-        retained_image_name: str,
-    ):
-        records = tuple(
-            record
-            for record in block.iter_settings()
-            if not setting_name_matches(record.name, "Hidden")
-            and not setting_name_matches(record.name, cls.retain_image_setting)
-            and not setting_name_matches(record.name, cls.output_image_setting)
-        )
-        return replace(
-            block,
-            setting_records=[
-                *records,
-                ModuleSetting("Hidden", "1"),
-                ModuleSetting(cls.retain_image_setting.canonical, "Yes"),
-                ModuleSetting(cls.output_image_setting.canonical, retained_image_name),
-            ],
-        )
-
-    @classmethod
-    def _single_group_setting_name(cls, name: str) -> bool:
-        return any(
-            setting_name_matches(name, setting)
-            for setting in (
-                cls.single_measurement_feature_setting,
-                cls.bin_spacing_setting,
-                cls.bin_count_setting,
-                cls.low_threshold_setting,
-                cls.high_threshold_setting,
-                cls.wants_low_bin_setting,
-                cls.wants_high_bin_setting,
-                cls.custom_thresholds_setting,
-                cls.give_bin_names_setting,
-                cls.bin_names_setting,
-                cls.retain_image_setting,
-                cls.output_image_setting,
-            )
-        )
-
-    @classmethod
-    def _single_rule_setting_records(
-        cls,
-        rule: SingleMeasurementClassificationRule,
-    ) -> tuple[ModuleSetting, ...]:
-        feature_name = rule.measurement_feature
-        bin_choice = rule.bin_choice
-        bin_names = rule.bin_names
-        retained_image_name = rule.retained_image_name
-        return (
-            ModuleSetting(
-                cls.single_measurement_feature_setting.canonical, feature_name
-            ),
-            ModuleSetting(
-                cls.bin_spacing_setting.canonical,
-                (
-                    "Custom-defined bins"
-                    if bin_choice is ClassificationBinChoice.CUSTOM
-                    else "Evenly spaced bins"
-                ),
-            ),
-            ModuleSetting(
-                cls.bin_count_setting.canonical,
-                cellprofiler_setting_literal(rule.bin_count),
-            ),
-            ModuleSetting(
-                cls.low_threshold_setting.canonical,
-                cellprofiler_setting_literal(rule.low_threshold),
-            ),
-            ModuleSetting(
-                cls.wants_low_bin_setting.canonical,
-                cellprofiler_setting_literal(rule.wants_low_bin),
-            ),
-            ModuleSetting(
-                cls.high_threshold_setting.canonical,
-                cellprofiler_setting_literal(rule.high_threshold),
-            ),
-            ModuleSetting(
-                cls.wants_high_bin_setting.canonical,
-                cellprofiler_setting_literal(rule.wants_high_bin),
-            ),
-            ModuleSetting(
-                cls.custom_thresholds_setting.canonical,
-                ",".join(
-                    cellprofiler_setting_literal(value)
-                    for value in rule.custom_thresholds
-                ),
-            ),
-            ModuleSetting(
-                cls.give_bin_names_setting.canonical,
-                "Yes" if bin_names else "No",
-            ),
-            ModuleSetting(
-                cls.bin_names_setting.canonical,
-                "" if bin_names is None else ",".join(bin_names),
-            ),
-            ModuleSetting(
-                cls.retain_image_setting.canonical,
-                "Yes" if retained_image_name is not None else "No",
-            ),
-            *(
-                ()
-                if retained_image_name is None
-                else (
-                    ModuleSetting(
-                        cls.output_image_setting.canonical,
-                        retained_image_name,
-                    ),
-                )
-            ),
-        )
-
-    @staticmethod
-    def _canonical_setting_name(setting_name: str | SettingNameFamily) -> str:
-        if isinstance(setting_name, SettingNameFamily):
-            return setting_name.canonical
-        return setting_name
-
-    @classmethod
-    def _typed_setting_value(
-        cls,
-        module: ModuleBlock,
-        binder: SettingsBinder,
-        setting_name: str | SettingNameFamily,
-        *,
-        default: str,
-        value_index: int = 0,
-    ) -> Any:
-        return binder.parse_value(
-            cls._canonical_setting_name(setting_name),
-            cls.indexed_setting_value(
-                module, setting_name, default=default, value_index=value_index
-            ),
-        )
-
-    @classmethod
-    def _required_indexed_setting_value(
-        cls,
-        module: ModuleBlock,
-        setting_name: str | SettingNameFamily,
-        *,
-        default: str,
-        value_index: int = 0,
-    ) -> str:
-        value = cls.indexed_setting_value(
-            module, setting_name, default=default, value_index=value_index
-        ).strip()
-        if not value:
-            raise ValueError(f"ClassifyObjects requires setting {setting_name!r}.")
-        return value
-
-    @staticmethod
-    def _bin_choice(value: str) -> ClassificationBinChoice:
-        return coerce_cellprofiler_enum(ClassificationBinChoice, value)
-
-    @staticmethod
-    def _threshold_method(value: str) -> ClassificationThresholdMethod:
-        return coerce_cellprofiler_enum(ClassificationThresholdMethod, value)
-
-    @classmethod
-    def _single_measurement_kwargs(
-        cls, module: ModuleBlock, binder: SettingsBinder
-    ) -> RuntimeCallableKwargs:
-        measurement_features = setting_values(
-            module, cls.single_measurement_feature_setting
-        )
-        if len(measurement_features) > 1:
-            return {
-                "classification_rules": tuple(
-                    (
-                        cls._single_measurement_rule(module, binder, index)
-                        for index in range(len(measurement_features))
-                    )
-                )
-            }
-        return asdict(cls._single_measurement_rule(module, binder, 0))
-
-    @classmethod
-    def _single_measurement_rule(
-        cls, module: ModuleBlock, binder: SettingsBinder, value_index: int
-    ) -> SingleMeasurementClassificationRule:
-        bin_names = cls.indexed_setting_value(
-            module,
-            cls.bin_names_setting,
-            default=cls.bin_names_default,
-            value_index=value_index,
-        )
-        give_bin_names = bool(
-            cls._typed_setting_value(
-                module,
-                binder,
-                cls.give_bin_names_setting,
-                default="Yes" if bin_names else "No",
-                value_index=value_index,
-            )
-        )
-        custom_thresholds = tuple(
-            float(value.strip())
-            for value in cls.indexed_setting_value(
-                module,
-                cls.custom_thresholds_setting,
-                default=cls.custom_thresholds_default,
-                value_index=value_index,
-            ).split(",")
-            if value.strip()
-        )
-        parsed_bin_names = (
-            tuple(name.strip() for name in bin_names.split(",") if name.strip())
-            if give_bin_names and bin_names
-            else None
-        )
-        return SingleMeasurementClassificationRule(
-            measurement_feature=cls._required_indexed_setting_value(
-                module,
-                cls.single_measurement_feature_setting,
-                default=cls.measurement_feature_default,
-                value_index=value_index,
-            ),
-            bin_choice=cls._bin_choice(
-                cls.indexed_setting_value(
-                    module,
-                    cls.bin_spacing_setting,
-                    default=cls.bin_spacing_default,
-                    value_index=value_index,
-                )
-            ),
-            bin_count=cls._typed_setting_value(
-                module,
-                binder,
-                cls.bin_count_setting,
-                default=cls.bin_count_default,
-                value_index=value_index,
-            ),
-            low_threshold=cls._typed_setting_value(
-                module,
-                binder,
-                cls.low_threshold_setting,
-                default=cls.low_threshold_default,
-                value_index=value_index,
-            ),
-            high_threshold=cls._typed_setting_value(
-                module,
-                binder,
-                cls.high_threshold_setting,
-                default=cls.high_threshold_default,
-                value_index=value_index,
-            ),
-            wants_low_bin=cls._typed_setting_value(
-                module,
-                binder,
-                cls.wants_low_bin_setting,
-                default=cls.wants_low_bin_default,
-                value_index=value_index,
-            ),
-            wants_high_bin=cls._typed_setting_value(
-                module,
-                binder,
-                cls.wants_high_bin_setting,
-                default=cls.wants_high_bin_default,
-                value_index=value_index,
-            ),
-            custom_thresholds=custom_thresholds,
-            bin_names=parsed_bin_names,
-            retained_image_name=cls._single_measurement_retained_image_name(
-                module,
-                value_index,
-            ),
-        )
-
-    @classmethod
-    def _single_measurement_retained_image_name(
-        cls,
-        module: ModuleBlock,
-        value_index: int,
-    ) -> str | None:
-        retain_values = setting_values(module, cls.retain_image_setting)
-        output_names = setting_values(module, cls.output_image_setting)
-        if value_index >= len(retain_values):
-            return None
-        if not parse_cellprofiler_bool(retain_values[value_index]):
-            return None
-        if value_index >= len(output_names):
-            raise ValueError(
-                "ClassifyObjects retained classification group "
-                f"{value_index + 1} has no output image name."
-            )
-        output_name = normalized_symbol_name(output_names[value_index])
-        if output_name is None:
-            raise ValueError(
-                "ClassifyObjects retained classification group "
-                f"{value_index + 1} has a blank output image name."
-            )
-        return output_name
-
-    @classmethod
-    def _two_measurement_kwargs(
-        cls, module: ModuleBlock, binder: SettingsBinder
-    ) -> RuntimeCallableKwargs:
-        return {
-            "measurement1_feature": cls._required_indexed_setting_value(
-                module,
-                cls.first_measurement_feature_setting,
-                default=cls.measurement_feature_default,
-            ),
-            "measurement2_feature": cls._required_indexed_setting_value(
-                module,
-                cls.second_measurement_feature_setting,
-                default=cls.measurement_feature_default,
-            ),
-            "threshold1_method": cls._threshold_method(
-                cls.indexed_setting_value(
-                    module,
-                    cls.threshold_method_setting,
-                    default=cls.threshold_method_default,
-                )
-            ),
-            "threshold1_value": cls._typed_setting_value(
-                module,
-                binder,
-                cls.threshold_value_setting,
-                default=cls.threshold_value_default,
-            ),
-            "threshold2_method": cls._threshold_method(
-                cls.indexed_setting_value(
-                    module,
-                    cls.threshold_method_setting,
-                    default=cls.threshold_method_default,
-                    value_index=-1,
-                )
-            ),
-            "threshold2_value": cls._typed_setting_value(
-                module,
-                binder,
-                cls.threshold_value_setting,
-                default=cls.threshold_value_default,
-                value_index=-1,
-            ),
-            "low_low_name": cls.indexed_setting_value(
-                module,
-                cls.low_low_bin_name_setting,
-                default=cls.low_low_bin_name_default,
-            ),
-            "low_high_name": cls.indexed_setting_value(
-                module,
-                cls.low_high_bin_name_setting,
-                default=cls.low_high_bin_name_default,
-            ),
-            "high_low_name": cls.indexed_setting_value(
-                module,
-                cls.high_low_bin_name_setting,
-                default=cls.high_low_bin_name_default,
-            ),
-            "high_high_name": cls.indexed_setting_value(
-                module,
-                cls.high_high_bin_name_setting,
-                default=cls.high_high_bin_name_default,
-            ),
-        }
+        return ClassificationMethod.from_callable_contract(
+            invocation.contract
+        ).finalize_module_blocks(cls, blocks, invocation)
 
     @classmethod
     def active_artifact_bindings(cls, module=None, *, invocation_key=None):
@@ -885,102 +380,9 @@ class ClassifyObjectsSingleMeasurementModule(
     ) -> tuple[ClassifiedImageOutput, ...]:
         """Return every active repeated classified-image row in rule order."""
 
-        return ClassificationMethod.from_module(cls, module)._behavior.classified_image_outputs(cls, module)
-
-    @classmethod
-    def _single_measurement_classified_image_outputs(
-        cls, module: ModuleBlock
-    ) -> tuple[ClassifiedImageOutput, ...]:
-        records = module.iter_settings()
-        if records:
-            blocks = repeating_setting_blocks(
-                records,
-                start_name=cls.single_measurement_feature_setting,
-            )
-            hidden_counts = setting_values(module, "Hidden")
-            if hidden_counts:
-                declared_count = int(float(hidden_counts[0]))
-                if len(blocks) != declared_count:
-                    raise ValueError(
-                        "ClassifyObjects repeated classification settings do not "
-                        f"match their declared count: {len(blocks)} != "
-                        f"{declared_count}."
-                    )
-            return tuple(
-                output
-                for rule_index, block in enumerate(blocks)
-                if (
-                    output := cls._classified_image_output_from_block(
-                        block,
-                        rule_index=rule_index,
-                    )
-                )
-                is not None
-            )
-        measurement_features = setting_values(
-            module,
-            cls.single_measurement_feature_setting,
-        )
-        return tuple(
-            ClassifiedImageOutput(rule_index, output_name)
-            for rule_index in range(len(measurement_features))
-            if (
-                output_name := cls._single_measurement_retained_image_name(
-                    module,
-                    rule_index,
-                )
-            )
-            is not None
-        )
-
-    @classmethod
-    def _classified_image_output_from_block(
-        cls,
-        block,
-        *,
-        rule_index: int,
-    ) -> ClassifiedImageOutput | None:
-        retain_literal = block_setting_value(block, cls.retain_image_setting)
-        if not retain_literal or not parse_cellprofiler_bool(retain_literal):
-            return None
-        output_name = normalized_symbol_name(
-            block_setting_value(block, cls.output_image_setting)
-        )
-        if output_name is None:
-            raise ValueError(
-                "ClassifyObjects retained classification group "
-                f"{rule_index + 1} has no output image name."
-            )
-        return ClassifiedImageOutput(rule_index, output_name)
-
-    @classmethod
-    def _two_measurement_classified_image_outputs(
-        cls,
-        module: ModuleBlock,
-    ) -> tuple[ClassifiedImageOutput, ...]:
-        records = module.iter_settings()
-        if records:
-            blocks = repeating_setting_blocks(
-                records,
-                start_name="Select the object name",
-            )
-            if not blocks:
-                return ()
-            output = cls._classified_image_output_from_block(
-                blocks[0],
-                rule_index=0,
-            )
-            return () if output is None else (output,)
-        retain_values = setting_values(module, cls.retain_image_setting)
-        output_values = setting_values(module, cls.output_image_setting)
-        if not retain_values or not parse_cellprofiler_bool(retain_values[-1]):
-            return ()
-        output_name = normalized_symbol_name(output_values[-1] if output_values else "")
-        if output_name is None:
-            raise ValueError(
-                "ClassifyObjects two-measurement retained image has no output name."
-            )
-        return (ClassifiedImageOutput(0, output_name),)
+        return ClassificationMethod.from_module(
+            cls, module
+        )._behavior.classified_image_outputs(cls, module)
 
     @classmethod
     def artifact_names_for_binding(cls, module, binding):
@@ -1036,33 +438,32 @@ class ClassifyObjectsSingleMeasurementModule(
         )
 
 
-from enum import Enum
-from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-import json
-from metaclass_registry.strategies import enum_member_with_payload
-from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-
-
 class _ClassificationMethodBehavior(ABC):
     """Case-owned projections attached to the original parsed-mode member."""
 
     @abstractmethod
     def bind_settings(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule],
-        module: ModuleBlock, binder: SettingsBinder,
-    ) -> RuntimeCallableKwargs:
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+        module: ModuleBlock,
+        binder: SettingsBinder,
+    ) -> Mapping[str, object]:
         """Bind this mode through the concrete module's existing setting hook."""
 
     @abstractmethod
     def classified_image_outputs(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule], module: ModuleBlock,
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+        module: ModuleBlock,
     ) -> tuple[ClassifiedImageOutput, ...]:
         """Project this mode's concrete module image-output hook."""
 
     @abstractmethod
     def finalize_mode_blocks(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule],
-        blocks: tuple[ModuleBlock, ...], invocation: NormalizedFunctionItem,
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+        blocks: tuple[ModuleBlock, ...],
+        invocation: NormalizedFunctionItem,
     ) -> tuple[ModuleBlock, ...]:
         """Complete this mode after the shared template emits its literal."""
 
@@ -1137,7 +538,9 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
     cellprofiler_literals: tuple[str, ...]
 
     def __new__(
-        cls, absorbed_value: str, behavior: _ClassificationMethodBehavior,
+        cls,
+        absorbed_value: str,
+        behavior: _ClassificationMethodBehavior,
         *cellprofiler_literals: str,
     ) -> ClassificationMethod:
         member = enum_member_with_payload(
@@ -1163,7 +566,9 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
 
     @classmethod
     def from_module(
-        cls, module_type: type[ClassifyObjectsSingleMeasurementModule], module: ModuleBlock,
+        cls,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+        module: ModuleBlock,
     ) -> ClassificationMethod:
         return coerce_cellprofiler_enum(
             cls,
@@ -1188,14 +593,16 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
         return next(iter(methods))
 
     def require_callable(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule],
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
     ) -> Callable[..., object]:
         matches = tuple(
             func
             for name in module_type.declared_function_names()
             if self.from_callable_contract(
                 CallableContract.from_callable(func := module_type.require_callable(name))
-            ) is self
+            )
+            is self
         )
         if len(matches) != 1:
             raise ValueError(
@@ -1204,8 +611,10 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
         return matches[0]
 
     def finalize_module_blocks(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule],
-        blocks: tuple[ModuleBlock, ...], invocation: NormalizedFunctionItem,
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+        blocks: tuple[ModuleBlock, ...],
+        invocation: NormalizedFunctionItem,
     ) -> tuple[ModuleBlock, ...]:
         blocks = tuple(
             replace(
@@ -1216,7 +625,8 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
                         cellprofiler_setting_literal(self.cellprofiler_literals[1]),
                     ),
                     *(
-                        record for record in block.iter_settings()
+                        record
+                        for record in block.iter_settings()
                         if not setting_name_matches(
                             record.name, module_type.classification_decision_count_setting
                         )
@@ -1268,4 +678,3 @@ class ClassificationResult:
 
         rows = results if isinstance(results, tuple) else (results,)
         return DataclassMeasurementColumnarRows(rows, row_type=cls)
-
