@@ -1,60 +1,39 @@
-"""Lightweight authoring-context declarations for agent-facing guidance."""
+"""OpenHCS microscopy specializations of ArrayPipe authoring contexts."""
 
 from __future__ import annotations
+
+from dataclasses import replace
 
 from arraypipe.agent.authoring_context_declarations import (
     AuthoringContextDeclaration,
     AuthoringContextRoute,
 )
+from arraypipe.agent.authoring_contexts import (
+    CustomFunctionAuthoringContext as ArrayPipeCustomFunctionAuthoringContext,
+    DebuggingAuthoringContext as ArrayPipeDebuggingAuthoringContext,
+    FirstUseAuthoringContext as ArrayPipeFirstUseAuthoringContext,
+    HeadlessExecutionAuthoringContext as ArrayPipeHeadlessExecutionAuthoringContext,
+    ObjectStateEditingAuthoringContext as ArrayPipeObjectStateEditingAuthoringContext,
+    PipelineAuthoringContext as ArrayPipePipelineAuthoringContext,
+    PipelineSystemModelContext,
+    SourceBindingWorkflowContext,
+    UiVisibleWorkflowAuthoringContext as ArrayPipeUiVisibleWorkflowAuthoringContext,
+)
 from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 
-
-
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
-
-
-class PipelineSystemModelContext(AuthoringContextDeclaration):
-    """Sections that explain the FunctionStep/config/compiler model."""
 
 
 class CellProfilerTranslationContext(AuthoringContextDeclaration):
     """Sections that bridge CellProfiler concepts into OpenHCS concepts."""
 
 
-class RuntimeUiCoordinationContext(AuthoringContextDeclaration):
-    """Sections that explain UI-visible execution versus headless execution."""
-
-
-class StateCodeRoundtripContext(AuthoringContextDeclaration):
-    """Sections that explain ObjectState and code-document round trips."""
-
-
-class CustomFunctionRuntimeContext(AuthoringContextDeclaration):
-    """Sections that explain runtime callable and artifact semantics."""
-
-
-class SourceBindingWorkflowContext(AuthoringContextDeclaration):
-    """Sections that explain source bindings and virtual workspaces."""
-
-
 class ExampleCorpusContext(AuthoringContextDeclaration):
     """Sections that point agents at checked-in examples first."""
 
 
-class PipelineAuthoringRulesContext(AuthoringContextDeclaration):
-    """Sections that describe pipeline authoring syntax and schema hints."""
-
-
 class ImageAnalysisWorkflowContext(AuthoringContextDeclaration):
     """Sections that own image-analysis assembly and validation guidance."""
-
-
-class CustomFunctionAuthoringRulesContext(AuthoringContextDeclaration):
-    """Sections that describe custom function authoring and registration."""
-
-
-class FirstUseWorkflowContext(AuthoringContextDeclaration):
-    """Sections for contextless first-use MCP onboarding."""
 
 
 class FolderOnboardingContext(AuthoringContextDeclaration):
@@ -65,28 +44,12 @@ class DomainExpertAssistedSetupContext(AuthoringContextDeclaration):
     """Sections for serving a domain expert who wants autonomous setup."""
 
 
-class UiVisibleWorkflowContext(AuthoringContextDeclaration):
-    """Sections for workflows that must be visible in the running UI."""
-
-
-class HeadlessExecutionContext(AuthoringContextDeclaration):
-    """Sections for direct orchestrator compile/run sessions."""
-
-
-class DebuggingWorkflowContext(AuthoringContextDeclaration):
-    """Sections for compiled-plan and paused-runtime diagnosis."""
-
-
 class ViewerReviewContext(AuthoringContextDeclaration):
     """Sections for image, payload, and ROI review through viewer tools."""
 
 
-class ObjectStateEditingContext(AuthoringContextDeclaration):
-    """Sections for typed ObjectState inspection and mutation."""
-
-
-class FirstUseAuthoringContext(FirstUseWorkflowContext):
-    kind = "first_use"
+class FirstUseAuthoringContext(ArrayPipeFirstUseAuthoringContext):
+    __replaces_registered__ = ArrayPipeFirstUseAuthoringContext
     route = AuthoringContextRoute(
         title="Choose an OpenHCS workflow",
         use_when=(
@@ -99,12 +62,8 @@ class FirstUseAuthoringContext(FirstUseWorkflowContext):
     )
 
 
-class UiVisibleWorkflowAuthoringContext(
-    RuntimeUiCoordinationContext,
-    StateCodeRoundtripContext,
-    UiVisibleWorkflowContext,
-):
-    kind = "ui_visible_workflow"
+class UiVisibleWorkflowAuthoringContext(ArrayPipeUiVisibleWorkflowAuthoringContext):
+    __replaces_registered__ = ArrayPipeUiVisibleWorkflowAuthoringContext
     route = AuthoringContextRoute(
         title="Work in the running desktop UI",
         use_when=(
@@ -155,17 +114,12 @@ class FolderOnboardingAuthoringContext(
 
 
 class PipelineAuthoringContext(
-    PipelineSystemModelContext,
+    ArrayPipePipelineAuthoringContext,
     ExampleCorpusContext,
-    PipelineAuthoringRulesContext,
 ):
-    kind = "pipeline"
-    route = AuthoringContextRoute(
-        title="Author or revise a typed pipeline",
-        use_when=(
-            "the sources are understood and the next task is choosing functions, "
-            "axes, grouping, configuration, or artifact contracts"
-        ),
+    __replaces_registered__ = ArrayPipePipelineAuthoringContext
+    route = replace(
+        ArrayPipePipelineAuthoringContext.require_route(),
         knowledge_targets=(
             KnowledgeBaseDocumentTarget("openhcs_configuration_reference"),
             KnowledgeBaseDocumentTarget("openhcs_data_dimensions"),
@@ -196,17 +150,10 @@ class ImageAnalysisWorkflowAuthoringContext(ImageAnalysisWorkflowContext):
     )
 
 
-class CustomFunctionAuthoringContext(
-    CustomFunctionRuntimeContext,
-    CustomFunctionAuthoringRulesContext,
-):
-    kind = "custom_function"
-    route = AuthoringContextRoute(
-        title="Author a custom processing function",
-        use_when=(
-            "the required operation is not already in the function registry or "
-            "needs a typed custom artifact contract"
-        ),
+class CustomFunctionAuthoringContext(ArrayPipeCustomFunctionAuthoringContext):
+    __replaces_registered__ = ArrayPipeCustomFunctionAuthoringContext
+    route = replace(
+        ArrayPipeCustomFunctionAuthoringContext.require_route(),
         knowledge_targets=(
             KnowledgeBaseDocumentTarget("openhcs_custom_functions"),
             KnowledgeBaseDocumentTarget("openhcs_custom_function_management"),
@@ -217,17 +164,12 @@ class CustomFunctionAuthoringContext(
 
 
 class HeadlessExecutionAuthoringContext(
-    PipelineSystemModelContext,
-    HeadlessExecutionContext,
+    ArrayPipeHeadlessExecutionAuthoringContext,
     ViewerReviewContext,
 ):
-    kind = "headless_execution"
-    route = AuthoringContextRoute(
-        title="Compile and execute headlessly",
-        use_when=(
-            "a reviewed pipeline should run without becoming selected or editable "
-            "in the desktop UI"
-        ),
+    __replaces_registered__ = ArrayPipeHeadlessExecutionAuthoringContext
+    route = replace(
+        ArrayPipeHeadlessExecutionAuthoringContext.require_route(),
         knowledge_targets=(
             KnowledgeBaseDocumentTarget("openhcs_pipeline_compilation_system"),
             KnowledgeBaseDocumentTarget("openhcs_runtime_value_system"),
@@ -236,14 +178,10 @@ class HeadlessExecutionAuthoringContext(
     )
 
 
-class DebuggingAuthoringContext(DebuggingWorkflowContext):
-    kind = "debugging"
-    route = AuthoringContextRoute(
-        title="Diagnose compiled and runtime behavior",
-        use_when=(
-            "a compile, execution, step output, runtime value, or artifact must "
-            "be inspected at its owning boundary"
-        ),
+class DebuggingAuthoringContext(ArrayPipeDebuggingAuthoringContext):
+    __replaces_registered__ = ArrayPipeDebuggingAuthoringContext
+    route = replace(
+        ArrayPipeDebuggingAuthoringContext.require_route(),
         knowledge_targets=(
             KnowledgeBaseDocumentTarget("openhcs_pipeline_debugging"),
             KnowledgeBaseDocumentTarget("openhcs_pipeline_compilation_system"),
@@ -270,17 +208,10 @@ class ViewerReviewAuthoringContext(ViewerReviewContext):
     )
 
 
-class ObjectStateEditingAuthoringContext(
-    StateCodeRoundtripContext,
-    ObjectStateEditingContext,
-):
-    kind = "objectstate_editing"
-    route = AuthoringContextRoute(
-        title="Inspect or edit typed UI state",
-        use_when=(
-            "one exact UI-backed field, inheritance value, snapshot, or branch "
-            "must be inspected or changed"
-        ),
+class ObjectStateEditingAuthoringContext(ArrayPipeObjectStateEditingAuthoringContext):
+    __replaces_registered__ = ArrayPipeObjectStateEditingAuthoringContext
+    route = replace(
+        ArrayPipeObjectStateEditingAuthoringContext.require_route(),
         knowledge_targets=(
             KnowledgeBaseDocumentTarget("openhcs_code_ui_editing"),
             KnowledgeBaseDocumentTarget("openhcs_code_ui_interconversion"),
