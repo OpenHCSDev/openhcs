@@ -38,7 +38,6 @@ class OpenHCS(Application):
     agent_plugin_manifest_path = AGENT_PLUGIN_MANIFEST_PATH
     extra_log_prefixes = ("napari_detached_",)
     mcp_renderer_packages = ("openhcs.mcp.dev_client_renderers",)
-    mcp_command_packages = ("openhcs.mcp.dev_client_commands",)
     viewer_visualizer_modules = (
         "openhcs.runtime.fiji.fiji_stream_visualizer",
         "openhcs.runtime.napari.napari_stream_visualizer",

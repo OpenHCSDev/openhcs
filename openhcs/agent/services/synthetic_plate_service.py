@@ -6,17 +6,17 @@ from enum import Enum
 from pathlib import Path
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
-from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
-from formbridge.contracts import AgentError
-from openhcs.agent.dto.plate import (
-    PlatePathInspectionRequest,
-    PlatePathInspectionResult,
+from arraypipe.agent.dto.dataset_inspection import (
+    DatasetPathInspectionRequest,
+    DatasetPathInspectionResult,
 )
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
+from arraypipe.agent.services.dataset_inspection_service import DatasetInspectionService
+from formbridge.contracts import AgentError
 from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
-from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
@@ -50,12 +50,12 @@ class SyntheticPlateGenerationService:
     def __init__(
         self,
         path_policy: AgentPathPolicy | None = None,
-        plate_inspection_service: PlateInspectionService | None = None,
+        dataset_inspection_service: DatasetInspectionService | None = None,
         profile: SyntheticPlateGenerationProfile = SYNTHETIC_PLATE_GENERATION_PROFILE,
     ) -> None:
         self._path_policy = path_policy or AgentPathPolicy.from_environment()
-        self._plate_inspection_service = (
-            plate_inspection_service or PlateInspectionService(self._path_policy)
+        self._dataset_inspection_service = (
+            dataset_inspection_service or DatasetInspectionService(self._path_policy)
         )
         self._profile = profile
 
@@ -113,9 +113,9 @@ class SyntheticPlateGenerationService:
                 output_dir=output_dir,
             )
 
-        inspection = self._plate_inspection_service.inspect(
-            PlatePathInspectionRequest.from_fields(
-                plate_path=str(output_dir),
+        inspection = self._dataset_inspection_service.inspect(
+            DatasetPathInspectionRequest.from_fields(
+                dataset_path=str(output_dir),
                 max_sample_files=request.sample_file_limit,
             )
         )
@@ -202,7 +202,7 @@ class SyntheticPlateGenerationService:
 
     @staticmethod
     def _sampled_image_paths_from_inspection(
-        inspection: PlatePathInspectionResult,
+        inspection: DatasetPathInspectionResult,
     ) -> tuple[str, ...]:
         sampled_records = inspection.image_files.sampled_records
         if sampled_records:

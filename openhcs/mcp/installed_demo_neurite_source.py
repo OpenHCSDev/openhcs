@@ -13,7 +13,10 @@ from arraypipe.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoi
 from arraypipe.steps.function_step import FunctionStep
 from zmqruntime.config import TransportMode
 
-from openhcs.agent.dto.plate import PlateFileQueryRecordSummary, PlateFileQueryResult
+from arraypipe.agent.dto.dataset_inspection import (
+    DatasetFileQueryRecordSummary,
+    DatasetFileQueryResult,
+)
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from arraypipe.dataset_sources.file_inventory import DatasetFileKind
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
@@ -27,8 +30,8 @@ from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth im
 
 
 def _source_records(
-    query: PlateFileQueryResult,
-) -> tuple[PlateFileQueryRecordSummary, ...]:
+    query: DatasetFileQueryResult,
+) -> tuple[DatasetFileQueryRecordSummary, ...]:
     image_records = tuple(
         record for record in query.records if record.kind is DatasetFileKind.IMAGE
     )
@@ -41,7 +44,7 @@ def _source_records(
 
 
 def _record_component(
-    record: PlateFileQueryRecordSummary, component: type[Axis]
+    record: DatasetFileQueryRecordSummary, component: type[Axis]
 ) -> str:
     # A record's metadata is a dynamic JSON object keyed by axis name.
     value = record.metadata.get(component.name)
@@ -52,7 +55,7 @@ def _record_component(
     return str(value)
 
 
-def _record_filename(record: PlateFileQueryRecordSummary) -> str:
+def _record_filename(record: DatasetFileQueryRecordSummary) -> str:
     if not record.source_path:
         raise InstalledDemoFailure("Generated image record has no source path.")
     return Path(record.source_path).name
@@ -63,7 +66,7 @@ def _neurite_inputs(
     plate_path: Path,
     output_root: Path,
     viewer_port: int,
-    records: Sequence[PlateFileQueryRecordSummary],
+    records: Sequence[DatasetFileQueryRecordSummary],
 ) -> LooseOperaPhenixNeuriteInputs:
     ordered = sorted(
         records,
@@ -132,7 +135,7 @@ def build_portable_neurite_source(
     plate_path: Path,
     output_root: Path,
     viewer_port: int,
-    source_records: Sequence[PlateFileQueryRecordSummary],
+    source_records: Sequence[DatasetFileQueryRecordSummary],
     viewer: bool,
 ) -> tuple[str, ViewerRuntimeEndpoint]:
     """Render the authoritative neurite preset for exact generated inputs."""

@@ -294,10 +294,10 @@ def main() -> None:
                 receipt["mcp_pid"] = health["server_process_id"]
                 call("openhcs_get_authoring_context", {"kind": "first_use"})
                 streamed = call(
-                    "openhcs_stream_plate_files_to_viewer",
+                    "openhcs_stream_dataset_files_to_viewer",
                     {
                         **connection,
-                        "plate_path": str(paths[0].parent),
+                        "dataset_path": str(paths[0].parent),
                         "file_paths": [str(p) for p in paths],
                         "fresh_viewer": False,
                         "viewer_config_key": NapariViewer.config_key,

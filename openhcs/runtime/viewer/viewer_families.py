@@ -13,6 +13,7 @@ class NapariViewer(ViewerFamily):
     wire_value = "napari"
     backend = Backend.NAPARI_STREAM
     display_settings = NapariDisplaySettings
+    is_default_viewer = True
 
 
 class FijiViewer(ViewerFamily):

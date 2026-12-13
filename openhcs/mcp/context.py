@@ -11,11 +11,9 @@ from arraypipe.agent.services.function_catalog_service_base import (
 )
 from arraypipe.application import Application
 
+import openhcs.agent.services.llm_context_service  # noqa: F401  (registers OpenHCS authoring context sections)
 import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.agent.services.plate_inspection_service import PlateInspectionService
-from openhcs.agent.services.plate_streaming_service import PlateStreamingService
-from openhcs.agent.services.selected_plate_service import SelectedPlateService
 from openhcs.agent.services.synthetic_plate_service import (
     SyntheticPlateGenerationService,
 )
@@ -35,23 +33,10 @@ class OpenHCSAgentContext(AgentContext):
         return load_cached_ui_execution_endpoint_sync()
 
     @cached_property
-    def plate_inspection_service(self) -> PlateInspectionService:
-        return PlateInspectionService(self.path_policy)
-
-    @cached_property
-    def plate_streaming_service(self) -> PlateStreamingService:
-        return PlateStreamingService(self.plate_inspection_service, self.ui_bridge_service)
-
-    @cached_property
     def synthetic_plate_service(self) -> SyntheticPlateGenerationService:
-        return SyntheticPlateGenerationService(self.path_policy, self.plate_inspection_service)
-
-    @cached_property
-    def selected_plate_service(self) -> SelectedPlateService:
-        return SelectedPlateService(
-            self.ui_bridge_service,
-            self.plate_inspection_service,
-            self.plate_streaming_service,
+        return SyntheticPlateGenerationService(
+            self.path_policy,
+            self.dataset_inspection_service,
         )
 
 
