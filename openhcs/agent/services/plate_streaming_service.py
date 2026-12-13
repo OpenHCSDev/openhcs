@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.viewer import ViewerWindowStateResult
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.declared_axes import DeclaredAxes
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
@@ -44,7 +45,6 @@ from openhcs.agent.dto.plate import (
     PlatePathInspectionRequest,
 )
 from formbridge.bridge.dto import UiBridgeConnectionSpec
-from openhcs.agent.dto.viewer import ViewerWindowStateResult
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from openhcs.constants import Backend

@@ -4,14 +4,14 @@ import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
-from arraypipe.mcp.dev_client_call_models import McpDevToolCall
-from python_introspect import JsonValue
-
-from openhcs.agent.dto.viewer import (
+from arraypipe.agent.dto.viewer import (
     ViewerWindowIntensityWindowRequest,
     ViewerWindowPayloadRequest,
 )
-from openhcs.agent.dto.viewer_sample_roi_dto import ViewerWindowRoiSummaryRequest
+from arraypipe.agent.dto.viewer_sample_roi_dto import ViewerWindowRoiSummaryRequest
+from arraypipe.mcp.dev_client_call_models import McpDevToolCall
+from python_introspect import JsonValue
+
 from openhcs.mcp.dev_client_cli_models import (
     ViewerConnectionArguments,
     add_viewer_connection_options,

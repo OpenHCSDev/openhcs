@@ -7,19 +7,19 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from arraypipe.mcp.dev_client_render_options import ViewerImageSampleRenderOptions
-from arraypipe.mcp.dev_client_renderers.runtime_debug import SnapshotResourceRenderer
-from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
-from python_introspect import to_jsonable
-
-from openhcs.agent.dto.viewer import (
+from arraypipe.agent.dto.viewer import (
     ViewerWindowLayerIsolationResult,
     ViewerWindowLayerVisibilityRecord,
     ViewerWindowNavigationResult,
     ViewerWindowPayloadResult,
     ViewerWindowSnapshotResult,
 )
-from openhcs.agent.dto.viewer_sample_roi_dto import ViewerWindowImageSampleResult
+from arraypipe.agent.dto.viewer_sample_roi_dto import ViewerWindowImageSampleResult
+from arraypipe.mcp.dev_client_render_options import ViewerImageSampleRenderOptions
+from arraypipe.mcp.dev_client_renderers.runtime_debug import SnapshotResourceRenderer
+from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
+from python_introspect import to_jsonable
+
 
 
 class ViewerResultRenderer(McpDevOutputRenderer):

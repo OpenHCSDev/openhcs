@@ -13,6 +13,8 @@ from arraypipe.agent.services.object_state_field_help_service import (
     ObjectStateFieldHelpService,
 )
 from arraypipe.agent.services.pipeline_authoring_service import PipelineAuthoringService
+from arraypipe.agent.services.viewer_endpoint_discovery import ViewerEndpointDiscoveryService
+from arraypipe.agent.services.viewer_window_service import ViewerWindowService
 from arraypipe.application import Application
 from formbridge.bridge.service import UiBridgeService
 
@@ -25,10 +27,6 @@ from openhcs.agent.services.synthetic_plate_service import (
     SyntheticPlateGenerationService,
 )
 from openhcs.agent.services.ui_bridge_service import OpenHCSUiBridgeService
-from openhcs.agent.services.viewer_endpoint_discovery import (
-    ViewerEndpointDiscoveryService,
-)
-from openhcs.agent.services.viewer_window_service import ViewerWindowService
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
 

@@ -6,6 +6,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 
+from arraypipe.runtime.viewer.viewer_payload_summary import (
+    semantic_roi_identity_from_metadata,
+)
 from polystore.roi import ROI, ROIShape, load_rois_from_zip
 from python_introspect import JsonValue, to_jsonable
 
@@ -264,17 +267,3 @@ class PlateResultFilePreviewReader(RoiPreviewReader):
     @staticmethod
     def _valid_csv_header(columns: tuple[str, ...]) -> bool:
         return bool(columns) and all(columns) and len(set(columns)) == len(columns)
-
-
-def semantic_roi_identity_from_metadata(metadata: Mapping):
-    """Return a hashable semantic ROI identity from ROI metadata."""
-    return _hashable(to_jsonable(metadata))
-
-
-def _hashable(jsonable: JsonValue):
-    """Freeze an encoded value: mappings become sorted pairs, lists tuples."""
-    if isinstance(jsonable, Mapping):
-        return tuple(sorted((key, _hashable(item)) for key, item in jsonable.items()))
-    if isinstance(jsonable, list):
-        return tuple(_hashable(item) for item in jsonable)
-    return jsonable

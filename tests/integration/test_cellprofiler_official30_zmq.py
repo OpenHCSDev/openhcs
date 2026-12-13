@@ -15,6 +15,10 @@ from typing import ClassVar
 import numpy as np
 import pytest
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
+from arraypipe.agent.dto.viewer import ViewerWindowStateRequest
+from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
+from arraypipe.agent.services.viewer_window_service import ViewerWindowService
+from arraypipe.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from arraypipe.artifact_store.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
@@ -47,10 +51,6 @@ from benchmark.cellprofiler_comparison import (
     load_comparison_cases,
     run_comparison_suite,
 )
-from openhcs.agent.dto.viewer import ViewerWindowStateRequest
-from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
-from openhcs.agent.services.viewer_window_service import ViewerWindowService
-from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.runtime.viewer.viewer_families import FijiViewer, NapariViewer, ViewerType

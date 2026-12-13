@@ -147,7 +147,7 @@ __all__ = lazy_exports(
             "SyntheticPlateGenerationRequest",
             "SyntheticPlateGenerationResult",
         ),
-        "openhcs.agent.dto.viewer": (
+        "arraypipe.agent.dto.viewer": (
             "ViewerWindowDescriptor",
             "ViewerWindowLayerPayloads",
             "ViewerWindowLayerState",
@@ -167,13 +167,13 @@ __all__ = lazy_exports(
             "ViewerWindowStateRequest",
             "ViewerWindowStateResult",
         ),
-        "openhcs.agent.dto.viewer_validation_dto": (
+        "arraypipe.agent.dto.viewer_validation_dto": (
             "ViewerWindowLayerValidationSummary",
             "ViewerWindowValidationPolicy",
             "ViewerWindowValidationRequest",
             "ViewerWindowValidationSummaryResult",
         ),
-        "openhcs.agent.dto.viewer_sample_roi_dto": (
+        "arraypipe.agent.dto.viewer_sample_roi_dto": (
             "ViewerWindowImageSampleRequest",
             "ViewerWindowImageSampleResult",
             "ViewerWindowRoiSummaryRequest",

@@ -11,13 +11,13 @@ from arraypipe.mcp.control_timeout import (
     McpControlTimeoutPolicy,
     McpUiBridgeTimeoutPolicy,
 )
+from arraypipe.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from pydantic import Field as PydanticField, WithJsonSchema
 from python_introspect import JsonValue, dataclass_from_mapping
 from zmqruntime.config import TransportMode
 
 from formbridge.bridge.dto import UiBridgeConnectionRequest, UiBridgeConnectionSpec
 from openhcs.mcp.context import OpenHCSAgentContext
-from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 
 def _timeout_parameter_annotation(
