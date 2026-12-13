@@ -156,6 +156,37 @@ class ObjectIntensityPreparedLabels:
             f"object_intensity_prepared_labels must be ObjectIntensityPreparedLabels or None; got {type(raw).__name__}."
         )
 
+    def maximum_intensity_positions(
+        self,
+        image: np.ndarray,
+        *,
+        backend_provider: BackendProviderInput,
+    ) -> tuple[np.ndarray, ...]:
+        """Return CellProfiler 4.2 maximum positions in this label domain."""
+        label_ids = np.arange(1, self.object_count + 1, dtype=np.int32)
+        valid_foreground = (self.relabeled_labels > 0) & np.isfinite(image)
+        shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
+            MemoryType.NUMPY,
+            backend_provider=backend_provider,
+        )
+        positions = shape_backend.maximum_position_of_labels(
+            image,
+            self.relabeled_labels,
+            label_ids,
+            mask=valid_foreground,
+        )
+        if not bool(np.any(valid_foreground)):
+            return positions
+        measured_labels = np.unique(self.relabeled_labels[valid_foreground])
+        unmeasured = ~np.isin(label_ids, measured_labels)
+        if not bool(np.any(unmeasured)):
+            return positions
+        first_foreground_position = np.argwhere(valid_foreground)[0]
+        return tuple(
+            np.where(unmeasured, first_foreground_position[axis], coordinates)
+            for axis, coordinates in enumerate(positions)
+        )
+
     @property
     def measurement_row_identity(self) -> MeasurementObjectRowIdentity | None:
         """Return the row identity declared by the prepared label plane domain."""
@@ -170,18 +201,11 @@ class ObjectIntensityBackendStrategy(
 ):
     """Object-intensity operations keyed by OpenHCS memory type/provider."""
 
-
     @abstractmethod
-    def measure(
-        self, image: np.ndarray, labels: ObjectIntensityLabelInput
-    ) -> ObjectIntensityArrays:
-        """Measure object intensity arrays for one image plane."""
-
     def measure_prepared(
         self, image: np.ndarray, labels: ObjectIntensityPreparedLabels
     ) -> ObjectIntensityArrays:
         """Measure object intensity arrays with a prepared label domain."""
-        return self.measure(image, labels.source)
 
     def measure_prepared_batch(
         self, images: tuple[np.ndarray, ...], labels: ObjectIntensityPreparedLabels
@@ -195,36 +219,6 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
 
     sparse_foreground_max_fraction: ClassVar[float] = 0.6
 
-    def maximum_intensity_positions(
-        self,
-        image: np.ndarray,
-        labels: ObjectIntensityPreparedLabels,
-    ) -> tuple[np.ndarray, ...]:
-        """Return CellProfiler 4.2 maximum positions in the label domain."""
-        label_ids = np.arange(1, labels.object_count + 1, dtype=np.int32)
-        valid_foreground = (labels.relabeled_labels > 0) & np.isfinite(image)
-        shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
-            MemoryType.NUMPY,
-            backend_provider=self.backend_provider,
-        )
-        positions = shape_backend.maximum_position_of_labels(
-            image,
-            labels.relabeled_labels,
-            label_ids,
-            mask=valid_foreground,
-        )
-        if not bool(np.any(valid_foreground)):
-            return positions
-        measured_labels = np.unique(labels.relabeled_labels[valid_foreground])
-        unmeasured = ~np.isin(label_ids, measured_labels)
-        if not bool(np.any(unmeasured)):
-            return positions
-        first_foreground_position = np.argwhere(valid_foreground)[0]
-        return tuple(
-            np.where(unmeasured, first_foreground_position[axis], coordinates)
-            for axis, coordinates in enumerate(positions)
-        )
-
     def maximum_intensity_positions_batch(
         self,
         images: np.ndarray,
@@ -233,7 +227,11 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
         """Return exact maximum positions without repeating foreground scans."""
         if not bool(np.all(np.isfinite(images))):
             return tuple(
-                self.maximum_intensity_positions(image, labels) for image in images
+                labels.maximum_intensity_positions(
+                    image,
+                    backend_provider=self.backend_provider,
+                )
+                for image in images
             )
 
         foreground_index = labels.foreground_index
@@ -278,31 +276,6 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
             )
         return tuple(positions)
 
-    def measure(
-        self, image: np.ndarray, labels: ObjectIntensityLabelInput
-    ) -> ObjectIntensityArrays:
-        image_array = np.ascontiguousarray(image)
-        label_array = np.ascontiguousarray(
-            object_label_dense_array(labels, dtype=np.int32)
-        )
-        if image_array.ndim != 2 or label_array.ndim != 2:
-            if image_array.ndim == 3 and label_array.ndim == 3:
-                return self._measure_3d_prepared(
-                    image_array,
-                    ObjectIntensityPreparedLabels.from_source(labels, label_array),
-                )
-            raise NotImplementedError(
-                "NumPy object-intensity requires image and labels already projected "
-                "into the same 2-D or 3-D domain; got image shape "
-                f"{image_array.shape!r} and label shape {label_array.shape!r}."
-            )
-        if image_array.shape != label_array.shape:
-            raise ValueError("image and labels must have matching shapes.")
-        return self.measure_prepared(
-            image_array,
-            ObjectIntensityPreparedLabels.from_source(labels, label_array),
-        )
-
     def measure_prepared(
         self, image: np.ndarray, labels: ObjectIntensityPreparedLabels
     ) -> ObjectIntensityArrays:
@@ -337,7 +310,10 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
             scan_result=arrays,
             quantile_result=quantiles,
         ).with_max_intensity_positions(
-            self.maximum_intensity_positions(image_array, labels)
+            labels.maximum_intensity_positions(
+                image_array,
+                backend_provider=self.backend_provider,
+            )
         )
 
     def measure_prepared_batch(
@@ -513,7 +489,10 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
             variant_data=ObjectLabelVariantData(labels=labels),
             domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
         )
-        self.measure(image, label_payload)
+        self.measure_prepared(
+            image,
+            ObjectIntensityPreparedLabels.from_source(label_payload, labels),
+        )
         image_3d = np.linspace(0.0, 1.0, 8 * 16 * 16, dtype=np.float32).reshape(
             (8, 16, 16)
         )
@@ -524,22 +503,26 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
             variant_data=ObjectLabelVariantData(labels=labels_3d),
             domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
         )
-        self.measure(image_3d, label_payload_3d)
         prepared_3d = ObjectIntensityPreparedLabels.from_source(
             label_payload_3d,
             labels_3d,
         )
+        self.measure_prepared(image_3d, prepared_3d)
         self.measure_prepared_batch(
             (image_3d, np.ascontiguousarray(1.0 - image_3d)), prepared_3d
         )
         # Labels filling most of the volume take the dense scan, not the sparse one.
         dense_labels_3d = np.ones(image_3d.shape, dtype=np.int32)
         dense_labels_3d[4:] = 2
-        self.measure(
+        dense_payload_3d = ObjectLabelPayload(
+            variant_data=ObjectLabelVariantData(labels=dense_labels_3d),
+            domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
+        )
+        self.measure_prepared(
             image_3d,
-            ObjectLabelPayload(
-                variant_data=ObjectLabelVariantData(labels=dense_labels_3d),
-                domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
+            ObjectIntensityPreparedLabels.from_source(
+                dense_payload_3d,
+                dense_labels_3d,
             ),
         )
 
