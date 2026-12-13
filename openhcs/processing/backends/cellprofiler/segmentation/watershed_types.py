@@ -8,6 +8,9 @@ import numpy as np
 from arraypipe.util.process_environment import parse_bool_string
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import PlaneObjectCountStats
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    MinDistanceIntensityFieldsMixin,
+)
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
     adapt_structuring_element_rank,
@@ -127,7 +130,7 @@ class WatershedComputationImages:
 
 
 @dataclass(frozen=True, slots=True)
-class WatershedParameters:
+class WatershedParameters(MinDistanceIntensityFieldsMixin):
     """Normalized Watershed settings consumed by runtime strategies."""
 
     BASIC_SEED_METHOD: ClassVar[WatershedSeedMethod] = WatershedSeedMethod.LOCAL
@@ -144,8 +147,6 @@ class WatershedParameters:
     use_advanced_settings: bool
     max_seeds: int
     downsample: int
-    min_distance: int
-    min_intensity: float
     footprint: int
     connectivity: int
     compactness: float

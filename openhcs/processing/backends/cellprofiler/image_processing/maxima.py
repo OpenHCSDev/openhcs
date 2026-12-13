@@ -53,6 +53,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    MinDistanceIntensityFieldsMixin,
+)
 
 class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     THRESHOLD = "threshold"
@@ -76,12 +79,10 @@ class MaximaResult(MeasurementFeatureRecord):
 
 
 @dataclass(frozen=True, slots=True)
-class MaximaRequest:
+class MaximaRequest(MinDistanceIntensityFieldsMixin):
     """Normalized maxima detection request."""
 
     image: np.ndarray
-    min_distance: int
-    min_intensity: float
     label_maxima: bool
 
     @classmethod

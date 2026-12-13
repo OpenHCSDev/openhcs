@@ -80,18 +80,35 @@ class WormLabelCandidates:
     nonoverlapping: ObjectLabelPayload
 
 
-@dataclass(frozen=True, slots=True)
-class WormClusterPathSelectionPolicy:
+@dataclass(frozen=True, kw_only=True)
+class WormPathWeightFields:
+    """Shared overlap and leftover penalty weights for worm path selection."""
+
+    __slots__ = ()
+    overlap_weight: float
+    leftover_weight: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class WormAngleCovarianceFields:
+    """Shared worm angle mean and inverse covariance parameters."""
+
+    __slots__ = ()
+    mean_angles: np.ndarray
+    inv_angles_covariance_matrix: np.ndarray
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WormClusterPathSelectionPolicy(
+    WormAngleCovarianceFields,
+    WormPathWeightFields,
+):
     """Shape and coverage policy for selecting candidate paths in a worm cluster."""
 
     median_worm_area: float | None
     component_area: int
     num_control_points: int
-    mean_angles: np.ndarray
-    inv_angles_covariance_matrix: np.ndarray
     cost_threshold: float
-    overlap_weight: float
-    leftover_weight: float
     min_path_length: float
     max_path_length: float
 
@@ -169,15 +186,13 @@ class WormPathSelectionState:
     path_choices: np.ndarray
 
 
-@dataclass(frozen=True, slots=True)
-class WormPathSubsetSelectionContext:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WormPathSubsetSelectionContext(WormPathWeightFields):
     """CP path coverage objective for selecting non-overlapping worm paths."""
 
     costs: np.ndarray
     path_segment_matrix: np.ndarray
     segment_lengths: np.ndarray
-    overlap_weight: float
-    leftover_weight: float
     max_worms: int
 
     def select(self) -> list[int]:
@@ -318,13 +333,11 @@ def _reconstructed_worm_pixels(
     )
 
 
-@dataclass(frozen=True, slots=True)
-class WormShapeCostRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WormShapeCostRequest(WormAngleCovarianceFields):
     """Mahalanobis-style CP worm shape cost for one candidate path."""
 
     geometry: WormControlPointGeometry
-    mean_angles: np.ndarray
-    inv_angles_covariance_matrix: np.ndarray
 
     @property
     def cost(self) -> float:

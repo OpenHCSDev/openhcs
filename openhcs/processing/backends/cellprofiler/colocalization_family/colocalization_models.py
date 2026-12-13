@@ -35,14 +35,16 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     BackendProviderSelectionInput,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    ObjectLabelRangeFieldsMixin,
+    SourceOutputImageNamesFieldsMixin,
+)
 
 
 @dataclass(frozen=True)
-class ColocalizationThresholdMaskGroup:
+class ColocalizationThresholdMaskGroup(SourceOutputImageNamesFieldsMixin):
     """One saved threshold-mask group from the serialized module settings."""
 
-    source_image_name: str
-    output_image_name: str
     threshold_percent: float
     object_name: str | None = None
 
@@ -286,14 +288,22 @@ class ColocalizationCostesThresholds:
         return cls(first=float(first), second=float(second))
 
 
+@dataclass(frozen=True, kw_only=True)
+class ChannelPairFields:
+    """Shared ordered channel-index pair for colocalization requests and cache keys."""
+
+    __slots__ = ()
+
+    channel_1: int
+    channel_2: int
+
+
 @dataclass(frozen=True)
-class ColocalizationImagePairCacheKey:
+class ColocalizationImagePairCacheKey(ChannelPairFields):
     """Batch-local identity for one resolved colocalization image pair."""
 
     image_payload_id: int
     image_data_id: int
-    channel_1: int
-    channel_2: int
 
 
 @dataclass(frozen=True)
@@ -469,12 +479,13 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin):
+class ColocalizationObjectLabelContext(
+    ObjectLabelRangeFieldsMixin,
+    ColocalizationObjectLabelArraysMixin,
+):
     """Resolved object-label reductions shared by batched image-pair calls."""
 
-    labels: np.ndarray
     max_label: int
-    label_range: np.ndarray
     object_mask: np.ndarray
     slice_index: int = 0
 
@@ -533,13 +544,11 @@ class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin):
 
 
 @dataclass(frozen=True)
-class ImageImageDataMixin:
-    """Shared image, image_data, channel_1 declarations."""
+class ImageImageDataMixin(ChannelPairFields):
+    """Shared image, image_data, channel_1, channel_2 declarations."""
 
     image: object
     image_data: np.ndarray
-    channel_1: int
-    channel_2: int
 
 
 @dataclass(frozen=True)

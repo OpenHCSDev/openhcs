@@ -267,10 +267,19 @@ class TertiaryObjectMeasurement:
 
 
 @dataclass(frozen=True)
-class TertiaryPrimaryMaskPlane:
-    """Primary-object label plane as the mask authority for tertiary segmentation."""
+class TertiaryLabelPlane:
+    """Shared 2-D label plane and positive-label count for tertiary segmentation."""
 
     plane: np.ndarray
+
+    @property
+    def object_count(self) -> int:
+        return TertiaryObjectMeasurement(self.plane).positive_label_count
+
+
+@dataclass(frozen=True)
+class TertiaryPrimaryMaskPlane(TertiaryLabelPlane):
+    """Primary-object label plane as the mask authority for tertiary segmentation."""
 
     def retained_secondary_mask(
         self, *, shrink_primary: bool, outline_backend_provider: BackendProviderInput
@@ -282,23 +291,13 @@ class TertiaryPrimaryMaskPlane:
         ).outline(self.plane)
         return np.logical_or(self.plane == 0, primary_outline > 0)
 
-    @property
-    def object_count(self) -> int:
-        return TertiaryObjectMeasurement(self.plane).positive_label_count
-
 
 @dataclass(frozen=True)
-class TertiarySecondaryRegionPlane:
+class TertiarySecondaryRegionPlane(TertiaryLabelPlane):
     """Secondary-object label plane that supplies tertiary region identities."""
-
-    plane: np.ndarray
 
     def initial_tertiary_labels(self) -> np.ndarray:
         return self.plane.copy()
-
-    @property
-    def object_count(self) -> int:
-        return TertiaryObjectMeasurement(self.plane).positive_label_count
 
 
 @dataclass(frozen=True)

@@ -22,7 +22,10 @@ from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import (
+    ObjectLabelsSourceStackLineageSourceRelation,
+    ParentChildLineageArtifactOutputModule,
+)
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -52,15 +55,13 @@ logger = logging.getLogger(__name__)
 
 
 class IdentifySecondaryObjectsReplacementPrimarySourceRelation(
-    SourceStackLineageSourceRelation
+    ObjectLabelsSourceStackLineageSourceRelation
 ):
     """Mark the replacement-primary output and its exact source object set."""
 
     relation_key: ClassVar[str] = (
         "identify_secondary_objects_replacement_primary_source"
     )
-    source_artifact_type = ObjectLabelsArtifactType
-    target_artifact_type = ObjectLabelsArtifactType
 
     def replacement_primary_source(self) -> ArtifactSpecRef:
         return self.source

@@ -9,6 +9,7 @@ from typing import Optional
 from arraypipe.memory import torch as torch_decorator
 from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.processing.backends.analysis.dxf_mask_pipeline import ZHeightMixin
+from openhcs.processing.backends.torch_projections import TorchImageProjectionFields
 from arraypipe.util.import_utils import optional_import_placeholder
 
 F = optional_import_placeholder("torch.nn.functional") if torch else None
@@ -39,11 +40,8 @@ FOCUS_SHARPNESS_METHODS: dict[
 
 
 @dataclass(frozen=True, slots=True)
-class LaplacianImageProjection:
+class LaplacianImageProjection(TorchImageProjectionFields):
     """Project supported 2D/3D/4D inputs to conv2d image layout."""
-
-    original_ndim: int
-    image: torch.Tensor
 
     @classmethod
     def from_image(cls, image: torch.Tensor) -> LaplacianImageProjection:

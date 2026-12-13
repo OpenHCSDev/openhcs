@@ -27,12 +27,14 @@ from arraypipe.materialization.options import ImageFileOptions
 from arraypipe.materialization.path_scopes import ExecutionAxisMaterializationRelativePathScope
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
     MeasurementRowValueField,
 )
 from arraypipe.memory import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    AnnotatedFeatureSliceRowFieldsMixin,
+)
 
 
 from dataclasses import dataclass
@@ -139,11 +141,9 @@ class SaveImagesRecordedMeasurementSourceRelation(
 
 
 @dataclass(frozen=True, slots=True)
-class SaveImagesRecordedMeasurementRow:
+class SaveImagesRecordedMeasurementRow(AnnotatedFeatureSliceRowFieldsMixin):
     """One image-scoped filename, pathname, or URL measurement row."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    feature_name: Annotated[str, MeasurementRowAxisField.FEATURE_NAME]
     result_value: Annotated[str, MeasurementRowValueField.RESULT_VALUE]
 
 

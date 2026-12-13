@@ -249,11 +249,15 @@ class ExperimentalAnalysisConfig(AnnotatedDataclassValidationMixin):
     """Whether to generate heatmap visualizations."""
 
 
-class MaterializeToOmeroLocal(MaterializationBackend):
-    """Write materialized outputs to a local OMERO server (a microscopy image store)."""
+class OmeroLocalVfsBackendMixin:
+    """Shared PolyStore OMERO-local identity for read and materialization backends."""
 
     name = "omero_local"
     backend = Backend.OMERO_LOCAL
+
+
+class MaterializeToOmeroLocal(OmeroLocalVfsBackendMixin, MaterializationBackend):
+    """Write materialized outputs to a local OMERO server (a microscopy image store)."""
 
 
 class ReadBioFormats(ReadBackend):
@@ -270,8 +274,5 @@ class ReadOmeZarr(ReadBackend):
     backend = Backend.OME_ZARR
 
 
-class ReadOmeroLocal(ReadBackend):
+class ReadOmeroLocal(OmeroLocalVfsBackendMixin, ReadBackend):
     """Read microscopy plates from a local OMERO server."""
-
-    name = "omero_local"
-    backend = Backend.OMERO_LOCAL

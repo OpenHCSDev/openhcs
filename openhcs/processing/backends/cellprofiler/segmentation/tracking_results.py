@@ -38,17 +38,27 @@ class TrackingMeasurementRecord(MeasurementFeatureRecord):
     scale: Annotated[int, MeasurementRowAxisField.SCALE]
 
 
+@dataclass(frozen=True, kw_only=True)
+class TrackingObjectLifetimeFields:
+    """Shared integrated distance and lifetime fields for tracked objects."""
+
+    __slots__ = ()
+    integrated_distance: float
+    lifetime: int
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class TrackingObjectMeasurement(TrackingMeasurementRecord):
+class TrackingObjectMeasurement(
+    TrackingObjectLifetimeFields,
+    TrackingMeasurementRecord,
+):
     """Raw TrackObjects measurements before CP row projection."""
 
     object_label: Annotated[int, MeasurementRowAxisField.OBJECT_LABEL]
     displacement: float
     distance_traveled: float
     final_age: float
-    integrated_distance: float
     label: int
-    lifetime: int
     linearity: float
     parent_image_number: int
     parent_object_number: int
@@ -188,12 +198,10 @@ def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
     return label_array
 
 
-@dataclass(frozen=True)
-class _TrackingObjectState:
+@dataclass(frozen=True, kw_only=True)
+class _TrackingObjectState(TrackingObjectLifetimeFields):
     origin: tuple[float, float]
     previous: tuple[float, float]
-    integrated_distance: float
-    lifetime: int
 
 
 def _tracking_object_rows(

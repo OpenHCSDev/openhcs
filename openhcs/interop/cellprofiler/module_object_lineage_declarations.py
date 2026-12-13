@@ -37,6 +37,14 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfi
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
+class ObjectLabelsSourceStackLineageSourceRelation(SourceStackLineageSourceRelation):
+    """Source-stack lineage relation whose source and target are both object labels."""
+
+    relation_key = None
+    source_artifact_type = ObjectLabelsArtifactType
+    target_artifact_type = ObjectLabelsArtifactType
+
+
 class PerObjectMeasurementExecutionModule(
     LabelsObjectInputPolicy,
 ):

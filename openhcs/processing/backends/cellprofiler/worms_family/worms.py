@@ -50,6 +50,9 @@ from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_ta
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
+from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slice_request import (
+    WormTrainingFileSettingsMixin,
+)
 from openhcs.processing.backends.cellprofiler.worms_family.worms_execution import (
     OverlapStyle,
     WormLabelOutputStrategy,
@@ -101,6 +104,7 @@ class BothOverlapWormLabelOutputStrategy(WormLabelOutputStrategy):
 
 
 class UntangleWormsModule(
+    WormTrainingFileSettingsMixin,
     CurrentPayloadMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
@@ -157,8 +161,6 @@ class UntangleWormsModule(
         ImageArtifactType,
         "nonoverlapping_outline_name",
     )
-    training_file_name_setting = "Training set file name"
-    training_file_location_setting = "Training set file location"
     use_training_weights_setting = "Use training set weights?"
     execution_mode_setting = "Train or untangle worms?"
     overlap_weight_setting = "Overlap weight"

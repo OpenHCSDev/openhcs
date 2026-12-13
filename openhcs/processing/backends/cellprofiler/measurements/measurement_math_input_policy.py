@@ -49,20 +49,27 @@ class _CalculateMathObjectNamesRuntimeParameter(KeywordRuntimeParameter):
     parameter_default = ()
 
 
-class _CalculateMathOperand1ValueRuntimeParameter(KeywordRuntimeParameter):
+class _CalculateMathOperandValueRuntimeParameter(KeywordRuntimeParameter):
+    """Shared math operand annotation and default for CalculateMath runtime inputs."""
+
+    annotation_type = MathOperandValue
+    parameter_default = 0.0
+
+
+class _CalculateMathOperand1ValueRuntimeParameter(
+    _CalculateMathOperandValueRuntimeParameter
+):
     """Runtime-bound numerator resolved from compiled measurement inputs."""
 
     parameter_name = "operand1_value"
-    annotation_type = MathOperandValue
-    parameter_default = 0.0
 
 
-class _CalculateMathOperand2ValueRuntimeParameter(KeywordRuntimeParameter):
+class _CalculateMathOperand2ValueRuntimeParameter(
+    _CalculateMathOperandValueRuntimeParameter
+):
     """Runtime-bound denominator resolved from compiled measurement inputs."""
 
     parameter_name = "operand2_value"
-    annotation_type = MathOperandValue
-    parameter_default = 0.0
 
 
 class CalculateMathInputPolicy(

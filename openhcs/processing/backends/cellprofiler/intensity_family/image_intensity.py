@@ -33,6 +33,9 @@ from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features imp
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    MeanStdIntensityFieldsMixin,
+)
 from openhcs.interop.cellprofiler.runtime.measurement_rows import ModuleOwnedResultMeasurementRows
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -259,14 +262,15 @@ class ImageIntensityPercentileSpec:
 
 
 @dataclass(frozen=True)
-class ImageIntensityMeasurement(MeasurementFeatureRecord):
+class ImageIntensityMeasurement(
+    MeanStdIntensityFieldsMixin,
+    MeasurementFeatureRecord,
+):
     """CellProfiler-compatible intensity measurements for one image region."""
 
     slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
     total_intensity: float
-    mean_intensity: float
     median_intensity: float
-    std_intensity: float
     mad_intensity: float
     min_intensity: float
     max_intensity: float

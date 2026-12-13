@@ -106,12 +106,36 @@ class SmoothingMethod(Enum):
     SMOOTH_TO_AVERAGE = "smooth_to_average"
 
 
-@dataclass(frozen=True, slots=True)
-class SmoothingStrategyKey:
-    """Provider/method key for CellProfiler Smooth strategy registration."""
+@dataclass(frozen=True, kw_only=True)
+class SmoothingMethodFields:
+    """Shared CellProfiler smoothing method field."""
+
+    __slots__ = ()
+
+    method: SmoothingMethod
+
+
+@dataclass(frozen=True, kw_only=True)
+class SmoothingObjectSizeFields(SmoothingMethodFields):
+    """Shared smoothing method and object-size fields."""
+
+    __slots__ = ()
+
+    object_size: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class SmoothingStrategyKeyFields(SmoothingMethodFields):
+    """Shared backend-provider and smoothing-method fields."""
+
+    __slots__ = ()
 
     backend_provider: type[BackendProvider]
-    method: SmoothingMethod
+
+
+@dataclass(frozen=True, slots=True)
+class SmoothingStrategyKey(SmoothingStrategyKeyFields):
+    """Provider/method key for CellProfiler Smooth strategy registration."""
 
     @property
     def label(self) -> str:
@@ -119,21 +143,21 @@ class SmoothingStrategyKey:
 
 
 @dataclass(frozen=True, slots=True)
-class SmoothingRequest:
+class SmoothingRequest(SmoothingObjectSizeFields, SmoothingStrategyKeyFields):
     """Resolved CellProfiler Smooth execution request."""
 
     pixel_data: np.ndarray
     mask: np.ndarray | None
-    backend_provider: type[BackendProvider]
-    method: SmoothingMethod
-    object_size: float
     sigma: float
     edge_intensity_difference: float
     clip_polynomial: bool
 
     @property
     def strategy_key(self) -> SmoothingStrategyKey:
-        return SmoothingStrategyKey(self.backend_provider, self.method)
+        return SmoothingStrategyKey(
+            backend_provider=self.backend_provider,
+            method=self.method,
+        )
 
     def mean_pixel_value(self) -> Any:
         """Return the mean pixel intensity over the declared mask (or full image)."""
@@ -172,12 +196,10 @@ class SmoothingRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class SmoothingBackendSelectionRequest:
+class SmoothingBackendSelectionRequest(SmoothingObjectSizeFields):
     """CellProfiler Smooth settings needed to select an equivalent backend."""
 
-    method: SmoothingMethod
     auto_object_size: bool
-    object_size: float
     image_shape: tuple[int, int]
 
     @classmethod
@@ -330,7 +352,10 @@ class SmoothingStrategyLeaf(SmoothingStrategy):
         super().__init_subclass__(**kwargs)
         if cls.backend_provider is None or cls.method is None:
             return
-        cls.strategy_key = SmoothingStrategyKey(cls.backend_provider, cls.method)
+        cls.strategy_key = SmoothingStrategyKey(
+            backend_provider=cls.backend_provider,
+            method=cls.method,
+        )
         cls.strategy_label = cls.strategy_key.label
 
 
@@ -611,7 +636,10 @@ def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
         selection_request,
     )
     strategy = SmoothingStrategy.for_key(
-        SmoothingStrategyKey(backend_provider, smoothing_method)
+        SmoothingStrategyKey(
+            backend_provider=backend_provider,
+            method=smoothing_method,
+        )
     )
     return strategy.answer_supports_stack_batch(request, slices_2d, pixel_stack, selection_request)
 

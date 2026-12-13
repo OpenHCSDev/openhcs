@@ -9,6 +9,9 @@ import scipy.ndimage
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_heatmap import ImageLabelsMixin
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    MeanStdIntensityFieldsMixin,
+)
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
     control_points_for_label_image,
@@ -51,16 +54,21 @@ class FlipMode(Enum):
         return self.should_flip(top_intensity, bottom_intensity)
 
 
+class WormTrainingFileSettingsMixin:
+    """Shared CellProfiler worm training-set file setting names."""
+
+    training_file_location_setting = "Training set file location"
+    training_file_name_setting = "Training set file name"
+
+
 @dataclass(frozen=True, slots=True)
-class WormMeasurement:
+class WormMeasurement(MeanStdIntensityFieldsMixin):
     """StraightenWorms per-object intensity row."""
 
     slice_index: int
     object_number: int
     center_x: float
     center_y: float
-    mean_intensity: float
-    std_intensity: float
 
 
 @dataclass(frozen=True, slots=True)

@@ -24,6 +24,9 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
 from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    SourceOutputImageNamesFieldsMixin,
+)
 
 
 class IntensityDistributionHeatmapMeasurement(Enum):
@@ -60,17 +63,26 @@ class IntensityDistributionBinGroup(BinCountWantsScaledMixin):
     """One radial bin configuration selected by heatmap rows."""
 
 
-@dataclass(frozen=True)
-class IntensityDistributionHeatmapGroup:
-    """One serialized heatmap group, including its conditional image output."""
+@dataclass(frozen=True, kw_only=True)
+class IntensityDistributionHeatmapFields:
+    """Shared measurement and colormap fields for intensity-distribution heatmaps."""
 
-    source_image_name: str
-    object_name: str
-    intensity_distribution_bin_group: IntensityDistributionBinGroup
+    __slots__ = ()
+
     measurement: IntensityDistributionHeatmapMeasurement
     colormap: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntensityDistributionHeatmapGroup(
+    SourceOutputImageNamesFieldsMixin,
+    IntensityDistributionHeatmapFields,
+):
+    """One serialized heatmap group, including its conditional image output."""
+
+    object_name: str
+    intensity_distribution_bin_group: IntensityDistributionBinGroup
     save_display: bool
-    output_image_name: str
 
     def __post_init__(self) -> None:
         for field_name, value in (
@@ -151,17 +163,15 @@ class IntensityDistributionSettingSchema(Enum):
         return tuple(ModuleSetting("Hidden", str(count)) for count in counts)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class IntensityDistributionHeatmapSourceRelation(
+    IntensityDistributionHeatmapFields,
     IntensityDistributionBinGroup,
     ImageOutputSourceRelation,
 ):
     """Declare the exact source and rendering semantics for one heatmap."""
 
     relation_key: ClassVar[str] = "intensity_distribution_heatmap_source"
-
-    measurement: IntensityDistributionHeatmapMeasurement
-    colormap: str
 
 
 class IntensityDistributionHeatmapObjectRelation(ImageOutputObjectRelation):

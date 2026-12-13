@@ -14,6 +14,9 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    AnnotatedFeatureSliceRowFieldsMixin,
+)
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality import runtime_profiler
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import (
     image_quality_focus_score,
@@ -91,12 +94,13 @@ class ImageQualityBlurMetrics(ImageQualityMeasurementRecord):
     correlation: float = 0.0
 
 
-@dataclass
-class ImageQualityThresholdMetrics(ImageQualityMeasurementRecord):
+@dataclass(frozen=True)
+class ImageQualityThresholdMetrics(
+    AnnotatedFeatureSliceRowFieldsMixin,
+    ImageQualityMeasurementRecord,
+):
     """One threshold feature with its method-owned native descriptor."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    feature_name: Annotated[str, MeasurementRowAxisField.FEATURE_NAME]
     scale: Annotated[str | None, MeasurementRowAxisField.SCALE]
     result_value: float = 0.0
 
@@ -263,14 +267,14 @@ def measure_image_quality(
                 otsu_objective=otsu_objective,
                 assign_middle_to_foreground=assign_middle_to_foreground,
             ),
-        )
-        threshold_metrics.result_value = image_quality_threshold(
-            pixel_data,
-            threshold_method,
-            object_fraction=object_fraction,
-            otsu_class_count=otsu_class_count,
-            otsu_objective=otsu_objective,
-            assign_middle_to_foreground=assign_middle_to_foreground,
+            result_value=image_quality_threshold(
+                pixel_data,
+                threshold_method,
+                object_fraction=object_fraction,
+                otsu_class_count=otsu_class_count,
+                otsu_objective=otsu_objective,
+                assign_middle_to_foreground=assign_middle_to_foreground,
+            ),
         )
         runtime_profiler.log(
             "miq_threshold",

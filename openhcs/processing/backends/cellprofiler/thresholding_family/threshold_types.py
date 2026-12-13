@@ -39,12 +39,18 @@ class CellProfilerThresholdScope(Enum):
         return coerce_cellprofiler_enum(cls, value)
 
 
-@dataclass(frozen=True)
-class CellProfilerThresholdDiagnostics:
-    """CellProfiler threshold measurements emitted as runtime facts."""
+@dataclass(frozen=True, kw_only=True)
+class ThresholdValuePairFields:
+    """Shared final and original threshold scalar pair."""
 
     final_threshold: float
     original_threshold: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellProfilerThresholdDiagnostics(ThresholdValuePairFields):
+    """CellProfiler threshold measurements emitted as runtime facts."""
+
     weighted_variance: float
     sum_of_entropies: float
 
@@ -72,11 +78,12 @@ class ThresholdDiagnosticFields:
 
 
 @dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdResult(ThresholdDiagnosticFields):
+class CellProfilerThresholdResult(
+    ThresholdValuePairFields,
+    ThresholdDiagnosticFields,
+):
     """Threshold mask and diagnostics from one CP-compatible threshold request."""
 
-    final_threshold: float
-    original_threshold: float
     mask: np.ndarray
     guide_threshold: float | None = None
     threshold_scope: CellProfilerThresholdScope = CellProfilerThresholdScope.GLOBAL
