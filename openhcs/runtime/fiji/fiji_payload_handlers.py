@@ -74,7 +74,9 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
         from polystore.roi_converters import FijiROIConverter
 
         roi_manager = self.roi_manager_provider.manager()
-        group_id = request.server.windows.group_id(request.window_key)
+        group_id = request.server.windows.state_for(request.window_key).group_id(
+            request.server.windows
+        )
         total_rois_added = 0
 
         for roi_item in request.items:

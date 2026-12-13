@@ -205,9 +205,8 @@ class _CPAObjectScope:
         )
         if self.location_subject is None:
             return {property_name: () for property_name, _axis_name in location_axes}
+        subject_dialect = dialect.for_subject(self.location_subject)
         return {
-            property_name: (
-                dialect.object_location_field(self.location_subject, axis_name),
-            )
+            property_name: (subject_dialect.object_location_field(axis_name),)
             for property_name, axis_name in location_axes
         }
