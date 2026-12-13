@@ -594,7 +594,7 @@ def run_installed_live_mcp_smoke(
         DatasetListWidgetIdentity,
         MainWindowWidgetIdentity,
     )
-    from openhcs.authoring.session.operations.datasets import ShowDatasetCode
+    from arraypipe.authoring.session.operations.datasets import ShowDatasetCode
     from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
     from arraypipe.mcp.dev_client_runner import McpDevClient

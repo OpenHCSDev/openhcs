@@ -31,8 +31,8 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
 from arraypipe.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
 from arraypipe.session.code_document import DatasetManagerDocumentAssignments
 
-from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.datasets import ShowDatasetImages, ShowLiveResults
+from arraypipe.authoring.session.operations import SessionOperation
+from arraypipe.authoring.session.operations.datasets import ShowDatasetImages, ShowLiveResults
 
 import argparse
 import fcntl
