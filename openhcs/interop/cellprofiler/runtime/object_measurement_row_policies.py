@@ -36,11 +36,13 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_requests import Cell
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_row_source_names_required,
 )
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import (
+    MissingObjectMeasurementValuePolicy,
+    MissingObjectMeasurementValueStrategy,
+)
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     CellProfilerModuleAuthority,
     MeasurementObjectRowIdentityProjectionStrategy,
-    MissingObjectMeasurementValuePolicy,
-    MissingObjectMeasurementValueStrategy,
     ObjectMeasurementIdsByAxis,
     ObjectMeasurementProjectedRowKeys,
     ObjectMeasurementRowCompletionSchema,

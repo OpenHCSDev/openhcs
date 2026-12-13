@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from openhcs.processing.backends.cellprofiler.enhancement.illumination import (
+from openhcs.processing.backends.cellprofiler.enhancement.illumination_execution import (
     RankMedianSmoothingBackendStrategy,
     runtime_profiler,
 )

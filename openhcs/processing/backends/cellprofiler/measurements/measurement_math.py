@@ -544,7 +544,7 @@ class CalculateMathModule(
         SettingToKeywordBinding(
             rounding_setting,
             "rounding",
-            CalculateMathRoundingMethod.from_cellprofiler_literal,
+            CalculateMathRoundingMethod.from_literal,
         ),
         SettingToKeywordBinding(rounding_digits_setting, "rounding_digits"),
         SettingToKeywordBinding(
