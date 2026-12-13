@@ -424,7 +424,7 @@ class DefineGridManualModule(
     @classmethod
     def active_artifact_bindings(
         cls,
-        module: ModuleBlock,
+        module: ModuleBlock | None = None,
         *,
         invocation_key: FunctionInvocationKey | None = None,
     ) -> tuple[SettingToKeywordBinding, ...]:
@@ -434,6 +434,8 @@ class DefineGridManualModule(
             module,
             invocation_key=invocation_key,
         )
+        if module is None:
+            return bindings
         if invocation_key is None:
             raise TypeError("DefineGrid requires its exact invocation key.")
         requires_objects = DefineGridVariant.for_function(

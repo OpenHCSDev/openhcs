@@ -56,9 +56,6 @@ from openhcs.interop.cellprofiler.module_callable_abi import (
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerMeasurementFeatureOwner,
 )
-from openhcs.interop.cellprofiler.module_settings import (
-    CellProfilerModuleSettings,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import TableMeasurementRecordRowsMixin
 from openhcs.interop.cellprofiler.setting_names import (
     setting_name_matches,
@@ -159,7 +156,6 @@ class CellProfilerModule(
     FunctionCatalogDeclaration,
     CellProfilerModuleCallableABI,
     CellProfilerModuleArtifactContracts,
-    CellProfilerModuleSettings,
     TableMeasurementRecordRowsMixin,
     CellProfilerMeasurementFeatureOwner,
     metaclass=AutoRegisterMeta,
