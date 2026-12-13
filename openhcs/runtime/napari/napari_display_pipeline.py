@@ -95,7 +95,7 @@ class NapariLayerDisplayRequest:
             viewer=self.pipeline.server.viewer,
             layers=layer_route_state.layers,
             route_key=route_key,
-            layer_name=layer_route_state.title_for(route_key),
+            layer_name=layer_route_state.route(route_key).title(),
             data=data,
             layer_kwargs=layer_kwargs,
         )
@@ -214,12 +214,13 @@ class NapariLayerDisplayHandler(
     @contextmanager
     def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
         """Shared native properties survive domain pruning and remounting."""
-        state = request.pipeline.server.layer_route_state
-        route = request.presentation.route_key
-        layer = state.layer(route)
+        route_handle = request.pipeline.server.layer_route_state.route(
+            request.presentation.route_key
+        )
+        layer = route_handle.layer()
         visible, opacity, blending = layer.visible, layer.opacity, layer.blending
         yield
-        layer = state.layer(route)
+        layer = route_handle.layer()
         layer.visible, layer.opacity, layer.blending = visible, opacity, blending
 
     def rematerialize(self, request: NapariRematerializationRequest) -> None:
@@ -517,7 +518,9 @@ class NapariLayerDisplayPipeline:
                         request.items[0].address.stream_layer_data_type
                     ).rematerialize(request)
                 else:
-                    layer = self.server.layer_route_state.layer(request.presentation.route_key)
+                    layer = self.server.layer_route_state.route(
+                        request.presentation.route_key
+                    ).layer()
                     layer.translate = request.presentation.spatial_translate(
                         request.items, request.presentation.payload_axis_labels,
                     )
@@ -532,7 +535,8 @@ class NapariLayerDisplayPipeline:
         display_config: NapariDisplaySettings,
         items: list[NapariStreamLayerItem],
     ) -> None:
-        if self.server.layer_route_state.cancel_pending_update(layer_key):
+        route_handle = self.server.layer_route_state.route(layer_key)
+        if route_handle.cancel_pending_update():
             logger.debug(f"🔬 NAPARI PROCESS: Cancelled pending update for {layer_key}")
         self._display_work_by_route.pop(layer_key, None)
 
@@ -549,7 +553,7 @@ class NapariLayerDisplayPipeline:
             partial(self.execute_scheduled_layer_update, layer_key),
         ))
         self.server.layer_batch_processor_debounce_policy.start_timer(timer)
-        self.server.layer_route_state.set_pending_update(layer_key, update)
+        route_handle.set_pending_update(update)
         logger.debug(
             "🔬 NAPARI PROCESS: Scheduled update for %s in %sms",
             layer_key,
@@ -571,12 +575,13 @@ class NapariLayerDisplayPipeline:
         self, layer_key: str, update: NapariPendingLayerUpdate, frame: Future[None],
     ) -> None:
 
-        if self.server.layer_route_state.pending_update_for(layer_key) is not update:
+        route_handle = self.server.layer_route_state.route(layer_key)
+        if route_handle.pending_update() is not update:
             return
         try:
             frame.result()
             settlement = self.server.layer_route_state.request_settlement(requested=False)
-            with self.native_frame_mutation(), settlement.debounced_work_unit(layer_key):
+            with self.native_frame_mutation(), settlement.for_route(layer_key).debounced_work_unit():
                 work = self._work_for_update(
                     layer_key=layer_key,
                     update=update,
@@ -589,10 +594,10 @@ class NapariLayerDisplayPipeline:
                     update.retained_callback(partial(self.execute_scheduled_layer_update, layer_key)),
                 )
         except Exception as error:
-            self.server.layer_route_state.record_update_error(layer_key, error)
+            route_handle.record_update_error(error)
             self._display_work_by_route.pop(layer_key, None)
-            if self.server.layer_route_state.pending_update_for(layer_key) is update:
-                self.server.layer_route_state.pop_pending_update(layer_key)
+            if route_handle.pending_update() is update:
+                route_handle.pop_pending_update()
             logger.exception(
                 "🔬 NAPARI PROCESS: Failed scheduled layer work for %s",
                 layer_key,
@@ -607,9 +612,10 @@ class NapariLayerDisplayPipeline:
         """Release one exact debounced update after all display work completes."""
 
         self._display_work_by_route.pop(layer_key, None)
-        if self.server.layer_route_state.pending_update_for(layer_key) is update:
-            self.server.layer_route_state.pop_pending_update(layer_key)
-        self.server.layer_route_state.clear_update_error(layer_key)
+        route_handle = self.server.layer_route_state.route(layer_key)
+        if route_handle.pending_update() is update:
+            route_handle.pop_pending_update()
+        route_handle.clear_update_error()
 
     def _work_for_update(
         self,
@@ -658,10 +664,10 @@ class NapariLayerDisplayPipeline:
                 raise TypeError(
                     "Napari batch display adapter must return NapariLayerDisplayWork."
                 )
-            self.server.layer_route_state.clear_update_error(layer_key)
+            self.server.layer_route_state.route(layer_key).clear_update_error()
             return work
         except Exception as error:
-            self.server.layer_route_state.record_update_error(layer_key, error)
+            self.server.layer_route_state.route(layer_key).record_update_error(error)
             logger.exception(
                 "🔬 NAPARI PROCESS: Failed to update layer %s",
                 layer_key,
@@ -707,9 +713,9 @@ class NapariLayerDisplayPipeline:
                 update.retained_callback(partial(self._execute_settlement_update, settlement, route_key)),
             )
         except Exception as error:
-            self.server.layer_route_state.record_update_error(route_key, error)
+            self.server.layer_route_state.route(route_key).record_update_error(error)
             self._display_work_by_route.pop(route_key, None)
-            settlement.fail_active(route_key)
+            settlement.for_route(route_key).fail_active()
             logger.exception("Failed to schedule claimed settlement route %s", route_key)
 
     def _execute_settlement_update(
@@ -728,18 +734,19 @@ class NapariLayerDisplayPipeline:
         self, settlement: NapariLayerSettlementState, route_key: str,
         update: NapariPendingLayerUpdate, frame: Future[None],
     ) -> None:
-
+        route_settlement = settlement.for_route(route_key)
+        route_handle = self.server.layer_route_state.route(route_key)
         try:
             frame.result()
             with self.native_frame_mutation():
-                settlement.begin_active_work_unit(route_key)
+                route_settlement.begin_active_work_unit()
                 work = self._work_for_update(
                     layer_key=route_key,
                     update=update,
                 )
                 complete = work.advance()
             if not complete:
-                settlement.complete_active_work_unit(route_key)
+                route_settlement.complete_active_work_unit()
                 QTimer.singleShot(
                     NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
                     update.retained_callback(partial(self._execute_settlement_update, settlement, route_key)),
@@ -749,17 +756,17 @@ class NapariLayerDisplayPipeline:
             # check, without holding the boundary across native display work.
             with self.server.layer_route_state.mutation_boundary():
                 self._display_work_by_route.pop(route_key, None)
-                self.server.layer_route_state.clear_update_error(route_key)
-                settlement.complete_active(route_key)
+                route_handle.clear_update_error()
+                route_settlement.complete_active()
                 self._schedule_next_settlement_update(settlement)
         except Exception as error:
-            self.server.layer_route_state.record_update_error(route_key, error)
+            route_handle.record_update_error(error)
             self._display_work_by_route.pop(route_key, None)
             logger.exception(
                 "🔬 NAPARI PROCESS: Failed settlement layer work for %s",
                 route_key,
             )
-            settlement.fail_active(route_key)
+            route_settlement.fail_active()
             return
 
     def display_layer_batch(

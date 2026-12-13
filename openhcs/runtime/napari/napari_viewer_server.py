@@ -686,7 +686,7 @@ class NapariViewerServer(
             try:
                 accepted_batch.dispatch_to(self)
             except Exception as error:
-                self.layer_route_state.record_update_error(None, error)
+                self.layer_route_state.record_unrouted_update_error(error)
                 logger.exception("Failed to project accepted Napari batch metadata")
             processed_count += 1
 
@@ -762,7 +762,7 @@ class NapariViewerServer(
             self.send_ack(payload.transfer, status=_ACK_SUCCESS)
 
         except Exception as e:
-            self.layer_route_state.record_update_error(None, e)
+            self.layer_route_state.record_unrouted_update_error(e)
             logger.error(
                 f"🔬 NAPARI PROCESS: Failed to process {payload_address.stream_layer_data_type} {payload_address.path}: {e}",
                 exc_info=True,

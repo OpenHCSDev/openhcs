@@ -94,11 +94,12 @@ class NapariMountedRouteControlAction(NapariAppliedFrameControlAction):
         server: NapariViewerServerHost,
         route_key: str,
     ) -> NapariLayerHandle:
-        if not server.layer_route_state.has_layer(route_key):
+        route_handle = server.layer_route_state.route(route_key)
+        if not route_handle.has_layer():
             raise ValueError(
                 f"No Napari layer is registered for route_key {route_key!r}."
             )
-        layer = server.layer_route_state.layer(route_key)
+        layer = route_handle.layer()
         if layer not in server.viewer.layers:
             raise ValueError(
                 f"Napari layer for route_key {route_key!r} is not mounted."
@@ -220,7 +221,8 @@ class NapariFeatureMeasurementControlAction(
             raise TypeError(
                 "Measurement route must mount one scalar, non-multiscale Image."
             )
-        if server.layer_route_state.pending_update_for(request.route_key) is not None:
+        route_handle = server.layer_route_state.route(request.route_key)
+        if route_handle.pending_update() is not None:
             raise ValueError(
                 "Measurement route has pending data; settle before measuring."
             )
@@ -234,7 +236,7 @@ class NapariFeatureMeasurementControlAction(
             for item in items
         ):
             raise TypeError("Measurement requires original image payloads.")
-        state = server.layer_route_state.dimension_state_for(request.route_key)
+        state = route_handle.dimension_state()
         presentation = state.presentation
         if presentation is not None:
             if set(request.axis_indices) != set(presentation.route_local_component_axes):
@@ -417,9 +419,9 @@ class NapariNavigationControlAction(
         request: ViewerNavigationControlOptions,
     ) -> NapariPreparedNavigation:
         layer = self._mounted_layer(server, request.route_key)
-        dimension_state = server.layer_route_state.dimension_state_for(
+        dimension_state = server.layer_route_state.route(
             request.route_key
-        )
+        ).dimension_state()
         viewer_order = request.requested_display_order(
             dimension_state, tuple(server.viewer.dims.order)
         )
@@ -486,9 +488,9 @@ class NapariNavigationControlAction(
                 raise ValueError(
                     "Orthogonal review requires semantic presentations for every visible layer."
                 )
-            presentation = server.layer_route_state.dimension_state_for(
+            presentation = server.layer_route_state.route(
                 route_key
-            ).presentation
+            ).dimension_state().presentation
             if presentation is None:
                 raise ValueError(
                     f"Visible route {route_key!r} has no semantic axis presentation."
@@ -556,7 +558,7 @@ class NapariNavigationControlAction(
         """Derive one result element's route-local slice from native geometry."""
 
         NapariResultElementSelections(layer).require_data_index(data_index)
-        dimension_state = server.layer_route_state.dimension_state_for(route_key)
+        dimension_state = server.layer_route_state.route(route_key).dimension_state()
         if not dimension_state.axis_labels:
             return {}
         result_layer = cast(NapariShapesLayerHandle, layer)
@@ -598,9 +600,9 @@ class NapariNavigationControlAction(
         layer: NapariLayerHandle,
         request: ViewerNavigationControlOptions,
     ) -> tuple[int, ...]:
-        dimension_state = server.layer_route_state.dimension_state_for(
+        dimension_state = server.layer_route_state.route(
             request.route_key
-        )
+        ).dimension_state()
         axis_labels = dimension_state.axis_labels
         if not axis_labels:
             raise ValueError(

@@ -71,7 +71,7 @@ class NapariComponentAwareDisplayCoordinator:
         route = effective_context.layer_route(
             layer_route_state=server.layer_route_state,
         )
-        server.layer_route_state.set_title(route.route_key, route.layer_title)
+        server.layer_route_state.route(route.route_key).set_title(route.layer_title)
         return route
 
     @staticmethod
@@ -123,7 +123,7 @@ class NapariComponentAwareDisplayCoordinator:
     @staticmethod
     def purge_route(server: NapariDisplayPipelineServerHost, route_key: str) -> None:
         """The one route-release recipe, for native deletion and explicit retirement."""
-        server.layer_route_state.purge_route(route_key)
+        server.layer_route_state.route(route_key).purge()
         server.display_pipeline.purge_display_work(route_key)
         server.component_groups.purge(route_key)
         server.component_values.purge(route_key)
@@ -142,9 +142,10 @@ class NapariComponentAwareDisplayCoordinator:
                 raise RuntimeError("Cannot retire layers with accepted intake; settle first.")
             routes = tuple(request.retirement.expected_producers)
             for route, expected in request.retirement.expected_producers.items():
-                if not server.layer_route_state.has_layer(route):
+                route_handle = server.layer_route_state.route(route)
+                if not route_handle.has_layer():
                     raise ValueError(f"Retirement route {route!r} is not mounted.")
-                layer = server.layer_route_state.layer(route)
+                layer = route_handle.layer()
                 if layer not in viewer.layers:
                     raise ValueError(f"Retirement route {route!r} is already deleted.")
                 actual = server.component_groups.producer_identities_for(route)
@@ -154,7 +155,7 @@ class NapariComponentAwareDisplayCoordinator:
             presentation = viewport.snapshot() if viewport is not None else None
             request.control_deadline().remaining_seconds()
             for route in routes:
-                viewer.layers.remove(server.layer_route_state.layer(route))
+                viewer.layers.remove(server.layer_route_state.route(route).layer())
                 self.purge_route(server, route)
             server.display_pipeline.reconcile_mounted_axis_projections(rematerialize=True)
             if viewport is not None:
@@ -169,7 +170,7 @@ class NapariComponentAwareDisplayCoordinator:
         """Stage intake on its pending generation, never overwrite mounted facts."""
         if server.replace_layers:
             return []
-        pending = server.layer_route_state.pending_update_for(layer_key)
+        pending = server.layer_route_state.route(layer_key).pending_update()
         if pending is not None:
             return list(pending.items)
         return list(server.component_groups.existing_items_for(layer_key) or ())

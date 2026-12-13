@@ -68,9 +68,9 @@ class OpenHCSOrthogonalWidget(QWidget):
         self.planes.clear()
         route = self.routes.currentData()
         if route is not None:
-            presentation = self.server.layer_route_state.dimension_state_for(
+            presentation = self.server.layer_route_state.route(
                 route
-            ).presentation
+            ).dimension_state().presentation
             if presentation is not None:
                 for pair in combinations(presentation.spatial_axis_labels, 2):
                     self.planes.addItem(" / ".join(pair), pair)
