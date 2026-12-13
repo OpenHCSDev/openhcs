@@ -397,6 +397,6 @@ class NapariLayerTitles:
         route_key: str,
         layer_route_state: NapariLayerRouteStateStore,
     ) -> str:
-        if not layer_route_state.title_collides(route_key, title):
+        if not layer_route_state.route(route_key).title_collides(title):
             return title
         return f"{title} [{StreamProducerDisplayNameAuthority.disambiguation_label(producer)}]"

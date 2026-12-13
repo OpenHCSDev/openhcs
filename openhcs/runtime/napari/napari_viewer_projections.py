@@ -121,7 +121,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         return tuple(candidate for candidate in route_keys if candidate == route_key)
 
     def layer_state_for(self, route_key: str) -> dict[str, NapariWireValue]:
-        dimension_state = self.server.layer_route_state.dimension_state_for(route_key)
+        dimension_state = self.server.layer_route_state.route(route_key).dimension_state()
         items = self.server.component_groups.existing_items_for(route_key)
         layer = self.mounted_layer(route_key)
         intensity_control = NapariNativeImageIntensityPresentation.for_layer(layer)
@@ -268,15 +268,16 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     def layer_title(self, route_key: str) -> str | None:
         if route_key not in self.server.layer_route_state.layer_titles:
             return None
-        return self.server.layer_route_state.title_for(route_key)
+        return self.server.layer_route_state.route(route_key).title()
 
     def layer_is_mounted(self, route_key: str) -> bool:
         return self.mounted_layer(route_key) is not None
 
     def mounted_layer(self, route_key: str) -> NapariLayerHandle | None:
-        if not self.server.layer_route_state.has_layer(route_key):
+        route_handle = self.server.layer_route_state.route(route_key)
+        if not route_handle.has_layer():
             return None
-        layer = self.server.layer_route_state.layer(route_key)
+        layer = route_handle.layer()
         if layer not in self.viewer.layers:
             return None
         return layer
@@ -560,7 +561,7 @@ class NapariViewerPayloadProjection(
         item_tuple: tuple[NapariStreamLayerItem, ...] = ()
         if items is not None:
             item_tuple = tuple(items)
-        dimension_state = self.server.layer_route_state.dimension_state_for(route_key)
+        dimension_state = self.server.layer_route_state.route(route_key).dimension_state()
         return {
             ViewerLayerField.ROUTE_KEY.value: route_key,
             ViewerLayerField.PRODUCER_IDENTITIES.value: layer_state[

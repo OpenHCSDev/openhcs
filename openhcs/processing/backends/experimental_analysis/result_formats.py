@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
 import string
 from typing import Any, ClassVar
@@ -24,8 +25,9 @@ def plate_well_ids() -> tuple[str, ...]:
     )
 
 
+@dataclass(frozen=True)
 class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
-    """Own all result-file behavior for one declared workbook scope.
+    """Own all result-file behavior for one declared workbook scope and table.
 
     Each format is a subclass; ``scope_name`` is the scope a workbook declares.
     """
@@ -34,36 +36,44 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
     __skip_if_no_key__ = True
     scope_name: ClassVar[str | None] = None
 
+    raw_df: pd.DataFrame
+
     @classmethod
-    def for_scope(cls, scope: object) -> ExperimentalResultFormatStrategy:
-        """Return the format for the scope a workbook declares."""
+    def for_scope(cls, scope: object) -> type[ExperimentalResultFormatStrategy]:
+        """Return the format class for the scope a workbook declares."""
         format_type = cls.__registry__.get(scope)
         if format_type is None:
             raise ValueError(f"microscope {scope} not known")
-        return format_type()
+        return format_type
+
+    @classmethod
+    @abstractmethod
+    def read_results(cls, results_path: str | Path) -> pd.DataFrame:
+        raise NotImplementedError
+
+    @classmethod
+    def from_results(cls, results_path: str | Path) -> ExperimentalResultFormatStrategy:
+        """Read ``results_path`` and bind this format strategy to its DataFrame."""
+        return cls(cls.read_results(results_path))
 
     @abstractmethod
-    def read_results(self, results_path: str | Path) -> pd.DataFrame:
+    def features(self) -> list[str]:
         raise NotImplementedError
 
     @abstractmethod
-    def features(self, raw_df: pd.DataFrame) -> list[str]:
+    def plate_names(self) -> list[Any]:
         raise NotImplementedError
 
-    @abstractmethod
-    def plate_names(self, raw_df: pd.DataFrame) -> list[Any]:
-        raise NotImplementedError
-
-    def create_plates_dict(self, raw_df: pd.DataFrame) -> PlateDictionary:
+    def create_plates_dict(self, features: list[str] | None = None) -> PlateDictionary:
+        feature_names = self.features() if features is None else features
         return {
-            str(plate_name): self.empty_wells(raw_df)
-            for plate_name in self.plate_names(raw_df)
+            str(plate_name): self.empty_wells(feature_names)
+            for plate_name in self.plate_names()
         }
 
     @abstractmethod
     def _iter_cell_values(
         self,
-        raw_df: pd.DataFrame,
         plates_dict: PlateDictionary,
         features: list[str],
     ):
@@ -71,35 +81,32 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
 
     def fill_plates_dict(
         self,
-        raw_df: pd.DataFrame,
         plates_dict: PlateDictionary,
         features: list[str],
     ) -> PlateDictionary:
         for plate_id, well, feature, raw_value in self._iter_cell_values(
-            raw_df, plates_dict, features
+            plates_dict, features
         ):
             plates_dict[plate_id][well][feature] = self.measurement_value(raw_value)
         return plates_dict
 
-    def process(self, results_path: str | Path) -> dict[str, Any]:
-        """Read one result file through this strategy's complete contract."""
-        raw_df = self.read_results(results_path)
-        features = self.features(raw_df)
+    def process(self) -> dict[str, Any]:
+        """Project this bound result DataFrame through this strategy's contract."""
+        features = self.features()
         plates_dict = self.fill_plates_dict(
-            raw_df,
-            self.create_plates_dict(raw_df),
+            self.create_plates_dict(features),
             features,
         )
         return {
-            "raw_df": raw_df,
+            "raw_df": self.raw_df,
             "features": features,
             "plate_names": list(plates_dict),
             "plates_dict": plates_dict,
             "format_name": self.scope_name,
         }
 
-    def empty_wells(self, raw_df: pd.DataFrame) -> dict[str, dict[str, Any]]:
-        feature_names = self.features(raw_df)
+    def empty_wells(self, features: list[str] | None = None) -> dict[str, dict[str, Any]]:
+        feature_names = self.features() if features is None else features
         return {
             well: {feature: None for feature in feature_names}
             for well in plate_well_ids()
@@ -116,28 +123,29 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
             return value
 
 
+@dataclass(frozen=True)
 class CX5ExperimentalResultFormat(ExperimentalResultFormatStrategy):
     """ThermoFisher CX5 result-file behavior."""
 
     scope_name = "EDDU_CX5"
 
-    def read_results(self, results_path: str | Path) -> pd.DataFrame:
+    @classmethod
+    def read_results(cls, results_path: str | Path) -> pd.DataFrame:
         return pd.read_excel(results_path, sheet_name="Rawdata")
 
-    def features(self, raw_df: pd.DataFrame) -> list[str]:
-        replicate_index = raw_df.columns.str.find("Replicate").argmax()
-        return list(raw_df.iloc[:, replicate_index + 1 : -1].columns)
+    def features(self) -> list[str]:
+        replicate_index = self.raw_df.columns.str.find("Replicate").argmax()
+        return list(self.raw_df.iloc[:, replicate_index + 1 : -1].columns)
 
-    def plate_names(self, raw_df: pd.DataFrame) -> list[Any]:
-        return raw_df["UniquePlateId"].tolist()
+    def plate_names(self) -> list[Any]:
+        return self.raw_df["UniquePlateId"].tolist()
 
     def _iter_cell_values(
         self,
-        raw_df: pd.DataFrame,
         plates_dict: PlateDictionary,
         features: list[str],
     ):
-        for _index, row in raw_df.iterrows():
+        for _index, row in self.raw_df.iterrows():
             plate_id = str(row.iloc[1])
             well = f"{chr(int(row.iloc[2]) + 64)}{int(row.iloc[3]):02d}"
             if plate_id not in plates_dict or well not in plates_dict[plate_id]:
@@ -146,22 +154,23 @@ class CX5ExperimentalResultFormat(ExperimentalResultFormatStrategy):
                 yield plate_id, well, feature, row[feature]
 
 
+@dataclass(frozen=True)
 class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
     """MetaXpress consolidated CSV and workbook result behavior."""
 
     scope_name = "EDDU_metaxpress"
 
-    def read_results(self, results_path: str | Path) -> pd.DataFrame:
+    @classmethod
+    def read_results(cls, results_path: str | Path) -> pd.DataFrame:
         path = Path(results_path)
         if path.suffix.lower() == ".csv":
             return pd.read_csv(path, header=None)
         workbook = pd.ExcelFile(path)
         return pd.read_excel(workbook, workbook.sheet_names[0])
 
-    @staticmethod
-    def well_header_row(raw_df: pd.DataFrame) -> int | None:
-        for row_index in range(min(10, len(raw_df))):
-            if str(raw_df.iloc[row_index, 0]).strip().lower() == "well":
+    def well_header_row(self) -> int | None:
+        for row_index in range(min(10, len(self.raw_df))):
+            if str(self.raw_df.iloc[row_index, 0]).strip().lower() == "well":
                 return row_index
         return None
 
@@ -173,23 +182,25 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
             if pd.notna(cell) and str(cell).strip()
         ]
 
-    def features(self, raw_df: pd.DataFrame) -> list[str]:
-        well_header_row = self.well_header_row(raw_df)
+    def features(self) -> list[str]:
+        well_header_row = self.well_header_row()
         if well_header_row is not None:
-            return self.feature_cells(raw_df.iloc[well_header_row])
+            return self.feature_cells(self.raw_df.iloc[well_header_row])
         try:
-            feature_cells = raw_df[pd.isnull(raw_df.iloc[:, 0])].iloc[0].tolist()[2:]
+            feature_cells = (
+                self.raw_df[pd.isnull(self.raw_df.iloc[:, 0])].iloc[0].tolist()[2:]
+            )
         except (IndexError, KeyError):
             return [
                 str(column)
-                for column in raw_df.columns[1:]
+                for column in self.raw_df.columns[1:]
                 if column and str(column) != "nan"
             ]
         return [str(cell) for cell in feature_cells if pd.notna(cell)]
 
-    def plate_names(self, raw_df: pd.DataFrame) -> list[Any]:
-        plate_id_rows = raw_df[(raw_df == "Plate ID").any(axis=1)]
-        plate_name_rows = raw_df[(raw_df == "Plate Name").any(axis=1)]
+    def plate_names(self) -> list[Any]:
+        plate_id_rows = self.raw_df[(self.raw_df == "Plate ID").any(axis=1)]
+        plate_name_rows = self.raw_df[(self.raw_df == "Plate Name").any(axis=1)]
         if not plate_id_rows.empty:
             return plate_id_rows.iloc[:, 1].tolist()
         if not plate_name_rows.empty:
@@ -198,28 +209,27 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
 
     def _iter_cell_values(
         self,
-        raw_df: pd.DataFrame,
         plates_dict: PlateDictionary,
         features: list[str],
     ):
-        well_header_row = self.well_header_row(raw_df)
+        well_header_row = self.well_header_row()
         if well_header_row is None:
-            yield from self._iter_excel_cell_values(raw_df, plates_dict, features)
+            yield from self._iter_excel_cell_values(plates_dict, features)
             return
 
         row_index = 0
-        while row_index < len(raw_df):
-            if str(raw_df.iloc[row_index, 0]).strip() != "Barcode":
+        while row_index < len(self.raw_df):
+            if str(self.raw_df.iloc[row_index, 0]).strip() != "Barcode":
                 row_index += 1
                 continue
-            plate_id, header_index = self._section_header(raw_df, row_index)
+            plate_id, header_index = self._section_header(row_index)
             if plate_id is None or header_index is None:
                 row_index += 1
                 continue
-            section_end = self._next_section(raw_df, header_index + 1)
-            section_features = self.feature_cells(raw_df.iloc[header_index])
+            section_end = self._next_section(header_index + 1)
+            section_features = self.feature_cells(self.raw_df.iloc[header_index])
             for data_index in range(header_index + 1, section_end):
-                row = raw_df.iloc[data_index]
+                row = self.raw_df.iloc[data_index]
                 well = str(row.iloc[0]).strip()
                 if plate_id not in plates_dict or well not in plates_dict[plate_id]:
                     continue
@@ -230,36 +240,33 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
                         yield plate_id, well, feature, row.iloc[feature_index]
             row_index = section_end
 
-    @staticmethod
     def _section_header(
-        raw_df: pd.DataFrame,
+        self,
         start_index: int,
     ) -> tuple[str | None, int | None]:
         plate_id = None
         well_header_index = None
-        for row_index in range(start_index, min(start_index + 10, len(raw_df))):
-            label = str(raw_df.iloc[row_index, 0]).strip()
+        for row_index in range(start_index, min(start_index + 10, len(self.raw_df))):
+            label = str(self.raw_df.iloc[row_index, 0]).strip()
             if label == "Plate ID":
-                plate_id = str(raw_df.iloc[row_index, 1]).strip()
+                plate_id = str(self.raw_df.iloc[row_index, 1]).strip()
             if label.lower() == "well":
                 well_header_index = row_index
                 break
         return plate_id, well_header_index
 
-    @staticmethod
-    def _next_section(raw_df: pd.DataFrame, start_index: int) -> int:
-        for row_index in range(start_index, len(raw_df)):
-            if str(raw_df.iloc[row_index, 0]).strip() == "Barcode":
+    def _next_section(self, start_index: int) -> int:
+        for row_index in range(start_index, len(self.raw_df)):
+            if str(self.raw_df.iloc[row_index, 0]).strip() == "Barcode":
                 return row_index
-        return len(raw_df)
+        return len(self.raw_df)
 
     def _iter_excel_cell_values(
         self,
-        raw_df: pd.DataFrame,
         plates_dict: PlateDictionary,
         features: list[str],
     ):
-        named_rows = raw_df.set_axis(["Well", "Laser Focus", *features], axis=1)
+        named_rows = self.raw_df.set_axis(["Well", "Laser Focus", *features], axis=1)
         plate_name = None
         collecting = False
         for _index, row in named_rows.iterrows():

@@ -61,7 +61,8 @@ class SingleMeasurementClassificationRequest:
         labels: np.ndarray,
         backend: ObjectClassificationBackendStrategy,
     ) -> tuple[np.ndarray, ClassificationResult]:
-        unique_labels = backend.positive_label_ids(labels)
+        bound_labels = backend.for_labels(labels)
+        unique_labels = bound_labels.positive_label_ids()
         num_objects = len(unique_labels)
         if self.rule.bin_choice is ClassificationBinChoice.EVEN:
             low_threshold = self.rule.low_threshold
@@ -99,7 +100,7 @@ class SingleMeasurementClassificationRequest:
                 ),
             )
         if self.measurement_values is None:
-            values = backend.mean_intensity_values(labels, image, unique_labels)
+            values = bound_labels.mean_intensity_values(image, unique_labels)
         else:
             values = ClassificationMeasurementVector.from_value(
                 self.measurement_values
@@ -114,7 +115,7 @@ class SingleMeasurementClassificationRequest:
                         object_bins[index] = bin_index + 1
                         break
         return (
-            backend.apply_object_bins(labels, unique_labels, object_bins),
+            bound_labels.apply_object_bins(unique_labels, object_bins),
             classification_result_from_bins(unique_labels, object_bins, names),
         )
 
@@ -144,7 +145,8 @@ class TwoMeasurementClassificationRequest:
         labels: np.ndarray,
         backend: ObjectClassificationBackendStrategy,
     ) -> tuple[np.ndarray, ClassificationResult]:
-        unique_labels = backend.positive_label_ids(labels)
+        bound_labels = backend.for_labels(labels)
+        unique_labels = bound_labels.positive_label_ids()
         num_objects = len(unique_labels)
         names = [
             self.low_low_name,
@@ -162,7 +164,7 @@ class TwoMeasurementClassificationRequest:
                 ),
             )
         if self.measurement1_values is None:
-            values1 = backend.mean_intensity_values(labels, image, unique_labels)
+            values1 = bound_labels.mean_intensity_values(image, unique_labels)
         else:
             values1 = ClassificationMeasurementVector.from_value(
                 self.measurement1_values
@@ -213,7 +215,8 @@ class IntensityBinsClassificationRequest:
         labels: np.ndarray,
         backend: ObjectClassificationBackendStrategy,
     ) -> tuple[np.ndarray, ClassificationResult]:
-        unique_labels = backend.positive_label_ids(labels)
+        bound_labels = backend.for_labels(labels)
+        unique_labels = bound_labels.positive_label_ids()
         num_objects = len(unique_labels)
         bin_names = [f"Intensity_Bin_{index + 1}" for index in range(self.num_bins)]
         if num_objects == 0:
@@ -225,7 +228,7 @@ class IntensityBinsClassificationRequest:
                     bin_names,
                 ),
             )
-        values = backend.mean_intensity_values(labels, image, unique_labels)
+        values = bound_labels.mean_intensity_values(image, unique_labels)
         valid_mask = ~np.isnan(values)
         valid_values = values[valid_mask]
         if len(valid_values) == 0:

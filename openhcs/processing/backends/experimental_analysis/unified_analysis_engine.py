@@ -101,7 +101,7 @@ class ExperimentalAnalysisEngine:
             result_format = ExperimentalResultFormatStrategy.for_scope(
                 _decoded_experiment_config.scope
             )
-            processed_data = result_format.process(results_path)
+            processed_data = result_format.from_results(results_path).process()
             format_name = result_format.scope_name
 
             # Create the experiment data structure.

@@ -157,7 +157,7 @@ def run_napari_viewer_process(
 
         # Initialize layers dictionary with existing layers (for reconnection scenarios)
         for layer in viewer.layers:
-            server.layer_route_state.set_layer(layer.name, layer)
+            server.layer_route_state.route(layer.name).set_layer(layer)
 
         # Enable text overlay for dimension labels
         viewer.text_overlay.visible = True

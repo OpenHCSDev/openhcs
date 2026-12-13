@@ -7,14 +7,14 @@ import pandas as pd
 from openhcs.processing.backends.experimental_analysis.result_formats import ExperimentalResultFormatStrategy
 
 
-def result_format_strategy(scope: object) -> ExperimentalResultFormatStrategy:
+def result_format_strategy(scope: object) -> type[ExperimentalResultFormatStrategy]:
     """Resolve one declared workbook scope through the nominal strategy root."""
     return ExperimentalResultFormatStrategy.for_scope(scope)
 
 
 def get_features(raw_df, scope=None):
     """Return features through the strategy owned by the workbook scope."""
-    return result_format_strategy(scope).features(raw_df)
+    return result_format_strategy(scope)(raw_df).features()
 
 
 def plate_well_ids(row_indices=range(8), columns=range(1, 13)) -> list[str]:

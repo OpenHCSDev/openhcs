@@ -46,10 +46,9 @@ class NapariDimensionLabelStore:
         scalar_labels = self.server.component_name_metadata.scalar_labels(
             axis_projection.scalar_component_values
         )
+        route = self.server.layer_route_state.route(presentation.route_key)
         if display_config is None:
-            display_config = self.server.layer_route_state.dimension_state_for(
-                presentation.route_key
-            ).display_config
+            display_config = route.dimension_state().display_config
         if axis_projection.projected_axis_components:
             logger.info(
                 "🔬 NAPARI PROCESS: Built axis_labels=%s for projected_axis_components=%s",
@@ -63,8 +62,7 @@ class NapariDimensionLabelStore:
             )
         else:
             labels = {}
-        self.server.layer_route_state.set_dimension_state(
-            presentation.route_key,
+        route.set_dimension_state(
             NapariDimensionLayerState(
                 labels=labels,
                 scalar_labels=scalar_labels,
@@ -171,12 +169,13 @@ class NapariDimensionLabelRouteResolver:
         current_step: tuple[int, ...],
     ) -> bool:
         route_state = self.server.layer_route_state
+        route = route_state.route(route_key)
         if (
-            route_key not in route_state.layers
-            or not route_state.layer(route_key).visible
+            not route.has_layer()
+            or not route.layer().visible
         ):
             return False
-        state = route_state.dimension_state_for(route_key)
+        state = route.dimension_state()
         axis_labels = state.axis_labels
         viewer_axis_origins = route_state.axis_origins_for(axis_labels)
         return (
@@ -228,17 +227,16 @@ class NapariDimensionLabelOverlayController:
         if not self.server.viewer:
             return
 
-        if not self.server.layer_route_state.dimension_state_for(layer_key).axis_labels:
+        route = self.server.layer_route_state.route(layer_key)
+        state = route.dimension_state()
+        if not state.axis_labels:
             return
 
         self._connect_handlers()
         resolution = self.route_resolver.resolve(layer_key)
         if resolution.source.unresolved:
-            state = self.server.layer_route_state.dimension_state_for(layer_key)
             if self._apply_axis_labels(layer_key, state):
-                self.server.layer_route_state.set_active_dimension_label_route(
-                    layer_key
-                )
+                route.activate_dimension_labels()
                 self.server.viewer.text_overlay.text = self._dimension_label_text(state)
                 logger.info(
                     "🔬 NAPARI PROCESS: Applied route-local axis labels for %s "
@@ -302,10 +300,13 @@ class NapariDimensionLabelOverlayController:
         resolution: NapariDimensionLabelRouteResolution,
     ) -> None:
         route_key = resolution.route_key
-        self.server.layer_route_state.set_active_dimension_label_route(route_key)
         overlay_text = ""
-        if route_key is not None:
-            state = self.server.layer_route_state.dimension_state_for(route_key)
+        if route_key is None:
+            self.server.layer_route_state.clear_active_dimension_label_route()
+        else:
+            route = self.server.layer_route_state.route(route_key)
+            route.activate_dimension_labels()
+            state = route.dimension_state()
             self._apply_axis_labels(route_key, state)
             overlay_text = self._dimension_label_text(state)
         self.server.viewer.text_overlay.text = overlay_text

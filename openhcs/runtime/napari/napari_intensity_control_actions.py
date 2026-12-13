@@ -140,11 +140,12 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
         viewer = server.viewer
         if viewer is None:
             raise RuntimeError("Napari viewer is not available.")
-        if not server.layer_route_state.has_layer(route_key):
+        route_handle = server.layer_route_state.route(route_key)
+        if not route_handle.has_layer():
             raise ValueError(
                 f"No Napari layer is registered for route_key {route_key!r}."
             )
-        layer = server.layer_route_state.layer(route_key)
+        layer = route_handle.layer()
         if layer not in viewer.layers:
             raise ValueError(
                 f"Napari layer for route_key {route_key!r} is not mounted."
@@ -166,7 +167,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
                 f"Napari route {route_key!r} is not an image route; "
                 f"payload types are {non_image_types!r}."
             )
-        dimension_state = server.layer_route_state.dimension_state_for(route_key)
+        dimension_state = route_handle.dimension_state()
         records = cls.matched_image_records(items, dimension_state, request)
         if not records:
             raise ValueError(

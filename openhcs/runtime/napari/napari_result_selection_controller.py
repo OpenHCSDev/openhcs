@@ -70,7 +70,8 @@ class NapariResultSelectionController:
         source payload builder. There is no persistent row roster, coordinate
         matching, or assumption that an old table index still names that member.
         """
-        layer = self.server.layer_route_state.layer(route_key)
+        route_handle = self.server.layer_route_state.route(route_key)
+        layer = route_handle.layer()
         state = NapariResultElementSelections(layer).state()
         identities = self._element_identities(layer, state)
         selected = frozenset(identities[index] for index in state.selected_data_indices)
@@ -81,7 +82,7 @@ class NapariResultSelectionController:
         self._pending_generation += 1
         try:
             yield
-            target = self.server.layer_route_state.layer(route_key)
+            target = route_handle.layer()
             target_selections = NapariResultElementSelections(target)
             target_state = target_selections.state()
             target_identities = self._element_identities(target, target_state)

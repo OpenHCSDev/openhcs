@@ -59,15 +59,16 @@ class NapariImagePresentationRetention:
 
     @contextmanager
     def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
-        state = request.pipeline.server.layer_route_state
-        route = request.presentation.route_key
-        layer = state.layer(route)
+        route_handle = request.pipeline.server.layer_route_state.route(
+            request.presentation.route_key
+        )
+        layer = route_handle.layer()
         control = NapariNativeImageIntensityPresentation.for_layer(layer)
         intensity = control.snapshot()
         colormap, interpolation = layer.colormap, layer.interpolation2d
         with super().preserve_native_presentation(request):
             yield
-        layer = state.layer(route)
+        layer = route_handle.layer()
         NapariNativeImageIntensityPresentation.for_layer(layer).apply(intensity)
         layer.colormap, layer.interpolation2d = colormap, interpolation
 
@@ -222,9 +223,9 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
                 NapariShapesLayerHandle,
                 Shapes(
                     chunk.data,
-                    name=self.request.pipeline.server.layer_route_state.title_for(
+                    name=self.request.pipeline.server.layer_route_state.route(
                         self.request.presentation.route_key
-                    ),
+                    ).title(),
                     **layer_kwargs,
                 ),
             )
