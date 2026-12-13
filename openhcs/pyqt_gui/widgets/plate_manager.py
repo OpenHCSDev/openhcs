@@ -12,7 +12,6 @@ from arraypipe.authoring.ui_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetLiveMeasurementsStateSurfaceIdentity,
 )
-from arraypipe.execution.session_events import LiveMeasurementAvailable, LogsCleared
 from arraypipe.qt.session_rendering import GuiRenderer, OperationPresenter
 from arraypipe.qt.widgets.dataset_manager import ArrayPipeDatasetManagerWidget
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
@@ -23,7 +22,7 @@ from openhcs.pyqt_gui.windows.plate_viewer_window import PlateViewerWindow
 
 
 class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
-    """OpenHCS Plate Manager adding live measurements and plate image viewing."""
+    """OpenHCS Plate Manager adding embedded image/results viewing."""
 
     UI_STATE_SURFACE_DECLARATIONS = (
         UiOwnedStateSurfaceDeclaration(
@@ -46,50 +45,7 @@ class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
         section_id="plate-manager",
     )
     HELP_BUTTON_OBJECT_NAME = "plate_manager_help_button"
-
-    def __init__(self, *args, **kwargs) -> None:
-        self.live_measurements_window: LiveMeasurementsWindow | None = None
-        super().__init__(*args, **kwargs)
-
-    def on_live_measurement_available(self, event: LiveMeasurementAvailable) -> None:
-        if self.live_measurements_window is not None:
-            self.live_measurements_window.set_orchestrator(
-                self.results_orchestrator(event.notification.event.subject_id)
-            )
-            self.live_measurements_window.refresh(select_latest=True)
-
-    def on_logs_cleared(self, event: LogsCleared) -> None:
-        super().on_logs_cleared(event)
-        if self.live_measurements_window is not None:
-            self.live_measurements_window.refresh()
-
-    def show_live_results_window(self) -> None:
-        """Open or refresh the live measurements window for the active orchestrator."""
-        orchestrator = self.selected_results_orchestrator()
-        if self.live_measurements_window is None:
-            self.live_measurements_window = LiveMeasurementsWindow(
-                self.session.live_measurements,
-                orchestrator=orchestrator,
-                color_scheme=self.color_scheme,
-                zmq_config=self._ui_config.zmq,
-                progress_config=self._ui_config.progress,
-                parent=self,
-            )
-        else:
-            self.live_measurements_window.set_orchestrator(orchestrator)
-        window = self.live_measurements_window
-        window.refresh(select_latest=True)
-        window.show()
-        window.raise_()
-        window.activateWindow()
-
-
-class ShowLiveResultsPresenter(OperationPresenter):
-    operation = ShowLiveResults
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        del request
-        renderer.main_window.dataset_manager_widget.show_live_results_window()
+    live_measurements_window_class = LiveMeasurementsWindow
 
 
 class ShowDatasetImagesPresenter(OperationPresenter):
