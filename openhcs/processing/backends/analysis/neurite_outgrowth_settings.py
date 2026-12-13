@@ -80,9 +80,9 @@ from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement im
     enhance_or_suppress_features,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
-from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import identify_primary_objects
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import identify_primary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import secondary_propagation_backend
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope

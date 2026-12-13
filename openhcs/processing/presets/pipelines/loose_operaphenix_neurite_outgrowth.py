@@ -54,6 +54,8 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.steps.function_step import FunctionStep
 from polystore.streaming.identity import StreamProducerIdentity
 
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import identify_primary_objects
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features
@@ -61,11 +63,7 @@ from openhcs.processing.backends.cellprofiler.intensity_family.image_intensity i
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import export_to_spreadsheet
 from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
 from openhcs.processing.backends.cellprofiler.morphology_family.skeleton import measure_object_skeleton_with_branchpoint_image
-from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import identify_primary_objects
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
-    IdentifySecondaryObjectsModule,
-    identify_secondary_objects,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import IdentifySecondaryObjectsModule
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     threshold,
 )

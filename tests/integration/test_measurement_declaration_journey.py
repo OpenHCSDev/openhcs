@@ -74,20 +74,16 @@ import tifffile
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity import (
-    MeasureObjectIntensityModule,
-    measure_object_intensity,
-)
-from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
-    IdentifyPrimaryObjectsModule,
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity import MeasureObjectIntensityModule
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_execution import measure_object_intensity
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import IdentifyPrimaryObjectsModule
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import (
     UnclumpMethod,
     WatershedMethod,
     identify_primary_objects,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
-    IdentifySecondaryObjectsModule,
-    identify_secondary_objects,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import IdentifySecondaryObjectsModule
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
 from openhcs.domains.microscopy.axes import Microscopy

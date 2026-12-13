@@ -35,7 +35,7 @@ def test_real_registered_ipo_returns_same_run_stage_pixels(mode):
     from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
     from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import FillHolesOption
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
-    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import (
         UnclumpMethod,
         WatershedMethod,
     )
@@ -145,17 +145,15 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     )
     from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
-    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
-        IdentifyPrimaryObjectsModule,
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import (
         UnclumpMethod,
         WatershedMethod,
         identify_primary_objects,
     )
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import IdentifyPrimaryObjectsModule
     from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
-    from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
-        IdentifySecondaryObjectsModule,
-        identify_secondary_objects,
-    )
+    from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
+    from openhcs.processing.backends.cellprofiler.segmentation.secondary import IdentifySecondaryObjectsModule
     from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
     from arraypipe.materialization.input_projections import MaterializationInput
     from python_introspect import to_jsonable

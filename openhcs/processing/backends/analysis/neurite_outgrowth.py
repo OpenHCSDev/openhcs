@@ -67,10 +67,10 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     _identify_cell_bodies_cellprofiler,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
 
 
 from openhcs.processing.backends.analysis.metaxpress_utils import HiddenPixelSize, local_background_response
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 
 
 @dataclass(frozen=True)

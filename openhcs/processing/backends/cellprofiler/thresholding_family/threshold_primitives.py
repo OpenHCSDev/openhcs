@@ -30,8 +30,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu import (
     CELLPROFILER_LI_TOLERANCE,
     _binned_mode_numba,
-    _finite_flat_float32,
-    _finite_flat_float64,
+    _finite_flat,
     _inverse_log_transform_numba,
     _isodata_threshold_numba,
     _li_threshold_numba,
@@ -477,13 +476,13 @@ class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
         return inverted.astype(np.float32, copy=False)
 
     def binned_mode(self, values: np.ndarray) -> float:
-        return float(_binned_mode_numba(_finite_flat_float64(values)))
+        return float(_binned_mode_numba(_finite_flat(values)))
 
     def mad(self, values: np.ndarray) -> float:
-        return float(_mad_numba(_finite_flat_float64(values)))
+        return float(_mad_numba(_finite_flat(values)))
 
     def otsu_threshold(self, values: np.ndarray) -> float:
-        return float(_otsu_threshold_numba(_finite_flat_float64(values), 256))
+        return float(_otsu_threshold_numba(_finite_flat(values), 256))
 
     def weighted_otsu_threshold(self, values: np.ndarray) -> float:
         values_array = np.asarray(values, dtype=np.float32)
@@ -500,30 +499,29 @@ class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
     def li_threshold(self, values: np.ndarray) -> float:
         values_array = np.asarray(values)
         if values_array.dtype == np.float32:
-            finite_values32 = _finite_flat_float32(values_array)
-            finite_values = np.ascontiguousarray(finite_values32, dtype=np.float64)
-            return float(
-                _li_threshold_numba(finite_values, _li_tolerance_numba(finite_values))
+            finite_values = np.ascontiguousarray(
+                _finite_flat(values_array, np.float32), dtype=np.float64
             )
-        finite_values = _finite_flat_float64(values_array)
+        else:
+            finite_values = _finite_flat(values_array)
         return float(
             _li_threshold_numba(finite_values, _li_tolerance_numba(finite_values))
         )
 
     def triangle_threshold(self, values: np.ndarray) -> float:
-        return float(_triangle_threshold_numba(_finite_flat_float64(values), 256))
+        return float(_triangle_threshold_numba(_finite_flat(values), 256))
 
     def isodata_threshold(self, values: np.ndarray) -> float:
-        return float(_isodata_threshold_numba(_finite_flat_float64(values)))
+        return float(_isodata_threshold_numba(_finite_flat(values)))
 
     def mean_threshold(self, values: np.ndarray) -> float:
-        return float(_mean_threshold_numba(_finite_flat_float64(values)))
+        return float(_mean_threshold_numba(_finite_flat(values)))
 
     def yen_threshold(self, values: np.ndarray) -> float:
-        return float(_yen_threshold_numba(_finite_flat_float64(values), 256))
+        return float(_yen_threshold_numba(_finite_flat(values), 256))
 
     def minimum_threshold(self, values: np.ndarray) -> float:
-        threshold = float(_minimum_threshold_numba(_finite_flat_float64(values), 256))
+        threshold = float(_minimum_threshold_numba(_finite_flat(values), 256))
         if not np.isfinite(threshold):
             raise ValueError(
                 "Histogram minimum threshold requires a bimodal histogram."
@@ -532,7 +530,7 @@ class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
 
     def multiotsu_thresholds(self, values: np.ndarray, *, nbins: int) -> np.ndarray:
         return _multiotsu_three_class_thresholds_numba(
-            _finite_flat_float64(values), int(nbins)
+            _finite_flat(values), int(nbins)
         )
 
     def sauvola_threshold_image(
@@ -556,20 +554,17 @@ class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
     ) -> float:
         image_array = np.asarray(image)
         if mask is None:
-            if image_array.dtype == np.float32:
-                values32 = _finite_flat_float32(image_array)
-                return _li_threshold_float32_numpy(values32)
-            values = _finite_flat_float64(image_array)
+            selected = image_array
         else:
             mask_array = np.asarray(mask, dtype=bool)
             if mask_array.shape != image_array.shape:
                 raise ValueError(
                     f"Minimum cross-entropy mask must match the image shape; got mask {mask_array.shape!r} for image {image_array.shape!r}."
                 )
-            if image_array.dtype == np.float32:
-                values32 = _finite_flat_float32(image_array[mask_array])
-                return _li_threshold_float32_numpy(values32)
-            values = _finite_flat_float64(image_array[mask_array])
+            selected = image_array[mask_array]
+        if selected.dtype == np.float32:
+            return _li_threshold_float32_numpy(_finite_flat(selected, np.float32))
+        values = _finite_flat(selected)
         return float(_li_threshold_numba(values, _li_tolerance_numba(values)))
 
 

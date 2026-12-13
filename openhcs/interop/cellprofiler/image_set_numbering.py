@@ -6,9 +6,11 @@ from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.context.step_execution_observation import StepExecutionObservation
 from arraypipe.measurements.measurement_row_materialization import (
-    ColumnarRowColumnOverlay,
     MeasurementProjectedColumnarRows,
     MeasurementRowsAxisProjection,
+)
+from arraypipe.measurements.measurement_rows_axis_projections import (
+    ColumnarRowColumnOverlay,
 )
 from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from arraypipe.measurements.runtime_measurements import (
@@ -30,9 +32,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 
 from collections import OrderedDict
 from collections.abc import Sequence
-from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING
 
 from dataclasses import dataclass, field
 
