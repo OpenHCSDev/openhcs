@@ -6,12 +6,17 @@ from abc import abstractmethod
 
 import cv2
 import numpy as np
+from skimage import morphology
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 
 from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler._granularity_native import reconstruct_f32 as _reconstruct_f32
+from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction_numba_kernels import (
+    _granularity_reconstruction_radius_one_numba,
+    _granularity_reconstruction_radius_one_numba_with_queue,
+)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -55,8 +60,6 @@ class GranularityReconstructionBackendStrategy(
         spectrum_length: int,
     ) -> tuple[np.ndarray, ...]:
         """Return the erosion/reconstruction images for one granularity spectrum."""
-        from skimage import morphology
-
         ero = pixels.copy()
         footprint = morphology.disk(1, dtype=np.uint8)
         reconstructions = []
@@ -101,8 +104,6 @@ class NativeGranularityReconstructionBackendStrategy(
         seed: np.ndarray,
         mask: np.ndarray,
     ) -> np.ndarray:
-        from skimage import morphology
-
         footprint = morphology.disk(1, dtype=bool)
         return morphology.reconstruction(seed, mask, footprint=footprint)
 
@@ -145,8 +146,6 @@ class NumbaGranularityReconstructionBackendStrategy(
         pixels: np.ndarray,
         spectrum_length: int,
     ) -> tuple[np.ndarray, ...]:
-        from skimage import morphology
-
         pixels_array = np.ascontiguousarray(np.asarray(pixels))
         if pixels_array.ndim != 2:
             raise ValueError("Granularity reconstruction requires 2-D arrays.")
@@ -248,8 +247,6 @@ class CppGranularityReconstructionBackendStrategy(
             return NumbaGranularityReconstructionBackendStrategy().reconstruct_series(
                 pixels_array, spectrum_length
             )
-        from skimage import morphology
-
         ero = pixels_array.copy()
         footprint = morphology.disk(1, dtype=np.uint8)
         capacity = pixels_array.size
@@ -327,8 +324,6 @@ class OpenCVGranularityReconstructionBackendStrategy(
         pixels: np.ndarray,
         spectrum_length: int,
     ) -> tuple[np.ndarray, ...]:
-        from skimage import morphology
-
         pixels_array = np.ascontiguousarray(np.asarray(pixels))
         if pixels_array.ndim != 2:
             raise ValueError("Granularity reconstruction requires 2-D arrays.")
@@ -390,31 +385,11 @@ def granularity_reconstruction_series(
     )
 
 
-@njit(cache=True)
-def _granularity_reconstruction_radius_one_numba(
-    seed: np.ndarray,
-    mask: np.ndarray,
-) -> np.ndarray:
-    """Exact 4-connected grayscale reconstruction-by-dilation."""
-    queue_rows = np.empty(seed.size, dtype=np.int64)
-    queue_cols = np.empty(seed.size, dtype=np.int64)
-    queued = np.empty(seed.shape, dtype=np.bool_)
-    return _granularity_reconstruction_radius_one_numba_with_queue(
-        seed,
-        mask,
-        queue_rows,
-        queue_cols,
-        queued,
-    )
-
-
 def _granularity_reconstruction_radius_one_opencv(
     seed: np.ndarray,
     mask: np.ndarray,
 ) -> np.ndarray:
     """Exact geodesic reconstruction by repeated radius-one dilation."""
-    from skimage import morphology
-
     footprint = morphology.disk(1, dtype=np.uint8)
     current = np.ascontiguousarray(seed).copy()
     while True:
@@ -427,225 +402,6 @@ def _granularity_reconstruction_radius_one_opencv(
         if np.array_equal(next_image, current):
             return next_image
         current = next_image
-
-
-@njit(cache=True)
-def _granularity_reconstruction_radius_one_numba_with_queue(
-    seed: np.ndarray,
-    mask: np.ndarray,
-    queue_rows: np.ndarray,
-    queue_cols: np.ndarray,
-    queued: np.ndarray,
-) -> np.ndarray:
-    """Exact 4-connected grayscale reconstruction-by-dilation using caller scratch."""
-    height, width = seed.shape
-    output = seed.copy()
-    queued.fill(False)
-
-    head = 0
-    tail = 0
-    queue_count = 0
-    queue_capacity = queue_rows.size
-
-    for row in range(height):
-        for column in range(width):
-            value = output[row, column]
-            if row > 0 and output[row - 1, column] > value:
-                value = output[row - 1, column]
-            if column > 0 and output[row, column - 1] > value:
-                value = output[row, column - 1]
-            mask_value = mask[row, column]
-            if value > mask_value:
-                value = mask_value
-            output[row, column] = value
-
-    for row in range(height - 1, -1, -1):
-        for column in range(width - 1, -1, -1):
-            value = output[row, column]
-            if row + 1 < height and output[row + 1, column] > value:
-                value = output[row + 1, column]
-            if column + 1 < width and output[row, column + 1] > value:
-                value = output[row, column + 1]
-            mask_value = mask[row, column]
-            if value > mask_value:
-                value = mask_value
-            output[row, column] = value
-
-            if _granularity_reconstruction_can_raise_any_neighbor(
-                output,
-                mask,
-                value,
-                row,
-                column,
-            ):
-                tail, queue_count = _granularity_reconstruction_enqueue(
-                    queue_rows,
-                    queue_cols,
-                    queued,
-                    row,
-                    column,
-                    tail,
-                    queue_count,
-                    queue_capacity,
-                )
-
-    while queue_count > 0:
-        row = queue_rows[head]
-        column = queue_cols[head]
-        queued[row, column] = False
-        head += 1
-        if head == queue_capacity:
-            head = 0
-        queue_count -= 1
-
-        value = output[row, column]
-        if row > 0:
-            tail, queue_count = _granularity_reconstruction_update_neighbor(
-                output,
-                mask,
-                row - 1,
-                column,
-                value,
-                queue_rows,
-                queue_cols,
-                queued,
-                tail,
-                queue_count,
-                queue_capacity,
-            )
-        if row + 1 < height:
-            tail, queue_count = _granularity_reconstruction_update_neighbor(
-                output,
-                mask,
-                row + 1,
-                column,
-                value,
-                queue_rows,
-                queue_cols,
-                queued,
-                tail,
-                queue_count,
-                queue_capacity,
-            )
-        if column > 0:
-            tail, queue_count = _granularity_reconstruction_update_neighbor(
-                output,
-                mask,
-                row,
-                column - 1,
-                value,
-                queue_rows,
-                queue_cols,
-                queued,
-                tail,
-                queue_count,
-                queue_capacity,
-            )
-        if column + 1 < width:
-            tail, queue_count = _granularity_reconstruction_update_neighbor(
-                output,
-                mask,
-                row,
-                column + 1,
-                value,
-                queue_rows,
-                queue_cols,
-                queued,
-                tail,
-                queue_count,
-                queue_capacity,
-            )
-    return output
-
-
-@njit(cache=True)
-def _granularity_reconstruction_can_raise_any_neighbor(
-    output: np.ndarray,
-    mask: np.ndarray,
-    value: float,
-    row: int,
-    column: int,
-) -> bool:
-    height, width = output.shape
-    if (
-        row > 0
-        and output[row - 1, column] < value
-        and output[row - 1, column] < mask[row - 1, column]
-    ):
-        return True
-    if (
-        row + 1 < height
-        and output[row + 1, column] < value
-        and output[row + 1, column] < mask[row + 1, column]
-    ):
-        return True
-    if (
-        column > 0
-        and output[row, column - 1] < value
-        and output[row, column - 1] < mask[row, column - 1]
-    ):
-        return True
-    return (
-        column + 1 < width
-        and output[row, column + 1] < value
-        and output[row, column + 1] < mask[row, column + 1]
-    )
-
-
-@njit(cache=True)
-def _granularity_reconstruction_update_neighbor(
-    output: np.ndarray,
-    mask: np.ndarray,
-    row: int,
-    column: int,
-    source_value: float,
-    queue_rows: np.ndarray,
-    queue_cols: np.ndarray,
-    queued: np.ndarray,
-    tail: int,
-    queue_count: int,
-    queue_capacity: int,
-) -> tuple[int, int]:
-    candidate = source_value
-    mask_value = mask[row, column]
-    if candidate > mask_value:
-        candidate = mask_value
-    if candidate <= output[row, column]:
-        return tail, queue_count
-    output[row, column] = candidate
-    return _granularity_reconstruction_enqueue(
-        queue_rows,
-        queue_cols,
-        queued,
-        row,
-        column,
-        tail,
-        queue_count,
-        queue_capacity,
-    )
-
-
-@njit(cache=True)
-def _granularity_reconstruction_enqueue(
-    queue_rows: np.ndarray,
-    queue_cols: np.ndarray,
-    queued: np.ndarray,
-    row: int,
-    column: int,
-    tail: int,
-    queue_count: int,
-    queue_capacity: int,
-) -> tuple[int, int]:
-    if queued[row, column]:
-        return tail, queue_count
-    queued[row, column] = True
-    queue_rows[tail] = row
-    queue_cols[tail] = column
-    tail += 1
-    if tail == queue_capacity:
-        tail = 0
-    queue_count += 1
-    return tail, queue_count
 
 
 def granularity_grey_erosion(image: np.ndarray, footprint: np.ndarray) -> np.ndarray:

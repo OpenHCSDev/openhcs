@@ -28,11 +28,13 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options
     SpreadsheetFileSelection,
     _coerce_enum,
 )
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_table_transforms import (
+    _with_image_columns_on_objects,
+    _with_requested_aggregates,
+)
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables import (
     _measurement_tables,
     _relationship_rows,
-    _with_image_columns_on_objects,
-    _with_requested_aggregates,
 )
 
 _METADATA_TEMPLATE = re.compile(r"\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)\}")

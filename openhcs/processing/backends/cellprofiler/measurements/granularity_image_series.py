@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+from scipy import ndimage as ndi
+from skimage import morphology
 from metaclass_registry.caches import ProcessLocalBoundedCache, SynchronizedBoundedCache
 
 from openhcs.processing.backends.cellprofiler._granularity_native import sample_order_one_grid as _sample_order_one_grid
@@ -86,8 +88,6 @@ class GranularitySamplingGrid:
         columns: np.ndarray,
     ) -> np.ndarray:
         """Sample supplied physical positions through the same logical grid policy."""
-        from scipy import ndimage as ndi
-
         scales = self.coordinate_scales_from(source)
         coordinates = (
             np.asarray(rows, dtype=np.float64) * scales[0],
@@ -246,8 +246,6 @@ def background_corrected_pixels(
     element_radius: int,
 ) -> tuple[np.ndarray, GranularitySamplingGrid]:
     """Return background-subtracted pixels and their owned CP sampling grid."""
-    from skimage import morphology
-
     image = np.asarray(image)
     original_grid = GranularitySamplingGrid(tuple(image.shape))
     if subsample_size < 1:

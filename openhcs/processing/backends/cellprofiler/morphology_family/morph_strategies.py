@@ -21,6 +21,15 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiter
 from typing import ClassVar
 
 import numpy as np
+from scipy.ndimage import (
+    binary_dilation,
+    binary_erosion,
+    distance_transform_edt,
+    generate_binary_structure,
+    maximum_filter,
+    minimum_filter,
+)
+from skimage.morphology import remove_small_holes, skeletonize
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
@@ -44,7 +53,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
     _labels_are_points_numba,
     _shrink_to_point_numba,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernel_primitives import (
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_binary_morphology_kernels import (
     _binary_shrink_2d_numba,
     _binary_shrink_table_stack,
 )
@@ -135,8 +144,6 @@ class FillObjectHolesStrategy(FillObjectsModeStrategy):
     mode = FillMode.HOLES
 
     def fill(self, request: FillObjectsRequest) -> np.ndarray:
-        from skimage.morphology import remove_small_holes
-
         filled_labels = np.zeros_like(request.label_array)
         max_hole_area = np.pi * (request.diameter / 2.0) ** 2
         region_props = (
@@ -277,8 +284,6 @@ class ExpandDefinedPixelsStrategy(ExpandShrinkOperationStrategy):
 
     def expand_defined_pixels(self, labels: np.ndarray, iterations: int) -> np.ndarray:
         """Expand labeled objects by a defined number of pixels."""
-        from scipy.ndimage import distance_transform_edt
-
         if iterations <= 0:
             return labels.copy()
         labels_int = labels.astype(np.int32, copy=False)
@@ -388,8 +393,6 @@ class SkeletonizeStrategy(ExpandShrinkOperationStrategy):
 
 def _expand_until_touching(labels: np.ndarray) -> np.ndarray:
     """Expand labeled objects until they touch."""
-    from scipy.ndimage import distance_transform_edt
-
     if labels.ndim > 2:
         return ExpandShrinkOperationStrategy.apply_label_planes(
             labels, _expand_until_touching
@@ -423,8 +426,6 @@ def _shrink_defined_pixels(
 
 def _add_dividing_lines(labels: np.ndarray) -> np.ndarray:
     """Add 1-pixel dividing lines between touching objects."""
-    from scipy.ndimage import maximum_filter, minimum_filter
-
     if labels.ndim > 2:
         return ExpandShrinkOperationStrategy.apply_label_planes(
             labels, _add_dividing_lines
@@ -441,8 +442,6 @@ def _add_dividing_lines(labels: np.ndarray) -> np.ndarray:
 
 def _despur(labels: np.ndarray, iterations: int) -> np.ndarray:
     """Remove spurs from labeled objects."""
-    from scipy.ndimage import binary_dilation, binary_erosion, generate_binary_structure
-
     if iterations <= 0:
         return labels.copy()
     if labels.ndim > 2:
@@ -461,8 +460,6 @@ def _despur(labels: np.ndarray, iterations: int) -> np.ndarray:
 
 def _skeletonize_labels(labels: np.ndarray) -> np.ndarray:
     """Reduce labeled objects to their skeletons."""
-    from skimage.morphology import skeletonize
-
     if labels.ndim > 2:
         return ExpandShrinkOperationStrategy.apply_label_planes(
             labels, _skeletonize_labels

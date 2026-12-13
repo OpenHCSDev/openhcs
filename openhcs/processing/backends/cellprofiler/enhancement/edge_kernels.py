@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.ndimage import binary_erosion, convolve, generate_binary_structure
 from arraypipe.util.numba_runtime import njit
 
 
@@ -10,8 +11,6 @@ def _native_laplacian_of_gaussian(
     size: int,
     sigma: float,
 ) -> np.ndarray:
-    from scipy.ndimage import convolve
-
     half_size = size // 2
     row, column = np.mgrid[
         -half_size : half_size + 1,
@@ -32,8 +31,6 @@ def _native_laplacian_of_gaussian(
 
 
 def _native_roberts(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    from scipy.ndimage import binary_erosion, generate_binary_structure
-
     result = np.zeros(image.shape)
     valid = binary_erosion(mask, generate_binary_structure(2, 2), border_value=0)
     center = image[valid]
@@ -46,8 +43,6 @@ def _native_roberts(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def _native_kirsch(image: np.ndarray) -> np.ndarray:
-    from scipy.ndimage import convolve
-
     compass = [5, -3, -3, -3, -3, -3, 5, 5]
     result = np.zeros(image.shape)
     kernel = np.zeros((3, 3), dtype=image.dtype)
