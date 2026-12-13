@@ -137,6 +137,23 @@ class CellProfilerMeasurementImage(
         )
 
     @classmethod
+    def unqualified(
+        cls,
+        payload: RuntimeCallableArgument,
+        *,
+        reference_domain: type[MeasurementImageReferenceDomain] = SourceImageReference,
+        plane_projection=None,
+    ) -> CellProfilerMeasurementImage:
+        """Build a measurement image without an explicit named source alias."""
+        return cls(
+            source_image_name=None,
+            source_aliases=(),
+            payload=payload,
+            reference_domain=reference_domain,
+            plane_projection=plane_projection,
+        )
+
+    @classmethod
     def source_metadata_composition_mode(
         cls,
         sources: tuple[CellProfilerMeasurementImage, ...],

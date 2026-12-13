@@ -56,6 +56,21 @@ class RuntimeInputBindingRequest:
     current_image: RuntimeArrayData
     selected_object_inputs: tuple[ArtifactSpec, ...] | None = None
 
+    @classmethod
+    def for_image(
+        cls,
+        adapter: CellProfilerRuntimeAdapter,
+        current_image: RuntimeArrayData,
+        *,
+        kwargs: RuntimeCallableKwargs | None = None,
+    ) -> RuntimeInputBindingRequest:
+        """Build an input-binding request for one image carrier."""
+        return cls(
+            adapter=adapter,
+            kwargs={} if kwargs is None else kwargs,
+            current_image=current_image,
+        )
+
     def __post_init__(self) -> None:
         declared_inputs = self.adapter.request.selected_artifact_input_specs()
         if self.selected_object_inputs is None:

@@ -53,7 +53,6 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredObjectMeasurementRowPolicy,
-    DenseColumnarObjectMeasurementRowsMixin,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     MissingObjectMeasurementValuePolicy,
@@ -557,7 +556,7 @@ pure_2d_batch_executor(measure_object_intensity_batch)(measure_object_intensity)
 
 
 class MeasureObjectIntensityObjectMeasurementRowPolicy(
-    DenseColumnarObjectMeasurementRowsMixin, DeclaredObjectMeasurementRowPolicy
+    DeclaredObjectMeasurementRowPolicy
 ):
     """Object-intensity rows are dense columnar rows over the declared domain."""
 

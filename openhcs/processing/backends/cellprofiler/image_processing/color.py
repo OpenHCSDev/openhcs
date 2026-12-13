@@ -32,7 +32,7 @@ from openhcs.processing.backends.cellprofiler.image_processing.color_projections
     split_color_to_gray,
 )
 from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
+    PlannedCellProfilerModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -51,7 +51,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 
-class ColorToGrayModule(CellProfilerModule):
+class ColorToGrayModule(PlannedCellProfilerModule):
     module_name = "ColorToGray"
     function_name = "color_to_gray"
     input_image_setting = SettingNameFamily("Select the input image")
@@ -359,18 +359,23 @@ class ColorToGrayModule(CellProfilerModule):
 
     @classmethod
     def plan(
-        cls, module: ModuleBlock, binder: SettingsBinder
+        cls, module: ModuleBlock, binder: SettingsBinder | None = None
     ) -> ColorToGrayModule.Plan:
+        active_binder = SettingsBinder() if binder is None else binder
         mode = cls.conversion_method(module)
         image_type = cls.image_type(module)
-        channel_indices = cls.channel_indices(module, mode, image_type, binder)
+        channel_indices = cls.channel_indices(module, mode, image_type, active_binder)
         return cls.Plan(
             input_image_name=cls.input_name(module),
-            output_image_names=cls.output_image_names(module, mode, image_type, binder),
+            output_image_names=cls.output_image_names(
+                module, mode, image_type, active_binder
+            ),
             mode=mode,
             image_type=image_type,
             channel_indices=channel_indices,
-            contributions=cls.contributions(module, mode, channel_indices, binder),
+            contributions=cls.contributions(
+                module, mode, channel_indices, active_binder
+            ),
         )
 
     @classmethod

@@ -355,4 +355,13 @@ class CellProfilerModuleCallableABI:
     def _runtime_input_kwargs(cls, owner, adapter: CellProfilerRuntimeAdapter, kwargs: RuntimeCallableKwargs, current_image: RuntimeCallableArgument, primary_image: RuntimeCallableArgument | None) -> dict[str, RuntimeCallableArgument]:
         if not owner.callable_contract.artifact_inputs:
             return {}
-        return cls.bind_runtime_inputs(RuntimeInputBindingRequest(adapter=adapter, kwargs=kwargs, current_image=cls.binding_current_image(current_image=current_image, primary_image=primary_image)))
+        return cls.bind_runtime_inputs(
+            RuntimeInputBindingRequest.for_image(
+                adapter,
+                cls.binding_current_image(
+                    current_image=current_image,
+                    primary_image=primary_image,
+                ),
+                kwargs=kwargs,
+            )
+        )

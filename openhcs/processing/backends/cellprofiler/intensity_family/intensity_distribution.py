@@ -70,7 +70,6 @@ from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSett
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
-    MissingObjectMeasurementValueRequest,
     MissingObjectMeasurementValueStrategy,
 )
 from openhcs.interop.cellprofiler.setting_names import (
@@ -847,15 +846,13 @@ class RadialCVMissingValueAuthority:
             MeasureObjectIntensityDistributionModule.missing_value_policy
         )
         return {
-            int(object_id): strategy.missing_value(
-                MissingObjectMeasurementValueRequest(
-                    object_id=int(object_id),
-                    label_payload=(),
-                    field_name=(
-                        MeasureObjectIntensityDistributionModule.MeasurementFeature.RADIAL_CV.value
-                    ),
-                    positive_label_extent=measured_positive_extent,
-                )
+            int(object_id): strategy.missing_value_for(
+                object_id=int(object_id),
+                label_payload=(),
+                field_name=(
+                    MeasureObjectIntensityDistributionModule.MeasurementFeature.RADIAL_CV.value
+                ),
+                positive_label_extent=measured_positive_extent,
             )
             for object_id in object_ids
         }

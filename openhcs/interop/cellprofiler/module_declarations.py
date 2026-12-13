@@ -5,6 +5,7 @@ This file owns the registered CellProfiler module catalog and discovery boundary
 from __future__ import annotations
 
 
+from abc import abstractmethod
 import importlib
 import inspect
 from collections.abc import Callable, Iterable
@@ -707,12 +708,7 @@ class CellProfilerModule(
         ]
 
         blocks: list[ModuleBlock] = []
-        provisional_module = ModuleBlock(
-            name=cls.require_module_name(),
-            module_num=0,
-            enabled=True,
-            setting_records=list(records),
-        )
+        provisional_module = cls._module_block_from_setting_records(tuple(records))
         input_record_groups = cls._artifact_input_record_groups(
             module=provisional_module,
             invocation_key=invocation.key,
@@ -729,14 +725,7 @@ class CellProfilerModule(
                     step_context=reconstruction_context,
                 ),
             )
-            blocks.append(
-                ModuleBlock(
-                    name=cls.require_module_name(),
-                    module_num=0,
-                    enabled=True,
-                    setting_records=list(block_records),
-                )
-            )
+            blocks.append(cls._module_block_from_setting_records(block_records))
         consumed_identity_names = frozenset(consumed_identity_kwargs)
         finalized_blocks = cls.finalize_module_blocks_for_invocation(
             tuple(blocks),
@@ -1011,4 +1000,14 @@ class CellProfilerModule(
                 f"{module_type.__name__}.measurement_table() must return MeasurementTable."
             )
         return table
+
+
+class PlannedCellProfilerModule(CellProfilerModule):
+    """CellProfiler module whose settings parse into a typed module plan."""
+
+    @classmethod
+    @abstractmethod
+    def plan(cls, module: ModuleBlock) -> object:
+        """Return the typed settings plan for one module block."""
+
 

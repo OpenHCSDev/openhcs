@@ -137,6 +137,24 @@ class MissingObjectMeasurementValueStrategy(
     def missing_value(self, request: MissingObjectMeasurementValueRequest) -> float:
         """Return the materialized value for one missing measurement cell."""
 
+    def missing_value_for(
+        self,
+        *,
+        object_id: int,
+        label_payload: ObjectLabelValue,
+        field_name: str,
+        positive_label_extent: int | None = None,
+    ) -> float:
+        """Build a missing-value request once and evaluate it with this strategy."""
+        return self.missing_value(
+            MissingObjectMeasurementValueRequest(
+                object_id=int(object_id),
+                label_payload=label_payload,
+                field_name=field_name,
+                positive_label_extent=positive_label_extent,
+            )
+        )
+
     def missing_values(
         self,
         *,
@@ -151,13 +169,11 @@ class MissingObjectMeasurementValueStrategy(
                 "Missing measurement object IDs and extents must align exactly."
             )
         return tuple(
-            self.missing_value(
-                MissingObjectMeasurementValueRequest(
-                    object_id=int(object_id),
-                    label_payload=label_payload,
-                    field_name=field_name,
-                    positive_label_extent=positive_label_extent,
-                )
+            self.missing_value_for(
+                object_id=object_id,
+                label_payload=label_payload,
+                field_name=field_name,
+                positive_label_extent=positive_label_extent,
             )
             for object_id, positive_label_extent in zip(
                 object_ids,

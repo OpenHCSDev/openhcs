@@ -58,7 +58,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeas
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
-    DenseColumnarObjectMeasurementRowsMixin,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -92,7 +91,6 @@ from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepa
 
 class MeasureObjectSizeShapeModule(
     CurrentPayloadMeasurementRecordMixin,
-    DenseColumnarObjectMeasurementRowsMixin,
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ObjectMeasurementInputModule,

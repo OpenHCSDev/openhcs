@@ -22,7 +22,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
-    DenseColumnarObjectMeasurementRowsMixin,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
@@ -250,7 +249,6 @@ def parse_intensity_distribution_center_choice(value: str) -> str:
 
 
 class MeasureObjectIntensityDistributionObjectMeasurementRowPolicy(
-    DenseColumnarObjectMeasurementRowsMixin,
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
 ):
     """Intensity-distribution rows export CP's compact object row identity."""
