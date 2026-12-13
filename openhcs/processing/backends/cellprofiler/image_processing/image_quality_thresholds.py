@@ -13,12 +13,15 @@ from arraypipe.registry import MethodKeyedStrategy
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import image_quality_has_multiple_unique_values
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import threshold_primitives
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
-    threshold_primitives,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import running_variance_numba
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
+    running_variance_numba,
+    sorted_three_class_otsu_thresholds,
+)
 
 
 class ImageQualityThresholdMethod(Enum):
@@ -231,6 +234,8 @@ def _sorted_three_class_thresholds(
     entropy: bool,
     bins: int = 128,
 ) -> tuple[float, float]:
+    if not entropy:
+        return sorted_three_class_otsu_thresholds(values, bins=bins)
     data = np.sort(np.asarray(values).ravel())
     if data.size == 0:
         return 0.0, 0.0
@@ -239,15 +244,10 @@ def _sorted_three_class_thresholds(
     thresholds = data[0 : len(data) : step]
     variance = running_variance_numba(data)
     reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
-    if entropy:
-        low_score = _entropy_score(variance + 1.0 / 512.0, bins)
-        high_score = np.flipud(
-            _entropy_score(np.flipud(reverse_variance) + 1.0 / 512.0, bins)
-        )
-    else:
-        sample_indexes = np.arange(0, len(data), step)
-        low_score = variance[::step] * sample_indexes
-        high_score = reverse_variance[::step] * (len(data) - sample_indexes)
+    low_score = _entropy_score(variance + 1.0 / 512.0, bins)
+    high_score = np.flipud(
+        _entropy_score(np.flipud(reverse_variance) + 1.0 / 512.0, bins)
+    )
     cumulative = data.cumsum()
     cumulative_squared = (data**2).cumsum()
     first, second = np.mgrid[0 : len(low_score), 0 : len(high_score)] * step
@@ -255,23 +255,14 @@ def _sorted_three_class_thresholds(
     with np.errstate(divide="ignore", invalid="ignore"):
         mean = (cumulative[second] - cumulative[first]) / width
         mean_squared = (cumulative_squared[second] - cumulative_squared[first]) / width
-    if entropy:
-        middle = _entropy_score(
-            mean_squared - mean**2 + 1.0 / 512.0,
-            bins,
-            width / float(len(data)),
-            decimate=False,
-        )
-        middle[(first >= second) | np.isnan(middle)] = np.inf
-        score = low_score[first // step] + middle + high_score[second // step]
-    else:
-        middle = width * (mean_squared - mean**2)
-        middle[first >= second] = np.inf
-        score = (
-            low_score[first * bins // len(data)]
-            + middle
-            + high_score[second * bins // len(data)]
-        )
+    middle = _entropy_score(
+        mean_squared - mean**2 + 1.0 / 512.0,
+        bins,
+        width / float(len(data)),
+        decimate=False,
+    )
+    middle[(first >= second) | np.isnan(middle)] = np.inf
+    score = low_score[first // step] + middle + high_score[second // step]
     best = np.argwhere(score == np.min(score))[0]
     return float(thresholds[best[0]]), float(thresholds[best[1]])
 

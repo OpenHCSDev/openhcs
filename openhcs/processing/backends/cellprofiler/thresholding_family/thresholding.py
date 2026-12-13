@@ -46,6 +46,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modu
     ThresholdSettingsModule,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_diagnostics import ThresholdDiagnosticsBackendStrategy
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import ThresholdPrimitiveBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE,
     Assignment,
@@ -54,7 +55,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
     CellProfilerVarianceMethod,
-    ThresholdPrimitiveBackendStrategy,
     VarianceMethod,
     _ThresholdEmbeddedMaskRuntimeParameter,
 )

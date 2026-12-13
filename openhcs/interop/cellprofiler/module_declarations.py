@@ -8,6 +8,7 @@ from __future__ import annotations
 from abc import abstractmethod
 import importlib
 import inspect
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import (
@@ -564,12 +565,31 @@ class CellProfilerModule(
             )
         implementation_module = importlib.import_module(cls.__module__)
         implementation = vars(implementation_module).get(selected_name)
-        if not callable(implementation):
-            raise KeyError(
-                f"CellProfiler module {cls.module_name!r} declares missing "
-                f"callable {selected_name!r} in {cls.__module__!r}."
-            )
-        return implementation
+        if callable(implementation):
+            return implementation
+        package_name = cls.__module__.rpartition(".")[0]
+        if package_name:
+            importlib.import_module(package_name)
+            package_prefix = f"{package_name}."
+            matches = [
+                candidate
+                for module_name, module in tuple(sys.modules.items())
+                if module_name.startswith(package_prefix)
+                and (candidate := vars(module).get(selected_name)) is not None
+                and callable(candidate)
+                and getattr(candidate, "__module__", None) == module_name
+            ]
+            if len(matches) == 1:
+                return matches[0]
+            if len(matches) > 1:
+                raise RuntimeError(
+                    f"CellProfiler module {cls.module_name!r} declared ambiguous "
+                    f"callable {selected_name!r} across sibling modules in {package_name!r}."
+                )
+        raise KeyError(
+            f"CellProfiler module {cls.module_name!r} declares missing "
+            f"callable {selected_name!r} in {cls.__module__!r}."
+        )
 
     @classmethod
     def require_callable(

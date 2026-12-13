@@ -26,9 +26,11 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     GridRuntimeDefinitionRequest,
     GridShapeStrategy,
-    GridSpotReference,
     IdentifyObjectsInGridRequest,
     ShapeChoice,
+)
+from openhcs.processing.backends.cellprofiler.segmentation.grid_spatial_definitions import (
+    GridSpotReference,
     SpatialGridAutomaticDefinition,
     SpatialGridManualDefinition,
 )

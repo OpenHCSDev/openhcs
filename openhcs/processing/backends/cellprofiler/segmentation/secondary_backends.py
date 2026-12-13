@@ -27,7 +27,7 @@ from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba 
     _propagate_labels_and_distances_numba,
     _propagate_labels_and_distances_zero_image_numba,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
     ThresholdPrimitiveBackendStrategy,
     threshold_primitives,
 )

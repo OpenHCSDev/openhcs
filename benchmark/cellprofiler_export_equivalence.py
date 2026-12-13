@@ -43,10 +43,8 @@ from openhcs.interop.cellprofiler.analyst_projection import (
     CellProfilerRelationshipProjectionName,
     CPAExperimentPropertyColumn,
 )
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerDatabaseColumnDialect,
-    CellProfilerExperimentProjectionField,
-)
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerExperimentProjectionField
 
 
 def cellprofiler_database_export_equivalence(

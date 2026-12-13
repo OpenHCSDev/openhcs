@@ -13,10 +13,8 @@ from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.runtime.napari.napari_axis_presentation import (
-    NapariAggregateAxisBindingSet,
-    NapariAxisPresentation,
-)
+from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
+from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
     ShapePayloadMap,

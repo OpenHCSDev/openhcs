@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC
 from base64 import b64encode
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -47,10 +46,8 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerDatabaseColumnDialect,
-    CellProfilerSourceImageProjectionField,
-)
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerSourceImageProjectionField
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 

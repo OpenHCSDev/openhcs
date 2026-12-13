@@ -1,15 +1,24 @@
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar, TypeVar
 
 import numpy as np
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from arraypipe.memory.decorators import numpy
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelValue,
+)
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from scipy.ndimage import binary_erosion, find_objects, label
@@ -272,3 +281,256 @@ def _execute_untangle_worms(
             radii_from_training=radii_array,
         ),
     )
+
+
+def coerce_overlap_style(value: str | OverlapStyle) -> OverlapStyle:
+    """Normalize CellProfiler overlap-style literals into the typed enum."""
+    if isinstance(value, OverlapStyle):
+        return value
+    normalized = re.sub("[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
+    for style in OverlapStyle:
+        literals = (style.name.lower(), style.value, style.value.replace("_", ""))
+        if normalized in literals:
+            return style
+    raise ValueError(
+        f"overlap_style must be one of {', '.join((style.value for style in OverlapStyle))}; got {value!r}."
+    )
+
+
+def _untangle_worms_output(
+    image: RuntimeArrayData,
+    *,
+    expected_style: OverlapStyle,
+    overlap_style: OverlapStyle,
+    min_worm_area: float,
+    max_worm_area: float,
+    num_control_points: int,
+    cost_threshold: float,
+    min_path_length: float,
+    max_path_length: float,
+    overlap_weight: float,
+    leftover_weight: float,
+    median_worm_area: float | None,
+    max_radius: float | None,
+    max_skel_length: float | None,
+    mean_angles: tuple[float, ...],
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...],
+    radii_from_training: tuple[float, ...],
+    retain_overlapping_outline: bool,
+    retain_nonoverlapping_outline: bool,
+    overlapping_outline_colormap: str,
+) -> tuple[
+    RuntimeArrayData
+    | AlignedImageStack
+    | MeasurementSparseColumnarRows
+    | ObjectLabelValue,
+    ...,
+]:
+    """Execute once and lower through the statically selected public ABI."""
+
+    resolved_style = coerce_overlap_style(overlap_style)
+    if resolved_style is not expected_style:
+        raise ValueError(
+            f"{WormLabelOutputStrategy.for_overlap_style(expected_style).callable_name} "
+            f"requires overlap_style={expected_style.value!r}, got "
+            f"{resolved_style.value!r}."
+        )
+    execution = _execute_untangle_worms(
+        image,
+        min_worm_area=min_worm_area,
+        max_worm_area=max_worm_area,
+        num_control_points=num_control_points,
+        cost_threshold=cost_threshold,
+        min_path_length=min_path_length,
+        max_path_length=max_path_length,
+        overlap_weight=overlap_weight,
+        leftover_weight=leftover_weight,
+        median_worm_area=median_worm_area,
+        max_radius=max_radius,
+        max_skel_length=max_skel_length,
+        mean_angles=mean_angles,
+        inv_angles_covariance_matrix=inv_angles_covariance_matrix,
+        radii_from_training=radii_from_training,
+    )
+    labels = WormLabelOutputStrategy.for_overlap_style(resolved_style).select(
+        overlapping=execution.labels.overlapping,
+        nonoverlapping=execution.labels.nonoverlapping,
+    )
+    return (
+        execution.canonical_image_output(
+            overlap_style=resolved_style,
+            retain_overlapping_outline=retain_overlapping_outline,
+            retain_nonoverlapping_outline=retain_nonoverlapping_outline,
+            overlapping_outline_colormap=overlapping_outline_colormap,
+        ),
+        execution.measurements,
+        *labels,
+    )
+
+
+@numpy(contract=Pure2DContract)
+def untangle_worms(
+    image: ImagePayload,
+    overlap_style: OverlapStyle = OverlapStyle.WITHOUT_OVERLAP,
+    min_worm_area: float = 100.0,
+    max_worm_area: float = 5000.0,
+    num_control_points: int = 21,
+    cost_threshold: float = 100.0,
+    min_path_length: float = 50.0,
+    max_path_length: float = 500.0,
+    overlap_weight: float = 5.0,
+    leftover_weight: float = 10.0,
+    median_worm_area: float | None = None,
+    max_radius: float | None = None,
+    max_skel_length: float | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
+    retain_overlapping_outline: bool = False,
+    retain_nonoverlapping_outline: bool = False,
+    overlapping_outline_colormap: str = "viridis",
+) -> tuple[
+    RuntimeArrayData | AlignedImageStack,
+    MeasurementSparseColumnarRows,
+    ObjectLabelPayload,
+]:
+    """Untangle worms while excluding pixels shared by multiple worms."""
+
+    output = _untangle_worms_output(
+        image,
+        expected_style=OverlapStyle.WITHOUT_OVERLAP,
+        overlap_style=overlap_style,
+        min_worm_area=min_worm_area,
+        max_worm_area=max_worm_area,
+        num_control_points=num_control_points,
+        cost_threshold=cost_threshold,
+        min_path_length=min_path_length,
+        max_path_length=max_path_length,
+        overlap_weight=overlap_weight,
+        leftover_weight=leftover_weight,
+        median_worm_area=median_worm_area,
+        max_radius=max_radius,
+        max_skel_length=max_skel_length,
+        mean_angles=mean_angles,
+        inv_angles_covariance_matrix=inv_angles_covariance_matrix,
+        radii_from_training=radii_from_training,
+        retain_overlapping_outline=retain_overlapping_outline,
+        retain_nonoverlapping_outline=retain_nonoverlapping_outline,
+        overlapping_outline_colormap=overlapping_outline_colormap,
+    )
+    return (output[0], output[1], output[2])
+
+
+@numpy(contract=Pure2DContract)
+def untangle_worms_with_overlap(
+    image: ImagePayload,
+    overlap_style: OverlapStyle = OverlapStyle.WITH_OVERLAP,
+    min_worm_area: float = 100.0,
+    max_worm_area: float = 5000.0,
+    num_control_points: int = 21,
+    cost_threshold: float = 100.0,
+    min_path_length: float = 50.0,
+    max_path_length: float = 500.0,
+    overlap_weight: float = 5.0,
+    leftover_weight: float = 10.0,
+    median_worm_area: float | None = None,
+    max_radius: float | None = None,
+    max_skel_length: float | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
+    retain_overlapping_outline: bool = False,
+    retain_nonoverlapping_outline: bool = False,
+    overlapping_outline_colormap: str = "viridis",
+) -> tuple[
+    RuntimeArrayData | AlignedImageStack,
+    MeasurementSparseColumnarRows,
+    ObjectLabelValue,
+]:
+    """Untangle worms while retaining pixels shared by multiple worms."""
+
+    output = _untangle_worms_output(
+        image,
+        expected_style=OverlapStyle.WITH_OVERLAP,
+        overlap_style=overlap_style,
+        min_worm_area=min_worm_area,
+        max_worm_area=max_worm_area,
+        num_control_points=num_control_points,
+        cost_threshold=cost_threshold,
+        min_path_length=min_path_length,
+        max_path_length=max_path_length,
+        overlap_weight=overlap_weight,
+        leftover_weight=leftover_weight,
+        median_worm_area=median_worm_area,
+        max_radius=max_radius,
+        max_skel_length=max_skel_length,
+        mean_angles=mean_angles,
+        inv_angles_covariance_matrix=inv_angles_covariance_matrix,
+        radii_from_training=radii_from_training,
+        retain_overlapping_outline=retain_overlapping_outline,
+        retain_nonoverlapping_outline=retain_nonoverlapping_outline,
+        overlapping_outline_colormap=overlapping_outline_colormap,
+    )
+    return (output[0], output[1], output[2])
+
+
+@numpy(contract=Pure2DContract)
+def untangle_worms_both(
+    image: ImagePayload,
+    overlap_style: OverlapStyle = OverlapStyle.BOTH,
+    min_worm_area: float = 100.0,
+    max_worm_area: float = 5000.0,
+    num_control_points: int = 21,
+    cost_threshold: float = 100.0,
+    min_path_length: float = 50.0,
+    max_path_length: float = 500.0,
+    overlap_weight: float = 5.0,
+    leftover_weight: float = 10.0,
+    median_worm_area: float | None = None,
+    max_radius: float | None = None,
+    max_skel_length: float | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
+    retain_overlapping_outline: bool = False,
+    retain_nonoverlapping_outline: bool = False,
+    overlapping_outline_colormap: str = "viridis",
+) -> tuple[
+    RuntimeArrayData | AlignedImageStack,
+    MeasurementSparseColumnarRows,
+    ObjectLabelValue,
+    ObjectLabelPayload,
+]:
+    """Untangle worms and return both overlapping and exclusive object sets."""
+
+    output = _untangle_worms_output(
+        image,
+        expected_style=OverlapStyle.BOTH,
+        overlap_style=overlap_style,
+        min_worm_area=min_worm_area,
+        max_worm_area=max_worm_area,
+        num_control_points=num_control_points,
+        cost_threshold=cost_threshold,
+        min_path_length=min_path_length,
+        max_path_length=max_path_length,
+        overlap_weight=overlap_weight,
+        leftover_weight=leftover_weight,
+        median_worm_area=median_worm_area,
+        max_radius=max_radius,
+        max_skel_length=max_skel_length,
+        mean_angles=mean_angles,
+        inv_angles_covariance_matrix=inv_angles_covariance_matrix,
+        radii_from_training=radii_from_training,
+        retain_overlapping_outline=retain_overlapping_outline,
+        retain_nonoverlapping_outline=retain_nonoverlapping_outline,
+        overlapping_outline_colormap=overlapping_outline_colormap,
+    )
+    return (output[0], output[1], output[2], output[3])
+
+
+@processing_prepare(untangle_worms, untangle_worms_with_overlap, untangle_worms_both)
+def prepare_untangle_worms() -> None:
+    """Compile the ordered-thinning kernel before a worm pipeline runs."""
+    mask = np.zeros((16, 16), dtype=bool)
+    mask[4:12, 3:13] = True
+    skeletonize_worm_mask(mask)

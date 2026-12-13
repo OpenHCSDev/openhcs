@@ -8,12 +8,14 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
+    ThresholdPrimitiveBackendStrategy,
+    threshold_primitives,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CELLPROFILER_LOG_MULTI_OTSU_BIN_CENTER_OFFSET,
     CellProfilerThresholdAssignment,
-    ThresholdPrimitiveBackendStrategy,
     threshold_histogram_bin_width,
-    threshold_primitives,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
