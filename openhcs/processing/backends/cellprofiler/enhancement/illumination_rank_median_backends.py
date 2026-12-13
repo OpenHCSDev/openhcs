@@ -27,6 +27,7 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_array_fixture,
     capture_enabled,
 )
+import skimage.filters
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,7 +243,6 @@ class NativeNumpyRankMedianSmoothingBackendStrategy(NativeNumpyBackend, RankMedi
                     pixel_count=int(effective_scaled.size),
                 )
             return values[result_codes].astype(np.float32) / 65535.0
-        import skimage.filters
 
         result_codes = skimage.filters.median(code_image, footprint, behavior="rank")
         runtime_profiler.log(

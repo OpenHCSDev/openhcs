@@ -76,6 +76,8 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 
 
 from arraypipe.registry import KeyedAutoRegistry
+from skimage import filters
+from skimage.feature import canny
 
 
 class EdgeEnhancementStrategy(
@@ -202,7 +204,6 @@ class NumpySobelEdgeStrategy(NativeDirectionalEdgeStrategy):
 
     @staticmethod
     def _gradient_filters():
-        from skimage import filters
 
         return filters.sobel_h, filters.sobel_v
 
@@ -226,7 +227,6 @@ class NumpyPrewittEdgeStrategy(NativeDirectionalEdgeStrategy):
 
     @staticmethod
     def _gradient_filters():
-        from skimage import filters
 
         return filters.prewitt_h, filters.prewitt_v
 
@@ -278,7 +278,6 @@ class NumpyCannyStrategy(NativeAllDirectionEdgeStrategy):
                 low_threshold = low * request.threshold_adjustment_factor
         if high_threshold < low_threshold:
             high_threshold = low_threshold
-        from skimage.feature import canny
 
         return canny(
             request.image,

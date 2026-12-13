@@ -41,6 +41,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
 )
+from scipy.ndimage import rotate as scipy_rotate
 
 
 class FlipMethod(CellProfilerLiteralEnumMixin, Enum):
@@ -141,7 +142,6 @@ def flip_and_rotate(
         crop_rotated_edges: Remove padded rotation borders by retaining the
             largest centered rectangular image region.
     """
-    from scipy.ndimage import rotate as scipy_rotate
 
     image_data = image.data
     pixel_data = flip_method.apply(image_data.copy())

@@ -26,6 +26,8 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+from scipy.fftpack import fft2
+from scipy.fft import rfft2
 
 
 @dataclass(frozen=True)
@@ -106,7 +108,6 @@ class NumbaNumpyImageQualityBackendStrategy(NumbaNumpyDefaultBackend, NumpyImage
     def _radial_power_spectrum(
         self, centered: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        from scipy.fft import rfft2
 
         labels = _RadialSpectrumGeometry.labels_for_shape(centered.shape)
         if labels.size == 0:
@@ -265,7 +266,6 @@ def _haralick_h3_from_matrix(matrix: np.ndarray) -> float:
 def _radial_power_spectrum_numpy(
     centered: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    from scipy.fftpack import fft2
 
     magnitude = np.abs(fft2(centered))
     power = magnitude**2

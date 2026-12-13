@@ -14,6 +14,8 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_types impor
     WatershedParameters,
 )
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
+from skimage.transform import downscale_local_mean
+from skimage.morphology import dilation
 
 
 def watershed_xy_downsample_factors(ndim: int, factor: int) -> tuple[int, ...]:
@@ -194,7 +196,6 @@ class WatershedInputs(ImageMaskFieldsMixin):
 
     def for_library_runtime(self, downsample: int) -> WatershedInputs:
         """Prepare binary, mask, marker, and optional intensity arrays for library mode."""
-        from skimage.transform import downscale_local_mean
 
         working_image: np.ndarray = self.binary
         working_mask: np.ndarray = self.mask
@@ -239,5 +240,4 @@ class WatershedInputs(ImageMaskFieldsMixin):
         markers = object_label_dense_array(self.markers, dtype=np.int32)
         if markers.shape != self.image.shape:
             raise ValueError(f'Watershed marker shape must match the input image shape; got markers={markers.shape!r}, image={self.image.shape!r}.')
-        from skimage.morphology import dilation
         return dilation(markers, footprint=parameters.structuring_element).astype(np.int32, copy=False)

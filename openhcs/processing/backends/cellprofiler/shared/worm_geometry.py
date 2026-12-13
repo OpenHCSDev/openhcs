@@ -10,6 +10,7 @@ from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import
     _cellprofiler_skeletonize,
     endpoints,
 )
+from scipy.interpolate import interp1d
 
 
 def skeletonize_worm_mask(binary_image: np.ndarray) -> np.ndarray:
@@ -69,7 +70,6 @@ def sample_control_points(
     num_control_points: int,
 ) -> np.ndarray:
     """Sample exactly N control points using CellProfiler's path indexing."""
-    from scipy.interpolate import interp1d
 
     if num_control_points <= 0:
         raise ValueError("num_control_points must be positive.")

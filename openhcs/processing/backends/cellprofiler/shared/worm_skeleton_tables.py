@@ -5,6 +5,8 @@ from functools import lru_cache
 
 import numpy as np
 from arraypipe.util.numba_runtime import njit
+from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import label
 
 
 
@@ -65,7 +67,6 @@ def _cellprofiler_skeletonize(
     ordering: np.ndarray | None = None,
 ) -> np.ndarray:
     """Port of ``centrosome.cpmorphology.skeletonize`` with a numba erosion loop."""
-    from scipy.ndimage import distance_transform_edt
 
     if mask is None:
         masked_image = np.asarray(image, dtype=bool)
@@ -128,7 +129,6 @@ def _cellprofiler_skeletonize_table_uint8() -> np.ndarray:
 
 @lru_cache(maxsize=1)
 def _cellprofiler_skeletonize_table() -> np.ndarray:
-    from scipy.ndimage import label
 
     isolated_center = _make_table(
         True,
@@ -151,7 +151,6 @@ def _cellprofiler_skeletonize_table() -> np.ndarray:
 
 @lru_cache(maxsize=1)
 def _cellprofiler_branchpoints_table() -> np.ndarray:
-    from scipy.ndimage import label
 
     four_connectivity = np.array(
         [[False, True, False], [True, True, True], [False, True, False]],

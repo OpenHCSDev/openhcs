@@ -22,6 +22,10 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     _cellprofiler_line_points,
     _fill_cellprofiler_line_points_numba,
 )
+from scipy.ndimage import grey_dilation
+from scipy.ndimage import grey_erosion
+from scipy.ndimage import maximum_filter
+from scipy import ndimage as ndi
 
 
 class ConvexHullSmoothingBackendStrategy(
@@ -62,7 +66,6 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
         del morphology
-        from scipy.ndimage import grey_dilation, grey_erosion, maximum_filter
 
         image = np.asarray(pixel_data, dtype=np.float32)
         if image.ndim != 2:
@@ -318,7 +321,6 @@ class CellProfilerMaskedGreyMorphology:
 
     def erode(self, image: np.ndarray, mask: np.ndarray) -> np.ndarray:
         """Match centrosome.cpmorphology.grey_erosion masking semantics."""
-        from scipy import ndimage as ndi
 
         radius = self._padding_radius()
         padded = np.ones(np.asarray(image.shape) + radius * 2, dtype=image.dtype)
@@ -331,7 +333,6 @@ class CellProfilerMaskedGreyMorphology:
 
     def dilate(self, image: np.ndarray, mask: np.ndarray) -> np.ndarray:
         """Match centrosome.cpmorphology.grey_dilation masking semantics."""
-        from scipy import ndimage as ndi
 
         radius = self._padding_radius()
         padded = np.zeros(np.asarray(image.shape) + radius * 2, dtype=image.dtype)

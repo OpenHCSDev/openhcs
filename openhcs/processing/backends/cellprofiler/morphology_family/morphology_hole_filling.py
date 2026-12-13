@@ -4,6 +4,7 @@ import numpy as np
 from arraypipe.util.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import HolePredicate
+from scipy import ndimage as ndi
 
 
 @njit(cache=True, inline="always")
@@ -73,7 +74,6 @@ def _cellprofiler_fill_labeled_holes_2d(
     components from the image boundary.
     """
 
-    from scipy import ndimage as ndi
 
     source = np.asarray(labels)
     if source.ndim != 2:

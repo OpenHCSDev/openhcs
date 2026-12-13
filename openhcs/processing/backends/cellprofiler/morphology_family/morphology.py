@@ -62,6 +62,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_
     _morph_image_pixels,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
+from skimage.morphology import dilation, erosion, skeletonize
 
 
 @runtime_image_execution_mode(FullStackExecution)
@@ -226,7 +227,6 @@ def dilate_image(
     slice_by_slice: bool = True,
 ) -> np.ndarray:
     """Apply grayscale dilation to an image plane."""
-    from skimage.morphology import dilation
 
     dilated = _morph_image_pixels(
         image,
@@ -247,7 +247,6 @@ def erode_image(
     slice_by_slice: bool = True,
 ) -> np.ndarray:
     """Apply grayscale erosion to an image plane."""
-    from skimage.morphology import erosion
 
     eroded = _morph_image_pixels(
         image,
@@ -261,7 +260,6 @@ def erode_image(
 @numpy_decorator(contract=Pure2DContract)
 def morphological_skeleton_2d(image: np.ndarray) -> np.ndarray:
     """Compute the 2-D morphological skeleton of a binary image."""
-    from skimage.morphology import skeletonize
 
     return skeletonize(image > 0).astype(np.float32)
 
@@ -269,15 +267,13 @@ def morphological_skeleton_2d(image: np.ndarray) -> np.ndarray:
 @numpy_decorator(contract=Pure3DContract)
 def morphological_skeleton_3d(image: np.ndarray) -> np.ndarray:
     """Compute the 3-D morphological skeleton of a binary volume."""
-    from skimage.morphology import skeletonize_3d
 
-    return skeletonize_3d(image > 0).astype(np.float32)
+    return skeletonize(image > 0).astype(np.float32)
 
 
 @numpy_decorator(contract=Pure2DContract)
 def morphologicalskeleton(image: np.ndarray) -> np.ndarray:
     """Compute CellProfiler MorphologicalSkeleton on one image plane."""
-    from skimage.morphology import skeletonize
 
     return skeletonize(image > 0).astype(np.float32)
 

@@ -30,6 +30,7 @@ from openhcs.processing.backends.cellprofiler.worms_family.worm_graph import (
     _worm_graph_from_branching_areas,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection import WormControlPointGeometry
+from skimage.segmentation import find_boundaries
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,7 +143,6 @@ def _overlapping_worm_outline(
 ) -> RuntimeArrayData:
     """Render per-worm inner outlines without erasing sparse overlaps."""
 
-    from skimage.segmentation import find_boundaries
 
     rows = object_label_sparse_ijv_rows(labels)
     row_array = rows.as_array()
@@ -176,7 +176,6 @@ def _nonoverlapping_worm_outline(
 ) -> RuntimeArrayData:
     """Render the binary inner outline of exclusive worm labels."""
 
-    from skimage.segmentation import find_boundaries
 
     outline = find_boundaries(
         object_label_dense_array(labels, dtype=np.int32),

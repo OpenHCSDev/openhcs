@@ -23,6 +23,8 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_numba_kernels i
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import feret_diameters_from_labels
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_aquicksort_indices
+import scipy.ndimage
+from skimage.morphology import convex_hull_image
 
 
 class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeMeasurementBackendStrategy):
@@ -110,7 +112,6 @@ class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeM
             surface_areas,
         )
         if calculate_advanced:
-            from skimage.morphology import convex_hull_image
 
             convex_volumes = np.empty(label_ids.size, dtype=np.int64)
             for index, label_id in enumerate(label_ids):
@@ -326,7 +327,6 @@ def _find_label_neighbors_numpy(
 
 def _adjacent_label_mask_numpy(labels: np.ndarray) -> np.ndarray:
     """Return foreground labels touching a different 8-connected label."""
-    import scipy.ndimage
 
     label_array = labels.astype(np.int32, copy=False)
     high = int(label_array.max()) + 1 if label_array.size else 1

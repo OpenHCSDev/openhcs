@@ -12,6 +12,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+import scipy.ndimage
 
 
 class CellProfiler4DistanceMarkerBackendStrategy(
@@ -60,7 +61,6 @@ class NumbaCellProfiler4DistanceMarkerBackendStrategy(
         peak_footprint: np.ndarray,
         seed_connectivity: np.ndarray,
     ) -> tuple[np.ndarray, int, np.ndarray]:
-        import scipy.ndimage
 
         distance_array = np.ascontiguousarray(distance)
         peak_footprint_array = np.asarray(peak_footprint, dtype=bool)

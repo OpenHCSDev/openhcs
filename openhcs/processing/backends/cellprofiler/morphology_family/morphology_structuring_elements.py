@@ -25,6 +25,8 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import ConnectedComponentConnectivity
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from scipy import ndimage as ndi
+from scipy.ndimage import zoom
 
 
 class MaskChoice(Enum):
@@ -116,7 +118,6 @@ class FallingDiagonalOpenLineStructuringElement(OpenLineStructuringElement):
 
 def face_connected_component_structure(ndim: int) -> np.ndarray:
     """Return the SciPy face-connectivity structure for an nd label image."""
-    from scipy import ndimage as ndi
 
     return ndi.generate_binary_structure(ndim, 1)
 
@@ -317,7 +318,6 @@ def filter_masked_border_objects(
     """Remove labels touching the border of an explicit binary image mask."""
     if image_metadata.mask_defines_border is False:
         return labeled_image
-    from scipy import ndimage as ndi
 
     max_label = int(labeled_image.max())
     if max_label <= 0:
@@ -348,7 +348,6 @@ def resize_object_labels_nearest(
         for axis_size, zoom_factor in zip(label_array.shape, zoom_factors, strict=True)
     )
     if any(axis_size <= 0 for axis_size in target_shape):
-        from scipy.ndimage import zoom
 
         return zoom(label_array, zoom_factors, order=0, mode="nearest").astype(np.int32)
     resized = label_array

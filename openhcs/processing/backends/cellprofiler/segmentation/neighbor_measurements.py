@@ -18,6 +18,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
+from scipy.ndimage import distance_transform_edt
 
 
 class DistanceMethod(CellProfilerLiteralEnumMixin, Enum):
@@ -137,7 +138,6 @@ class ExpandedNeighborDistancePlanner(NeighborDistancePlanner):
     method = DistanceMethod.EXPAND
 
     def working_labels(self, labels: np.ndarray) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt
 
         i, j = distance_transform_edt(
             labels == 0, return_distances=False, return_indices=True

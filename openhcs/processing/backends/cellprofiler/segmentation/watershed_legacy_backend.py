@@ -14,6 +14,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
+from skimage.morphology._util import _offsets_to_raveled_neighbors
+from skimage.morphology._util import _validate_connectivity
+from skimage.util import crop
 
 NDIMAGE_CONSTANT_MODE = "constant"
 
@@ -115,11 +118,6 @@ class LegacyWatershedRequest(ImageMaskFieldsMixin):
 
     def execute(self) -> np.ndarray:
         """Execute the validated legacy watershed request."""
-        from skimage.morphology._util import (
-            _offsets_to_raveled_neighbors,
-            _validate_connectivity,
-        )
-        from skimage.util import crop
 
         if self.is_planewise:
             return self.execute_planewise()

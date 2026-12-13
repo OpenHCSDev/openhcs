@@ -55,6 +55,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+from skimage.measure import regionprops
 
 
 class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
@@ -62,7 +63,6 @@ class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
 
     def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
         parent_labels = request.require_parent_labels()
-        from skimage.measure import regionprops
 
         output_labels = np.zeros_like(request.labels)
         for prop in regionprops(request.labels):

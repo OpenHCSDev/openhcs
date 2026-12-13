@@ -10,6 +10,7 @@ from arraypipe.memory.decorators import numpy as numpy_backend
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+from skimage.morphology import medial_axis as skimage_medial_axis
 
 
 @numpy_backend(contract=Pure2DContract)
@@ -28,7 +29,6 @@ def medialaxis(image: np.ndarray) -> np.ndarray:
     Returns:
         Binary image of shape (H, W) containing the medial axis skeleton.
     """
-    from skimage.morphology import medial_axis as skimage_medial_axis
 
     binary = image > 0
     skeleton = skimage_medial_axis(binary, rng=0)

@@ -38,6 +38,8 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.processing.backends.processors.method_axes import ScipyBoundaryMode
+from numpy.lib.stride_tricks import sliding_window_view
+from scipy.ndimage import median_filter as scipy_median_filter
 
 
 class MedianFilterModule(CellProfilerModule):
@@ -234,7 +236,6 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         )
         if plan is None:
             return None
-        from numpy.lib.stride_tricks import sliding_window_view
 
         pad_width = int(window_size) // 2
         padded = np.pad(
@@ -302,7 +303,6 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
     ) -> np.ndarray:
         """Return SciPy's median filter result for the requested domain."""
-        from scipy.ndimage import median_filter as scipy_median_filter
 
         filtered = scipy_median_filter(
             image,

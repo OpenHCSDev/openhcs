@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 from arraypipe.util.numba_runtime import njit
+from scipy import signal
 
 
 
@@ -230,7 +231,6 @@ def _rank_median_zero_exact_mask_fft(
     row_radii_x: np.ndarray,
 ) -> np.ndarray:
     """Return pixels whose local rank median is not provably the minimum code."""
-    from scipy import signal
 
     zero_image = (np.asarray(code_image) == 0).astype(np.float32, copy=False)
     footprint_float = np.asarray(footprint, dtype=np.float32)

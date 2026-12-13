@@ -34,6 +34,12 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     SourceFileSettingBinding,
 )
+from skimage.feature import match_template as skimage_match_template
+from skimage.io import imread
+from skimage import morphology
+from scipy import ndimage
+from skimage import exposure
+from skimage import transform
 
 class OperationMethod(Enum):
     ENHANCE = "Enhance"
@@ -160,8 +166,6 @@ def match_template(
         template_path: Plate-relative cropped reference image to locate.
         pad_input: Preserve the input spatial size by padding correlation edges.
     """
-    from skimage.feature import match_template as skimage_match_template
-    from skimage.io import imread
 
     template = np.asarray(imread(template_path))
     template_2d = template[0] if template.ndim == 3 else template
@@ -237,7 +241,6 @@ class SuppressFeatureOperationStrategy(FeatureOperationStrategy):
     method = OperationMethod.SUPPRESS
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from skimage import morphology
 
         footprint = _structuring_element(request.radius)
         opened = morphology.opening(
@@ -257,7 +260,6 @@ def _enhancement_mask(image: object, image_data: np.ndarray) -> np.ndarray:
     return np.asarray(mask, dtype=bool)
 
 def _structuring_element(radius: float) -> np.ndarray:
-    from skimage import morphology
 
     return morphology.disk(max(1, int(round(radius))))
 
@@ -265,7 +267,6 @@ class SpecklesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.SPECKLES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from skimage import morphology
 
         footprint = _structuring_element(request.radius)
         masked = request.mask_context.masked_original
@@ -286,8 +287,6 @@ class NeuritesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.NEURITES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from scipy import ndimage
-        from skimage import exposure, morphology
 
         masked = request.mask_context.masked_original
         if request.neurite_method is NeuriteMethod.TUBENESS:
@@ -350,7 +349,6 @@ class DarkHolesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.DARK_HOLES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from skimage import morphology
 
         masked = request.mask_context.masked_original
         radii = range(
@@ -368,7 +366,6 @@ class CirclesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.CIRCLES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from skimage import transform
 
         masked = request.mask_context.masked_original
         radius_i = max(1, int(round(request.radius)))
@@ -379,7 +376,6 @@ class TextureFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.TEXTURE
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from scipy import ndimage
 
         masked = request.mask_context.masked_original.astype(float)
         mean = ndimage.gaussian_filter(masked, request.smoothing_value)
@@ -391,7 +387,6 @@ class DicFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.DIC
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        from scipy import ndimage
 
         smoothed = ndimage.gaussian_filter(
             request.mask_context.masked_original, request.smoothing_value

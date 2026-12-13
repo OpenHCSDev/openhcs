@@ -41,6 +41,8 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     MethodKeyedStrategy,
 )
+from scipy.ndimage import gaussian_filter
+from scipy.interpolate import RectBivariateSpline
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +60,6 @@ def illumination_gaussian_filter(
     pixel_data: np.ndarray, mask: np.ndarray | None, sigma: float
 ) -> np.ndarray:
     """Apply CellProfiler Gaussian filtering with an implicit all-valid mask."""
-    from scipy.ndimage import gaussian_filter
 
     return MaskedLinearFilterRequest(
         pixels=pixel_data,
@@ -584,7 +585,6 @@ class SplinesSmoothingPlaneStrategy(SmoothingPlaneStrategy):
         filter_size: float,
     ) -> np.ndarray:
         del filter_size
-        from scipy.interpolate import RectBivariateSpline
 
         h, w = pixel_data.shape
         if request.automatic_splines:

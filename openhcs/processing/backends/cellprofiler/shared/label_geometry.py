@@ -11,6 +11,7 @@ from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _gr
 from openhcs.processing.backends.numpy_runtime import (
     numpy_avx512_skx_svml_symbol_available,
 )
+import scipy.ndimage
 
 _NUMPY_124_SVML_ACOS_AVAILABLE = (
     NUMBA_RUNTIME.is_available
@@ -258,7 +259,6 @@ def minimum_enclosing_circle_from_labels(
     label_ids: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return circles using CellProfiler 4.2.8.1 vertex ordering."""
-    import scipy.ndimage
 
     label_array = np.asarray(labels, dtype=np.int32)
     if label_array.ndim != 2:

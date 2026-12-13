@@ -21,6 +21,13 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_types impor
     WatershedMethod,
     WatershedParameters,
 )
+from skimage.transform import resize
+from skimage.segmentation import watershed
+from skimage.morphology._util import _offsets_to_raveled_neighbors
+from skimage.morphology._util import _validate_connectivity
+import scipy.ndimage
+import skimage.filters
+import skimage.transform
 
 
 logger = logging.getLogger(__name__)
@@ -42,11 +49,6 @@ class WatershedSegmentationSurface:
         watershed_line: bool = False,
     ) -> np.ndarray:
         """Flood this surface, preserving the native ordering of equal costs."""
-        from skimage.segmentation import watershed
-        from skimage.morphology._util import (
-            _offsets_to_raveled_neighbors,
-            _validate_connectivity,
-        )
 
         image = np.asarray(self.watershed_input_image)
         markers = np.asarray(self.markers)
@@ -105,7 +107,6 @@ def watershed_resize_labels(
     output_shape: tuple[int, ...],
 ) -> np.ndarray:
     """Resize labels exactly while avoiding redundant integer conversions."""
-    from skimage.transform import resize
 
     resized = resize(
         labels,
@@ -182,9 +183,6 @@ class CellProfiler4DistanceInitialWatershedStrategy(
     ) -> tuple[np.ndarray, np.ndarray]:
         image = inputs.image
         import mahotas
-        import scipy.ndimage
-        import skimage.filters
-        import skimage.transform
 
         profiler = WatershedProfiler()
         factor_profiler = WatershedFactorProfiler(

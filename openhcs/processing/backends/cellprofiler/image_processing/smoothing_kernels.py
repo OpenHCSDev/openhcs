@@ -6,6 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.util.numba_runtime import njit
+from skimage.filters.rank import percentile
+from scipy.ndimage import convolve
+import cv2
 
 
 
@@ -79,7 +82,6 @@ class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
         return np.ascontiguousarray(mask_bool.astype(np.float32))
 
     def apply(self) -> np.ndarray:
-        import cv2
 
         image_array = self.image_array
         mask_array = None if self.mask is None else self.mask_array
@@ -102,7 +104,6 @@ class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
     def _normalize_full_support(
         self, filtered: np.ndarray, kernel: np.ndarray
     ) -> np.ndarray:
-        import cv2
 
         width = filtered.shape[1]
         radius = kernel.size // 2
@@ -203,7 +204,6 @@ def _native_median_filter(
     mask_array: np.ndarray,
     radius: float,
 ) -> np.ndarray:
-    from skimage.filters.rank import percentile
 
     if np.all(~mask_array):
         return image.copy()
@@ -290,7 +290,6 @@ def _native_circular_average_filter(
     radius: float,
     mask_array: np.ndarray,
 ) -> np.ndarray:
-    from scipy.ndimage import convolve
 
     image_array = np.ascontiguousarray(image, dtype=np.float64)
     kernel = _circular_average_kernel(radius)

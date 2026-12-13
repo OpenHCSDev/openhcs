@@ -24,6 +24,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from scipy.ndimage import sobel
 
 
 class SecondaryMethod(CellProfilerEnumAttributeMixin, Enum):
@@ -179,7 +180,6 @@ class GradientWatershedSegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.WATERSHED_GRADIENT
 
     def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
-        from scipy.ndimage import sobel
 
         sobel_image = np.abs(sobel(request.image_plane, axis=0)) + np.abs(
             sobel(request.image_plane, axis=1)

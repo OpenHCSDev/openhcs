@@ -12,6 +12,9 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     ObjectLabelRangeFieldsMixin,
     ObjectSliceMeasurementFieldsMixin,
 )
+import scipy.ndimage
+from skimage.morphology import remove_small_holes
+from skimage.morphology import skeletonize
 
 SeedObjectLabelsInput = Annotated[
     ObjectLabelValue,
@@ -63,7 +66,6 @@ class SkeletonNeighborhood:
         return (self.image > 0).astype(np.uint8)
 
     def neighbor_counts(self) -> np.ndarray:
-        import scipy.ndimage
 
         binary = self.binary
         padding = np.pad(binary, 1, mode="constant", constant_values=0)
@@ -105,7 +107,6 @@ class SkeletonLabelPropagation:
     mask: np.ndarray
 
     def propagate(self) -> tuple[np.ndarray, np.ndarray]:
-        import scipy.ndimage
 
         distance = scipy.ndimage.distance_transform_edt(self.labels == 0)
         propagated = self.labels.copy()
@@ -127,8 +128,6 @@ class ObjectSkeletonSliceMeasurement:
     maximum_hole_size: int
 
     def analyze(self) -> ObjectSkeletonSliceResult:
-        import scipy.ndimage
-        from skimage.morphology import remove_small_holes, skeletonize
 
         labels = self.seed_labels.astype(np.int32)
         label_count = int(np.max(labels))
@@ -221,7 +220,6 @@ class SkeletonConvolutionFeatures:
     skeleton: np.ndarray
 
     def neighbor_counts(self) -> np.ndarray:
-        import scipy.ndimage
 
         return scipy.ndimage.convolve(
             self.skeleton.astype(np.uint8),
@@ -247,7 +245,6 @@ class SkeletonLengthByLabel(ObjectLabelRangeFieldsMixin):
     """Skeleton length aggregation over propagated seed labels."""
 
     def lengths(self) -> np.ndarray:
-        import scipy.ndimage
 
         if len(self.label_range) == 0:
             return np.zeros(0)

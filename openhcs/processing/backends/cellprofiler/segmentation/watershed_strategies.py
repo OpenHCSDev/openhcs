@@ -41,6 +41,17 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     StructuringElementInput,
     StructuringElementSize,
 )
+from skimage.feature import peak_local_max
+from scipy.ndimage import label as ndi_label
+from skimage.morphology import binary_dilation
+from scipy.ndimage import distance_transform_edt
+from skimage.filters import gaussian
+import scipy.ndimage
+from skimage.segmentation import clear_border
+import skimage.feature
+import skimage.filters
+import skimage.morphology
+import skimage.segmentation
 
 
 class WatershedSeedStrategy(
@@ -68,9 +79,6 @@ class LocalWatershedSeedStrategy(WatershedSeedStrategy):
         inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
-        from skimage.feature import peak_local_max
-        from scipy.ndimage import label as ndi_label
-        from skimage.morphology import binary_dilation
 
         coords = peak_local_max(
             seed_image,
@@ -98,8 +106,6 @@ class RegionalWatershedSeedStrategy(WatershedSeedStrategy):
     ) -> np.ndarray:
         del inputs
         import mahotas
-        from scipy.ndimage import label as ndi_label
-        from skimage.morphology import binary_dilation
 
         maxima_footprint = np.ones((parameters.footprint,) * seed_image.ndim)
         seeds = mahotas.regmax(seed_image, maxima_footprint)
@@ -118,7 +124,6 @@ class ConnectedComponentsWatershedSeedStrategy(WatershedSeedStrategy):
         parameters: WatershedParameters,
     ) -> np.ndarray:
         del seed_image, parameters
-        from scipy.ndimage import label as ndi_label
 
         markers, _count = ndi_label(inputs.mask)
         return markers.astype(np.int32, copy=False)
@@ -303,8 +308,6 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
         self, inputs: WatershedInputs, parameters: WatershedParameters
     ) -> WatershedSegmentationSurface:
         """Build the CellProfiler watershed priority image and marker labels."""
-        from scipy.ndimage import distance_transform_edt
-        from skimage.filters import gaussian
 
         needs_distance = (
             parameters.declump_method.uses_shape
@@ -351,11 +354,6 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
         inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
-        import scipy.ndimage
-        import skimage.feature
-        import skimage.filters
-        import skimage.morphology
-        import skimage.segmentation
 
         image = inputs.image
         morphology = MorphologyBackendStrategy.for_memory_type(MemoryType.NUMPY)
@@ -463,8 +461,6 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
         inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
-        from skimage.segmentation import clear_border
-        from scipy.ndimage import label as ndi_label
 
         input_shape = inputs.binary.shape
         working_inputs = inputs.for_library_runtime(parameters.downsample)

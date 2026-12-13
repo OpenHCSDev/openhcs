@@ -11,6 +11,12 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
     LabelBoundingBoxes,
     MorphologyBackendStrategy,
 )
+from scipy.ndimage import minimum
+import scipy.ndimage
+from scipy import ndimage as ndi
+from skimage.morphology import convex_hull_image
+from skimage.morphology import closing as skimage_closing
+from skimage.morphology import opening as skimage_opening
 
 SCIPY_CONSTANT_BOUNDARY_MODE = "constant"
 
@@ -29,7 +35,6 @@ class SparseBooleanCubicMapCoordinatesThreshold:
 
     def execute(self) -> np.ndarray:
         """Return the thresholded cubic-resampled boolean image."""
-        from scipy import ndimage as ndi
 
         source_array = np.asarray(self.source, dtype=bool)
         points = np.argwhere(source_array)
@@ -64,7 +69,6 @@ class SparseBooleanCubicMapCoordinatesThreshold:
         radius: float,
     ) -> None:
         """Evaluate one sparse source point's affected target window."""
-        from scipy import ndimage as ndi
 
         y_start = max(0, int(np.floor((float(source_y) - radius) * self.divisor)))
         y_stop = min(
@@ -136,7 +140,6 @@ def _scipy_blockwise_minimum_from_labels(
     *,
     morphology: MorphologyBackendStrategy,
 ) -> np.ndarray:
-    from scipy.ndimage import minimum
 
     valid = labels != -1
     result = np.zeros(image_array.shape, dtype=image_array.dtype)
@@ -195,7 +198,6 @@ def _scipy_blockwise_minimum_masked(
 def _scipy_erode_labeled_objects(
     labels: np.ndarray, footprint: np.ndarray
 ) -> np.ndarray:
-    import scipy.ndimage
 
     labels_array = np.asarray(labels)
     contours = scipy.ndimage.morphological_gradient(
@@ -207,7 +209,6 @@ def _scipy_erode_labeled_objects(
 def _scipy_connected_components(
     mask: np.ndarray, *, connectivity: int = 2
 ) -> tuple[np.ndarray, int]:
-    from scipy import ndimage as ndi
 
     mask_array = np.asarray(mask, dtype=bool)
     structure = ConnectedComponentConnectivity.for_connectivity(connectivity).structure(
@@ -227,7 +228,6 @@ def _scipy_fix_labeled_result(values: np.ndarray) -> np.ndarray:
 def _scipy_local_maxima_by_label(
     image: np.ndarray, labels: np.ndarray, footprint: np.ndarray
 ) -> np.ndarray:
-    from scipy import ndimage as ndi
 
     image_array = np.asarray(image)
     labels_array = np.asarray(labels)
@@ -253,7 +253,6 @@ def _scipy_local_maxima_by_label(
 def _scipy_smooth_image_for_declumping(
     image: np.ndarray, mask: np.ndarray, kernel: np.ndarray
 ) -> np.ndarray:
-    import scipy.ndimage
 
     if kernel.size == 0:
         return image
@@ -277,13 +276,11 @@ def _scipy_smooth_image_for_declumping(
 
 
 def _skimage_convex_hull_image(mask: np.ndarray) -> np.ndarray:
-    from skimage.morphology import convex_hull_image
 
     return np.asarray(convex_hull_image(np.asarray(mask, dtype=bool)), dtype=bool)
 
 
 def _skimage_grayscale_closing(image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-    from skimage.morphology import closing as skimage_closing
 
     image_array = np.asarray(image)
     return np.asarray(
@@ -293,7 +290,6 @@ def _skimage_grayscale_closing(image: np.ndarray, footprint: np.ndarray) -> np.n
 
 
 def _skimage_grayscale_opening(image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-    from skimage.morphology import opening as skimage_opening
 
     image_array = np.asarray(image)
     return np.asarray(
@@ -310,7 +306,6 @@ def _scipy_declumping_seed_points(
     *,
     morphology: MorphologyBackendStrategy,
 ) -> np.ndarray:
-    from scipy import ndimage as ndi
 
     image_array = np.asarray(image)
     labels_array = np.asarray(labels)
@@ -386,7 +381,6 @@ def _positive_label_bounding_boxes(labels: np.ndarray) -> LabelBoundingBoxes:
 
 
 def _scipy_shrink_components_to_seed_points(mask: np.ndarray) -> np.ndarray:
-    from scipy import ndimage as ndi
 
     mask_array = np.asarray(mask, dtype=bool)
     components, component_count = ndi.label(

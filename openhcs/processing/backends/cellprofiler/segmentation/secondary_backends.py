@@ -31,6 +31,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     ThresholdPrimitiveBackendStrategy,
     threshold_primitives,
 )
+from scipy.ndimage import distance_transform_edt
 
 ClassNamespaceValue: TypeAlias = (
     str
@@ -94,14 +95,12 @@ class NumpySecondaryDistanceTransformBackendStrategy(
     is_default_backend = True
 
     def distance_to_foreground(self, labels: np.ndarray) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt
 
         return distance_transform_edt(np.asarray(labels) == 0)
 
     def nearest_label_expansion(
         self, labels: np.ndarray, max_distance: float
     ) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt
 
         label_array = np.asarray(labels, dtype=np.int32)
         distances, indices = distance_transform_edt(

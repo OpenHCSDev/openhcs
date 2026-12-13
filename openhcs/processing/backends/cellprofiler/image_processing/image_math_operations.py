@@ -13,6 +13,7 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_math import
     ImageMathPreparedOperands,
     MathOperation,
 )
+import skimage.util
 
 
 class SingleImageMathOperationMixin:
@@ -205,7 +206,6 @@ class InvertingImageMathOperationStrategy(
         factors: tuple[float, ...],
     ) -> np.ndarray:
         del pixel_data, factors
-        import skimage.util
 
         return skimage.util.invert(output_pixel_data)
 
