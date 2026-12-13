@@ -14,6 +14,7 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.callable.function_pattern_syntax import (
     FunctionInvocationKey,
@@ -86,7 +87,7 @@ class _StraightenWormControlPointsRuntimeParameter(OptionalArrayRuntimeParameter
     parameter_name = "control_points"
 
 
-class StraightenWormsSpecialInputPolicy:
+class StraightenWormsSpecialInputPolicy(CellProfilerModuleCallableABI):
     """Resolve worm labels plus producer-derived control points."""
 
     @classmethod

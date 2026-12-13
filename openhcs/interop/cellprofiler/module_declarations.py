@@ -40,7 +40,6 @@ from arraypipe.config.input_source import (
 from arraypipe.config.pipeline_config import (
     ProcessingConfig,
     SourceBindingsConfig,
-    StepSourceBindingsConfig,
 )
 from arraypipe.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
@@ -883,18 +882,6 @@ class CellProfilerModule(
         return resolved, tuple(
             name for name in invocation.kwargs_dict if name in consumed_names
         )
-
-    @classmethod
-    def resolve_function(
-        cls,
-        module: ModuleBlock,
-        *,
-        contract: CallableContract,
-        source_bindings: StepSourceBindingsConfig,
-    ) -> Callable[..., Any]:
-        """Return the canonical raw callable selected for one parsed module."""
-        del module, contract, source_bindings
-        return cls.require_callable()
 
     @classmethod
     def input_source_for_contract(

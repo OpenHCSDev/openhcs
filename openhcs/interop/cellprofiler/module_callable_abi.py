@@ -6,7 +6,6 @@ import inspect
 from dataclasses import replace
 from types import UnionType
 from typing import (
-    TYPE_CHECKING,
     Any,
     ClassVar,
     Union,
@@ -22,6 +21,7 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -39,6 +39,7 @@ from arraypipe.steps.function_runtime import (
 )
 
 
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,
 )
@@ -101,6 +102,18 @@ class CellProfilerModuleCallableABI:
         """Return whether this module executes once per active image input."""
         del func, object_inputs, callable_contract
         return False
+
+    @classmethod
+    def resolve_function(
+        cls,
+        module: ModuleBlock,
+        *,
+        contract: CallableContract,
+        source_bindings: StepSourceBindingsConfig,
+    ) -> Callable[..., Any]:
+        """Return the canonical raw callable selected for one parsed module."""
+        del module, contract, source_bindings
+        return cls.require_callable()
 
     @classmethod
     def execution_mode(

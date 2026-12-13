@@ -20,6 +20,7 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -128,7 +129,7 @@ def display_data_on_image(
         metadata=image.metadata.with_axis(ColourSampleAxisSpec(), -1),)
 
 
-class DisplayDataOnImageSpecialInputPolicy:
+class DisplayDataOnImageSpecialInputPolicy(CellProfilerModuleCallableABI):
     """Resolve display annotations from object labels and measurement tables."""
 
     @classmethod
