@@ -81,10 +81,6 @@ def _parse_sqlite_database_type(value: str) -> Literal["sqlite"]:
     return "sqlite"
 
 
-def _parse_object_table_mode(value: str) -> CellProfilerObjectTableMode:
-    return CellProfilerObjectTableMode.from_cellprofiler(value)
-
-
 _ClassificationType = Literal["object", "image"]
 
 
@@ -273,7 +269,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
         SettingToKeywordBinding(
             object_table_mode_setting,
             "object_table_mode",
-            _parse_object_table_mode,
+            CellProfilerObjectTableMode.from_literal,
         ),
         SettingToKeywordBinding(
             include_all_images_setting,

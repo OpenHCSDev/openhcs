@@ -19,16 +19,6 @@ class SpreadsheetDelimiter(CellProfilerLiteralEnumMixin, str, Enum):
     COMMA = ","
     TAB = "\t"
 
-    @classmethod
-    def from_cellprofiler(cls, value: str) -> SpreadsheetDelimiter:
-        """Parse one CellProfiler delimiter setting."""
-
-        normalized = value.strip().casefold()
-        for member in cls:
-            if normalized in member.cellprofiler_literals:
-                return member
-        raise ValueError(f"Unsupported spreadsheet delimiter {value!r}.")
-
     @property
     def default_suffix(self) -> str:
         """Return the conventional suffix for this delimiter."""
@@ -36,25 +26,18 @@ class SpreadsheetDelimiter(CellProfilerLiteralEnumMixin, str, Enum):
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
 
 
-class SpreadsheetNanRepresentation(str, Enum):
+SpreadsheetDelimiter.COMMA.cellprofiler_literals = ('comma (",")', "comma", ",")
+SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")
+
+
+class SpreadsheetNanRepresentation(CellProfilerLiteralEnumMixin, str, Enum):
     """How non-finite numeric values appear in spreadsheet cells."""
 
     NAN = "nan"
     NULL = "null"
 
-    @classmethod
-    def from_cellprofiler(cls, value: str) -> SpreadsheetNanRepresentation:
-        """Parse one CellProfiler NaN/Inf representation setting."""
 
-        normalized = value.strip().casefold()
-        if normalized == "nulls":
-            return cls.NULL
-        try:
-            return cls(normalized)
-        except ValueError as exc:
-            raise ValueError(
-                f"Unsupported spreadsheet NaN representation {value!r}."
-            ) from exc
+SpreadsheetNanRepresentation.NULL.cellprofiler_literals = ("nulls",)
 
 
 @dataclass(frozen=True, slots=True)

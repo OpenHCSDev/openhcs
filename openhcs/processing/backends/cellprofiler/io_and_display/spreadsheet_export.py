@@ -172,7 +172,7 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         SettingToKeywordBinding(
             delimiter_setting,
             "delimiter",
-            SpreadsheetDelimiter.from_cellprofiler,
+            SpreadsheetDelimiter.from_literal,
         ),
         SettingToKeywordBinding(
             add_metadata_setting,
@@ -222,7 +222,7 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         SettingToKeywordBinding(
             nan_representation_setting,
             "nan_representation",
-            SpreadsheetNanRepresentation.from_cellprofiler,
+            SpreadsheetNanRepresentation.from_literal,
         ),
         SettingToKeywordBinding(
             add_prefix_setting,
@@ -434,10 +434,6 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         if invocation_key.position:
             suffix = f"{suffix}_{invocation_key.position + 1}"
         return f"{module.name}_{suffix}_files"
-
-
-SpreadsheetDelimiter.COMMA.cellprofiler_literals = ('comma (",")', "comma", ",")
-SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")
 
 
 @dataclass(frozen=True, slots=True)

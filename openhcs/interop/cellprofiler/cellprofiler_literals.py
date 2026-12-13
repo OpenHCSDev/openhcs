@@ -81,11 +81,14 @@ def cellprofiler_enum_from_literal(
     aliases: dict[str, CellProfilerEnumT] | None = None,
 ) -> CellProfilerEnumT:
     """Return an enum member matched by CellProfiler UI literal text."""
-    normalized = value.strip().lower()
+    normalized = value.strip().casefold()
     if aliases is not None and normalized in aliases:
         return aliases[normalized]
     for member in enum_type:
-        if normalized == str(member.value).lower():
+        if normalized == str(member.value).casefold() or any(
+            normalized == literal.strip().casefold()
+            for literal in CellProfilerLiteralEnumMixin.literals_for(member)
+        ):
             return member
     raise ValueError(
         f"Unsupported {enum_type.__name__} CellProfiler literal {value!r}."

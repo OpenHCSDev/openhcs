@@ -43,7 +43,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
     _labels_are_points_numba,
     _shrink_to_point_numba,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernel_primitives import (
     _binary_shrink_2d_numba,
     _binary_shrink_table_stack,
 )
