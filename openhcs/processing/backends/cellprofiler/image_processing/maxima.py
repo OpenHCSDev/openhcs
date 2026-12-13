@@ -23,7 +23,7 @@ from enum import Enum
 from arraypipe.memory.decorators import numpy
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-from typing import Annotated, ClassVar, TYPE_CHECKING
+from typing import Annotated, ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import scipy.ndimage
@@ -32,6 +32,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
+    StandardImageInputOutputSettingsMixin,
 )
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
@@ -220,6 +221,7 @@ def find_maxima_with_mask(
 
 
 class FindMaximaModule(
+    StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
@@ -228,8 +230,6 @@ class FindMaximaModule(
     function_name = "find_maxima"
     function_variants = ("find_maxima_with_mask",)
 
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
     label_maxima_setting = SettingNameFamily("Individually label maxima?")
     min_distance_setting = SettingNameFamily("Minimum distance between maxima")
     exclude_mode_setting = SettingNameFamily("Method for excluding background")
@@ -237,14 +237,6 @@ class FindMaximaModule(
     mask_image_setting = SettingNameFamily("Select the image to use as a mask")
     mask_objects_setting = SettingNameFamily("Select the objects to search within")
 
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting,
-        ImageArtifactType,
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting,
-        ImageArtifactType,
-    )
     mask_image_binding = SettingToKeywordBinding.input(
         mask_image_setting,
         ImageArtifactType,
@@ -254,8 +246,8 @@ class FindMaximaModule(
         ObjectLabelsArtifactType,
     )
     setting_bindings = (
-        input_image_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             label_maxima_setting,
             "label_maxima",

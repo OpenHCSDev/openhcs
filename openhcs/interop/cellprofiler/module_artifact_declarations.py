@@ -71,6 +71,32 @@ class DirectCallableCellProfilerModule(CellProfilerModule):
         return None
 
 
+class StandardImageInputOutputSettingsMixin:
+    """Shared standard input/output image setting names and bindings."""
+
+    input_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Select the input image"
+    )
+    output_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Name the output image"
+    )
+    input_image_binding: ClassVar[SettingToKeywordBinding] = (
+        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType)
+    )
+    output_image_binding: ClassVar[SettingToKeywordBinding] = (
+        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType)
+    )
+
+
+class StandardImageTransformSettingsMixin(StandardImageInputOutputSettingsMixin):
+    """Shared default (input_image_binding, output_image_binding) tuple."""
+
+    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
+    )
+
+
 class ArtifactExportModule(DirectCallableCellProfilerModule):
     """Parent for modules whose materialized outputs expose selected artifacts."""
 

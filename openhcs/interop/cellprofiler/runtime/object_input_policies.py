@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementTable
@@ -76,6 +77,13 @@ class MeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "measurement_tables"
     annotation_type = tuple[MeasurementTable, ...]
     parameter_default = ()
+
+
+class OptionalArrayRuntimeParameter(KeywordRuntimeParameter):
+    """Runtime-bound optional ndarray parameter defaulting to None."""
+
+    annotation_type = np.ndarray | None
+    parameter_default = None
 
 
 class SingleObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):

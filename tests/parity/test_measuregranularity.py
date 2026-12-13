@@ -13,14 +13,16 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity import (
     measure_granularity_objects,
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
-    GRANULARITY_SPECTRUM_LENGTH,
-    GranularityImageSeriesCache,
-    GranularityImageSeriesRequest,
-    GranularitySamplingGrid,
     GranularitySpectrumDescriptor,
     GranularitySpectrumDescriptorDeclaration,
     ImageGranularityMeasurementRows,
     ObjectGranularityMeasurementRows,
+)
+from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import (
+    GRANULARITY_SPECTRUM_LENGTH,
+    GranularityImageSeriesCache,
+    GranularityImageSeriesRequest,
+    GranularitySamplingGrid,
     background_corrected_pixels,
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (

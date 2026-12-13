@@ -7,7 +7,7 @@ from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
@@ -48,12 +48,10 @@ from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_ima
 from openhcs.processing.backends.cellprofiler.io_and_display.display_modules import DisplayModule
 
 
-class _DisplayMeasurementsRuntimeParameter(KeywordRuntimeParameter):
+class _DisplayMeasurementsRuntimeParameter(OptionalArrayRuntimeParameter):
     """Runtime-bound object measurement vector rendered by DisplayDataOnImage."""
 
     parameter_name = "measurements"
-    annotation_type = np.ndarray | None
-    parameter_default = None
 
 
 @numpy(contract=Pure2DContract)

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -25,14 +26,12 @@ from openhcs.processing.backends.cellprofiler.enhancement.edge_request import (
 )
 
 
-class EnhanceEdgesModule(CellProfilerModule):
+class EnhanceEdgesModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
     module_name = "EnhanceEdges"
     function_name = "enhance_edges"
-    input_image_setting = "Select the input image"
-    output_image_setting = "Name the output image"
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             "Automatically calculate the threshold?", "automatic_threshold"
         ),

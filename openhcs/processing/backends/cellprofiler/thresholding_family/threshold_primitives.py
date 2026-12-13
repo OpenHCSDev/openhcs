@@ -7,7 +7,7 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementScalarLiteral
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.util.numba_runtime import njit
@@ -246,12 +246,10 @@ class GuideThresholdMeasurementField:
     guide_threshold: float = 0.0
 
 
-class _ThresholdEmbeddedMaskRuntimeParameter(KeywordRuntimeParameter):
+class _ThresholdEmbeddedMaskRuntimeParameter(OptionalArrayRuntimeParameter):
     """Mask projected from the primary image payload when one is present."""
 
     parameter_name = "mask"
-    annotation_type = np.ndarray | None
-    parameter_default = None
 
 
 class ModeRobustBackgroundCenterStrategy(RobustBackgroundCenterStrategy):

@@ -22,6 +22,9 @@ from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
@@ -59,23 +62,15 @@ def _parse_resize_interpolation_setting(value: str) -> str:
     return coerce_cellprofiler_enum(InterpolationMethod, value).value
 
 
-class ResizeModule(CellProfilerModule):
+class ResizeModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
     module_name = "Resize"
     function_name = "resize"
     function_variants = ("resize_volumetric",)
-    input_image_setting = SettingNameFamily("Select the input image")
     desired_dimensions_image_setting = SettingNameFamily(
         "Select the image with the desired dimensions"
     )
-    output_image_setting = SettingNameFamily("Name the output image")
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
     desired_dimensions_image_binding = SettingToKeywordBinding.input(
         desired_dimensions_image_setting, ImageArtifactType
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
     )
     method_setting = SettingNameFamily("Resizing method")
     factor_setting = SettingNameFamily("Resizing factor")
@@ -91,9 +86,9 @@ class ResizeModule(CellProfilerModule):
     planes_setting = SettingNameFamily("# of planes (z) in the final image")
     interpolation_setting = SettingNameFamily("Interpolation method")
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
         desired_dimensions_image_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             method_setting,
             "resize_method",
