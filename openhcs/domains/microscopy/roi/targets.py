@@ -219,7 +219,7 @@ class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields, ROIRe
 
     @property
     def summary_path(self) -> str:
-        return self.paths.related_output_path(self.options, self.options.summary_suffix)
+        return self.paths.related_output_path(self.options.summary_suffix)
 
     def projected_path(
         self,

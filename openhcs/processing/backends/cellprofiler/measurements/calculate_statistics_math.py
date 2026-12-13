@@ -322,13 +322,13 @@ def _statistics_feature_series(
         object_names = (
             (CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE),)
             if table.subject.scope.is_sample
-            else semantics.object_names(table)
+            else semantics.object_names()
         )
         for object_name in object_names:
             query_object_name = (
                 None if table.subject.scope.is_sample else object_name
             )
-            for feature_name in sorted(semantics.feature_names(table)):
+            for feature_name in sorted(semantics.feature_names()):
                 if (
                     feature_name in MeasurementRowAxisField.field_names()
                     or feature_name in MeasurementRowValueField.field_names()

@@ -27,7 +27,9 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
-from openhcs.runtime.napari.napari_display_coordinator import _NAPARI_COMPONENT_DISPLAY_COORDINATOR
+from openhcs.runtime.napari.napari_display_coordinator import (
+    NapariComponentAwareDisplayCoordinator,
+)
 from openhcs.runtime.napari.napari_navigation_actions import (
     NapariMountedRouteControlAction,
     NapariNavigationControlAction,
@@ -283,7 +285,7 @@ class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlActio
             request = message.get(ViewerControlResponseField.PAYLOAD.value)
             if not isinstance(request, ViewerWindowLayerRetirementRequest):
                 raise TypeError("Retirement requires ViewerWindowLayerRetirementRequest.")
-            retired = _NAPARI_COMPONENT_DISPLAY_COORDINATOR.retire_layers(server, request)
+            retired = NapariComponentAwareDisplayCoordinator(server).retire_layers(request)
             record = ViewerLayerRetirementResult(
                 applied=True, retired_route_keys=retired,
                 remaining_route_keys=tuple(server.layer_route_state.layers),

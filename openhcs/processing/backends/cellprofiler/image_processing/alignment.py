@@ -115,16 +115,14 @@ class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule
 
         def rows(self) -> MeasurementSparseColumnarRows:
             records: list[dict[str, object]] = []
-            slice_field = self.source_field_annotated_by(
-                AlignShiftMeasurement,
+            row_schema = self.producer_row_schema(AlignShiftMeasurement)
+            slice_field = row_schema.field_annotated_by(
                 MeasurementRowAxisField.SLICE_INDEX,
             )
-            output_index_field = self.source_field_annotated_by(
-                AlignShiftMeasurement,
+            output_index_field = row_schema.field_annotated_by(
                 _AlignShiftFieldRole.IMAGE_OUTPUT_INDEX,
             )
-            shift_fields = self.source_fields_annotated_with(
-                AlignShiftMeasurement,
+            shift_fields = row_schema.fields_annotated_with(
                 RuntimeMeasurementFeature,
             )
             if not shift_fields:

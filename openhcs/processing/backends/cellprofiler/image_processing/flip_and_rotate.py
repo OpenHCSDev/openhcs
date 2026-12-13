@@ -281,8 +281,7 @@ class FlipAndRotateModule(
 
         def rows(self) -> MeasurementProjectedColumnarRows:
             source_rows = self.results
-            slice_field = self.source_field_annotated_by(
-                RotationResult,
+            slice_field = self.producer_row_schema(RotationResult).field_annotated_by(
                 MeasurementRowAxisField.SLICE_INDEX,
             )
             angle_field = self.source_field("rotation_angle")

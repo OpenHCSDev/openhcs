@@ -1528,7 +1528,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             aggregate_features = tuple(
                 sorted(
                     feature_name
-                    for feature_name in semantics.feature_names(table)
+                    for feature_name in semantics.feature_names()
                     if RelateObjectsModule.aggregates_child_measurement_feature(
                         feature_name
                     )
@@ -1604,10 +1604,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             for (
                 feature_name,
                 indexes_by_local_slice,
-            ) in ColumnarMeasurementTableSchema.from_table(
-                table
-            ).non_absent_feature_value_indexes(
-                table,
+            ) in semantics.non_absent_feature_value_indexes(
                 queries,
                 {
                     feature_name: {child_spec.name: query.query_object_name}
