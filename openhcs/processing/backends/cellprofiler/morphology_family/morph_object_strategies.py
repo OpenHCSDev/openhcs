@@ -10,7 +10,7 @@ from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLa
 from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
+from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (
@@ -330,15 +330,11 @@ class CombineObjectsStats:
 
 
 class CombineObjectsStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[CombineObjectsMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[CombineObjectsMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Nominal object-label combination strategy."""
 
     __registry_key__ = "method_label"
-
-    @classmethod
-    def for_method(cls, method: CombineObjectsMethod) -> CombineObjectsStrategy:
-        return cls.for_enum_member(method)
 
     @abstractmethod
     def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
@@ -597,23 +593,18 @@ class MergeObjectsStrategy(SplitOrMergeOperationStrategy):
 
 
 class SplitOrMergeMergeMethodStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[SplitOrMergeMergeMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[SplitOrMergeMergeMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Nominal implementation for one SplitOrMergeObjects merge method."""
 
     __registry_config__ = RegistryConfig(
         registry_dict=LazyDiscoveryDict(enable_cache=False),
         key_attribute="strategy_label",
+        key_extractor=enum_key_from_class,
         skip_if_no_key=True,
         discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
     )
     method: ClassVar[SplitOrMergeMergeMethod]
-
-    @classmethod
-    def for_method(
-        cls, method: SplitOrMergeMergeMethod
-    ) -> SplitOrMergeMergeMethodStrategy:
-        return cls.for_enum_member(method)
 
     @abstractmethod
     def merge(self, request: SplitOrMergeRequest) -> np.ndarray:

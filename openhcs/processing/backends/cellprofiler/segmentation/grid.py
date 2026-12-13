@@ -67,7 +67,7 @@ from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
-    cellprofiler_enum_from_literal,
+    CellProfilerLiteralEnumMixin,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -412,15 +412,9 @@ class DefineGridManualModule(
     ignored_settings = (drawing_image_setting,)
     _bound_kwargs = staticmethod(define_grid_bound_kwargs)
 
-    class DefinitionMethod(str, Enum):
+    class DefinitionMethod(CellProfilerLiteralEnumMixin, str, Enum):
         manual = "Manual"
         automatic = "Automatic"
-
-        @classmethod
-        def from_literal(
-            cls, value: DefineGridManualModule.DefinitionMethod | str
-        ) -> DefineGridManualModule.DefinitionMethod:
-            return cellprofiler_enum_from_literal(cls, value)
 
     definition_method_default = DefinitionMethod.manual
     cycle_scope_binding = SettingToKeywordBinding(

@@ -53,6 +53,7 @@ from arraypipe.source.source_selectors import (
     SourceSelector,
 )
 from arraypipe.source.source_spatial_domain import VolumeSourceSpatialDomain
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from arraypipe.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
@@ -178,7 +179,7 @@ class _PrimaryPlaneChannelPolicy(_NamesAndTypesChannelPolicy):
         return allocator.attach_single(binding)
 
 
-class CellProfilerSourceImageType(Enum):
+class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler source image type lowered to generic binding behavior."""
 
     def __new__(
@@ -291,14 +292,6 @@ class CellProfilerSourceImageType(Enum):
         _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS,
         _NamesAndTypesChannelPolicy,
     )
-
-    @classmethod
-    def from_literal(cls, value: str) -> CellProfilerSourceImageType:
-        normalized = value.strip().casefold()
-        for member in cls:
-            if member.value == normalized:
-                return member
-        raise ValueError(f"Unsupported CellProfiler source image type {value!r}.")
 
     def binding(
         self,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar, Generic, Self, TypeVar
+from typing import ClassVar, Generic, TypeVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -27,7 +27,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     OpencvBackendProvider,
 )
 
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -212,13 +211,9 @@ _FeatureMethodT = TypeVar("_FeatureMethodT", bound=Enum)
 
 
 class FeatureEnhancementStrategyMixin(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[_FeatureMethodT], ABC, Generic[_FeatureMethodT]
+    MethodKeyedStrategy[_FeatureMethodT], ABC, Generic[_FeatureMethodT]
 ):
     """Shared enum-keyed dispatch contract for feature enhancement strategies."""
-
-    @classmethod
-    def for_method(cls, method: _FeatureMethodT) -> Self:
-        return cls.for_enum_member(method)
 
     @abstractmethod
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:

@@ -15,7 +15,6 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.pipeline.function_contracts import special_inputs
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
@@ -252,8 +251,7 @@ class CorrectIlluminationApplyModule(CellProfilerModule):
 
 
 class IlluminationCorrectionStrategy(
-    MethodKeyedStrategy,
-    EnumKeyedStrategyMixin[IlluminationCorrectionMethod], ABC,
+    MethodKeyedStrategy[IlluminationCorrectionMethod], ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Nominal correction implementation for one CellProfiler method."""

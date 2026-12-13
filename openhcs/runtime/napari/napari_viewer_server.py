@@ -2444,16 +2444,6 @@ class NapariResultSelectionController:
         self._notify_selection_observers()
         return linked
 
-    def select_result_element(
-        self,
-        layer: NapariLayerHandle,
-        data_index: int,
-    ) -> tuple[tuple[NapariLayerHandle, tuple[int, ...]], ...]:
-        """Select the complete declared result subject containing one row."""
-
-        NapariResultElementSelections.require_data_index(layer, data_index)
-        return self._synchronize_linked_group(layer, data_index)
-
     def _apply_selection(
         self,
         layer_reference: weakref.ReferenceType[object],

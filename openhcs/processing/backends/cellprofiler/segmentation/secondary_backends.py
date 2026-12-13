@@ -9,10 +9,7 @@ from typing import Callable, ClassVar, TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import (
-    EnumKeyedStrategyMixin,
-    RegisteredLeafClassSpec,
-)
+from metaclass_registry.strategies import RegisteredLeafClassSpec
 
 from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -314,8 +311,7 @@ class ThresholdMethod(Enum):
 
 
 class ThresholdCalculator(
-    MethodKeyedStrategy,
-    EnumKeyedStrategyMixin[ThresholdMethod], ABC,
+    MethodKeyedStrategy[ThresholdMethod], ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Threshold strategy for one closed CellProfiler threshold method."""

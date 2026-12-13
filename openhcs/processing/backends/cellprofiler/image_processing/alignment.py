@@ -51,7 +51,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
-    cellprofiler_enum_from_literal,
+    CellProfilerLiteralEnumMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
@@ -256,34 +256,24 @@ class AlignModule(
         SettingToKeywordBinding.output(second_output_setting, ImageArtifactType),
     )
 
-    class AdditionalMode(str, Enum):
+    class AdditionalMode(CellProfilerLiteralEnumMixin, str, Enum):
         SIMILARLY = "Similarly"
 
-        @classmethod
-        def from_literal(
-            cls, value: AlignModule.AdditionalMode | str
-        ) -> AlignModule.AdditionalMode:
-            return cellprofiler_enum_from_literal(cls, value)
-
-    class CropMode(str, Enum):
+    class CropMode(CellProfilerLiteralEnumMixin, str, Enum):
         KEEP_SIZE = "Keep size"
         CROP_TO_ALIGNED_REGION = "Crop to aligned region"
         PAD_IMAGES = "Pad images"
 
         @classmethod
-        def from_literal(
-            cls, value: AlignModule.CropMode | str
-        ) -> AlignModule.CropMode:
-            return cellprofiler_enum_from_literal(
-                cls,
-                value,
-                aliases={
-                    "yes": cls.CROP_TO_ALIGNED_REGION,
-                    "true": cls.CROP_TO_ALIGNED_REGION,
-                    "no": cls.KEEP_SIZE,
-                    "false": cls.KEEP_SIZE,
-                },
-            )
+        def _literal_aliases(
+            cls,
+        ) -> dict[str, AlignModule.CropMode]:
+            return {
+                "yes": cls.CROP_TO_ALIGNED_REGION,
+                "true": cls.CROP_TO_ALIGNED_REGION,
+                "no": cls.KEEP_SIZE,
+                "false": cls.KEEP_SIZE,
+            }
 
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
         *fixed_image_input_bindings,

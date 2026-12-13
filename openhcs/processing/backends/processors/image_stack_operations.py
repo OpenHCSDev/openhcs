@@ -19,7 +19,6 @@ from typing import Any
 import numpy as np
 from arraybridge.libraries import ArrayLibrary
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from arraypipe.registry import MethodKeyedStrategy
 from openhcs.processing.backends.processors.method_axes import (
@@ -128,7 +127,7 @@ def min_projection(ops: ArrayLibrary, stack: Any) -> Any:
 
 
 class StackProjection(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[StackProjectionMethod], metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[StackProjectionMethod], metaclass=AutoRegisterMeta
 ):
     """One leading-axis projection, keyed by its method value."""
 
@@ -171,7 +170,7 @@ def create_projection(ops: ArrayLibrary, stack: Any, method: Any) -> Any:
 # ----- spatial binning (NumPy-compatible libraries) -----
 
 
-class SpatialBin(MethodKeyedStrategy, EnumKeyedStrategyMixin[SpatialBinMethod], metaclass=AutoRegisterMeta):
+class SpatialBin(MethodKeyedStrategy[SpatialBinMethod], metaclass=AutoRegisterMeta):
     """Reduction applied within each spatial bin."""
 
     @abstractmethod

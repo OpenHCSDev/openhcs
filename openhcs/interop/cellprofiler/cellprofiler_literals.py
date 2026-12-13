@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import ClassVar, TypeVar
+from typing import ClassVar, Self, TypeVar, cast
 import warnings
 
 CellProfilerEnumT = TypeVar("CellProfilerEnumT", bound=Enum)
@@ -25,6 +25,24 @@ class CellProfilerLiteralEnumMixin:
         if type(member) in cls._literal_enum_types:
             return member.cellprofiler_literals
         return ()
+
+    @classmethod
+    def _literal_aliases(cls) -> dict[str, Self] | None:
+        return None
+
+    @classmethod
+    def from_literal(cls, value: Self | str) -> Self:
+        """Return the enum member matching a CellProfiler UI literal."""
+        if isinstance(value, cls):
+            return value
+        return cast(
+            Self,
+            cellprofiler_enum_from_literal(
+                cast(type[Enum], cls),
+                cast(str, value),
+                aliases=cast(dict[str, Enum] | None, cls._literal_aliases()),
+            ),
+        )
 
 
 def decode_cellprofiler_setting_literal(value: str) -> str:

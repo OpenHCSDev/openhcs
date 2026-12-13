@@ -9,6 +9,7 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.registry import MethodKeyedStrategy
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import image_quality_has_multiple_unique_values
@@ -98,21 +99,19 @@ class ImageQualityThresholdRequest:
     assign_middle_to_foreground: CellProfilerThresholdAssignment
 
 
-class ImageQualityThresholdStrategy(ABC, metaclass=AutoRegisterMeta):
+class ImageQualityThresholdStrategy(
+    MethodKeyedStrategy[ImageQualityThresholdMethod], ABC, metaclass=AutoRegisterMeta
+):
     """Registered threshold primitive for MeasureImageQuality threshold metrics."""
-
-    __registry_key__ = "method"
-    __skip_if_no_key__ = True
-    method: ClassVar[ImageQualityThresholdMethod | None] = None
 
     @classmethod
     def for_method(
         cls, method: ImageQualityThresholdMethod
     ) -> ImageQualityThresholdStrategy:
-        strategy_type = cls.__registry__.get(method)
-        if strategy_type is None:
-            raise NotImplementedError(f"Threshold method {method} not supported.")
-        return strategy_type()
+        try:
+            return super().for_method(method)
+        except KeyError as exc:
+            raise NotImplementedError(f"Threshold method {method} not supported.") from exc
 
     @abstractmethod
     def threshold(self, request: ImageQualityThresholdRequest) -> float:
