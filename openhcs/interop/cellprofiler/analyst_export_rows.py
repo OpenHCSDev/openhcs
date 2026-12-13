@@ -80,11 +80,9 @@ def _source_image_projection_values(
         CellProfilerSourceImageProjectionField.URL: source_path.resolve().as_uri(),
         CellProfilerSourceImageProjectionField.WIDTH: width,
     }
+    source_image = dialect.for_source_image(source_image_name)
     return {
-        dialect.source_image_feature_field(
-            source_image_name,
-            field.field_spec,
-        ).name: value
+        source_image.feature_field(field.field_spec).name: value
         for field, value in values_by_field.items()
     }
 
@@ -245,7 +243,10 @@ class CPATableRowProjection:
 
         layout = measurement_table_row_layout_from_fields(table.rows.fields)
         structural_fields = (
-            (self.dialect.image_id_field(), self.dialect.object_id_field(subject))
+            (
+                self.dialect.image_id_field(),
+                self.dialect.for_subject(subject).object_id_field(),
+            )
             if subject.scope.is_object
             else (
                 (self.dialect.image_id_field(),)
@@ -336,6 +337,7 @@ class CPATableRowProjection:
             frozenset((normalized_field_name,))
         ):
             return self.dialect.image_id_field()
+        subject_dialect = self.dialect.for_subject(subject)
         if subject.scope.is_object and (
             field_name == table.subject.object_id_field
             or row_identity.selected_object_identity_field(
@@ -343,7 +345,7 @@ class CPATableRowProjection:
             )
             is not None
         ):
-            return self.dialect.object_id_field(subject)
+            return subject_dialect.object_id_field()
         if field_name in MeasurementRowAxisField.field_names():
             return None
         fields_by_name = {field.name: field for field in table.rows.fields}
@@ -370,10 +372,7 @@ class CPATableRowProjection:
             required=source_field.required,
         )
         projected_field = project_database_field(projected_field)
-        return self.dialect.measurement_field(
-            subject,
-            projected_field,
-        )
+        return subject_dialect.measurement_field(projected_field)
 
     def _project_runtime_rows(
         self,
@@ -505,11 +504,8 @@ class CPATableRowProjection:
             raw_source_path = plane_provenance.source_path
             if raw_source_path is not None:
                 source_path = self._resolved_source_path(raw_source_path)
-                values.update(
-                    self.dialect.source_image_file_values(
-                        source_path, source_image_name
-                    )
-                )
+                source_image = self.dialect.for_source_image(source_image_name)
+                values.update(source_image.file_values(source_path))
                 # Every contributor must agree on the physical source. The held
                 # image row already owns the derived file fields for that source.
                 _merge_projected_row_values(
@@ -519,16 +515,12 @@ class CPATableRowProjection:
                 )
                 if source_path.is_file():
                     values[
-                        self.dialect.source_image_feature_field(
-                            source_image_name,
+                        source_image.feature_field(
                             CellProfilerSourceImageProjectionField.URL.field_spec,
                         ).name
                     ] = source_path.resolve().as_uri()
                     source_fields = tuple(
-                        self.dialect.source_image_feature_field(
-                            source_image_name,
-                            field.field_spec,
-                        ).name
+                        source_image.feature_field(field.field_spec).name
                         for field in CellProfilerSourceImageProjectionField
                     )
                     if not all(field in target for field in source_fields):
@@ -549,8 +541,7 @@ class CPATableRowProjection:
                             else 0
                         )
                         values[
-                            self.dialect.source_image_feature_field(
-                                source_image_name,
+                            source_image.feature_field(
                                 CellProfilerSourceImageProjectionField.FRAME.field_spec,
                             ).name
                         ] = frame
@@ -723,7 +714,7 @@ class CPATableRowProjection:
         )
         pixels = np.asarray(payload.data)
         planes = self._thumbnail_planes(pixels, len(image_numbers))
-        thumbnail_field = self.dialect.thumbnail_field(image_name)
+        thumbnail_field = self.dialect.for_source_image(image_name).thumbnail_field()
         image_id_field = self.dialect.image_id_field()
         for image_number, plane in zip(image_numbers, planes, strict=True):
             target = image_rows_by_number.setdefault(

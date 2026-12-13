@@ -364,16 +364,16 @@ class FijiBatchDispatcher:
         work_unit_completed: Callable[[], None] | None = None,
     ) -> None:
         """Process a Fiji window group while the hyperstack lock is held."""
-        coordinate_resolution = self.server.windows.resolve_coordinates(
-            request.window_key,
+        window = self.server.windows.state_for(request.window_key)
+        coordinate_resolution = window.resolve_coordinates(
             request.coordinate_components.collect(request.items),
         )
         coordinates = coordinate_resolution.coordinates
 
         coordinate_resolution.when_has_stored_dimensions(request, coordinates, logger)
 
-        self.server.windows.store_fixed_labels(request.window_key, request.fixed_labels)
-        self.server.windows.store_dimensions(request.window_key, coordinates)
+        window.store_fixed_labels(request.fixed_labels)
+        window.store_dimensions(coordinates)
 
         FijiPayloadKindGroups.from_items(request.items).dispatch(
             self.server,

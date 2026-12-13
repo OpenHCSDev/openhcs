@@ -267,7 +267,8 @@ class FijiViewerServer(
         This avoids the expensive min/max recalculation that happens when rebuilding.
         """
         # Get existing metadata
-        existing_images = self.windows.images(window_key)
+        window = self.windows.state_for(window_key)
+        existing_images = window.image_list()
         existing_collection = FijiImageItemCollection.from_images(existing_images)
         new_collection = FijiImageItemCollection.from_images(new_images)
 
@@ -362,7 +363,7 @@ class FijiViewerServer(
                 work_unit_completed()
 
             # Update metadata
-            self.windows.replace_images(window_key, list(existing_lookup.values()))
+            window.replace_images(list(existing_lookup.values()))
 
             # CRITICAL: Do NOT apply auto-contrast during incremental updates!
             # Only repaint window - auto-contrast will be applied on FINAL batch
@@ -1007,7 +1008,7 @@ class FijiViewerServer(
 
         # Store BEFORE showing to prevent race condition where next batch arrives
         # before hyperstack is registered, causing duplicate window creation
-        self.windows.store_hyperstack(window_key, imp, all_images)
+        self.windows.state_for(window_key).store_hyperstack(imp, all_images)
 
         # Show after storing (imp.show() may be async on Swing thread)
         imp.show()

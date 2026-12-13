@@ -76,20 +76,18 @@ class CPAImageWorkspaceAxis(TableNameCPAWorkspaceAxis):
     measurement_type = "Image"
 
     def field_name(self, dialect):
-        return dialect.measurement_field(
+        return dialect.for_subject(
             MeasurementSubject(MeasurementScope.SAMPLE, CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE]),
-            FieldSpec(self.measurement, None),
-        ).name
+        ).measurement_field(FieldSpec(self.measurement, None)).name
 
 
 class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
     measurement_type = "Object"
 
     def field_name(self, dialect):
-        return dialect.measurement_field(
+        return dialect.for_subject(
             MeasurementSubject(MeasurementScope.OBJECT, self.object_name),
-            FieldSpec(self.measurement, None),
-        ).name
+        ).measurement_field(FieldSpec(self.measurement, None)).name
 
     def table_name(self, dialect):
         # CP4281 workspace references Per_Object even for per-object exports.

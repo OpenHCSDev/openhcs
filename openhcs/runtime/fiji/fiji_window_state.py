@@ -187,22 +187,47 @@ class FijiWindowState:
             return 1
         return 0
 
-    def for_state_group_id(self, owner: FijiWindowRegistry) -> None:
-        """Handle state presence for FijiWindowRegistry.group_id."""
+    def group_id(self, owner: FijiWindowRegistry) -> int:
+        """Return or allocate this window's ROI group identifier."""
         if self.roi_group_id is None:
-            self.roi_group_id = owner._next_group_id
-            owner._next_group_id += 1
+            self.roi_group_id = owner.allocate_group_id()
+        return self.roi_group_id
 
-    def for_state_store_hyperstack(self, image_plus) -> None:
-        """Handle state presence for FijiWindowRegistry.store_hyperstack."""
+    def store_dimensions(self, coordinates: FijiHyperstackCoordinates) -> None:
+        self.dimension_storage = coordinates.storage()
+
+    def store_fixed_labels(
+        self,
+        fixed_labels: Sequence[tuple[str, ComponentValue]],
+    ) -> None:
+        self.fixed_labels = tuple(fixed_labels)
+
+    def image_list(self) -> list[FijiImagePayload]:
+        return list(self.images)
+
+    def replace_images(self, images: Sequence[FijiImagePayload]) -> None:
+        self.images = list(images)
+
+    def store_hyperstack(
+        self,
+        image_plus,
+        images: Sequence[FijiImagePayload],
+    ) -> None:
         if self.image_plus is not None and self.image_plus is not image_plus:
             self.close_hyperstack()
+        self.image_plus = image_plus
+        self.images = list(images)
 
-    def for_state_resolve_coordinates(self, current_coordinates: FijiHyperstackCoordinates) -> FijiWindowCoordinateResolution:
-        """Handle state presence for FijiWindowRegistry.resolve_coordinates."""
+    def resolve_coordinates(
+        self,
+        current_coordinates: FijiHyperstackCoordinates,
+    ) -> FijiWindowCoordinateResolution:
         if self.dimension_storage is None:
             return FijiWindowCoordinateResolution(current_coordinates)
-        return HasStoredDimensionsFijiWindowCoordinateResolution(current_coordinates.merge_storage(self.dimension_storage), self.dimension_storage)
+        return HasStoredDimensionsFijiWindowCoordinateResolution(
+            current_coordinates.merge_storage(self.dimension_storage),
+            self.dimension_storage,
+        )
 
 
 class FijiWindowRegistry:
@@ -211,6 +236,14 @@ class FijiWindowRegistry:
     def __init__(self) -> None:
         self._states: dict[str, FijiWindowState] = {}
         self._next_group_id = 1
+
+    def allocate_group_id(self) -> int:
+        group_id = self._next_group_id
+        self._next_group_id += 1
+        return group_id
+
+    def get(self, window_key: str) -> FijiWindowState | None:
+        return self._states.get(window_key)
 
     def state_for(self, window_key: str) -> FijiWindowState:
         if window_key not in self._states:
@@ -224,30 +257,6 @@ class FijiWindowRegistry:
         for state in self._states.values():
             state.dimension_storage = None
             state.fixed_labels = ()
-
-    def resolve_coordinates(
-        self,
-        window_key: str,
-        current_coordinates: FijiHyperstackCoordinates,
-    ) -> FijiWindowCoordinateResolution:
-        state = self._states.get(window_key)
-        if state is None:
-            return FijiWindowCoordinateResolution(current_coordinates)
-        return state.for_state_resolve_coordinates(current_coordinates)
-
-    def store_dimensions(
-        self,
-        window_key: str,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> None:
-        self.state_for(window_key).dimension_storage = coordinates.storage()
-
-    def store_fixed_labels(
-        self,
-        window_key: str,
-        fixed_labels: Sequence[tuple[str, ComponentValue]],
-    ) -> None:
-        self.state_for(window_key).fixed_labels = tuple(fixed_labels)
 
     def fixed_labels(self, window_key: str) -> FijiFixedLabels:
         state = self._states.get(window_key)
@@ -264,33 +273,7 @@ class FijiWindowRegistry:
         self.remove(window_key, close_hyperstack=False)
         return None
 
-    def images(self, window_key: str) -> list[FijiImagePayload]:
-        return list(self.state_for(window_key).images)
-
-    def replace_images(
-        self,
-        window_key: str,
-        images: Sequence[FijiImagePayload],
-    ) -> None:
-        self.state_for(window_key).images = list(images)
-
-    def store_hyperstack(
-        self,
-        window_key: str,
-        image_plus,
-        images: Sequence[FijiImagePayload],
-    ) -> None:
-        state = self.state_for(window_key)
-        state.for_state_store_hyperstack(image_plus)
-        state.image_plus = image_plus
-        state.images = list(images)
-
     def remove(self, window_key: str, *, close_hyperstack: bool = True) -> None:
         state = self._states.pop(window_key, None)
         if state is not None and close_hyperstack:
             state.close_hyperstack()
-
-    def group_id(self, window_key: str) -> int:
-        state = self.state_for(window_key)
-        state.for_state_group_id(self)
-        return state.roi_group_id

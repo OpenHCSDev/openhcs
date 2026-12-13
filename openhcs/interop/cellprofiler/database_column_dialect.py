@@ -33,6 +33,174 @@ _OBJECT_LOCATION_AXES: tuple[str, ...] = ("X", "Y", "Z")
 
 
 @dataclass(frozen=True, slots=True)
+class SourceImageColumnDialect:
+    """CellProfiler database column projections bound to one source image name."""
+
+    source_image_name: str
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "source_image_name",
+            CellProfilerDatabaseColumnDialect._required(
+                self.source_image_name,
+                "source_image_name",
+            ),
+        )
+
+    def path_field(self) -> FieldSpec:
+        return FieldSpec(
+            "Image_"
+            f"{CellProfilerImageStructuralFieldFamily.PATH_NAME.qualified_name(self.source_image_name)}",
+            str,
+            required=False,
+        )
+
+    def file_field(self) -> FieldSpec:
+        return FieldSpec(
+            "Image_"
+            f"{CellProfilerImageStructuralFieldFamily.FILE_NAME.qualified_name(self.source_image_name)}",
+            str,
+            required=False,
+        )
+
+    def feature_field(self, field_spec: FieldSpec) -> FieldSpec:
+        return replace(
+            field_spec,
+            name=f"Image_{field_spec.name}_{self.source_image_name}",
+        )
+
+    def thumbnail_field(self) -> FieldSpec:
+        return FieldSpec(
+            f"Image_Thumbnail_{self.source_image_name}",
+            bytes,
+            required=False,
+        )
+
+    def file_values(self, source_path: Path) -> dict[str, str]:
+        """Project this named source identity without reading its image pixels."""
+        return {
+            self.path_field().name: str(source_path.parent),
+            self.file_field().name: source_path.name,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class SubjectColumnDialect:
+    """CellProfiler database column projections bound to one measurement subject."""
+
+    dialect: CellProfilerDatabaseColumnDialect
+    subject: MeasurementSubject
+
+    def _required_object_name(self) -> str:
+        return CellProfilerDatabaseColumnDialect._required(
+            self.subject.object_name or "",
+            "subject.object_name",
+        )
+
+    def object_id_field(self) -> FieldSpec:
+        object_name = self._required_object_name()
+        return FieldSpec(
+            f"{object_name}_{CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value}",
+            int,
+            required=True,
+        )
+
+    def measurement_field(self, field_spec: FieldSpec) -> FieldSpec:
+        if self.subject.scope.is_sample:
+            raw_name = f"Image_{field_spec.name}"
+        elif self.subject.scope.is_object:
+            raw_name = f"{self._required_object_name()}_{field_spec.name}"
+        elif self.subject.scope.is_run:
+            raw_name = field_spec.name
+        else:
+            raise ValueError(
+                "CellProfiler measurement fields require image, object, or "
+                f"experiment scope, got {self.subject.scope.value!r}."
+            )
+        return replace(field_spec, name=raw_name)
+
+    def source_measurement_field(self, external_field: FieldSpec) -> FieldSpec:
+        """Invert one exact external measurement field for this bound subject."""
+        raw_name = self.dialect.source_name(external_field.name)
+        if raw_name == self.dialect.image_id_field().name:
+            return replace(external_field, name=raw_name)
+        if self.subject.scope.is_object and raw_name == self.object_id_field().name:
+            return replace(
+                external_field,
+                name=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
+            )
+        if self.subject.scope.is_sample:
+            aggregate_statistic = CellProfilerImageAggregateStatistic.for_field_name(
+                raw_name
+            )
+            if aggregate_statistic is not None:
+                object_field = replace(
+                    external_field,
+                    name=raw_name[len(aggregate_statistic.field_prefix) :],
+                )
+                if not object_field.name:
+                    raise ValueError(
+                        f"CellProfiler aggregate field {external_field.name!r} has "
+                        "no object feature name."
+                    )
+                if (
+                    self.dialect.image_aggregate_field(
+                        aggregate_statistic,
+                        object_field,
+                    ).name
+                    != raw_name
+                ):
+                    raise ValueError(
+                        "CellProfiler aggregate field does not round-trip through "
+                        f"the database dialect: {external_field.name!r}."
+                    )
+                return replace(external_field, name=raw_name)
+
+        if self.subject.scope.is_sample:
+            prefix = "Image_"
+        elif self.subject.scope.is_object:
+            prefix = f"{self._required_object_name()}_"
+        elif self.subject.scope.is_run:
+            prefix = ""
+        else:
+            raise ValueError(
+                "CellProfiler measurement fields require image, object, or "
+                f"experiment scope, got {self.subject.scope.value!r}."
+            )
+        if prefix and not raw_name.startswith(prefix):
+            raise ValueError(
+                f"CellProfiler field {external_field.name!r} is not owned by "
+                f"measurement subject {self.subject.name!r}."
+            )
+        source_field = replace(external_field, name=raw_name[len(prefix) :])
+        if not source_field.name:
+            raise ValueError(
+                f"CellProfiler field {external_field.name!r} has no feature name."
+            )
+        projected_name = self.measurement_field(source_field).name
+        if projected_name != raw_name:
+            raise ValueError(
+                "CellProfiler measurement field does not round-trip through the "
+                f"database dialect: {external_field.name!r}."
+            )
+        return source_field
+
+    def object_location_field(self, axis_name: str) -> FieldSpec:
+        object_name = self._required_object_name()
+        normalized_axis = axis_name.strip().upper()
+        if normalized_axis not in _OBJECT_LOCATION_AXES:
+            raise ValueError(
+                f"CellProfiler object location axis must be X, Y, or Z; got {axis_name!r}."
+            )
+        return FieldSpec(
+            f"{object_name}_Location_Center_{normalized_axis}",
+            float,
+            required=False,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
     """Construct and finally map CellProfiler/CPA database names."""
 
@@ -162,18 +330,14 @@ class CellProfilerDatabaseColumnDialect:
             ).items()
         }
 
-    def source_image_file_values(
-        self,
-        source_path: Path,
-        source_image_name: str,
-    ) -> dict[str, str]:
-        """Project a named source identity without reading its image pixels."""
-        return {
-            self.source_image_path_field(source_image_name).name: str(
-                source_path.parent
-            ),
-            self.source_image_file_field(source_image_name).name: source_path.name,
-        }
+    @staticmethod
+    def for_source_image(source_image_name: str) -> SourceImageColumnDialect:
+        """Bind column projections to one named CellProfiler source image."""
+        return SourceImageColumnDialect(source_image_name)
+
+    def for_subject(self, subject: MeasurementSubject) -> SubjectColumnDialect:
+        """Bind column projections to one declared measurement subject."""
+        return SubjectColumnDialect(self, subject)
 
     def image_table_name(self) -> str:
         return f"{self.table_prefix}Per_Image"
@@ -237,18 +401,9 @@ class CellProfilerDatabaseColumnDialect:
     def image_id_field() -> FieldSpec:
         return FieldSpec("ImageNumber", int, required=True)
 
-    def object_id_field(
-        self,
-        subject: MeasurementSubject | None = None,
-    ) -> FieldSpec:
-        if subject is None:
-            return FieldSpec("ObjectNumber", int, required=True)
-        object_name = self._required_object_name(subject)
-        return FieldSpec(
-            f"{object_name}_{CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value}",
-            int,
-            required=True,
-        )
+    @staticmethod
+    def combined_object_id_field() -> FieldSpec:
+        return FieldSpec("ObjectNumber", int, required=True)
 
     def object_subject(
         self,
@@ -258,7 +413,7 @@ class CellProfilerDatabaseColumnDialect:
         """Invert an exact CPA object-table declaration into its subject."""
 
         raw_object_id = self.source_name(object_id_field_name)
-        combined_object_id = self.object_id_field().name
+        combined_object_id = self.combined_object_id_field().name
         if raw_object_id == combined_object_id:
             expected_table = self.combined_object_table_name()
             if table_name != expected_table:
@@ -287,7 +442,7 @@ class CellProfilerDatabaseColumnDialect:
             id_field=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
         )
         expected_table = self.object_table_name(object_name)
-        expected_object_id = self.object_id_field(subject).name
+        expected_object_id = self.for_subject(subject).object_id_field().name
         if table_name != expected_table or raw_object_id != expected_object_id:
             raise ValueError(
                 "CellProfiler CPA object declaration does not round-trip through "
@@ -297,98 +452,6 @@ class CellProfilerDatabaseColumnDialect:
                 f"expected_object_id={expected_object_id!r}."
             )
         return subject
-
-    def measurement_field(
-        self,
-        subject: MeasurementSubject,
-        field_spec: FieldSpec,
-    ) -> FieldSpec:
-        if subject.scope.is_sample:
-            raw_name = f"Image_{field_spec.name}"
-        elif subject.scope.is_object:
-            raw_name = f"{self._required_object_name(subject)}_{field_spec.name}"
-        elif subject.scope.is_run:
-            raw_name = field_spec.name
-        else:
-            raise ValueError(
-                "CellProfiler measurement fields require image, object, or "
-                f"experiment scope, got {subject.scope.value!r}."
-            )
-        return replace(field_spec, name=raw_name)
-
-    def source_measurement_field(
-        self,
-        subject: MeasurementSubject,
-        external_field: FieldSpec,
-    ) -> FieldSpec:
-        """Invert one exact external measurement field for a known subject."""
-
-        raw_name = self.source_name(external_field.name)
-        if raw_name == self.image_id_field().name:
-            return replace(external_field, name=raw_name)
-        if (
-            subject.scope.is_object
-            and raw_name == self.object_id_field(subject).name
-        ):
-            return replace(
-                external_field,
-                name=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
-            )
-        if subject.scope.is_sample:
-            aggregate_statistic = CellProfilerImageAggregateStatistic.for_field_name(
-                raw_name
-            )
-            if aggregate_statistic is not None:
-                object_field = replace(
-                    external_field,
-                    name=raw_name[len(aggregate_statistic.field_prefix) :],
-                )
-                if not object_field.name:
-                    raise ValueError(
-                        f"CellProfiler aggregate field {external_field.name!r} has "
-                        "no object feature name."
-                    )
-                if (
-                    self.image_aggregate_field(
-                        aggregate_statistic,
-                        object_field,
-                    ).name
-                    != raw_name
-                ):
-                    raise ValueError(
-                        "CellProfiler aggregate field does not round-trip through "
-                        f"the database dialect: {external_field.name!r}."
-                    )
-                return replace(external_field, name=raw_name)
-
-        if subject.scope.is_sample:
-            prefix = "Image_"
-        elif subject.scope.is_object:
-            prefix = f"{self._required_object_name(subject)}_"
-        elif subject.scope.is_run:
-            prefix = ""
-        else:
-            raise ValueError(
-                "CellProfiler measurement fields require image, object, or "
-                f"experiment scope, got {subject.scope.value!r}."
-            )
-        if prefix and not raw_name.startswith(prefix):
-            raise ValueError(
-                f"CellProfiler field {external_field.name!r} is not owned by "
-                f"measurement subject {subject.name!r}."
-            )
-        source_field = replace(external_field, name=raw_name[len(prefix) :])
-        if not source_field.name:
-            raise ValueError(
-                f"CellProfiler field {external_field.name!r} has no feature name."
-            )
-        projected_name = self.measurement_field(subject, source_field).name
-        if projected_name != raw_name:
-            raise ValueError(
-                "CellProfiler measurement field does not round-trip through the "
-                f"database dialect: {external_field.name!r}."
-            )
-        return source_field
 
     @staticmethod
     def metadata_field(field_spec: FieldSpec) -> FieldSpec:
@@ -408,75 +471,9 @@ class CellProfilerDatabaseColumnDialect:
         )
 
     @staticmethod
-    def source_image_path_field(source_image_name: str) -> FieldSpec:
-        required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
-            "source_image_name",
-        )
-        return FieldSpec(
-            "Image_"
-            f"{CellProfilerImageStructuralFieldFamily.PATH_NAME.qualified_name(required_name)}",
-            str,
-            required=False,
-        )
-
-    @staticmethod
-    def source_image_file_field(source_image_name: str) -> FieldSpec:
-        required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
-            "source_image_name",
-        )
-        return FieldSpec(
-            "Image_"
-            f"{CellProfilerImageStructuralFieldFamily.FILE_NAME.qualified_name(required_name)}",
-            str,
-            required=False,
-        )
-
-    @staticmethod
-    def source_image_feature_field(
-        source_image_name: str,
-        field_spec: FieldSpec,
-    ) -> FieldSpec:
-        required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
-            "source_image_name",
-        )
-        return replace(field_spec, name=f"Image_{field_spec.name}_{required_name}")
-
-    @staticmethod
     def object_location_axis_names() -> tuple[str, ...]:
         """Return declared CellProfiler object-location coordinate axes."""
         return _OBJECT_LOCATION_AXES
-
-    def object_location_field(
-        self,
-        subject: MeasurementSubject,
-        axis_name: str,
-    ) -> FieldSpec:
-        object_name = self._required_object_name(subject)
-        normalized_axis = axis_name.strip().upper()
-        if normalized_axis not in _OBJECT_LOCATION_AXES:
-            raise ValueError(
-                f"CellProfiler object location axis must be X, Y, or Z; got {axis_name!r}."
-            )
-        return FieldSpec(
-            f"{object_name}_Location_Center_{normalized_axis}",
-            float,
-            required=False,
-        )
-
-    @staticmethod
-    def thumbnail_field(source_image_name: str) -> FieldSpec:
-        required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
-            "source_image_name",
-        )
-        return FieldSpec(
-            f"Image_Thumbnail_{required_name}",
-            bytes,
-            required=False,
-        )
 
     @staticmethod
     def image_aggregate_field(
@@ -494,10 +491,6 @@ class CellProfilerDatabaseColumnDialect:
             float,
             required=False,
         )
-
-    @classmethod
-    def _required_object_name(cls, subject: MeasurementSubject) -> str:
-        return cls._required(subject.object_name or "", "subject.object_name")
 
     @staticmethod
     def _required(value: str, field_name: str) -> str:

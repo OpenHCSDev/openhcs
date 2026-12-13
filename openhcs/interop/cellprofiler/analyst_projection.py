@@ -158,7 +158,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                         dialect,
                     ),
                     location_subject=settings.for_settings_property_fields_for_table(),
-                    object_id_name=dialect.object_id_field().name,
+                    object_id_name=dialect.combined_object_id_field().name,
                 ),
             )
         if settings.object_table_mode.is_per_object and selected_object_tables:
@@ -170,7 +170,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                     object_table_name=table.table_name,
                     projected_object_table=table,
                     location_subject=subject,
-                    object_id_name=dialect.object_id_field(subject).name,
+                    object_id_name=dialect.for_subject(subject).object_id_field().name,
                 )
                 for table in selected_object_tables
                 for subject in (
@@ -402,7 +402,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                 for channel in image_channels
                 for field_spec in cls._matching_fields(
                     image_table,
-                    dialect.source_image_path_field(channel.alias).name,
+                    dialect.for_source_image(channel.alias).path_field().name,
                 )
             ),
             CPAPropertyName.IMAGE_FILE_COLUMNS: tuple(
@@ -410,7 +410,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                 for channel in image_channels
                 for field_spec in cls._matching_fields(
                     image_table,
-                    dialect.source_image_file_field(channel.alias).name,
+                    dialect.for_source_image(channel.alias).file_field().name,
                 )
             ),
             CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS: tuple(
@@ -418,7 +418,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                 for image_name in settings.thumbnail_image_names
                 for field_spec in cls._matching_fields(
                     image_table,
-                    dialect.thumbnail_field(image_name).name,
+                    dialect.for_source_image(image_name).thumbnail_field().name,
                 )
             ),
         }
@@ -597,7 +597,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
                 )
                 object_id_field = self._required_field(
                     object_table,
-                    dialect.object_id_field(subject).name,
+                    dialect.for_subject(subject).object_id_field().name,
                 )
                 self._write_table(
                     connection,
@@ -626,7 +626,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
             )
             object_id_field = self._required_field(
                 combined_table,
-                dialect.object_id_field().name,
+                dialect.combined_object_id_field().name,
             )
             self._write_table(
                 connection,
@@ -648,7 +648,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
             )
             object_id_field = self._required_field(
                 object_table,
-                dialect.object_id_field(subject).name,
+                dialect.for_subject(subject).object_id_field().name,
             )
             ordered_table = replace(
                 object_table,
@@ -679,7 +679,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
         dialect: CellProfilerDatabaseColumnDialect,
     ) -> CellProfilerProjectedTable:
         image_id = dialect.image_id_field()
-        object_id = dialect.object_id_field()
+        object_id = dialect.combined_object_id_field()
         combined_columns: tuple[FieldSpec, ...] = (image_id, object_id)
         batches: list[ColumnarRows] = []
         for object_table in sorted(
@@ -699,7 +699,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
             )
             source_object_id = cls._required_field(
                 object_table,
-                dialect.object_id_field(subject).name,
+                dialect.for_subject(subject).object_id_field().name,
             )
             nullable_columns = tuple(
                 replace(field_spec, required=False)
@@ -858,7 +858,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
             return
         first_table = source_tables[0]
         image_id = dialect.render_name(dialect.image_id_field().name)
-        object_id = dialect.render_name(dialect.object_id_field().name)
+        object_id = dialect.render_name(dialect.combined_object_id_field().name)
         first_subject = _required_table_subject(
             first_table,
             MeasurementScope.OBJECT,
@@ -866,7 +866,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
         first_qualified_object_id = dialect.render_name(
             cls._required_field(
                 first_table,
-                dialect.object_id_field(first_subject).name,
+                dialect.for_subject(first_subject).object_id_field().name,
             ).name
         )
         selected_columns = [
@@ -889,7 +889,7 @@ class CPASQLiteRenderer(CPADialectRenderer):
             qualified_object_id = dialect.render_name(
                 cls._required_field(
                     table,
-                    dialect.object_id_field(subject).name,
+                    dialect.for_subject(subject).object_id_field().name,
                 ).name
             )
             joins.append(
