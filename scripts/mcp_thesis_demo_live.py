@@ -101,7 +101,7 @@ from openhcs.pyqt_gui.config import (
     get_default_ui_config,
 )
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewWidget
+from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewWidget
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.pyqt_gui.windows.live_measurements_window import LiveMeasurementsWindow
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig

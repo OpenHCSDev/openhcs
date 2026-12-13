@@ -59,7 +59,7 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewModel
+from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime.messages import ExecutionRecord
 from tests.context_support import (

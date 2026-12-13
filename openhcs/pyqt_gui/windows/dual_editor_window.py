@@ -23,7 +23,6 @@ from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.function_step import FunctionStep
 from arraypipe.util.artifact_inspection import CompiledArtifactInspection
 from formbridge.services.scope_token_service import ScopeTokenService
-from objectstate import ScopeKey
 from objectstate.object_state import ObjectStateRegistry
 from PySide6.QtCore import QTimer
 from pyqt_reactive.services.time_travel_navigation import FunctionScopeRef, NavigationTarget
@@ -33,8 +32,8 @@ from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
 from openhcs.pyqt_gui.session_rendering import QtSessionEventRelay
-from openhcs.pyqt_gui.windows import dual_editor_tabs  # noqa: F401 - declares the tabs
-from openhcs.pyqt_gui.windows.dual_editor_session import (
+from arraypipe.qt.windows import dual_editor_tabs  # noqa: F401 - declares the tabs
+from arraypipe.qt.windows.dual_editor_session import (
     StepEdit,
     StepEditorTab,
     _nothing_to_do,

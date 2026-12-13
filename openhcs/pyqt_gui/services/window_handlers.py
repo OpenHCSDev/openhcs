@@ -27,7 +27,7 @@ from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
-from openhcs.pyqt_gui.windows.dual_editor_tabs import (
+from arraypipe.qt.windows.dual_editor_tabs import (
     FunctionPatternTab,
     StepSettingsTab,
 )
