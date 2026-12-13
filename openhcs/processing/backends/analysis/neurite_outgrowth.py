@@ -486,7 +486,7 @@ def _identify_nuclear_seeded_cell_bodies_cellprofiler(
 ):
     """Propagate DAPI seeds through soma signal, then apply the body contract."""
 
-    maximum_width_px = settings.maximum_width_px(coordinate_scale)
+    maximum_width_px = settings.at_scale(coordinate_scale).maximum_width_px
     seed_payload_template = _identify_cell_bodies_cellprofiler(
         image,
         settings,

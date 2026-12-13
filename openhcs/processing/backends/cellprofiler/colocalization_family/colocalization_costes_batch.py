@@ -130,16 +130,13 @@ class ColocalizationCostesThresholdRequest(
         second_pixels = image_pair_context.full_second_pixels
         if not first_pixels.size:
             return ColocalizationCostesThresholds.from_thresholds(0.0, 0.0)
+        pixel_pair = costes_backend(
+            backend_provider=self.backend_provider
+        ).for_pixel_pair(first_pixels, second_pixels)
         if self.method is CostesMethod.FASTER:
-            first, second = costes_backend(
-                backend_provider=self.backend_provider
-            ).scaled_second_channel_costes(first_pixels, second_pixels, self.scale_max)
+            first, second = pixel_pair.scaled_second_channel_costes(self.scale_max)
         else:
-            first, second = costes_backend(
-                backend_provider=self.backend_provider
-            ).linear_costes(
-                first_pixels,
-                second_pixels,
+            first, second = pixel_pair.linear_costes(
                 self.scale_max,
                 self.method is CostesMethod.FAST,
             )

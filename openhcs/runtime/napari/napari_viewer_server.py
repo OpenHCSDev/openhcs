@@ -451,7 +451,7 @@ class NapariViewerServer(
     def bind_result_selection_layer(self, layer: NapariLayerHandle) -> None:
         """Bind native selection behavior to one authoritative streamed layer."""
 
-        self.result_selection_controller.bind(layer)
+        self.result_selection_controller.for_layer(layer).bind()
         surface = self.require_result_selection_surface()
         surface.manager.connect_layer(layer)
         surface.dock.show()

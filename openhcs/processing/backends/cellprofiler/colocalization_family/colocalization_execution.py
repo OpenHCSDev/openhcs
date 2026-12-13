@@ -26,7 +26,6 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
     thresholded_colocalization_metrics,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_backend import (
-    ColocalizationCostesBackendStrategy,
     costes_backend,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_batch import ColocalizationCostesThresholdRequest
@@ -119,11 +118,16 @@ def _colocalization_measurement(
         "coloc_prepare_pixels", phase_started_at, pixels=fi.size
     )
     if fi.size:
+        costes_pair = (
+            costes_backend(backend_provider=options.costes_backend_provider).for_pixel_pair(
+                fi, si
+            )
+            if options.do_correlation or options.do_costes
+            else None
+        )
         if options.do_correlation:
             phase_started_at = time.perf_counter()
-            corr, slope, _ = ColocalizationCostesBackendStrategy.for_memory_type(
-                backend_provider=options.costes_backend_provider
-            ).correlation_slopes(fi, si)
+            corr, slope, _ = costes_pair.correlation_slopes()
             _log_colocalization_measurement_phase("coloc_correlation", phase_started_at)
         if any((options.do_manders, options.do_rwc, options.do_overlap)):
             phase_started_at = time.perf_counter()
@@ -143,14 +147,14 @@ def _colocalization_measurement(
         if options.do_costes:
             phase_started_at = time.perf_counter()
             if options.costes_method == CostesMethod.FASTER:
-                thr_fi_c, thr_si_c = costes_backend(
-                    backend_provider=options.costes_backend_provider
-                ).scaled_second_channel_costes(fi, si, options.scale_max)
+                thr_fi_c, thr_si_c = costes_pair.scaled_second_channel_costes(
+                    options.scale_max
+                )
             else:
                 fast_mode = options.costes_method == CostesMethod.FAST
-                thr_fi_c, thr_si_c = costes_backend(
-                    backend_provider=options.costes_backend_provider
-                ).linear_costes(fi, si, options.scale_max, fast_mode)
+                thr_fi_c, thr_si_c = costes_pair.linear_costes(
+                    options.scale_max, fast_mode
+                )
             _log_colocalization_measurement_phase(
                 "coloc_costes_thresholds",
                 phase_started_at,
