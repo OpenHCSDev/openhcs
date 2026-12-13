@@ -9,7 +9,10 @@ from dataclasses import dataclass
 import networkx as nx
 
 from openhcs.processing.backends.pos_gen.ashlar_edge_aligner import ArrayEdgeAligner
-from openhcs.processing.backends.pos_gen.ashlar_registration_core import Intersection
+from openhcs.processing.backends.pos_gen.ashlar_registration_core import (
+    Intersection,
+    nccw_error_from_correlation,
+)
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 from arraypipe.util.import_utils import optional_import_placeholder
 
@@ -127,37 +130,11 @@ def ashlar_nccw_no_preprocessing_gpu(img1, img2):
 
     correlation = float(cp.abs(cp.sum(img1w * img2w)))
     total_amplitude = float(cp.linalg.norm(img1w) * cp.linalg.norm(img2w))
-
-    if correlation > 0 and total_amplitude > 0:
-        diff = correlation - total_amplitude
-        if diff <= 0:
-            error = -cp.log(correlation / total_amplitude)
-        elif diff < 1e-3:  # Increased tolerance for GPU precision
-            # This situation can occur due to numerical precision issues when
-            # img1 and img2 are very nearly or exactly identical. If the
-            # difference is small enough, let it slide.
-            error = 0
-        else:
-            # Instead of raising error, return a large but finite error
-            logger.warning(
-                f"Ashlar GPU: NCCW numerical precision issue - diff={diff:.6f}, using error=100.0"
-            )
-            error = 100.0  # Large error but not infinite
-    else:
-        logger.warning(
-            f"Ashlar GPU: NCCW invalid correlation - correlation={correlation:.6f}, total_amplitude={total_amplitude:.6f}"
-        )
-        error = cp.inf
-
-    # Log all NCCW results at INFO level for user visibility
-    error_float = float(error)
-    if error_float > 10.0:  # High NCCW error threshold
-        logger.warning(f"Ashlar GPU: HIGH NCCW ERROR - Error={error_float:.4f}")
-        logger.warning("  This indicates poor image correlation between tiles")
-    else:
-        logger.info(f"Ashlar GPU: NCCW - Error={error_float:.4f}")
-
-    return error_float
+    return nccw_error_from_correlation(
+        correlation,
+        total_amplitude,
+        backend_label="GPU",
+    )
 
 
 def ashlar_crop_gpu(img, offset, shape):
