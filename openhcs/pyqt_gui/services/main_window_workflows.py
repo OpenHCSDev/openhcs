@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable
+from typing import Callable
 
 from PySide6.QtWidgets import (
     QApplication,
@@ -17,14 +17,24 @@ from PySide6.QtWidgets import (
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.io.pipeline_import import PipelineImporter
 from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
+from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
+from arraypipe.qt.services.window_config import (
+    StartupWindowPresentation,
+    WindowClassInitializeOnStartupMixin,
+    WindowSpec,
+)
+from arraypipe.qt.windows.help_window import HelpWindow
 from pyqt_reactive.services.window_manager import WindowManager
 from pyqt_reactive.widgets.shared.dock_layout import DockPanes
 
-from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
+from arraypipe.authoring.ui_identities import (
+    DatasetListWidgetIdentity,
+    KnowledgeBaseWindowIdentity,
+    PipelineEditorWidgetIdentity,
+)
 from openhcs.agent.ui_bridge_identities import (
     AboutOpenHCSWindowIdentity,
     ImageBrowserWindowIdentity,
-    KnowledgeBaseWindowIdentity,
     LogViewerWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )
@@ -33,18 +43,11 @@ from arraypipe.agent.dto.session import PipelineFileRequest
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from arraypipe.authoring.session.operations.pipelines import LoadPipelineFile
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-from openhcs.pyqt_gui.services.window_config import (
-    StartupWindowPresentation,
-    WindowClassInitializeOnStartupMixin,
-    WindowSpec,
-)
 
 from openhcs.pyqt_gui.config import AgentUiBridgeConfig
-from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 from formbridge.bridge.server import UiBridgeControlServer
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
-from openhcs.pyqt_gui.windows.help_window import HelpWindow
 from openhcs.pyqt_gui.windows.managed_windows import (
     ImageBrowserWindow,
     LogViewerWindowWrapper,

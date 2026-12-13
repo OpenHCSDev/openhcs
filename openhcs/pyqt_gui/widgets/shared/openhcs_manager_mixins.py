@@ -12,13 +12,13 @@ from arraypipe.execution.session_events import (
     SessionEventObserver,
 )
 
+from arraypipe.qt.session_rendering import SessionOperationButtons
+from arraypipe.qt.windows.help_window import HelpWindow
 from pyqt_reactive.widgets.shared.responsive_groupbox_title import (
 ResponsiveGroupBoxTitle,
 )
 
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-from openhcs.pyqt_gui.session_rendering import SessionOperationButtons
-from openhcs.pyqt_gui.windows.help_window import HelpWindow
 
 
 class OpenHCSSingleRowActionManagerMixin(SessionOperationButtons, SessionEventObserver):

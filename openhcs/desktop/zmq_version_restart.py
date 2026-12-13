@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QMessageBox, QWidget
 from arraypipe.execution.manager_execution_state import ManagerExecutionState
+from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
 from arraypipe.session.execution_client import ZMQClientService
 from formbridge.services.async_operation_executor import AsyncOperationExecutorClosedError
 
@@ -15,7 +15,6 @@ from openhcs.desktop.restart import DesktopSessionRestart
 from openhcs.desktop.update import DesktopUpdateError
 
 from zmqruntime import EndpointApplicationCompatibility
-from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 class ZMQVersionRestartDialogPresenter:
     """Present the decision required by one endpoint version mismatch."""
 

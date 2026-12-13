@@ -4,7 +4,16 @@ import hashlib
 from dataclasses import replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.authoring.ui_identities import (
+    PipelineDebugSessionStateSurfaceIdentityDeclaration,
+    PipelineDebugToolbarWidgetIdentity,
+)
 from arraypipe.progress.debug_projection import DebugRuntimeFrame
+from arraypipe.qt.widgets.debug_toolbar import DebugToolbarWidget
+from arraypipe.qt.widgets.shared.services.debug_session_projection import (
+    DebugActionRenderModel,
+    DebugToolbarActionProjector,
+)
 from objectstate.object_state import ObjectStateRegistry
 from python_introspect import to_jsonable
 
@@ -32,15 +41,6 @@ from openhcs.agent.dto.ui_bridge import (
     UiDebugTerminalSummaryState,
     UiPipelineDebugSessionState,
     UiProgressIdentityState,
-)
-from openhcs.agent.ui_bridge_identities import (
-    PipelineDebugSessionStateSurfaceIdentityDeclaration,
-    PipelineDebugToolbarWidgetIdentity,
-)
-from openhcs.pyqt_gui.widgets.debug_toolbar import DebugToolbarWidget
-from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
-    DebugActionRenderModel,
-    DebugToolbarActionProjector,
 )
 
 

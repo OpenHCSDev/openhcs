@@ -14,6 +14,7 @@ from arraypipe.agent.dto.config import ConfigSchema
 from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
+from arraypipe.authoring.ui_identities import PipelineDebugSessionStateSurfaceIdentityDeclaration
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.session.code_document import PlateManagerDocumentAssignments
 from metaclass_registry import AutoRegisterMeta
@@ -55,7 +56,6 @@ from arraypipe.authoring.session.operations.datasets import (
     ShowLiveResults,
 )
 from openhcs.agent.ui_bridge_identities import (
-    PipelineDebugSessionStateSurfaceIdentityDeclaration,
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
 )

@@ -21,6 +21,7 @@ from arraypipe.authoring.component_selection import OrchestratorComponentSelecti
 from arraypipe.config.pipeline_config import get_all_streaming_ports
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.qt.dialogs.function_selector_dialog import FunctionSelectorDialog
 from formbridge.core.log_utils import LogFileInfo
 from formbridge.protocols.codegen_provider import register_codegen_provider
 from formbridge.protocols.component_selection import (
@@ -49,7 +50,6 @@ from arraypipe.runtime.log_files import (
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
-from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
 from arraypipe.config.preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 

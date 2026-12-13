@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import ClassVar
 
+from arraypipe.authoring.ui_identities import PipelineDebugToolbarWidgetIdentity
 from arraypipe.debug.debug_view_models import DebugCursorFields
+from arraypipe.debug.pipeline_debug_actions import ActionIdLabelMixin
 from arraypipe.progress.types import ProgressIdentity
 from arraypipe.session.live_measurements import UiLiveMeasurementEntryState
 from python_introspect import (
@@ -27,10 +29,7 @@ from formbridge.contracts import (
 )
 from arraypipe.authoring.session.operations import SessionOperation
 from arraypipe.authoring.session.operations.datasets import DatasetWorkflowOperation
-from openhcs.agent.ui_bridge_identities import (
-    DatasetListStateSurfaceIdentity,
-    PipelineDebugToolbarWidgetIdentity,
-)
+from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from formbridge.selection import (
     SelectedScopeIdsArgument,
     SelectedScopeIdsCarrier,
@@ -116,20 +115,6 @@ class UiPipelineEditorState(
     SelectedScopeIdsCarrier,
 ):
     steps: tuple[PipelineStepState, ...]
-
-
-@dataclass(frozen=True, kw_only=True)
-class ActionIdLabelMixin:
-    """Shared action_id, label, enabled declarations."""
-
-    __slots__ = ()
-
-    action_id: str
-    label: str
-    enabled: bool
-    side_effects: tuple[str, ...]
-    confirmation_required: bool
-    requires_active_debug_session: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

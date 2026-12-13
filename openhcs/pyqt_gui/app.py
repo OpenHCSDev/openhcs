@@ -12,6 +12,7 @@ import sys
 from collections.abc import Callable
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.qt.startup_readiness import MainWindowStartupReadiness
 from objectstate import spawn_thread_with_context
 from polystore.base import storage_registry
 from polystore.filemanager import FileManager
@@ -25,7 +26,6 @@ from openhcs.pyqt_gui.branding import openhcs_application_icon
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig, OpenHCS
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
 from openhcs.pyqt_gui.services.reactor_providers import register_reactor_providers
-from openhcs.pyqt_gui.startup_readiness import MainWindowStartupReadiness
 
 logger = logging.getLogger(__name__)
 

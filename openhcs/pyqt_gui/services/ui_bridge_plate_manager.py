@@ -7,6 +7,7 @@ from dataclasses import replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.execution.execution_state import ExecutionFailed
+from arraypipe.qt.services.ui_bridge_session_actions import SessionOperationActionProvider
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import (
@@ -48,9 +49,6 @@ from formbridge.bridge.contracts import (
     state_surface_ids_for_action,
 )
 from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrationContext
-from openhcs.pyqt_gui.services.ui_bridge_session_actions import (
-    SessionOperationActionProvider,
-)
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 PLATE_MANAGER_ACTIONS_TITLE = "Plate manager actions"
 PLATE_MANAGER_STATE_DECLARATION: UiOwnedStateSurfaceDeclaration = (

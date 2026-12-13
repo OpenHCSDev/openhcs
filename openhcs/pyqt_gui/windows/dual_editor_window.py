@@ -16,6 +16,7 @@ from arraypipe.execution.session_events import (
     PipelineMutationEvent,
     SessionEventObserver,
 )
+from arraypipe.qt.session_rendering import QtSessionEventRelay
 from arraypipe.session.pipeline_scope import PipelineScopeIdentity
 from arraypipe.session.session import Session
 from arraypipe.session.step_scopes import StepEditorScope
@@ -31,7 +32,6 @@ from pyqt_reactive.services.window_navigation import RegisteredWindowNavigationR
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
-from openhcs.pyqt_gui.session_rendering import QtSessionEventRelay
 from arraypipe.qt.windows import dual_editor_tabs  # noqa: F401 - declares the tabs
 from arraypipe.qt.windows.dual_editor_session import (
     StepEdit,

@@ -8,12 +8,7 @@ from formbridge.bridge.identities import (
     UiStableWidgetIdentityDeclaration,
     UiStableWindowIdentityDeclaration,
     UiStateSurfaceIdentityDeclarationBase,
-    UiWidgetIdentityDeclaration,
 )
-
-
-class PipelineDebugToolbarWidgetIdentity(UiWidgetIdentityDeclaration):
-    value = "pipeline_debug_toolbar"
 
 
 class MainWindowWidgetIdentity(UiStableWidgetIdentityDeclaration):
@@ -47,11 +42,6 @@ class GlobalConfigWindowIdentity(UiStableWindowIdentityDeclaration):
     manager_scope_alias = ""
 
 
-class KnowledgeBaseWindowIdentity(UiStableWindowIdentityDeclaration):
-    value = "knowledge_base"
-    title = "OpenHCS Knowledge Base"
-
-
 class AboutOpenHCSWindowIdentity(UiStableWindowIdentityDeclaration):
     value = "about_openhcs"
     title = "About OpenHCS"
@@ -78,9 +68,3 @@ class PipelineEditorStateSurfaceIdentityDeclaration(
     UiStateSurfaceIdentityDeclarationBase
 ):
     value = "pipeline_editor.state"
-
-
-class PipelineDebugSessionStateSurfaceIdentityDeclaration(
-    UiStateSurfaceIdentityDeclarationBase
-):
-    value = "pipeline_debug_toolbar.session"

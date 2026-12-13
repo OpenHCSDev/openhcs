@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from arraypipe.config.config_cache import save_global_config_sync
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.qt.windows.config_window import ArrayPipeConfigWindow
 from arraypipe.session.pipeline_scope import PipelineScopeIdentity
 from arraypipe.session.step_scopes import StepEditorScope
 from arraypipe.steps.function_step import FunctionStep
@@ -26,7 +27,6 @@ from openhcs.agent.ui_bridge_identities import GlobalConfigWindowIdentity
 from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
 from arraypipe.qt.windows.dual_editor_tabs import (
     FunctionPatternTab,
     StepSettingsTab,
@@ -111,7 +111,7 @@ class OpenHCSWindowCreationAuthority:
             main_window.set_ui_config(new_config)
             logger.info("UI config saved via window")
 
-        window = OpenHCSConfigWindow(
+        window = ArrayPipeConfigWindow(
             tabs=(
                 ConfigWindowTabSpec(
                     state=global_state,
@@ -188,7 +188,7 @@ class OpenHCSWindowCreationAuthority:
             )
             return None
 
-        window = OpenHCSConfigWindow(
+        window = ArrayPipeConfigWindow(
             tabs=(
                 ConfigWindowTabSpec(
                     state=state,

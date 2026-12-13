@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
+from arraypipe.qt.services.ui_bridge_session_actions import SessionOperationActionProvider
 from formbridge.bridge.contracts import UiActionProviderIdentity
 from openhcs.authoring.session.operations.application import (
     CheckForUpdates,
     ExitApplication,
     RestartApplication,
-)
-from openhcs.pyqt_gui.services.ui_bridge_session_actions import (
-    SessionOperationActionProvider,
 )
 from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrationContext
 from pyqt_reactive.bridge.windows import (
