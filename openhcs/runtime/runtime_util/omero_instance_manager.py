@@ -337,6 +337,12 @@ class OMEROInstanceManager:
             logger.error(f"Failed to connect to OMERO: {e}")
             return False
 
+    def _compose_deployment(
+        self,
+        docker_command: tuple[str, ...],
+    ) -> _OMEROComposeDeployment:
+        return _OMEROComposeDeployment(docker_command, self.docker_compose_path)
+
     def _restart_local_table_service(self) -> None:
         """Restart the packaged table component after its repository exists."""
 
@@ -348,10 +354,7 @@ class OMEROInstanceManager:
             )
             return
 
-        deployment = _OMEROComposeDeployment(
-            docker_command,
-            self.docker_compose_path,
-        )
+        deployment = self._compose_deployment(docker_command)
         command_prefix = (
             "exec",
             "-T",
@@ -395,10 +398,7 @@ class OMEROInstanceManager:
                 "Starting OMERO from %s",
                 self.docker_compose_path,
             )
-            result = _OMEROComposeDeployment(
-                docker_command,
-                self.docker_compose_path,
-            ).run(
+            result = self._compose_deployment(docker_command).run(
                 "up",
                 "-d",
                 timeout=600,
@@ -486,10 +486,7 @@ class OMEROInstanceManager:
         try:
             logger.info("Stopping OMERO via Docker Compose...")
 
-            result = _OMEROComposeDeployment(
-                docker_command,
-                self.docker_compose_path,
-            ).run(
+            result = self._compose_deployment(docker_command).run(
                 "down",
                 timeout=60,
             )

@@ -7,9 +7,11 @@ for testing OpenHCS without requiring real microscopy data.
 
 import logging
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Optional
 
+from objectstate.object_state import ObjectState
 from PySide6.QtWidgets import (
     QDialog,
     QVBoxLayout,
@@ -22,7 +24,10 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QFont
 
-from pyqt_reactive.forms.parameter_form_manager import ParameterFormManager
+from pyqt_reactive.forms.parameter_form_manager import (
+    FormManagerConfig,
+    ParameterFormManager,
+)
 from formbridge.forms.layout_constants import CURRENT_LAYOUT
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared.reflowing_vertical_scroll_area import (
@@ -114,9 +119,6 @@ class SyntheticPlateGeneratorWindow(QDialog):
         # Create form manager from SyntheticMicroscopyGenerator class
         # This automatically builds the UI from the __init__ signature (same pattern as function_pane.py)
         # CRITICAL: Pass color_scheme as parameter to ensure consistent theming with other parameter forms
-        from pyqt_reactive.forms.parameter_form_manager import FormManagerConfig
-        from objectstate.object_state import ObjectState
-
         # Standalone tool - create local ObjectState (not registered in registry)
         self.state = ObjectState(
             object_instance=SyntheticMicroscopyGenerator,  # Pass the class itself, not __init__
@@ -150,26 +152,42 @@ class SyntheticPlateGeneratorWindow(QDialog):
         # Get centralized button styles
         button_styles = self.color_scheme.styles.generate_config_button_styles()
 
-        # Cancel button
-        cancel_button = QPushButton("Cancel")
-        cancel_button.setFixedHeight(CURRENT_LAYOUT.button_height)
-        cancel_button.setMinimumWidth(100)
-        cancel_button.clicked.connect(self.reject)
-        cancel_button.setStyleSheet(button_styles["cancel"])
-        button_row.addWidget(cancel_button)
-
-        # Generate button
-        generate_button = QPushButton("Generate Plate")
-        generate_button.setFixedHeight(CURRENT_LAYOUT.button_height)
-        generate_button.setMinimumWidth(100)
-        generate_button.clicked.connect(self.generate_plate)
-        generate_button.setStyleSheet(button_styles["save"])
-        button_row.addWidget(generate_button)
+        button_row.addWidget(
+            self._create_styled_button(
+                "Cancel",
+                min_width=100,
+                on_click=self.reject,
+                style_sheet=button_styles["cancel"],
+            )
+        )
+        button_row.addWidget(
+            self._create_styled_button(
+                "Generate Plate",
+                min_width=100,
+                on_click=self.generate_plate,
+                style_sheet=button_styles["save"],
+            )
+        )
 
         layout.addLayout(button_row)
 
         # Apply window styling
         self.setStyleSheet(self.color_scheme.styles.generate_dialog_style())
+
+    @staticmethod
+    def _create_styled_button(
+        text: str,
+        *,
+        min_width: int,
+        on_click: Callable[[], object],
+        style_sheet: str,
+    ) -> QPushButton:
+        button = QPushButton(text)
+        button.setFixedHeight(CURRENT_LAYOUT.button_height)
+        button.setMinimumWidth(min_width)
+        button.clicked.connect(on_click)
+        button.setStyleSheet(style_sheet)
+        return button
 
     def _create_output_dir_selector(self) -> QWidget:
         """Create the output directory selector widget."""
@@ -191,12 +209,14 @@ class SyntheticPlateGeneratorWindow(QDialog):
         )
         layout.addWidget(self.output_dir_label, 1)
 
-        browse_button = QPushButton("Browse...")
-        browse_button.setFixedHeight(CURRENT_LAYOUT.button_height)
-        browse_button.setMinimumWidth(80)
-        browse_button.clicked.connect(self.browse_output_dir)
-        browse_button.setStyleSheet(self.color_scheme.styles.generate_button_style())
-        layout.addWidget(browse_button)
+        layout.addWidget(
+            self._create_styled_button(
+                "Browse...",
+                min_width=80,
+                on_click=self.browse_output_dir,
+                style_sheet=self.color_scheme.styles.generate_button_style(),
+            )
+        )
 
         return widget
 

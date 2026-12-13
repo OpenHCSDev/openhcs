@@ -111,6 +111,25 @@ class OperaPhenixXmlParser:
                 f"Invalid value in XML file {self.xml_path}: {e}"
             )
 
+    def require_root(self, action: str) -> ET.Element:
+        if self.root is None:
+            raise OperaPhenixXmlParseError(f"XML not parsed, cannot {action}")
+        return self.root
+
+    def _require_element_text(
+        self,
+        parent_elem: ET.Element,
+        tag_name: str,
+        *,
+        context: str,
+    ) -> str:
+        text = self._get_element_text(parent_elem, tag_name)
+        if text is None:
+            raise OperaPhenixXmlContentError(
+                f"{tag_name} element missing or empty {context}"
+            )
+        return text
+
     def get_plate_info(self) -> Dict[str, Any]:
         """
         Extract plate information from the XML.
@@ -122,28 +141,20 @@ class OperaPhenixXmlParser:
             OperaPhenixXmlParseError: If XML is not parsed
             OperaPhenixXmlContentError: If Plate element is missing or required elements are missing
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError(
-                "XML not parsed, cannot retrieve plate information"
-            )
+        root = self.require_root("retrieve plate information")
 
-        plate_elem = self.root.find(f".//{self.namespace}Plate")
+        plate_elem = root.find(f".//{self.namespace}Plate")
         if plate_elem is None:
             raise OperaPhenixXmlContentError("No Plate element found in XML")
 
-        plate_rows_text = self._get_element_text(plate_elem, "PlateRows")
-        plate_columns_text = self._get_element_text(plate_elem, "PlateColumns")
+        plate_rows_text = self._require_element_text(
+            plate_elem, "PlateRows", context="in XML"
+        )
+        plate_columns_text = self._require_element_text(
+            plate_elem, "PlateColumns", context="in XML"
+        )
 
-        if plate_rows_text is None:
-            raise OperaPhenixXmlContentError(
-                "PlateRows element missing or empty in XML"
-            )
-        if plate_columns_text is None:
-            raise OperaPhenixXmlContentError(
-                "PlateColumns element missing or empty in XML"
-            )
-
-        plate_info = {
+        plate_info: Dict[str, Any] = {
             "plate_id": self._get_element_text(plate_elem, "PlateID"),
             "measurement_id": self._get_element_text(plate_elem, "MeasurementID"),
             "plate_type": self._get_element_text(plate_elem, "PlateTypeName"),
@@ -173,11 +184,10 @@ class OperaPhenixXmlParser:
             OperaPhenixXmlParseError: If XML is not parsed
             OperaPhenixXmlContentError: If no Image elements are found or grid size cannot be determined
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError("XML not parsed, cannot determine grid size")
+        root = self.require_root("determine grid size")
 
         # Get all image elements
-        image_elements = self.root.findall(f".//{self.namespace}Image")
+        image_elements = root.findall(f".//{self.namespace}Image")
 
         if not image_elements:
             raise OperaPhenixXmlContentError("No Image elements found in XML")
@@ -225,58 +235,29 @@ class OperaPhenixXmlParser:
             OperaPhenixXmlParseError: If XML is not parsed
             OperaPhenixXmlContentError: If pixel size cannot be determined or parsed
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError(
-                "XML not parsed, cannot determine pixel size"
-            )
+        root = self.require_root("determine pixel size")
 
-        # Try to find ImageResolutionX element
-        resolution_x = self.root.find(f".//{self.namespace}ImageResolutionX")
-        if resolution_x is not None and resolution_x.text:
+        for tag_name in ("ImageResolutionX", "ImageResolutionY"):
+            resolution = root.find(f".//{self.namespace}{tag_name}")
+            if resolution is None or not resolution.text:
+                continue
             try:
-                # Convert from meters to micrometers
-                pixel_size = float(resolution_x.text) * 1e6
-                logger.info(
-                    "Found pixel size from ImageResolutionX: %.4f μm", pixel_size
-                )
+                pixel_size = float(resolution.text) * 1e6
+                logger.info("Found pixel size from %s: %.4f μm", tag_name, pixel_size)
                 return pixel_size
             except ValueError as e:
                 logger.warning(
-                    "Could not parse pixel size from ImageResolutionX (invalid number format): %s",
+                    "Could not parse pixel size from %s (invalid number format): %s",
+                    tag_name,
                     e,
                 )
-                # Continue to try ImageResolutionY
             except TypeError as e:
                 logger.warning(
-                    "Could not parse pixel size from ImageResolutionX (wrong type): %s",
+                    "Could not parse pixel size from %s (wrong type): %s",
+                    tag_name,
                     e,
                 )
-                # Continue to try ImageResolutionY
 
-        # If not found in ImageResolutionX, try ImageResolutionY
-        resolution_y = self.root.find(f".//{self.namespace}ImageResolutionY")
-        if resolution_y is not None and resolution_y.text:
-            try:
-                # Convert from meters to micrometers
-                pixel_size = float(resolution_y.text) * 1e6
-                logger.info(
-                    "Found pixel size from ImageResolutionY: %.4f μm", pixel_size
-                )
-                return pixel_size
-            except ValueError as e:
-                logger.warning(
-                    "Could not parse pixel size from ImageResolutionY (invalid number format): %s",
-                    e,
-                )
-                # Fall through to the error case
-            except TypeError as e:
-                logger.warning(
-                    "Could not parse pixel size from ImageResolutionY (wrong type): %s",
-                    e,
-                )
-                # Fall through to the error case
-
-        # If not found, raise an error
         raise OperaPhenixXmlContentError(
             "Pixel size not found or could not be parsed in XML"
         )
@@ -292,13 +273,10 @@ class OperaPhenixXmlParser:
             OperaPhenixXmlParseError: If XML is not parsed
             OperaPhenixXmlContentError: If no Image elements are found or required elements are missing
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError(
-                "XML not parsed, cannot retrieve image information"
-            )
+        root = self.require_root("retrieve image information")
 
         # Look for Image elements
-        image_elems = self.root.findall(f".//{self.namespace}Image[@Version]")
+        image_elems = root.findall(f".//{self.namespace}Image[@Version]")
         if not image_elems:
             raise OperaPhenixXmlContentError(
                 "No Image elements with Version attribute found in XML"
@@ -308,41 +286,14 @@ class OperaPhenixXmlParser:
         for image in image_elems:
             image_id = self._get_element_text(image, "id")
             if image_id:
-                row_text = self._get_element_text(image, "Row")
-                col_text = self._get_element_text(image, "Col")
-                field_id_text = self._get_element_text(image, "FieldID")
-                plane_id_text = self._get_element_text(image, "PlaneID")
-                channel_id_text = self._get_element_text(image, "ChannelID")
-
-                # Validate required fields
-                if row_text is None:
-                    raise OperaPhenixXmlContentError(
-                        f"Row element missing or empty for image {image_id}"
-                    )
-                if col_text is None:
-                    raise OperaPhenixXmlContentError(
-                        f"Col element missing or empty for image {image_id}"
-                    )
-                if field_id_text is None:
-                    raise OperaPhenixXmlContentError(
-                        f"FieldID element missing or empty for image {image_id}"
-                    )
-                if plane_id_text is None:
-                    raise OperaPhenixXmlContentError(
-                        f"PlaneID element missing or empty for image {image_id}"
-                    )
-                if channel_id_text is None:
-                    raise OperaPhenixXmlContentError(
-                        f"ChannelID element missing or empty for image {image_id}"
-                    )
-
+                context = f"for image {image_id}"
                 image_data = {
                     "url": self._get_element_text(image, "URL"),
-                    "row": int(row_text),
-                    "col": int(col_text),
-                    "field_id": int(field_id_text),
-                    "plane_id": int(plane_id_text),
-                    "channel_id": int(channel_id_text),
+                    "row": int(self._require_element_text(image, "Row", context=context)),
+                    "col": int(self._require_element_text(image, "Col", context=context)),
+                    "field_id": int(self._require_element_text(image, "FieldID", context=context)),
+                    "plane_id": int(self._require_element_text(image, "PlaneID", context=context)),
+                    "channel_id": int(self._require_element_text(image, "ChannelID", context=context)),
                     "position_x": self._get_element_text(image, "PositionX"),
                     "position_y": self._get_element_text(image, "PositionY"),
                     "position_z": self._get_element_text(image, "PositionZ"),
@@ -363,27 +314,34 @@ class OperaPhenixXmlParser:
             OperaPhenixXmlParseError: If XML is not parsed
             OperaPhenixXmlContentError: If no Well elements are found
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError(
-                "XML not parsed, cannot retrieve well positions"
-            )
+        root = self.require_root("retrieve well positions")
 
         # Look for Well elements
-        well_elems = self.root.findall(f".//{self.namespace}Wells/{self.namespace}Well")
+        well_elems = root.findall(f".//{self.namespace}Wells/{self.namespace}Well")
         if not well_elems:
             raise OperaPhenixXmlContentError("No Well elements found in XML")
 
-        well_positions = {}
+        well_positions: Dict[str, Tuple[int, int]] = {}
         for well in well_elems:
-            well_id = self._get_element_text(well, "id")
-            row = self._get_element_text(well, "Row")
-            col = self._get_element_text(well, "Col")
-
-            if well_id and row and col:
-                well_positions[well_id] = (int(row), int(col))
+            parsed = self._well_position_entry(well)
+            if parsed is not None:
+                well_id, coords = parsed
+                well_positions[well_id] = coords
 
         logger.debug("Well positions: %s", well_positions)
         return well_positions
+
+    def _well_position_entry(
+        self, well: ET.Element
+    ) -> Optional[Tuple[str, Tuple[int, int]]]:
+        well_id = self._get_element_text(well, "id")
+        if not well_id:
+            return None
+        row = self._get_element_text(well, "Row")
+        col = self._get_element_text(well, "Col")
+        if not (row and col):
+            return None
+        return well_id, (int(row), int(col))
 
     def _get_element_text(self, parent_elem, tag_name: str) -> Optional[str]:
         """Helper method to get element text with namespace."""
@@ -394,12 +352,16 @@ class OperaPhenixXmlParser:
         self, image: ET.Element
     ) -> Optional[Tuple[int, Tuple[float, float]]]:
         """Decode one finite Harmony stage position for grid and remapping readers."""
+        field_id_text = self._get_element_text(image, "FieldID")
+        if field_id_text is None:
+            return None
+        pos_x_text = self._get_element_text(image, "PositionX")
+        pos_y_text = self._get_element_text(image, "PositionY")
+        if pos_x_text is None or pos_y_text is None:
+            return None
         try:
-            field_id = int(self._get_element_text(image, "FieldID"))
-            position = (
-                float(self._get_element_text(image, "PositionX")),
-                float(self._get_element_text(image, "PositionY")),
-            )
+            field_id = int(field_id_text)
+            position = (float(pos_x_text), float(pos_y_text))
         except (ValueError, TypeError) as error:
             logger.debug("Skipping field with invalid position data: %s", error)
             return None
@@ -428,8 +390,6 @@ class OperaPhenixXmlParser:
         """
         if len(positions) < 3:
             return set()  # Need at least 3 fields to detect orphans
-
-        import numpy as np
 
         # Calculate distance from each field to its nearest neighbor
         field_ids = list(positions.keys())
@@ -485,15 +445,12 @@ class OperaPhenixXmlParser:
         Raises:
             OperaPhenixXmlParseError: If XML is not parsed
         """
-        if self.root is None:
-            raise OperaPhenixXmlParseError(
-                "XML not parsed, cannot extract field positions"
-            )
+        root = self.require_root("extract field positions")
 
-        field_positions = {}
+        field_positions: Dict[int, Tuple[float, float]] = {}
 
         # Find all Image elements
-        image_elems = self.root.findall(f".//{self.namespace}Image")
+        image_elems = root.findall(f".//{self.namespace}Image")
 
         for image in image_elems:
             field_position = self._get_field_position(image)

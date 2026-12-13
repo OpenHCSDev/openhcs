@@ -36,21 +36,14 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
         """
         Find the Index.xml file in the plate directory.
 
-        Args:
-            dataset_root: Path to the plate directory
-
         Returns:
             Path to the Index.xml file
 
         Raises:
             FileNotFoundError: If no Index.xml file is found
         """
-        # Ensure dataset_root is a Path object
-        dataset_root = self.dataset_root
-        if isinstance(dataset_root, str):
-            dataset_root = Path(dataset_root)
+        dataset_root = Path(self.dataset_root)
 
-        # Ensure the path exists
         if not dataset_root.exists():
             raise FileNotFoundError(f"Plate path does not exist: {dataset_root}")
 
@@ -72,37 +65,23 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             "Opera Phenix metadata requires Index.xml file."
         )
 
+    def _open_xml_parser(self) -> OperaPhenixXmlParser:
+        """Locate and open the Index.xml parser for the bound dataset root."""
+        return self.create_xml_parser(self.find_metadata_file())
+
     def get_grid_dimensions(self):
         """
         Get grid dimensions for stitching from Index.xml file.
 
-        Args:
-            dataset_root: Path to the plate folder
-
         Returns:
-            Tuple of (grid_rows, grid_cols) - UPDATED: Now returns (rows, cols) for MIST compatibility
+            Tuple of (grid_rows, grid_cols) for MIST compatibility
 
         Raises:
             FileNotFoundError: If no Index.xml file is found
             OperaPhenixXmlParseError: If the XML cannot be parsed
             OperaPhenixXmlContentError: If grid dimensions cannot be determined
         """
-        # Ensure dataset_root is a Path object
-        dataset_root = self.dataset_root
-        if isinstance(dataset_root, str):
-            dataset_root = Path(dataset_root)
-
-        # Ensure the path exists
-        if not dataset_root.exists():
-            raise FileNotFoundError(f"Plate path does not exist: {dataset_root}")
-
-        # Find the Index.xml file - this will raise FileNotFoundError if not found
-        index_xml = self.at(dataset_root).find_metadata_file()
-
-        # Use the OperaPhenixXmlParser to get the grid size
-        # This will raise appropriate exceptions if parsing fails
-        xml_parser = self.create_xml_parser(index_xml)
-        grid_size = xml_parser.get_grid_size()
+        grid_size = self._open_xml_parser().get_grid_size()
 
         # Validate the grid size
         if grid_size[0] <= 0 or grid_size[1] <= 0:
@@ -114,15 +93,12 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
         logger.info(
             "Grid size from Index.xml: %dx%d (cols x rows)", grid_size[0], grid_size[1]
         )
-        # FIXED: Return (rows, cols) for MIST compatibility instead of (cols, rows)
+        # Return (rows, cols) for MIST compatibility instead of (cols, rows)
         return (grid_size[1], grid_size[0])
 
     def get_pixel_size(self):
         """
         Get the pixel size from Index.xml file.
-
-        Args:
-            dataset_root: Path to the plate folder
 
         Returns:
             Pixel size in micrometers
@@ -132,22 +108,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
             OperaPhenixXmlParseError: If the XML cannot be parsed
             OperaPhenixXmlContentError: If pixel size cannot be determined
         """
-        # Ensure dataset_root is a Path object
-        dataset_root = self.dataset_root
-        if isinstance(dataset_root, str):
-            dataset_root = Path(dataset_root)
-
-        # Ensure the path exists
-        if not dataset_root.exists():
-            raise FileNotFoundError(f"Plate path does not exist: {dataset_root}")
-
-        # Find the Index.xml file - this will raise FileNotFoundError if not found
-        index_xml = self.at(dataset_root).find_metadata_file()
-
-        # Use the OperaPhenixXmlParser to get the pixel size
-        # This will raise appropriate exceptions if parsing fails
-        xml_parser = self.create_xml_parser(index_xml)
-        pixel_size = xml_parser.get_pixel_size()
+        pixel_size = self._open_xml_parser().get_pixel_size()
 
         # Validate the pixel size
         if pixel_size <= 0:
@@ -164,22 +125,15 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
     ) -> MetadataComponentValueSet:
         """Return channel labels declared by Opera Phenix Index.xml."""
 
-        dataset_root = self.dataset_root
         try:
-            # Ensure dataset_root is a Path object
-            if isinstance(dataset_root, str):
-                dataset_root = Path(dataset_root)
-
-            # Find and parse Index.xml
-            index_xml = self.at(dataset_root).find_metadata_file()
-            xml_parser = self.create_xml_parser(index_xml)
+            xml_parser = self._open_xml_parser()
 
             # Extract channel information
             channel_mapping: dict[str, str | None] = {}
 
             # Look for channel entries in the XML
             # Opera Phenix stores channel info in multiple places, try the most common
-            root = xml_parser.root
+            root = xml_parser.require_root("retrieve channel metadata")
             namespace = xml_parser.namespace
 
             # Find channel entries with ChannelName elements
@@ -217,13 +171,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
         Raises:
             FileNotFoundError: If the XML file does not exist
         """
-        # Ensure xml_path is a Path object
-        if isinstance(xml_path, str):
-            xml_path = Path(xml_path)
-
-        # Ensure the path exists
+        xml_path = Path(xml_path)
         if not xml_path.exists():
             raise FileNotFoundError(f"XML file does not exist: {xml_path}")
-
-        # Create the parser
         return OperaPhenixXmlParser(xml_path)

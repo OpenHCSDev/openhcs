@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -66,6 +66,32 @@ class RuntimeAnalysisConsolidationInputs:
         return {directory: group.outputs for directory, group in self.groups.items()}
 
     @classmethod
+    def _from_persistent_outputs(
+        cls,
+        config: AnalysisConsolidationConfig,
+        plan: CompiledStepPlan,
+        materialization: RuntimeArtifactMaterialization,
+        outputs_for_backend: Callable[[str], Iterable[tuple[Path, str]]],
+    ) -> RuntimeAnalysisConsolidationInputs | None:
+        """Filter persistent outputs for one step plan and bind table destinations."""
+        if not plan.runtime_artifact_materialization.persistent_enabled:
+            return None
+        backend = plan.runtime_artifact_materialization.require_persistent_backend()
+        return cls._from_table_contents(
+            config,
+            plan,
+            materialization,
+            (
+                (path, text)
+                for path, text in outputs_for_backend(backend)
+                if analysis_file_path_is_included(
+                    path,
+                    analysis_consolidation_config=config,
+                )
+            ),
+        )
+
+    @classmethod
     def from_saved_outputs(
         cls,
         config: AnalysisConsolidationConfig,
@@ -73,18 +99,13 @@ class RuntimeAnalysisConsolidationInputs:
         saved: MaterializedRuntimeArtifact,
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Project the writer's actual saved CSV content without rendering again."""
-        if not plan.runtime_artifact_materialization.persistent_enabled:
-            return None
-        backend = plan.runtime_artifact_materialization.require_persistent_backend()
-        return cls._from_table_contents(
-            config, plan, saved.materialization,
-            (
+        return cls._from_persistent_outputs(
+            config,
+            plan,
+            saved.materialization,
+            lambda backend: (
                 (Path(output.path), output.require_text_content())
                 for output in saved.outputs_by_backend.get(backend, ())
-                if analysis_file_path_is_included(
-                    Path(output.path),
-                    analysis_consolidation_config=config,
-                )
             ),
         )
 
@@ -98,18 +119,13 @@ class RuntimeAnalysisConsolidationInputs:
         outputs: tuple[Output, ...],
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Read exact historical CSV text for explicitly reused debug outputs."""
-        if not plan.runtime_artifact_materialization.persistent_enabled:
-            return None
-        backend = plan.runtime_artifact_materialization.require_persistent_backend()
-        return cls._from_table_contents(
-            config, plan, materialization,
-            (
+        return cls._from_persistent_outputs(
+            config,
+            plan,
+            materialization,
+            lambda backend: (
                 (Path(output.path), context.filemanager.load_text(output.path, backend))
                 for output in outputs
-                if analysis_file_path_is_included(
-                    Path(output.path),
-                    analysis_consolidation_config=config,
-                )
             ),
         )
 
