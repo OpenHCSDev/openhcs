@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import logging
 from pathlib import Path
 
@@ -201,14 +202,23 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
                 f"Failed to consolidate results:\n\n{error}",
             )
 
-    def _on_merge_metaxpress_summaries(self) -> None:
-        """Select multiple MetaXpress summaries and merge them by concatenating rows."""
+    def _run_metaxpress_summary_export(
+        self,
+        *,
+        select_title: str,
+        save_title: str,
+        default_filename: str,
+        success_title: str,
+        success_message: Callable[[list[str], str], str],
+        failure_title: str,
+        failure_action: str,
+        export: Callable[[list[str], str], None],
+    ) -> None:
+        """Select MetaXpress CSV summaries, pick a destination file, and export."""
         file_dialog = QFileDialog(self)
         file_dialog.setFileMode(QFileDialog.FileMode.ExistingFiles)
         file_dialog.setNameFilter("MetaXpress CSV (*.csv)")
-        file_dialog.setWindowTitle(
-            "Select MetaXpress Summary Files to Merge (Concat Rows)"
-        )
+        file_dialog.setWindowTitle(select_title)
         if not file_dialog.exec():
             return
 
@@ -218,74 +228,75 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
 
         output_file, _ = QFileDialog.getSaveFileName(
             self,
-            "Save Merged Summary As",
-            "merged_metaxpress_summary.csv",
+            save_title,
+            default_filename,
             "CSV Files (*.csv)",
         )
         if not output_file:
             return
 
         try:
+            export(selected_files, output_file)
+            QMessageBox.information(
+                self,
+                success_title,
+                success_message(selected_files, output_file),
+            )
+        except Exception as error:
+            logger.error("Failed to %s: %s", failure_action, error, exc_info=True)
+            QMessageBox.critical(
+                self,
+                failure_title,
+                f"Failed to {failure_action}:\n\n{error}",
+            )
+
+    def _on_merge_metaxpress_summaries(self) -> None:
+        """Select multiple MetaXpress summaries and merge them by concatenating rows."""
+
+        def _merge(selected_files: list[str], output_file: str) -> None:
             plate_names = [Path(path).parent.name for path in selected_files]
             consolidate_multi_plate_summaries(
                 summary_paths=selected_files,
                 output_path=output_file,
                 plate_names=plate_names,
             )
-            QMessageBox.information(
-                self,
-                "Merge Complete",
-                f"Successfully merged {len(selected_files)} summaries into:\n{output_file}",
-            )
-        except Exception as error:
-            logger.error("Failed to merge summaries: %s", error, exc_info=True)
-            QMessageBox.critical(
-                self, "Merge Failed", f"Failed to merge summaries:\n\n{error}"
-            )
+
+        self._run_metaxpress_summary_export(
+            select_title="Select MetaXpress Summary Files to Merge (Concat Rows)",
+            save_title="Save Merged Summary As",
+            default_filename="merged_metaxpress_summary.csv",
+            success_title="Merge Complete",
+            success_message=lambda files, out: (
+                f"Successfully merged {len(files)} summaries into:\n{out}"
+            ),
+            failure_title="Merge Failed",
+            failure_action="merge summaries",
+            export=_merge,
+        )
 
     def _on_concat_metaxpress_summaries(self) -> None:
         """Select multiple MetaXpress summaries and concatenate them with all headers."""
-        file_dialog = QFileDialog(self)
-        file_dialog.setFileMode(QFileDialog.FileMode.ExistingFiles)
-        file_dialog.setNameFilter("MetaXpress CSV (*.csv)")
-        file_dialog.setWindowTitle(
-            "Select MetaXpress Summary Files to Concatenate (Keep All Headers)"
-        )
-        if not file_dialog.exec():
-            return
 
-        selected_files = file_dialog.selectedFiles()
-        if not selected_files:
-            return
-
-        output_file, _ = QFileDialog.getSaveFileName(
-            self,
-            "Save Concatenated Summary As",
-            "concatenated_metaxpress_summary.csv",
-            "CSV Files (*.csv)",
-        )
-        if not output_file:
-            return
-
-        try:
+        def _concat(selected_files: list[str], output_file: str) -> None:
             with open(output_file, "w") as outfile:
                 for index, input_file in enumerate(selected_files):
                     with open(input_file, "r") as infile:
                         outfile.write(infile.read())
                         if index < len(selected_files) - 1:
                             outfile.write("\n")
-            QMessageBox.information(
-                self,
-                "Concatenation Complete",
-                f"Successfully concatenated {len(selected_files)} summaries (with all headers) into:\n{output_file}",
-            )
-        except Exception as error:
-            logger.error("Failed to concatenate summaries: %s", error, exc_info=True)
-            QMessageBox.critical(
-                self,
-                "Concatenation Failed",
-                f"Failed to concatenate summaries:\n\n{error}",
-            )
+
+        self._run_metaxpress_summary_export(
+            select_title="Select MetaXpress Summary Files to Concatenate (Keep All Headers)",
+            save_title="Save Concatenated Summary As",
+            default_filename="concatenated_metaxpress_summary.csv",
+            success_title="Concatenation Complete",
+            success_message=lambda files, out: (
+                f"Successfully concatenated {len(files)} summaries (with all headers) into:\n{out}"
+            ),
+            failure_title="Concatenation Failed",
+            failure_action="concatenate summaries",
+            export=_concat,
+        )
 
     def _on_run_experimental_analysis(self) -> None:
         """Select an experimental analysis directory and run analysis."""

@@ -4,4 +4,5 @@ from openhcs.processing.backends.cellprofiler.io_and_display import (
     display_histogram as display_histogram,
     display_platemap as display_platemap,
     display_scatter_plot as display_scatter_plot,
+    spreadsheet_export_execution as spreadsheet_export_execution,
 )

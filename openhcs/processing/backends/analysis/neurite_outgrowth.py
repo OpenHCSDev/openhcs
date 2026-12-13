@@ -36,7 +36,7 @@ from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outp
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from skimage.measure import regionprops
 
-from openhcs.processing.backends.analysis.metaxpress_round_objects import segment_metaxpress_round_objects
+from openhcs.processing.backends.analysis.metaxpress_round_object_stages import segment_metaxpress_round_objects
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
     NeuriteAdmissionPlanes,

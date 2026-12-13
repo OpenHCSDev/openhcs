@@ -44,9 +44,9 @@ from openhcs.processing.backends.analysis.count_cells_simple import (
     ThresholdMethod,
     count_cells_simple,
 )
+from openhcs.processing.backends.analysis.metaxpress_round_object_stages import MetaXpressWavelengthSettings
 from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     MetaXpressW2Settings,
-    MetaXpressWavelengthSettings,
     StainedArea,
     count_cells_simple_dual_channel,
 )
