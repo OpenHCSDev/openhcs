@@ -27,8 +27,10 @@ from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceP
 from skimage.color import rgb2gray
 import tifffile
 
-from openhcs.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue, CompileInspectionInput, InProcessCompileInspectionGateway,
+from arraypipe.agent.services.artifact_plan_inspection_service import (
+    AgentProgressQueue,
+    CompileInspectionInput,
+    InProcessCompileInspectionGateway,
 )
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
