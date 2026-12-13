@@ -1,111 +1,30 @@
-"""The session's dataset list, rendered as a Qt manager widget.
+"""OpenHCS dataset manager widget specializing ArrayPipeDatasetManagerWidget."""
 
-The widget holds no session state: rows, selection, pending work, compiled
-artifacts and execution state are read from the :class:`Session`; buttons are
-the :class:`DatasetListView` operations; changes arrive as session events.
-"""
 from __future__ import annotations
 
-
 from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
-from arraypipe.config.pipeline_config import PipelineConfig
-from arraypipe.execution.session_events import (
-    DatasetFailureEvent,
-    DatasetsChanged,
-    DatasetStateChanged,
-    ErrorReported,
-    GlobalConfigChanged,
-    LiveMeasurementAvailable,
-    LogsCleared,
-    PipelineChanged,
-    RuntimeProjectionChanged,
-    SelectionChanged,
-    StatusReported,
-)
-from arraypipe.qt.session_rendering import (
-    GuiRenderer,
-    OperationPresenter,
-    QtSessionEventRelay,
-    RequestPrompter,
-)
-from arraypipe.qt.windows.config_window import ArrayPipeConfigWindow
-from arraypipe.session.dataset_document import (
-    DatasetDocument,
-    DatasetDocumentScope,
-    render_dataset_document,
-)
-from arraypipe.session.datasets import DatasetRow
-from arraypipe.session.session import Session
-from formbridge.services.window_code_document import use_external_code_editor
-import logging
-from dataclasses import fields, replace
-from pathlib import Path
-from typing import Optional, Tuple
-
-from objectstate import DataclassFieldAccess
-from objectstate.object_state import ObjectState, ObjectStateRegistry
-from PySide6.QtCore import Signal
-from formbridge.core.path_cache import PathCacheKey
-from pyqt_reactive.theming import ColorScheme
-from pyqt_reactive.widgets.editors.simple_code_editor import SimpleCodeEditorService
-from pyqt_reactive.widgets.shared.abstract_manager_widget import (
-    AbstractManagerWidget,
-    ListItemFormat,
-)
-from formbridge.managers.item_hooks import AttributeItemIdProjection, ManagerItemHooks
-from formbridge.managers.selection_controller import (
-    ItemIdSelectionPayloadProjection,
-)
-from formbridge.managers.state_binding import ManagerStateBinding
-from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
-from typing_extensions import override
-
-from formbridge.selection import SelectedItems, SelectionScope
-from arraypipe.agent.dto.session import DatasetRootsRequest
-from arraypipe.authoring.ui_identities import (
-    DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
-    DatasetLiveMeasurementsStateSurfaceIdentity,
-)
-from arraypipe.authoring.session.dataset_activity import (
-    DatasetActivity,
-    output_relations,
-)
 from arraypipe.authoring.session.operations.datasets import (
-    AddDatasets,
-    EditDatasetConfig,
-    ShowDatasetCode,
     ShowDatasetImages,
     ShowLiveResults,
 )
 from arraypipe.authoring.session.views import DatasetListView
+from arraypipe.authoring.ui_identities import (
+    DatasetListStateSurfaceIdentity,
+    DatasetLiveMeasurementsStateSurfaceIdentity,
+)
+from arraypipe.execution.session_events import LiveMeasurementAvailable, LogsCleared
+from arraypipe.qt.session_rendering import GuiRenderer, OperationPresenter
+from arraypipe.qt.widgets.dataset_manager import ArrayPipeDatasetManagerWidget
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from arraypipe.qt.widgets.shared.manager_mixins import (
-    SingleRowActionManagerMixin,
-)
-from openhcs.pyqt_gui.widgets.shared.services.plate_manager_workflows import (
-    PlateManagerCodeWorkflow,
-)
+from objectstate.object_state import ObjectStateRegistry
+
 from openhcs.pyqt_gui.windows.live_measurements_window import LiveMeasurementsWindow
 from openhcs.pyqt_gui.windows.plate_viewer_window import PlateViewerWindow
 
-from openhcs.pyqt_gui.config import UIConfig
-logger = logging.getLogger(__name__)
 
+class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
+    """OpenHCS Plate Manager adding live measurements and plate image viewing."""
 
-class PlateManagerWidget(
-    SingleRowActionManagerMixin,
-    AbstractManagerWidget,
-):
-    """Manage datasets through initialization, compilation, and execution.
-
-    Add a dataset directory, edit its configuration, initialize source metadata,
-    compile its pipeline, then run it. Results opens live measurement snapshots;
-    Viewer opens dataset images and metadata.
-    """
-
-    SESSION_VIEW = DatasetListView
-    TITLE = DatasetListWidgetIdentity.require_title()
     UI_STATE_SURFACE_DECLARATIONS = (
         UiOwnedStateSurfaceDeclaration(
             identity=DatasetListStateSurfaceIdentity,
@@ -122,129 +41,15 @@ class PlateManagerWidget(
             related_action_ids=(ShowLiveResults.operation_id,),
         ),
     )
-    UI_BRIDGE_WIDGET_IDENTITY = DatasetListWidgetIdentity
     HELP_KNOWLEDGE_TARGET = KnowledgeBaseDocumentTarget(
         document_id="openhcs_basic_interface",
         section_id="plate-manager",
     )
-    ITEM_NAME_SINGULAR = "dataset"
-    ITEM_NAME_PLURAL = "datasets"
-    SELECTION_PAYLOAD_PROJECTION = ItemIdSelectionPayloadProjection()
-    SELECTION_CLEARED_PAYLOAD = ""
-    SCOPE_ITEM_TYPE = ListItemType.ORCHESTRATOR
-    STATE_BINDING = ManagerStateBinding(
-        items_attr="plates",
-        selection_attr="selected_plate_path",
-        selection_signal_attr="list_selection_changed",
-    )
-    ITEM_HOOKS = ManagerItemHooks(
-        id_projection=AttributeItemIdProjection("scope.scope_id"),
-        preserve_selection_pred=lambda self: bool(self.plates),
-    )
-    LIST_ITEM_FORMAT = ListItemFormat(
-        first_line=(),
-        preview_line=("num_workers",),
-        detail_line_field="path",
-    )
+    HELP_BUTTON_OBJECT_NAME = "plate_manager_help_button"
 
-    # A row click selects in the session; plate_selected then projects the
-    # session's SelectionChanged, so each selection is announced once.
-    list_selection_changed = Signal(str)
-
-    # Qt projections of session events, for other GUI components.
-    plate_selected = Signal(str)
-    runtime_progress_projection_changed = Signal(object)
-    clear_subprocess_logs = Signal()
-
-    def __init__(
-        self,
-        service_adapter,
-        session: Session,
-        color_scheme: Optional[ColorScheme] = None,
-        gui_config: UIConfig | None = None,
-        parent=None,
-    ):
-        if gui_config is None:
-            raise TypeError("PlateManagerWidget requires the resolved UIConfig")
-        self._ui_config = gui_config
-        self.session = session
+    def __init__(self, *args, **kwargs) -> None:
         self.live_measurements_window: LiveMeasurementsWindow | None = None
-        super().__init__(service_adapter, color_scheme, parent=parent)
-        self.code_execution_workflow = PlateManagerCodeWorkflow(session)
-        self._events = QtSessionEventRelay(session, parent=self)
-        # A bound method, not a closure over self: PyQt holds bound-method
-        # slots weakly, so the connection does not keep this widget alive.
-        self._events.published.connect(self._on_session_record)
-        self.setup_ui()
-        self.setup_manager_connections()
-        self.update_button_states()
-
-    # -- configuration --------------------------------------------------------
-
-    def set_ui_config(self, config: UIConfig) -> None:
-        self._ui_config = config
-        self.session.set_transport_config(config.zmq)
-        self.session.set_progress_interval(config.progress.update_interval_ms / 1000)
-
-    def setup_ui(self) -> None:
-        super().setup_ui()
-        self.context_help_button = self.install_context_help_button(
-            title_layout=self.manager_header.title_layout,
-            object_name="plate_manager_help_button",
-        )
-
-    def cleanup(self) -> None:
-        self._events.close()
-        self._time_travel_binding.disconnect()
-        self._list_visual_state.dispose()
-
-    # -- session state, read through -----------------------------------------
-
-    @property
-    def plates(self) -> list[DatasetRow]:
-        return self.session.dataset_rows()
-
-    @property
-    def selected_plate_path(self) -> str:
-        return self.session.current_scope_id
-
-    @selected_plate_path.setter
-    def selected_plate_path(self, scope_id: str) -> None:
-        selected = self.selection_scope_ids()
-        self.session.select(selected or ((scope_id,) if scope_id else ()))
-
-    def selection_scope_ids(self) -> tuple[str, ...]:
-        return tuple(row.scope.scope_id for row in self.get_selected_items())
-
-    # -- session events -------------------------------------------------------
-
-    def on_datasets_changed(self, event: DatasetsChanged) -> None:
-        del event
-        self.update_item_list()
-
-    def on_dataset_state_changed(self, event: DatasetStateChanged) -> None:
-        del event
-        self.update_item_list()
-
-    def on_pipeline_changed(self, event: PipelineChanged) -> None:
-        del event
-        self.update_item_list()
-
-    def on_status_reported(self, event: StatusReported) -> None:
-        self.status_message.emit(event.text)
-
-    def on_error_reported(self, event: ErrorReported) -> None:
-        self.service_adapter.show_error_dialog(event.text)
-
-    def on_dataset_failure(self, event: DatasetFailureEvent) -> None:
-        self.service_adapter.show_error_dialog(event.message)
-
-    def on_selection_changed(self, event: SelectionChanged) -> None:
-        self._post_update_list()
-        self.plate_selected.emit(event.current_scope_id)
-
-    def on_runtime_projection_changed(self, event: RuntimeProjectionChanged) -> None:
-        self.runtime_progress_projection_changed.emit(event.projection)
+        super().__init__(*args, **kwargs)
 
     def on_live_measurement_available(self, event: LiveMeasurementAvailable) -> None:
         if self.live_measurements_window is not None:
@@ -254,143 +59,9 @@ class PlateManagerWidget(
             self.live_measurements_window.refresh(select_latest=True)
 
     def on_logs_cleared(self, event: LogsCleared) -> None:
-        del event
-        self.clear_subprocess_logs.emit()
+        super().on_logs_cleared(event)
         if self.live_measurements_window is not None:
             self.live_measurements_window.refresh()
-
-    def on_global_config_changed(self, event: GlobalConfigChanged) -> None:
-        self.service_adapter.set_global_config(event.config)
-
-    # -- list rendering -------------------------------------------------------
-
-    def on_time_travel_complete(self, dirty_states, triggering_scope):
-        del dirty_states, triggering_scope
-        self.update_item_list()
-        self.update_button_states()
-
-    def format_item_for_display(
-        self, item: DatasetRow, live_ctx=None
-    ) -> Tuple[str, str]:
-        del live_ctx
-        return (self._format_item_content(item, 0, None), item.scope.scope_id)
-
-    @override
-    def _format_item_content(self, item: DatasetRow, index: int, context: None):
-        del index, context
-        return self.build_item_display_from_format(
-            item=item,
-            item_name=item.scope.display_name,
-            status_prefix=DatasetActivity(self.session, item.scope.scope_id).status_prefix,
-            detail_line=item.scope.scope_id,
-        )
-
-    @override
-    def _get_list_item_tooltip(self, item: DatasetRow) -> str:
-        orchestrator = ObjectStateRegistry.get_object(item.scope.scope_id)
-        return f"Status: {orchestrator.state.name}" if orchestrator else ""
-
-    @override
-    def _get_item_scope_id(self, item: DatasetRow, index: int) -> Optional[str]:
-        del index
-        return item.scope.scope_id
-
-    @override
-    def _get_scope_for_item(self, item: DatasetRow) -> str:
-        return item.scope.scope_id
-
-    @override
-    def _post_update_list(self) -> None:
-        if not self.plates:
-            return
-        if self.selected_plate_path:
-            from pyqt_reactive.widgets.mixins import restore_selection_by_id
-
-            restore_selection_by_id(self.item_list, self.selected_plate_path)
-            return
-        self.item_list.setCurrentRow(0)
-
-    @override
-    def _handle_items_reordered(self, from_index: int, to_index: int) -> None:
-        self.session.reorder_dataset(from_index, to_index)
-
-    def _get_current_orchestrator(self):
-        return ObjectStateRegistry.get_object(self.selected_plate_path)
-
-    def action_add(self) -> None:
-        self.handle_button_action(AddDatasets.operation_id)
-
-    @override
-    def show_item_editor(self, item: DatasetRow) -> None:
-        del item
-        self.handle_button_action(EditDatasetConfig.operation_id)
-
-    # -- code document --------------------------------------------------------
-
-    def dataset_document(
-        self,
-        selection_mode: type[SelectionScope] = SelectedItems,
-    ) -> DatasetDocument:
-        """The dataset code document: the selection, else every dataset."""
-
-        every = tuple(row.scope.scope_id for row in self.plates)
-        scope_ids = selection_mode.pick(self.selection_scope_ids(), every) or every
-        return render_dataset_document(
-            self.session, scope_ids, selection_mode=selection_mode
-        )
-
-    def code_document_operations(self, scope: DatasetDocumentScope):
-        """Manager operations whose code application is bounded by ``scope``."""
-
-        return replace(
-            self._action_operations(),
-            apply_code_namespace=PlateManagerCodeWorkflow(
-                self.session, scope
-            ).apply_namespace,
-        )
-
-    def show_dataset_code(self, selection_mode: type[SelectionScope]) -> None:
-        """Open the dataset code document in the code editor."""
-
-        document = self.dataset_document(selection_mode)
-        operations = self.code_document_operations(
-            DatasetDocumentScope.from_carrier(document)
-        )
-        SimpleCodeEditorService(self).edit_code(
-            initial_content=document.source,
-            title="Edit Orchestrator Configuration",
-            callback=lambda edited: self._action_controller.apply_edited_code(
-                operations, edited
-            ),
-            use_external=use_external_code_editor(),
-            declaration_type=type(document.payload),
-            code_data={"clean_mode": document.clean_mode},
-        )
-
-    def selected_results_orchestrator(self):
-        """The orchestrator whose results the currently selected dataset shows."""
-
-        selected = self.selection_scope_ids()
-        if not selected:
-            return None
-        return self.results_orchestrator(selected[0])
-
-    def results_orchestrator(self, scope_id: str):
-        """The orchestrator whose results a dataset's live measurements show."""
-
-        relation = output_relations(
-            tuple(self.plates), self.session.global_config.path_planning_config
-        ).get(scope_id)
-        if relation is not None:
-            source_obj = relation.resolve_source_scope(ObjectStateRegistry)
-            if source_obj is not None:
-                return source_obj
-        orchestrator = ObjectStateRegistry.get_object(scope_id)
-        return (
-            None
-            if orchestrator is None
-            else orchestrator.state.initialized_orchestrator(orchestrator)
-        )
 
     def show_live_results_window(self) -> None:
         """Open or refresh the live measurements window for the active orchestrator."""
@@ -411,99 +82,6 @@ class PlateManagerWidget(
         window.show()
         window.raise_()
         window.activateWindow()
-
-
-# ---------------------------------------------------------------------------
-# How the desktop GUI presents the dataset list's renderer operations
-# ---------------------------------------------------------------------------
-
-
-class PlateImport(PathCacheKey):
-    """The directory a dataset was last added from."""
-
-
-class AddDatasetsPrompter(RequestPrompter):
-    operation = AddDatasets
-
-    def prompt(self, renderer: GuiRenderer) -> DatasetRootsRequest | None:
-        manager = renderer.main_window.dataset_manager_widget
-        selected = manager.service_adapter.show_cached_directory_dialog(
-            cache_key=PlateImport,
-            title="Select Dataset Directory",
-            fallback_path=Path.home(),
-            allow_multiple=True,
-        )
-        if not selected:
-            manager.status_message.emit("Dataset selection cancelled")
-            return None
-        return DatasetRootsRequest(roots=tuple(str(path) for path in selected))
-
-
-class EditDatasetConfigPresenter(OperationPresenter):
-    operation = EditDatasetConfig
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        manager = renderer.main_window.dataset_manager_widget
-        session = manager.session
-        states = [
-            ObjectStateRegistry.get_by_scope(scope_id) for scope_id in request.scope_ids
-        ]
-        representative = states[0]
-        if not isinstance(representative.saved_object, PipelineConfig):
-            raise TypeError("Dataset ObjectState does not delegate to PipelineConfig.")
-
-        def save(new_config: PipelineConfig) -> None:
-            for config_field in fields(new_config):
-                logger.debug(
-                    "CONFIG SAVE %s = %s",
-                    config_field.name,
-                    DataclassFieldAccess.raw_value(new_config, config_field.name),
-                )
-            session.apply_dataset_configs(
-                {scope_id: new_config for scope_id in request.scope_ids}
-            )
-
-        open_config_window(manager, representative, save, tuple(request.scope_ids))
-
-
-def open_config_window(
-    manager: PlateManagerWidget,
-    state: ObjectState,
-    on_save,
-    mutation_scope_ids: tuple[str, ...],
-) -> None:
-    from pyqt_reactive.windows.config_window import (
-        ConfigSaveParticipant,
-        ConfigWindowTabSpec,
-    )
-
-    def require_mutation_allowed() -> None:
-        for scope_id in mutation_scope_ids:
-            manager.session.require_definition_mutation_allowed(scope_id)
-
-    window = ArrayPipeConfigWindow(
-        tabs=(
-            ConfigWindowTabSpec(
-                state=state,
-                save_participant=ConfigSaveParticipant(apply=on_save, rollback=on_save),
-                before_mutation=require_mutation_allowed,
-            ),
-        ),
-        color_scheme=manager.color_scheme,
-        parent=manager,
-        scope_id=state.scope_id,
-    )
-    window.show()
-    window.raise_()
-    window.activateWindow()
-
-
-class ShowDatasetCodePresenter(OperationPresenter):
-    operation = ShowDatasetCode
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        del request
-        renderer.main_window.dataset_manager_widget.show_dataset_code(SelectedItems)
 
 
 class ShowLiveResultsPresenter(OperationPresenter):

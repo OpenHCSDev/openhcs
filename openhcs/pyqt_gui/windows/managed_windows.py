@@ -69,7 +69,7 @@ class ImageBrowserWindow(ManagedChildCleanupWindow):
             plate_widgets.append(plate_window.widget)
 
         for plate_widget in plate_widgets:
-            plate_widget.plate_selected.connect(
+            plate_widget.dataset_selected.connect(
                 lambda _plate_path=None, plate_widget=plate_widget: (
                     self._update_orchestrator(plate_widget)
                 )
