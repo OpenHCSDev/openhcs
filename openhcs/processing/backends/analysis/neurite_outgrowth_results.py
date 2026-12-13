@@ -43,12 +43,18 @@ class NeuriteOutgrowthMetricFields:
 
 
 @dataclass(frozen=True, kw_only=True)
-class NeuriteOutgrowthSummary(NeuriteOutgrowthMetricFields):
+class CellBodyNuclearChannelFields:
+    """Shared cell-body and nuclear channel indices for neuronal summaries."""
+
+    cell_body_channel_index: int
+    nuclear_channel_index: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class NeuriteOutgrowthSummary(NeuriteOutgrowthMetricFields, CellBodyNuclearChannelFields):
     """MetaXpress-style image-level neurite measurements."""
 
     neurite_channel_index: int
-    cell_body_channel_index: int
-    nuclear_channel_index: int
     number_of_cells: int
     mean_outgrowth_per_cell: float
     total_processes: int
@@ -114,12 +120,10 @@ class NeuriteOutgrowthCellResult(NeuriteOutgrowthMetricFields):
     significant_growth: bool
 
 
-@dataclass(frozen=True)
-class NeuronalCellBodySummary:
+@dataclass(frozen=True, kw_only=True)
+class NeuronalCellBodySummary(CellBodyNuclearChannelFields):
     """Image-level neuronal soma count independent of axon ownership."""
 
-    cell_body_channel_index: int
-    nuclear_channel_index: int
     nuclei_detected: int
     neuronal_cell_body_count: int
     total_cell_body_area_um2: float

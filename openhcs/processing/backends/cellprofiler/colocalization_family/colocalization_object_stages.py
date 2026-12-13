@@ -24,8 +24,10 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
     ColocalizationCostesThresholds,
+    ColocalizationFullPairPixelsMixin,
     ColocalizationImagePairContext,
     ColocalizationMeasurementOptions,
+    ColocalizationObjectLabelArraysMixin,
     ColocalizationObjectLabelContext,
     ImageImageDataMixin,
     ObjectColocalizationRankCacheKey,
@@ -89,16 +91,15 @@ class ObjectColocalizationRequestContext(ImageImageDataMixin):
         return resolved
 
 
-@dataclass(frozen=True)
-class ObjectColocalizationBaseStage:
+@dataclass(frozen=True, kw_only=True)
+class ObjectColocalizationBaseStage(
+    ColocalizationFullPairPixelsMixin,
+    ColocalizationObjectLabelArraysMixin,
+):
     """Per-object base reductions used by all downstream object metrics."""
 
     first_pixels: np.ndarray
     second_pixels: np.ndarray
-    object_labels: np.ndarray
-    full_first_pixels: np.ndarray
-    full_second_pixels: np.ndarray
-    object_counts: np.ndarray
     sum1: np.ndarray
     sum2: np.ndarray
     sum1_sq: np.ndarray

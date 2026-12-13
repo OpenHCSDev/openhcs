@@ -8,7 +8,6 @@ from dataclasses import dataclass
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from arraybridge.types import MemoryType
 from openhcs.processing.backends.analysis.region_properties_numba import (
     _binary_area_perimeter_2d_numba,
     _dense_label_region_properties_2d_numba,
@@ -18,6 +17,7 @@ from openhcs.processing.backends.analysis.region_properties_numba import (
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
+    NumpyNonDefaultBackend,
     SkimageBackendProvider,
 )
 
@@ -97,13 +97,12 @@ class NumbaNumpyLabelRegionPropertiesBackendStrategy(
 
 
 class SkimageNumpyLabelRegionPropertiesBackendStrategy(
-    LabelRegionPropertiesBackendStrategy
+    NumpyNonDefaultBackend,
+    LabelRegionPropertiesBackendStrategy,
 ):
     """scikit-image region-property backend for native CellProfiler parity."""
 
-    memory_type = MemoryType.NUMPY
     backend_provider = SkimageBackendProvider
-    is_default_backend = False
 
     def prepare_backend(self) -> None:
         # Orientation is the one Numba kernel behind the scikit-image table,

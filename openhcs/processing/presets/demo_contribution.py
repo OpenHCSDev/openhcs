@@ -14,6 +14,14 @@ from polystore.streaming.identity import StreamProducerIdentity, StreamProducerO
 
 
 
+@dataclass(frozen=True, kw_only=True)
+class PresetPipelineInputs:
+    """Shared input-plate and output-directory boundary for preset pipelines."""
+
+    plate_path: Path
+    output_root: Path
+
+
 @dataclass(frozen=True, slots=True)
 class PipelineDemoContribution:
     """One self-contained pipeline declaration accepted by demo schedulers."""

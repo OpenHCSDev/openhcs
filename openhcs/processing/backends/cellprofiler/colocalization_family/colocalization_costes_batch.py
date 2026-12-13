@@ -13,6 +13,7 @@ from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValu
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_backend import costes_backend
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
+    ColocalizationCostesParamsMixin,
     ColocalizationCostesThresholdCacheKey,
     ColocalizationCostesThresholds,
     ColocalizationImagePairCacheKey,
@@ -26,12 +27,13 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
 from openhcs.processing.backends.cellprofiler.shared._backend import BackendProviderInput
 
 
-@dataclass(frozen=True)
-class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationCostesThresholdRequest(
+    ImageImageDataMixin,
+    ColocalizationCostesParamsMixin,
+):
     """Resolved inputs needed to compute one image-pair Costes threshold."""
 
-    method: CostesMethod
-    scale_max: int
     backend_provider: BackendProviderInput | None
     image_pair_context: ColocalizationImagePairContext | None = None
 

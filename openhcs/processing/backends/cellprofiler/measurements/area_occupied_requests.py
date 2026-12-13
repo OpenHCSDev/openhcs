@@ -322,14 +322,20 @@ def _label_plane_area_and_perimeter(labels: np.ndarray) -> tuple[float, float]:
     return label_area_and_rounded_perimeter_2d(labels_array)
 
 
-@dataclass
-class VolumeOccupiedMeasurement:
-    """Measurements for volume occupied analysis (3D)."""
+@dataclass(frozen=True, kw_only=True)
+class VolumeOccupiedMetrics:
+    """Shared 3D volume-occupied scalar metrics."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
     volume_occupied: float
     surface_area: float
     total_volume: float
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VolumeOccupiedMeasurement(VolumeOccupiedMetrics):
+    """Measurements for volume occupied analysis (3D)."""
+
+    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
 
     @classmethod
     def from_volume(
@@ -374,13 +380,9 @@ class SurfaceAreaRequest:
         return float(np.round(total_surface))
 
 
-@dataclass(frozen=True, slots=True)
-class VolumeOccupiedRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VolumeOccupiedRequest(VolumeOccupiedMetrics):
     """Materialize a volume-occupied measurement from voxel totals."""
-
-    volume_occupied: float
-    surface_area: float
-    total_volume: float
 
     @classmethod
     def measure(

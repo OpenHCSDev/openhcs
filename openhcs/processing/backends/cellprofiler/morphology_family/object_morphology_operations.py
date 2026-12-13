@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
-    ObjectLabelsArtifactType,
-)
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
 from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -22,6 +19,7 @@ from arraypipe.pipeline.function_contracts import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
     StandardImageInputOutputSettingsMixin,
+    StandardObjectsInputOutputSettingsMixin,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
@@ -421,6 +419,7 @@ def shrink_to_object_centers_3d(
 
 
 class FillObjectsModule(
+    StandardObjectsInputOutputSettingsMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
@@ -428,19 +427,6 @@ class FillObjectsModule(
 ):
     module_name = "FillObjects"
     function_name = "fill_objects"
-    input_objects_setting = SettingNameFamily("Select the input objects")
-    output_objects_setting = SettingNameFamily("Name the output objects")
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting,
-        ObjectLabelsArtifactType,
-        runtime_parameter_name="labels",
-    )
-    setting_bindings = (
-        input_objects_binding,
-        SettingToKeywordBinding.output(
-            output_objects_setting, ObjectLabelsArtifactType
-        ),
-    )
 
 
 class ShrinkToObjectCentersModule(

@@ -108,11 +108,29 @@ class CellProfilerAnalystProjection:
             self.image_set_numbering.observe_export_paths(context, tuple(bundle))
 
 
-@dataclass(frozen=True, slots=True)
-class CPAPropertiesRenderer:
-    """Render CPA properties text from a projection and export request."""
+@dataclass(frozen=True)
+class CPADialectRenderer:
+    """Shared CellProfiler column-dialect state and resolution for CPA renderers."""
 
     dialect: CellProfilerDatabaseColumnDialect | None = None
+
+    def _dialect(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+        projection: CellProfilerAnalystProjection,
+    ) -> CellProfilerDatabaseColumnDialect:
+        dialect = self.dialect or CellProfilerDatabaseColumnDialect(
+            settings.table_prefix
+        )
+        return projection.database_dialect(
+            dialect,
+            settings,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CPAPropertiesRenderer(CPADialectRenderer):
+    """Render CPA properties text from a projection and export request."""
 
     @classmethod
     def _object_scopes(
@@ -416,25 +434,9 @@ class CPAPropertiesRenderer:
             if field_spec.name == field_name
         )
 
-    def _dialect(
-        self,
-        settings: CellProfilerDatabaseExportSettings,
-        projection: CellProfilerAnalystProjection,
-    ) -> CellProfilerDatabaseColumnDialect:
-        dialect = self.dialect or CellProfilerDatabaseColumnDialect(
-            settings.table_prefix
-        )
-        return projection.database_dialect(
-            dialect,
-            settings,
-        )
-
-
 @dataclass(frozen=True, slots=True)
-class CPASQLiteRenderer:
+class CPASQLiteRenderer(CPADialectRenderer):
     """Render a CPA projection as a self-contained SQLite database."""
-
-    dialect: CellProfilerDatabaseColumnDialect | None = None
 
     def __post_init__(self) -> None:
         if self.dialect is not None and not isinstance(
@@ -1082,16 +1084,3 @@ class CPASQLiteRenderer:
         if not isinstance(identifier, str) or not identifier:
             raise ValueError("SQLite identifiers must be non-empty strings.")
         return '"' + identifier.replace('"', '""') + '"'
-
-    def _dialect(
-        self,
-        settings: CellProfilerDatabaseExportSettings,
-        projection: CellProfilerAnalystProjection,
-    ) -> CellProfilerDatabaseColumnDialect:
-        dialect = self.dialect or CellProfilerDatabaseColumnDialect(
-            settings.table_prefix
-        )
-        return projection.database_dialect(
-            dialect,
-            settings,
-        )

@@ -19,6 +19,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CppBackendProvider,
     NativeNumpyBackend,
     NumbaNumpyBackend,
+    NumpyDefaultBackend,
     OpenCVNumpyBackend,
 )
 
@@ -194,13 +195,12 @@ class NumbaGranularityReconstructionBackendStrategy(
 
 
 class CppGranularityReconstructionBackendStrategy(
-    GranularityReconstructionBackendStrategy
+    NumpyDefaultBackend,
+    GranularityReconstructionBackendStrategy,
 ):
     """Exact single-thread reconstruction backed by the C++ extension."""
 
-    memory_type = MemoryType.NUMPY
     backend_provider = CppBackendProvider
-    is_default_backend = True
 
     def reconstruct_radius_one(
         self,

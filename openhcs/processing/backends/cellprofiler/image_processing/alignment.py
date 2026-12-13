@@ -489,16 +489,22 @@ class AlignShiftMeasurement:
         )
 
 
-@dataclass(frozen=True)
-class TranslationOffsetRequest:
+@dataclass(frozen=True, kw_only=True)
+class AlignMethodBackendFields:
+    """Shared alignment method and backend-provider selection."""
+
+    method: AlignModule.Method
+    alignment_backend_provider: BackendProviderInput
+
+
+@dataclass(frozen=True, kw_only=True)
+class TranslationOffsetRequest(AlignMethodBackendFields):
     """Inputs for Align translation-offset computation."""
 
     reference_image: np.ndarray
     moving_image: np.ndarray
-    method: AlignModule.Method
     first_mask: np.ndarray | None
     second_mask: np.ndarray | None
-    alignment_backend_provider: BackendProviderInput
 
     def offset(self) -> tuple[int, int]:
         """Return integer row/column offsets in CellProfiler's native convention."""
@@ -640,15 +646,13 @@ class CropToOverlapAlignCropModeStrategy(AlignCropModeStrategy):
         )
 
 
-@dataclass(frozen=True)
-class AlignExecution:
+@dataclass(frozen=True, kw_only=True)
+class AlignExecution(AlignMethodBackendFields):
     """Execute legacy CellProfiler Align semantics for stacked image payloads."""
 
     image: object
-    method: AlignModule.Method
     crop_mode: AlignModule.CropMode
     additional_alignment_modes: AlignAdditionalModes
-    alignment_backend_provider: BackendProviderInput
 
     def execute(
         self,

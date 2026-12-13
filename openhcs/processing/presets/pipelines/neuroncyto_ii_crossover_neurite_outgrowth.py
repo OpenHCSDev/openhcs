@@ -61,16 +61,17 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
 from openhcs.processing.backends.processors.numpy_processor import (
     percentile_normalize_plane,
 )
-from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
+from openhcs.processing.presets.demo_contribution import (
+    PipelineDemoContribution,
+    PresetPipelineInputs,
+)
 from openhcs.domains.microscopy.axes import Microscopy
 
 
-@dataclass(frozen=True, slots=True)
-class NeuronCytoIICrossoverInputs:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NeuronCytoIICrossoverInputs(PresetPipelineInputs):
     """Exact local boundary for one field from ``CrossOvers_Images``."""
 
-    plate_path: Path
-    output_root: Path
     image_id: str
     neurite_filename: str
     soma_nuclei_filename: str

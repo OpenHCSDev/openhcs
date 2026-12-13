@@ -41,8 +41,16 @@ class _SelectedInputBindingOccurrence:
     refs: tuple[ArtifactSpecRef, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class _ParsedTargetUnit:
+@dataclass(frozen=True, kw_only=True)
+class _LoweredModuleConfigFields:
+    """Shared processing and step source-binding config for lowered CP modules."""
+
+    processing_config: ProcessingConfig
+    step_source_bindings: StepSourceBindingsConfig
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _ParsedTargetUnit(_LoweredModuleConfigFields):
     """One exact parsed module invocation before public pattern lowering."""
 
     module: ModuleBlock
@@ -52,9 +60,7 @@ class _ParsedTargetUnit:
     behavior_kwargs: dict[str, object]
     compile_kwargs: dict[str, object]
     identity_kwargs: dict[str, object]
-    processing_config: ProcessingConfig
     context: ArtifactDeclarationStepContext
-    step_source_bindings: StepSourceBindingsConfig
     output_producers: tuple[ArtifactProducer, ...]
     selected_input_bindings: tuple[_SelectedInputBindingOccurrence, ...]
     target_position: int
@@ -68,13 +74,11 @@ class _PublicKwargProjection:
     units: tuple[_ParsedTargetUnit, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class _LoweredModuleBatch:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _LoweredModuleBatch(_LoweredModuleConfigFields):
     """One module batch lowered by the sole pattern-shape owner."""
 
     function_pattern: FunctionPatternSyntax
-    processing_config: ProcessingConfig
-    step_source_bindings: StepSourceBindingsConfig
     accepted_context: ArtifactDeclarationStepContext
     next_module_num: int
     units: tuple[_ParsedTargetUnit, ...]

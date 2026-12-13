@@ -72,7 +72,10 @@ from openhcs.processing.backends.analysis.skan_axon_analysis import (
 from openhcs.processing.backends.analysis.skan_axon_metrics import AnalysisDimension
 from openhcs.processing.backends.analysis.skan_axon_segmentation import ThresholdMethod
 from openhcs.processing.backends.processors.numpy_processor import tophat
-from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
+from openhcs.processing.presets.demo_contribution import (
+    PipelineDemoContribution,
+    PresetPipelineInputs,
+)
 from openhcs.domains.microscopy.axes import Microscopy
 
 
@@ -99,12 +102,10 @@ class CziBrainCropSelection:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class CziBrainAxonCellBodyInputs:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CziBrainAxonCellBodyInputs(PresetPipelineInputs):
     """Prepared bounded plate and output boundary for the CZI assay."""
 
-    plate_path: Path
-    output_root: Path
     viewer_port: int = 6008
     pixel_size: float = 0.325
 

@@ -27,6 +27,9 @@ from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageOutputSettingMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -45,7 +48,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 
 
-class GrayToColorModule(CellProfilerModule):
+class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
     module_name = "GrayToColor"
     function_name = "gray_to_color"
     group_by_role = TileAxis
@@ -53,7 +56,6 @@ class GrayToColorModule(CellProfilerModule):
     rescale_setting = SettingNameFamily("Rescale intensity")
     current_rescale_default = "Yes"
     revision_3_upgraded_rescale_default = "No"
-    output_image_setting = "Name the output image"
     ignored_settings = ("Hidden",)
 
     class Scheme(str, Enum):
@@ -234,13 +236,9 @@ class GrayToColorModule(CellProfilerModule):
         default_color="#ff0000",
         default_weight="1.0",
     )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
         *(channel.image_binding for channel in (*rgb_channels, *cmyk_channels)),
         stack_rows.image_binding,
-        output_image_binding,
         SettingToKeywordBinding(
             color_scheme_setting,
             "color_scheme",

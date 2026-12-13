@@ -34,10 +34,10 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     _object_intensity_quantiles_3d_batch_numba,
     _object_intensity_quantiles_3d_sparse_batch_numba,
 )
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_scan_3d_sparse_numba import _object_intensity_scan_3d_sparse_batch_numba
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_scan_numba import (
     ObjectIntensityForegroundIndex,
     _object_intensity_scan_3d_batch_numba,
-    _object_intensity_scan_3d_sparse_batch_numba,
     _object_intensity_scan_numba,
 )
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import ShapeMeasurementBackendStrategy

@@ -334,18 +334,40 @@ class ColocalizationObjectLabelCacheKey:
         )
 
 
-@dataclass(frozen=True)
-class ColocalizationCostesThresholdCacheKey:
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationCostesParamsMixin:
+    """Shared Costes method and histogram scale parameters."""
+
+    method: CostesMethod
+    scale_max: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationFullPairPixelsMixin:
+    """Shared full-image paired pixel vectors for colocalization."""
+
+    full_first_pixels: np.ndarray
+    full_second_pixels: np.ndarray
+
+
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationObjectLabelArraysMixin:
+    """Shared dense masked object labels and per-object pixel counts."""
+
+    object_labels: np.ndarray
+    object_counts: np.ndarray
+
+
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationCostesThresholdCacheKey(ColocalizationCostesParamsMixin):
     """Exact selected-pixel content and algorithm identity for Costes thresholds."""
 
     pair_digest: bytes
-    method: CostesMethod
-    scale_max: int
     backend_provider: BackendProviderSelectionInput
 
 
-@dataclass(frozen=True)
-class ColocalizationImagePairContext:
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
     """Resolved image-pair pixels shared by batched object colocalization calls."""
 
     image_data: np.ndarray
@@ -353,8 +375,6 @@ class ColocalizationImagePairContext:
     first_image: np.ndarray
     second_image: np.ndarray
     pair_valid_mask: np.ndarray | None
-    full_first_pixels: np.ndarray
-    full_second_pixels: np.ndarray
 
     @staticmethod
     def valid_mask(
@@ -448,16 +468,14 @@ class ColocalizationImagePairContext:
         return object_mask & self.pair_valid_mask
 
 
-@dataclass(frozen=True)
-class ColocalizationObjectLabelContext:
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin):
     """Resolved object-label reductions shared by batched image-pair calls."""
 
     labels: np.ndarray
     max_label: int
     label_range: np.ndarray
     object_mask: np.ndarray
-    object_labels: np.ndarray
-    object_counts: np.ndarray
     slice_index: int = 0
 
     @classmethod

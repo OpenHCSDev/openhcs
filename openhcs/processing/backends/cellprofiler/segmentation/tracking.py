@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from arraypipe.artifacts.payload_kinds import (
-    ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
@@ -100,6 +99,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
+    StandardImageOutputSettingMixin,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
@@ -134,6 +134,7 @@ class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPol
 
 
 class TrackObjectsModule(
+    StandardImageOutputSettingMixin,
     TrackObjectsObjectMeasurementRowPolicy,
     FieldDerivedMeasurementFeatureModule,
     NoObjectNameMeasurementRecordMixin,
@@ -331,7 +332,6 @@ class TrackObjectsModule(
     maximum_lifetime_setting = "Maximum lifetime"
     display_option_setting = "Select display option"
     retain_image_setting = "Save color-coded image?"
-    output_image_setting = "Name the output image"
     ignored_settings = (
         "Average cell diameter in pixels",
         "Cost of cell to empty matching",
@@ -351,10 +351,6 @@ class TrackObjectsModule(
         """Use the tracked-object labels as the invocation image domain."""
 
         return cls.tracked_objects_binding
-
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
 
     @classmethod
     def canonical_output_artifact_name(
@@ -383,7 +379,6 @@ class TrackObjectsModule(
             normalize_cellprofiler_setting_name,
         ),
         tracked_objects_binding,
-        output_image_binding,
         SettingToKeywordBinding(
             tracking_method_setting,
             "tracking_method",

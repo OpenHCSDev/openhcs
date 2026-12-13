@@ -53,14 +53,17 @@ from openhcs.processing.backends.cellprofiler.segmentation.outline_rendering imp
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
-    CentrosomeBackendProvider,
+    CentrosomeNumpyBackend,
+    NumpyNonDefaultBackend,
 )
-from arraybridge.types import MemoryType
 from arraypipe.artifacts.kinds import ArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    ObjectArtifactInputModule,
+    StandardImageOutputSettingMixin,
+)
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,
 )
@@ -100,12 +103,15 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 
-class OverlayOutlinesModule(ObjectLabelsInputBindingMixin, ObjectArtifactInputModule):
+class OverlayOutlinesModule(
+    StandardImageOutputSettingMixin,
+    ObjectLabelsInputBindingMixin,
+    ObjectArtifactInputModule,
+):
     module_name = "OverlayOutlines"
     function_name = "overlay_outlines"
     blank_image_setting = "Display outlines on a blank image?"
     base_image_setting = "Select image on which to display outlines"
-    output_image_setting = "Name the output image"
     display_mode_setting = SettingNameFamily(
         "Outline display mode", aliases=("Select outline display mode",)
     )
@@ -121,9 +127,6 @@ class OverlayOutlinesModule(ObjectLabelsInputBindingMixin, ObjectArtifactInputMo
     color_setting = "Select outline color"
     base_image_binding = SettingToKeywordBinding.input(
         base_image_setting, ImageArtifactType
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
     )
     source_kind_binding = SettingToKeywordBinding(
         source_kind_setting,
@@ -154,7 +157,6 @@ class OverlayOutlinesModule(ObjectLabelsInputBindingMixin, ObjectArtifactInputMo
         base_image_binding,
         outline_image_binding,
         objects_binding,
-        output_image_binding,
         blank_image_binding,
         display_mode_binding,
         max_type_binding,
@@ -658,13 +660,11 @@ class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOut
 
 
 class CentrosomeNumpyObjectOutlineBackendStrategy(
-    NumbaNumpyObjectOutlineBackendStrategy
+    CentrosomeNumpyBackend,
+    NumpyNonDefaultBackend,
+    NumbaNumpyObjectOutlineBackendStrategy,
 ):
     """Compatibility provider backed by the absorbed outline primitive."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = CentrosomeBackendProvider
-    is_default_backend = False
 
 
 class MaxType(Enum):

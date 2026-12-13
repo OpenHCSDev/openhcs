@@ -18,20 +18,29 @@ from openhcs.domains.microscopy.config import (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class AnalysisTableRecord:
-    """One typed analysis table ready for per-well consolidation."""
+@dataclass(frozen=True, kw_only=True)
+class WellAnalysisIdentityFields:
+    """Shared biological well and analysis-type identity."""
 
     well_id: str
     analysis_type: str
+
+    def _validate_well_analysis_identity(self) -> None:
+        if not self.well_id:
+            raise ValueError(f"{type(self).__name__}.well_id cannot be empty.")
+        if not self.analysis_type:
+            raise ValueError(f"{type(self).__name__}.analysis_type cannot be empty.")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AnalysisTableRecord(WellAnalysisIdentityFields):
+    """One typed analysis table ready for per-well consolidation."""
+
     table: pd.DataFrame
     source_name: str
 
     def __post_init__(self) -> None:
-        if not self.well_id:
-            raise ValueError("AnalysisTableRecord.well_id cannot be empty.")
-        if not self.analysis_type:
-            raise ValueError("AnalysisTableRecord.analysis_type cannot be empty.")
+        self._validate_well_analysis_identity()
         if not self.source_name:
             raise ValueError("AnalysisTableRecord.source_name cannot be empty.")
         if not isinstance(self.table, pd.DataFrame):
@@ -41,24 +50,15 @@ class AnalysisTableRecord:
             )
 
 
-@dataclass(frozen=True)
-class PathWellIdMixin:
+@dataclass(frozen=True, kw_only=True)
+class PathWellIdMixin(WellAnalysisIdentityFields):
     """Shared path, well_id, analysis_type declarations."""
 
-    __slots__ = ()
-
     path: Path
-    well_id: str
-    analysis_type: str
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "path", Path(self.path))
-        if not self.well_id:
-            raise ValueError(f"{type(self).__name__}.well_id cannot be empty.")
-        if not self.analysis_type:
-            raise ValueError(
-                f"{type(self).__name__}.analysis_type cannot be empty."
-            )
+        self._validate_well_analysis_identity()
 
     def to_record(self, table: pd.DataFrame) -> AnalysisTableRecord:
         return AnalysisTableRecord(

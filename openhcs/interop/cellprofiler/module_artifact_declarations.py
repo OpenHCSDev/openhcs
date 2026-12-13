@@ -160,19 +160,40 @@ class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
         return (*declared, *inherited)
 
 
-class StandardImageInputOutputSettingsMixin(DeclaredImageInputOutputBindingsMixin):
-    """Shared standard input/output image setting names and bindings."""
+class StandardImageOutputSettingMixin(DeclaredImageInputOutputBindingsMixin):
+    """Shared standard output image setting name and binding."""
 
-    input_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Select the input image"
-    )
     output_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
         "Name the output image"
     )
 
 
+class StandardImageInputOutputSettingsMixin(StandardImageOutputSettingMixin):
+    """Shared standard input/output image setting names and bindings."""
+
+    input_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Select the input image"
+    )
+
+
 class StandardImageTransformSettingsMixin(StandardImageInputOutputSettingsMixin):
     """Shared default (input_image_binding, output_image_binding) tuple."""
+
+
+class StandardObjectsInputSettingMixin(DeclaredObjectsInputOutputBindingsMixin):
+    """Shared standard input objects setting name and binding."""
+
+    input_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Select the input objects"
+    )
+
+
+class StandardObjectsInputOutputSettingsMixin(StandardObjectsInputSettingMixin):
+    """Shared standard input/output objects setting names and bindings."""
+
+    output_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Name the output objects"
+    )
 
 
 class ArtifactExportModule(DirectCallableCellProfilerModule):

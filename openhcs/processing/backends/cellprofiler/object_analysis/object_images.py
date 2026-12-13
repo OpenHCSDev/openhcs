@@ -42,6 +42,8 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
+    StandardImageOutputSettingMixin,
+    StandardObjectsInputSettingMixin,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
@@ -71,22 +73,15 @@ class ImageMode(Enum):
 
 
 class ConvertObjectsToImageModule(
+    StandardObjectsInputSettingMixin,
+    StandardImageOutputSettingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
 ):
     module_name = "ConvertObjectsToImage"
     function_name = "convert_objects_to_image"
-    input_objects_setting = SettingNameFamily("Select the input objects")
-    output_image_setting = SettingNameFamily("Name the output image")
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting,
-        ObjectLabelsArtifactType,
-        runtime_parameter_name="labels",
-    )
     setting_bindings = (
-        input_objects_binding,
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
         SettingToKeywordBinding(
             "Select the color format",
             "image_mode",
