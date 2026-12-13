@@ -317,8 +317,8 @@ class NapariResultLayerSelection:
     ) -> tuple[object, ...]:
         if state.feature_row_count == 0:
             return ()
-        identities = NapariResultSelectionGroups.feature_values(
-            self.result_layer, NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
+        identities = NapariResultSelectionGroups(self.result_layer).feature_values(
+            NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
         )
         if identities is None or len(identities) != state.feature_row_count:
             raise ValueError("Selectable stream rows require source element identities.")
@@ -416,16 +416,16 @@ class NapariResultLayerSelection:
         layer = self.result_layer
         result_layer = cast(NapariShapesLayerHandle, layer)
         NapariResultElementSelections(layer).state()
+        groups = NapariResultSelectionGroups(layer)
         resolved_group_binding = (
             group_binding
             if group_binding is not None
-            else NapariResultSelectionGroups.declared_binding(layer)
+            else groups.declared_binding()
         )
         if resolved_group_binding is None:
             controller._group_indices.pop(layer, None)
         else:
-            controller._group_indices[layer] = NapariResultSelectionGroups.index(
-                layer,
+            controller._group_indices[layer] = groups.index(
                 resolved_group_binding,
             )
         if layer in controller._callbacks:

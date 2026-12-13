@@ -114,18 +114,22 @@ class NapariResultSelectionGroupIndex:
         return self.member_indices_by_subject_id.get(subject_id, ())
 
 
+@dataclass(frozen=True, slots=True)
 class NapariResultSelectionGroups:
-    """Resolve object-owned ROI groups from framework-declared feature metadata."""
+    """Resolve object-owned ROI groups for one mounted Napari result layer."""
 
-    @staticmethod
+    layer: NapariLayerHandle
+
     def feature_values(
-        layer: NapariLayerHandle,
+        self,
         feature_name: str,
     ) -> tuple[object, ...] | None:
         try:
-            values = cast(Mapping[str, Sequence[object]], layer.features)[feature_name]
+            values = cast(Mapping[str, Sequence[object]], self.layer.features)[
+                feature_name
+            ]
         except (KeyError, TypeError):
-            metadata = cast(NapariShapesLayerHandle, layer).metadata
+            metadata = cast(NapariShapesLayerHandle, self.layer).metadata
             metadata_values = metadata.get(feature_name)
             if (
                 metadata_values is None
@@ -138,17 +142,12 @@ class NapariResultSelectionGroups:
             value.item() if isinstance(value, np.generic) else value for value in values
         )
 
-    @classmethod
-    def declared_binding(
-        cls,
-        layer: NapariLayerHandle,
-    ) -> NapariResultSelectionGroupBinding | None:
-        layer_metadata = cast(NapariShapesLayerHandle, layer).metadata
+    def declared_binding(self) -> NapariResultSelectionGroupBinding | None:
+        layer_metadata = cast(NapariShapesLayerHandle, self.layer).metadata
         metadata_subject = layer_metadata.get(
             ObjectArtifactSubjectBinding.SUBJECT_FEATURE
         )
-        metadata_ids = cls.feature_values(
-            layer,
+        metadata_ids = self.feature_values(
             ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
         )
         if metadata_subject is not None or metadata_ids is not None:
@@ -156,7 +155,7 @@ class NapariResultSelectionGroups:
                 raise ValueError(
                     "OpenHCS result layer metadata requires both subject and ID values."
                 )
-            if len(metadata_ids) != len(layer.features):
+            if len(metadata_ids) != len(self.layer.features):
                 raise ValueError(
                     "OpenHCS result layer subject IDs do not align with feature rows."
                 )
@@ -167,15 +166,13 @@ class NapariResultSelectionGroups:
 
         return None
 
-    @classmethod
     def index(
-        cls,
-        layer: NapariLayerHandle,
+        self,
         binding: NapariResultSelectionGroupBinding,
     ) -> NapariResultSelectionGroupIndex:
         """Derive the immutable row-to-subject lookup when a layer is mounted."""
 
-        values = cls.feature_values(layer, binding.id_feature)
+        values = self.feature_values(binding.id_feature)
         if values is None:
             raise ValueError(
                 f"Bound result group feature {binding.id_feature!r} is absent."

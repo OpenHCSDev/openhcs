@@ -312,18 +312,12 @@ class DenseObjectSizeShapeMeasurement(
 
     def rows(self) -> list[dict[str, object]]:
         rows: list[dict[str, object]] = []
-        for slice_index, labels in enumerate(self.measurement_planes):
-            rows.extend(
-                self.slice_rows(
-                    labels,
-                    slice_index,
-                )
-            )
+        for slice_index in range(len(self.measurement_planes)):
+            rows.extend(self.slice_rows(slice_index))
         return rows
 
-    def slice_rows(
-        self, labels: ObjectLabelValue, slice_index: int
-    ) -> list[dict[str, object]]:
+    def slice_rows(self, slice_index: int) -> list[dict[str, object]]:
+        labels = self.measurement_planes[slice_index]
         labels_nd = object_label_dense_array(labels, dtype=np.int32)
         if not np.any(labels_nd > 0):
             return []

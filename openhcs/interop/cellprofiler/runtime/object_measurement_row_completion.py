@@ -334,7 +334,11 @@ class ObjectMeasurementRowCompletionSchema:
                 "Empty object-measurement rows can only be completed when the sole "
                 f"declared axis is {slice_axis!r}; got {self.axis_fields!r}."
             )
-        axis_values = label_payload.object_label_domain().scope.declared_measurement_axis_values(label_payload)
+        axis_values = (
+            label_payload.object_label_domain()
+            .scope(label_payload)
+            .declared_measurement_axis_values()
+        )
         return tuple((axis_value,) for axis_value in axis_values)
 
     def object_ids_for_axis(

@@ -10,6 +10,7 @@ Format example:
         Another Setting:Another Value
 """
 
+import csv
 import logging
 import re
 from pathlib import Path
@@ -58,52 +59,41 @@ class CPPipeParser:
     # Older .pipeline resources store module settings without indentation.
     UNINDENTED_SETTING_PATTERN = re.compile(r"^([^:]+):(.*)$")
 
-    def __init__(self, cppipe_path: Path | None = None):
-        """
-        Initialize parser.
-
-        Args:
-            cppipe_path: Path to .cppipe file (can also pass to parse())
-        """
-        self.cppipe_path = Path(cppipe_path) if cppipe_path else None
+    def __init__(self, cppipe_path: str | Path):
+        """Initialize parser bound to one `.cppipe` path."""
+        self.cppipe_path = Path(cppipe_path)
         self.modules: list[ModuleBlock] = []
         self.header: dict[str, str] = {}
         self.image_plane_sources: tuple[ImagePlaneSource, ...] = ()
 
-    def parse(
-        self,
-        cppipe_path: Path | None = None,
-    ) -> list[ModuleBlock]:
-        """Parse a `.cppipe` file directly from disk."""
-        path = Path(cppipe_path) if cppipe_path else self.cppipe_path
-        if not path:
-            raise ValueError("No .cppipe path provided")
+    def parse(self) -> list[ModuleBlock]:
+        """Parse the bound `.cppipe` file directly from disk."""
+        path = self.cppipe_path
         if not path.exists():
             raise FileNotFoundError(f".cppipe file not found: {path}")
         logger.debug(f"Parsing .cppipe file: {path}")
-        return self._parse_content(path.read_text(encoding="utf-8"), path)
+        return self._parse_content(path.read_text(encoding="utf-8"))
 
     def parse_from_filemanager(
         self,
-        cppipe_path: Path,
         *,
         filemanager: FileManagerLike,
         backend: Backend = Backend.DISK,
     ) -> list[ModuleBlock]:
-        """Parse a `.cppipe` file loaded through a FileManager backend."""
-        path = Path(cppipe_path)
+        """Parse the bound `.cppipe` file loaded through a FileManager backend."""
         if not isinstance(backend, Backend):
             raise TypeError(
                 "CPPipeParser.parse backend must be an openhcs.constants.Backend, "
                 f"got {type(backend).__name__}."
             )
-        logger.debug(f"Parsing .cppipe file: {path}")
+        logger.debug(f"Parsing .cppipe file: {self.cppipe_path}")
         content = self._read_cppipe_text_from_filemanager(
-            path, filemanager=filemanager, backend=backend
+            filemanager=filemanager, backend=backend
         )
-        return self._parse_content(content, path)
+        return self._parse_content(content)
 
-    def _parse_content(self, content: str, path: Path) -> list[ModuleBlock]:
+    def _parse_content(self, content: str) -> list[ModuleBlock]:
+        path = self.cppipe_path
         lines = content.split("\n")
         image_plane_details = self._parse_image_plane_details(lines)
 
@@ -181,9 +171,8 @@ class CPPipeParser:
         logger.debug(f"Parsed {len(self.modules)} modules from {path.name}")
         return self.modules
 
-    @staticmethod
     def _read_cppipe_text_from_filemanager(
-        path: Path,
+        self,
         *,
         filemanager: FileManagerLike,
         backend: Backend,
@@ -191,13 +180,13 @@ class CPPipeParser:
         # CPPipe documents are UTF-8 by CellProfiler's writer contract; decoding
         # through the process locale makes parsing depend on each reader's
         # environment (ZMQ servers and benchmark runners run with C locales).
-        content = filemanager.load(str(path), backend.value)
+        content = filemanager.load(str(self.cppipe_path), backend.value)
         if isinstance(content, bytes):
             return content.decode("utf-8")
         if not isinstance(content, str):
             raise TypeError(
                 "CPPipeParser expected FileManager.load to return str or bytes "
-                f"for {path}, got {type(content).__name__}."
+                f"for {self.cppipe_path}, got {type(content).__name__}."
             )
         return content
 

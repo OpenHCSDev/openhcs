@@ -66,12 +66,12 @@ def import_cellprofiler_pipeline(
     """Translate one `.cppipe` into ordinary public OpenHCS declarations."""
 
     path = Path(cppipe_path)
-    parser = CPPipeParser()
+    parser = CPPipeParser(path)
     modules = tuple(
-        parser.parse(path)
+        parser.parse()
         if filemanager is None
         else parser.parse_from_filemanager(
-            path, filemanager=filemanager, backend=backend
+            filemanager=filemanager, backend=backend
         )
     )
     if not modules:
@@ -106,12 +106,12 @@ def cellprofiler_terminal_artifact_specs(
     """
 
     path = Path(cppipe_path)
-    parser = CPPipeParser()
+    parser = CPPipeParser(path)
     modules = tuple(
-        parser.parse(path)
+        parser.parse()
         if filemanager is None
         else parser.parse_from_filemanager(
-            path, filemanager=filemanager, backend=backend
+            filemanager=filemanager, backend=backend
         )
     )
     if not modules:
