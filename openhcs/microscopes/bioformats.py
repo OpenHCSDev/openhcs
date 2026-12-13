@@ -37,7 +37,7 @@ from polystore.bioformats_storage import BioFormatsStorageBackend
 from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 
 
 class BioFormatsFilenameParser(SourceSchemaFilenameParser):

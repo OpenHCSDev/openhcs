@@ -63,7 +63,7 @@ from arraypipe.agent.ui_bridge_capabilities import (
     UiGetCodeDocumentCapability,
 )
 from arraypipe.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
-from openhcs.agent.dto.session import DatasetListState
+from arraypipe.agent.dto.session import DatasetListState
 from formbridge.bridge.dto import UiCodeDocument
 from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 

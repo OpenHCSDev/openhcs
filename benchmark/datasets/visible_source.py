@@ -8,7 +8,7 @@ from pathlib import Path
 
 from polystore.filemanager import FileManager
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 
 VISIBLE_SOURCE_ROOT_ENV = "OPENHCS_BENCHMARK_VISIBLE_SOURCE_ROOT"
 DEFAULT_VISIBLE_SOURCE_ROOT = Path("/tmp") / "openhcs_benchmark_visible_sources"

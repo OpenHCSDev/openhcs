@@ -10,7 +10,7 @@ from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler._granularity_native import reconstruct_f32 as _reconstruct_f32
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

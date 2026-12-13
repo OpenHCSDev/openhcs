@@ -31,9 +31,9 @@ class UiSelectedPlateCapability(UiBridgeCapability):
     """Capability that uses the current PlateManager selection as its plate."""
 
     exposition = UiBridgeCapability.exposition.refine(
-        workflow_group=CapabilityWorkflowGroup.UI_SELECTED_PLATE,
+        workflow_group=CapabilityWorkflowGroup.UI_SELECTED_DATASET,
         workflow_stage=CapabilityWorkflowStage.DATA_PREPARATION,
-        target_context=CapabilityTargetContext.UI_SELECTED_PLATE,
+        target_context=CapabilityTargetContext.UI_SELECTED_DATASET,
         role=CapabilityRole.MODE_VARIANT,
     )
 

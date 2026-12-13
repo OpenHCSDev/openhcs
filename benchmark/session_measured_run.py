@@ -23,7 +23,7 @@ from arraypipe.execution.session_events import (
 )
 from arraypipe.session.session import Session
 
-from openhcs.agent.dto.session import (
+from arraypipe.agent.dto.session import (
     DatasetPipelineSourceRequest,
     DatasetRootsRequest,
     DatasetRowState,
@@ -32,7 +32,7 @@ from openhcs.agent.dto.session import (
     SessionOperationResult,
     StopExecutionRequest,
 )
-from openhcs.authoring.session.operations.datasets import (
+from arraypipe.authoring.session.operations.datasets import (
     AddDatasets,
     CompileDatasets,
     InitializeDatasets,
@@ -40,7 +40,7 @@ from openhcs.authoring.session.operations.datasets import (
     SetDatasetPipeline,
     StopExecution,
 )
-from openhcs.authoring.session.views import DatasetListView
+from arraypipe.authoring.session.views import DatasetListView
 
 EVENT_WAIT_SECONDS = 0.5
 STOP_GRACE_SECONDS = 30.0

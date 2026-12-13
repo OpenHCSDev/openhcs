@@ -9,7 +9,7 @@ import numpy as np
 from arraypipe.util.numba_runtime import NUMBA_RUNTIME, njit
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,

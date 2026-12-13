@@ -22,7 +22,7 @@ from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsImage,

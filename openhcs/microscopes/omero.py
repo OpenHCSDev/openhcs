@@ -16,7 +16,7 @@ from arraypipe.dataset_sources.source import (
 )
 from polystore.filemanager import FileManager
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.microscopes.omero_metadata import OMEROFilenameParser, OMEROMetadataHandler
 from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
 

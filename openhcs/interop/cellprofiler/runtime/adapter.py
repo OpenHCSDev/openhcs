@@ -48,7 +48,7 @@ from typing import TYPE_CHECKING, cast
 
 import numpy as np
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,

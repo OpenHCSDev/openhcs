@@ -14,7 +14,7 @@ from metaclass_registry.strategies import (
     RegisteredLeafClassSpec,
 )
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

@@ -453,7 +453,7 @@ def _spawned_compiled_custom_task(context, helpers):
 def _compiled_custom_contexts(payload, runtime):
     from polystore.filemanager import FileManager
     from polystore.memory import MemoryStorageBackend
-    from openhcs.constants.constants import Backend
+    from polystore.constants import Backend
     from arraypipe.execution.compiled_execution import CompiledExecutionBundle
     from arraypipe.execution.compiled_step_plan import CompiledStepPlan
     from arraypipe.callable.function_pattern_normalization import normalize_function_pattern

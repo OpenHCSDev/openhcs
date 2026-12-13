@@ -45,9 +45,9 @@ class PlatePathCapability(AgentCapabilityDeclaration):
     """Capability that works from an explicit local plate path."""
 
     exposition = AgentCapabilityExposition(
-        workflow_group=CapabilityWorkflowGroup.PLATE_DATA,
+        workflow_group=CapabilityWorkflowGroup.DATASET_DATA,
         workflow_stage=CapabilityWorkflowStage.DATA_PREPARATION,
-        target_context=CapabilityTargetContext.PLATE_PATH,
+        target_context=CapabilityTargetContext.DATASET_PATH,
         visibility=CapabilityVisibility.BEGINNER,
     )
 

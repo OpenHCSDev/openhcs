@@ -4,7 +4,7 @@ from typing import Any, Callable, Dict
 
 from skimage.segmentation import watershed as skimage_watershed
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     CellDetectionParams,

@@ -52,7 +52,7 @@ from zmqruntime.execution.responses import (
     ExecutionWaitResult,
 )
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.processing.backends.processors.numpy_processor import (
     stack_percentile_normalize,

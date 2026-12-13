@@ -25,7 +25,7 @@ from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.microscopes.bioformats_java_extractors import _absolute_path
 from openhcs.microscopes.bioformats_metadata import (
     BioFormatsStoreMetadata,

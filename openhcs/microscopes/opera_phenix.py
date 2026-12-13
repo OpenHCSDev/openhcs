@@ -12,7 +12,7 @@ from typing import Optional
 
 from arraypipe.dataset_sources.source import ImagesRootDatasetSource
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.microscopes.opera_phenix_metadata import OperaPhenixMetadataHandler
 from openhcs.microscopes.opera_phenix_parser import OperaPhenixFilenameParser
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser

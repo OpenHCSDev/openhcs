@@ -34,8 +34,7 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
 )
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
-from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig, save_ui_config_sync
-from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
+from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
 from openhcs.pyqt_gui.windows.managed_windows import (
@@ -70,9 +69,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         ),
     )
 
-    def save_ui_config(self) -> bool:
-        return save_ui_config_sync(self.runtime_context.ui_config)
-
     def _extra_window_spec_definitions(self) -> tuple[MainWindowSpecDefinition, ...]:
         return (
             MainWindowSpecDefinition(
@@ -80,9 +76,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
                 window_class=ImageBrowserWindow,
             ),
         )
-
-    def _register_window_handlers(self) -> None:
-        register_openhcs_window_handlers()
 
     def _connect_system_monitor_extras(self) -> None:
         self.system_monitor.show_test_plate_generator.connect(

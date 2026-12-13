@@ -19,7 +19,7 @@ from arraypipe.materialization.options import (
 from arraypipe.memory import numpy
 from arraypipe.pipeline.function_contracts import artifact_outputs
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
     _compile_hmm_analysis_results,

@@ -20,7 +20,7 @@ from arraypipe.source.source_binding_workspace import (
 from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
 
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.pipeline_importer import CppipeImporter
 from arraypipe.registry import KeyedAutoRegistry

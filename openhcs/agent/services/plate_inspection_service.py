@@ -58,7 +58,7 @@ from openhcs.agent.services.plate_inspection_policies import (
     PlateInspectionText,
     PlateInspectionWorkspacePreparationPolicy,
 )
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 
 _PLATE_INSPECTION_ERRORS: tuple[type[Exception], ...] = (
     AgentPathPolicyError,
