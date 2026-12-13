@@ -31,6 +31,7 @@ from arraypipe.artifacts.relations import (
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PreservesMainFlowOutputModule,
+    StandardImageInputOutputSettingsMixin,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -186,26 +187,19 @@ class IlluminationCalculationScopeExecutionModePolicy:
         return default
 
 class CorrectIlluminationCalculateModule(
+    StandardImageInputOutputSettingsMixin,
     IlluminationCalculationScopeExecutionModePolicy,
     PreservesMainFlowOutputModule,
 ):
     module_name = "CorrectIlluminationCalculate"
     function_name = "correct_illumination_calculate"
 
-    input_image_setting = "Select the input image"
-    output_image_setting = "Name the output image"
     retain_average_setting = "Retain the averaged image?"
     average_image_setting = "Name the averaged image"
     retain_dilated_setting = "Retain the dilated image?"
     dilated_image_setting = "Name the dilated image"
     calculation_scope_setting = (
         "Calculate function for each image individually, or based on all images?"
-    )
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
     )
     average_image_binding = SettingToKeywordBinding.output(
         average_image_setting,
@@ -229,8 +223,8 @@ class CorrectIlluminationCalculateModule(
         return coerce_cellprofiler_enum(CalculationScope, cleaned).value
 
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         average_image_binding,
         dilated_image_binding,
         SettingToKeywordBinding(

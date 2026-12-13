@@ -14,7 +14,7 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
-from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
@@ -77,12 +77,10 @@ from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slic
 from openhcs.processing.backends.cellprofiler.worms_family.worms import UntangleWormsModule
 
 
-class _StraightenWormControlPointsRuntimeParameter(KeywordRuntimeParameter):
+class _StraightenWormControlPointsRuntimeParameter(OptionalArrayRuntimeParameter):
     """Runtime-bound control points reconstructed from producer measurements."""
 
     parameter_name = "control_points"
-    annotation_type = np.ndarray | None
-    parameter_default = None
 
 
 class StraightenWormsSpecialInputPolicy:

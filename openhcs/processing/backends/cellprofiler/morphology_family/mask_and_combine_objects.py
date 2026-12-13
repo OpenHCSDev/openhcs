@@ -47,14 +47,16 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
-    CombineObjectsMethod,
-    CombineObjectsStats,
-    CombineObjectsStrategy,
+from openhcs.processing.backends.cellprofiler.morphology_family.mask_objects_strategies import (
     MaskObjectsNumberingChoice,
     MaskObjectsOverlapHandling,
     MaskObjectsPlaneOperation,
     MaskObjectsStats,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
+    CombineObjectsMethod,
+    CombineObjectsStats,
+    CombineObjectsStrategy,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import MaskObjectsOutputLabels
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy

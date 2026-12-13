@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -41,12 +42,10 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_s
 )
 
 
-class _FilterMeasurementValuesRuntimeParameter(KeywordRuntimeParameter):
+class _FilterMeasurementValuesRuntimeParameter(OptionalArrayRuntimeParameter):
     """Runtime-bound selected measurement vector."""
 
     parameter_name = "measurement_values"
-    annotation_type = np.ndarray | None
-    parameter_default = None
 
 
 class _FilterEnclosingLabelsRuntimeParameter(KeywordRuntimeParameter):

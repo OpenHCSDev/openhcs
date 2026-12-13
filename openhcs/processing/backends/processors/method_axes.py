@@ -65,6 +65,8 @@ class ScipyBoundaryMode(Enum):
 class SobelKernelBoundaryMode(Enum):
     """Boundary extension modes implemented by the custom 2-D Sobel kernel."""
 
+    kernel_code: int
+
     CONSTANT = ("constant", 0)
     REFLECT = ("reflect", 1)
     NEAREST = ("nearest", 2)
@@ -79,6 +81,8 @@ class SobelKernelBoundaryMode(Enum):
 
 class OrthogonalProjectionPlane(Enum):
     """Plane retained by an orthogonal stack projection."""
+
+    axis: int
 
     XY = ("xy", 0)
     XZ = ("xz", 1)

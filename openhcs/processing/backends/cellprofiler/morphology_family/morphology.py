@@ -7,7 +7,6 @@ behavior when explicitly requested.
 """
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.callable.processing_contracts import (
     FlexibleContract,
@@ -23,8 +22,9 @@ from arraypipe.payload.runtime_profile import RuntimeProfiler
 import numpy as np
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
-from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageTransformSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -109,16 +109,10 @@ def opening(
 
 
 class ImageStructuringElementModule(
+    StandardImageTransformSettingsMixin,
     StructuringElementSettingsModule,
 ):
     """Shared declaration for image morphology modules with one image output."""
-
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
-    setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
-    )
 
     @classmethod
     def postprocess_bound_settings(
@@ -291,18 +285,13 @@ def morphologicalskeleton(image: np.ndarray) -> np.ndarray:
 expand_or_shrink_objects.__arraypipe_prepare__ = prepare_expand_or_shrink_objects
 
 
-class MorphModule(CellProfilerModule):
+class MorphModule(StandardImageTransformSettingsMixin, CellProfilerModule):
     module_name = "Morph"
     function_name = "morph"
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
-    setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
-    )
 
 
 class MorphologicalskeletonModule(
+    StandardImageTransformSettingsMixin,
     ZStackFunctionVariantModule,
     CellProfilerModule,
 ):
@@ -311,11 +300,5 @@ class MorphologicalskeletonModule(
     function_variants = ("morphological_skeleton_3d",)
     validated = True
     confidence = 0.95
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
-    setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
-    )
 
 

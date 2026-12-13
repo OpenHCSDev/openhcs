@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -14,6 +13,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
+)
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageInputOutputSettingsMixin,
 )
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
@@ -30,15 +32,13 @@ from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels
 )
 
 
-class ReducenoiseModule(CellProfilerModule):
+class ReducenoiseModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
     module_name = "Reducenoise"
     aliases = ("ReduceNoise",)
     function_name = "reducenoise"
-    input_image_setting = "Select the input image"
-    output_image_setting = "Name the output image"
     setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding("Size", "patch_size", parse_cellprofiler_int),
         SettingToKeywordBinding("Distance", "patch_distance", parse_cellprofiler_int),
         SettingToKeywordBinding(
@@ -47,14 +47,12 @@ class ReducenoiseModule(CellProfilerModule):
     )
 
 
-class SmoothModule(CellProfilerModule):
+class SmoothModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
     module_name = "Smooth"
     function_name = "smooth"
-    input_image_setting = "Select the input image"
-    output_image_setting = "Name the output image"
     setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding("Select smoothing method", "smoothing_method"),
         SettingToKeywordBinding(
             "Calculate artifact diameter automatically?", "auto_object_size"

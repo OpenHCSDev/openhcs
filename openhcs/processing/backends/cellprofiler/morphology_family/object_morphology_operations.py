@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
-    ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
@@ -20,7 +19,10 @@ from arraypipe.pipeline.function_contracts import (
     special_inputs,
 )
 
-from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    ObjectArtifactInputModule,
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
@@ -183,15 +185,17 @@ class ExpandOrShrinkObjectsModule(
     )
 
 
-class RemoveHolesModule(ZStackFunctionVariantModule, CellProfilerModule):
+class RemoveHolesModule(
+    StandardImageInputOutputSettingsMixin,
+    ZStackFunctionVariantModule,
+    CellProfilerModule,
+):
     module_name = "RemoveHoles"
     function_name = "remove_holes"
     function_variants = ("remove_holes_3d",)
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
     setting_bindings = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType),
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             "Size of holes to fill", "diameter", parse_cellprofiler_float
         ),

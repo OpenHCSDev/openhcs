@@ -22,7 +22,10 @@ from openhcs.interop.cellprofiler.settings_binder import (
     cellprofiler_enum_setting_parser,
     parse_cellprofiler_bool,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    ObjectArtifactInputModule,
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.setting_names import setting_values
 
 from openhcs.processing.backends.cellprofiler.image_processing.flip_and_rotate import (
@@ -38,17 +41,12 @@ class MaskSource(Enum):
     IMAGE = "image"
 
 
-class MaskImageModule(ObjectArtifactInputModule):
+class MaskImageModule(StandardImageInputOutputSettingsMixin, ObjectArtifactInputModule):
     module_name = "MaskImage"
     function_name = "mask_image"
-    input_image_setting = SettingNameFamily("Select the input image")
     masking_image_setting = SettingNameFamily("Select image for mask")
     masking_objects_setting = SettingNameFamily("Select object for mask")
-    output_image_setting = SettingNameFamily("Name the output image")
     mask_source_setting = SettingNameFamily("Use objects or an image as a mask?")
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
     masking_image_binding = SettingToKeywordBinding.input(
         masking_image_setting,
         ImageArtifactType,
@@ -59,19 +57,16 @@ class MaskImageModule(ObjectArtifactInputModule):
         ObjectLabelsArtifactType,
         runtime_parameter_name="mask",
     )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
     mask_source_binding = SettingToKeywordBinding(
         mask_source_setting,
         "mask_source",
         cellprofiler_enum_setting_parser(MaskSource),
     )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
         masking_image_binding,
         masking_objects_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         mask_source_binding,
         SettingToKeywordBinding(
             "Invert the mask?", "invert_mask", parse_cellprofiler_bool

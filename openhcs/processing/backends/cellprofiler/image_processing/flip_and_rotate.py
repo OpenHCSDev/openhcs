@@ -20,7 +20,10 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    MeasurementArtifactOutputModule,
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
@@ -193,6 +196,7 @@ def flip_and_rotate(
 
 
 class FlipAndRotateModule(
+    StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
@@ -200,8 +204,6 @@ class FlipAndRotateModule(
     module_name = "FlipAndRotate"
     function_name = "flip_and_rotate"
 
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
     flip_method_setting = SettingNameFamily("Select method to flip image")
     rotate_method_setting = SettingNameFamily("Select method to rotate image")
     crop_rotated_edges_setting = SettingNameFamily("Crop away the rotated edges?")
@@ -217,17 +219,9 @@ class FlipAndRotateModule(
     )
     rotation_angle_setting = SettingNameFamily("Enter angle of rotation")
 
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting,
-        ImageArtifactType,
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting,
-        ImageArtifactType,
-    )
     setting_bindings = (
-        input_image_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             flip_method_setting,
             "flip_method",

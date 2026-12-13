@@ -48,14 +48,15 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
 )
 
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 
-class ColorToGrayModule(PlannedCellProfilerModule):
+class ColorToGrayModule(StandardImageInputOutputSettingsMixin, PlannedCellProfilerModule):
     module_name = "ColorToGray"
     function_name = "color_to_gray"
-    input_image_setting = SettingNameFamily("Select the input image")
-    output_image_setting = SettingNameFamily("Name the output image")
     channel_output_image_setting = SettingNameFamily("Image name")
     conversion_method_setting = "Conversion method"
     image_type_setting = "Image type"
@@ -112,20 +113,14 @@ class ColorToGrayModule(PlannedCellProfilerModule):
     )
     default_channel_indices = tuple(range(len(rgb_fixed_image_type.fixed_channels)))
 
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
     channel_output_image_binding = SettingToKeywordBinding.output(
         channel_output_image_setting,
         ImageArtifactType,
         repeated=True,
     )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         channel_output_image_binding,
         SettingToKeywordBinding(
             conversion_method_setting,

@@ -7,3 +7,4 @@ Operations shared by several backends are written once in
 ``<backend>_processor`` module registers them for its memory type and keeps
 only the operations whose algorithm differs on that backend.
 """
+from openhcs.processing.backends.processors import cupy_edge_ops as cupy_edge_ops

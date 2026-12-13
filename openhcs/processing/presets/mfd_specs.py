@@ -31,10 +31,10 @@ from openhcs.processing.backends.pos_gen.ashlar_main_cpu import (
 from openhcs.processing.backends.pos_gen.ashlar_main_gpu import (
     ashlar_compute_tile_positions_gpu,
 )
+from openhcs.processing.backends.processors.cupy_edge_ops import sobel
 from openhcs.processing.backends.processors.cupy_processor import (
     create_composite,
     crop,
-    sobel,
     stack_percentile_normalize,
     tophat,
 )

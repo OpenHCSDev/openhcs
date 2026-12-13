@@ -26,12 +26,12 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,
-    GranularityImageSeriesRequest,
     GranularitySpectrumDescriptorDeclaration,
     ImageGranularityMeasurementRows,
     ObjectGranularityMeasurementRows,
     object_granularity_values,
 )
+from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import GranularityImageSeriesRequest
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import GranularityReconstructionBackendStrategy
 import numpy as np
 

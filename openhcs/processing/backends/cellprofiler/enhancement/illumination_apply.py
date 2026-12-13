@@ -17,6 +17,9 @@ from arraypipe.pipeline.function_contracts import special_inputs
 from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    StandardImageInputOutputSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
@@ -35,31 +38,26 @@ class IlluminationCorrectionMethod(Enum):
     SUBTRACT = "subtract"
 
 
-class CorrectIlluminationApplyModule(CellProfilerModule):
+class CorrectIlluminationApplyModule(
+    StandardImageInputOutputSettingsMixin,
+    CellProfilerModule,
+):
     module_name = "CorrectIlluminationApply"
     function_name = "correct_illumination_apply"
 
-    input_image_setting = "Select the input image"
-    output_image_setting = "Name the output image"
     illumination_function_setting = "Select the illumination function"
     method_setting = "Select how the illumination function is applied"
     truncate_low_setting = "Set output image values less than 0 equal to 0?"
     truncate_high_setting = "Set output image values greater than 1 equal to 1?"
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
     illumination_function_binding = SettingToKeywordBinding.input(
         illumination_function_setting,
         ImageArtifactType,
         runtime_parameter_name="illumination_function",
     )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
+        StandardImageInputOutputSettingsMixin.input_image_binding,
         illumination_function_binding,
-        output_image_binding,
+        StandardImageInputOutputSettingsMixin.output_image_binding,
         SettingToKeywordBinding(
             method_setting,
             "method",
@@ -177,9 +175,9 @@ class CorrectIlluminationApplyModule(CellProfilerModule):
             return super().invocation_module_blocks(module)
 
         pair_setting_names = {
-            cls.input_image_setting,
+            *cls.input_image_setting.names,
             cls.illumination_function_setting,
-            cls.output_image_setting,
+            *cls.output_image_setting.names,
             cls.method_setting,
             cls.truncate_low_setting,
             cls.truncate_high_setting,

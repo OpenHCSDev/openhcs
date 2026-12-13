@@ -9,6 +9,7 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
+from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
 from openhcs.interop.cellprofiler.settings_binder import (
     MeasurementFeatureSettingBinding,
@@ -54,11 +55,11 @@ class _ClassifiedImageRuleIndicesRuntimeParameter(_ClassificationRuntimeInputPar
         return tuple(indices)
 
 
-class _ClassificationMeasurementVectorRuntimeParameter(_ClassificationRuntimeInputParameter):
+class _ClassificationMeasurementVectorRuntimeParameter(
+    OptionalArrayRuntimeParameter,
+    _ClassificationRuntimeInputParameter,
+):
     """Bind a declared feature through the original object-vector authority."""
-
-    annotation_type = np.ndarray | None
-    parameter_default = None
 
     @classmethod
     @abstractmethod

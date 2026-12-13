@@ -16,6 +16,7 @@ from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 # handlers register into the server's families here, so importing the package from
 # a process without napari (the GUI) never needs napari.
 import openhcs.runtime.napari.napari_control_actions  # noqa: E402, F401
+import openhcs.runtime.napari.napari_intensity_control_actions  # noqa: E402, F401
 import openhcs.runtime.napari.napari_layer_display_handlers  # noqa: E402, F401
 
 try:
