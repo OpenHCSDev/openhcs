@@ -9,13 +9,15 @@ from arraybridge.types import MemoryType
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
+    thresholded_colocalization_metrics,
+)
+from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_prefix_numba_pearson import (
     _cellprofiler_mean_variance_float32,
     _correlation_slopes_numba,
     _linear_costes_numba,
     _linear_costes_sorted_events_numba,
     _pearson_below_threshold_numba,
     _regression_line_numba,
-    thresholded_colocalization_metrics,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

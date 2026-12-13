@@ -22,8 +22,10 @@ from arraypipe.pipeline.function_contracts import (
 )
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
-    _costes_manders_numba,
     thresholded_colocalization_metrics,
+)
+from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_prefix_numba_pearson import (
+    _costes_manders_numba,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_backend import (
     costes_backend,

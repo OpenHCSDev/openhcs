@@ -151,7 +151,7 @@ def _write_roi_zip(
             outs.append(
                 ROIOutput(
                     path=target.archive.path,
-                    content=ROIArchiveSourceMetadata.bind(target_rois, item_metadata),
+                    content=ROIArchiveSourceMetadata(target_rois).bind(item_metadata),
                     metadata=item_metadata,
                 )
             )

@@ -7,6 +7,7 @@ from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
 from openhcs.processing.backends.experimental_analysis.layout_rows import ExperimentalLayoutRowRole
 from openhcs.processing.backends.experimental_analysis.plate_layout_parser import (
     PlateLayoutRoleReader,
+    PlateLayoutRoleRowReader,
     PlateLayoutRow,
     PlateLayoutState,
 )
@@ -159,21 +160,23 @@ class PlateLayoutBuilder:
             return
         parameters.read_scope()
         parameters.read_per_well_datapoints()
-        if self.roles.read_plate_group(row, self.state.control, content_match=False):
+        control_row = PlateLayoutRoleRowReader(row, self.state.control)
+        excluded_row = PlateLayoutRoleRowReader(row, self.state.excluded)
+        if control_row.read_plate_group(content_match=False):
             return
-        if self.roles.read_wells(
-            row, self.state.control, ("control", "control well"), name_match_only=True
+        if control_row.read_wells(
+            ("control", "control well"), name_match_only=True
         ):
             return
-        if self.roles.read_wells(
-            row, self.state.excluded, ("exclude wells", "excluded wells", "exclude")
+        if excluded_row.read_wells(
+            ("exclude wells", "excluded wells", "exclude")
         ):
             return
-        if self.roles.read_plate_group(row, self.state.excluded):
+        if excluded_row.read_plate_group():
             return
-        if self.roles.read_replicates(row, self.state.excluded):
+        if excluded_row.read_replicates():
             return
-        if self.roles.read_replicates(row, self.state.control, content_match=False):
+        if control_row.read_replicates(content_match=False):
             return
         self.conditions.read_condition(row)
         parameters.read_doses()

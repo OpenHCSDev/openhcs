@@ -222,56 +222,54 @@ class PlateLayoutRow:
         return self.row.iloc[1]
 
 
-class PlateLayoutRoleReader:
-    def __init__(self, state: PlateLayoutState):
-        self.state = state
+@dataclass(frozen=True, slots=True)
+class PlateLayoutRoleRowReader:
+    """Row-and-role-scoped reader for control and excluded plate-layout directives."""
 
-    def read_plate_group(
-        self,
-        row: PlateLayoutRow,
-        role: PlateLayoutRoleState,
-        content_match: bool = True,
-    ) -> bool:
+    row: PlateLayoutRow
+    role: PlateLayoutRoleState
+
+    def read_plate_group(self, content_match: bool = True) -> bool:
         is_plate_group = (
-            row.marker_is("plate group")
+            self.row.marker_is("plate group")
             if content_match
-            else row.name_is("plate group")
+            else self.row.name_is("plate group")
         )
-        if not (is_plate_group and role.has_wells):
+        if not (is_plate_group and self.role.has_wells):
             return False
-        role.append_groups(row.values)
+        self.role.append_groups(self.row.values)
         return True
 
     def read_wells(
         self,
-        row: PlateLayoutRow,
-        role: PlateLayoutRoleState,
         labels: tuple[str, ...],
         name_match_only: bool = False,
     ) -> bool:
         is_well_row = (
-            any(row.name_is(label) for label in labels)
+            any(self.row.name_is(label) for label in labels)
             if name_match_only
-            else row.marker_is(*labels)
+            else self.row.marker_is(*labels)
         )
-        if not (is_well_row and row.has_values):
+        if not (is_well_row and self.row.has_values):
             return False
-        role.append_wells(row.values)
+        self.role.append_wells(self.row.values)
         return True
 
-    def read_replicates(
-        self,
-        row: PlateLayoutRow,
-        role: PlateLayoutRoleState,
-        content_match: bool = True,
-    ) -> bool:
+    def read_replicates(self, content_match: bool = True) -> bool:
         is_group_row = (
-            row.marker_is("group n") if content_match else row.name_is("group n")
+            self.row.marker_is("group n")
+            if content_match
+            else self.row.name_is("group n")
         )
-        if not (is_group_row and role.has_wells):
+        if not (is_group_row and self.role.has_wells):
             return False
-        role.align_current_wells(row.values)
+        self.role.align_current_wells(self.row.values)
         return True
+
+
+class PlateLayoutRoleReader:
+    def __init__(self, state: PlateLayoutState):
+        self.state = state
 
     def finalize_control_positions(self) -> None:
         control = self.state.control
