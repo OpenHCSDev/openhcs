@@ -2122,15 +2122,22 @@ class NapariResultSelectionController:
         cast(NapariShapesLayerHandle, layer).edge_color = list(rgba)
         self._notify_selection_observers()
 
+    @staticmethod
+    def _require_selected_state(
+        layer: NapariLayerHandle,
+    ) -> NapariResultElementSelectionState:
+        state = NapariResultElementSelections.state(layer)
+        if not state.selected_data_indices:
+            raise ValueError("Bound OpenHCS result layer has no selected ROI group.")
+        return state
+
     def result_group_color(
         self,
         layer: NapariLayerHandle,
     ) -> tuple[float, float, float, float]:
         """Return the native edge color for the selected object-owned ROI group."""
 
-        state = NapariResultElementSelections.state(layer)
-        if not state.selected_data_indices:
-            raise ValueError("Bound OpenHCS result layer has no selected ROI group.")
+        state = self._require_selected_state(layer)
         colors = np.asarray(
             cast(NapariShapesLayerHandle, layer).edge_color,
             dtype=float,
@@ -2150,9 +2157,7 @@ class NapariResultSelectionController:
     ) -> None:
         """Recolor every native ROI member of the selected object subject."""
 
-        state = NapariResultElementSelections.state(layer)
-        if not state.selected_data_indices:
-            raise ValueError("Bound OpenHCS result layer has no selected ROI group.")
+        state = self._require_selected_state(layer)
         rgba = self._normalize_rgba(color, context="result group")
         linked = self._linked_group_members(layer, state.selected_data_indices[0])
         for candidate, member_indices in linked:
@@ -2448,18 +2453,39 @@ def _install_result_selection_toolbar(
     def sync_from_preferences(_event: object = None) -> None:
         thickness.setValue(int(highlight_settings.highlight_thickness))
 
-    def sync_color_from_preferences(_event: object = None) -> None:
-        rgba = tuple(float(value) for value in highlight_settings.highlight_color)
-        color = QColor.fromRgbF(*rgba)
+    def apply_color_swatch(
+        button: QPushButton,
+        rgba: Sequence[float],
+        tooltip: str,
+    ) -> QColor:
+        color = QColor.fromRgbF(*(float(value) for value in rgba))
         foreground = "#000000" if color.lightnessF() > 0.55 else "#ffffff"
-        color_button.setStyleSheet(
+        button.setStyleSheet(
             "QPushButton { "
             f"background-color: {color.name()}; color: {foreground}; "
             "padding-left: 8px; padding-right: 8px; }"
         )
-        color_button.setToolTip(
+        button.setToolTip(tooltip)
+        return color
+
+    def pick_rgba(
+        initial_rgba: Sequence[float],
+        title: str,
+    ) -> tuple[float, float, float, float] | None:
+        initial = QColor.fromRgbF(*(float(value) for value in initial_rgba))
+        chosen = QColorDialog.getColor(initial, qt_window, title)
+        if not chosen.isValid():
+            return None
+        return (chosen.redF(), chosen.greenF(), chosen.blueF(), 1.0)
+
+    def sync_color_from_preferences(_event: object = None) -> None:
+        rgba = tuple(float(value) for value in highlight_settings.highlight_color)
+        color = QColor.fromRgbF(*rgba)
+        apply_color_swatch(
+            color_button,
+            rgba,
             f"Selected ROI outline color ({color.name()}). Also synchronized "
-            "with Napari Preferences > Appearance > Highlight."
+            "with Napari Preferences > Appearance > Highlight.",
         )
 
     def active_result_layer() -> NapariLayerHandle | None:
@@ -2480,16 +2506,10 @@ def _install_result_selection_toolbar(
                 "Select one OpenHCS ROI layer to recolor every ROI in that layer."
             )
             return
-        rgba = controller.result_layer_color(layer)
-        color = QColor.fromRgbF(*rgba)
-        foreground = "#000000" if color.lightnessF() > 0.55 else "#ffffff"
-        layer_color_button.setStyleSheet(
-            "QPushButton { "
-            f"background-color: {color.name()}; color: {foreground}; "
-            "padding-left: 8px; padding-right: 8px; }"
-        )
-        layer_color_button.setToolTip(
-            "Apply one edge color to every ROI in the active OpenHCS result layer."
+        apply_color_swatch(
+            layer_color_button,
+            controller.result_layer_color(layer),
+            "Apply one edge color to every ROI in the active OpenHCS result layer.",
         )
 
     def sync_group_color(_event: object = None) -> None:
@@ -2503,70 +2523,44 @@ def _install_result_selection_toolbar(
                 "Select one ROI to recolor every ROI member of its declared object group."
             )
             return
-        rgba = controller.result_group_color(layer)
-        color = QColor.fromRgbF(*rgba)
-        foreground = "#000000" if color.lightnessF() > 0.55 else "#ffffff"
-        group_color_button.setStyleSheet(
-            "QPushButton { "
-            f"background-color: {color.name()}; color: {foreground}; "
-            "padding-left: 8px; padding-right: 8px; }"
-        )
-        group_color_button.setToolTip(
-            "Recolor the selected object group while preserving other ROI groups."
+        apply_color_swatch(
+            group_color_button,
+            controller.result_group_color(layer),
+            "Recolor the selected object group while preserving other ROI groups.",
         )
 
     def choose_color() -> None:
-        initial = QColor.fromRgbF(
-            *(float(value) for value in highlight_settings.highlight_color)
-        )
-        chosen = QColorDialog.getColor(
-            initial,
-            qt_window,
+        chosen = pick_rgba(
+            highlight_settings.highlight_color,
             "Selected ROI outline color",
         )
-        if chosen.isValid():
-            controller.set_highlight_color(
-                (chosen.redF(), chosen.greenF(), chosen.blueF(), 1.0)
-            )
+        if chosen is not None:
+            controller.set_highlight_color(chosen)
 
     def choose_layer_color() -> None:
         layer = active_result_layer()
         if layer is None:
             sync_layer_color()
             return
-        initial = QColor.fromRgbF(*controller.result_layer_color(layer))
-        chosen = QColorDialog.getColor(
-            initial,
-            qt_window,
+        chosen = pick_rgba(
+            controller.result_layer_color(layer),
             "ROI layer color",
         )
-        if chosen.isValid():
-            controller.set_result_layer_color(
-                layer,
-                (chosen.redF(), chosen.greenF(), chosen.blueF(), 1.0),
-            )
+        if chosen is not None:
+            controller.set_result_layer_color(layer, chosen)
             sync_layer_color()
 
     def choose_group_color() -> None:
         layer = active_result_layer()
-        if layer is None:
+        if layer is None or not NapariResultElementSelections.state(layer).selected_data_indices:
             sync_group_color()
             return
-        state = NapariResultElementSelections.state(layer)
-        if not state.selected_data_indices:
-            sync_group_color()
-            return
-        initial = QColor.fromRgbF(*controller.result_group_color(layer))
-        chosen = QColorDialog.getColor(
-            initial,
-            qt_window,
+        chosen = pick_rgba(
+            controller.result_group_color(layer),
             "ROI group color",
         )
-        if chosen.isValid():
-            controller.set_result_group_color(
-                layer,
-                (chosen.redF(), chosen.greenF(), chosen.blueF(), 1.0),
-            )
+        if chosen is not None:
+            controller.set_result_group_color(layer, chosen)
             sync_group_color()
 
     surface.connect_event(highlight_settings.events.highlight_thickness, sync_from_preferences)
@@ -3927,8 +3921,10 @@ class NapariStreamMessageHandler(MessageTypeRegistryMixin, metaclass=AutoRegiste
         """Copy one decoded stream message into receiver-owned memory."""
 
 
-class NapariDataTransportPump:
-    """Socket-owning stream intake that never waits for Qt rendering."""
+class _NapariTransportPump(ABC):
+    """Dedicated ZMQ socket owner thread serving one Napari endpoint."""
+
+    _transport_role: ClassVar[str]
 
     def __init__(self, server: NapariViewerServer) -> None:
         self.server = server
@@ -3937,27 +3933,45 @@ class NapariDataTransportPump:
         self._thread: threading.Thread | None = None
         self._startup_error: Exception | None = None
 
-    def start(self) -> None:
-        """Bind and serve the data endpoint from its dedicated owner thread."""
+    @abstractmethod
+    def _port(self) -> int:
+        """Return the endpoint port bound by this transport pump."""
 
+    @abstractmethod
+    def _bind_socket(self, context: zmq.Context) -> zmq.Socket:
+        """Bind and return the ZMQ socket owned by this transport thread."""
+
+    @abstractmethod
+    def _transport_url(self) -> str:
+        """Return the diagnostic transport URL for this endpoint."""
+
+    @abstractmethod
+    def _handle_socket_message(self, socket: zmq.Socket) -> None:
+        """Receive one inbound message and send its reply on this socket."""
+
+    def start(self) -> None:
+        """Bind and serve this endpoint from its dedicated owner thread."""
+
+        role = self._transport_role
+        port = self._port()
         if self._thread is not None:
-            raise RuntimeError("Napari data transport pump is already started.")
+            raise RuntimeError(f"Napari {role} transport pump is already started.")
         self._stop_event.clear()
         self._ready_event.clear()
         self._startup_error = None
         self._thread = threading.Thread(
             target=self._serve,
-            name=f"napari-data-transport-{self.server.port}",
+            name=f"napari-{role}-transport-{port}",
             daemon=True,
         )
         self._thread.start()
         if not self._ready_event.wait(timeout=10.0):
             raise TimeoutError(
-                f"Napari data transport failed to bind port {self.server.port}."
+                f"Napari {role} transport failed to bind port {port}."
             )
         if self._startup_error is not None:
             raise RuntimeError(
-                f"Napari data transport failed to start on port {self.server.port}."
+                f"Napari {role} transport failed to start on port {port}."
             ) from self._startup_error
 
     def stop(self) -> None:
@@ -3969,35 +3983,39 @@ class NapariDataTransportPump:
             thread.join(timeout=5.0)
             if thread.is_alive():
                 logger.warning(
-                    "Napari data transport thread on port %s did not stop promptly",
-                    self.server.port,
+                    "Napari %s transport thread on port %s did not stop promptly",
+                    self._transport_role,
+                    self._port(),
                 )
         self._thread = None
 
     def _serve(self) -> None:
+        role_title = self._transport_role.capitalize()
         context = zmq.Context()
         socket = None
         try:
-            socket = self.server.bind_data_socket(context)
+            socket = self._bind_socket(context)
             poller = zmq.Poller()
             poller.register(socket, zmq.POLLIN)
             self._ready_event.set()
             logger.info(
-                "🔬 NAPARI PROCESS: Data transport pump bound %s",
-                self.server.data_transport_url(),
+                "🔬 NAPARI PROCESS: %s transport pump bound %s",
+                role_title,
+                self._transport_url(),
             )
             while not self._stop_event.is_set() and self.server.is_running():
                 if socket not in dict(poller.poll(timeout=50)):
                     continue
-                message = socket.recv()
-                reply = self.server.accept_stream_message(message)
-                socket.send_json(reply.to_wire_mapping())
+                self._handle_socket_message(socket)
         except Exception as error:
             if not self._ready_event.is_set():
                 self._startup_error = error
                 self._ready_event.set()
             elif not self._stop_event.is_set():
-                logger.exception("🔬 NAPARI PROCESS: Data transport pump failed")
+                logger.exception(
+                    "🔬 NAPARI PROCESS: %s transport pump failed",
+                    role_title,
+                )
                 self.server.record_transport_failure(error)
         finally:
             if socket is not None:
@@ -4005,83 +4023,43 @@ class NapariDataTransportPump:
             context.term()
 
 
-class NapariControlTransportPump:
+class NapariDataTransportPump(_NapariTransportPump):
+    """Socket-owning stream intake that never waits for Qt rendering."""
+
+    _transport_role: ClassVar[str] = "data"
+
+    def _port(self) -> int:
+        return self.server.port
+
+    def _bind_socket(self, context: zmq.Context) -> zmq.Socket:
+        return self.server.bind_data_socket(context)
+
+    def _transport_url(self) -> str:
+        return self.server.data_transport_url()
+
+    def _handle_socket_message(self, socket: zmq.Socket) -> None:
+        message = socket.recv()
+        reply = self.server.accept_stream_message(message)
+        socket.send_json(reply.to_wire_mapping())
+
+
+class NapariControlTransportPump(_NapariTransportPump):
     """Socket owner that keeps typed settlement observable while Qt renders."""
 
-    def __init__(self, server: NapariViewerServer) -> None:
-        self.server = server
-        self._stop_event = threading.Event()
-        self._ready_event = threading.Event()
-        self._thread: threading.Thread | None = None
-        self._startup_error: Exception | None = None
+    _transport_role: ClassVar[str] = "control"
 
-    def start(self) -> None:
-        """Bind and serve the control endpoint from its dedicated owner thread."""
+    def _port(self) -> int:
+        return self.server.control_port
 
-        if self._thread is not None:
-            raise RuntimeError("Napari control transport pump is already started.")
-        self._stop_event.clear()
-        self._ready_event.clear()
-        self._startup_error = None
-        self._thread = threading.Thread(
-            target=self._serve,
-            name=f"napari-control-transport-{self.server.control_port}",
-            daemon=True,
-        )
-        self._thread.start()
-        if not self._ready_event.wait(timeout=10.0):
-            raise TimeoutError(
-                "Napari control transport failed to bind port "
-                f"{self.server.control_port}."
-            )
-        if self._startup_error is not None:
-            raise RuntimeError(
-                "Napari control transport failed to start on port "
-                f"{self.server.control_port}."
-            ) from self._startup_error
+    def _bind_socket(self, context: zmq.Context) -> zmq.Socket:
+        return self.server.bind_control_socket(context)
 
-    def stop(self) -> None:
-        """Stop control intake and wait for the socket-owning thread."""
+    def _transport_url(self) -> str:
+        return self.server.control_transport_url()
 
-        self._stop_event.set()
-        thread = self._thread
-        if thread is not None and thread is not threading.current_thread():
-            thread.join(timeout=5.0)
-            if thread.is_alive():
-                logger.warning(
-                    "Napari control transport thread on port %s did not stop promptly",
-                    self.server.control_port,
-                )
-        self._thread = None
-
-    def _serve(self) -> None:
-        context = zmq.Context()
-        socket = None
-        try:
-            socket = self.server.bind_control_socket(context)
-            poller = zmq.Poller()
-            poller.register(socket, zmq.POLLIN)
-            self._ready_event.set()
-            logger.info(
-                "🔬 NAPARI PROCESS: Control transport pump bound %s",
-                self.server.control_transport_url(),
-            )
-            while not self._stop_event.is_set() and self.server.is_running():
-                if socket not in dict(poller.poll(timeout=50)):
-                    continue
-                payload = self._response_payload(socket.recv())
-                socket.send(payload)
-        except Exception as error:
-            if not self._ready_event.is_set():
-                self._startup_error = error
-                self._ready_event.set()
-            elif not self._stop_event.is_set():
-                logger.exception("🔬 NAPARI PROCESS: Control transport pump failed")
-                self.server.record_transport_failure(error)
-        finally:
-            if socket is not None:
-                socket.close(linger=0)
-            context.term()
+    def _handle_socket_message(self, socket: zmq.Socket) -> None:
+        payload = self._response_payload(socket.recv())
+        socket.send(payload)
 
     def _response_payload(self, request_payload: bytes) -> bytes:
         """Dispatch a control request to its declared thread owner."""

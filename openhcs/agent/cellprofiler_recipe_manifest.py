@@ -83,24 +83,27 @@ class ComparisonManifestPathResolver:
         )
 
     @staticmethod
-    def _root_path(name: str, value: object, source_root: Path) -> Path:
+    def _resolve_under_root(raw_path: str, root: Path) -> Path:
+        path = Path(os.path.expandvars(raw_path)).expanduser()
+        return (path if path.is_absolute() else root / path).resolve()
+
+    @classmethod
+    def _root_path(cls, name: str, value: object, source_root: Path) -> Path:
         if isinstance(value, str):
             raw_path = value
         elif isinstance(value, Mapping):
             raw_path = _ManifestRootPathSpec.from_mapping(value).resolve_raw_path(name)
         else:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
-        path = Path(os.path.expandvars(raw_path)).expanduser()
-        return (path if path.is_absolute() else source_root / path).resolve()
+        return cls._resolve_under_root(raw_path, source_root)
 
     def resolve(self, case: Mapping[str, object], path_key: str) -> Path:
         raw_path = case.get(path_key)
         if not isinstance(raw_path, str) or not raw_path:
             raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
-        path = Path(os.path.expandvars(raw_path)).expanduser()
         root_key = case.get(f"{path_key}_root")
         root = self.source_root if root_key is None else self.roots[str(root_key)]
-        return (root / path).resolve()
+        return self._resolve_under_root(raw_path, root)
 
 
 @dataclass(frozen=True, slots=True)
