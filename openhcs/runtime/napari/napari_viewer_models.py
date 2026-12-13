@@ -141,6 +141,14 @@ class NapariDimensionLabelRouteSource(ABC):
     unresolved: ClassVar[bool] = False
     """No route could be chosen from the viewer's context."""
 
+    @classmethod
+    def resolution(
+        cls,
+        route_key: str | None = None,
+    ) -> NapariDimensionLabelRouteResolution:
+        """Return one resolved dimension-label route record carrying this source."""
+        return NapariDimensionLabelRouteResolution(route_key=route_key, source=cls)
+
 
 class SelectedOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
     description = "selected OpenHCS layer"

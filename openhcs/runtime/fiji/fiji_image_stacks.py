@@ -137,6 +137,23 @@ class FijiImageStackBuilder:
     width: int
     height: int
 
+    @classmethod
+    def from_images(
+        cls,
+        images,
+        *,
+        coordinates: FijiHyperstackCoordinates,
+        width: int,
+        height: int,
+    ) -> FijiImageStackBuilder:
+        """Build a stack builder directly from raw image items and hyperstack coordinates."""
+        return cls(
+            image_lookup=FijiImagePlaneLookup.from_images(images, coordinates),
+            coordinates=coordinates,
+            width=width,
+            height=height,
+        )
+
     def build(
         self,
         work_unit_completed: Callable[[], None] | None = None,

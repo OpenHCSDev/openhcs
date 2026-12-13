@@ -16,6 +16,7 @@ from arraypipe.authoring.ui_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
+    GlobalConfigWindowIdentity,
     PipelineEditorStateSurfaceIdentityDeclaration,
 )
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
@@ -98,7 +99,7 @@ from openhcs.pyqt_gui.config import (
     UIConfig,
     get_default_ui_config,
 )
-from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewWidget
 from arraypipe.qt.widgets.dataset_browser import DatasetBrowserWidget
 from arraypipe.qt.windows.live_measurements_window import (
@@ -2378,7 +2379,7 @@ def run_guided_tour(
         mcp_call_tool_cmd(
             UiFocusWindowCapability.name,
             {
-                "window_id": OpenHCSUiWindowId.plate_manager,
+                "window_id": DatasetListWidgetIdentity.require_value(),
                 "connection": ui_connection_arguments(ctx),
             },
         ),
@@ -3238,12 +3239,12 @@ def validate_rebuilt_metadata_views(
 
     navigate_window(
         ctx,
-        window_id=OpenHCSUiWindowId.image_browser,
+        window_id=ImageBrowserWindowIdentity.require_value(),
         label=f"{phase}_navigate_image_browser",
     )
     image_snapshot = snapshot_window(
         ctx,
-        OpenHCSUiWindowId.image_browser,
+        ImageBrowserWindowIdentity.require_value(),
         label=f"{phase}_image_browser_snapshot",
     )
 
@@ -3279,7 +3280,7 @@ def validate_rebuilt_metadata_views(
         "plate_state_revision": revision,
         "surfaces": {
             "image_browser": {
-                "window_id": OpenHCSUiWindowId.image_browser,
+                "window_id": ImageBrowserWindowIdentity.require_value(),
                 "snapshot": image_snapshot.get("resource"),
                 "selected_plate": plate_viewer["image_browser"],
             },
@@ -4198,7 +4199,7 @@ def snapshot_windows(ctx: RunContext) -> None:
         "plate_manager_snapshot",
         mcp_cmd(
             UiSnapshotWindowCapability.cli_command,
-            OpenHCSUiWindowId.plate_manager,
+            DatasetListWidgetIdentity.require_value(),
             "--capture-scope",
             "window",
             "--timeout-seconds",
@@ -4323,7 +4324,7 @@ def run_one(
             expected_zmq_config = execution_config_from_ui_document(
                 exact_config_document_source(
                     ctx,
-                    window_id=OpenHCSUiWindowId.global_config,
+                    window_id=GlobalConfigWindowIdentity.require_value(),
                     config_type=UIConfig,
                 ),
                 expected_port=ctx.zmq_port,

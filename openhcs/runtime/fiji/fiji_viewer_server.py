@@ -35,7 +35,6 @@ from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageIntensityRange,
     FijiImageItemCollection,
-    FijiImagePlaneLookup,
     FijiImageStackBuilder,
     FijiPlaneGeometry,
 )
@@ -649,11 +648,8 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
 
             # Map of new pixel data to replace
             new_pixel_data = {}
-            stack_builder = FijiImageStackBuilder(
-                image_lookup=FijiImagePlaneLookup.from_images(
-                    tuple(existing_lookup.values()),
-                    coordinates,
-                ),
+            stack_builder = FijiImageStackBuilder.from_images(
+                tuple(existing_lookup.values()),
                 coordinates=coordinates,
                 width=stack_width,
                 height=stack_height,
@@ -1252,9 +1248,6 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
             f"🔬 FIJI SERVER: Target stack shape for '{window_key}' is {height}x{width}"
         )
 
-        # Build image lookup
-        image_lookup = FijiImagePlaneLookup.from_images(all_images, coordinates)
-
         # CRITICAL: Calculate global min/max ONCE from all images BEFORE creating stack
         # This avoids O(n) calculation per slice during stack creation
         logger.info(
@@ -1268,8 +1261,8 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
         )
 
         # Create ImageStack
-        stack = FijiImageStackBuilder(
-            image_lookup=image_lookup,
+        stack = FijiImageStackBuilder.from_images(
+            all_images,
             coordinates=coordinates,
             width=width,
             height=height,
