@@ -78,8 +78,8 @@ from arraypipe.agent.ui_bridge_capabilities import (
     UiNavigateWindowCapability,
     UiSnapshotWindowCapability,
 )
+from arraypipe.agent.capabilities import GetAuthoringContextCapability
 from openhcs.agent.capabilities import (
-    GetAuthoringContextCapability,
     InspectPlatePathCapability,
     SamplePlateImageCapability,
 )

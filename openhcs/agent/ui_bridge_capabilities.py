@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from arraypipe.agent.capability_declarations import (
     MainThreadProgressCapability,
-    ProgressAcknowledgedCapability,
 )
 from arraypipe.agent.capability_exposition import (
     CapabilityRole,
@@ -13,11 +12,7 @@ from arraypipe.agent.capability_exposition import (
     CapabilityWorkflowStage,
 )
 from arraypipe.agent.capability_transport import ToolName
-from arraypipe.agent.ui_bridge_capabilities import (
-    UiBridgeCapability,
-    UiWorkflowMutationCapabilityMixin,
-)
-from arraypipe.agent.services.ui_bridge_service import UiBridgeSessionEventsOperation
+from arraypipe.agent.ui_bridge_capabilities import UiBridgeCapability
 from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
 
 from openhcs.agent.dto.plate_selected_dto import (
@@ -30,7 +25,6 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageSampleRequest,
     SelectedPlateImageSampleResult,
 )
-from openhcs.agent.services.ui_bridge_service import UiBridgeSelectedPlateWorkflowOperation
 
 
 class UiSelectedPlateCapability(UiBridgeCapability):
@@ -172,38 +166,4 @@ class UiStreamSelectedPlateFilesToViewerCapability(
             request,
             connection,
         ),
-    )
-
-
-class UiSelectedPlateWorkflowCapability(
-    UiWorkflowMutationCapabilityMixin, UiSelectedPlateCapability
-):
-    wire_name = ToolName("ui_selected_plate_workflow")
-    cli_command = "selected-workflow"
-    title = "Selected plate workflow"
-    description = (
-        "Dispatches init, compile, or run for the current PlateManager "
-        "selection through the UI bridge, preserving user-visible plate rows, "
-        "ObjectState snapshots, selected state, and output-plate auto-add."
-    )
-    operation = UiBridgeSelectedPlateWorkflowOperation
-    exposition = UiSelectedPlateCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.EXECUTION,
-        role=CapabilityRole.PRIMARY,
-    )
-
-
-class UiSessionEventsCapability(ProgressAcknowledgedCapability, UiBridgeCapability):
-    wire_name = ToolName("ui_session_events")
-    title = "Running UI session events"
-    description = (
-        "Returns the running UI session's events published after after_sequence, "
-        "waiting up to timeout_seconds for the first one. UI actions return the "
-        "event_sequence they started at; pass it here instead of polling state "
-        "surfaces. Keep timeout_seconds below the connection timeout."
-    )
-    operation = UiBridgeSessionEventsOperation
-    exposition = UiBridgeCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.STATUS,
-        role=CapabilityRole.PRIMARY,
     )
