@@ -17,12 +17,11 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.processing.backends._strategy import MethodKeyedStrategy
+from arraypipe.registry import MethodKeyedStrategy
 from openhcs.processing.backends.processors.method_axes import (
     SpatialBinMethod,
     StackProjectionMethod,

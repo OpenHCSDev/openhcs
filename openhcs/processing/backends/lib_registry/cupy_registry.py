@@ -14,7 +14,7 @@ from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
 from arraypipe.callable.unified_registry import ImportedLibraryRegistry
-from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
+from arraypipe.callable.runtime_testing_registry import RuntimeTestingRegistryBase
 from arraypipe.util.import_utils import optional_import_placeholder
 
 
@@ -91,8 +91,3 @@ class CupyRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
         tags = func_name.lower().replace("_", " ").split()
         tags.append("gpu")
         return tags
-
-    def _stack_2d_results(self, func, test_3d):
-        """Stack 2D results using CuPy."""
-        results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
-        return cupy.stack(results)

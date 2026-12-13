@@ -18,7 +18,7 @@ from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
 from arraypipe.callable.unified_registry import ImportedLibraryRegistry
-from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
+from arraypipe.callable.runtime_testing_registry import RuntimeTestingRegistryBase
 
 
 
@@ -60,12 +60,8 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry)
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.PYCLESPERANTO.value
 
-    def __init__(self):
-        super().__init__()
-        # Internal constants for dtype handling
-        self._BINARY_FUNCTIONS = {"binary_infsup", "binary_supinf"}
-        self._UINT8_FUNCTIONS = {"mode", "mode_box", "mode_sphere"}
-        self._IMAGE_PARAM_NAMES = {
+    _ARRAY_PARAM_NAMES = frozenset(
+        {
             "src",
             "source",
             "image",
@@ -74,11 +70,18 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry)
             "input_image",
             "input_image0",
         }
+    )
+
+    def __init__(self):
+        super().__init__()
+        # Internal constants for dtype handling
+        self._BINARY_FUNCTIONS = {"binary_infsup", "binary_supinf"}
+        self._UINT8_FUNCTIONS = {"mode", "mode_box", "mode_sphere"}
 
     # ===== HOOK IMPLEMENTATIONS =====
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
         return (
-            first_param.name.lower() in self._IMAGE_PARAM_NAMES
+            first_param.name.lower() in self._ARRAY_PARAM_NAMES
             and first_param.kind in POSITIONAL_PARAMETER_KINDS
         )
 
@@ -124,9 +127,3 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry)
                 elif result.dtype == np.bool_ and original_dtype == np.float32:
                     return result.astype(np.float32)
         return result
-
-    # ===== LIBRARY-SPECIFIC IMPLEMENTATIONS =====
-    def _stack_2d_results(self, func, test_3d):
-        """Stack 2D results using CLE."""
-        results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
-        return self.library_object.concatenate_along_z(*results)
