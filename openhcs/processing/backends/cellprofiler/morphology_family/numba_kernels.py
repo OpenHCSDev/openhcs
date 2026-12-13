@@ -18,16 +18,18 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
     CellProfilerDeclumpMethod,
     HolePredicate,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernel_primitives import (
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_binary_morphology_kernels import (
     _background_components_2d_numba,
     _binary_shrink_2d_numba,
     _binary_shrink_table_stack,
-    _blockwise_minimum_numba,
-    _erode_labeled_objects_numba,
     _fill_binary_holes_from_components_numba,
     _foreground_components_2d_numba,
-    _grayscale_morphology_2d_numba,
     _hole_fill_flags_below_size_numba,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernel_primitives import (
+    _blockwise_minimum_numba,
+    _erode_labeled_objects_numba,
+    _grayscale_morphology_2d_numba,
     _local_maxima_by_label_numba,
     _relabel_sequential_numba,
     _smooth_image_for_declumping_full_mask_numba,

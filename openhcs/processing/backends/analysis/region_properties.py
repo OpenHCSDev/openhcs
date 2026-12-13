@@ -6,14 +6,15 @@ from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
+import skimage.measure
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.analysis.region_properties_numba import (
-    _binary_area_perimeter_2d_numba,
     _dense_label_region_properties_2d_numba,
     _label_area_rounded_perimeter_2d_numba,
     _label_orientations_2d,
 )
+from openhcs.processing.backends.analysis.region_properties_numba_primitives import _binary_area_perimeter_2d_numba
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
@@ -118,8 +119,6 @@ class SkimageNumpyLabelRegionPropertiesBackendStrategy(
         *,
         include_advanced: bool = False,
     ) -> DenseLabelRegionProperties:
-        import skimage.measure
-
         label_array = np.asarray(labels, dtype=np.int32)
         if label_array.ndim != 2:
             raise NotImplementedError(
