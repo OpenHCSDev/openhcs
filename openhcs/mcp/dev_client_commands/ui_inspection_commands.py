@@ -3,6 +3,12 @@ from __future__ import annotations
 import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.mcp.dev_client_call_models import McpDevToolCall
+from arraypipe.mcp.dev_client_render_options import (
+    JsonWidgetTree,
+    OutlineWidgetTree,
+    WidgetTreeOutputFormat,
+)
 from formbridge.bridge.dto import UiWidgetTreeRequest, UiWindowSnapshotRequest
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.services.window_snapshot import (
@@ -10,7 +16,7 @@ from formbridge.services.window_snapshot import (
     WindowSnapshotFrameCondition,
 )
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
-from openhcs.mcp.dev_client_cli_models import McpDevToolCall, add_ui_connection_options
+from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
 from openhcs.mcp.dev_client_cli_options import (
     state_surface_tool_arguments,
     ui_request_tool_arguments,
@@ -20,11 +26,6 @@ from openhcs.mcp.dev_client_cli_parsers import add_request_field_option
 from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     UiBridgeCommandSpec,
-)
-from openhcs.mcp.dev_client_render_options import (
-    JsonWidgetTree,
-    OutlineWidgetTree,
-    WidgetTreeOutputFormat,
 )
 from openhcs.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
 

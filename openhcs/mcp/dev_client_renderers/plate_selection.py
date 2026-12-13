@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from arraypipe.mcp.dev_client_render_options import McpDevOutputRenderOptions
+from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
 from python_introspect import dataclass_from_mapping
 
 from openhcs.agent.dto.plate_selected_dto import (
@@ -10,7 +12,6 @@ from openhcs.agent.dto.plate_selected_dto import (
 )
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from arraypipe.agent.dto.session import DatasetRowState
-from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from openhcs.mcp.dev_client_renderers.plate import (
     PlateFileQueryRenderer,
     PlateFileStreamRenderer,
@@ -18,7 +19,6 @@ from openhcs.mcp.dev_client_renderers.plate import (
     PlateInspectionRenderer,
     _dimensions_text,
 )
-from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class SyntheticPlateGenerationRenderer(McpDevOutputRenderer):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from arraypipe.mcp.dev_client_call_models import McpDevCliUsageError
 from python_introspect import JsonValue
 
 from formbridge.bridge.dto import (
@@ -16,7 +17,6 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
 )
 from openhcs.mcp.dev_client_cli_models import (
-    McpDevCliUsageError,
     McpToolArgumentRecord,
     UiConnectionArguments,
     UiToolArguments,

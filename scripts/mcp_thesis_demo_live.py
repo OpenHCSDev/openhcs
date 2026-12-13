@@ -9,6 +9,11 @@ from __future__ import annotations
 
 from arraypipe.agent.capabilities import DescribeConfigSchemaCapability
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
+from arraypipe.mcp.dev_client_wire_models import (
+    DEFAULT_CALL_TIMEOUT_SECONDS,
+    MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
+    mcp_tool_timeout_seconds,
+)
 from arraypipe.session.code_document import PlateManagerDocumentAssignments
 
 from openhcs.authoring.session.operations import SessionOperation
@@ -83,11 +88,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListWidgetIdentity,
 )
 from openhcs.mcp.dev_client import McpDevClient
-from openhcs.mcp.dev_client_wire_models import (
-    DEFAULT_CALL_TIMEOUT_SECONDS,
-    MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
-    mcp_tool_timeout_seconds,
-)
 from openhcs.pyqt_gui.config import (
     AgentUiBridgeConfig,
     UIConfig,

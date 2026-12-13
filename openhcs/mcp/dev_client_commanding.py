@@ -17,38 +17,40 @@ from arraypipe.agent.capabilities import (
 )
 from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
 from arraypipe.agent.capability_transport import require_agent_type_contract
+from arraypipe.mcp.dev_client_call_models import (
+    McpDevCliUsageError,
+    McpDevToolCall,
+)
+from arraypipe.mcp.dev_client_models import (
+    McpDevToolBatchResponse,
+    McpDevToolListResponse,
+)
+from arraypipe.mcp.dev_client_rendering import (
+    McpDevOutputRenderer,
+    ToolListRenderer,
+)
+from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
+from arraypipe.mcp.dev_client_socket_sessions import (
+    call_mcp_session,
+    list_mcp_session_tools,
+)
+from arraypipe.mcp.dev_client_transport import open_mcp_dev_session
+from arraypipe.mcp.dev_client_wire_models import (
+    DEFAULT_CALL_TIMEOUT_SECONDS,
+    McpDevClientPhase,
+    McpDevServerSpec,
+    captured_server_stderr_tail,
+)
 from metaclass_registry import AutoRegisterMeta, register_once
 from metaclass_registry.own_declarations import OwnDeclarations
 
 
 from python_introspect import JsonValue
 from openhcs.mcp.dev_client_cli_models import (
-    McpDevCliUsageError,
-    McpDevToolCall,
     add_ui_connection_options,
     mcp_dev_command_key,
 )
 from openhcs.mcp.dev_client_cli_projection import McpDevCliProjection
-from openhcs.mcp.dev_client_models import (
-    McpDevToolBatchResponse,
-    McpDevToolListResponse,
-)
-from openhcs.mcp.dev_client_rendering import (
-    McpDevOutputRenderer,
-    ToolListRenderer,
-)
-from openhcs.mcp.dev_client_sessions import McpDevStdioSession
-from openhcs.mcp.dev_client_socket_sessions import (
-    call_mcp_session,
-    list_mcp_session_tools,
-)
-from openhcs.mcp.dev_client_transport import open_mcp_dev_session
-from openhcs.mcp.dev_client_wire_models import (
-    DEFAULT_CALL_TIMEOUT_SECONDS,
-    McpDevClientPhase,
-    McpDevServerSpec,
-    captured_server_stderr_tail,
-)
 
 
 class McpDevCommandSpec(OwnDeclarations, ABC, metaclass=AutoRegisterMeta):

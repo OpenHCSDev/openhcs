@@ -9,9 +9,9 @@ from arraypipe.agent.capability_declarations import (
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
 )
+from arraypipe.mcp.dev_client_wire_models import DEFAULT_CALL_TIMEOUT_SECONDS
 
 from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
-from openhcs.mcp.dev_client_wire_models import DEFAULT_CALL_TIMEOUT_SECONDS
 
 
 def _build_parser() -> argparse.ArgumentParser:

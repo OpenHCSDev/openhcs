@@ -13,34 +13,33 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import TextIO
 
 from arraypipe.agent.capability_declarations import LocalCapabilitySurfaceProfile
-
-from openhcs.mcp.dev_client_cli_models import (
+from arraypipe.mcp.dev_client_call_models import (
     McpDevCliUsageError,
     McpDevToolCall,
 )
-from openhcs.mcp.dev_client_cli_options import state_surface_tool_arguments as state_surface_tool_arguments
-from openhcs.mcp.dev_client_cli_parsers import parse_json_object
-from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
-from openhcs.mcp import dev_client_commands as dev_client_commands
-from openhcs.mcp.dev_client_models import (
+from arraypipe.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolListResponse,
     McpDevToolResult as McpDevToolResult,
-    _command_failed,
 )
-from openhcs.mcp.dev_client_parser import (
-    _SHELL_COMMAND_ALIASES,
-    _SHELL_COMMAND_NAME,
-    _build_parser,
-)
-from openhcs.mcp.dev_client_render_options import DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS
-from openhcs.mcp.dev_client_runner import McpDevClient
-from openhcs.mcp.dev_client_wire_models import (
+from arraypipe.mcp.dev_client_render_options import DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS
+from arraypipe.mcp.dev_client_wire_models import (
     DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS as DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
     McpDevClientPhase as McpDevClientPhase,
     McpDevServerSpec,
     McpDevTransportFailure as McpDevTransportFailure,
 )
+
+from openhcs.mcp.dev_client_cli_options import state_surface_tool_arguments as state_surface_tool_arguments
+from openhcs.mcp.dev_client_cli_parsers import parse_json_object
+from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
+from openhcs.mcp import dev_client_commands as dev_client_commands
+from openhcs.mcp.dev_client_parser import (
+    _SHELL_COMMAND_ALIASES,
+    _SHELL_COMMAND_NAME,
+    _build_parser,
+)
+from openhcs.mcp.dev_client_runner import McpDevClient
 from openhcs.mcp.dev_client_workflow_poll_models import (
     WorkflowPollSummaryStatus as WorkflowPollSummaryStatus,
     WorkflowStatePollPolicy as WorkflowStatePollPolicy,
@@ -66,7 +65,6 @@ __all__ = (
     'WorkflowPollSummaryStatus',
     'WorkflowStatePollPolicy',
     '_calls_from_args',
-    '_command_failed',
     'main',
     'parse_json_object',
     'state_surface_tool_arguments',

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.authoring import AuthoringContextRequest
 from arraypipe.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationRequest
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.agent.dto.functions import (
@@ -15,13 +16,12 @@ from arraypipe.agent.dto.functions import (
     FunctionSearchRequest,
 )
 
-from openhcs.agent.dto.authoring import AuthoringContextRequest
+from arraypipe.mcp.dev_client_wire_models import DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS
 from python_introspect import JsonValue, to_jsonable
 from openhcs.mcp.dev_client_cli_models import PositionalOptionAlias
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import add_request_factory_option
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs.mcp.dev_client_wire_models import DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS
 
 
 class FunctionsCommandSpec(SingleToolCommandSpec):

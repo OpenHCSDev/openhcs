@@ -13,23 +13,23 @@ from arraypipe.agent.capability_declarations import (
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
 )
-from python_introspect import JsonObject, to_jsonable
-
-from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
-from openhcs.mcp.dev_client_cli_parsers import require_json_object_payload
-from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
-from openhcs.mcp.dev_client_models import (
+from arraypipe.mcp.dev_client_call_models import McpDevCliUsageError
+from arraypipe.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolListResponse,
 )
-from openhcs.mcp.dev_client_parser import _build_parser
-from openhcs.mcp.dev_client_sessions import McpDevStdioSession
-from openhcs.mcp.dev_client_transport import open_mcp_dev_session
-from openhcs.mcp.dev_client_wire_models import (
+from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
+from arraypipe.mcp.dev_client_transport import open_mcp_dev_session
+from arraypipe.mcp.dev_client_wire_models import (
     DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
     McpDevServerSpec,
     captured_server_stderr_tail,
 )
+from python_introspect import JsonObject, to_jsonable
+
+from openhcs.mcp.dev_client_cli_parsers import require_json_object_payload
+from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
+from openhcs.mcp.dev_client_parser import _build_parser
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+from arraypipe.mcp.dev_client_render_options import (
+    CatalogRenderOptions,
+    CodeDocumentRenderOptions,
+    McpDevOutputRenderOptions,
+    WidgetTreeRenderOptions,
+)
+from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
 from formbridge.bridge.dto import (
     UiCodeDocument,
     UiCodeDocumentApplyResult,
@@ -12,14 +19,7 @@ from formbridge.bridge.dto import (
     UiWidgetTreeResult,
     UiWindowSummary,
 )
-from openhcs.mcp.dev_client_render_options import (
-    CatalogRenderOptions,
-    CodeDocumentRenderOptions,
-    McpDevOutputRenderOptions,
-    WidgetTreeRenderOptions,
-)
 from openhcs.mcp.dev_client_renderers.ui_bridge import UiMutationRenderer
-from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class WidgetTreeOutlineRenderer(McpDevOutputRenderer):
