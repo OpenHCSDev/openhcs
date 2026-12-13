@@ -5,6 +5,7 @@ import asyncio
 from typing import cast
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.authoring.ui_identities import DatasetListStateSurfaceIdentity
 from arraypipe.mcp.dev_client_call_models import McpDevToolCall
 from arraypipe.mcp.dev_client_models import (
     McpDevToolBatchResponse,
@@ -35,7 +36,6 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowKind,
     UiSelectedPlateWorkflowRequest,
 )
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from python_introspect import JsonValue
 
 
@@ -51,7 +51,7 @@ def selected_workflow_tool_arguments(
         request,
         timeout_ms=args.timeout_ms,
     )
-from openhcs.mcp.dev_client_renderers.ui_state_surfaces import PlateManagerStateSurfaceRenderer
+from arraypipe.mcp.dev_client_renderers.ui_state_surfaces import DatasetListStateSurfaceRenderer
 from openhcs.mcp.dev_client_workflow_poll_models import (
     DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,
     DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS,
@@ -384,7 +384,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         final_rows = self._final_state_rows(response)
         if final_rows:
             lines.append("Rows:")
-            lines.extend(PlateManagerStateSurfaceRenderer.row_lines(final_rows))
+            lines.extend(DatasetListStateSurfaceRenderer.row_lines(final_rows))
         return "\n".join(lines)
 
     @staticmethod
@@ -407,4 +407,4 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         document = state_surface_document(result)
         if document is None:
             return ()
-        return PlateManagerStateSurfaceRenderer.state_from_document(document).rows
+        return DatasetListStateSurfaceRenderer.state_from_document(document).rows

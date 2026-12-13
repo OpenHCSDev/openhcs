@@ -3,7 +3,10 @@ from __future__ import annotations
 import hashlib
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
-from arraypipe.authoring.ui_identities import PipelineDebugToolbarWidgetIdentity
+from arraypipe.authoring.ui_identities import (
+    DatasetListStateSurfaceIdentity,
+    PipelineDebugToolbarWidgetIdentity,
+)
 from arraypipe.qt.widgets.debug_toolbar import DebugToolbarWidget
 from arraypipe.qt.widgets.shared.services.debug_session_projection import (
     DebugActionRenderModel,
@@ -22,7 +25,6 @@ from formbridge.bridge.dto import (
     UiActionInvokeRequest,
     UiActionSummary,
 )
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 
 PIPELINE_DEBUG_TOOLBAR_ACTIONS_TITLE = "Pipeline debug toolbar actions"

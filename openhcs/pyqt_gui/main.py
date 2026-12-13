@@ -29,6 +29,7 @@ from arraypipe.execution.session_events import (
 )
 from arraypipe.qt.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
 from arraypipe.qt.services.embedded_code_documents import EmbeddedCodeDocumentRegistrationABC
+from arraypipe.qt.services.logging_config import configure_gui_logging
 from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
 from arraypipe.qt.session_rendering import (
     GuiRenderer,
@@ -70,12 +71,13 @@ from pyqt_reactive.widgets.system_monitor import SystemMonitorWidget
 from zmqruntime import EndpointConnectionCancelledError
 
 from formbridge.selection import AllItems, SelectedItems
-from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
-    MainWindowWidgetIdentity,
+from arraypipe.authoring.ui_identities import (
+    DatasetListWidgetIdentity,
+    PipelineEditorWidgetIdentity,
     SystemMonitorWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )
+from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from formbridge.contracts import AgentError
@@ -91,7 +93,6 @@ from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_ha
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot
 from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_analysis_results
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, ShortcutConfig, UIConfig
-from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 from openhcs.desktop.restart import DesktopSessionRestart
 from openhcs.desktop.update import (
     DesktopRestartSession,

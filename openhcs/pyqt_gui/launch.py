@@ -19,11 +19,11 @@ import traceback
 from typing import Callable, Optional
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.qt.config import GuiLogLevel
+from arraypipe.qt.services.logging_config import configure_gui_logging
 
 from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
 from openhcs.pyqt_gui import apply_early_silent_log_level
-from openhcs.pyqt_gui.config import GuiLogLevel
-from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 apply_early_silent_log_level()

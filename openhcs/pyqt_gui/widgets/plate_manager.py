@@ -62,10 +62,10 @@ from typing_extensions import override
 
 from formbridge.selection import SelectedItems, SelectionScope
 from arraypipe.agent.dto.session import DatasetRootsRequest
-from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
-    DatasetLiveMeasurementsStateSurfaceIdentity,
+from arraypipe.authoring.ui_identities import (
     DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
+    DatasetLiveMeasurementsStateSurfaceIdentity,
 )
 from arraypipe.authoring.session.dataset_activity import (
     DatasetActivity,

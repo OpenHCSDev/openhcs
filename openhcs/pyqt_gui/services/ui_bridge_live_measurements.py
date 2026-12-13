@@ -4,6 +4,8 @@ import hashlib
 from dataclasses import replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.ui_bridge import UiLiveMeasurementsState
+from arraypipe.authoring.ui_identities import DatasetLiveMeasurementsStateSurfaceIdentity
 from arraypipe.session.live_measurements import UiLiveMeasurementEntryState
 from objectstate.object_state import ObjectStateRegistry
 from python_introspect import to_jsonable
@@ -25,8 +27,6 @@ from formbridge.bridge.dto import (
 )
 from formbridge.contracts import AgentError
 from formbridge.selection import AllItems, SelectedItems, SelectionScope
-from openhcs.agent.dto.ui_bridge import UiLiveMeasurementsState
-from openhcs.agent.ui_bridge_identities import DatasetLiveMeasurementsStateSurfaceIdentity
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
 _UI_STATE_PROJECTION_ERRORS: tuple[type[Exception], ...] = (

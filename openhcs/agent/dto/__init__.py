@@ -179,8 +179,10 @@ __all__ = lazy_exports(
             "ViewerWindowRoiSummaryRequest",
             "ViewerWindowRoiSummaryResult",
         ),
+        "arraypipe.agent.dto.ui_bridge": (
+            "UiDatasetListState",
+        ),
         "openhcs.agent.dto.ui_bridge": (
-            "UiPlateManagerState",
             "UiSelectedPlateWorkflowKind",
             "UiSelectedPlateWorkflowRequest",
             "UiSelectedPlateWorkflowResult",

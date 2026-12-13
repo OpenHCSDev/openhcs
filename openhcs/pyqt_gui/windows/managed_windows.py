@@ -8,12 +8,13 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QDialog, QVBoxLayout
 
-from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity, DatasetListWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
-    ImageBrowserWindowIdentity,
+from arraypipe.authoring.ui_identities import (
+    DatasetListWidgetIdentity,
     LogViewerWindowIdentity,
+    PipelineEditorWidgetIdentity,
     ZmqServerManagerWindowIdentity,
 )
+from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     NoDataset,

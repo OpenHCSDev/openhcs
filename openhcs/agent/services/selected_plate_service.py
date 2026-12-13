@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.authoring.ui_identities import DatasetListStateSurfaceIdentity
+
 from formbridge.selection import SelectedItems
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonValue
@@ -29,7 +31,6 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageSampleRequest,
     SelectedPlateImageSampleResult,
 )
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
 from formbridge.bridge.service import UiBridgeGetStateSurfaceOperation, UiBridgeService

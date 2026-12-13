@@ -12,6 +12,12 @@ from arraypipe.agent.viewer_capabilities import (
     SampleViewerWindowImageCapability,
     ValidateViewerWindowStateCapability,
 )
+from arraypipe.authoring.ui_identities import (
+    DatasetListCodeDocumentIdentity,
+    DatasetListStateSurfaceIdentity,
+    DatasetListWidgetIdentity,
+    PipelineEditorStateSurfaceIdentityDeclaration,
+)
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
 from arraypipe.mcp.dev_client_wire_models import (
     DEFAULT_CALL_TIMEOUT_SECONDS,
@@ -87,12 +93,6 @@ from formbridge.bridge.dto import (
 )
 from python_introspect import dataclass_from_mapping
 from formbridge.bridge.identities import ManagedWindowWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
-    PipelineEditorStateSurfaceIdentityDeclaration,
-    DatasetListCodeDocumentIdentity,
-    DatasetListStateSurfaceIdentity,
-    DatasetListWidgetIdentity,
-)
 from arraypipe.mcp.dev_client_runner import McpDevClient
 from openhcs.pyqt_gui.config import (
     AgentUiBridgeConfig,

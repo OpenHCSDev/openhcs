@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from formbridge.bridge.identities import (
-    UiCodeDocumentIdentityDeclaration,
     UiStableWidgetIdentityDeclaration,
     UiStableWindowIdentityDeclaration,
-    UiStateSurfaceIdentityDeclarationBase,
 )
 
 
@@ -16,24 +13,9 @@ class MainWindowWidgetIdentity(UiStableWidgetIdentityDeclaration):
     title = "OpenHCS"
 
 
-class SystemMonitorWindowIdentity(UiStableWindowIdentityDeclaration):
-    value = "system_monitor"
-    title = "System Monitor"
-
-
-class ZmqServerManagerWindowIdentity(UiStableWindowIdentityDeclaration):
-    value = "zmq_server_manager"
-    title = "ZMQ Server Manager"
-
-
 class ImageBrowserWindowIdentity(UiStableWindowIdentityDeclaration):
     value = "image_browser"
     title = "Image Browser"
-
-
-class LogViewerWindowIdentity(UiStableWindowIdentityDeclaration):
-    value = "log_viewer"
-    title = "Log Viewer"
 
 
 class GlobalConfigWindowIdentity(UiStableWindowIdentityDeclaration):
@@ -45,26 +27,3 @@ class GlobalConfigWindowIdentity(UiStableWindowIdentityDeclaration):
 class AboutOpenHCSWindowIdentity(UiStableWindowIdentityDeclaration):
     value = "about_openhcs"
     title = "About OpenHCS"
-
-
-class DatasetListCodeDocumentIdentity(UiCodeDocumentIdentityDeclaration):
-    value = "datasets.orchestrator_config"
-    widget_identity = DatasetListWidgetIdentity
-
-
-class DatasetListStateSurfaceIdentity(
-    UiStateSurfaceIdentityDeclarationBase
-):
-    value = "datasets.state"
-
-
-class DatasetLiveMeasurementsStateSurfaceIdentity(
-    UiStateSurfaceIdentityDeclarationBase
-):
-    value = "datasets.live_measurements"
-
-
-class PipelineEditorStateSurfaceIdentityDeclaration(
-    UiStateSurfaceIdentityDeclarationBase
-):
-    value = "pipeline_editor.state"

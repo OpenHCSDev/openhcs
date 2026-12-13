@@ -590,10 +590,8 @@ def run_installed_live_mcp_smoke(
         UiWindowCatalog,
     )
     from arraypipe.agent.services.runtime_server_service import RuntimeServerService
-    from openhcs.agent.ui_bridge_identities import (
-        MainWindowWidgetIdentity,
-        DatasetListWidgetIdentity,
-    )
+    from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
+    from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
     from openhcs.authoring.session.operations.datasets import ShowDatasetCode
     from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
@@ -825,12 +823,12 @@ def run_installed_gui_smoke(
     from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
     from openhcs.pyqt_gui.app import OpenHCSPyQtApp
+    from arraypipe.qt.config import LoggingConfig
     from openhcs.pyqt_gui.config import (
-        LoggingConfig,
         PyQtGuiRuntimeContext,
         UIConfig,
     )
-    from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
+    from arraypipe.qt.services.logging_config import configure_gui_logging
 
     package_path = Path(openhcs.__file__).resolve()
     assert_not_source_checkout_import(
