@@ -6,6 +6,7 @@ from itertools import combinations
 from typing import TYPE_CHECKING
 from weakref import ref
 
+from arraypipe.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 from napari import Viewer
 from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout, QWidget
@@ -15,7 +16,6 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariNavigationControlAction,
     NapariViewerServer,
 )
-from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 
 
 class OpenHCSOrthogonalWidget(QWidget):

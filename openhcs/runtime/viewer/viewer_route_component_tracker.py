@@ -12,12 +12,12 @@ from arraypipe.axes.viewer_component_domain import (
 )
 from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
 from arraypipe.axes.viewer_component_system import ComponentValues
-
-from openhcs.runtime.viewer.napari_display_settings import NapariSlots
-from openhcs.runtime.viewer.viewer_layer_projection_requests import (
+from arraypipe.runtime.viewer.viewer_layer_projection_requests import (
     ComponentCoordinate,
     ViewerLayerAxisProjectionRequest,
 )
+
+from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 
 
 @dataclass(slots=True)

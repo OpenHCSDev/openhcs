@@ -6,6 +6,7 @@ visualization of tensors during pipeline execution.
 """
 from __future__ import annotations
 
+from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.axes.viewer_batch_payloads import (
     ViewerComponentAxisSemantics,
@@ -29,9 +30,52 @@ from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
+from arraypipe.runtime.viewer.viewer_array_summary import ViewerArrayValueSummary
+from arraypipe.runtime.viewer.viewer_control_actions import (
+    MessageTypeRegistryMixin,
+    ViewerControlAction,
+    ViewerServerPort,
+)
+from arraypipe.runtime.viewer.viewer_control_options import (
+    ViewerNativeDimensions,
+    ViewerStateControlOptions,
+)
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ApplicationViewerServerABC,
+    ViewerControlField,
+)
+from arraypipe.runtime.viewer.viewer_controls import (
+    ViewerFeatureMeasurementControlOptions,
+    ViewerRoutedImageControlOptions,
+)
+from arraypipe.runtime.viewer.viewer_layer_projection import (
+    ViewerLayerAxisProjection,
+    ViewerLayerAxisProjector,
+)
+from arraypipe.runtime.viewer.viewer_measurement_controls import (
+    ViewerMeasurementCoordinates,
+    ViewerResultElementCoordinates,
+)
+from arraypipe.runtime.viewer.viewer_measurements import NativeImageMeasurement
+from arraypipe.runtime.viewer.viewer_payload_summary import (
+    ViewerPayloadField,
+    ViewerPayloadRecord,
+    ViewerPayloadSummary,
+)
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerBatchMessageType,
+    ViewerBatchWireField,
+    ViewerControlMessageType,
+    ViewerControlReplyHeader,
+    ViewerControlReplyPayload,
+    ViewerControlResponseField,
+    ViewerDescriptorField,
+    ViewerLayerField,
+    ViewerNavigationControlOptions,
+    ViewerPayloadProjectionOptions,
+)
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 
 import logging
@@ -112,6 +156,7 @@ from openhcs.runtime.napari.napari_result_selection import (
     NapariResultSelectionGroups,
     NapariResultSelectionSurface,
 )
+from openhcs.runtime.napari.napari_server_request import NapariViewerServerRequest
 from openhcs.runtime.napari.napari_shape_payloads import (
     PayloadMap,
     ShapeCoordinateBounds,
@@ -142,40 +187,12 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_array_summary import ViewerArrayValueSummary
-from openhcs.runtime.viewer.viewer_control_options import (
-    ViewerNativeDimensions,
-    ViewerStateControlOptions,
-)
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    NapariViewerServerRequest,
-    OpenHCSViewerServerABC,
-    ViewerControlField,
-)
-from openhcs.runtime.viewer.viewer_layer_projection import (
-    ViewerLayerAxisProjection,
-    ViewerLayerAxisProjector,
-)
-from openhcs.runtime.viewer.viewer_measurement_controls import (
-    ViewerMeasurementCoordinates,
-    ViewerResultElementCoordinates,
-)
-from openhcs.runtime.viewer.viewer_payload_summary import (
-    ViewerPayloadField,
-    ViewerPayloadRecord,
-    ViewerPayloadSummary,
-)
 from openhcs.runtime.viewer.viewer_route_component_tracker import (
     ViewerLayerAxisProjectionRequestBuilder,
     ViewerRouteComponentValueTracker,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from openhcs.runtime.viewer.viewer_families import NapariViewer
-from openhcs.runtime.viewer.viewer_control_actions import (
-    MessageTypeRegistryMixin,
-    ViewerControlAction,
-    ViewerServerPort,
-)
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,
@@ -190,26 +207,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerMetadataFields,
     NapariViewerLayerCreator,
 )
-from openhcs.runtime.viewer.viewer_controls import (
-    ViewerFeatureMeasurementControlOptions,
-    ViewerRoutedImageControlOptions,
-)
-from openhcs.runtime.viewer.viewer_measurements import (
-    NativeImageMeasurement,
-)
 from python_introspect import to_jsonable
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerBatchMessageType,
-    ViewerBatchWireField,
-    ViewerControlMessageType,
-    ViewerControlReplyHeader,
-    ViewerControlReplyPayload,
-    ViewerControlResponseField,
-    ViewerDescriptorField,
-    ViewerLayerField,
-    ViewerNavigationControlOptions,
-    ViewerPayloadProjectionOptions,
-)
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.application import OpenHCS
 
@@ -4256,7 +4254,7 @@ class NapariControlTransportPump:
         return request.observe(self.server, self._stop_event)
 
 
-class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
+class NapariViewerServer(ViewerServerPort, ApplicationViewerServerABC):
     """
     ZMQ server for Napari viewer that receives images from clients.
 

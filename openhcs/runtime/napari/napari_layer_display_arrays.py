@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from itertools import product
 
 import numpy as np
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
@@ -13,7 +14,6 @@ from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataFiel
 from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
 from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 
 logger = logging.getLogger(__name__)

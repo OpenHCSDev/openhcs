@@ -15,6 +15,10 @@ from arraypipe.axes.viewer_component_coordinates import (
     ViewerComponentCoordinates,
 )
 from arraypipe.axes.viewer_component_system import ComponentValues
+from arraypipe.runtime.viewer.viewer_measurement_controls import (
+    ViewerPointCoordinates,
+    ViewerResultElementCoordinates,
+)
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming_constants import StreamingDataType
 
@@ -45,10 +49,6 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariLayerDisplayRequest,
 )
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
-from openhcs.runtime.viewer.viewer_measurement_controls import (
-    ViewerPointCoordinates,
-    ViewerResultElementCoordinates,
-)
 
 
 logger = logging.getLogger(__name__)

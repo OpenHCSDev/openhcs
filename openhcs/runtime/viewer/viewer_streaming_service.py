@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import time
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from arraypipe.source.source_image_identity import SourceComponentMetadata
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,7 +34,6 @@ from zmqruntime.config import ZMQConfig
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
-from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     ManualImageStreamProjectionIdentity,
     RoiStreamingRequest,

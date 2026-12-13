@@ -28,6 +28,8 @@ from arraypipe.agent.capability_transport import (
     _keyword_parameter,
     require_agent_type_contract,
 )
+from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from arraypipe.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 from python_introspect import JsonValue
 from zmqruntime.client import EndpointShutdownResult
 
@@ -70,10 +72,6 @@ from openhcs.agent.dto.viewer_sample_roi_dto import (
 from openhcs.agent.dto.viewer_validation_dto import (
     ViewerWindowValidationRequest,
     ViewerWindowValidationSummaryResult,
-)
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.runtime.viewer.viewer_navigation_controls import (
-    ViewerNavigationControlOptions,
 )
 
 

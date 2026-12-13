@@ -16,6 +16,10 @@ from arraypipe.execution.viewer_contract_types import (
     ViewerSettlePhase,
     ViewerSettleProgress,
 )
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    SettlementFailed,
+    SettlementRunning,
+)
 from polystore.streaming_constants import StreamingDataType
 
 from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
@@ -27,10 +31,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
-)
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    SettlementFailed,
-    SettlementRunning,
 )
 from openhcs.runtime.viewer.viewer_route_component_tracker import ViewerRouteComponentValueTracker
 

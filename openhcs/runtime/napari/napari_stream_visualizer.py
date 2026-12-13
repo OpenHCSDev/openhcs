@@ -18,16 +18,16 @@ from pathlib import Path
 import threading
 
 from arraypipe.config.streaming_config_factory import StreamingViewerRuntimeConfig
-from polystore.filemanager import FileManager
-
-from openhcs.runtime.viewer.viewer_families import NapariViewer
-from openhcs.runtime.viewer.viewer_launch import (
+from arraypipe.runtime.viewer.viewer_launch import (
     DetachedViewerPythonArguments,
     DetachedViewerPythonExpression,
     DetachedViewerServerEntrypointSpec,
 )
-from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
+from arraypipe.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from arraypipe.util.import_utils import optional_import_or_none
+from polystore.filemanager import FileManager
+
+from openhcs.runtime.viewer.viewer_families import NapariViewer
 
 logger = logging.getLogger(__name__)
 

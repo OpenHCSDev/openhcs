@@ -8,6 +8,11 @@ from arraypipe.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from arraypipe.agent.dto.viewer_window_control_request import (
+    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
+    ViewerWindowControlRequest,
+)
+from arraypipe.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 from python_introspect import JsonValue
 
 from formbridge.contracts import AgentResultEnvelope
@@ -17,12 +22,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowObservedLayersMixin,
     ViewerWindowStateResult,
 )
-from openhcs.agent.dto.viewer_window_control_request import (
-    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ViewerWindowControlRequest,
-)
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from openhcs.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 
 
 @dataclass(frozen=True, slots=True)

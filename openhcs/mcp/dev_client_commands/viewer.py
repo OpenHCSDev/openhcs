@@ -6,6 +6,7 @@ import argparse
 
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 from python_introspect import JsonValue
 from openhcs.agent.dto.viewer import (
     ViewerWindowLayerIsolationRequest,
@@ -28,7 +29,6 @@ from openhcs.mcp.dev_client_cli_parsers import (
     request_field_bool_default,
 )
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 
 
 class NavigateViewerCommandSpec(SingleToolCommandSpec):

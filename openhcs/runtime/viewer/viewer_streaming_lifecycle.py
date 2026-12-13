@@ -12,6 +12,13 @@ from typing import ClassVar
 
 from arraypipe.config.streaming_config_base import StreamingConfig
 from arraypipe.execution.viewer_contract_types import StreamingVisualizerProvider
+from arraypipe.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
+from arraypipe.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
+from arraypipe.runtime.viewer.viewer_lifecycle import (
+    ManagedViewerLifecycleMixin,
+    ViewerConnectedExternal,
+)
+from arraypipe.runtime.viewer.viewer_protocol import ViewerProcessLaunchReuseCheck
 from polystore.filemanager import FileManager
 from polystore.streaming.identity import (
     FixedStreamProducerIdentityKind,
@@ -23,13 +30,6 @@ from zmqruntime.viewer_protocol import ViewerWireMapping
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
-from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
-from openhcs.runtime.viewer.viewer_lifecycle import (
-    ManagedViewerLifecycleMixin,
-    ViewerConnectedExternal,
-)
-from openhcs.runtime.viewer.viewer_protocol import ViewerProcessLaunchReuseCheck
 
 # The managed visualizers register into the family this module's lifecycle reads
 # (ManagedViewerLifecycleMixin.for_viewer_family); every process that starts a viewer imports this.

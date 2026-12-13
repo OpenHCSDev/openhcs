@@ -9,6 +9,7 @@ from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
 from arraypipe.steps.function_step import FunctionStep
 from zmqruntime.config import TransportMode
 
@@ -23,7 +24,6 @@ from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth im
     SemanticImageSource,
     build_loose_operaphenix_neurite_pipeline,
 )
-from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
 
 
 def _source_records(

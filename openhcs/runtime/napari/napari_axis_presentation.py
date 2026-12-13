@@ -19,6 +19,7 @@ from arraypipe.axes.viewer_component_system import (
     ViewerComponentLayout,
 )
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
@@ -34,7 +35,6 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 DimensionLabelMap: TypeAlias = dict[str, list[str]]
 

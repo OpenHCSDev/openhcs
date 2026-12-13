@@ -12,8 +12,53 @@ from arraypipe.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from arraypipe.agent.dto.viewer_window_control_request import (
+    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
+    ViewerWindowControlRequest,
+)
 from arraypipe.agent.path_policy import AgentPathLocationAuthority
 from arraypipe.registry import KeyedAutoRegistry
+from arraypipe.runtime.viewer.viewer_control_options import (
+    ViewerNativeDimensions,
+    ViewerPayloadControlOptions,
+    ViewerStateControlOptions,
+)
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ApplicationViewerControlMessageType,
+    ViewerControlField,
+)
+from arraypipe.runtime.viewer.viewer_controls import (
+    FeatureSelectionFields,
+    ViewerIntensityWindowControlOptions,
+    ViewerPayloadProjectionOptions,
+    ViewerPolylineControlOptions,
+    ViewerRegionControlOptions,
+)
+from arraypipe.runtime.viewer.viewer_measurement_controls import (
+    ViewerMeasurementCoordinates,
+    ViewerPolylineMeasurement,
+    ViewerRegionMeasurement,
+)
+from arraypipe.runtime.viewer.viewer_navigation_controls import (
+    ViewerLayerIsolationControlOptions,
+    ViewerLayerRetirementControlOptions,
+    ViewerNavigationControlOptions,
+    ViewerNavigationSelectionFields,
+)
+from arraypipe.runtime.viewer.viewer_payload_summary import (
+    ViewerPayloadRecord,
+    ViewerPayloadSummary,
+)
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerControlMessageType,
+    ViewerControlResponseField,
+    ViewerImageColorControlOptions,
+    ViewerLayerRetirementResult,
+    ViewerNativeImageColorPresentation,
+    ViewerNativeWindowControlOptions,
+    ViewerNativeWindowState,
+    ViewerProjectionRecord,
+)
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from formbridge.services.window_snapshot import (
@@ -43,52 +88,7 @@ from formbridge.contracts import (
     AgentResourceRef,
     AgentResultEnvelope,
 )
-from openhcs.agent.dto.viewer_window_control_request import (
-    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
-    ViewerWindowControlRequest,
-)
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from openhcs.runtime.viewer.viewer_control_options import (
-    ViewerNativeDimensions,
-    ViewerPayloadControlOptions,
-    ViewerStateControlOptions,
-)
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    OpenHCSViewerControlMessageType,
-    ViewerControlField,
-)
-from openhcs.runtime.viewer.viewer_controls import (
-    FeatureSelectionFields,
-    ViewerPolylineControlOptions,
-    ViewerRegionControlOptions,
-    ViewerIntensityWindowControlOptions,
-    ViewerPayloadProjectionOptions,
-)
-from openhcs.runtime.viewer.viewer_measurement_controls import (
-    ViewerMeasurementCoordinates,
-    ViewerPolylineMeasurement,
-    ViewerRegionMeasurement,
-)
-from openhcs.runtime.viewer.viewer_navigation_controls import (
-    ViewerLayerIsolationControlOptions,
-    ViewerLayerRetirementControlOptions,
-    ViewerNavigationControlOptions,
-    ViewerNavigationSelectionFields,
-)
-from openhcs.runtime.viewer.viewer_payload_summary import (
-    ViewerPayloadRecord,
-    ViewerPayloadSummary,
-)
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerProjectionRecord,
-    ViewerControlResponseField,
-    ViewerControlMessageType,
-    ViewerImageColorControlOptions,
-    ViewerNativeImageColorPresentation,
-    ViewerNativeWindowControlOptions,
-    ViewerNativeWindowState,
-    ViewerLayerRetirementResult,
-)
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
 
@@ -305,7 +305,7 @@ class ViewerWindowImageColorRequest(ViewerWindowPresentationRequest):
     color: ViewerImageColorControlOptions = field(
         metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
     )
-    message_type = OpenHCSViewerControlMessageType.IMAGE_COLOR.value
+    message_type = ApplicationViewerControlMessageType.IMAGE_COLOR.value
 
     @property
     def result_type(self):
@@ -321,7 +321,7 @@ class ViewerWindowNativePresentationRequest(
     ControlPayloadViewerWindowPresentationRequest,
 ):
     presentation: ViewerNativeWindowControlOptions
-    message_type = OpenHCSViewerControlMessageType.WINDOW_PRESENTATION.value
+    message_type = ApplicationViewerControlMessageType.WINDOW_PRESENTATION.value
 
     @property
     def result_type(self):
@@ -353,7 +353,7 @@ class ViewerWindowLayerRetirementRequest(ViewerWindowPresentationRequest):
     retirement: ViewerLayerRetirementControlOptions = field(
         metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
     )
-    message_type = OpenHCSViewerControlMessageType.RETIRE_LAYERS.value
+    message_type = ApplicationViewerControlMessageType.RETIRE_LAYERS.value
 
     @property
     def result_type(self):
