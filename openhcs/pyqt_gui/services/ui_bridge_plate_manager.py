@@ -33,11 +33,11 @@ from openhcs.pyqt_gui.services.ui_bridge_live_measurements import (
     _UI_STATE_PROJECTION_ERRORS,
     LiveMeasurementsStateSurfaceProvider,
 )
-from openhcs.pyqt_gui.services.ui_bridge_plate_orchestrator_document import (
-    PlateManagerOrchestratorCodeDocumentProvider,
+from arraypipe.qt.services.ui_bridge_dataset_orchestrator_document import (
+    DatasetManagerOrchestratorCodeDocumentProvider,
     bind_snapshot_backed_provider,
 )
-from openhcs.pyqt_gui.services.ui_agent_bridge import (
+from arraypipe.qt.services.ui_agent_bridge import (
     UiCodeDocumentExecutionService,
     UiCodeDocumentSourcePolicy,
 )
@@ -92,7 +92,7 @@ class PlateManagerBridgeProviderSet(UiBridgeProviderSetABC):
 
     def register(self, context: UiBridgeRegistrationContext) -> None:
         context.registry.register_code_document_provider(
-            PlateManagerOrchestratorCodeDocumentProvider(
+            DatasetManagerOrchestratorCodeDocumentProvider(
                 self._manager,
                 snapshot_provider=context.snapshot_provider,
                 execution_service=self._execution_service,

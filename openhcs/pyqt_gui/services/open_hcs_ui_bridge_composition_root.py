@@ -20,7 +20,6 @@ import arraypipe.qt.services.ui_bridge_live_overview  # noqa: F401  (provider se
 import arraypipe.qt.services.ui_bridge_pipeline_editor
 import arraypipe.qt.services.ui_bridge_pipeline_debug_toolbar  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager
-import openhcs.pyqt_gui.services.ui_bridge_plate_orchestrator_document
 import openhcs.pyqt_gui.services.ui_bridge_live_measurements  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
 import pyqt_reactive.bridge.object_state_documents  # noqa: F401  (provider set)

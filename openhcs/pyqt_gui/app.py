@@ -1,345 +1,38 @@
-"""
-OpenHCS PySide6 Application
-
-Main application class that initializes the PySide6 application and
-manages global configuration and services.
-"""
+"""OpenHCS PySide6 Application."""
 
 from __future__ import annotations
 
-import logging
 import sys
-from collections.abc import Callable
-from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from arraypipe.config.pipeline_config import GlobalPipelineConfig
-from arraypipe.qt.startup_readiness import MainWindowStartupReadiness
-from objectstate import spawn_thread_with_context
-from polystore.base import storage_registry
-from polystore.filemanager import FileManager
-from PySide6 import QtCore
-from PySide6.QtCore import qInstallMessageHandler
-from PySide6.QtWidgets import QApplication, QMessageBox
-from pyqt_reactive.utils.scroll_filter import install_shift_wheel_scrolling
+from pathlib import Path
 
-from openhcs import __version__ as OPENHCS_VERSION
+from arraypipe.qt.app import ArrayPipeQtApp
+from PySide6.QtGui import QIcon
+
 from openhcs.pyqt_gui.branding import openhcs_application_icon
-from arraypipe.qt.config import QtGuiRuntimeContext
-from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
-from openhcs.pyqt_gui.services.reactor_providers import register_reactor_providers
+from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
-logger = logging.getLogger(__name__)
 
+class OpenHCSPyQtApp(ArrayPipeQtApp):
+    """OpenHCS desktop PySide6 application backed by ArrayPipeQtApp."""
 
-class OpenHCSPyQtApp(QApplication):
-    """
-    OpenHCS PySide6 Application.
+    main_window_class = OpenHCSMainWindow
+    dataset_manager_type = PlateManagerWidget
+    ui_config_type = UIConfig
+    organization_name = "OpenHCS Development Team"
+    organization_domain = "openhcs.org"
 
-    Main application class that manages global state, configuration,
-    and the main window lifecycle.
-    """
+    def application_icon(self) -> QIcon:
+        return openhcs_application_icon()
 
-    def __init__(
-        self,
-        argv: list,
-        *,
-        runtime_context: QtGuiRuntimeContext[UIConfig],
-    ):
-        """
-        Initialize the OpenHCS PySide6 application.
-
-        Args:
-            argv: Command line arguments
-            runtime_context: Startup-resolved GUI runtime context
-        """
-        super().__init__(argv)
-
-        def _qt_message_handler(msg_type, context, message):
-            if "QTextCursor::setPosition" in message:
-                logger.warning("Qt: %s", message)
-
-        qInstallMessageHandler(_qt_message_handler)
-
-        # Application metadata
-        self.setApplicationName(OpenHCS.__name__)
-        self.setApplicationVersion(OPENHCS_VERSION)
-        self.setOrganizationName("OpenHCS Development Team")
-        self.setOrganizationDomain("openhcs.org")
-
-        self.runtime_context = runtime_context
-
-        self.function_catalog_service = ZMQFunctionCatalogService(
-            lambda: self.runtime_context.ui_config.zmq,
-        )
-
-        # Shared components
-        self.storage_registry = storage_registry
-        self.file_manager = FileManager(self.storage_registry)
-
-        # Main window
-        self.main_window: OpenHCSMainWindow | None = None
-
-        # Setup application
-        self._previous_exception_hook = sys.excepthook
-        self.setup_application()
-
-        # Install global Shift+Wheel horizontal scrolling
-        self._scroll_filter = install_shift_wheel_scrolling(self)
-        logger.debug("Installed global Shift+Wheel horizontal scrolling")
-        logger.info("OpenHCS PySide6 application initialized")
-
-    @property
-    def ui_config(self):
-        return self.runtime_context.ui_config
-
-    def setup_application(self):
-        """Setup application-wide configuration."""
-
-        # Start async storage registry initialization in background thread
-        def init_storage_registry_background():
-            from polystore.base import ensure_storage_registry
-
-            ensure_storage_registry()
-            logger.info("Storage registry initialized in background")
-
-        spawn_thread_with_context(
-            init_storage_registry_background, name="storage-registry-init"
-        )
-        logger.info("Storage registry initialization started in background")
-
-        # CRITICAL FIX: Establish global config context for lazy dataclass resolution
-        # This was missing and caused placeholder resolution to fall back to static defaults
-        from objectstate import set_global_config
-        from objectstate.object_state import (
-            ObjectState,
-            ObjectStateRegistry,
-        )
-
-
-        # The process's global config: UI placeholders and orchestrator creation both read it.
-        set_global_config(GlobalPipelineConfig, self.runtime_context.pipeline_runtime)
-
-        # Register GlobalPipelineConfig ObjectState (singleton, persists for app lifetime)
-        # This is the root of the ObjectState hierarchy
-        # scope_id="" (empty string) for global scope - visible to all orchestrators
-        global_state = ObjectState(
-            object_instance=self.runtime_context.pipeline_runtime,
-            scope_id="",  # Empty string = global scope
-        )
-        ObjectStateRegistry.register(global_state, _skip_snapshot=True)
-
-        ui_state = ObjectState(
-            object_instance=self.ui_config,
-            scope_id=UIConfig.object_state_scope_id(),
-        )
-        ObjectStateRegistry.register(ui_state, _skip_snapshot=True)
-
-        # ARCHITECTURAL FIX: Do NOT set contextvars at app startup
-        # contextvars is ONLY for temporary nested contexts (inside with config_context() blocks)
-        # threading.local() is the single source of truth for persistent global config
-        # Placeholder resolution will automatically fall back to threading.local() via get_base_global_config()
-        # This eliminates the dual storage architecture smell
-
-        logger.info(
-            "Global configuration context established for lazy dataclass resolution"
-        )
-
-        # Register pyqt-reactor providers (codegen, logs, function selection, etc.)
-
-        register_reactor_providers(
-            lambda: self.runtime_context.ui_config,
-            function_catalog_service=self.function_catalog_service,
-        )
-
-        self.setWindowIcon(openhcs_application_icon())
-
-        # Setup exception handling
-        sys.excepthook = self.handle_exception
-
-    def create_main_window(self) -> OpenHCSMainWindow:
-        """
-        Create and show the main window.
-
-        Returns:
-            Created main window
-        """
-        if self.main_window is None:
-
-            self.main_window = OpenHCSMainWindow(
-                runtime_context=self.runtime_context,
-                function_catalog_service=self.function_catalog_service,
-            )
-
-            # Connect application-level signals
-            self.main_window.config_changed.connect(self.on_config_changed)
-            self.main_window.ui_config_changed.connect(self.on_ui_config_changed)
-
-        return self.main_window
-
-    def show_main_window(
-        self,
-        *,
-        on_deferred_initialization_complete: Callable[[], None] | None = None,
-        on_deferred_initialization_failed: (
-            Callable[[BaseException], None] | None
-        ) = None,
-    ):
-        """Show the main window and schedule its authoritative ready boundary."""
-        if self.main_window is None:
-            self.create_main_window()
-
-        startup_readiness = MainWindowStartupReadiness(
-            self.main_window,
-            on_ready=on_deferred_initialization_complete,
-            on_failure=on_deferred_initialization_failed,
-        )
-        self._startup_readiness = startup_readiness
-        self.main_window.show()
-        self.main_window.raise_()
-        self.main_window.activateWindow()
-
-        # Trigger deferred initialization AFTER window is visible
-        # This includes log viewer and default windows (pipeline editor)
-        def _run_deferred_initialization() -> None:
-            try:
-                self.main_window.deferred_initialization()
-                startup_readiness.deferred_initialization_complete()
-            except Exception as error:  # noqa: BLE001 - Qt callback failure boundary
-                startup_readiness.fail(error)
-
-        QtCore.QTimer.singleShot(100, _run_deferred_initialization)
-
-    def on_config_changed(self, new_config: GlobalPipelineConfig):
-        """
-        Handle global configuration changes.
-
-        Args:
-            new_config: New global configuration
-        """
-        self.runtime_context = self.runtime_context.with_pipeline_runtime(new_config)
-        logger.info("Global configuration updated")
-
-    def on_ui_config_changed(self, new_config: UIConfig) -> None:
-        self.runtime_context = self.runtime_context.with_ui_config(new_config)
-        logger.info("UI configuration updated")
-
-    def handle_exception(self, exc_type, exc_value, exc_traceback):
-        """
-        Handle uncaught exceptions.
-
-        Args:
-            exc_type: Exception type
-            exc_value: Exception value
-            exc_traceback: Exception traceback
-        """
-        if issubclass(exc_type, KeyboardInterrupt):
-            # Handle Ctrl+C gracefully
-            sys.__excepthook__(exc_type, exc_value, exc_traceback)
-            return
-
-        # Log the exception
-        logger.critical(
-            "Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback)
-        )
-
-        # Show error dialog
-        error_msg = f"An unexpected error occurred:\n\n{exc_type.__name__}: {exc_value}"
-
-        if self.main_window:
-            QMessageBox.critical(self.main_window, "Unexpected Error", error_msg)
-        else:
-            # No main window - application is in invalid state
-            raise RuntimeError(
-                "Uncaught exception occurred but no main window available for error dialog"
-            )
-
-    def run(
-        self,
-        *,
-        on_main_window_ready: Callable[[], None] | None = None,
-        on_startup_failure: Callable[[BaseException], None] | None = None,
-    ) -> int:
-        """
-        Run the application.
-
-        Returns:
-            Application exit code
-        """
-        startup_complete = False
-
-        def _startup_ready() -> None:
-            nonlocal startup_complete
-            self.main_window.start_background_services()
-            startup_complete = True
-            if on_main_window_ready is not None:
-                on_main_window_ready()
-
-        def _startup_failed(error: BaseException) -> None:
-            if on_startup_failure is not None:
-                on_startup_failure(error)
-            self.exit(1)
-
-        try:
-            # Show main window
-            self.show_main_window(
-                on_deferred_initialization_complete=_startup_ready,
-                on_deferred_initialization_failed=_startup_failed,
-            )
-
-            # Start event loop
-            exit_code = self.exec()
-
-            # Ensure clean shutdown
-            self.cleanup()
-
-            return exit_code
-
-        except Exception as error:  # noqa: BLE001 - application lifecycle boundary
-            logger.exception("Error during application run")
-            if not startup_complete and on_startup_failure is not None:
-                on_startup_failure(error)
-            self.cleanup()
-            return 1
-
-    def cleanup(self):
-        """Clean up application resources."""
-        try:
-            logger.info("Starting application cleanup...")
-
-            # Process any remaining events
-            self.processEvents()
-
-            # Clean up main window
-            if self.main_window is not None:
-                # Force close if not already closed
-                if not self.main_window.isHidden():
-                    self.main_window.close()
-                self.main_window.deleteLater()
-                self.main_window = None
-
-            self.function_catalog_service.close()
-
-            # exec() has returned, so processEvents() cannot deliver deleteLater.
-            # Retire the native window tree while QApplication is still alive.
-            self.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
-
-            # Force garbage collection
-            import gc
-
-            gc.collect()
-
-            logger.info("Application cleanup completed")
-
-        except Exception as error:  # noqa: BLE001 - shutdown boundary
-            logger.warning("Error during application cleanup: %s", error)
-        finally:
-            if sys.excepthook == self.handle_exception:
-                sys.excepthook = self._previous_exception_hook
+    def jedi_project_paths(self) -> tuple[Path, Path]:
+        pkg_root = Path(__file__).resolve().parents[1]
+        repo_root = pkg_root.parent if pkg_root.name == "openhcs" else pkg_root
+        return (pkg_root, repo_root)
 
 
 if __name__ == "__main__":
-    # Don't run directly - use launch.py instead
     print(
         "Use 'python -m openhcs.pyqt_gui' or 'python -m openhcs.pyqt_gui.launch' to start the GUI"
     )
