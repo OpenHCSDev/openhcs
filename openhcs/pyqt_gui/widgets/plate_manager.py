@@ -22,6 +22,13 @@ from arraypipe.execution.session_events import (
     SelectionChanged,
     StatusReported,
 )
+from arraypipe.qt.session_rendering import (
+    GuiRenderer,
+    OperationPresenter,
+    QtSessionEventRelay,
+    RequestPrompter,
+)
+from arraypipe.qt.windows.config_window import ArrayPipeConfigWindow
 from arraypipe.session.dataset_document import (
     DatasetDocument,
     DatasetDocumentScope,
@@ -73,19 +80,12 @@ from arraypipe.authoring.session.operations.datasets import (
 )
 from arraypipe.authoring.session.views import DatasetListView
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from openhcs.pyqt_gui.session_rendering import (
-    GuiRenderer,
-    OperationPresenter,
-    QtSessionEventRelay,
-    RequestPrompter,
-)
 from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (
     OpenHCSSingleRowActionManagerMixin,
 )
 from openhcs.pyqt_gui.widgets.shared.services.plate_manager_workflows import (
     PlateManagerCodeWorkflow,
 )
-from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
 from openhcs.pyqt_gui.windows.live_measurements_window import LiveMeasurementsWindow
 from openhcs.pyqt_gui.windows.plate_viewer_window import PlateViewerWindow
 
@@ -481,7 +481,7 @@ def open_config_window(
         for scope_id in mutation_scope_ids:
             manager.session.require_definition_mutation_allowed(scope_id)
 
-    window = OpenHCSConfigWindow(
+    window = ArrayPipeConfigWindow(
         tabs=(
             ConfigWindowTabSpec(
                 state=state,

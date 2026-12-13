@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from enum import Enum
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 from urllib.parse import urlparse
 from uuid import uuid4
 
+from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
 from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
 from arraypipe.session.dataset_document import (
     AllDatasetDocumentScope,
@@ -52,7 +53,6 @@ from openhcs.desktop.deployment import (
 )
 from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
 
-from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 LATEST_RELEASE_API_URL = (
     "https://api.github.com/repos/OpenHCSDev/openhcs/releases/latest"
 )

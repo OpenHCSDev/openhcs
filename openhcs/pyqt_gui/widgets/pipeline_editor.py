@@ -27,6 +27,18 @@ from arraypipe.execution.session_events import (
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.debug_projection import DebugRuntimeProjection
+from arraypipe.qt.services.embedded_code_documents import EmbeddedCodeDocumentRegistrationABC
+from arraypipe.qt.session_rendering import (
+    GuiRenderer,
+    OperationPresenter,
+    QtSessionEventRelay,
+)
+from arraypipe.qt.widgets.debug_toolbar import DebugToolbarWidget
+from arraypipe.qt.widgets.shared.services.pipeline_editor_workflows import (
+    PipelineEditorCodeWorkflow,
+    PipelineEditorDebugWorkflow,
+    PipelineEditorFunctionPresentation,
+)
 from arraypipe.session.dataset_document import authored_pipeline_config
 from arraypipe.session.pipelines import PipelineObjectStateBinding
 from arraypipe.session.session import Session
@@ -70,37 +82,23 @@ from pyqt_reactive.widgets.shared.scope_visual_config import ListItemType
 from typing_extensions import override
 
 import arraypipe.io.pycodify_formatters  # noqa: F401
-from arraypipe.authoring.ui_identities import PipelineEditorWidgetIdentity
-from openhcs.agent.ui_bridge_identities import (
+from arraypipe.authoring.ui_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
-    PipelineEditorStateSurfaceIdentityDeclaration,
+    PipelineEditorWidgetIdentity,
 )
+from openhcs.agent.ui_bridge_identities import PipelineEditorStateSurfaceIdentityDeclaration
 from arraypipe.authoring.session.operations.pipelines import (
     AddPipelineStep,
     EditPipelineStep,
     ShowPipelineCode,
 )
 from arraypipe.authoring.session.views import PipelineStepsView
-from openhcs.pyqt_gui.services.embedded_code_documents import (
-    EmbeddedCodeDocumentRegistrationABC,
-)
 from formbridge.bridge.contracts import (
     UiOwnedStateSurfaceDeclaration,
     state_surface_declaration_for_identity,
 )
-from openhcs.pyqt_gui.session_rendering import (
-    GuiRenderer,
-    OperationPresenter,
-    QtSessionEventRelay,
-)
-from openhcs.pyqt_gui.widgets.debug_toolbar import DebugToolbarWidget
 from openhcs.pyqt_gui.widgets.shared.openhcs_manager_mixins import (
     OpenHCSSingleRowActionManagerMixin,
-)
-from openhcs.pyqt_gui.widgets.shared.services.pipeline_editor_workflows import (
-    PipelineEditorCodeWorkflow,
-    PipelineEditorDebugWorkflow,
-    PipelineEditorFunctionPresentation,
 )
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
 

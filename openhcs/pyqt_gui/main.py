@@ -27,6 +27,14 @@ from arraypipe.execution.session_events import (
     ServerConnectionChanged,
     SessionEventObserver,
 )
+from arraypipe.qt.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
+from arraypipe.qt.services.embedded_code_documents import EmbeddedCodeDocumentRegistrationABC
+from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
+from arraypipe.qt.session_rendering import (
+    GuiRenderer,
+    OperationPresenter,
+    QtSessionEventRelay,
+)
 from arraypipe.session.datasets import DATASET_LIST_SCOPE_ID
 from arraypipe.session.session import Session
 from arraypipe.session.session_policies import DispatcherThread
@@ -79,14 +87,8 @@ from openhcs.authoring.session.operations.application import (
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 from arraypipe.callable.custom_functions.templates import get_default_template
-from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot
-from openhcs.pyqt_gui.session_rendering import (
-    GuiRenderer,
-    OperationPresenter,
-    QtSessionEventRelay,
-)
 from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_analysis_results
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
@@ -102,9 +104,6 @@ from openhcs.desktop.update import (
     DesktopUpdateError,
     DesktopUpdateService,
 )
-from openhcs.pyqt_gui.services.embedded_code_documents import (
-    EmbeddedCodeDocumentRegistrationABC,
-)
 from openhcs.pyqt_gui.services.main_window_workflows import (
     MainWindowEmbeddedWidgets,
     MainWindowLifecycleWorkflow,
@@ -112,7 +111,6 @@ from openhcs.pyqt_gui.services.main_window_workflows import (
     MainWindowUiBridgeLifecycle,
     build_main_window_specs,
 )
-from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget

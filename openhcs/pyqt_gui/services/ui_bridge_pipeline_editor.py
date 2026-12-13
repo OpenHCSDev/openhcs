@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.qt.services.ui_bridge_session_actions import SessionOperationActionProvider
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import (
@@ -29,9 +30,6 @@ from formbridge.bridge.registry import UiBridgeProviderSetABC, UiBridgeRegistrat
 from arraypipe.authoring.session.views import PipelineStepsView
 from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug import PipelineDebugSessionStateSurfaceProvider
 from openhcs.pyqt_gui.services.ui_bridge_pipeline_debug_toolbar import PipelineDebugToolbarActionProvider
-from openhcs.pyqt_gui.services.ui_bridge_session_actions import (
-    SessionOperationActionProvider,
-)
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 
 PIPELINE_EDITOR_ACTIONS_TITLE = "Pipeline editor actions"

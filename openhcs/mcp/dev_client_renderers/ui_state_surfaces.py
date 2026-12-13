@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 
+from arraypipe.authoring.ui_identities import PipelineDebugSessionStateSurfaceIdentityDeclaration
 from arraypipe.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from arraypipe.mcp.dev_client_renderers.ui_state_surfaces import UiStateSurfaceStateRenderer
 
@@ -14,7 +15,6 @@ from openhcs.agent.dto.ui_bridge import (
 )
 from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
-    PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
 )
 
