@@ -13,7 +13,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
 )
 from openhcs.processing.backends.analysis.neurite_topology_helpers import (
     _crossing_pairs,
-    _empty_topology,
     _junction_node_clusters,
     _propagate_path_owners,
     _remove_three_pixel_cycles,
@@ -53,7 +52,7 @@ def _analyze_topology(
     # neurite path, and Skan 0.13 cannot construct a path CSR for that graph.
     skeleton = _remove_three_pixel_cycles(skeleton, connectivity)
     if not skeleton.any():
-        return _empty_topology()
+        return _TopologyResult.empty()
 
     skeleton_graph = SKAN_RUNTIME.create_skeleton(skeleton, spacing=coordinate_scale)
     branch_table = SKAN_RUNTIME.summarize_skeleton(
@@ -61,7 +60,7 @@ def _analyze_topology(
     ).reset_index(drop=True)
     path_count = skeleton_graph.n_paths
     if path_count == 0:
-        return _empty_topology()
+        return _TopologyResult.empty()
 
     path_coordinates = tuple(
         np.asarray(skeleton_graph.path_coordinates(path_index), dtype=int)
@@ -247,13 +246,14 @@ def _analyze_topology(
                           crossing_core_paths_by_node[node])
         for node in sorted(crossing_nodes)
     )
-    topology = _TopologyResult(
+    topology = _TopologyResult.build(
         path_owners=path_owners,
         path_distances=path_distances,
         coordinate_scale=coordinate_scale,
         path_coordinates=path_coordinates,
         path_endpoint_groups=tuple(
-            tuple(endpoint_groups) for endpoint_groups in path_endpoint_groups
+            (int(endpoint_groups[0]), int(endpoint_groups[1]))
+            for endpoint_groups in path_endpoint_groups
         ),
         path_branch_types=np.zeros(path_count, dtype=np.int32),
         endpoint_group_coordinates=endpoint_group_coordinates,

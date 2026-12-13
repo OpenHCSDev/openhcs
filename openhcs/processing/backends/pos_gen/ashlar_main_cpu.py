@@ -14,10 +14,7 @@ import pandas as pd
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 
-from openhcs.processing.backends.pos_gen.ashlar_config import (
-    AshlarAlignmentConfig,
-    AshlarPositionRequest,
-)
+from openhcs.processing.backends.pos_gen.ashlar_config import AshlarPositionRequest
 from openhcs.processing.backends.pos_gen.ashlar_edge_aligner import ArrayEdgeAligner
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,
@@ -193,24 +190,22 @@ def ashlar_compute_tile_positions_cpu(
         - For best results, ensure your image_stack contains properly preprocessed,
           single-channel grayscale images with good contrast and minimal noise.
     """
-    request = AshlarPositionRequest(
+    request = AshlarPositionRequest.from_parameters(
         image_stack=image_stack,
         grid_dimensions=grid_dimensions,
         overlap_ratio=overlap_ratio,
-        alignment=AshlarAlignmentConfig(
-            pixel_size=pixel_size,
-            max_shift=max_shift,
-            stitch_alpha=stitch_alpha,
-            max_error=max_error,
-            randomize=randomize,
-            verbose=verbose,
-            upsample_factor=upsample_factor,
-            permutation_upsample=permutation_upsample,
-            permutation_samples=permutation_samples,
-            min_permutation_samples=min_permutation_samples,
-            max_permutation_tries=max_permutation_tries,
-            window_size_factor=window_size_factor,
-        ),
+        pixel_size=pixel_size,
+        max_shift=max_shift,
+        stitch_alpha=stitch_alpha,
+        max_error=max_error,
+        randomize=randomize,
+        verbose=verbose,
+        upsample_factor=upsample_factor,
+        permutation_upsample=permutation_upsample,
+        permutation_samples=permutation_samples,
+        min_permutation_samples=min_permutation_samples,
+        max_permutation_tries=max_permutation_tries,
+        window_size_factor=window_size_factor,
     )
     grid_rows, grid_cols = request.grid_dimensions
 

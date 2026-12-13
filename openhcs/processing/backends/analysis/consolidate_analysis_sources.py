@@ -51,19 +51,27 @@ class PathWellIdMixin:
     well_id: str
     analysis_type: str
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "path", Path(self.path))
+        if not self.well_id:
+            raise ValueError(f"{type(self).__name__}.well_id cannot be empty.")
+        if not self.analysis_type:
+            raise ValueError(
+                f"{type(self).__name__}.analysis_type cannot be empty."
+            )
+
+    def to_record(self, table: pd.DataFrame) -> AnalysisTableRecord:
+        return AnalysisTableRecord(
+            well_id=self.well_id,
+            analysis_type=self.analysis_type,
+            table=table,
+            source_name=str(self.path),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class MaterializedAnalysisTableFile(PathWellIdMixin):
     """One materialized table with execution-owned biological identity."""
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "path", Path(self.path))
-        if not self.well_id:
-            raise ValueError("MaterializedAnalysisTableFile.well_id cannot be empty.")
-        if not self.analysis_type:
-            raise ValueError(
-                "MaterializedAnalysisTableFile.analysis_type cannot be empty."
-            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,15 +79,6 @@ class RuntimeAnalysisTableOutput(PathWellIdMixin):
     """One runtime-owned CSV output with biological identity and content."""
 
     csv_content: str
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "path", Path(self.path))
-        if not self.well_id:
-            raise ValueError("RuntimeAnalysisTableOutput.well_id cannot be empty.")
-        if not self.analysis_type:
-            raise ValueError(
-                "RuntimeAnalysisTableOutput.analysis_type cannot be empty."
-            )
 
 
 class AnalysisTableSource(ABC):
@@ -178,12 +177,7 @@ class MaterializedCsvAnalysisTableSource(AnalysisTableSource):
 
     def records(self) -> tuple[AnalysisTableRecord, ...]:
         return tuple(
-            AnalysisTableRecord(
-                well_id=materialized_file.well_id,
-                analysis_type=materialized_file.analysis_type,
-                table=pd.read_csv(materialized_file.path),
-                source_name=str(materialized_file.path),
-            )
+            materialized_file.to_record(pd.read_csv(materialized_file.path))
             for materialized_file in self.files
             if analysis_file_path_is_included(
                 materialized_file.path,
@@ -204,12 +198,7 @@ class RuntimeCsvAnalysisTableSource(AnalysisTableSource):
 
     def records(self) -> tuple[AnalysisTableRecord, ...]:
         return tuple(
-            AnalysisTableRecord(
-                well_id=output.well_id,
-                analysis_type=output.analysis_type,
-                table=pd.read_csv(StringIO(output.csv_content)),
-                source_name=str(output.path),
-            )
+            output.to_record(pd.read_csv(StringIO(output.csv_content)))
             for output in self.outputs
             if analysis_file_path_is_included(
                 output.path,

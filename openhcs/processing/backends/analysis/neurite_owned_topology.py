@@ -8,7 +8,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     _ResolvedCrossing,
     _TopologyResult,
 )
-from openhcs.processing.backends.analysis.neurite_topology_helpers import _empty_topology
 
 
 def _analyze_owned_topology(
@@ -34,7 +33,7 @@ def _analyze_owned_topology(
     if owned.shape != bodies.shape or owned.shape != branch_support.shape:
         raise ValueError("owner_skeleton and cell_body_labels must have the same shape")
     if not np.any(owned > 0):
-        return _empty_topology()
+        return _TopologyResult.empty()
 
     body_regions = {int(region.label): region for region in regionprops(bodies)}
     owned_regions = {int(region.label): region for region in regionprops(owned)}
@@ -151,17 +150,17 @@ def _analyze_owned_topology(
             node_offset += max(local_node_ids) + 1
 
     if not path_owners:
-        return _empty_topology()
-    return _TopologyResult(
+        return _TopologyResult.empty()
+    return _TopologyResult.build(
         path_owners=np.concatenate(path_owners),
         path_distances=np.concatenate(path_distances),
         coordinate_scale=coordinate_scale,
-        path_coordinates=tuple(path_coordinates),
-        path_endpoint_groups=tuple(path_endpoint_groups),
+        path_coordinates=path_coordinates,
+        path_endpoint_groups=path_endpoint_groups,
         path_branch_types=np.concatenate(path_branch_types),
         endpoint_group_coordinates=endpoint_group_coordinates,
         transitions=transitions,
         root_paths_by_cell=root_paths_by_cell,
         branch_nodes_by_cell=branch_nodes_by_cell,
-        resolved_crossings=tuple(resolved_crossings),
+        resolved_crossings=resolved_crossings,
     )
