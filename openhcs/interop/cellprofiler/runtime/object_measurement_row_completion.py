@@ -10,8 +10,10 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from arraypipe.measurements.measurement_row_materialization import (
-    ColumnarRowColumnOverlay,
     MeasurementProjectedColumnarRows,
+)
+from arraypipe.measurements.measurement_rows_axis_projections import (
+    ColumnarRowColumnOverlay,
 )
 from arraypipe.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,

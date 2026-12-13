@@ -36,6 +36,31 @@ class CellProfilerObjectInputPolicyMixin(CellProfilerModuleAuthority):
     ) -> None:
         del cls, module_name, object_inputs
 
+    @classmethod
+    def _bind_validated_object_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+        object_inputs: tuple[ArtifactSpec, ...],
+        bound: dict[str, RuntimeCallableArgument],
+    ) -> None:
+        del cls, request, object_inputs, bound
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        bound = super().bind_runtime_inputs(request)
+        object_inputs = request.unbound_object_inputs
+        if not object_inputs:
+            return bound
+        cls.validate_declared_object_inputs(
+            module_name=request.adapter.request.require_callable_contract().module_name,
+            object_inputs=object_inputs,
+        )
+        cls._bind_validated_object_inputs(request, object_inputs, bound)
+        return bound
+
 
 class ObjectLabelsRuntimeParameter(KeywordRuntimeParameter):
     """Runtime-bound ordered object-label inputs for one invocation."""
@@ -73,23 +98,16 @@ class SingleObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):
             )
 
     @classmethod
-    def bind_runtime_inputs(
+    def _bind_validated_object_inputs(
         cls,
         request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        object_inputs = request.unbound_object_inputs
-        if not object_inputs:
-            return bound
-        cls.validate_declared_object_inputs(
-            module_name=request.adapter.request.require_callable_contract().module_name,
-            object_inputs=object_inputs,
-        )
+        object_inputs: tuple[ArtifactSpec, ...],
+        bound: dict[str, RuntimeCallableArgument],
+    ) -> None:
         bound[cls.label_kwarg] = request.label_argument_for(
             object_inputs[0],
             cls.label_kwarg,
         )
-        return bound
 
 
 class PrimaryObjectLabelInputPolicy(SingleObjectLabelInputPolicy):
@@ -130,18 +148,12 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
         return cls.larger_objects_binding
 
     @classmethod
-    def bind_runtime_inputs(
+    def _bind_validated_object_inputs(
         cls,
         request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        object_inputs = request.unbound_object_inputs
-        if not object_inputs:
-            return bound
-        cls.validate_declared_object_inputs(
-            module_name=request.adapter.request.require_callable_contract().module_name,
-            object_inputs=object_inputs,
-        )
+        object_inputs: tuple[ArtifactSpec, ...],
+        bound: dict[str, RuntimeCallableArgument],
+    ) -> None:
         larger, smaller = object_inputs
         bound[cls.smaller_label_kwarg] = request.label_argument_for(
             smaller,
@@ -151,7 +163,6 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
             larger,
             cls.larger_label_kwarg,
         )
-        return bound
 
 
 class LabelsObjectInputPolicy(
@@ -167,23 +178,16 @@ class ObjectLabelsInputBindingMixin(CellProfilerObjectInputPolicyMixin):
     """Bind object-label inputs under CellProfiler's object_labels kwarg."""
 
     @classmethod
-    def bind_runtime_inputs(
+    def _bind_validated_object_inputs(
         cls,
         request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        object_inputs = request.unbound_object_inputs
-        if not object_inputs:
-            return bound
-        cls.validate_declared_object_inputs(
-            module_name=request.adapter.request.require_callable_contract().module_name,
-            object_inputs=object_inputs,
-        )
+        object_inputs: tuple[ArtifactSpec, ...],
+        bound: dict[str, RuntimeCallableArgument],
+    ) -> None:
         parameter_name = ObjectLabelsRuntimeParameter.require_parameter_name()
         bound[parameter_name] = tuple(
             request.label_argument_for(spec, parameter_name) for spec in object_inputs
         )
-        return bound
 
     @classmethod
     def primary_image_domain_specs(

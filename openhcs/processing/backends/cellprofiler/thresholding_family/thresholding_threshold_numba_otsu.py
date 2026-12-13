@@ -27,20 +27,15 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
 CELLPROFILER_LI_TOLERANCE = 0.5 / 65536.0
 
 
-def _finite_flat_float64(values: np.ndarray) -> np.ndarray:
-    flat = np.asarray(values, dtype=np.float64).ravel()
+def _finite_flat(
+    values: np.ndarray,
+    dtype: type[np.floating] = np.float64,
+) -> np.ndarray:
+    flat = np.asarray(values, dtype=dtype).ravel()
     finite = np.isfinite(flat)
     if bool(np.all(finite)):
         return np.ascontiguousarray(flat)
-    return np.ascontiguousarray(flat[finite], dtype=np.float64)
-
-
-def _finite_flat_float32(values: np.ndarray) -> np.ndarray:
-    flat = np.asarray(values, dtype=np.float32).ravel()
-    finite = np.isfinite(flat)
-    if bool(np.all(finite)):
-        return np.ascontiguousarray(flat)
-    return np.ascontiguousarray(flat[finite], dtype=np.float32)
+    return np.ascontiguousarray(flat[finite], dtype=dtype)
 
 
 @njit(cache=True)
