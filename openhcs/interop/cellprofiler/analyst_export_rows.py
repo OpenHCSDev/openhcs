@@ -46,7 +46,10 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
-from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_dialect import (
+    CellProfilerDatabaseColumnDialect,
+    SubjectColumnDialect,
+)
 from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerSourceImageProjectionField
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
@@ -141,6 +144,177 @@ def _identity_field_spec(field_spec: FieldSpec) -> FieldSpec:
     return field_spec
 
 
+@dataclass(frozen=True, slots=True)
+class CPASubjectTableProjection(SubjectColumnDialect):
+    """One measurement table and subject bound to CPA field projection state."""
+
+    table: MeasurementTable
+    field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None]
+    project_database_field: Callable[[FieldSpec], FieldSpec]
+
+    def measurement_columns(
+        self,
+        rows: ColumnarRows,
+    ) -> tuple[FieldSpec, ...]:
+        """Project declared table fields while retaining row-owned feature names."""
+        layout = measurement_table_row_layout_from_fields(self.table.rows.fields)
+        structural_fields = (
+            (
+                self.dialect.image_id_field(),
+                self.object_id_field(),
+            )
+            if self.subject.scope.is_object
+            else (
+                (self.dialect.image_id_field(),)
+                if self.subject.scope.is_sample
+                else ()
+            )
+        )
+        projected_table_fields = tuple(
+            projected
+            for field in self.table.rows.fields
+            for projected in (self._admitted_measurement_field(field.name),)
+            if projected is not None
+        )
+        declared_fields = FieldSpec.merge_exact(
+            (
+                structural_fields,
+                (
+                    ()
+                    if layout is MeasurementTableRowLayout.LONG
+                    else projected_table_fields
+                ),
+            ),
+            context=f"CPA table {self.table.name!r} declared fields",
+        )
+        declared_by_name = {
+            field_spec.name: field_spec
+            for field_spec in (*structural_fields, *projected_table_fields)
+        }
+        value_fields = tuple(
+            field_spec
+            for field_spec in self.table.rows.fields
+            if field_spec.name in MeasurementRowValueField.field_names()
+        )
+        dynamic_dtype = value_fields[0].dtype if value_fields else None
+        row_fields = tuple(
+            declared_by_name.get(
+                field_name,
+                FieldSpec(field_name, dynamic_dtype, required=False),
+            )
+            for field_name in rows.columns
+        )
+        return FieldSpec.merge_exact(
+            (
+                declared_fields,
+                row_fields,
+            ),
+            context=f"CPA table {self.table.name!r} fields",
+        )
+
+    def _admitted_measurement_field(
+        self,
+        field_name: str,
+    ) -> FieldSpec | None:
+        key = (self.subject, field_name)
+        if key not in self.field_projection_cache:
+            self.field_projection_cache[key] = self._project_measurement_field(
+                field_name
+            )
+        return self.field_projection_cache[key]
+
+    def _project_measurement_field(
+        self,
+        field_name: str,
+    ) -> FieldSpec | None:
+        normalized_field_name = normalize_runtime_identifier(field_name)
+        row_identity = CELLPROFILER_MEASUREMENT_DIALECT.row_identity_contract
+        if row_identity.selected_sample_identity_fields(
+            frozenset((normalized_field_name,))
+        ):
+            return self.dialect.image_id_field()
+        if self.subject.scope.is_object and (
+            field_name == self.table.subject.object_id_field
+            or row_identity.selected_object_identity_field(
+                frozenset((normalized_field_name,))
+            )
+            is not None
+        ):
+            return self.object_id_field()
+        if field_name in MeasurementRowAxisField.field_names():
+            return None
+        fields_by_name = {field.name: field for field in self.table.rows.fields}
+        source_field = fields_by_name.get(field_name)
+        if source_field is None:
+            value_fields = tuple(
+                field
+                for field in self.table.rows.fields
+                if field.name in MeasurementRowValueField.field_names()
+            )
+            value_field = value_fields[0] if value_fields else None
+            source_field = FieldSpec(
+                field_name,
+                dtype=None if value_field is None else value_field.dtype,
+                required=False,
+            )
+        feature_name = CELLPROFILER_MEASUREMENT_DIALECT.projected_feature_name(
+            field_name,
+            (),
+        )
+        projected_field = FieldSpec(
+            feature_name,
+            dtype=source_field.dtype,
+            required=source_field.required,
+        )
+        projected_field = self.project_database_field(projected_field)
+        return self.measurement_field(projected_field)
+
+    def project_runtime_rows(
+        self,
+        rows: ColumnarRows,
+    ) -> ColumnarRows:
+        columns: dict[str, Sequence[object]] = {}
+        fields: list[FieldSpec] = []
+        for name in rows.columns:
+            field = self._admitted_measurement_field(name)
+            if field is None:
+                continue
+            values = rows.column_values(name)
+            if field.name in columns:
+                previous = ColumnarRows.column_array(columns[field.name])
+                incoming = ColumnarRows.column_array(values)
+                previous_present = np.fromiter(
+                    (
+                        not is_structural_missing_measurement_cell(value)
+                        for value in previous
+                    ),
+                    dtype=bool,
+                    count=len(previous),
+                )
+                incoming_present = np.fromiter(
+                    (
+                        not is_structural_missing_measurement_cell(value)
+                        for value in incoming
+                    ),
+                    dtype=bool,
+                    count=len(incoming),
+                )
+                if np.any(previous_present & incoming_present):
+                    raise ValueError(
+                        f"CPA row projection for table '{self.table.name}' would overwrite field {field.name!r}."
+                    )
+                merged = previous.astype(object, copy=True)
+                merged[incoming_present] = incoming[incoming_present]
+                columns[field.name] = merged
+            else:
+                columns[field.name] = values
+            fields.append(field)
+        declared = FieldSpec.merge_exact(
+            (tuple(fields),), context=f"CPA table {self.table.name!r} projected fields"
+        )
+        return MeasurementSparseColumnarRows(MappingProxyType(columns), fields=declared)
+
+
 @dataclass(slots=True)
 class CPATableRowProjection:
     """Authoritative row projection for CPA-compatible table records."""
@@ -174,20 +348,15 @@ class CPATableRowProjection:
             else _identity_field_spec
         )
         for subject, source_rows in chain((first_subject_rows,), subject_rows):
-            rows = self._project_runtime_rows(
-                table,
-                source_rows,
+            subject_projection = CPASubjectTableProjection(
+                dialect=self.dialect,
+                table=table,
                 subject=subject,
                 field_projection_cache=admitted_fields,
                 project_database_field=project_database_field,
             )
-            yield subject, rows, self._measurement_columns(
-                table,
-                rows,
-                subject=subject,
-                field_projection_cache=admitted_fields,
-                project_database_field=project_database_field,
-            )
+            rows = subject_projection.project_runtime_rows(source_rows)
+            yield subject, rows, subject_projection.measurement_columns(rows)
 
     def _measurement_subject_rows(
         self,
@@ -229,206 +398,6 @@ class CPATableRowProjection:
                 else MeasurementSubject(table.subject.scope, subject_name)
             )
             yield subject, subject_rows
-
-    def _measurement_columns(
-        self,
-        table: MeasurementTable,
-        rows: ColumnarRows,
-        *,
-        subject: MeasurementSubject,
-        field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec],
-    ) -> tuple[FieldSpec, ...]:
-        """Project declared table fields while retaining row-owned feature names."""
-
-        layout = measurement_table_row_layout_from_fields(table.rows.fields)
-        structural_fields = (
-            (
-                self.dialect.image_id_field(),
-                self.dialect.for_subject(subject).object_id_field(),
-            )
-            if subject.scope.is_object
-            else (
-                (self.dialect.image_id_field(),)
-                if subject.scope.is_sample
-                else ()
-            )
-        )
-        projected_table_fields = tuple(
-            projected
-            for field in table.rows.fields
-            for projected in (
-                self._admitted_measurement_field(
-                    table,
-                    field.name,
-                    subject=subject,
-                    field_projection_cache=field_projection_cache,
-                    project_database_field=project_database_field,
-                ),
-            )
-            if projected is not None
-        )
-        declared_fields = FieldSpec.merge_exact(
-            (
-                structural_fields,
-                (
-                    ()
-                    if layout is MeasurementTableRowLayout.LONG
-                    else projected_table_fields
-                ),
-            ),
-            context=f"CPA table {table.name!r} declared fields",
-        )
-        declared_by_name = {
-            field_spec.name: field_spec
-            for field_spec in (*structural_fields, *projected_table_fields)
-        }
-        value_fields = tuple(
-            field_spec
-            for field_spec in table.rows.fields
-            if field_spec.name in MeasurementRowValueField.field_names()
-        )
-        dynamic_dtype = value_fields[0].dtype if value_fields else None
-        row_fields = tuple(
-            declared_by_name.get(
-                field_name,
-                FieldSpec(field_name, dynamic_dtype, required=False),
-            )
-            for field_name in rows.columns
-        )
-        return FieldSpec.merge_exact(
-            (
-                declared_fields,
-                row_fields,
-            ),
-            context=f"CPA table {table.name!r} fields",
-        )
-
-    def _admitted_measurement_field(
-        self,
-        table: MeasurementTable,
-        field_name: str,
-        *,
-        subject: MeasurementSubject,
-        field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec],
-    ) -> FieldSpec | None:
-        key = (subject, field_name)
-        if key not in field_projection_cache:
-            field_projection_cache[key] = self._project_measurement_field(
-                table,
-                field_name,
-                subject=subject,
-                project_database_field=project_database_field,
-            )
-        return field_projection_cache[key]
-
-    def _project_measurement_field(
-        self,
-        table: MeasurementTable,
-        field_name: str,
-        *,
-        subject: MeasurementSubject,
-        project_database_field: Callable[[FieldSpec], FieldSpec] | None,
-    ) -> FieldSpec | None:
-        normalized_field_name = normalize_runtime_identifier(field_name)
-        row_identity = CELLPROFILER_MEASUREMENT_DIALECT.row_identity_contract
-        if row_identity.selected_sample_identity_fields(
-            frozenset((normalized_field_name,))
-        ):
-            return self.dialect.image_id_field()
-        subject_dialect = self.dialect.for_subject(subject)
-        if subject.scope.is_object and (
-            field_name == table.subject.object_id_field
-            or row_identity.selected_object_identity_field(
-                frozenset((normalized_field_name,))
-            )
-            is not None
-        ):
-            return subject_dialect.object_id_field()
-        if field_name in MeasurementRowAxisField.field_names():
-            return None
-        fields_by_name = {field.name: field for field in table.rows.fields}
-        source_field = fields_by_name.get(field_name)
-        if source_field is None:
-            value_fields = tuple(
-                field
-                for field in table.rows.fields
-                if field.name in MeasurementRowValueField.field_names()
-            )
-            value_field = value_fields[0] if value_fields else None
-            source_field = FieldSpec(
-                field_name,
-                dtype=None if value_field is None else value_field.dtype,
-                required=False,
-            )
-        feature_name = CELLPROFILER_MEASUREMENT_DIALECT.projected_feature_name(
-            field_name,
-            (),
-        )
-        projected_field = FieldSpec(
-            feature_name,
-            dtype=source_field.dtype,
-            required=source_field.required,
-        )
-        projected_field = project_database_field(projected_field)
-        return subject_dialect.measurement_field(projected_field)
-
-    def _project_runtime_rows(
-        self,
-        table: MeasurementTable,
-        rows: ColumnarRows,
-        *,
-        subject: MeasurementSubject,
-        field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec],
-    ) -> ColumnarRows:
-        columns: dict[str, Sequence[object]] = {}
-        fields: list[FieldSpec] = []
-        for name in rows.columns:
-            field = self._admitted_measurement_field(
-                table,
-                name,
-                subject=subject,
-                field_projection_cache=field_projection_cache,
-                project_database_field=project_database_field,
-            )
-            if field is None:
-                continue
-            values = rows.column_values(name)
-            if field.name in columns:
-                previous = ColumnarRows.column_array(columns[field.name])
-                incoming = ColumnarRows.column_array(values)
-                previous_present = np.fromiter(
-                    (
-                        not is_structural_missing_measurement_cell(value)
-                        for value in previous
-                    ),
-                    dtype=bool,
-                    count=len(previous),
-                )
-                incoming_present = np.fromiter(
-                    (
-                        not is_structural_missing_measurement_cell(value)
-                        for value in incoming
-                    ),
-                    dtype=bool,
-                    count=len(incoming),
-                )
-                if np.any(previous_present & incoming_present):
-                    raise ValueError(
-                        f"CPA row projection for table '{table.name}' would overwrite field {field.name!r}."
-                    )
-                merged = previous.astype(object, copy=True)
-                merged[incoming_present] = incoming[incoming_present]
-                columns[field.name] = merged
-            else:
-                columns[field.name] = values
-            fields.append(field)
-        declared = FieldSpec.merge_exact(
-            (tuple(fields),), context=f"CPA table {table.name!r} projected fields"
-        )
-        return MeasurementSparseColumnarRows(MappingProxyType(columns), fields=declared)
 
     def image_numbers_for_relationship(
         self, record: StoredRuntimeValue, relationship: ObjectRelationship

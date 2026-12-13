@@ -64,9 +64,11 @@ class CellProfilerContractCall(CallableContractContractCall):
         callable_contract: CallableContract,
         func: Callable[..., RuntimeFunctionOutput],
         plane_projection: RuntimePlaneAxisValueProjection | None,
+        image: RuntimeCallableArgument,
     ) -> None:
         self.func = func
         self.plane_projection = plane_projection
+        self.image = image
         self._callable_contract = callable_contract
 
     @property
@@ -95,9 +97,9 @@ class CellProfilerContractCall(CallableContractContractCall):
     def invoke_unbound(self, value, kwargs):
         return self.invoke(value, kwargs)
 
-    def full_stack_inputs(self, image, kwargs):
+    def full_stack_inputs(self, kwargs):
         projection_started_at = time.perf_counter()
-        projected_image = RuntimeSliceProjection.full_stack_value(image)
+        projected_image = RuntimeSliceProjection.full_stack_value(self.image)
         projected_kwargs = RuntimeSliceProjection.full_stack_kwargs(kwargs)
         label_value = projected_kwargs.get("labels")
         CellProfilerRuntimeProfileLogger.log_module_profile(
@@ -123,7 +125,8 @@ class CellProfilerContractCall(CallableContractContractCall):
         )
         return result_2d.metadata.payload_with(stacked, mask=result_2d.mask)
 
-    def plane_split(self, image, kwargs):
+    def plane_split(self, kwargs):
+        image = self.image
         memory_type = owned_runtime_value(image).memory_type
         if memory_type != "numpy":
             return None
@@ -278,13 +281,14 @@ class CellProfilerFunctionContractExecutor:
             callable_contract,
             callable_contract.resolve_raw_runtime_callable(),
             plane_projection,
+            image,
         )
         execute_started_at = time.perf_counter()
         with executing_measurement_dialect(
             CELLPROFILER_MEASUREMENT_DIALECT
         ):
             result = execution_mode.execute(
-                processing_contract, call, image, dict(kwargs)
+                processing_contract, call, dict(kwargs)
             )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "cp_executor_execute",
