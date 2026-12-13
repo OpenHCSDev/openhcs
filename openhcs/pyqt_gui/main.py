@@ -174,7 +174,7 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
             global_config = get_live_global_config(GlobalPipelineConfig)
             summary_df = consolidate_analysis_results(
                 results_directory=str(results_path),
-                consolidation_config=global_config.analysis_consolidation_config,
+                analysis_consolidation_config=global_config.analysis_consolidation_config,
                 plate_metadata_config=global_config.plate_metadata_config,
             )
             output_file = (

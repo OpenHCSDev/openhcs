@@ -849,7 +849,7 @@ def identify_objects_in_grid(
     )
     return IdentifyObjectsInGridRequest.from_runtime(
         image=image,
-        grid_definition=GridRuntimeDefinitionRequest(
+        grid_definition=GridRuntimeDefinitionRequest.from_options(
             image_shape=image.shape,
             grid=grid,
             grid_rows=grid_rows,

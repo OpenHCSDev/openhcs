@@ -49,6 +49,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
+    MeasurementTablesRuntimeParameter,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -106,14 +107,6 @@ class _DisplayMeasurementsRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "measurements"
     annotation_type = np.ndarray | None
     parameter_default = None
-
-
-class _DisplayMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
-    """Prior measurement tables selected by the module artifact contract."""
-
-    parameter_name = "measurement_tables"
-    annotation_type = tuple[MeasurementTable, ...]
-    parameter_default = ()
 
 
 def _measurement_vector(
@@ -256,7 +249,7 @@ class DensityPlotScaleType(Enum):
 
 
 @numpy(contract=FlexibleContract)
-@runtime_bound_parameters(_DisplayMeasurementTablesRuntimeParameter)
+@runtime_bound_parameters(MeasurementTablesRuntimeParameter)
 def display_density_plot(
     image: np.ndarray,
     x_object_name: str | None = None,
@@ -313,21 +306,13 @@ def display_density_plot(
     y_data = y_data[valid_mask]
 
     if len(x_data) == 0:
-        histogram = np.zeros((gridsize, gridsize), dtype=np.float32)
-        result = DensityPlotData(
-            slice_index=0,
-            x_min=0.0,
-            x_max=1.0,
-            y_min=0.0,
-            y_max=1.0,
+        result = DensityPlotData.empty(
             x_scale=x_scale.value,
             y_scale=y_scale.value,
             gridsize=gridsize,
-            num_points=0,
             colorbar_scale=colorbar_scale.value,
             colormap=colormap,
             title=title,
-            histogram_counts=",".join(str(value) for value in histogram.ravel()),
         )
         return image, DataclassMeasurementColumnarRows(
             (result,), row_type=DensityPlotData
@@ -351,21 +336,13 @@ def display_density_plot(
             y_data = np.log10(y_data)
 
     if len(x_data) == 0:
-        histogram = np.zeros((gridsize, gridsize), dtype=np.float32)
-        result = DensityPlotData(
-            slice_index=0,
-            x_min=0.0,
-            x_max=1.0,
-            y_min=0.0,
-            y_max=1.0,
+        result = DensityPlotData.empty(
             x_scale=x_scale.value,
             y_scale=y_scale.value,
             gridsize=gridsize,
-            num_points=0,
             colorbar_scale=colorbar_scale.value,
             colormap=colormap,
             title=title,
-            histogram_counts=",".join(str(value) for value in histogram.ravel()),
         )
         return image, DataclassMeasurementColumnarRows(
             (result,), row_type=DensityPlotData
@@ -399,8 +376,8 @@ def display_density_plot(
 
     histogram = histogram.astype(np.float32)
 
-    result = DensityPlotData(
-        slice_index=0,
+    result = DensityPlotData.from_histogram(
+        histogram,
         x_min=x_min,
         x_max=x_max,
         y_min=y_min,
@@ -412,7 +389,6 @@ def display_density_plot(
         colorbar_scale=colorbar_scale.value,
         colormap=colormap,
         title=title,
-        histogram_counts=",".join(str(value) for value in histogram.ravel()),
     )
     return image, DataclassMeasurementColumnarRows((result,), row_type=DensityPlotData)
 
@@ -423,7 +399,7 @@ class AxisScale(Enum):
 
 
 @numpy(contract=Pure2DContract)
-@runtime_bound_parameters(_DisplayMeasurementTablesRuntimeParameter)
+@runtime_bound_parameters(MeasurementTablesRuntimeParameter)
 def display_histogram(
     image: np.ndarray,
     object_name: str | None = None,
@@ -529,7 +505,7 @@ def display_histogram(
 
 
 @numpy(contract=Pure2DContract)
-@runtime_bound_parameters(_DisplayMeasurementTablesRuntimeParameter)
+@runtime_bound_parameters(MeasurementTablesRuntimeParameter)
 def display_platemap(
     image: np.ndarray,
     objects_or_image: ObjectOrImage = ObjectOrImage.OBJECTS,
@@ -721,7 +697,7 @@ class ScatterPlotScaleType(Enum):
 
 
 @numpy(contract=Pure2DContract)
-@runtime_bound_parameters(_DisplayMeasurementTablesRuntimeParameter)
+@runtime_bound_parameters(MeasurementTablesRuntimeParameter)
 def display_scatter_plot(
     image: np.ndarray,
     x_source: MeasurementSource = MeasurementSource.IMAGE,
@@ -857,7 +833,7 @@ class DisplayMeasurementInputPolicy(
                 f"{request.adapter.request.require_callable_contract().module_name} requires declared prior "
                 "measurement artifacts."
             )
-        bound[_DisplayMeasurementTablesRuntimeParameter.require_parameter_name()] = (
+        bound[MeasurementTablesRuntimeParameter.require_parameter_name()] = (
             tables
         )
         return bound

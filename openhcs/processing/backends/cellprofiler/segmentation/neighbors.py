@@ -139,6 +139,28 @@ class NeighborMeasurements(MeasurementFeatureRecord):
     second_closest_distance: float
     angle_between_neighbors: float
 
+    @classmethod
+    def empty(
+        cls,
+        *,
+        slice_index: int,
+        object_id: int,
+        scale: int | str,
+    ) -> NeighborMeasurements:
+        """Build a zero-neighbor measurement row for an isolated object."""
+        return cls(
+            slice_index=slice_index,
+            object_id=object_id,
+            scale=scale,
+            number_of_neighbors=0,
+            percent_touching=0.0,
+            first_closest_object_number=0,
+            first_closest_distance=0.0,
+            second_closest_object_number=0,
+            second_closest_distance=0.0,
+            angle_between_neighbors=0.0,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class NeighborDistancePlan:
@@ -514,17 +536,10 @@ def measure_object_neighbors(
     )
     if variant_object_count == 0 or variant_neighbor_count == 0:
         measurements = [
-            NeighborMeasurements(
+            NeighborMeasurements.empty(
                 slice_index=slice_index,
                 object_id=i + 1,
                 scale=distance_planner.measurement_scale(neighbor_distance),
-                number_of_neighbors=0,
-                percent_touching=0.0,
-                first_closest_object_number=0,
-                first_closest_distance=0.0,
-                second_closest_object_number=0,
-                second_closest_distance=0.0,
-                angle_between_neighbors=0.0,
             )
             for i in range(final_object_count)
         ]
@@ -664,17 +679,10 @@ def measure_object_neighbors(
         object_index = object_number - 1
         if object_number <= 0:
             measurements.append(
-                NeighborMeasurements(
+                NeighborMeasurements.empty(
                     slice_index=slice_index,
                     object_id=i + 1,
                     scale=measurement_scale,
-                    number_of_neighbors=0,
-                    percent_touching=0.0,
-                    first_closest_object_number=0,
-                    first_closest_distance=0.0,
-                    second_closest_object_number=0,
-                    second_closest_distance=0.0,
-                    angle_between_neighbors=0.0,
                 )
             )
             continue

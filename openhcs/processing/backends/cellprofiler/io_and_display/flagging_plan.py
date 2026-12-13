@@ -16,7 +16,10 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
-from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
+from openhcs.interop.cellprofiler.runtime.object_input_policies import (
+    CellProfilerObjectInputPolicyMixin,
+    MeasurementTablesRuntimeParameter,
+)
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -27,7 +30,6 @@ from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria i
     FlagDefinition,
     _flag_boolean,
 )
-from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering import _FilterMeasurementTablesRuntimeParameter
 
 
 @dataclass
@@ -45,7 +47,7 @@ class FlagResult:
 
 
 class _FlagImageMeasurementTablesRuntimeParameter(
-    _FilterMeasurementTablesRuntimeParameter,
+    MeasurementTablesRuntimeParameter,
 ):
     """Measurement artifacts selected from repeated FlagImage criteria."""
 

@@ -83,6 +83,24 @@ class MaximaRequest:
     min_intensity: float
     label_maxima: bool
 
+    @classmethod
+    def for_exclude_mode(
+        cls,
+        image: np.ndarray,
+        *,
+        exclude_mode: ExcludeMode,
+        min_distance: int,
+        min_intensity: float,
+        label_maxima: bool,
+    ) -> MaximaRequest:
+        """Build a maxima request after applying the CP exclusion strategy."""
+        return cls(
+            image=MaximaInputStrategy.for_exclude_mode(exclude_mode).image(image),
+            min_distance=min_distance,
+            min_intensity=min_intensity,
+            label_maxima=label_maxima,
+        )
+
     @property
     def threshold_abs(self) -> float | None:
         return self.min_intensity if self.min_intensity > 0 else None
@@ -167,8 +185,9 @@ def find_maxima(
         label_maxima: Assign a distinct positive label to each peak instead of a
             binary peak mask.
     """
-    maxima, result = MaximaRequest(
-        image=MaximaInputStrategy.for_exclude_mode(exclude_mode).image(image),
+    maxima, result = MaximaRequest.for_exclude_mode(
+        image,
+        exclude_mode=exclude_mode,
         min_distance=min_distance,
         min_intensity=min_intensity,
         label_maxima=label_maxima,
@@ -187,8 +206,9 @@ def find_maxima_with_mask(
     label_maxima: bool = True,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows]:
     """Find local maxima within a stacked mask input."""
-    maxima, result = MaximaRequest(
-        image=MaximaInputStrategy.for_exclude_mode(ExcludeMode.MASK).image(image),
+    maxima, result = MaximaRequest.for_exclude_mode(
+        image,
+        exclude_mode=ExcludeMode.MASK,
         min_distance=min_distance,
         min_intensity=min_intensity,
         label_maxima=label_maxima,

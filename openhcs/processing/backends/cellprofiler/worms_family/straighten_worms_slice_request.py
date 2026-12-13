@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
@@ -115,6 +115,20 @@ class StraightenWormsSliceRequest(ImageLabelsMixin):
     num_control_points: int
     flip_mode: FlipMode
     measure_intensity: bool
+
+    def for_slice(
+        self,
+        *,
+        image: np.ndarray,
+        slice_index: int,
+    ) -> StraightenWormsSliceRequest:
+        """Return a non-flipping slice execution request reusing this alignment geometry."""
+        return replace(
+            self,
+            image=image,
+            slice_index=slice_index,
+            flip_mode=FlipMode.NONE,
+        )
 
     @property
     def half_width(self) -> int:

@@ -239,6 +239,11 @@ class CellProfilerTexturePixelDataRequest:
             ).astype(np.uint8)
         return pixel_data
 
+    @classmethod
+    def quantize(cls, image: np.ndarray, *, gray_levels: int) -> np.ndarray:
+        """Quantize an image plane to the configured Haralick gray-level count."""
+        return cls(image=image, gray_levels=gray_levels).pixel_data()
+
 
 def _zero_feature_matrix() -> np.ndarray:
     return np.zeros((N_DIRECTIONS_2D, len(F_HARALICK)), dtype=float)
@@ -258,6 +263,23 @@ class HaralickFeatureMatrixRequest:
     scale: int
     ignore_zeros: bool
     backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION
+
+    @classmethod
+    def compute(
+        cls,
+        pixel_data: np.ndarray,
+        *,
+        scale: int,
+        ignore_zeros: bool,
+        backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    ) -> np.ndarray:
+        """Compute one Haralick feature matrix from quantized pixel data."""
+        return cls(
+            pixel_data=pixel_data,
+            scale=scale,
+            ignore_zeros=ignore_zeros,
+            backend_provider=backend_provider,
+        ).feature_matrix()
 
     def feature_matrix(self) -> np.ndarray:
         pixel_data = np.asarray(self.pixel_data)
@@ -310,6 +332,23 @@ class TextureMeasurementAxis:
     scale: int
     direction: int
     gray_levels: int
+
+    @classmethod
+    def for_slice(
+        cls,
+        *,
+        slice_index: int = 0,
+        scale: int,
+        direction: int,
+        gray_levels: int,
+    ) -> TextureMeasurementAxis:
+        """Build one Haralick row axis coordinate."""
+        return cls(
+            slice_index=slice_index,
+            scale=scale,
+            direction=direction,
+            gray_levels=gray_levels,
+        )
 
     def object_key(self, object_label: int) -> tuple[int, int, int, int, int]:
         return (
@@ -416,9 +455,9 @@ def measure_texture(
 ) -> tuple[np.ndarray, MeasurementProjectedColumnarRows]:
     """Measure Haralick texture features on a grayscale image."""
     gray_levels = _normalize_gray_levels(gray_levels)
-    pixel_data = CellProfilerTexturePixelDataRequest(
-        image=image, gray_levels=gray_levels
-    ).pixel_data()
+    pixel_data = CellProfilerTexturePixelDataRequest.quantize(
+        image, gray_levels=gray_levels
+    )
     return (
         image,
         _image_texture_measurements(
@@ -441,15 +480,15 @@ def _image_texture_measurements(
     axes: list[TextureMeasurementAxis] = []
     feature_vectors: list[HaralickFeatureVector] = []
     for texture_scale in _texture_scales(scale):
-        feature_matrix = HaralickFeatureMatrixRequest(
-            pixel_data=pixel_data,
+        feature_matrix = HaralickFeatureMatrixRequest.compute(
+            pixel_data,
             scale=texture_scale,
             ignore_zeros=False,
             backend_provider=haralick_backend_provider,
-        ).feature_matrix()
+        )
         for direction in range(N_DIRECTIONS_2D):
             axes.append(
-                TextureMeasurementAxis(
+                TextureMeasurementAxis.for_slice(
                     slice_index=0,
                     scale=texture_scale,
                     direction=direction,
@@ -497,9 +536,9 @@ def measure_texture_objects(
             "MeasureTexture objects requires runtime-projected 2-D image and label planes."
         )
     gray_levels = _normalize_gray_levels(gray_levels)
-    pixel_data = CellProfilerTexturePixelDataRequest(
-        image=image, gray_levels=gray_levels
-    ).pixel_data()
+    pixel_data = CellProfilerTexturePixelDataRequest.quantize(
+        image, gray_levels=gray_levels
+    )
     image_measurements = (
         _image_texture_measurements(
             pixel_data,
@@ -529,15 +568,15 @@ def measure_texture_objects(
         strict=True,
     ):
         for texture_scale in _texture_scales(scale):
-            feature_matrix = HaralickFeatureMatrixRequest(
-                pixel_data=intensity_crop,
+            feature_matrix = HaralickFeatureMatrixRequest.compute(
+                intensity_crop,
                 scale=texture_scale,
                 ignore_zeros=True,
                 backend_provider=haralick_backend_provider,
-            ).feature_matrix()
+            )
             for direction in range(N_DIRECTIONS_2D):
                 axes.append(
-                    TextureMeasurementAxis(
+                    TextureMeasurementAxis.for_slice(
                         slice_index=slice_index,
                         scale=texture_scale,
                         direction=direction,

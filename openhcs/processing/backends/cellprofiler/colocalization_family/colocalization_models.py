@@ -241,6 +241,37 @@ class ColocalizationMeasurementOptions:
     def __post_init__(self) -> None:
         object.__setattr__(self, "costes_method", CostesMethod(self.costes_method))
 
+    @classmethod
+    def from_options(
+        cls,
+        *,
+        threshold_percent: float,
+        do_correlation: bool,
+        do_manders: bool,
+        do_rwc: bool,
+        do_overlap: bool,
+        do_costes: bool,
+        costes_method: CostesMethod,
+        scale_max: int,
+        unit_interval_intensity_scale: int | None = None,
+        costes_backend_provider: BackendProviderInput = (
+            DEFAULT_CELLPROFILER_BACKEND_SELECTION
+        ),
+    ) -> ColocalizationMeasurementOptions:
+        """Build colocalization metric switches from module options."""
+        return cls(
+            threshold_percent=threshold_percent,
+            do_correlation=do_correlation,
+            do_manders=do_manders,
+            do_rwc=do_rwc,
+            do_overlap=do_overlap,
+            do_costes=do_costes,
+            costes_method=costes_method,
+            scale_max=scale_max,
+            unit_interval_intensity_scale=unit_interval_intensity_scale,
+            costes_backend_provider=costes_backend_provider,
+        )
+
 
 @dataclass(frozen=True)
 class ColocalizationCostesThresholds:

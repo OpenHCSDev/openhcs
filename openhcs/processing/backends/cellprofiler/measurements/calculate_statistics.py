@@ -48,11 +48,13 @@ from openhcs.processing.backends.cellprofiler.measurements.calculate_statistics_
     _v_factors,
     _z_factors,
 )
-from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering import _FilterMeasurementTablesRuntimeParameter
+from openhcs.interop.cellprofiler.runtime.object_input_policies import (
+    MeasurementTablesRuntimeParameter,
+)
 
 
 class _CalculateStatisticsMeasurementTablesRuntimeParameter(
-    _FilterMeasurementTablesRuntimeParameter,
+    MeasurementTablesRuntimeParameter,
 ):
     """Measurement artifacts selected by the compiled module contract."""
 
