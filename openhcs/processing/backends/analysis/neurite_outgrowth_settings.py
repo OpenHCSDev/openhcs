@@ -1179,6 +1179,19 @@ def _detect_cell_body_candidates_cellprofiler(
     return detected_payload, detected_labels, response, contract_candidates, maximum_width_px
 
 
+def _finalize_cell_body_labels(
+    detected_payload,
+    detected_labels: np.ndarray,
+    keep_mask: np.ndarray,
+):
+    filtered_labels = _relabel(detected_labels, keep_mask)
+    return object_label_value_with_dense_labels(
+        detected_payload,
+        filtered_labels,
+        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+    )
+
+
 def _identify_cell_bodies_cellprofiler(
     image: np.ndarray,
     settings: MetaXpressCellBodySettings,
@@ -1196,11 +1209,10 @@ def _identify_cell_bodies_cellprofiler(
             bright_objects=bright_objects,
         )
     )
-    filtered_labels = _relabel(detected_labels, contract_candidates.copy())
-    return object_label_value_with_dense_labels(
+    return _finalize_cell_body_labels(
         detected_payload,
-        filtered_labels,
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        detected_labels,
+        contract_candidates.copy(),
     )
 
 
@@ -1237,12 +1249,7 @@ def _identify_nuclear_supported_cell_bodies_cellprofiler(
     keep = contract_candidates.copy()
     for label in np.flatnonzero(contract_candidates):
         keep[label] = label < nuclear_supported.size and nuclear_supported[label]
-    filtered_labels = _relabel(detected_labels, keep)
-    return object_label_value_with_dense_labels(
-        detected_payload,
-        filtered_labels,
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
-    )
+    return _finalize_cell_body_labels(detected_payload, detected_labels, keep)
 
 
 def _identify_neurites_cellprofiler(

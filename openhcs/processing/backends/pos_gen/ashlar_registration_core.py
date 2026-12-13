@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import itertools
 import logging
+import math
 import warnings
 
 import numpy as np
@@ -79,6 +81,50 @@ def _get_window(shape):
     return window
 
 
+def _has_valid_2d_pair(img1, img2) -> bool:
+    if img1 is None or img2 is None:
+        return False
+    if img1.size == 0 or img2.size == 0:
+        return False
+    if img1.shape != img2.shape or len(img1.shape) != 2:
+        return False
+    return img1.shape[0] >= 1 and img1.shape[1] >= 1
+
+
+def nccw_error_from_correlation(
+    correlation: float,
+    total_amplitude: float,
+    *,
+    backend_label: str,
+) -> float:
+    """Convert raw Ashlar correlation and amplitude into a logged NCCW error."""
+    if correlation > 0 and total_amplitude > 0:
+        diff = correlation - total_amplitude
+        if diff <= 0:
+            error = float(-math.log(correlation / total_amplitude))
+        elif diff < 1e-3:
+            # Numerical precision tolerance when tiles are nearly identical.
+            error = 0.0
+        else:
+            logger.warning(
+                f"Ashlar {backend_label}: NCCW numerical precision issue - diff={diff:.6f}, using error=100.0"
+            )
+            error = 100.0
+    else:
+        logger.warning(
+            f"Ashlar {backend_label}: NCCW invalid correlation - correlation={correlation:.6f}, total_amplitude={total_amplitude:.6f}"
+        )
+        error = float("inf")
+
+    if error > 10.0:
+        logger.warning(f"Ashlar {backend_label}: HIGH NCCW ERROR - Error={error:.4f}")
+        logger.warning("  This indicates poor image correlation between tiles")
+    else:
+        logger.info(f"Ashlar {backend_label}: NCCW - Error={error:.4f}")
+
+    return error
+
+
 def ashlar_register_no_preprocessing(img1, img2, upsample=10):
     """
     Robust Ashlar register function with comprehensive input validation.
@@ -86,24 +132,10 @@ def ashlar_register_no_preprocessing(img1, img2, upsample=10):
     This is based on ashlar.utils.register() but adds validation to handle
     edge cases that can occur with real microscopy data.
     """
-    import itertools
     import scipy.ndimage
     import skimage.registration
 
-    # Input validation
-    if img1 is None or img2 is None:
-        return np.array([0.0, 0.0]), np.inf
-
-    if img1.size == 0 or img2.size == 0:
-        return np.array([0.0, 0.0]), np.inf
-
-    if img1.shape != img2.shape:
-        return np.array([0.0, 0.0]), np.inf
-
-    if len(img1.shape) != 2:
-        return np.array([0.0, 0.0]), np.inf
-
-    if img1.shape[0] < 1 or img1.shape[1] < 1:
+    if not _has_valid_2d_pair(img1, img2):
         return np.array([0.0, 0.0]), np.inf
 
     # Convert to float32 (equivalent to what whiten() does) - match GPU version
@@ -177,57 +209,19 @@ def ashlar_nccw_no_preprocessing(img1, img2):
     This is based on ashlar.utils.nccw() but adds validation to handle
     edge cases that can occur with real microscopy data.
     """
-    # Input validation
-    if img1 is None or img2 is None:
+    if not _has_valid_2d_pair(img1, img2):
         return np.inf
 
-    if img1.size == 0 or img2.size == 0:
-        return np.inf
-
-    if img1.shape != img2.shape:
-        return np.inf
-
-    if len(img1.shape) != 2:
-        return np.inf
-
-    if img1.shape[0] < 1 or img1.shape[1] < 1:
-        return np.inf
-
-    # Convert to float32 (equivalent to what whiten() does) - match GPU version
     img1w = img1.astype(np.float32)
     img2w = img2.astype(np.float32)
 
-    correlation = np.abs(np.sum(img1w * img2w))
-    total_amplitude = np.linalg.norm(img1w) * np.linalg.norm(img2w)
-    if correlation > 0 and total_amplitude > 0:
-        diff = correlation - total_amplitude
-        if diff <= 0:
-            error = -np.log(correlation / total_amplitude)
-        elif diff < 1e-3:  # Increased tolerance for robustness
-            # This situation can occur due to numerical precision issues when
-            # img1 and img2 are very nearly or exactly identical. If the
-            # difference is small enough, let it slide.
-            error = 0
-        else:
-            # Instead of raising error, return large but finite error
-            logger.warning(
-                f"Ashlar CPU: NCCW numerical precision issue - diff={diff:.6f}, using error=100.0"
-            )
-            error = 100.0  # Large error but not infinite
-    else:
-        logger.warning(
-            f"Ashlar CPU: NCCW invalid correlation - correlation={correlation:.6f}, total_amplitude={total_amplitude:.6f}"
-        )
-        error = np.inf
-
-    # Log all NCCW results at INFO level for user visibility
-    if error > 10.0:  # High NCCW error threshold
-        logger.warning(f"Ashlar CPU: HIGH NCCW ERROR - Error={error:.4f}")
-        logger.warning("  This indicates poor image correlation between tiles")
-    else:
-        logger.info(f"Ashlar CPU: NCCW - Error={error:.4f}")
-
-    return error
+    correlation = float(np.abs(np.sum(img1w * img2w)))
+    total_amplitude = float(np.linalg.norm(img1w) * np.linalg.norm(img2w))
+    return nccw_error_from_correlation(
+        correlation,
+        total_amplitude,
+        backend_label="CPU",
+    )
 
 
 def ashlar_crop(img, offset, shape):

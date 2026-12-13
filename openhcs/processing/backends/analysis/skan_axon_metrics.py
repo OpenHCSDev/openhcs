@@ -161,16 +161,19 @@ def _create_empty_branch_dataframe(include_2d_columns: bool = False):
     return pd.DataFrame(columns=columns)
 
 
+def _summarize_skeleton_branches(skeleton, spacing):
+    """Extract a Skan branch summary table for one 2D or 3D skeleton array."""
+    skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton, spacing=spacing)
+    return SKAN_RUNTIME.summarize_skeleton(skeleton_obj, separator="_")
+
+
 def _analyze_3d_skeleton(skeleton_stack, voxel_spacing):
     """Analyze skeleton as single 3D network."""
     if not skeleton_stack.any():
         logger.warning("Empty skeleton - returning empty analysis")
         return _create_empty_branch_dataframe()
 
-    # Single 3D analysis - preserves Z-connections
-    skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton_stack, spacing=voxel_spacing)
-    branch_data = SKAN_RUNTIME.summarize_skeleton(skeleton_obj, separator="_")
-
+    branch_data = _summarize_skeleton_branches(skeleton_stack, voxel_spacing)
     logger.debug(f"3D analysis: {len(branch_data)} branches found")
     return branch_data
 
@@ -182,11 +185,9 @@ def _analyze_2d_slices(skeleton_stack, voxel_spacing):
 
     for z_idx, slice_skeleton in enumerate(skeleton_stack):
         if slice_skeleton.any():  # Skip empty slices
-            # 2D analysis with XY spacing only
-            skeleton_obj = SKAN_RUNTIME.create_skeleton(
-                slice_skeleton, spacing=(y_spacing, x_spacing)
+            slice_data = _summarize_skeleton_branches(
+                slice_skeleton, (y_spacing, x_spacing)
             )
-            slice_data = SKAN_RUNTIME.summarize_skeleton(skeleton_obj, separator="_")
 
             if len(slice_data) > 0:
                 # Add Z-coordinate information

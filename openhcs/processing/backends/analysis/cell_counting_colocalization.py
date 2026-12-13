@@ -88,13 +88,20 @@ class ColocalizationAnalysis:
     OVERLAP_DISTANCE_THRESHOLD = 2.0
     INTENSITY_PAIRING_DISTANCE_THRESHOLD = 5.0
 
+    @staticmethod
+    def _has_populated_channels(
+        chan_1_result: CellCountResult,
+        chan_2_result: CellCountResult,
+    ) -> bool:
+        return bool(chan_1_result.cell_positions and chan_2_result.cell_positions)
+
     def distance_based(
         self,
         chan_1_result: CellCountResult,
         chan_2_result: CellCountResult,
         max_distance: float,
     ) -> MultiChannelResult:
-        if not chan_1_result.cell_positions or not chan_2_result.cell_positions:
+        if not self._has_populated_channels(chan_1_result, chan_2_result):
             return self.empty_result(
                 chan_1_result,
                 chan_2_result,
@@ -159,7 +166,7 @@ class ColocalizationAnalysis:
         chan_2_result: CellCountResult,
         intensity_threshold: float,
     ) -> MultiChannelResult:
-        if not chan_1_result.cell_positions or not chan_2_result.cell_positions:
+        if not self._has_populated_channels(chan_1_result, chan_2_result):
             return self.empty_result(
                 chan_1_result,
                 chan_2_result,
@@ -203,7 +210,7 @@ class ColocalizationAnalysis:
         chan_2_result: CellCountResult,
         intensity_threshold: float,
     ) -> MultiChannelResult:
-        if not chan_1_result.cell_positions or not chan_2_result.cell_positions:
+        if not self._has_populated_channels(chan_1_result, chan_2_result):
             return self.empty_result(
                 chan_1_result,
                 chan_2_result,

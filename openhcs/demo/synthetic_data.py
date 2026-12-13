@@ -1,4 +1,3 @@
-from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 #!/usr/bin/env python3
 """
 Generate synthetic microscopy images for OpenHCS demonstrations and tests.
@@ -25,11 +24,12 @@ Usage:
     generator.generate_dataset()
 """
 
-from abc import ABC, abstractmethod
 from datetime import datetime
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import ClassVar, Optional, Tuple, List, Dict, Any
+from typing import Optional, Tuple, List, Dict, Any
+
+from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
@@ -42,7 +42,6 @@ from arraypipe.source.source_projection_set import (
     SourceProjectionSet,
 )
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
-from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import tifffile
 from skimage import draw, filters
@@ -51,6 +50,10 @@ from polystore.constants import Backend
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
+from openhcs.demo.synthetic_plate_formats import (
+    SyntheticPlateFormat,
+    SyntheticPlateGeneratorHost,
+)
 from openhcs.domains.microscopy.axes import Microscopy
 
 
@@ -91,147 +94,7 @@ class _SyntheticCellSpec:
     intensity: int
 
 
-class SyntheticPlateFormat(ABC, metaclass=AutoRegisterMeta):
-    """Nominal microscope output layout for synthetic plate generation."""
-
-    __registry__: ClassVar[dict[str, type["SyntheticPlateFormat"]]] = {}
-    __registry_key__ = "format_name"
-    __skip_if_no_key__ = True
-
-    format_name: ClassVar[str | None] = None
-
-    @classmethod
-    def resolve(cls, format_name: str) -> type["SyntheticPlateFormat"]:
-        try:
-            return cls.__registry__[format_name]
-        except KeyError as exc:
-            raise ValueError(
-                f"Unsupported synthetic microscopy format: {format_name!r}. "
-                f"Expected one of {sorted(cls.__registry__)}."
-            ) from exc
-
-    @classmethod
-    @abstractmethod
-    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        """Create format-specific plate directories on ``generator``."""
-
-    @classmethod
-    @abstractmethod
-    def generate_metadata(
-        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
-    ) -> Path:
-        """Write format-specific plate metadata file."""
-
-    @classmethod
-    @abstractmethod
-    def build_site_positions(
-        cls, generator: "SyntheticMicroscopyGenerator"
-    ) -> dict[int, tuple[int, int]]:
-        """Return tile pixel origin coordinates indexed by 1-based site number."""
-
-    @classmethod
-    @abstractmethod
-    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        """Prepare per-Z-level directories when multiple Z levels are generated."""
-
-    @classmethod
-    @abstractmethod
-    def z_level_target_dir(
-        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
-    ) -> Path:
-        """Return the directory where tiles for 1-based ``z_level`` are written."""
-
-
-class ImageXpressSyntheticFormat(SyntheticPlateFormat):
-    """ImageXpress synthetic plate layout."""
-
-    format_name = "ImageXpress"
-
-    @classmethod
-    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        generator.timepoint_dir = generator.output_dir / "TimePoint_1"
-        generator.timepoint_dir.mkdir(parents=True, exist_ok=True)
-
-    @classmethod
-    def generate_metadata(
-        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
-    ) -> Path:
-        return generator._generate_imagexpress_htd_file(plate_name)
-
-    @classmethod
-    def build_site_positions(
-        cls, generator: "SyntheticMicroscopyGenerator"
-    ) -> dict[int, tuple[int, int]]:
-        site_positions: dict[int, tuple[int, int]] = {}
-        site_index = 1
-        for row in range(generator.grid_size[0]):
-            for col in range(generator.grid_size[1]):
-                site_positions[site_index] = generator._site_position(row, col)
-                site_index += 1
-        return site_positions
-
-    @classmethod
-    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        for z in range(generator.z_stack_levels):
-            z_level = z + 1
-            zstep_dir = generator.timepoint_dir / f"ZStep_{z_level}"
-            zstep_dir.mkdir(exist_ok=True)
-            print(f"Created ZStep folder: {zstep_dir}")
-
-    @classmethod
-    def z_level_target_dir(
-        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
-    ) -> Path:
-        return generator.timepoint_dir / f"ZStep_{z_level}"
-
-
-class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
-    """Opera Phenix synthetic plate layout."""
-
-    format_name = "OperaPhenix"
-
-    @classmethod
-    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        generator.images_dir = generator.output_dir / "Images"
-        generator.images_dir.mkdir(parents=True, exist_ok=True)
-        generator.timepoint_dir = generator.images_dir
-
-    @classmethod
-    def generate_metadata(
-        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
-    ) -> Path:
-        return generator.generate_opera_phenix_index_xml(plate_name)
-
-    @classmethod
-    def build_site_positions(
-        cls, generator: "SyntheticMicroscopyGenerator"
-    ) -> dict[int, tuple[int, int]]:
-        field_pattern = generator.generate_opera_phenix_field_pattern(
-            generator.grid_size[0], generator.grid_size[1]
-        )
-        return {
-            site_index: generator._site_position(*field_pattern[site_index])
-            for site_index in range(
-                1, generator.grid_size[0] * generator.grid_size[1] + 1
-            )
-        }
-
-    @classmethod
-    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
-        del generator
-        print(
-            "Opera Phenix format: all Z-stack images will be placed directly in the Images folder"
-        )
-
-    @classmethod
-    def z_level_target_dir(
-        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
-    ) -> Path:
-        del z_level
-        return generator.timepoint_dir
-
-
-class SyntheticMicroscopyGenerator:
+class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
     """Generate synthetic microscopy images for testing."""
 
     PROMINENT_WAVELENGTH_CELL_INTENSITIES = {
