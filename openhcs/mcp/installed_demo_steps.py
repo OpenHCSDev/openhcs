@@ -19,13 +19,13 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
 )
 from zmqruntime.messages import ControlMessageType
 
-from openhcs.agent.dto.plate import PlateFileQueryResult
+from arraypipe.agent.dto.dataset_inspection import DatasetFileQueryResult
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from arraypipe.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.domains.microscopy.axes import Microscopy
+from arraypipe.mcp.dev_client_commands.dataset_file_commands import QueryDatasetFilesCommandSpec
 from arraypipe.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
-from openhcs.mcp.dev_client_commands.plate_file_commands import QueryPlateFilesCommandSpec
 from arraypipe.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
 from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 
@@ -134,11 +134,11 @@ def _generate_plate(
     )
 
 
-def _query_plate(client: McpDevClient, plate_path: Path) -> PlateFileQueryResult:
+def _query_plate(client: McpDevClient, plate_path: Path) -> DatasetFileQueryResult:
     return _run_mcp(
         client,
         (
-            QueryPlateFilesCommandSpec.command,
+            QueryDatasetFilesCommandSpec.command,
             str(plate_path),
             "--kind",
             "image",
@@ -148,8 +148,8 @@ def _query_plate(client: McpDevClient, plate_path: Path) -> PlateFileQueryResult
             "10",
             "--json",
         ),
-        capability=agent_capabilities.query_plate_files,
-        payload_type=PlateFileQueryResult,
+        capability=agent_capabilities.query_dataset_files,
+        payload_type=DatasetFileQueryResult,
         timeout_seconds=20.0,
     )
 

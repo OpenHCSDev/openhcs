@@ -66,11 +66,16 @@ from zmqruntime import (
 from zmqruntime.transport import resolve_transport_mode
 
 from arraypipe.agent.capabilities import InspectPipelineSourceArtifactPlanCapability
+from arraypipe.agent.dataset_capabilities import (
+    InspectDatasetPathCapability,
+    SampleDatasetImageCapability,
+)
 from arraypipe.agent.ui_bridge_capabilities import (
     UiCloseWindowCapability,
     UiFocusWindowCapability,
     UiGetStateSurfaceCapability,
     UiGetWidgetTreeCapability,
+    UiInspectSelectedDatasetImagesCapability,
     UiInvokeActionCapability,
     UiInvokeWidgetActionCapability,
     UiListActionsCapability,
@@ -79,13 +84,6 @@ from arraypipe.agent.ui_bridge_capabilities import (
     UiSnapshotWindowCapability,
 )
 from arraypipe.agent.capabilities import GetAuthoringContextCapability
-from openhcs.agent.capabilities import (
-    InspectPlatePathCapability,
-    SamplePlateImageCapability,
-)
-from openhcs.agent.ui_bridge_capabilities import (
-    UiInspectSelectedPlateImagesCapability,
-)
 from formbridge.bridge.dto import (
     UiActionSummary,
     UiCodeDocumentSummary,
@@ -1441,7 +1439,7 @@ def ensure_demo_plate(ctx: RunContext) -> None:
             {
                 "plate_dir": str(ctx.plate_dir),
                 "output_root": str(ctx.output_plate_dir),
-                "format_detection_owner": InspectPlatePathCapability.name,
+                "format_detection_owner": InspectDatasetPathCapability.name,
             },
         )
     )
@@ -1688,7 +1686,7 @@ def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
         ctx,
         "inspect_source_plate",
         mcp_cmd(
-            InspectPlatePathCapability.cli_command,
+            InspectDatasetPathCapability.cli_command,
             ctx.plate_dir,
             "--max-sample-files",
             "8",
@@ -1703,7 +1701,7 @@ def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
         ),
         timeout=45,
     )
-    inspection = first_payload(inspection_response, InspectPlatePathCapability.name)
+    inspection = first_payload(inspection_response, InspectDatasetPathCapability.name)
     if inspection.get("status") != "ok":
         raise RehearsalFailure("Source plate inspection did not return status='ok'.")
     image_files = inspection.get("image_files")
@@ -1757,7 +1755,7 @@ def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
         ctx,
         "sample_source_plate_image_bounded",
         mcp_cmd(
-            SamplePlateImageCapability.cli_command,
+            SampleDatasetImageCapability.cli_command,
             ctx.plate_dir,
             selected_record["virtual_path"],
             "--height",
@@ -1772,7 +1770,7 @@ def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
         ),
         timeout=45,
     )
-    sample = first_payload(sample_response, SamplePlateImageCapability.name)
+    sample = first_payload(sample_response, SampleDatasetImageCapability.name)
     sample_elements = bounded_element_count(sample.get("sample_shape"))
     statistics_elements = source_statistics_element_count(sample)
     statistics_scope = sample.get("statistics_scope")
@@ -2593,7 +2591,7 @@ def selected_output_records(
         ctx,
         label,
         mcp_cmd(
-            "selected-plate-files",
+            "selected-dataset-files",
             "--target",
             "output",
             "--kind",
@@ -2650,7 +2648,7 @@ def canonical_component_metadata(
         ctx,
         f"{phase}_canonical_rebuilt_metadata",
         mcp_cmd(
-            UiInspectSelectedPlateImagesCapability.cli_command,
+            UiInspectSelectedDatasetImagesCapability.cli_command,
             "--target",
             "selected",
             "--max-component-values",
@@ -2663,7 +2661,7 @@ def canonical_component_metadata(
     )
     inspection = first_payload(
         response,
-        UiInspectSelectedPlateImagesCapability.name,
+        UiInspectSelectedDatasetImagesCapability.name,
     ).get("inspection")
     if not isinstance(inspection, dict):
         raise RehearsalFailure("Selected plate inspection did not return metadata.")
@@ -3512,7 +3510,7 @@ def validate_roi_streaming(
         ctx,
         "stream_cell_counting_roi",
         mcp_cmd(
-            "selected-plate-stream",
+            "selected-dataset-stream",
             "--target",
             "output",
             "--kind",
@@ -4914,8 +4912,8 @@ def build_objective_evidence(report: Mapping[str, Any]) -> dict[str, Any]:
         {
             "requirement": "source_inspection_and_safe_sampling",
             "public_evidence": [
-                InspectPlatePathCapability.name,
-                SamplePlateImageCapability.name,
+                InspectDatasetPathCapability.name,
+                SampleDatasetImageCapability.name,
             ],
             "satisfied": True,
         },
