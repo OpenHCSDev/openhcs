@@ -11,6 +11,9 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
 )
 
+from openhcs.interop.cellprofiler.cellprofiler_literals import (
+    CellProfilerLiteralEnumMixin,
+)
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,
@@ -18,13 +21,14 @@ from openhcs.interop.cellprofiler.workspace_export import (
 )
 
 
-class CellProfilerObjectTableMode(str, Enum):
+class CellProfilerObjectTableMode(CellProfilerLiteralEnumMixin, str, Enum):
     """ExportToDatabase object-table layout requested by a CP pipeline."""
 
     def __new__(cls, value: str, cellprofiler_literal: str):
         member = str.__new__(cls, value)
         member._value_ = value
         member._cellprofiler_literal = cellprofiler_literal
+        member.cellprofiler_literals = (cellprofiler_literal,)
         return member
 
     PER_OBJECT = ("per_object", "one table per object type")
@@ -46,22 +50,6 @@ class CellProfilerObjectTableMode(str, Enum):
     @property
     def writes_combined_table(self) -> bool:
         return self is CellProfilerObjectTableMode.COMBINED
-
-    @classmethod
-    def from_cellprofiler(cls, value: str) -> CellProfilerObjectTableMode:
-        """Parse a public enum value or CellProfiler UI literal."""
-
-        normalized = value.strip().casefold()
-        matches = tuple(
-            member
-            for member in cls
-            if normalized in {member.value, member.cellprofiler_literal}
-        )
-        if len(matches) != 1:
-            raise ValueError(
-                f"Unsupported ExportToDatabase object table mode {value!r}."
-            )
-        return matches[0]
 
 
 PLATE_METADATA_TAG = "Plate"
