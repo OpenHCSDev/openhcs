@@ -24,7 +24,7 @@ from openhcs.processing.backends.assemblers.blending import (
     SubpixelTilePlacement,
     max_tile_overlaps,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")

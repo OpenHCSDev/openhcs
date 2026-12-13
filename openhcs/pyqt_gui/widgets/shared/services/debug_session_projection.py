@@ -11,7 +11,7 @@ from arraypipe.debug.debug_session_projection import (
 )
 
 from openhcs.agent.dto.ui_bridge import ActionIdLabelMixin
-from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
+from arraypipe.debug.pipeline_debug_actions import (
     DebugActionDisabledReason,
     DebugToolbarPlacement,
     PipelineDebugActionDeclarationBase,

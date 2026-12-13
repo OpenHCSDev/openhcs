@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from arraypipe.memory import torch as torch_func
 
-from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
+from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 
 # For type checking only
 # Import torch modules using optional_import

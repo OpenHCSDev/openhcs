@@ -18,7 +18,7 @@ from openhcs.processing.backends.enhance.deconvolution import (
 )
 
 # Import torch decorator and optional_import utility
-from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
+from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 
 # --- PyTorch Imports as optional dependencies ---
 nn = optional_import_or_none("torch.nn") if torch else None

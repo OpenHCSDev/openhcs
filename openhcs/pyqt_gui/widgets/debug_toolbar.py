@@ -19,7 +19,7 @@ from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
     DebugSessionPanelText,
     DebugToolbarActionProjector,
 )
-from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
+from arraypipe.debug.pipeline_debug_actions import (
     DebugActionSignals,
     DebugToolbarPlacement,
     InspectRuntimeValuesAction,

@@ -7,7 +7,7 @@ from typing import List, Tuple
 
 from arraypipe.memory import torch as torch_func
 
-from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
+from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 
 # --- Backend Imports as optional dependencies ---
 # PyTorch

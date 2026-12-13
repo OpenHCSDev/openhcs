@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +20,7 @@ from objectstate.object_state import ObjectState
 from PySide6.QtWidgets import QFileDialog
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
-from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
+from arraypipe.debug.pipeline_debug_actions import (
     DebugActionWorkflow,
     PipelineDebugActionDeclarationBase,
 )

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import (
     launch_find_minimum_edges_kernel,

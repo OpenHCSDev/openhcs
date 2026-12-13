@@ -10,7 +10,7 @@ import logging
 from typing import Dict, List, Tuple
 
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")

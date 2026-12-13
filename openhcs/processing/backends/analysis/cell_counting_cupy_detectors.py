@@ -19,7 +19,7 @@ from openhcs.processing.backends.analysis.cell_counting_cupy_blobs import (
     _detect_cells_blob_doh,
     _detect_cells_blob_log,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 cp = optional_import_placeholder("cupy")
 
