@@ -37,7 +37,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
 )
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 
 _INTENSITY_DEBUG_TRACE_DIR_ENV = "OPENHCS_ZERNIKE_INTENSITY_DEBUG_TRACE_DIR"
 logger = logging.getLogger(__name__)

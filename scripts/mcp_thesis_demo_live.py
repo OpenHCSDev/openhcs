@@ -1224,7 +1224,7 @@ def demo_source(
 from pathlib import Path
 
 from arraybridge.decorators import DtypeConversion
-from openhcs.constants.input_source import ReadPipelineStart
+from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,

@@ -1,7 +1,6 @@
-"""DTO exports for the headless OpenHCS agent API.
+"""DTO exports for OpenHCS microscopy agent contracts.
 
-The re-export surface is lazy: importing one concrete DTO submodule, such as
-``arraypipe.agent.dto.common``, must not import the full agent DTO graph.
+Generic pipeline/runtime/viewer DTOs live in ``arraypipe.agent.dto.*``.
 """
 
 from python_introspect import lazy_exports
@@ -9,98 +8,10 @@ from python_introspect import lazy_exports
 __all__ = lazy_exports(
     globals(),
     {
-        "arraypipe.agent.dto.common": (
-            "SCHEMA_VERSION",
-            "RenderedSource",
-        ),
-        "arraypipe.agent.dto.mcp": (
-            "McpServerHealthResult",
-        ),
-        "arraypipe.agent.dto.authoring": (
-            "AuthoringContext",
-            "AuthoringContextRequest",
-        ),
-        "arraypipe.agent.dto.architecture": (
-            "ArchitectureTopic",
-            "ArchitectureTopicPage",
-            "ArchitectureTopicSummary",
-            "InternalApiSymbol",
-        ),
-        "arraypipe.agent.dto.config": (
-            "ConfigFieldSchema",
-            "ConfigPatch",
-            "ConfigRegisteredType",
-            "ConfigRef",
-            "ConfigRegistrySchema",
-            "ConfigSchema",
-            "ConfigSchemaRequest",
-            "ConfigSourceRenderRequest",
-            "ConfigTypeSchema",
-            "ConfigValidationResult",
-        ),
-        "arraypipe.agent.dto.functions": (
-            "FunctionDetailRequest",
-            "FunctionCatalogEntry",
-            "FunctionCatalogPage",
-            "FunctionDetail",
-            "FunctionSearchRequest",
-        ),
-        "arraypipe.agent.dto.function_parameter_dto": (
-            "FunctionArtifactSpec",
-            "FunctionParameterSource",
-            "FunctionParameterSpec",
-            "FunctionRuntimeContractSummary",
-        ),
         "openhcs.agent.services.function_catalog_contract_summary": (
             "CellProfilerArtifactBindingSummary",
             "CellProfilerFunctionRuntimeContractSummary",
             "CellProfilerModuleDeclarationSummary",
-        ),
-        "arraypipe.agent.dto.custom_function_registration_dto": (
-            "CustomFunctionRegistrationRequest",
-            "CustomFunctionRegistrationResult",
-        ),
-        "arraypipe.agent.dto.knowledge": (
-            "KnowledgeBaseCatalog",
-            "KnowledgeBaseDocument",
-            "KnowledgeBaseDocumentRequest",
-            "KnowledgeBaseDocumentSourceProjection",
-            "KnowledgeBaseDocumentSummary",
-            "KnowledgeBaseSearchHit",
-            "KnowledgeBaseSearchRequest",
-            "KnowledgeBaseSearchResult",
-            "KnowledgeBaseSectionSummary",
-        ),
-        "arraypipe.agent.dto.execution": (
-            "RuntimeDebugInspectionRequest",
-            "RuntimeDebugInspectionResult",
-            "RuntimeServerExecutionStatusRequest",
-            "RuntimeServerInfoRequest",
-        ),
-        "arraypipe.agent.dto.runtime_execution_status_dto": (
-            "RuntimeExecutionStatus",
-        ),
-        "arraypipe.agent.dto.runtime_bootstrap_dto": (
-            "RuntimeServerInfo",
-            "RuntimeServerScanRequest",
-            "RuntimeServerScanResult",
-        ),
-        "arraypipe.agent.dto.execution_artifact_plan_dto": (
-            "ArtifactInputPlanSummary",
-            "ArtifactMaterializationPathSummary",
-            "ArtifactMaterializationPlanSummary",
-            "ArtifactPlanInspection",
-            "ArtifactPlanSummary",
-            "ArtifactStoragePlanSummary",
-            "CompiledStepPlanSummary",
-            "MainFlowMaterializationPlanSummary",
-            "PipelineSourceArtifactPlanInspectionRequest",
-            "SourceWorkspaceFileRecord",
-            "SourceWorkspaceSummary",
-            "ViewerStreamingPlanSummary",
-        ),
-        "arraypipe.agent.dto.execution_connection": (
-            "ExecutionConnectionSpec",
         ),
         "openhcs.agent.dto.plate": (
             "PlateFileQueryRecordSummary",
@@ -149,44 +60,6 @@ __all__ = lazy_exports(
         "openhcs.agent.dto.plate_synthetic_dto": (
             "SyntheticPlateGenerationRequest",
             "SyntheticPlateGenerationResult",
-        ),
-        "arraypipe.agent.dto.viewer": (
-            "ViewerWindowDescriptor",
-            "ViewerWindowLayerPayloads",
-            "ViewerWindowLayerState",
-            "ViewerWindowLayerIsolationRequest",
-            "ViewerWindowLayerIsolationResult",
-            "ViewerWindowLayerRetirementRequest",
-            "ViewerWindowLayerRetirementResult",
-            "ViewerWindowLayerVisibilityRecord",
-            "ViewerWindowNavigationRequest",
-            "ViewerWindowNavigationResult",
-            "ViewerWindowPayloadRecord",
-            "ViewerWindowPayloadRequest",
-            "ViewerWindowPayloadResult",
-            "ViewerWindowProbeResult",
-            "ViewerWindowSnapshotRequest",
-            "ViewerWindowSnapshotResult",
-            "ViewerWindowStateRequest",
-            "ViewerWindowStateResult",
-        ),
-        "arraypipe.agent.dto.viewer_validation_dto": (
-            "ViewerWindowLayerValidationSummary",
-            "ViewerWindowValidationPolicy",
-            "ViewerWindowValidationRequest",
-            "ViewerWindowValidationSummaryResult",
-        ),
-        "arraypipe.agent.dto.viewer_sample_roi_dto": (
-            "ViewerWindowImageSampleRequest",
-            "ViewerWindowImageSampleResult",
-            "ViewerWindowRoiSummaryRequest",
-            "ViewerWindowRoiSummaryResult",
-        ),
-        "arraypipe.agent.dto.ui_bridge": (
-            "UiDatasetListState",
-            "UiSelectedDatasetWorkflowKind",
-            "UiSelectedDatasetWorkflowRequest",
-            "UiSelectedDatasetWorkflowResult",
         ),
     },
 )

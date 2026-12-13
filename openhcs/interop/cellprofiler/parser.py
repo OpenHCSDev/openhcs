@@ -18,7 +18,7 @@ from arraypipe.payload.vfs_protocol import FileManagerLike
 from arraypipe.source.source_binding_roles import ImagePlaneSource
 
 
-from openhcs.constants import Backend
+from polystore.constants import Backend
 
 from openhcs.interop.cellprofiler.parser_models import (
     ModuleBlock,

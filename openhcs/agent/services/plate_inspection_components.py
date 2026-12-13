@@ -14,7 +14,7 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionComponentValue,
     PlateInspectionValueSource,
 )
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 
 _PLATE_METADATA_ERRORS: tuple[type[Exception], ...] = (
     OSError,

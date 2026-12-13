@@ -9,7 +9,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.caches import ProcessLocalBoundedCache
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_numba_kernels import (
     _focus_score_numba,
     _haralick_h3_numba,

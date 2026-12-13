@@ -88,7 +88,7 @@ from benchmark.datasets.cache import (
     BenchmarkPathRootKind,
     resolve_benchmark_path_root,
 )
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from arraypipe.artifacts.kinds import ArtifactType, SpecialArtifactType
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline

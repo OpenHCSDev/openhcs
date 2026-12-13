@@ -59,7 +59,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CentrosomeBackendProvider,
     NumbaBackendProvider,
 )
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from arraypipe.artifacts.kinds import ArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from python_introspect import public_names_from_objects

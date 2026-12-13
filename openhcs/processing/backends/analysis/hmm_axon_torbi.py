@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import networkx as nx
 import numpy as np
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from arraypipe.util.lazy_gpu_imports import torch
 from arraypipe.memory import torch as torch_func
 from arraypipe.pipeline.function_contracts import artifact_outputs

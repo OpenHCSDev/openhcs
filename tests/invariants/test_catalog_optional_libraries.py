@@ -22,7 +22,7 @@ from arraypipe.callable.catalog_eligibility import (
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
-from openhcs.constants import MemoryType
+from arraybridge.types import MemoryType
 from arraypipe.util import lazy_gpu_imports
 from arraypipe.callable import application_function_registry as openhcs_registry
 

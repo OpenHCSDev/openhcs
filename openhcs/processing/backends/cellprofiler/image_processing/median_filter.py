@@ -21,7 +21,7 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import (

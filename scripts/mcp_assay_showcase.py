@@ -392,7 +392,7 @@ def _common_source_header(
 
 from pathlib import Path
 
-from openhcs.constants.input_source import ReadPipelineStart
+from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,

@@ -7,7 +7,7 @@ from typing import List
 import networkx as nx
 import numpy as np
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 
 
 def materialize_trace_visualizations(

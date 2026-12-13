@@ -45,7 +45,7 @@ from objectstate.lazy_factory import (
     resolve_lazy_configurations_for_serialization,
 )
 
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from openhcs.interop.cellprofiler.compile_time_contracts import (
     CellProfilerInvocationContractProvider,
 )

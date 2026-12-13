@@ -27,7 +27,7 @@ from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityForegroundIndex,

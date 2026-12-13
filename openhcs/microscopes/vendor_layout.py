@@ -17,7 +17,7 @@ from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
 
 logger = logging.getLogger(__name__)

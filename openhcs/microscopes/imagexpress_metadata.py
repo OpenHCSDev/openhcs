@@ -15,7 +15,7 @@ from arraypipe.dataset_sources.metadata_component_values import MetadataComponen
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
 
 

@@ -15,7 +15,7 @@ from arraypipe.source.source_candidate import (
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.ome_zarr_metadata import OmeZarrLocation
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.microscopes.bioformats_metadata import _relative_path
 from openhcs.microscopes.ome_zarr_ngff_candidates import (
     _ngff_image_candidates,

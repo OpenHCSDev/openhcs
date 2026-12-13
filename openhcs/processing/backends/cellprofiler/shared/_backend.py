@@ -25,7 +25,7 @@ from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelSt
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 
 _BACKEND_KEY_SEPARATOR = ":"
 _SELECTION_SUFFIXES = ("BackendProvider", "BackendSelection")

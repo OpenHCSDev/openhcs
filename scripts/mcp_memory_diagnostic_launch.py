@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from openhcs.mcp.dev_client_core import McpDevServerSpec
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
+from arraypipe.mcp.dev_client_core import McpDevServerSpec
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from scripts.mcp_memory_diagnostic import DIAGNOSTIC_MODULE
 
 

@@ -232,7 +232,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             MeasuredRunEnded,
             SessionMeasuredRun,
         )
-        from openhcs.agent.dto.session import (
+        from arraypipe.agent.dto.session import (
             DatasetRunRequest,
             RuntimeObservationExportScopeName,
         )

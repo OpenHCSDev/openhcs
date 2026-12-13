@@ -47,7 +47,7 @@ from openhcs.agent.dto.plate import (
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
 

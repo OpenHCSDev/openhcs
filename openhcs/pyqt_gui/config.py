@@ -10,6 +10,7 @@ from typing import Annotated
 from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from arraypipe.config.config_cache import ConfigCacheSpec
 from arraypipe.qt.config import (
+    ArrayPipeUiBridgeServerConfig,
     BaseShortcutConfig,
     BaseUIConfig,
     load_cached_ui_config_sync_for,
@@ -18,7 +19,6 @@ from arraypipe.qt.config import (
     ui_config_cache_spec_for,
 )
 from arraypipe.util.stated_types import require_stated_field_types
-from formbridge.bridge.server import UiBridgeServerConfig
 from pyqt_reactive.qt_types import QtKeySequenceText
 from python_introspect import EnvironmentVariable
 from zmqruntime.config import NonBlankString, SocketPort, TransportMode
@@ -44,7 +44,7 @@ class ShortcutConfig(BaseShortcutConfig):
 
 
 @dataclass(frozen=True, slots=True)
-class AgentUiBridgeConfig(UiBridgeServerConfig):
+class AgentUiBridgeConfig(ArrayPipeUiBridgeServerConfig):
     """Publish an authenticated local endpoint for inspecting the live PyQt UI."""
 
     host: Annotated[
