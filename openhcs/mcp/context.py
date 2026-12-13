@@ -11,7 +11,6 @@ from arraypipe.agent.services.function_catalog_service_base import (
 )
 from arraypipe.application import Application
 
-import openhcs.agent.services.llm_context_service  # noqa: F401  (registers OpenHCS authoring context sections)
 import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService

@@ -1,109 +1,59 @@
-"""Prompt/context projection for OpenHCS authoring agents."""
+"""OpenHCS microscopy specializations of ArrayPipe authoring-context sections."""
 
 from __future__ import annotations
 
-from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
+from arraypipe.agent.authoring_contexts import (
+    CustomFunctionRuntimeContext,
+    PipelineAuthoringRulesContext,
+    SourceBindingWorkflowContext,
+    UiVisibleWorkflowContext,
+)
 from arraypipe.agent.capability_declarations import agent_capabilities
-from arraypipe.agent.dto.config import ConfigSchema
 from arraypipe.agent.services.authoring_context_service import (
     AgentAuthoringContextService,
     AuthoringContextSection,
     StaticAuthoringContextSection,
 )
-from arraypipe.authoring.ui_identities import (
-    DatasetListCodeDocumentIdentity,
-    DatasetListStateSurfaceIdentity,
-    PipelineDebugSessionStateSurfaceIdentityDeclaration,
+from arraypipe.agent.services.default_authoring_sections import (
+    CustomFunctionRulesSection as ArrayPipeCustomFunctionRulesSection,
+    DebuggingWorkflowSection as ArrayPipeDebuggingWorkflowSection,
+    FirstUseOrientationSection as ArrayPipeFirstUseOrientationSection,
+    PipelineSystemModelSection as ArrayPipePipelineSystemModelSection,
 )
+from arraypipe.authoring.session.operations.datasets import ShowLiveResults
 from arraypipe.dataset_sources.source import DatasetSource
-from arraypipe.session.code_document import DatasetManagerDocumentAssignments
+from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 
 import openhcs.agent.capabilities  # noqa: F401  (registers OpenHCS capabilities referenced by sections)
 from openhcs.agent.authoring_contexts import (
     CellProfilerTranslationContext,
     CustomFunctionAuthoringContext,
-    CustomFunctionAuthoringRulesContext,
-    CustomFunctionRuntimeContext,
-    DebuggingWorkflowContext,
     DomainExpertAssistedSetupContext,
     ExampleCorpusContext,
-    FirstUseWorkflowContext,
     FolderOnboardingContext,
-    HeadlessExecutionContext,
     ImageAnalysisWorkflowAuthoringContext,
     ImageAnalysisWorkflowContext,
-    ObjectStateEditingContext,
     PipelineAuthoringContext,
-    PipelineAuthoringRulesContext,
-    PipelineSystemModelContext,
-    RuntimeUiCoordinationContext,
-    SourceBindingWorkflowContext,
-    StateCodeRoundtripContext,
-    UiVisibleWorkflowAuthoringContext,
-    UiVisibleWorkflowContext,
     ViewerReviewAuthoringContext,
     ViewerReviewContext,
-    FirstUseAuthoringContext,
 )
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
-from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
-from arraypipe.authoring.session.operations import SessionOperation
-from arraypipe.authoring.session.operations.application import RestartApplication
-from arraypipe.authoring.session.operations.datasets import (
-    DatasetWorkflowOperation,
-    ShowLiveResults,
+from openhcs.agent.services.architecture_projection_topics import (
+    CellProfilerTranslationArchitectureTopic,
 )
-from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 
 
-class CatalogPreparationReadinessSection(
-    AuthoringContextSection,
-    FirstUseWorkflowContext,
-    PipelineAuthoringRulesContext,
-    CustomFunctionAuthoringRulesContext,
-):
-    """One readiness entrypoint shared by first-use and pipeline contexts."""
-
-    section_id = "catalog_preparation_readiness"
+class OpenHCSPipelineSystemModelSection(ArrayPipePipelineSystemModelSection):
+    __replaces_registered__ = ArrayPipePipelineSystemModelSection
 
     @classmethod
     def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        return f"""=== COLD LOCAL CATALOGUE READINESS ===
-Before first cold {agent_capabilities.search_functions.name}, discover "catalog preparation"
-with {agent_capabilities.search_capabilities.name}. If exposed, follow
-`openhcs_custom_function_workflow` / "Register on the intended process owner":
-If no endpoint exists, explicitly call {agent_capabilities.start_owned_runtime.name}
-with the intended local port; admit its native launch destinations and retain the
-exact child handle. Observe {agent_capabilities.observe_owned_runtime.name} until ready;
-never adopt a foreign endpoint or replay uncertain startup. Then call
-{agent_capabilities.start_function_catalog_preparation.name} on the intended existing endpoint,
-then observe that exact handle until READY. Keep cold warming separate from
-10-second tool observations; a timeout does not authorise restart/replay or
-mutation. Close your retained child with {agent_capabilities.close_owned_runtime.name};
-require exact process exit, not lost listeners. If not exposed, report the
-surface boundary rather than guess a route."""
-
-
-class PipelineSystemModelSection(
-    AuthoringContextSection,
-    PipelineSystemModelContext,
-):
-    section_id = "pipeline_system_model"
-
-    @classmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        return f"""=== EXECUTION MENTAL MODEL ===
-- The public declaration is PipelineConfig plus an ordered list[FunctionStep]. FunctionStep.func accepts a callable, (callable, kwargs), a list chain, or a dictionary keyed by compiled group identity; nested lazy configs own processing, sources, materialization, data types, filters, and viewers.
-- Five independent questions govern each step: variable_components says what varies along the assembled array axis; group_by partitions the assembled value and routes only dictionary patterns; input_source chooses previous-step or pipeline-start main flow; callable ArtifactSpec declarations name semantic inputs and outputs; compiled materialization plans decide what persists. ProcessingContract separately declares per-plane, whole-stack, flexible, or volumetric-to-slice callable semantics.
-- A separately named source is not a third InputSource value: it is a declared artifact input satisfied by step source bindings or a prior producer. Runtime-store availability lets downstream steps consume a typed image, label, measurement, relationship, table, grid, or external resource, but does not itself promise a persistent file.
-- Configuration has two independent inheritance axes. Scope precedence is global -> pipeline -> step, where a lazy raw None means inherit. Nominal specialization says which related policies share a default: for example, the pipeline well filter constrains the execution domain, step well-filter specializations inherit that scope unless overridden, and viewer/checkpoint filters narrow their own emission or persistence. A path-planning override is a sibling persistence policy and must not leak into viewer filtering.
-- Workload filters and output filters are not interchangeable. `pipeline_config.partition_filter_config` is applied before per-well contexts compile, so it reduces loading, memory, and processing. A viewer-local well filter only suppresses viewer emission after that well was processed; a materialization/path filter only suppresses its persistent output. For fast inspection, constrain the broadest safe execution scope first, then inherit or narrow at specialized consumers.
-- ObjectState resolves those scope and nominal relationships once. Compilation validates sources, function patterns, artifacts, memory, scope, and workers, then emits a CompiledExecutionBundle. Workers consume that typed bundle and record typed runtime values; they do not reconstruct contracts from strings or sidecars.
-- CellProfiler uses this same model: setup modules contribute source bindings and executable modules become ordinary FunctionStep declarations. Each CellProfilerModule subclass owns the semantics it declares supported, so CellProfiler knowledge transfers while parity remains pipeline-and-result evidence.
-- If this model is unclear, call {agent_capabilities.explain_architecture.name} for only the relevant pipeline, source, CellProfiler, or runtime topic, or retrieve one targeted knowledge document listed below."""
+        base = super().render(service)
+        return (
+            base
+            + "\n- Microscopy specialization: pipeline well filters constrain the execution domain, step well-filter specializations inherit that scope unless overridden, and viewer/checkpoint filters narrow their own emission or persistence (a path-planning override must not leak into viewer filtering). CellProfiler uses this exact same model: setup modules contribute source bindings and executable modules become ordinary FunctionStep declarations."
+        )
 
 
 class CellProfilerTranslationBridgeSection(
@@ -126,48 +76,6 @@ class CellProfilerTranslationBridgeSection(
 - Detailed architecture topic: {agent_capabilities.explain_architecture.name} with topic_id="cellprofiler_translation".
 {concept_lines}
 {note_lines}"""
-
-
-class RuntimeUiCoordinationSection(
-    AuthoringContextSection,
-    RuntimeUiCoordinationContext,
-):
-    section_id = "runtime_ui_coordination"
-
-    @classmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        code_document_id = DatasetListCodeDocumentIdentity.require_value()
-        state_surface_id = DatasetListStateSurfaceIdentity.require_value()
-        document_fields = ", ".join(DatasetManagerDocumentAssignments.names())
-        workflow_names = ", ".join(
-            operation.operation_id
-            for operation in SessionOperation.all()
-            if issubclass(operation, DatasetWorkflowOperation)
-        )
-        return f"""=== RUNTIME AND UI COORDINATION ===
-- If the OpenHCS UI is open and the user should see the work, use the UI bridge path: read/apply {code_document_id} as one complete document ({document_fields}), then dispatch {workflow_names} through {agent_capabilities.ui_selected_dataset_workflow.name}.
-- The headless session (the openhcs_session_* and dataset tools) is a session with no renderer: it can execute, stream to viewers, and write output datasets, but its rows, ObjectState snapshots and selection belong to the MCP process, not to an open UI; use the UI path when the user should see the work.
-- A UI bridge mutation receipt and a workflow terminal state are separate evidence. Retain the returned operation_id, wait once with {agent_capabilities.ui_wait_for_operation_receipt.name} only for bridge receipt terminality, then wait with {agent_capabilities.ui_session_events.name}(after_sequence=<the action's event_sequence>) and read {state_surface_id} with {agent_capabilities.ui_get_state_surface.name} when events arrive, until the selected plate's compile/run state is terminal; do not poll on a timer.
-- An observation timeout does not mean the job failed or stopped. Keep the operation and execution identities, inspect bridge health, then resume reading the same receipt or workflow state. If a mutation response was lost, reconcile current state before retrying; do not issue another Run to test whether the first one started.
-- After UI-owned runs, confirm source and output rows on that state surface, then inspect/query/sample the output plate and validate viewer layers from those visible paths."""
-
-
-class StateCodeRoundtripSection(
-    AuthoringContextSection,
-    StateCodeRoundtripContext,
-):
-    section_id = "state_code_roundtrip"
-
-    @classmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        return f"""=== OBJECTSTATE AND CODE ROUNDTRIP ===
-- ObjectState is the edit/provenance layer for config, pipelines, steps, and code surfaces. When code-document capabilities are exposed, read the current document before assuming UI text or raw None values. When capability discovery exposes the advanced field tools, {agent_capabilities.ui_list_object_state_scopes.name} and {agent_capabilities.ui_get_object_state_fields.name} provide finer inspection. Code-document editing can work without those advanced tools, but only when its own capabilities are exposed; if neither route is available, report the capability-profile boundary before attempting a UI edit.
-- Field markers are semantic: * means unsaved/dirty, _ means differs from defaults, inherited/resolved values show lazy/default resolution even when raw values are None.
-- Code documents are live typed bidirectional UI<->code projections over ObjectState-backed UI objects, not freeform files. Read, validate, and apply them through their declared capabilities with fresh revision tokens.
-- UI mutations can create snapshots and branches. Inspect them with {agent_capabilities.ui_list_snapshots.name} and {agent_capabilities.ui_list_branches.name}; recover an approved prior state with {agent_capabilities.ui_restore_snapshot.name}, return from historical inspection with {agent_capabilities.ui_time_travel_head.name}, and change branches only through {agent_capabilities.ui_switch_branch.name}. Retrieve the targeted code/UI knowledge document below only when this ownership boundary needs more detail.
-- A code export preserves current declarations; a snapshot catalogue lists recovery points. Neither exports the full restorable history. For a state-preserving restart, discover the running UI's {RestartApplication.operation_id!r} action through {agent_capabilities.ui_list_actions.name}, honour its availability and confirmation policy, then rediscover the new bridge and verify restored state. An older running UI may not expose that action: retain it and report the boundary instead of killing it or claiming a code export preserves its history."""
 
 
 class CustomFunctionRuntimeSection(
@@ -294,128 +202,26 @@ class ImageAnalysisWorkflowSection(
 - Reconcile ROI/measurement identities and reproducible counts/coordinates; completion, aggregate plausibility and layer existence are not scientific acceptance."""
 
 
-class ConfigSchemaHintsSection(AuthoringContextSection, PipelineAuthoringRulesContext):
-    section_id = "config_schema_hints"
+class OpenHCSCustomFunctionRulesSection(ArrayPipeCustomFunctionRulesSection):
+    __replaces_registered__ = ArrayPipeCustomFunctionRulesSection
 
     @classmethod
     def render(cls, service: AgentAuthoringContextService) -> str:
-        schemas = (
-            service.config_service.describe_schema("global"),
-            service.config_service.describe_schema("pipeline"),
+        return (
+            super().render(service)
+            + "\n- Declare measurements as MeasurementsArtifactType and return ColumnarRows; declare segmentation as ObjectLabelsArtifactType and return the complete integer label array.\n- Declare path topology as SpatialGraphArtifactType and return one SpatialGraph; use SWCOptions and SpatialGraphROIOptions as projections of that same value rather than independent graph and ROI computations."
         )
-        lines = [
-            "=== CONFIG SCHEMA HINTS ===",
-            (
-                f"Use {agent_capabilities.describe_config_schema.name} for the "
-                "top-level family map, then pass one returned path_prefix for its "
-                "reflected nested schema before editing fields."
-            ),
-        ]
-        for schema in schemas:
-            lines.extend(cls._schema_lines(schema, service.max_config_fields))
-        return "\n".join(lines)
-
-    @classmethod
-    def _schema_lines(cls, schema: ConfigSchema, max_config_fields: int) -> list[str]:
-        visible_fields = tuple(field for field in schema.fields if not field.ui_hidden)
-        lines = [f"\n## {schema.config_type}"]
-        for field in visible_fields[:max_config_fields]:
-            traits = ("required" if field.required else "optional", *(("lazy",) if field.lazy else ()))
-            lines.append(f"- {field.path}: {field.type_repr} ({', '.join(traits)})")
-        if len(visible_fields) > max_config_fields:
-            remaining = len(visible_fields) - max_config_fields
-            lines.append(f"- ... {remaining} more fields")
-        return lines
 
 
-class CustomFunctionRulesSection(
-    StaticAuthoringContextSection,
-    CustomFunctionAuthoringRulesContext,
-):
-    section_id = "custom_function_rules"
-    content = """=== CUSTOM FUNCTION RULES ===
-- Decorate exactly one callable with a memory decorator such as @numpy.
-- The first image-like argument is supplied by OpenHCS at runtime; do not pass it as a FunctionStep kwarg.
-- Prefer concrete typed parameters with serializable defaults.
-- Preserve dtype unless intentionally changing representation.
-- Declare measurements as MeasurementsArtifactType and return ColumnarRows; declare segmentation as ObjectLabelsArtifactType and return the complete integer label array.
-- Declare path topology as SpatialGraphArtifactType and return one SpatialGraph; use SWCOptions and SpatialGraphROIOptions as projections of that same value rather than independent graph and ROI computations.
-- Do not close over GUI, filesystem, or live viewer state."""
-
-
-class CustomFunctionTemplateSection(
-    StaticAuthoringContextSection,
-    CustomFunctionAuthoringRulesContext,
-):
-    section_id = "custom_function_template"
-    content = '''=== MINIMAL NUMPY CUSTOM FUNCTION ===
-```python
-from arraypipe.memory import numpy
-import numpy as np
-
-@numpy
-def robust_clip(image, low_percentile: float = 1.0, high_percentile: float = 99.0):
-    """Clip intensities to robust percentiles while preserving dtype."""
-    array = np.asarray(image)
-    if array.size == 0:
-        return image
-    low = np.percentile(array, low_percentile)
-    high = np.percentile(array, high_percentile)
-    if high <= low:
-        return image
-    return np.clip(array, low, high).astype(array.dtype, copy=False)
-```'''
-
-
-class CustomFunctionRegistrationSection(
-    AuthoringContextSection,
-    CustomFunctionAuthoringRulesContext,
-):
-    section_id = "custom_function_registration"
+class OpenHCSFirstUseOrientationSection(ArrayPipeFirstUseOrientationSection):
+    __replaces_registered__ = ArrayPipeFirstUseOrientationSection
 
     @classmethod
     def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        return f"""=== REGISTRATION WORKFLOW ===
-- Read the targeted custom-function and artifact-contract knowledge documents below before inventing decorators or payload types.
-- Register reviewed source through {agent_capabilities.register_custom_function.name}; that capability delegates to the nominal CustomFunctionManager and owns persistence and registry refresh.
-- Search with {agent_capabilities.search_functions.name}, describe the returned function_id with {agent_capabilities.describe_function.name}, then request the pipeline context to add the function and validate its compiled artifact plan."""
-
-
-class FirstUseOrientationSection(
-    AuthoringContextSection,
-    FirstUseWorkflowContext,
-):
-    section_id = "first_use_orientation"
-
-    @classmethod
-    def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        route_lines = []
-        for declaration in AuthoringContextDeclaration.registered():
-            if declaration is cls or declaration.require_kind() == FirstUseAuthoringContext.kind:
-                continue
-            route = declaration.require_route()
-            route_lines.append(
-                f'- kind="{declaration.require_kind()}" — {route.title}: {route.use_when}.'
-            )
-        routes = "\n".join(route_lines)
-        return f"""=== CORE MODEL IN ONE PASS ===
-- OpenHCS is a typed compiler/runtime for high-content microscopy. It projects microscope data into a storage-independent virtual workspace, compiles PipelineConfig plus ordered FunctionStep declarations, resolves multidimensional grouping and artifact contracts, executes through typed runtime values, and validates results through plate and viewer evidence.
-- Choose the state owner before choosing file formats or tools. If the user asks to open, show, continue, or edit work in the desktop, the UI-owned route always takes precedence over folder inspection or a headless session.
-
-=== CHOOSE ONE TASK ROUTE ===
-Request exactly one matching context with {agent_capabilities.get_authoring_context.name}; deepen into another only when the workflow reaches that boundary. Reuse this router after a handoff or a change of task; first_use is not a one-time setup step.
-{routes}
-
-=== SAFE FIRST ACTION ===
-- Start read-only. Query the active surface through {agent_capabilities.search_capabilities.name} with task-relevant workflow, target, or text filters; its registry-owned metadata is the authority for what this server exposes. Use {agent_capabilities.list_capabilities.name} only when the complete selected surface is required.
-- Guides describe workflows across capability profiles. Confirm a named tool is exposed before calling it. Desktop actions are discovered separately through {agent_capabilities.ui_list_actions.name}; an empty capability search does not establish that a running window lacks the action.
-- Before operating a live desktop workflow, call {agent_capabilities.ui_list_windows.name} and resolve visible modal top-level windows first. Inspect each dialog through {agent_capabilities.ui_get_widget_tree.name} and invoke its declared button through {agent_capabilities.ui_invoke_widget_action.name}; acknowledge completed operations, cancel unsolicited update/restart prompts, and never use desktop-coordinate automation or leave a blocking dialog hidden behind the analysis viewer.
-- Request the matching task context before mutation. Do not read every knowledge document, enumerate every function, invent config fields, or load full-resolution image data up front.
-- When continuing an analysis, read and reuse its existing pipeline and configuration. Adapt only the required source/layout choices, preserve earlier outputs in a separate destination, and record unavailable acquisitions as missing rather than zero measurements. Validate a representative bounded run before expanding.
-- If returned guidance is truncated, retrieve the same context with a sufficient max_chars before acting on an incomplete workflow.
-- Continue routine bounded work within existing task authorisation; follow "Task authorization" in openhcs_architecture_quick_start when an action is outside it. Show the target/change, refresh actual state and revision/request tokens, validate, and compile before execution. Capability and confirmation policies still apply."""
+        return (
+            super().render(service)
+            + '\n- When continuing an analysis, read and reuse its existing pipeline and configuration. Adapt only the required source/layout choices, preserve earlier outputs in a separate destination, and record unavailable acquisitions as missing rather than zero measurements. Validate a representative bounded run before expanding.\n- Continue routine bounded work within existing task authorisation; follow "Task authorization" in openhcs_architecture_quick_start when an action is outside it. Show the target/change, refresh actual state and revision/request tokens, validate, and compile before execution. Capability and confirmation policies still apply.'
+        )
 
 
 class FolderOnboardingStepsSection(
@@ -466,45 +272,20 @@ class UiVisibleWorkflowStepsSection(
 - Retrieve the targeted code/UI knowledge document below only if the ownership boundary remains unclear."""
 
 
-class HeadlessExecutionStepsSection(
-    StaticAuthoringContextSection,
-    HeadlessExecutionContext,
-):
-    section_id = "headless_execution_steps"
-    content = f"""=== HEADLESS EXECUTION WORKFLOW ===
-- Add the dataset with {agent_capabilities.add_datasets.name} (it returns the dataset scope ids), then give it reviewed Python source with {agent_capabilities.set_dataset_pipeline.name} (render a draft with {agent_capabilities.render_pipeline_source.name}). The source requires pipeline_steps and accepts an omitted pipeline_config as PipelineConfig(); never send config through a parallel side channel.
-- Inspect first with {agent_capabilities.inspect_pipeline_source_artifact_plan.name}: it returns compiled source-workspace, step, group, artifact-output, and persistent-materialization plans, but not values that only exist during execution. Initialize with {agent_capabilities.initialize_datasets.name}, then compile with {agent_capabilities.compile_datasets.name} after those plans are sound.
-- Run with {agent_capabilities.run_datasets.name}. Every operation returns the event_sequence it started at: wait with {agent_capabilities.session_events.name}(after_sequence=...) and read {agent_capabilities.session_datasets.name} when an event arrives, instead of polling. Then inspect/query/sample output datasets before claiming success.
-- To stop a running batch, use {agent_capabilities.stop_execution.name}; the datasets' terminal status arrives as session events. Do not infer cancellation from a client timeout.
-- A normal completed-job status is lifecycle evidence, not a dump of RuntimeValueStore. Request kind="debugging" when an intermediate invocation value or artifact must be inspected, and kind="viewer_review" when image/label presentation is the evidence.
-- Headless sessions do not update PlateManager selection, snapshots, or output auto-add. Use the UI-visible workflow when those are required."""
-
-
-class DebuggingWorkflowSection(
-    AuthoringContextSection,
-    DebuggingWorkflowContext,
-):
-    section_id = "debugging_workflow"
+class OpenHCSDebuggingWorkflowSection(ArrayPipeDebuggingWorkflowSection):
+    __replaces_registered__ = ArrayPipeDebuggingWorkflowSection
 
     @classmethod
     def render(cls, service: AgentAuthoringContextService) -> str:
-        del service
-        debug_surface_id = (
-            PipelineDebugSessionStateSurfaceIdentityDeclaration.require_value()
-        )
         results_action_id = ShowLiveResults.operation_id
-        return f"""=== DEBUGGING WORKFLOW ===
-- Diagnose the first failing boundary. A declaration/config problem, compiled-plan problem, paused runtime-value problem, persisted-output problem, and viewer-presentation problem require different evidence; do not reconstruct one from another's filenames or logs.
+        return (
+            super().render(service)
+            + f"""
 - Pin one current evidence scope before comparing results: execution_id, debug_session_id when paused, runtime/viewer connection, step/group/invocation identity, and current route keys. Compare the resolved/compiled source-binding order and zero-based callable stack positions with the physical component values on those routes; never merge persistent layers or artifacts from another submission.
-- Before execution, call {agent_capabilities.inspect_pipeline_source_artifact_plan.name}. Inspect the exact source workspace, step/group identities, typed artifact inputs/outputs, and materialization paths. This is compiled intent, not proof that a runtime value was produced.
-- Before changing biological thresholds or algorithm parameters, inspect bounded raw evidence in order. Sample the exact source and routed image planes with {agent_capabilities.sample_plate_image.name} and {agent_capabilities.sample_viewer_window_image.name}; compare dtype, shape, reported intensity statistics, bounded pixels, and nonzero/saturation behavior for the same field and coordinates. Pixel values are omitted by default from viewer sampling: explicitly request `include_array_values=true`, keep the requested tile within `max_array_elements`, and scan multiple tiles or raise that bound when the scientific claim covers more than one tile. Then inspect typed label arrays and ROI payloads with {agent_capabilities.get_viewer_window_payloads.name} and {agent_capabilities.summarize_viewer_window_rois.name}, including label identities, cardinality, bounds, and member relationships rather than display colors.
-- Inspect schema-bearing per-object measurement rows next, not only summaries: verify row/object cardinality, object or label identifiers, source/image identity, units, representative bounded rows, and distributions or outliers against the typed label/ROI payloads. A plausible aggregate count cannot repair mismatched source order, labels, or object ownership.
-- For a completed UI-owned execution, list actions and follow the {results_action_id!r} action's `related_state_surface_ids` to the quantitative-results surface; never guess from a title substring. Read it with {agent_capabilities.ui_get_state_surface.name}. This is the bounded retained-table authority for quantitative troubleshooting; use runtime/debug artifact references when an intermediate or unretained value is required.
-- In the desktop route, select the real Plate Manager row and compile it, then read {debug_surface_id} with {agent_capabilities.ui_get_state_surface.name}. List {agent_capabilities.ui_list_actions.name} for its debug toolbar and invoke the declared Debug, Step, Run to Pause, Restart, Stop, or Inspect Runtime action only when its typed enabled state permits it.
-- The debug-session surface owns phase, session/execution identity, source group, cursor, current/last frame, snapshot-store identity, and exact disabled reasons. Wait for an operation receipt with {agent_capabilities.ui_wait_for_operation_receipt.name}, then re-read the surface; do not repeatedly invoke an action while it is pending.
-- Read the paused worker directly with {agent_capabilities.inspect_debug_runtime_values.name}, passing the active debug_session_id and its runtime-server connection. The bounded view shows actual invocation parameters plus runtime-value, measurement, relationship, and artifact references without bulk array transfer; follow those typed references to inspect bounded row or array content at its owner.
-- A debug snapshot makes replay/inspection possible; it is not user-facing persistence. Use step materialization for an ordinary main-flow checkpoint, artifact materialization for a named typed output, or viewer review for visual evidence.
-- Only after that raw evidence chain is coherent should visual interpretation with the biologist guide scientific parameter changes. Screenshots are secondary presentation evidence. If the run completed normally, use output-plate inventory/sampling and viewer validation; if it failed, keep the first typed compile/runtime error and inspect only the owning boundary before changing the pipeline."""
+- Before changing biological thresholds or algorithm parameters, inspect bounded raw evidence in order. Sample the exact source and routed image planes with {agent_capabilities.sample_plate_image.name} and {agent_capabilities.sample_viewer_window_image.name}; compare dtype, shape, reported intensity statistics, bounded pixels, and nonzero/saturation behavior for the same field and coordinates. Explicitly request `include_array_values=true` for pixel values, then inspect typed label arrays and ROI payloads with {agent_capabilities.get_viewer_window_payloads.name} and {agent_capabilities.summarize_viewer_window_rois.name}.
+- Inspect schema-bearing per-object measurement rows next, not only summaries: verify row/object cardinality, object or label identifiers, source/image identity, units, representative bounded rows, and distributions or outliers against the typed label/ROI payloads.
+- For a completed UI-owned execution, list actions and follow the {results_action_id!r} action's `related_state_surface_ids` to the quantitative-results surface; never guess from a title substring. Read it with {agent_capabilities.ui_get_state_surface.name}."""
+        )
 
 
 class ViewerReviewStepsSection(StaticAuthoringContextSection, ViewerReviewContext):
@@ -530,16 +311,3 @@ class ViewerReviewStepsSection(StaticAuthoringContextSection, ViewerReviewContex
 - Treat layer visibility, selection, navigation, zoom, and screenshots as user-controlled presentation state. A user may change them while an agent works. Establish produced content from raw route payloads, label identities, ROI summaries, and bounded array samples; use screenshots only to assess rendering and ergonomics, never to infer that hidden data is absent or to override raw artifact identity.
 - Offer compact opinionated analysis and a modular CellProfiler-derived pipeline as distinct workflow choices when both fit the task. Shared operations, successful compilation, synthetic tests, layer counts, or an earlier run do not establish output equivalence or result validation. Claim either only from its own accepted evidence, and claim equivalence only after accepted same-field executions reconcile source order, raw arrays, typed labels/ROIs, and per-object measurements for both workflows.
 - Validate and sample payloads with {agent_capabilities.validate_viewer_window_state.name}, {agent_capabilities.sample_viewer_window_image.name}, and {agent_capabilities.summarize_viewer_window_rois.name}; use ROI summaries and nonzero payload checks as concrete transport evidence, then use exact raw-versus-result pixels or rasterized shapes for scientific QA. Layer existence and nonzero pixels prove transport, not scientific adequacy: also verify that the final layer encodes the requested objects, measurements, or relationships across the claimed field."""
-
-
-class ObjectStateEditingStepsSection(
-    StaticAuthoringContextSection,
-    ObjectStateEditingContext,
-):
-    section_id = "objectstate_editing_steps"
-    content = f"""=== OBJECTSTATE EDITING WORKFLOW ===
-- Discover these advanced field tools on the current capability profile first. If they are not exposed, check whether code-document capabilities are exposed. When available, request kind="{UiVisibleWorkflowAuthoringContext.require_kind()}" and use its revision-checked code documents. If neither route is available, report the capability-profile boundary before attempting a UI edit; do not assume a tool named in a guide is available on every server.
-- List scopes and fields with {agent_capabilities.ui_list_object_state_scopes.name} and {agent_capabilities.ui_get_object_state_fields.name}; use {agent_capabilities.ui_describe_object_state_field.name} when a field's semantics are unclear.
-- Apply field changes with {agent_capabilities.ui_mutate_object_state_field.name}; keep save/commit explicit through managed UI actions so dirty/default markers remain inspectable.
-- A field-mutation request token is idempotency, not a base-revision guard. Confirm branch head, re-read the exact field immediately before one small approved mutation, and verify the field and related state surface immediately afterward; prefer a revision-checked code document for related atomic changes.
-- List recovery state with {agent_capabilities.ui_list_snapshots.name} and {agent_capabilities.ui_list_branches.name}. Use {agent_capabilities.ui_restore_snapshot.name} for an approved exact rollback, {agent_capabilities.ui_time_travel_head.name} to return to the current branch head, and {agent_capabilities.ui_switch_branch.name} only for an intentional branch change. Re-read the affected field and state surface after every recovery mutation."""

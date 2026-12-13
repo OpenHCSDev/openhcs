@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-from arraypipe.agent.capability_declarations import agent_capabilities
 from arraypipe.agent.profile import AgentProfile
 from arraypipe.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
-from arraypipe.application import Application
 
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
 
-import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
-import openhcs.agent.cellprofiler_recipe_knowledge  # noqa: F401  its CellProfiler recipe knowledge projection too
+import openhcs.agent.cellprofiler_recipe_knowledge  # noqa: F401  its CellProfiler recipe knowledge projection
 import openhcs.agent.capabilities  # noqa: F401  and its own agent capabilities
 
 
@@ -23,22 +20,11 @@ class OpenHCSAgentProfile(AgentProfile):
     session_type = OpenHCSSession
     source_package_names = ("openhcs", "formbridge", "arraypipe")
     mcp_server_profile_module = "openhcs.mcp.binder"
-
-
-    @classmethod
-    def local_onboarding_guidance(cls) -> str:
-
-        application = Application.active()
-        return (
-            f"If {application.display_name} is unfamiliar, call "
-            f"{agent_capabilities.get_authoring_context.name} with "
-            "kind='first_use' before choosing tools. That context is a compact orientation and "
-            "intent router: follow it with the one task-specific context relevant to the request "
-            "instead of loading every guide. "
-            "Return to these operating guides after a handoff or when the task changes; "
-            "they are useful beyond first use. "
-        )
-
+    authoring_context_modules = (
+        *AgentProfile.authoring_context_modules,
+        "openhcs.agent.authoring_contexts",
+        "openhcs.agent.services.llm_context_service",
+    )
 
     local_domain_guidance = (
         "For multisite image assembly or image-result quality control, use the registered "
