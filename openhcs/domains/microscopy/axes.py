@@ -40,6 +40,7 @@ class Microscopy(AxisFamily):
         "openhcs.interop.cellprofiler.pipeline_importer",
     )
 
+    partition_display_name = "Sample"
     payload_spatial_rank = 2
 
     class Site(Axis, TileAxis, DefaultVariable, OrdinalValued):

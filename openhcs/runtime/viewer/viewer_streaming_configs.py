@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import ClassVar, Optional
+from typing import Annotated, ClassVar, Optional
 
 from arraypipe.axes.axis_declarations import (
     AxisRole,
@@ -22,6 +22,7 @@ from arraypipe.axes.axis_declarations import (
 from arraypipe.config.config_sections import GlobalConfigSection
 from arraypipe.config.streaming_config_base import (
     AxisRoleModeDisplayConfig,
+    PartitionTermFieldLabel,
     StreamingConfig,
     inherit_fields_as_none,
     role_slot_field,
@@ -69,7 +70,10 @@ class NapariDisplayConfig(
         "inherit_as_none": False,
     }
 
-    partition_mode: NapariDimensionMode = _napari_slot_field(PartitionAxis, "parallel")
+    partition_mode: Annotated[
+        NapariDimensionMode,
+        PartitionTermFieldLabel("{term} Mode"),
+    ] = _napari_slot_field(PartitionAxis, "parallel")
     tile_mode: NapariDimensionMode = _napari_slot_field(TileAxis, "tile")
     colour_mode: NapariDimensionMode = _napari_slot_field(ColourAxis, "colour")
     stack_mode: NapariDimensionMode = _napari_slot_field(StackAxis, "stack")
@@ -102,7 +106,10 @@ class FijiDisplayConfig(
         "inherit_as_none": False,
     }
 
-    partition_mode: FijiDimensionMode = _fiji_slot_field(PartitionAxis, "parallel")
+    partition_mode: Annotated[
+        FijiDimensionMode,
+        PartitionTermFieldLabel("{term} Mode"),
+    ] = _fiji_slot_field(PartitionAxis, "parallel")
     tile_mode: FijiDimensionMode = _fiji_slot_field(TileAxis, "tile")
     colour_mode: FijiDimensionMode = _fiji_slot_field(ColourAxis, "colour")
     stack_mode: FijiDimensionMode = _fiji_slot_field(StackAxis, "stack")

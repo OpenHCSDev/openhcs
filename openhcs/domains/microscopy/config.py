@@ -13,7 +13,7 @@ from enum import Enum
 from typing import Annotated, Optional
 
 from arraypipe.config.config_sections import GlobalConfigSection
-from arraypipe.config.pipeline_config import MaterializationBackend
+from arraypipe.config.pipeline_config import MaterializationBackend, ReadBackend
 from objectstate import abbreviation
 from python_introspect import AnnotatedDataclassValidationMixin, Enableable
 from zmqruntime.config import PositiveFloat
@@ -251,6 +251,27 @@ class ExperimentalAnalysisConfig(AnnotatedDataclassValidationMixin):
 
 class MaterializeToOmeroLocal(MaterializationBackend):
     """Write materialized outputs to a local OMERO server (a microscopy image store)."""
+
+    name = "omero_local"
+    backend = Backend.OMERO_LOCAL
+
+
+class ReadBioFormats(ReadBackend):
+    """Read microscopy vendor files through BioFormats."""
+
+    name = "bioformats"
+    backend = Backend.BIOFORMATS
+
+
+class ReadOmeZarr(ReadBackend):
+    """Read OME-NGFF Zarr microscopy stores."""
+
+    name = "ome_zarr"
+    backend = Backend.OME_ZARR
+
+
+class ReadOmeroLocal(ReadBackend):
+    """Read microscopy plates from a local OMERO server."""
 
     name = "omero_local"
     backend = Backend.OMERO_LOCAL
