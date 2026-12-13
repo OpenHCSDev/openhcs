@@ -60,7 +60,7 @@ from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     file_columns,
     viewer_actions,
 )
-from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
+from arraypipe.qt.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
 
 logger = logging.getLogger(__name__)
 
