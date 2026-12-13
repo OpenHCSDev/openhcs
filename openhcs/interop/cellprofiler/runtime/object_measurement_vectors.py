@@ -203,13 +203,17 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
         """Resolve bindings independently when no single feature owns the batch."""
         return tuple(binding.vector() for binding in self.bindings)
 
+    @property
+    def adapter(self) -> CellProfilerRuntimeAdapter:
+        """Return the shared runtime adapter owned by this batch's bindings."""
+        return self.bindings[0].request.adapter
+
     def runtime_batch_vectors(
         self,
         feature_name: str,
     ) -> tuple[CellProfilerMeasurementVector, ...]:
         """Resolve same-feature object vectors through one runtime batch query."""
         started_at = time.perf_counter()
-        adapter = self.bindings[0].request.adapter
         group_key = self.bindings[0].group_key
         mismatched = tuple(
             binding.object_name
@@ -221,7 +225,7 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
                 "Object measurement vector batch bindings must share feature_name "
                 f"and group_key; mismatched objects: {mismatched!r}."
             )
-        cached_vectors = self.cached_runtime_batch_vectors(adapter)
+        cached_vectors = self.cached_runtime_batch_vectors()
         missing_bindings = tuple(
             binding
             for binding in self.bindings
@@ -230,7 +234,6 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
         queried_vectors = {}
         if missing_bindings:
             queried_vectors = self.query_runtime_batch_vectors(
-                adapter,
                 feature_name,
                 missing_bindings,
             )
@@ -249,10 +252,10 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
 
     def query_runtime_batch_vectors(
         self,
-        adapter: CellProfilerRuntimeAdapter,
         feature_name: str,
         bindings: tuple[CellProfilerObjectMeasurementVectorBinding, ...],
     ) -> Mapping[str, tuple[np.ndarray, ...]]:
+        adapter = self.adapter
         table_started_at = time.perf_counter()
         measurement_tables_by_object = MappingProxyType(
             {
@@ -295,7 +298,7 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
             count=len(vectors),
         )
         cache_started_at = time.perf_counter()
-        self.cache_runtime_batch_vectors(adapter, vectors, bindings)
+        self.cache_runtime_batch_vectors(vectors, bindings)
         CellProfilerRuntimeProfileLogger.label_batch(
             "adapter_object_label_batch_cache",
             time.perf_counter() - cache_started_at,
@@ -306,10 +309,10 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
 
     def cache_runtime_batch_vectors(
         self,
-        adapter: CellProfilerRuntimeAdapter,
         vectors: Mapping[str, tuple[np.ndarray, ...]],
         bindings: tuple[CellProfilerObjectMeasurementVectorBinding, ...],
     ) -> None:
+        adapter = self.adapter
         store_cache = adapter.request.context.runtime_value_store.query_cache(
             RuntimeObjectLabelMeasurementQueryCache
         )
@@ -320,8 +323,8 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
 
     def cached_runtime_batch_vectors(
         self,
-        adapter: CellProfilerRuntimeAdapter,
     ) -> dict[str, tuple[np.ndarray, ...]]:
+        adapter = self.adapter
         store_cache = adapter.request.context.runtime_value_store.query_cache(
             RuntimeObjectLabelMeasurementQueryCache
         )

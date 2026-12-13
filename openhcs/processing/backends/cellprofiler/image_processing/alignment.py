@@ -103,9 +103,9 @@ class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule
         @classmethod
         def for_request(cls, module_type, request):
             image_output_names = (
-                request.callable_contract.artifact_outputs.names_of_artifact_type(
+                request.callable_contract.artifact_outputs.for_artifact_type(
                     ImageArtifactType
-                )
+                ).names()
             )
             return cls(
                 request.output_value,

@@ -143,8 +143,9 @@ class CellProfilerModuleSettings(OwnDeclarations):
         """Bind rows using setting declarations inherited by this module class."""
         setting_bindings = cls.declared_setting_bindings()
         ignored_settings = tuple(cls.ignored_settings_for(module))
-        bound_details = binder.bind_with_details(module)
-        kwargs = binder.bind_declared(module, setting_bindings)
+        module_binder = binder.for_module(module)
+        bound_details = module_binder.bind_with_details()
+        kwargs = module_binder.bind_declared(setting_bindings)
         for binding in setting_bindings:
             if not binding.repeated:
                 continue

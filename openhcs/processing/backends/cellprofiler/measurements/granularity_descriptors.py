@@ -333,35 +333,45 @@ class GranularityLabelPixels:
             object_counts=object_counts,
         )
 
-    def means_from_image(self, image: np.ndarray) -> np.ndarray:
+    def for_image(self, image: np.ndarray) -> GranularityImageLabelPixels:
+        """Bind these foreground label pixels to one 2-D granularity image."""
+        return GranularityImageLabelPixels(pixels=self, image=image)
+
+
+@dataclass(frozen=True, slots=True)
+class GranularityImageLabelPixels:
+    """Foreground label pixels bound to one 2-D granularity image."""
+
+    pixels: GranularityLabelPixels
+    image: np.ndarray
+
+    def means(self) -> np.ndarray:
         """Return per-object means from an image aligned to the label grid."""
         return _granularity_label_pixel_means(
-            np.asarray(image).ravel(),
-            self.flat_offsets,
-            self.object_indexes,
-            self.object_counts,
+            np.asarray(self.image).ravel(),
+            self.pixels.flat_offsets,
+            self.pixels.object_indexes,
+            self.pixels.object_counts,
         )
 
-    def means_from_resampled_image(
+    def resampled_means(
         self,
-        image: np.ndarray,
         source_grid: GranularitySamplingGrid,
     ) -> np.ndarray:
         """Return per-object means after CP coordinate-grid resampling."""
-        sampled_values = self.resampled_values(image, source_grid)
+        sampled_values = self.resampled_values(source_grid)
         return _granularity_label_values_means(
             sampled_values,
-            self.object_indexes,
-            self.object_counts,
+            self.pixels.object_indexes,
+            self.pixels.object_counts,
         )
 
     def resampled_values(
         self,
-        image: np.ndarray,
         source_grid: GranularitySamplingGrid,
     ) -> np.ndarray:
-        return self.grid.for_image(image).sample_positions(
-            source_grid, self.row_offsets, self.column_offsets
+        return self.pixels.grid.for_image(self.image).sample_positions(
+            source_grid, self.pixels.row_offsets, self.pixels.column_offsets
         )
 
 
@@ -423,18 +433,16 @@ def object_granularity_values(
             f"image shape {image.shape!r} and labels shape {labels.shape!r}."
         )
     label_pixels = GranularityLabelPixels.from_labels(labels, object_range)
-    current_means = label_pixels.means_from_image(image)
+    current_means = label_pixels.for_image(image).means()
     start_means = np.maximum(current_means, np.finfo(float).eps)
     gs_per_object = np.zeros((int(object_range.size), int(spectrum_length)))
     for gs_idx, rec in enumerate(series.reconstructions[: int(spectrum_length)]):
         prev_means = current_means.copy()
+        rec_pixels = label_pixels.for_image(rec)
         if subsample_size < 1:
-            new_means = label_pixels.means_from_resampled_image(
-                rec,
-                series.grid,
-            )
+            new_means = rec_pixels.resampled_means(series.grid)
         else:
-            new_means = label_pixels.means_from_image(rec)
+            new_means = rec_pixels.means()
         gs_values = (prev_means - new_means) * 100 / start_means
         gs_per_object[:, gs_idx] = gs_values
         current_means = new_means

@@ -14,7 +14,7 @@ from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -33,7 +33,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
-    NativeBackendProvider,
     NativeNumpyBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
@@ -187,25 +186,12 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         )
         if normalized_window <= 1:
             return data
-        if np.issubdtype(data.dtype, np.floating):
-            accelerated = self.vectorized_window_filter(data, normalized_window, mode)
-            if accelerated is not None:
-                return accelerated
-            accelerated = self.rank_order_filter(data, normalized_window, mode)
-            if accelerated is not None:
-                return accelerated
-        else:
-            accelerated = self.rank_order_filter(data, normalized_window, mode)
-            if accelerated is not None:
-                return accelerated
-            accelerated = self.vectorized_window_filter(data, normalized_window, mode)
-            if accelerated is not None:
-                return accelerated
-        if data.ndim == 2:
-            accelerated_2d = self.opencv_filter_2d(data, normalized_window, mode)
-            if accelerated_2d is not None:
-                return accelerated_2d
-        return self.scipy_filter(data, normalized_window, mode)
+        return NumpyMedianFilterRequest(
+            backend=self,
+            image=data,
+            window_size=normalized_window,
+            mode=mode,
+        ).execute()
 
     def filter_batch(self, request: RuntimePure2DSliceBatchRequest) -> list[np.ndarray]:
         slices_2d = request.slices_2d
@@ -224,22 +210,52 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         ]
         return outputs
 
-    def vectorized_window_filter(
-        self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
-    ) -> np.ndarray | None:
+
+@dataclass(frozen=True, slots=True)
+class NumpyMedianFilterRequest:
+    """One normalized NumPy median-filter request bound to its image and mode."""
+
+    backend: NumpyMedianFilterBackendStrategy
+    image: np.ndarray
+    window_size: int
+    mode: ScipyBoundaryMode
+
+    def execute(self) -> np.ndarray:
+        """Apply the fastest exact median-filter implementation for this request."""
+        if np.issubdtype(self.image.dtype, np.floating):
+            accelerated = self.vectorized_window_filter()
+            if accelerated is not None:
+                return accelerated
+            accelerated = self.rank_order_filter()
+            if accelerated is not None:
+                return accelerated
+        else:
+            accelerated = self.rank_order_filter()
+            if accelerated is not None:
+                return accelerated
+            accelerated = self.vectorized_window_filter()
+            if accelerated is not None:
+                return accelerated
+        if self.image.ndim == 2:
+            accelerated_2d = self.opencv_filter_2d()
+            if accelerated_2d is not None:
+                return accelerated_2d
+        return self.scipy_filter()
+
+    def vectorized_window_filter(self) -> np.ndarray | None:
         """Return an exact constant-mode median using NumPy's vectorized partition."""
-        accelerated = self.selection_network_filter(image, window_size, mode)
+        accelerated = self.selection_network_filter()
         if accelerated is not None:
             return accelerated
-        plan = self.vectorized_memory_policy.plan(
-            image, window_size=window_size, mode=mode
+        plan = self.backend.vectorized_memory_policy.plan(
+            self.image, window_size=self.window_size, mode=self.mode
         )
         if plan is None:
             return None
 
-        pad_width = int(window_size) // 2
+        pad_width = int(self.window_size) // 2
         padded = np.pad(
-            image,
+            self.image,
             pad_width,
             mode=ScipyBoundaryMode.CONSTANT.value,
             constant_values=0,
@@ -252,11 +268,11 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
             filtered = np.partition(flattened_windows, plan.median_rank, axis=-1)[
                 ..., plan.median_rank
             ]
-            return filtered.astype(image.dtype, copy=False)
-        filtered = np.empty_like(image)
+            return filtered.astype(self.image.dtype, copy=False)
+        filtered = np.empty_like(self.image)
         for z_start in range(0, plan.image_shape[0], plan.chunk_plane_capacity):
             z_stop = min(z_start + plan.chunk_plane_capacity, plan.image_shape[0])
-            chunk = padded[z_start : z_stop + window_size - 1]
+            chunk = padded[z_start : z_stop + self.window_size - 1]
             windows = sliding_window_view(chunk, plan.window_shape)
             flattened_windows = windows.reshape(
                 (
@@ -269,87 +285,86 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
             filtered[z_start:z_stop] = np.partition(
                 flattened_windows, plan.median_rank, axis=-1
             )[..., plan.median_rank]
-        return filtered.astype(image.dtype, copy=False)
+        return filtered.astype(self.image.dtype, copy=False)
 
-    def selection_network_filter(
-        self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
-    ) -> np.ndarray | None:
+    def selection_network_filter(self) -> np.ndarray | None:
         """Use a compiled network only where its scalar ordering matches NumPy."""
         if (
-            image.ndim != 3
-            or image.dtype != np.dtype(np.float32)
-            or not mode.is_constant
+            self.image.ndim != 3
+            or self.image.dtype != np.dtype(np.float32)
+            or not self.mode.is_constant
         ):
             return None
         if (
-            window_size not in _median_native.supported_windows()
-            or min(image.shape) < 1
+            self.window_size not in _median_native.supported_windows()
+            or min(self.image.shape) < 1
         ):
             return None
-        if not np.all(np.isfinite(image)) or np.any((image == 0) & np.signbit(image)):
+        if not np.all(np.isfinite(self.image)) or np.any(
+            (self.image == 0) & np.signbit(self.image)
+        ):
             return None
-        radius = int(window_size) // 2
+        radius = int(self.window_size) // 2
         padded = np.pad(
-            image, ((radius, radius), (radius, radius), (radius, radius + 7)),
-            mode="constant", constant_values=0,
+            self.image,
+            ((radius, radius), (radius, radius), (radius, radius + 7)),
+            mode="constant",
+            constant_values=0,
         )
-        depth, height, width = image.shape
+        depth, height, width = self.image.shape
         output_width = ((width + 7) // 8) * 8
         output = np.empty((depth, height, output_width), dtype=np.float32)
-        _median_native.filter(padded, output, int(window_size))
+        _median_native.filter(padded, output, int(self.window_size))
         return output[..., :width]
 
-    def scipy_filter(
-        self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
-    ) -> np.ndarray:
+    def scipy_filter(self) -> np.ndarray:
         """Return SciPy's median filter result for the requested domain."""
-
         filtered = scipy_median_filter(
-            image,
-            size=int(window_size),
-            mode=mode.value,
+            self.image,
+            size=int(self.window_size),
+            mode=self.mode.value,
         )
-        return filtered.astype(image.dtype, copy=False)
+        return filtered.astype(self.image.dtype, copy=False)
 
-    def opencv_filter_2d(
-        self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
-    ) -> np.ndarray | None:
+    def opencv_filter_2d(self) -> np.ndarray | None:
         """Return OpenCV's exact 2-D median result when its border mode matches."""
-        if not mode.supports_opencv_median:
+        if not self.mode.supports_opencv_median:
             return None
-        if image.dtype not in (np.uint8, np.uint16, np.float32, np.float64):
+        if self.image.dtype not in (np.uint8, np.uint16, np.float32, np.float64):
             return None
         try:
             import cv2
         except ImportError:
             return None
-        cv2_input_dtype = np.float32 if image.dtype == np.float64 else image.dtype
-        cv2_input = np.ascontiguousarray(image, dtype=cv2_input_dtype)
-        filtered = mode.opencv_median_2d(cv2, np, cv2_input, int(window_size))
-        return filtered.astype(image.dtype, copy=False)
+        cv2_input_dtype = (
+            np.float32 if self.image.dtype == np.float64 else self.image.dtype
+        )
+        cv2_input = np.ascontiguousarray(self.image, dtype=cv2_input_dtype)
+        filtered = self.mode.opencv_median_2d(cv2, np, cv2_input, int(self.window_size))
+        return filtered.astype(self.image.dtype, copy=False)
 
-    def rank_order_filter(
-        self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
-    ) -> np.ndarray | None:
+    def rank_order_filter(self) -> np.ndarray | None:
         """Return an exact rank-median result for finite constant-mode volumes."""
-        if image.ndim != 3 or not mode.is_constant:
+        if self.image.ndim != 3 or not self.mode.is_constant:
             return None
-        if not np.issubdtype(image.dtype, np.integer) and (
-            not np.issubdtype(image.dtype, np.floating)
+        if not np.issubdtype(self.image.dtype, np.integer) and (
+            not np.issubdtype(self.image.dtype, np.floating)
         ):
             return None
-        if np.issubdtype(image.dtype, np.floating) and (not np.all(np.isfinite(image))):
+        if np.issubdtype(self.image.dtype, np.floating) and (
+            not np.all(np.isfinite(self.image))
+        ):
             return None
         try:
             from skimage.filters import rank
         except ImportError:
             return None
-        zero = np.array([0], dtype=image.dtype)
-        levels = np.unique(np.concatenate((zero, image.reshape(-1))))
+        zero = np.array([0], dtype=self.image.dtype)
+        levels = np.unique(np.concatenate((zero, self.image.reshape(-1))))
         if levels.size > np.iinfo(np.uint16).max + 1:
             return None
-        codes = np.searchsorted(levels, image).astype(np.uint16)
-        pad_width = int(window_size) // 2
+        codes = np.searchsorted(levels, self.image).astype(np.uint16)
+        pad_width = int(self.window_size) // 2
         padded_codes = np.pad(
             codes,
             pad_width,
@@ -358,12 +373,14 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         )
         filtered_codes = rank.median(
             padded_codes,
-            footprint=np.ones((window_size, window_size, window_size), dtype=bool),
+            footprint=np.ones(
+                (self.window_size, self.window_size, self.window_size), dtype=bool
+            ),
         )
         cropped_codes = filtered_codes[
             pad_width:-pad_width, pad_width:-pad_width, pad_width:-pad_width
         ]
-        return levels[cropped_codes].astype(image.dtype, copy=False)
+        return levels[cropped_codes].astype(self.image.dtype, copy=False)
 
 
 def median_filter_backend(

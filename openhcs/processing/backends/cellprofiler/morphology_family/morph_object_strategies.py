@@ -342,9 +342,9 @@ class DistanceSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
                 request.minimum_intensity_fraction,
                 request.intensity_method,
             )
-        return DenseObjectLabelConsecutiveRelabelingStrategy.for_labels(
+        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(
             output_labels
-        ).relabel(output_labels)
+        ).relabel()
 
 
 class SplitOrMergeGuideImageFilter:

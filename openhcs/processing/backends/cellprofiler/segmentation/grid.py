@@ -32,7 +32,6 @@ from arraypipe.steps.function_runtime import (
 )
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.segmentation.grid_execution import DefineGridCycleScope
-from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
@@ -45,6 +44,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
+    ModuleSettingsBinder,
     SettingsBinder,
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
@@ -174,11 +174,9 @@ def define_grid_bound_kwargs(
 
 
 @dataclass(frozen=True, slots=True)
-class TypedGridSetting:
+class TypedGridSetting(ModuleSettingsBinder):
     """Nominal parser request for one typed grid setting."""
 
-    module: ModuleBlock
-    binder: SettingsBinder
     setting_name: str
     default: str
 

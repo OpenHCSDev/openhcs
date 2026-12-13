@@ -324,9 +324,11 @@ class CalculateMathModule(
                 step_context=step_context,
             )
         ).unique(conflict_context="CalculateMath artifact input")
-        declared_object_names = ArtifactSpecCollection(
-            inputs
-        ).name_set_of_artifact_type(ObjectLabelsArtifactType)
+        declared_object_names = (
+            ArtifactSpecCollection(inputs)
+            .for_artifact_type(ObjectLabelsArtifactType)
+            .name_set()
+        )
         operand_object_bindings = (
             cls.numerator_objects_binding,
             cls.denominator_objects_binding,
