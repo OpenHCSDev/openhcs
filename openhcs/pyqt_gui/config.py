@@ -46,7 +46,7 @@ from openhcs.application import OpenHCS
 logger = logging.getLogger(__name__)
 
 
-from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
+from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 
 __all__ = ["UIConfigCacheEnvironment"]
 

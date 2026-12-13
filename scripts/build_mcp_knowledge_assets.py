@@ -23,10 +23,10 @@ def _build_module(relative_path: str) -> SimpleNamespace:
 
 _KNOWLEDGE_PATHS = _build_module("openhcs/application/knowledge_paths.py")
 _RECIPE_MANIFEST = _build_module("openhcs/agent/cellprofiler_recipe_manifest.py")
-_SKILL_BUNDLE = _build_module("openhcs/agent/skill_bundle.py")
+_SKILL_BUNDLE = _build_module("external/arraypipe/src/arraypipe/agent/skill_bundle.py")
 _UPSTREAM_SOURCES = _build_module("benchmark/contracts/upstream_sources.py")
 AgentSkillBundle = _SKILL_BUNDLE.AgentSkillBundle
-AGENT_PLUGIN_MANIFEST_PATH = _SKILL_BUNDLE.AGENT_PLUGIN_MANIFEST_PATH
+AGENT_PLUGIN_MANIFEST_PATH = _KNOWLEDGE_PATHS.AGENT_PLUGIN_MANIFEST_PATH
 unredirected_absolute_path = _SKILL_BUNDLE.unredirected_absolute_path
 ComparisonManifestSnapshot = _RECIPE_MANIFEST.ComparisonManifestSnapshot
 recipe_source_closures = _RECIPE_MANIFEST.recipe_source_closures

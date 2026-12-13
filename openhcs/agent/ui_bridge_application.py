@@ -10,7 +10,7 @@ from arraypipe.agent.path_policy import (
 )
 from formbridge.bridge.application import UiBridgeApplication
 
-from openhcs.application.log_files import get_current_log_file_path
+from arraypipe.runtime.log_files import get_current_log_file_path
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.agent.services.ui_bridge_environment import UiBridgeEnvironment
 from openhcs.application import OpenHCS

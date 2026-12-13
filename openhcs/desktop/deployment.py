@@ -19,10 +19,8 @@ from packaging.utils import canonicalize_name
 
 from formbridge.runtime_platform import AgentRuntimePlatform
 from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
-from openhcs.mcp.client_registration import (
-    ClientSkillSyncResult,
-    refresh_managed_client_skills,
-)
+from arraypipe.mcp.client_registration import refresh_managed_client_skills
+from arraypipe.mcp.client_registration_models import ClientSkillSyncResult
 from openhcs.resources.brand import BRAND_PRODUCT_NAME
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 

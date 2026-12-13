@@ -9,7 +9,7 @@ from arraypipe.mcp.server import McpCapabilityBinder, McpServerProfile
 from arraypipe.util.jsonable import JsonValue
 from formbridge.bridge.transport import UiBridgeConnectionSpec
 
-from openhcs.agent.ui_connection import UiBridgeCapabilityMcpBinder
+from arraypipe.agent.ui_connection import UiBridgeCapabilityMcpBinder
 from openhcs.agent.viewer_capabilities import ViewerCapabilityMcpBinder
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
