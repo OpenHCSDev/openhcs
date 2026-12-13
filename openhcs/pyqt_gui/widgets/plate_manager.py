@@ -426,7 +426,7 @@ class AddDatasetsPrompter(RequestPrompter):
     operation = AddDatasets
 
     def prompt(self, renderer: GuiRenderer) -> DatasetRootsRequest | None:
-        manager = renderer.main_window.plate_manager_widget
+        manager = renderer.main_window.dataset_manager_widget
         selected = manager.service_adapter.show_cached_directory_dialog(
             cache_key=PlateImport,
             title="Select Dataset Directory",
@@ -443,7 +443,7 @@ class EditDatasetConfigPresenter(OperationPresenter):
     operation = EditDatasetConfig
 
     def present(self, renderer: GuiRenderer, request) -> None:
-        manager = renderer.main_window.plate_manager_widget
+        manager = renderer.main_window.dataset_manager_widget
         session = manager.session
         states = [
             ObjectStateRegistry.get_by_scope(scope_id) for scope_id in request.scope_ids
@@ -503,7 +503,7 @@ class ShowDatasetCodePresenter(OperationPresenter):
 
     def present(self, renderer: GuiRenderer, request) -> None:
         del request
-        renderer.main_window.plate_manager_widget.show_dataset_code(SelectedItems)
+        renderer.main_window.dataset_manager_widget.show_dataset_code(SelectedItems)
 
 
 class ShowLiveResultsPresenter(OperationPresenter):
@@ -511,14 +511,14 @@ class ShowLiveResultsPresenter(OperationPresenter):
 
     def present(self, renderer: GuiRenderer, request) -> None:
         del request
-        renderer.main_window.plate_manager_widget.show_live_results_window()
+        renderer.main_window.dataset_manager_widget.show_live_results_window()
 
 
 class ShowDatasetImagesPresenter(OperationPresenter):
     operation = ShowDatasetImages
 
     def present(self, renderer: GuiRenderer, request) -> None:
-        manager = renderer.main_window.plate_manager_widget
+        manager = renderer.main_window.dataset_manager_widget
         for scope_id in request.scope_ids:
             PlateViewerWindow(
                 orchestrator=ObjectStateRegistry.get_object(scope_id),

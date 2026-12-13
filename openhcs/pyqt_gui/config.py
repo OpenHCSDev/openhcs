@@ -36,9 +36,6 @@ __all__ = ["UIConfigCacheEnvironment"]
 class ShortcutConfig(BaseShortcutConfig):
     """OpenHCS application-wide key sequences extending ArrayPipe defaults."""
 
-    show_plate_manager: QtKeySequenceText = "Ctrl+P"
-    """Show the Plate Manager."""
-
     show_image_browser: QtKeySequenceText = "Ctrl+I"
     """Show the Image Browser."""
 
