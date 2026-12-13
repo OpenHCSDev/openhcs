@@ -84,7 +84,7 @@ class PlateManagerBridgeProviderSet(UiBridgeProviderSetABC):
     @classmethod
     def for_main_window(cls, main_window) -> PlateManagerBridgeProviderSet:
         return cls(
-            main_window.plate_manager_widget,
+            main_window.dataset_manager_widget,
             execution_service=UiCodeDocumentExecutionService(
                 UiCodeDocumentSourcePolicy(main_window.function_catalog_service)
             ),

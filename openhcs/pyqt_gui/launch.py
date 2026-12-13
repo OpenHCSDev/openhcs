@@ -1,26 +1,12 @@
 #!/usr/bin/env python3
-"""
-OpenHCS PySide6 GUI Launcher
+"""OpenHCS PySide6 GUI Launcher."""
 
-Launch script for the OpenHCS PySide6 GUI application.
-Provides command-line interface and application initialization.
-"""
 from __future__ import annotations
 
-
 import argparse
-import importlib.util
 import logging
-import os
-import platform
 from pathlib import Path
 import sys
-import traceback
-from typing import Callable, Optional
-
-from arraypipe.config.pipeline_config import GlobalPipelineConfig
-from arraypipe.qt.config import GuiLogLevel
-from arraypipe.qt.services.logging_config import configure_gui_logging
 
 from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
 from openhcs.pyqt_gui import apply_early_silent_log_level
@@ -29,327 +15,82 @@ from openhcs.utils.environment import OpenHCSProcessEnvironment
 apply_early_silent_log_level()
 
 from arraypipe.desktop.gui_startup import GuiStartupProgressReporterABC
+from arraypipe.qt.launch import (
+    DEFAULT_OPTIONAL_GUI_DEPS,
+    build_gui_argument_parser,
+    launch_arraypipe_gui,
+)
 from openhcs import __version__ as OPENHCS_VERSION
 
-
-def is_wsl() -> bool:
-    """Check if running in Windows Subsystem for Linux."""
-    return "microsoft" in platform.uname().release.lower()
-
-
-def _setup_macos_qt_platform() -> None:
-    os.environ["QT_QPA_PLATFORM"] = "cocoa"
-    logging.info("macOS detected - setting QT_QPA_PLATFORM=cocoa")
-
-    # Set plugin path to help Qt find the cocoa plugin.
-    if "QT_QPA_PLATFORM_PLUGIN_PATH" in os.environ:
-        return
-
-    try:
-        import PySide6
-
-        plugin_path = Path(PySide6.__file__).parent / "Qt" / "plugins" / "platforms"
-        if plugin_path.exists():
-            os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(plugin_path.parent)
-            logging.info(f"Set QT_QPA_PLATFORM_PLUGIN_PATH to: {plugin_path.parent}")
-        else:
-            logging.warning(f"PySide6 plugins directory not found at: {plugin_path}")
-    except Exception as e:
-        logging.warning(f"Could not set QT_QPA_PLATFORM_PLUGIN_PATH: {e}")
-
-
-def _setup_linux_qt_platform() -> None:
-    os.environ["QT_QPA_PLATFORM"] = "xcb"
-    if is_wsl():
-        logging.info("WSL2 detected - setting QT_QPA_PLATFORM=xcb")
-    else:
-        logging.info("Linux detected - setting QT_QPA_PLATFORM=xcb")
-    # Disable shared memory for X11 (helps with display issues).
-    os.environ["QT_X11_NO_MITSHM"] = "1"
-
-
-QT_PLATFORM_SETUP_BY_SYSTEM: dict[str, Callable[[], None]] = {
-    "Darwin": _setup_macos_qt_platform,
-    "Linux": _setup_linux_qt_platform,
+OPENHCS_OPTIONAL_GUI_DEPS: dict[str, str] = {
+    **DEFAULT_OPTIONAL_GUI_DEPS,
+    "cupy": "GPU acceleration",
 }
-"""Qt platform setup keyed by ``platform.system()``'s spelling; others use Qt's default."""
 
 
-def setup_qt_platform():
-    """Setup Qt platform for different environments (macOS, Linux, WSL2, Windows)."""
-    # Check if QT_QPA_PLATFORM is already set
-    if "QT_QPA_PLATFORM" in os.environ:
-        logging.debug(
-            f"QT_QPA_PLATFORM already set to: {os.environ['QT_QPA_PLATFORM']}"
-        )
-        return
-
-    setup = QT_PLATFORM_SETUP_BY_SYSTEM.get(platform.system())
-    if setup is None:
-        # Windows and other platforms do not need QT_QPA_PLATFORM set.
-        logging.debug(f"Platform {platform.system()} - using default Qt platform")
-        return
-    setup()
-
-
-def setup_logging(config, *, log_level=None, log_file=None):
-    """Apply the canonical UI logging declaration with optional CLI overrides."""
-
-
-    return configure_gui_logging(
-        config,
-        level_override=log_level,
-        log_file_override=log_file,
-    )
-
-
-def parse_arguments():
-    """
-    Parse command line arguments.
-
-    Returns:
-        Parsed arguments
-    """
-    parser = argparse.ArgumentParser(
-        description="OpenHCS PySide6 GUI - High-Content Screening Platform",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  %(prog)s                          # Launch with default settings
-  %(prog)s --log-level DEBUG        # Launch with debug logging
-  %(prog)s --config config.json     # Launch with custom config
-  %(prog)s --log-file app.log       # Launch with log file
-        """,
-    )
-
-
-    parser.add_argument(
-        "--log-level",
-        choices=GuiLogLevel.choices(),
-        help="Set logging level (default: INFO). Use SILENT to disable all logging.",
-    )
-
-    parser.add_argument(
-        "--log-file",
-        type=Path,
-        help="Log file path (default: auto-generated timestamped file)",
-    )
-
-    parser.add_argument("--config", type=Path, help="Custom configuration file path")
-
-    parser.add_argument(
-        "--no-gpu", action="store_true", help="Disable GPU acceleration"
-    )
-
-    parser.add_argument(
-        "--version", action="version", version=f"OpenHCS PySide6 GUI {OPENHCS_VERSION}"
-    )
-
-
+def _add_openhcs_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         UPDATE_SESSION_ARGUMENT,
         type=Path,
         help=argparse.SUPPRESS,
     )
 
-    return parser.parse_args()
+
+def parse_arguments() -> argparse.Namespace:
+    """Parse OpenHCS PySide6 GUI command-line arguments."""
+    return build_gui_argument_parser(
+        description="OpenHCS PySide6 GUI - High-Content Screening Platform",
+        version_text=f"OpenHCS PySide6 GUI {OPENHCS_VERSION}",
+        extra_arguments=_add_openhcs_arguments,
+    ).parse_args()
 
 
-def load_configuration(config_path: Optional[Path] = None):
-    """
-    Load application configuration with cache support (matches TUI pattern).
-
-    Args:
-        config_path: Optional custom configuration file path
-
-    Returns:
-        Global configuration object
-    """
-
+def _restore_desktop_update_session(app, args: argparse.Namespace) -> None:
+    restore_update_session = args.restore_update_session
+    session = (
+        DesktopRestartSession(restore_update_session)
+        if restore_update_session is not None
+        else DesktopRestartSession.pending()
+    )
+    if not session.directory.exists():
+        return
+    dialogs = app.main_window.service_adapter
     try:
-        if config_path and config_path.exists():
-            # Load custom configuration
-            # This would need to be implemented based on config format
-            logging.info(f"Loading custom configuration from: {config_path}")
-            # For now, use default config
-            config = GlobalPipelineConfig()
-        else:
-            # Load cached configuration (matches TUI pattern)
-            from arraypipe.config.config_cache import load_cached_global_config_sync
-
-            config = load_cached_global_config_sync()
-
-        return config
-
-    except (OSError, SyntaxError, LookupError, RuntimeError, TypeError, ValueError) as e:
-        logging.error(f"Failed to load configuration: {e}")
-        logging.info("Falling back to default configuration")
-        return GlobalPipelineConfig()
-
-
-def check_dependencies():
-    """
-    Check for required dependencies.
-
-    Returns:
-        True if all dependencies are available, False otherwise
-    """
-    missing_deps = []
-
-    # Check PySide6
+        consumed_session = session.consume()
+    except Exception as error:  # noqa: BLE001 - Qt presentation boundary
+        logging.exception("Failed to restore the saved update session")
+        session.present_restore_failure(dialogs, error)
+        return
     try:
-        import PySide6
-
-        logging.debug(f"PySide6 version: {PySide6.__version__}")
-    except ImportError:
-        missing_deps.append("PySide6")
-
-    # Check optional dependencies without importing their runtimes during startup.
-    optional_deps = {
-        "pyqtgraph": "System monitor graphs",
-        "cupy": "GPU acceleration",
-        "psutil": "System monitoring",
-    }
-
-    for dep, description in optional_deps.items():
-        if importlib.util.find_spec(dep) is not None:
-            logging.debug(f"{dep} available for {description}")
-        else:
-            logging.warning(f"{dep} not available - {description} may be limited")
-
-    if missing_deps:
-        logging.error(f"Missing required dependencies: {', '.join(missing_deps)}")
-        return False
-
-    return True
+        restore_outcome = consumed_session.restore(app.main_window)
+    except Exception as error:  # noqa: BLE001 - UI recovery boundary
+        logging.exception("Failed to restore the saved update session")
+        consumed_session.present_restore_failure(dialogs, error)
+    else:
+        restore_outcome.present(dialogs)
 
 
 def main(
     *,
     arguments: argparse.Namespace | None = None,
     startup_progress: GuiStartupProgressReporterABC | None = None,
-):
-    """
-    Main entry point for the OpenHCS PySide6 GUI launcher.
+) -> int:
+    """Main entry point for the OpenHCS PySide6 GUI launcher."""
+    from openhcs.pyqt_gui.app import OpenHCSPyQtApp
+    from openhcs.pyqt_gui.config import load_cached_ui_config_sync
 
-    Returns:
-        Exit code
-    """
-    # Parse command line arguments
-    args = parse_arguments() if arguments is None else arguments
-    restore_update_session = args.restore_update_session
-
-
-    if args.no_gpu:
-        OpenHCSProcessEnvironment.enable_cpu_only_mode()
-
-    # Setup Qt platform (must be done before creating QApplication)
-    setup_qt_platform()
-
-    try:
-        # Check dependencies
-        if not check_dependencies():
-            logging.error("Dependency check failed")
-            if startup_progress is not None:
-                startup_progress.fail(
-                    "OpenHCS is missing a required desktop dependency.",
-                    "Install OpenHCS with the 'gui' extra and try again.",
-                )
-            return 1
-
-        # Load configuration
-        from arraypipe.qt.config import QtGuiRuntimeContext
-        from openhcs.pyqt_gui.config import load_cached_ui_config_sync
-
-        ui_config = load_cached_ui_config_sync()
-        log_file = setup_logging(
-            ui_config.logging,
-            log_level=args.log_level,
-            log_file=args.log_file,
-        )
-        logging.info("Starting OpenHCS PySide6 GUI...")
-        logging.info("Python version: %s", sys.version)
-        logging.info("Platform: %s", sys.platform)
-        if log_file is not None:
-            logging.info("Log file: %s", log_file)
-
-        config = load_configuration(args.config)
-        runtime_context = QtGuiRuntimeContext(
-            ui_config,
-            pipeline_runtime=config,
-        )
-
-        if OpenHCSProcessEnvironment.cpu_only_mode():
-            logging.info("CPU-only execution enabled")
-
-        # Create and run application
-        from openhcs.pyqt_gui.app import OpenHCSPyQtApp
-        from pyqt_reactive.process_signals import QtProcessSignalRelay
-        from pyqt_reactive.utils.window_utils import install_global_window_bounds_filter
-
-        logging.info("Initializing PySide6 application...")
-        app = OpenHCSPyQtApp(sys.argv, runtime_context=runtime_context)
-        process_signal_relay = QtProcessSignalRelay(app)
-        install_global_window_bounds_filter(app)  # install once, early
-
-        def _main_window_ready() -> None:
-
-            session = (
-                DesktopRestartSession(restore_update_session)
-                if restore_update_session is not None
-                else DesktopRestartSession.pending()
-            )
-            if session.directory.exists():
-                dialogs = app.main_window.service_adapter
-                try:
-                    consumed_session = session.consume()
-                except Exception as error:  # noqa: BLE001 - Qt presentation boundary
-                    logging.exception("Failed to restore the saved update session")
-                    session.present_restore_failure(dialogs, error)
-                else:
-                    try:
-                        restore_outcome = consumed_session.restore(app.main_window)
-                    except Exception as error:  # noqa: BLE001 - UI recovery boundary
-                        logging.exception("Failed to restore the saved update session")
-                        consumed_session.present_restore_failure(dialogs, error)
-                    else:
-                        restore_outcome.present(dialogs)
-            if startup_progress is not None:
-                startup_progress.ready()
-
-        def _main_window_failed(error: BaseException) -> None:
-            if startup_progress is not None:
-                startup_progress.fail(
-                    "OpenHCS could not build its main window.",
-                    (f"{type(error).__name__}: {error}\n\n{traceback.format_exc()}"),
-                )
-
-        logging.info("Starting application event loop...")
-        try:
-            exit_code = app.run(
-                on_main_window_ready=_main_window_ready,
-                on_startup_failure=_main_window_failed,
-            )
-        finally:
-            process_signal_relay.close()
-
-        logging.info(f"Application exited with code: {exit_code}")
-        return exit_code
-
-    except KeyboardInterrupt:
-        logging.info("Application interrupted by user")
-        if startup_progress is not None:
-            startup_progress.ready()
-        return 130  # Standard exit code for Ctrl+C
-
-    except Exception as e:
-        logging.critical(f"Unexpected error: {e}", exc_info=True)
-        if startup_progress is not None:
-            startup_progress.fail(
-                "OpenHCS could not start.",
-                traceback.format_exc(),
-            )
-        return 1
+    return launch_arraypipe_gui(
+        app_class=OpenHCSPyQtApp,
+        load_ui_config=load_cached_ui_config_sync,
+        arguments=arguments,
+        description="OpenHCS PySide6 GUI - High-Content Screening Platform",
+        extra_arguments=_add_openhcs_arguments,
+        optional_deps=OPENHCS_OPTIONAL_GUI_DEPS,
+        enable_cpu_only_mode=OpenHCSProcessEnvironment.enable_cpu_only_mode,
+        cpu_only_mode=OpenHCSProcessEnvironment.cpu_only_mode,
+        on_main_window_ready=_restore_desktop_update_session,
+        startup_progress=startup_progress,
+    )
 
 
 if __name__ == "__main__":
