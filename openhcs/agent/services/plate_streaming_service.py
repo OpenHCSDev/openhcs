@@ -48,8 +48,8 @@ from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from polystore.constants import Backend
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileInventoryQuery
-from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
+from arraypipe.dataset_sources.file_inventory import DatasetFileInventoryQuery
+from arraypipe.dataset_sources.file_records import DatasetFileRecord
 
 
 def _active_declared_axes() -> DeclaredAxes:
@@ -118,7 +118,7 @@ class PlateStreamingService:
 
     @staticmethod
     def _inventory_source_projection(
-        records: tuple[PlateFileRecord, ...],
+        records: tuple[DatasetFileRecord, ...],
         context: PlateInspectionContext,
     ) -> VirtualWorkspaceSourceProjection | None:
         """Carry inventory-owned physical image identities into viewer loading."""
@@ -139,7 +139,7 @@ class PlateStreamingService:
     def _receipt_source_projection(
         self,
         request: PlateFileStreamRequest,
-        records: tuple[PlateFileRecord, ...],
+        records: tuple[DatasetFileRecord, ...],
         context: PlateInspectionContext,
     ) -> tuple[VirtualWorkspaceSourceProjection | None, ViewerStreamProducer | None]:
         """Project canonical historical bindings without replacing native pixel facts."""
@@ -283,7 +283,7 @@ class PlateStreamingService:
         cls,
         request: PlateFileStreamRequest,
         inventory,
-    ) -> tuple[PlateFileRecord, ...]:
+    ) -> tuple[DatasetFileRecord, ...]:
         kinds = request.kind.kinds
         if request.file_paths:
             return tuple(
@@ -294,7 +294,7 @@ class PlateStreamingService:
         if requested_limit == 0:
             return ()
 
-        inventory_query = PlateFileInventoryQuery(
+        inventory_query = DatasetFileInventoryQuery(
             kinds=kinds,
             path_contains=request.path_contains,
             component_filters=request.component_filters,
@@ -314,9 +314,9 @@ class PlateStreamingService:
     @classmethod
     def _query_streamable_records(
         cls,
-        records: tuple[PlateFileRecord, ...],
+        records: tuple[DatasetFileRecord, ...],
         limit: int,
-    ) -> tuple[PlateFileRecord, ...]:
+    ) -> tuple[DatasetFileRecord, ...]:
         streamable_records = tuple(
             record for record in records if cls._is_streamable_record(record)
         )
@@ -327,12 +327,12 @@ class PlateStreamingService:
     @classmethod
     def _streamable_record_count(
         cls,
-        records: tuple[PlateFileRecord, ...],
+        records: tuple[DatasetFileRecord, ...],
     ) -> int:
         return sum(1 for record in records if cls._is_streamable_record(record))
 
     @staticmethod
-    def _is_streamable_record(record: PlateFileRecord) -> bool:
+    def _is_streamable_record(record: DatasetFileRecord) -> bool:
         return (
             record.streamable_image_path is not None
             or record.streamable_roi_path is not None
@@ -341,17 +341,17 @@ class PlateStreamingService:
     @classmethod
     def _streamable_paths(
         cls,
-        records: tuple[PlateFileRecord, ...],
+        records: tuple[DatasetFileRecord, ...],
     ) -> tuple[
         tuple[str, ...],
         tuple[str, ...],
         dict[str, JsonObject],
-        tuple[PlateFileRecord, ...],
+        tuple[DatasetFileRecord, ...],
     ]:
         image_paths: list[str] = []
         roi_paths: list[str] = []
         roi_component_metadata_by_path: dict[str, JsonObject] = {}
-        skipped_records: list[PlateFileRecord] = []
+        skipped_records: list[DatasetFileRecord] = []
         for record in records:
             if not cls._is_streamable_record(record):
                 skipped_records.append(record)
@@ -372,7 +372,7 @@ class PlateStreamingService:
         )
 
     @staticmethod
-    def _record_summaries(records: tuple[PlateFileRecord, ...]):
+    def _record_summaries(records: tuple[DatasetFileRecord, ...]):
         return tuple(
             PlateInspectionFileQueryProjection.record(
                 record,

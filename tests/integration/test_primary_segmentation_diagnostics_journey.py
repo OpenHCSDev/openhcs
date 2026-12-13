@@ -373,18 +373,18 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
             subdirectory
         ).entries.items()
     }
-    from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
-    from openhcs.domains.microscopy.plate.plate_result_file_inventory import PlateResultFileInventory
+    from arraypipe.dataset_sources.file_records import DatasetFileRecord
+    from arraypipe.dataset_sources.result_file_inventory import DatasetResultFileInventory
     from arraypipe.dataset_sources.workspace_format import WorkspaceMetadataHandler
 
-    result_inventory = PlateResultFileInventory.from_handler_and_configured_output_root(
-        plate_path=metadata_path.parent,
+    result_inventory = DatasetResultFileInventory.from_handler_and_configured_output_root(
+        dataset_root=metadata_path.parent,
         metadata_handler=WorkspaceMetadataHandler(context.filemanager),
         parser=context.source_handler.parser,
         path_config=orchestrator.get_effective_config().path_planning_config,
     )
     result_records = {
-        record.relative_path: PlateFileRecord.from_result(record)
+        record.relative_path: DatasetFileRecord.from_result(record)
         for record in result_inventory.records
     }
     for spec in diagnostic_specs:

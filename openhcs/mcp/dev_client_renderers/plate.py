@@ -30,7 +30,7 @@ from openhcs.agent.dto.plate import (
     PlateImageSampleResult,
     PlatePathInspectionResult,
 )
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
+from arraypipe.dataset_sources.file_inventory import DatasetFileKind
 
 FileRecord = (
     PlateInspectionImageRecordSummary
@@ -623,7 +623,7 @@ class PlateFileQueryRenderer(McpDevOutputRenderer):
     def _stale_result_line(
         records: Sequence[PlateFileQueryRecordSummary],
     ) -> str | None:
-        def modified_values(kind: PlateFileKind) -> tuple[str, ...]:
+        def modified_values(kind: DatasetFileKind) -> tuple[str, ...]:
             return tuple(
                 modified
                 for record in records
@@ -632,8 +632,8 @@ class PlateFileQueryRenderer(McpDevOutputRenderer):
                 is not None
             )
 
-        image_modified = modified_values(PlateFileKind.IMAGE)
-        result_modified = modified_values(PlateFileKind.RESULT)
+        image_modified = modified_values(DatasetFileKind.IMAGE)
+        result_modified = modified_values(DatasetFileKind.RESULT)
         if not image_modified or not result_modified:
             return None
         latest_image = max(image_modified)
