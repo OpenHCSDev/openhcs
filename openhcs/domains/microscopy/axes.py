@@ -1,6 +1,7 @@
 """The microscopy axis family: the axes of a high-content screening plate."""
 
 import re
+from collections.abc import Sequence
 
 from arraypipe.axes.axis_declarations import (
     Axis,
@@ -115,6 +116,34 @@ class Microscopy(AxisFamily):
                 row, remainder = divmod(row - 1, 26)
                 label = chr(ord("A") + remainder) + label
             return label
+
+        @classmethod
+        def match_row_values(cls, row: str, available_values: Sequence[str]) -> set[str]:
+            """Match standard ``A01`` rows and Opera Phenix ``R01C*`` rows."""
+            result = super().match_row_values(row, available_values)
+            if result:
+                return result
+            if len(row) == 1 and row.isalpha():
+                row_pattern = f"R{ord(row.upper()) - ord('A') + 1:02d}C"
+                return {value for value in available_values if value.startswith(row_pattern)}
+            return result
+
+        @classmethod
+        def match_column_values(
+            cls,
+            col_range: set[int],
+            available_values: Sequence[str],
+        ) -> set[str]:
+            """Match standard ``A01`` columns and Opera Phenix ``C01`` columns."""
+            result = super().match_column_values(col_range, available_values)
+            if not result:
+                patterns = {f"C{col:02d}" for col in col_range}
+                return {
+                    value
+                    for value in available_values
+                    if any(pattern in value for pattern in patterns)
+                }
+            return result
 
         @classmethod
         def metadata_value(cls, lookup: MetadataLookup) -> str | None:

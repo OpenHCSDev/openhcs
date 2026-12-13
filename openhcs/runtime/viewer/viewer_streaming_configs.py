@@ -27,7 +27,6 @@ from arraypipe.config.streaming_config_base import (
     role_slot_field,
 )
 from arraypipe.config.streaming_config_factory import (
-    StreamingConfigBehaviorMixin,
     ViewerProcessLaunchConfig,
 )
 from objectstate import abbreviation
@@ -114,7 +113,6 @@ class FijiDisplayConfig(
 @inherit_fields_as_none
 @dataclass(frozen=True)
 class NapariStreamingConfig(
-    StreamingConfigBehaviorMixin,
     StreamingConfig,
     NapariDisplayConfig,
 ):
@@ -151,7 +149,6 @@ class NapariStreamingConfig(
 @inherit_fields_as_none
 @dataclass(frozen=True)
 class FijiStreamingConfig(
-    StreamingConfigBehaviorMixin,
     StreamingConfig,
     FijiDisplayConfig,
 ):
