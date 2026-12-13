@@ -18,6 +18,7 @@ from openhcs import __version__
 from openhcs.application.knowledge_layout import OPENHCS_KNOWLEDGE_LAYOUT
 from openhcs.application.knowledge_paths import AGENT_PLUGIN_MANIFEST_PATH
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.resources.brand import BrandAsset, brand_asset_path
 
 
 class OpenHCS(Application):
@@ -57,6 +58,14 @@ class OpenHCS(Application):
                 display_name=f"Napari Viewer (port {port})",
             )
         return None
+
+    @classmethod
+    def desktop_macos_icon_path(cls) -> Path | None:
+        return brand_asset_path(BrandAsset.MACOS_ICON)
+
+    @classmethod
+    def desktop_windows_icon_path(cls) -> Path | None:
+        return brand_asset_path(BrandAsset.WINDOWS_ICON)
 
     @classmethod
     def mcp_child_environment_keys(cls) -> tuple[str, ...]:
