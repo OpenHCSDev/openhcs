@@ -41,7 +41,7 @@ from formbridge.services.zmq_server_scan_service import ZMQServerScanService
 from pyqt_reactive.dialogs.group_by_selector_dialog import GroupBySelectorDialog
 from zmqruntime.execution.logs import ExecutionWorkerLogObservation
 
-from openhcs.application.log_files import (
+from arraypipe.runtime.log_files import (
     classify_log_file,
     discover_logs,
     get_current_log_file_path,

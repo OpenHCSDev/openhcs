@@ -18,7 +18,7 @@ from python_introspect import JsonValue
 from formbridge.contracts import AgentError
 from formbridge.runtime_platform import AgentRuntimePlatform
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
-from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
+from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
 from openhcs.utils.environment import OpenHCSProcessEnvironment

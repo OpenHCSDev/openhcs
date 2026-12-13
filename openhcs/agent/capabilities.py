@@ -94,7 +94,7 @@ from arraypipe.agent.dto.session import (
     SessionEventSummary,
 )
 from openhcs.agent.dto.viewer import ViewerEndpointDiscoveryResult
-from openhcs.agent.ui_connection import AgentConnectionRequestServiceInvocation
+from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
 from arraypipe.authoring.session.operations import HeadlessOperation, SessionOperation
 from arraypipe.authoring.session.views import DatasetListView, PipelineStepsView
 

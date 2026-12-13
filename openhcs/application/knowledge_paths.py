@@ -9,6 +9,9 @@ from pathlib import Path
 KNOWLEDGE_MANIFEST_RELATIVE_PATH = Path(
     "docs/source/development/mcp_knowledge_base_manifest.json"
 )
+AGENT_PLUGIN_MANIFEST_PATH = Path(
+    "packaging/codex/openhcs/.codex-plugin/plugin.json"
+)
 PACKAGED_KNOWLEDGE_ROOT = Path("openhcs/agent/resources/knowledge")
 """The packaged knowledge root, relative to site-packages."""
 

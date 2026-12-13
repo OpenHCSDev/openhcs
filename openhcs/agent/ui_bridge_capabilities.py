@@ -77,7 +77,7 @@ from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,
 )
-from openhcs.agent.ui_connection import (
+from arraypipe.agent.ui_connection import (
     AgentConnectionRequestServiceInvocation,
     AgentUiConnectionMixin,
 )
