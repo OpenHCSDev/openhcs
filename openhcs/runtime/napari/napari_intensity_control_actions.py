@@ -152,7 +152,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
             raise ValueError(
                 f"Napari layer for route_key {route_key!r} is not mounted."
             )
-        items = server.component_groups.existing_items_for(route_key)
+        items = server.component_groups.group(route_key).existing_items()
         if not items:
             raise ValueError(
                 f"Napari route {route_key!r} has no routed image payloads."

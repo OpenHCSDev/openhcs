@@ -107,7 +107,7 @@ class NapariComponentAwareDisplayCoordinator:
             layer_key in server.layer_route_state.layers
             and server.layer_route_state.layers[layer_key] not in server.viewer.layers
         ):
-            num_items = server.component_groups.item_count(layer_key)
+            num_items = server.component_groups.group(layer_key).item_count()
             self.purge_route(layer_key)
             logger.info(
                 "🔬 NAPARI PROCESS: Reconciling state — '%s' was deleted from viewer; "
@@ -121,7 +121,7 @@ class NapariComponentAwareDisplayCoordinator:
         server = self.server
         server.layer_route_state.route(route_key).purge()
         server.display_pipeline.purge_display_work(route_key)
-        server.component_groups.purge(route_key)
+        server.component_groups.group(route_key).purge()
         server.component_values.purge(route_key)
         server.batch_processors.purge(route_key)
 
@@ -146,7 +146,7 @@ class NapariComponentAwareDisplayCoordinator:
                 layer = route_handle.layer()
                 if layer not in viewer.layers:
                     raise ValueError(f"Retirement route {route!r} is already deleted.")
-                actual = server.component_groups.producer_identities_for(route)
+                actual = server.component_groups.group(route).producer_identities()
                 if actual != frozenset(expected):
                     raise ValueError(f"Retirement producer incarnation changed for {route!r}.")
             viewport = NapariNativeViewportPresentation.for_viewer(viewer)
@@ -171,7 +171,7 @@ class NapariComponentAwareDisplayCoordinator:
         pending = server.layer_route_state.route(layer_key).pending_update()
         if pending is not None:
             return list(pending.items)
-        return list(server.component_groups.existing_items_for(layer_key) or ())
+        return list(server.component_groups.group(layer_key).existing_items() or ())
 
     def _upsert_item(
         self,

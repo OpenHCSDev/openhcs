@@ -55,8 +55,7 @@ class LabelIdMeasurementObjectRowIdentityProjectionStrategy(
             row_keys.append(row_key)
             if row_key[0] is None:
                 continue
-            if row_policy.row_has_measured_object(
-                row_mapping,
+            if row_policy.for_row(row_mapping).has_measured_object(
                 metadata_fields=metadata_fields,
             ):
                 measured_row_keys.append(row_key)
@@ -108,12 +107,11 @@ class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
                 )
             axis_key = bound_row.axis_key()
             axis_keys.append(axis_key)
-            measured = row_policy.row_has_measured_object(
-                row_mapping,
+            policy_row = row_policy.for_row(row_mapping)
+            measured = policy_row.has_measured_object(
                 metadata_fields=metadata_fields,
             )
-            if not measured and not row_policy.retains_unmeasured_compact_row(
-                row_mapping,
+            if not measured and not policy_row.retains_unmeasured_compact_row(
                 schema=schema,
             ):
                 continue
@@ -183,8 +181,7 @@ class RowSequenceMeasurementObjectRowIdentityProjectionStrategy(
                     for value in (values[row_index],)
                     if not is_structural_missing_measurement_cell(value)
                 }
-                if not row_policy.retains_unmeasured_compact_row(
-                    row_mapping,
+                if not row_policy.for_row(row_mapping).retains_unmeasured_compact_row(
                     schema=schema,
                 ):
                     continue
