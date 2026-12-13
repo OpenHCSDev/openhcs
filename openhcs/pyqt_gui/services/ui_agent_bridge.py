@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
+from arraypipe.agent.services.ui_bridge_service import UiBridgeSessionEventsOperation
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.session.code_document import (
     PlateManagerCodeDocumentAuthority,
@@ -31,10 +32,7 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
     UiSelectedPlateWorkflowResult,
 )
-from openhcs.agent.services.ui_bridge_service import (
-    UiBridgeSelectedPlateWorkflowOperation,
-    UiBridgeSessionEventsOperation,
-)
+from openhcs.agent.services.ui_bridge_service import UiBridgeSelectedPlateWorkflowOperation
 from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from openhcs.agent.ui_bridge_identities import (
     DatasetListCodeDocumentIdentity,

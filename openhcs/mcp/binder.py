@@ -7,6 +7,12 @@ from inspect import Parameter
 
 from arraypipe.agent.viewer_capabilities import ViewerCapabilityMcpBinder
 from arraypipe.mcp.server import McpCapabilityBinder, McpServerProfile
+from arraypipe.mcp.server_connection_args import (
+    McpUiBridgeConnectionRequest,
+    McpViewerConnectionToolArgs,
+    McpViewerConnectionToolFields,
+    UiBridgeConnectionToolArgs,
+)
 from arraypipe.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from arraypipe.util.jsonable import JsonValue
 from formbridge.bridge.transport import UiBridgeConnectionSpec
@@ -16,12 +22,6 @@ from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,
     create_hosted_agent_context,
-)
-from openhcs.mcp.server_connection_args import (
-    McpUiBridgeConnectionRequest,
-    McpViewerConnectionToolArgs,
-    McpViewerConnectionToolFields,
-    UiBridgeConnectionToolArgs,
 )
 
 

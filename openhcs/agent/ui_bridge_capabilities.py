@@ -17,6 +17,7 @@ from arraypipe.agent.ui_bridge_capabilities import (
     UiBridgeCapability,
     UiWorkflowMutationCapabilityMixin,
 )
+from arraypipe.agent.services.ui_bridge_service import UiBridgeSessionEventsOperation
 from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
 
 from openhcs.agent.dto.plate_selected_dto import (
@@ -29,10 +30,7 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageSampleRequest,
     SelectedPlateImageSampleResult,
 )
-from openhcs.agent.services.ui_bridge_service import (
-    UiBridgeSelectedPlateWorkflowOperation,
-    UiBridgeSessionEventsOperation,
-)
+from openhcs.agent.services.ui_bridge_service import UiBridgeSelectedPlateWorkflowOperation
 
 
 class UiSelectedPlateCapability(UiBridgeCapability):
