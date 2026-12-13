@@ -7,6 +7,7 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 
+from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiCoordinateKey,
     FijiHyperstackCoordinates,
@@ -127,15 +128,13 @@ class FijiStackSliceLabelBuilder:
 
 
 @dataclass(frozen=True)
-class FijiImageStackBuilder:
+class FijiImageStackBuilder(SpatialExtentYXFields):
     """Create an ImageJ ImageStack from typed Fiji image planes."""
 
     PLANES_PER_WORK_UNIT: ClassVar[int] = 32
 
     image_lookup: FijiImagePlaneLookup
     coordinates: FijiHyperstackCoordinates
-    width: int
-    height: int
 
     @classmethod
     def from_images(

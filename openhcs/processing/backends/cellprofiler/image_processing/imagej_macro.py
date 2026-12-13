@@ -155,15 +155,19 @@ class RunImagejMacroModule(
         macro_variable_value_setting,
     )
 
-    @dataclass(frozen=True, slots=True)
-    class InputGroup:
+    @dataclass(frozen=True, kw_only=True)
+    class _ImageFilenameGroup:
+        __slots__ = ()
         image_name: str
         filename: str
 
     @dataclass(frozen=True, slots=True)
-    class OutputGroup:
-        filename: str
-        image_name: str
+    class InputGroup(_ImageFilenameGroup):
+        pass
+
+    @dataclass(frozen=True, slots=True)
+    class OutputGroup(_ImageFilenameGroup):
+        pass
 
     @classmethod
     def input_groups(cls, module: ModuleBlock) -> tuple[InputGroup, ...]:
@@ -175,7 +179,7 @@ class RunImagejMacroModule(
                 f"each input image, got {image_names!r} and {filenames!r}."
             )
         return tuple(
-            cls.InputGroup(image_name, filename)
+            cls.InputGroup(image_name=image_name, filename=filename)
             for image_name, filename in zip(image_names, filenames, strict=True)
         )
 
@@ -189,7 +193,7 @@ class RunImagejMacroModule(
                 f"each output filename, got {filenames!r} and {image_names!r}."
             )
         return tuple(
-            cls.OutputGroup(filename, image_name)
+            cls.OutputGroup(filename=filename, image_name=image_name)
             for filename, image_name in zip(filenames, image_names, strict=True)
         )
 

@@ -173,17 +173,25 @@ class BoundParameter:
     original_value: str
 
 
+@dataclass(frozen=True, kw_only=True)
+class RepeatedRuntimeParameterBindingFields:
+    """Shared repetition and runtime parameter target fields for setting bindings."""
+
+    __slots__ = ()
+
+    repeated: bool = False
+    runtime_parameter_name: str | None = None
+
+
 @dataclass(frozen=True, slots=True)
-class SettingToKeywordBinding:
+class SettingToKeywordBinding(RepeatedRuntimeParameterBindingFields):
     """Declarative mapping from one parsed setting to one function kwarg."""
 
     setting_name: str | SettingNameFamily
     parameter_name: str | None = None
     parse: SettingParser | None = None
-    repeated: bool = False
     artifact_plan_type: type[ArtifactPlan] | None = None
     artifact_type: type[ArtifactType] | None = None
-    runtime_parameter_name: str | None = None
     sidecar_role: type[ArtifactSidecarRole] | None = None
 
     def __post_init__(self) -> None:

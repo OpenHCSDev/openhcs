@@ -31,7 +31,10 @@ from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurem
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.module_declarations import PlannedCellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
-from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import (
+    ObjectLabelsSourceStackLineageSourceRelation,
+    ParentChildLineageArtifactOutputModule,
+)
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
@@ -73,12 +76,12 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 
 
-class FilterObjectsRemovedObjectSourceRelation(SourceStackLineageSourceRelation):
+class FilterObjectsRemovedObjectSourceRelation(
+    ObjectLabelsSourceStackLineageSourceRelation
+):
     """Mark the complementary FilterObjects output derived from one input set."""
 
     relation_key: ClassVar[str] = "filter_objects_removed_object_source"
-    source_artifact_type = ObjectLabelsArtifactType
-    target_artifact_type = ObjectLabelsArtifactType
 
 
 @dataclass(frozen=True, slots=True)

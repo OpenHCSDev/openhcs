@@ -8,6 +8,7 @@ from typing import List, Tuple
 from arraypipe.memory import torch as torch_func
 
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
+from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 
 # --- Backend Imports as optional dependencies ---
 # PyTorch
@@ -36,14 +37,12 @@ class DxfMaskingMode(Enum):
 
 
 @dataclass(frozen=True)
-class ZHeightMixin:
+class ZHeightMixin(SpatialExtentYXFields):
     """Shared z, height, width declarations."""
 
     __slots__ = ()
 
     z: int
-    height: int
-    width: int
 
 
 @dataclass(frozen=True, slots=True)

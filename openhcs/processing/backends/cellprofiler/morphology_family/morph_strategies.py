@@ -24,6 +24,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
+from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
@@ -154,7 +155,7 @@ class FillObjectHolesStrategy(FillObjectsModeStrategy):
 
 
 @dataclass(frozen=True)
-class ResizeObjectsRequest:
+class ResizeObjectsRequest(SpatialExtentYXFields):
     """Runtime resize configuration independent of public module signature shape."""
 
     labels: np.ndarray
@@ -162,8 +163,6 @@ class ResizeObjectsRequest:
     factor_x: float
     factor_y: float
     factor_z: float
-    width: int
-    height: int
     planes: int
 
     @classmethod

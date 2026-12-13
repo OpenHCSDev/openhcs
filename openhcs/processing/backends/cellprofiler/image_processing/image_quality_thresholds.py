@@ -18,6 +18,9 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
+    OtsuThresholdAssignmentFields,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     running_variance_numba,
     sorted_three_class_otsu_thresholds,
@@ -92,14 +95,12 @@ class ImageQualityOtsuObjective(Enum):
 
 
 @dataclass(frozen=True, slots=True)
-class ImageQualityThresholdRequest:
+class ImageQualityThresholdRequest(OtsuThresholdAssignmentFields):
     """Exact MeasureImageQuality threshold settings for one image plane."""
 
     values: np.ndarray
     object_fraction: float
-    otsu_class_count: CellProfilerOtsuMethod
     otsu_objective: ImageQualityOtsuObjective
-    assign_middle_to_foreground: CellProfilerThresholdAssignment
 
 
 class ImageQualityThresholdStrategy(

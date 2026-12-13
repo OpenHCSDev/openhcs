@@ -16,6 +16,9 @@ from arraypipe.callable.callable_contract import CallableContract
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import setting_names
+from openhcs.interop.cellprofiler.settings_binder import (
+    RepeatedRuntimeParameterBindingFields,
+)
 
 _CELLPROFILER_SOURCE_BINDING_RULE = (
     "CellProfiler exact artifact names are resolved from the module declaration, "
@@ -46,15 +49,13 @@ _CELLPROFILER_PATTERN_COMPATIBILITY_PREFIX = (
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerArtifactBindingSummary:
+class CellProfilerArtifactBindingSummary(RepeatedRuntimeParameterBindingFields):
     """One module-owned setting that declares a compile-time artifact term."""
 
     direction: str
     kind: str
     setting_names: tuple[str, ...]
     parameter_name: str
-    runtime_parameter_name: str | None = None
-    repeated: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -19,6 +19,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    ImageOptionalMaskFieldsMixin,
+)
 
 
 class AlignmentBackendStrategy(
@@ -75,11 +78,9 @@ class NumbaNumpyAlignmentBackendStrategy(NumbaNumpyDefaultBackend, AlignmentBack
 
 
 @dataclass(frozen=True)
-class AlignOutputRequest:
+class AlignOutputRequest(ImageOptionalMaskFieldsMixin):
     """Nominal request for applying one Align output geometry."""
 
-    image: np.ndarray
-    mask: np.ndarray | None
     metadata: ImagePayloadMetadata
     offset: tuple[int, int]
     shape: tuple[int, int]

@@ -75,6 +75,7 @@ from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slic
     FlipMode,
     StraightenWormControlPoints,
     StraightenWormsSliceRequest,
+    WormTrainingFileSettingsMixin,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worms import UntangleWormsModule
 
@@ -122,6 +123,7 @@ class StraightenWormsSpecialInputPolicy:
 
 
 class StraightenWormsModule(
+    WormTrainingFileSettingsMixin,
     DeclaredObjectsInputOutputBindingsMixin,
     DeclaredImageInputOutputBindingsMixin,
     StraightenWormsSpecialInputPolicy,
@@ -144,8 +146,6 @@ class StraightenWormsModule(
     alignment_setting = "Align worms?"
     alignment_image_setting = "Alignment image"
     image_count_setting = "Image count"
-    training_file_location_setting = "Training set file location"
-    training_file_name_setting = "Training set file name"
     input_objects_runtime_parameter_name = "worm_labels"
     input_image_repeated = True
     output_image_repeated = True

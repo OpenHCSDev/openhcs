@@ -48,6 +48,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendSelection,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    ObjectSliceMeasurementFieldsMixin,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,11 +61,11 @@ ObjectIntensityRuntimeRequest: TypeAlias = (
 
 
 @dataclass(frozen=True)
-class ObjectIntensityMeasurement(ObjectIntensityFeatureValues[float]):
+class ObjectIntensityMeasurement(
+    ObjectSliceMeasurementFieldsMixin,
+    ObjectIntensityFeatureValues[float],
+):
     """Per-object CellProfiler-compatible intensity measurements."""
-
-    slice_index: int
-    object_label: int
 
     @classmethod
     def from_backend_arrays(

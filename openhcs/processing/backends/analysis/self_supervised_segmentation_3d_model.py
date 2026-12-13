@@ -7,6 +7,8 @@ from typing import Tuple, Union
 
 from arraypipe.util.lazy_gpu_imports import torch
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
+from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
+from openhcs.processing.backends.torch_projections import TorchVolumeProjectionFields
 
 nn = optional_import_or_none("torch.nn") if torch else None
 
@@ -22,14 +24,13 @@ nnModule = create_placeholder_class(
 
 
 @dataclass(frozen=True, slots=True)
-class SegmentationVolumeProjection:
+class SegmentationVolumeProjection(
+    SpatialExtentYXFields,
+    TorchVolumeProjectionFields,
+):
     """Normalize supported 3D/4D/5D volumes to [B, C, D, H, W]."""
 
-    original_ndim: int
     depth: int
-    height: int
-    width: int
-    volume: torch.Tensor
 
     @classmethod
     def from_volume(cls, image_volume: torch.Tensor) -> SegmentationVolumeProjection:

@@ -13,6 +13,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    ImageOptionalMaskFieldsMixin,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     _numpy_threshold_sum_of_entropies,
     _numpy_threshold_weighted_variance,
@@ -79,13 +82,11 @@ class NumpyThresholdDiagnosticsBackendStrategy(NativeNumpyBackend, ThresholdDiag
 
 
 @dataclass(frozen=True)
-class ThresholdDiagnosticRequest:
+class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
     """Typed inputs for one CellProfiler threshold diagnostic measurement."""
 
     backend: NumbaNumpyThresholdDiagnosticsBackendStrategy
     domain: type[ThresholdDiagnosticDomain]
-    image: np.ndarray
-    mask: np.ndarray | None
     binary_image: np.ndarray
     proven_unit_interval_scale: int | None
 

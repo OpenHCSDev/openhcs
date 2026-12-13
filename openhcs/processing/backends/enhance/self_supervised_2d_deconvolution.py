@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Tuple
 
 from arraypipe.memory import torch as torch_func
 from arraypipe.util.lazy_gpu_imports import torch
@@ -16,6 +16,7 @@ from openhcs.processing.backends.enhance.deconvolution import (
     DeconvolutionBlurMode,
     DeconvolutionBlurOperator,
 )
+from openhcs.processing.backends.torch_projections import TorchImageProjectionFields
 
 # Import torch decorator and optional_import utility
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
@@ -33,11 +34,8 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
-class Deconvolution2DImageProjection:
+class Deconvolution2DImageProjection(TorchImageProjectionFields):
     """Project 2D deconvolution inputs to [1, 1, H, W]."""
-
-    original_ndim: int
-    image: torch.Tensor
 
     @classmethod
     def from_image(cls, image: torch.Tensor) -> Deconvolution2DImageProjection:

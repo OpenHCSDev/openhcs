@@ -8,6 +8,10 @@ from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    ObjectLabelRangeFieldsMixin,
+    ObjectSliceMeasurementFieldsMixin,
+)
 
 SeedObjectLabelsInput = Annotated[
     ObjectLabelValue,
@@ -31,11 +35,9 @@ class SkeletonMeasurement(MeasurementFeatureRecord):
 
 
 @dataclass(frozen=True, slots=True)
-class ObjectSkeletonMeasurement:
+class ObjectSkeletonMeasurement(ObjectSliceMeasurementFieldsMixin):
     """Measurements for skeleton branching structures per seed object."""
 
-    slice_index: int
-    object_label: int
     number_trunks: int
     number_non_trunk_branches: int
     number_branch_ends: int
@@ -241,11 +243,8 @@ class SkeletonConvolutionFeatures:
 
 
 @dataclass(frozen=True, slots=True)
-class SkeletonLengthByLabel:
+class SkeletonLengthByLabel(ObjectLabelRangeFieldsMixin):
     """Skeleton length aggregation over propagated seed labels."""
-
-    labels: np.ndarray
-    label_range: np.ndarray
 
     def lengths(self) -> np.ndarray:
         import scipy.ndimage

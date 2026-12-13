@@ -180,7 +180,10 @@ class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):
         channel_1 = int(kwargs.get("channel_1", 0))
         channel_2 = int(kwargs.get("channel_2", 1))
         key = ColocalizationImagePairCacheKey(
-            id(request.image), id(image_data), channel_1, channel_2
+            image_payload_id=id(request.image),
+            image_data_id=id(image_data),
+            channel_1=channel_1,
+            channel_2=channel_2,
         )
         context = self._image_pairs.get(key)
         if context is None:

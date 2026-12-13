@@ -251,13 +251,20 @@ class AreaOccupiedMeasurement(MeasurementFeatureRecord):
         )
 
 
+@dataclass(frozen=True, kw_only=True)
+class AreaOccupiedSliceRequestFields:
+    """Shared slice index and optional source image name on area-occupied requests."""
+
+    __slots__ = ()
+    slice_index: int = 0
+    source_image_name: str | None = None
+
+
 @dataclass(frozen=True, slots=True)
-class BinaryAreaOccupiedRequest:
+class BinaryAreaOccupiedRequest(AreaOccupiedSliceRequestFields):
     """Measure occupied area for one binary image plane."""
 
     image: np.ndarray
-    slice_index: int = 0
-    source_image_name: str | None = None
 
     def measure(self) -> AreaOccupiedMeasurement:
         binary_mask = self.image > 0
@@ -272,12 +279,10 @@ class BinaryAreaOccupiedRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class ObjectLabelsAreaOccupiedRequest:
+class ObjectLabelsAreaOccupiedRequest(AreaOccupiedSliceRequestFields):
     """Measure occupied area for one object-label plane."""
 
     labels: ObjectLabelValue
-    slice_index: int = 0
-    source_image_name: str | None = None
 
     def measure(self) -> AreaOccupiedMeasurement:
         label_array = object_label_dense_array(self.labels)
