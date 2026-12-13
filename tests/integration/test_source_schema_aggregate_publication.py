@@ -5,6 +5,11 @@ record. The original source-schema parser must admit genuinely collapsed Z while
 the normal image writer preserves all four pass-through source planes.
 """
 
+from arraypipe.agent.services.artifact_plan_inspection_service import (
+    AgentProgressQueue,
+    CompileInspectionInput,
+    InProcessCompileInspectionGateway,
+)
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
@@ -46,11 +51,6 @@ import pytest
 import tifffile
 from arraypipe.steps.function_step import FunctionStep
 
-from openhcs.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
 from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.domains.microscopy.axes import Microscopy
 

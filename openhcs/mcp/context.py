@@ -16,9 +16,6 @@ from arraypipe.agent.services.pipeline_authoring_service import PipelineAuthorin
 from arraypipe.application import Application
 from formbridge.bridge.service import UiBridgeService
 
-from openhcs.agent.services.artifact_plan_inspection_service import (
-    ArtifactPlanInspectionService,
-)
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
@@ -71,14 +68,6 @@ class OpenHCSAgentContext(AgentContext):
     @cached_property
     def synthetic_plate_service(self) -> SyntheticPlateGenerationService:
         return SyntheticPlateGenerationService(self.path_policy, self.plate_inspection_service)
-
-    @cached_property
-    def artifact_plan_service(self) -> ArtifactPlanInspectionService:
-        return ArtifactPlanInspectionService(
-            path_policy=self.path_policy,
-            config_service=self.config_service,
-            projection_service=self.artifact_plan_projection_service,
-        )
 
     @cached_property
     def ui_bridge_service(self) -> UiBridgeService:

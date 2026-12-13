@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.services.artifact_plan_inspection_service import (
+    AgentProgressQueue,
+    CompileInspectionInput,
+    InProcessCompileInspectionGateway,
+)
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -66,11 +71,6 @@ import numpy as np
 import pytest
 import tifffile
 
-from openhcs.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
