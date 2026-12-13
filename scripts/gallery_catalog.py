@@ -35,14 +35,12 @@ from arraypipe.authoring.session.operations.datasets import (
 )
 from arraypipe.authoring.ui_identities import (
     DatasetListWidgetIdentity,
+    GlobalConfigWindowIdentity,
     LogViewerWindowIdentity,
+    MainWindowWidgetIdentity,
     PipelineEditorWidgetIdentity,
 )
-from openhcs.agent.ui_bridge_identities import (
-    GlobalConfigWindowIdentity,
-    ImageBrowserWindowIdentity,
-    MainWindowWidgetIdentity,
-)
+from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from arraypipe.qt.ui_tab_identities import DualEditorTab

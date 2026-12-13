@@ -1,153 +1,79 @@
-"""
-PyQt GUI configuration dataclasses for OpenHCS.
-
-This module defines configuration objects for the PyQt GUI components,
-following the same patterns as the core configuration system.
-Configuration is intended to be immutable and provided as Python objects.
-"""
+"""OpenHCS-specific PyQt GUI configuration declarations."""
 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated
 
-from arraypipe.config.config_cache import (
-    ConfigCacheSpec,
-    load_config_sync,
-    save_config_sync,
+from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
+from arraypipe.config.config_cache import ConfigCacheSpec
+from arraypipe.qt.config import (
+    BaseShortcutConfig,
+    BaseUIConfig,
+    load_cached_ui_config_sync_for,
+    load_cached_ui_execution_endpoint_sync_for,
+    save_ui_config_sync_for,
+    ui_config_cache_spec_for,
 )
-from arraypipe.config.config_document import ConfigDocumentCodec
-from arraypipe.config.pipeline_config import GlobalPipelineConfig
-from arraypipe.qt.config import LoggingConfig, ProgressUIConfig
 from arraypipe.util.stated_types import require_stated_field_types
+from formbridge.bridge.server import UiBridgeServerConfig
 from pyqt_reactive.qt_types import QtKeySequenceText
-from formbridge.services.system_monitor_config import PerformanceMonitorConfig
-from formbridge.strategies.preview_formatting import FormattingConfig
-from python_introspect import (
-    EnvironmentVariable,
-    validate_annotated_dataclass,
-)
-from zmqruntime.config import (
-    NonBlankString,
-    SocketPort,
-    TransportMode,
-)
+from python_introspect import EnvironmentVariable
+from zmqruntime.config import NonBlankString, SocketPort, TransportMode
 from zmqruntime.transport import get_default_transport_mode
 
-from formbridge.bridge.server import UiBridgeServerConfig
-from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
-from openhcs.application import OpenHCS
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
-
-
-from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 
 __all__ = ["UIConfigCacheEnvironment"]
 
 
-# ============================================================================
-# Declarative Keyboard Shortcuts System
-# ============================================================================
-
-
 @dataclass(frozen=True)
-class ShortcutConfig:
-    """Application-wide key sequences.
-
-    Concrete actions and their descriptions are owned by the main-window
-    ``QAction`` declarations. This object configures keys only.
-    """
-
-    time_travel_back: QtKeySequenceText = "Ctrl+Z"
-    """Step back in ObjectState history."""
-
-    time_travel_forward: QtKeySequenceText = "Ctrl+Y"
-    """Step forward in ObjectState history."""
-
-    time_travel_to_head: QtKeySequenceText = "Ctrl+Shift+Y"
-    """Return to the current ObjectState history head."""
+class ShortcutConfig(BaseShortcutConfig):
+    """OpenHCS application-wide key sequences extending ArrayPipe defaults."""
 
     show_plate_manager: QtKeySequenceText = "Ctrl+P"
     """Show the Plate Manager."""
 
-    show_pipeline_editor: QtKeySequenceText = "Ctrl+E"
-    """Show the Pipeline Editor."""
-
     show_image_browser: QtKeySequenceText = "Ctrl+I"
     """Show the Image Browser."""
-
-    show_log_viewer: QtKeySequenceText = "Ctrl+L"
-    """Show the Log Viewer."""
-
-    show_zmq_server_manager: QtKeySequenceText = "Ctrl+M"
-    """Show the ZMQ Server Manager."""
-
-    show_configuration: QtKeySequenceText = "Ctrl+G"
-    """Show the global configuration window."""
 
     show_synthetic_plate_generator: QtKeySequenceText = "Ctrl+Shift+G"
     """Show the synthetic plate generator."""
 
-    show_help: QtKeySequenceText = "F1"
-    """Show the OpenHCS knowledge base."""
-
-    quit_app: QtKeySequenceText = "Ctrl+Q"
-    """Quit OpenHCS."""
-
-    def __post_init__(self) -> None:
-        validate_annotated_dataclass(self)
-
 
 @dataclass(frozen=True, slots=True)
 class AgentUiBridgeConfig(UiBridgeServerConfig):
-    """Publish an authenticated local endpoint for inspecting the live PyQt UI.
-
-    The bridge exposes ObjectState, window, widget, action, log, and viewer
-    surfaces while the desktop process is running. It is independent of the
-    execution-server connection configured by ``OpenHCSZMQConfig``.
-    """
+    """Publish an authenticated local endpoint for inspecting the live PyQt UI."""
 
     host: Annotated[
         NonBlankString,
         EnvironmentVariable("OPENHCS_UI_BRIDGE_HOST"),
     ] = "127.0.0.1"
-    """Network interface or host published to UI bridge clients in TCP mode.
+    """Network interface or host published to UI bridge clients in TCP mode."""
 
-    Keep ``127.0.0.1`` for local-only access. IPC mode remains local and ignores
-    the network host.
-    """
     port: Annotated[
         SocketPort | None,
         EnvironmentVariable("OPENHCS_UI_BRIDGE_PORT"),
     ] = 7888
-    """UI bridge data endpoint port.
+    """UI bridge data endpoint port."""
 
-    Set an explicit free port when the bridge is enabled. ``None`` or zero asks
-    TCP mode to allocate a free port; IPC requires an explicit positive port.
-    """
     transport_mode: Annotated[
         TransportMode | None,
         EnvironmentVariable("OPENHCS_UI_BRIDGE_TRANSPORT_MODE"),
     ] = field(default_factory=get_default_transport_mode)
-    """Transport for authenticated UI bridge requests and browser control.
+    """Transport for authenticated UI bridge requests and browser control."""
 
-    IPC is local-only and TCP uses ``host`` and ``port``. The field's generated
-    default selects the platform preference; an explicit ``None`` uses the
-    bridge's TCP fallback.
-    """
     enabled: Annotated[
         bool,
         EnvironmentVariable("OPENHCS_ENABLE_UI_BRIDGE"),
     ] = True
-    """Start the authenticated UI bridge and publish its descriptor with the GUI.
+    """Start the authenticated UI bridge and publish its descriptor with the GUI."""
 
-    Disable this to prevent MCP and other local agent clients from attaching to
-    the live desktop session.
-    """
     descriptor_directory_path: Annotated[
         Path | None,
         EnvironmentVariable(
@@ -155,11 +81,8 @@ class AgentUiBridgeConfig(UiBridgeServerConfig):
             clear_on_empty=True,
         ),
     ] = None
-    """Directory for generated bridge descriptor files.
+    """Directory for generated bridge descriptor files."""
 
-    ``None`` uses the platform runtime directory. This field is ignored when
-    ``descriptor_file_path`` selects an exact file.
-    """
     descriptor_file_path: Annotated[
         Path | None,
         EnvironmentVariable(
@@ -167,47 +90,12 @@ class AgentUiBridgeConfig(UiBridgeServerConfig):
             clear_on_empty=True,
         ),
     ] = None
-    """Exact path for the live bridge descriptor.
-
-    When set, this overrides ``descriptor_directory_path``. The server removes
-    the descriptor during orderly shutdown.
-    """
+    """Exact path for the live bridge descriptor."""
 
 
 @dataclass(frozen=True)
-class UIConfig:
-    """Immutable process-level policy for one OpenHCS desktop session.
-
-    The configuration owns performance sampling, progress coalescing,
-    shortcuts, execution transport, the authenticated agent bridge, and GUI
-    logging. The live configuration form edits it through ObjectState so value
-    history and provenance remain authoritative.
-    """
-
-    check_for_updates_on_startup: bool = True
-    """Check the official release service after the desktop UI becomes ready.
-
-    The check is asynchronous and only offers an update when a newer stable
-    release exists. OpenHCS never downloads or installs an update without the
-    user's confirmation.
-    """
-
-    # Component configurations
-    list_previews: FormattingConfig = field(default_factory=FormattingConfig)
-    """Plate Manager and Pipeline Editor row wrapping and preview detail.
-
-    Field choices and abbreviations come from their configuration declarations.
-    Saving applies these display settings to both panels without restarting;
-    full values remain available in the editors and code mode.
-    """
-
-    performance_monitor: PerformanceMonitorConfig = field(
-        default_factory=PerformanceMonitorConfig
-    )
-    """Sampling, history, and plot-rendering policy for the system performance monitor."""
-
-    progress: ProgressUIConfig = field(default_factory=ProgressUIConfig)
-    """Rate limit for coalescing background progress messages into GUI updates."""
+class UIConfig(BaseUIConfig):
+    """Immutable process-level policy for one OpenHCS desktop session."""
 
     shortcuts: ShortcutConfig = field(default_factory=ShortcutConfig)
     """Application-wide key sequences for declared main-window actions."""
@@ -218,102 +106,35 @@ class UIConfig:
     agent_bridge: AgentUiBridgeConfig = field(default_factory=AgentUiBridgeConfig)
     """Authenticated local endpoint through which MCP clients inspect and edit the live UI."""
 
-    logging: LoggingConfig = field(default_factory=LoggingConfig)
-    """GUI-process log threshold, console/file destinations, and file rotation policy."""
-
-    @classmethod
-    def object_state_scope_id(cls) -> str:
-        """Return the ObjectState scope owned by this process-global config type."""
-
-        return f"{cls.__module__}.{cls.__qualname__}"
-
 
 require_stated_field_types(UIConfig)
 
 
-@dataclass(frozen=True)
-class PyQtGuiRuntimeContext:
-    """Startup-resolved GUI runtime context shared by app and main window."""
-
-    ui_config: UIConfig
-    pipeline_runtime: GlobalPipelineConfig = field(default_factory=GlobalPipelineConfig)
-
-    def with_pipeline_runtime(
-        self,
-        pipeline_runtime: GlobalPipelineConfig,
-    ) -> PyQtGuiRuntimeContext:
-        return replace(self, pipeline_runtime=pipeline_runtime)
-
-    def with_ui_config(self, ui_config: UIConfig) -> PyQtGuiRuntimeContext:
-        return replace(self, ui_config=ui_config)
-
-
-# --- Default Configuration Providers ---
-
-
 def get_default_ui_config() -> UIConfig:
-    """
-    Provides a default instance of UIConfig.
-
-    This function provides sensible defaults for the PyQt GUI application,
-    following the same pattern as GlobalPipelineConfig().
-
-    Returns:
-        UIConfig: Default configuration instance
-    """
+    """Provide a default instance of UIConfig with environment overrides."""
     logger.debug("Initializing with default UIConfig.")
     return UIConfig(agent_bridge=AgentUiBridgeConfig.from_environment())
 
 
 def ui_config_cache_spec() -> ConfigCacheSpec[UIConfig]:
     """Return the typed persistence identity for the process UI config."""
-
-
-    return ConfigCacheSpec(
-        config_type=UIConfig,
-        cache_file=(
-            UIConfigCacheEnvironment.cache_file_path()
-            or OpenHCS.xdg_paths().config_file("ui_config.config")
-        ),
-    )
+    return ui_config_cache_spec_for(UIConfig)
 
 
 def load_cached_ui_config_sync() -> UIConfig:
     """Load persisted UI settings and apply authoritative environment overrides."""
-
-
-    cached = load_config_sync(ui_config_cache_spec())
-    base = cached if cached is not None else get_default_ui_config()
-    return replace(
-        base,
-        agent_bridge=AgentUiBridgeConfig.from_environment(base.agent_bridge),
+    return load_cached_ui_config_sync_for(
+        UIConfig,
+        agent_bridge_type=AgentUiBridgeConfig,
+        default_factory=get_default_ui_config,
     )
 
 
 def load_cached_ui_execution_endpoint_sync() -> OpenHCSZMQConfig:
     """Project the execution endpoint directly from the canonical UI document."""
-
-
-    cache_file = ui_config_cache_spec().cache_file
-    if not cache_file.exists():
-        return OpenHCSZMQConfig()
-    try:
-        return ConfigDocumentCodec.project_dataclass_field_from_source(
-            cache_file.read_text(encoding="utf-8"),
-            expected_config_type=UIConfig,
-            expected_field_type=OpenHCSZMQConfig,
-        )
-    except (OSError, SyntaxError, LookupError, RuntimeError, TypeError, ValueError) as error:
-        logger.warning(
-            "Failed to project execution endpoint from %s: %s",
-            cache_file,
-            error,
-        )
-        return OpenHCSZMQConfig()
+    return load_cached_ui_execution_endpoint_sync_for(UIConfig, OpenHCSZMQConfig)
 
 
 def save_ui_config_sync(config: UIConfig) -> bool:
     """Persist the exact process UI configuration."""
-
-
-    return save_config_sync(config, ui_config_cache_spec())
+    return save_ui_config_sync_for(config, UIConfig)

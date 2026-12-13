@@ -73,11 +73,11 @@ from zmqruntime import EndpointConnectionCancelledError
 from formbridge.selection import AllItems, SelectedItems
 from arraypipe.authoring.ui_identities import (
     DatasetListWidgetIdentity,
+    MainWindowWidgetIdentity,
     PipelineEditorWidgetIdentity,
     SystemMonitorWindowIdentity,
     ZmqServerManagerWindowIdentity,
 )
-from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from formbridge.contracts import AgentError
@@ -92,7 +92,14 @@ from arraypipe.callable.custom_functions.templates import get_default_template
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot
 from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_analysis_results
-from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, ShortcutConfig, UIConfig
+from arraypipe.qt.config import QtGuiRuntimeContext
+from arraypipe.qt.services.main_window_workflows import (
+    MainWindowEmbeddedWidgets,
+    MainWindowLifecycleWorkflow,
+    MainWindowPipelineActions,
+    MainWindowUiBridgeLifecycle,
+)
+from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
 from openhcs.desktop.restart import DesktopSessionRestart
 from openhcs.desktop.update import (
     DesktopRestartSession,
@@ -105,13 +112,7 @@ from openhcs.desktop.update import (
     DesktopUpdateError,
     DesktopUpdateService,
 )
-from openhcs.pyqt_gui.services.main_window_workflows import (
-    MainWindowEmbeddedWidgets,
-    MainWindowLifecycleWorkflow,
-    MainWindowPipelineActions,
-    MainWindowUiBridgeLifecycle,
-    build_main_window_specs,
-)
+from openhcs.pyqt_gui.services.main_window_workflows import build_main_window_specs
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from arraypipe.qt.widgets.pipeline_editor import PipelineEditorWidget
@@ -206,7 +207,7 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
     def __init__(
         self,
         *,
-        runtime_context: PyQtGuiRuntimeContext,
+        runtime_context: QtGuiRuntimeContext[UIConfig],
         function_catalog_service: ZMQFunctionCatalogService,
     ):
         """
@@ -646,7 +647,7 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
 
     def show_plate_manager(self):
         """Show plate manager widget if not already visible."""
-        self.embedded_widgets.show_plate_manager()
+        self.embedded_widgets.show_dataset_manager()
 
     def show_pipeline_editor(self):
         """Show pipeline editor widget if not already visible."""

@@ -17,7 +17,7 @@ from pyqt_reactive.bridge.windows import (
     ManagedWindowActionProvider,
     WindowCatalogProjectionABC,
 )
-from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
+from arraypipe.authoring.ui_identities import MainWindowWidgetIdentity
 
 from pyqt_reactive.bridge.host import UiBridgeHostWindow
 MAIN_WINDOW_ACTION_PROVIDER_IDENTITY = UiActionProviderIdentity.from_widget_declaration(

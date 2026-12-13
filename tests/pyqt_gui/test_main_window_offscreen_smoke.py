@@ -127,14 +127,15 @@ def _run_main_window(port: int):
     import openhcs  # noqa: F401
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
     from openhcs.pyqt_gui.app import OpenHCSPyQtApp
-    from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, get_default_ui_config
+    from arraypipe.qt.config import QtGuiRuntimeContext
+    from openhcs.pyqt_gui.config import get_default_ui_config
     from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 
     ui_config = get_default_ui_config()
     ui_config = replace(ui_config, zmq=replace(ui_config.zmq, default_port=port))
     app = OpenHCSPyQtApp(
         sys.argv[:1],
-        runtime_context=PyQtGuiRuntimeContext(
+        runtime_context=QtGuiRuntimeContext(
             ui_config, pipeline_runtime=GlobalPipelineConfig()
         ),
     )

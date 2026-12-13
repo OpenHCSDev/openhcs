@@ -590,8 +590,10 @@ def run_installed_live_mcp_smoke(
         UiWindowCatalog,
     )
     from arraypipe.agent.services.runtime_server_service import RuntimeServerService
-    from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
-    from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
+    from arraypipe.authoring.ui_identities import (
+        DatasetListWidgetIdentity,
+        MainWindowWidgetIdentity,
+    )
     from openhcs.authoring.session.operations.datasets import ShowDatasetCode
     from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
@@ -823,11 +825,8 @@ def run_installed_gui_smoke(
     from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
     from openhcs.pyqt_gui.app import OpenHCSPyQtApp
-    from arraypipe.qt.config import LoggingConfig
-    from openhcs.pyqt_gui.config import (
-        PyQtGuiRuntimeContext,
-        UIConfig,
-    )
+    from arraypipe.qt.config import LoggingConfig, QtGuiRuntimeContext
+    from openhcs.pyqt_gui.config import UIConfig
     from arraypipe.qt.services.logging_config import configure_gui_logging
 
     package_path = Path(openhcs.__file__).resolve()
@@ -848,7 +847,7 @@ def run_installed_gui_smoke(
     os.environ[OpenHCSUiBridgeApplication.descriptor_file_variable] = str(
         descriptor_path
     )
-    runtime_context = PyQtGuiRuntimeContext(
+    runtime_context = QtGuiRuntimeContext(
         ui_config=ui_config,
         pipeline_runtime=GlobalPipelineConfig(),
     )

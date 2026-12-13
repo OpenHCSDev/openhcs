@@ -258,10 +258,8 @@ def main(
             return 1
 
         # Load configuration
-        from openhcs.pyqt_gui.config import (
-            PyQtGuiRuntimeContext,
-            load_cached_ui_config_sync,
-        )
+        from arraypipe.qt.config import QtGuiRuntimeContext
+        from openhcs.pyqt_gui.config import load_cached_ui_config_sync
 
         ui_config = load_cached_ui_config_sync()
         log_file = setup_logging(
@@ -276,7 +274,7 @@ def main(
             logging.info("Log file: %s", log_file)
 
         config = load_configuration(args.config)
-        runtime_context = PyQtGuiRuntimeContext(
+        runtime_context = QtGuiRuntimeContext(
             ui_config,
             pipeline_runtime=config,
         )
