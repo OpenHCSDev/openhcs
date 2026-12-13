@@ -2,18 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
-from arraypipe.config.pipeline_config import (
-    GlobalPipelineConfig,
-    PipelineConfig,
-    SourceBindingsConfig,
-    StepSourceBindingsConfig,
-)
-from arraypipe.io.pycodify_formatters import FunctionStepFormatter
-from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
-from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
-from arraypipe.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
-from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
+from arraypipe.config import pipeline_config
 from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.steps.function_step import FunctionStep
@@ -30,56 +19,6 @@ from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,
     prepare_cellprofiler_input_workspace,
 )
-
-
-class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
-    topic_id = "pipeline_model"
-    title = "OpenHCS pipeline model"
-    summary = (
-        "How OpenHCS represents user work as FunctionStep declarations, lazy "
-        "configuration, and rendered reviewable source."
-    )
-    concepts_text = (
-        "FunctionStep is the declaration object agents should reason about; MCP drafts FunctionStepSpec DTOs and only later resolves them into FunctionStep objects.",
-        "GlobalPipelineConfig owns session defaults; PipelineConfig represents per-pipeline lazy overrides without materializing inherited defaults.",
-        "FunctionStepTransportAuthority normalizes callable identity before serialization, compile, or process-boundary transport.",
-        "Rendered Python is a review/export artifact, not the canonical MCP state.",
-    )
-
-    def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-        return (
-            InternalApiSymbolSpec(
-                "core.FunctionStep",
-                FunctionStep.__name__,
-                "Pipeline declaration authority for one processing step.",
-                FunctionStep,
-            ),
-            InternalApiSymbolSpec(
-                "core.GlobalPipelineConfig",
-                GlobalPipelineConfig.__name__,
-                "Session-wide default configuration authority.",
-                GlobalPipelineConfig,
-            ),
-            InternalApiSymbolSpec(
-                "core.PipelineConfig",
-                PipelineConfig.__name__,
-                "Per-pipeline lazy override configuration authority.",
-                PipelineConfig,
-                GlobalPipelineConfig,
-            ),
-            InternalApiSymbolSpec(
-                "core.FunctionStepTransportAuthority",
-                FunctionStepTransportAuthority.__name__,
-                "Canonical callable normalization before source/process transport.",
-                FunctionStepTransportAuthority,
-            ),
-            InternalApiSymbolSpec(
-                "serialization.FunctionStepFormatter",
-                FunctionStepFormatter.__name__,
-                "Python source rendering authority for FunctionStep declarations.",
-                FunctionStepFormatter,
-            ),
-        )
 
 
 class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
@@ -138,10 +77,10 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "core.PipelineConfig",
-                PipelineConfig.__name__,
+                pipeline_config.PipelineConfig.__name__,
                 "Ordinary public pipeline configuration returned by translation.",
-                PipelineConfig,
-                GlobalPipelineConfig,
+                pipeline_config.PipelineConfig,
+                pipeline_config.GlobalPipelineConfig,
             ),
         )
 
@@ -170,15 +109,15 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingsConfig",
-                SourceBindingsConfig.__name__,
+                pipeline_config.SourceBindingsConfig.__name__,
                 "Pipeline-level source-universe and semantic binding declaration.",
-                SourceBindingsConfig,
+                pipeline_config.SourceBindingsConfig,
             ),
             InternalApiSymbolSpec(
                 "source.StepSourceBindingsConfig",
-                StepSourceBindingsConfig.__name__,
+                pipeline_config.StepSourceBindingsConfig.__name__,
                 "First-class FunctionStep field for semantic input bindings.",
-                StepSourceBindingsConfig,
+                pipeline_config.StepSourceBindingsConfig,
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingWorkspaceProjector",
@@ -197,54 +136,5 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
                 "prepare_cellprofiler_input_workspace",
                 "High-level CellProfiler input workspace preparation function.",
                 prepare_cellprofiler_input_workspace,
-            ),
-        )
-
-
-class ExecutionRuntimeArchitectureTopic(ArchitectureTopicProjection):
-    topic_id = "execution_runtime"
-    title = "Compile and execution runtime"
-    summary = (
-        "How authored pipelines become normalized execution submissions without "
-        "exposing live orchestrator objects."
-    )
-    concepts_text = (
-        "MCP should create draft refs and submissions, not expose live PipelineOrchestrator methods.",
-        "ZMQ execution payloads are the process boundary authority for compile and run requests.",
-        "PipelineExecutionSubmission is the client-side nominal payload; ZMQExecutionRequestPayload is the server-side normalized request.",
-    )
-
-    def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-
-        return (
-            InternalApiSymbolSpec(
-                "core.PipelineOrchestrator",
-                PipelineOrchestrator.__name__,
-                "Core compile/execution coordinator; exposed to agents only through handles.",
-                PipelineOrchestrator,
-            ),
-            InternalApiSymbolSpec(
-                "core.FunctionStepTransportAuthority",
-                FunctionStepTransportAuthority.__name__,
-                "Normalizes pipeline definitions before execution transport.",
-                FunctionStepTransportAuthority,
-            ),
-            InternalApiSymbolSpec(
-                "runtime.PipelineExecutionSubmission",
-                PipelineExecutionSubmission.__name__,
-                "Client-side nominal ZMQ execution payload.",
-                PipelineExecutionSubmission,
-            ),
-            InternalApiSymbolSpec(
-                "runtime.ZMQExecutionRequestPayload",
-                ZMQExecutionRequestPayload.__name__,
-                "Server-side normalized execution request payload.",
-                ZMQExecutionRequestPayload,
-            ),
-            InternalApiSymbolSpec(
-                "runtime.ZMQExecutionClient",
-                ZMQExecutionClient.__name__,
-                "ZMQ client for compile/run submissions.",
-                ZMQExecutionClient,
             ),
         )
