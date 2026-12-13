@@ -31,15 +31,21 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceIdentityMixin
 
 
+@dataclass(frozen=True, kw_only=True)
+class CellProfilerImagePayloadMixin(CellProfilerSourceIdentityMixin):
+    """Shared callable payload and ordered source aliases for CP image requests."""
+
+    payload: RuntimeCallableArgument
+    source_aliases: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CellProfilerImageRequest(CellProfilerSourceIdentityMixin):
+class CellProfilerImageRequest(CellProfilerImagePayloadMixin):
     """CellProfiler image domain, callable kwargs, and ordered source aliases."""
 
     SOURCE_ALIASES_FIELD_NAME: ClassVar[str] = "CellProfilerImageRequest.source_aliases"
 
     image_count: int
-    payload: RuntimeCallableArgument
-    source_aliases: tuple[str, ...] = ()
     kwargs: Mapping[str, object] = field(default_factory=dict)
 
     input_binding_request: RuntimeAdapterRequest | None = None
@@ -106,7 +112,7 @@ class CellProfilerImageRequest(CellProfilerSourceIdentityMixin):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CellProfilerMeasurementImage(
-    CellProfilerSourceIdentityMixin,
+    CellProfilerImagePayloadMixin,
     MeasurementImageAlignmentSource,
 ):
     """One resolved image payload used by object measurement modules."""
@@ -116,8 +122,6 @@ class CellProfilerMeasurementImage(
         "CellProfilerMeasurementImage.source_aliases"
     )
 
-    payload: RuntimeCallableArgument
-    source_aliases: tuple[str, ...] = ()
     align_to_labels: bool = True
     reference_domain: type[MeasurementImageReferenceDomain] = SourceImageReference
 

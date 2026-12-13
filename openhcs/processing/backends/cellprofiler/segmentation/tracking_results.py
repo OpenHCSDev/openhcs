@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, ClassVar, NamedTuple
 
 import numpy as np
@@ -27,19 +27,25 @@ from openhcs.processing.backends.cellprofiler.segmentation.tracking_display impo
 TrackingObjectFrameKey = tuple[int, int]
 
 
-@dataclass(slots=True)
-class TrackingObjectMeasurement(MeasurementFeatureRecord):
-    """Raw TrackObjects measurements before CP row projection."""
+@dataclass(frozen=True, kw_only=True)
+class TrackingMeasurementRecord(MeasurementFeatureRecord):
+    """Shared TrackObjects measurement value-field, slice, and scale metadata."""
 
     measurement_value_field: ClassVar[MeasurementRowValueField] = (
         MeasurementRowValueField.MEASUREMENT_VALUE
     )
     slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    object_label: Annotated[int, MeasurementRowAxisField.OBJECT_LABEL]
     scale: Annotated[int, MeasurementRowAxisField.SCALE]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TrackingObjectMeasurement(TrackingMeasurementRecord):
+    """Raw TrackObjects measurements before CP row projection."""
+
+    object_label: Annotated[int, MeasurementRowAxisField.OBJECT_LABEL]
     displacement: float
     distance_traveled: float
-    final_age: int
+    final_age: float
     integrated_distance: float
     label: int
     lifetime: int
@@ -50,15 +56,10 @@ class TrackingObjectMeasurement(MeasurementFeatureRecord):
     trajectory_y: float
 
 
-@dataclass(frozen=True, slots=True)
-class TrackingImageMeasurement(MeasurementFeatureRecord):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TrackingImageMeasurement(TrackingMeasurementRecord):
     """Raw TrackObjects image-level count measurements."""
 
-    measurement_value_field: ClassVar[MeasurementRowValueField] = (
-        MeasurementRowValueField.MEASUREMENT_VALUE
-    )
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    scale: Annotated[int, MeasurementRowAxisField.SCALE]
     new_object_count: int
     lost_object_count: int
     split_object_count: int
@@ -271,19 +272,22 @@ def _tracking_object_rows(
 def _apply_final_age_measurements(frame_results: TrackingFrameResults) -> None:
     labels_by_frame: dict[int, set[int]] = {}
     object_values: dict[TrackingObjectFrameKey, tuple[int, int]] = {}
-    final_age_records: dict[TrackingObjectFrameKey, TrackingObjectMeasurement] = {}
+    final_age_slots: dict[
+        TrackingObjectFrameKey, tuple[list[TrackingObjectMeasurement], int]
+    ] = {}
     for frame_result in frame_results:
         slice_index = frame_result.slice_index
-        for measurement in frame_result.object_rows:
+        for row_index, measurement in enumerate(frame_result.object_rows):
             object_label = measurement.object_label
             key = (slice_index, object_label)
             track_label = int(float(measurement.label))
             labels_by_frame.setdefault(slice_index, set()).add(track_label)
             object_values[key] = (track_label, int(measurement.lifetime))
-            final_age_records[key] = measurement
+            final_age_slots[key] = (frame_result.object_rows, row_index)
     last_slice_index = frame_results[-1].slice_index if frame_results else 0
     for (slice_index, object_label), (track_label, lifetime) in object_values.items():
         next_labels = labels_by_frame.get(slice_index + 1, set())
         if slice_index != last_slice_index and track_label in next_labels:
             continue
-        final_age_records[slice_index, object_label].final_age = int(lifetime)
+        rows, row_index = final_age_slots[slice_index, object_label]
+        rows[row_index] = replace(rows[row_index], final_age=int(lifetime))

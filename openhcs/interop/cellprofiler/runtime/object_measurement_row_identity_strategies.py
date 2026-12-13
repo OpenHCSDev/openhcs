@@ -15,11 +15,13 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     MeasurementObjectRowIdentityProjectionStrategy,
+    ObjectMeasurementRowCompletionSchema,
+    ObjectMeasurementRowPolicyContract,
+)
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ObjectMeasurementProjectedRowKey,
     ObjectMeasurementProjectedRowKeys,
-    ObjectMeasurementRowCompletionSchema,
     ObjectMeasurementRowIdentityProjectionResult,
-    ObjectMeasurementRowPolicyContract,
     ObjectMeasurementSliceRowKeys,
 )
 

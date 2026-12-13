@@ -489,6 +489,18 @@ class NumpyBackend:
     memory_type: ClassVar[MemoryType] = MemoryType.NUMPY
 
 
+class NumpyDefaultBackend(NumpyBackend):
+    """Mixin: NumPy-memory default backend (memory_type, is_default_backend)."""
+
+    is_default_backend: ClassVar[bool] = True
+
+
+class NumpyNonDefaultBackend(NumpyBackend):
+    """Mixin: NumPy-memory non-default backend (memory_type, is_default_backend)."""
+
+    is_default_backend: ClassVar[bool] = False
+
+
 class NumbaNumpyBackend(NumpyBackend):
     """Mixin: Numba+NumPy backend (memory_type, provider, non-default)."""
 
@@ -551,6 +563,8 @@ __all__ = [
     "NumbaNumpyDefaultBackend",
     "NumbaBackendProvider",
     "NumpyBackend",
+    "NumpyDefaultBackend",
+    "NumpyNonDefaultBackend",
     "OpencvBackendProvider",
     "OpenCVNumpyBackend",
     "PyclesperantoBackendProvider",

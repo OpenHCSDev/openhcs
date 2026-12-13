@@ -43,14 +43,16 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_polic
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     CellProfilerModuleAuthority,
     MeasurementObjectRowIdentityProjectionStrategy,
-    ObjectMeasurementIdsByAxis,
-    ObjectMeasurementProjectedRowKeys,
     ObjectMeasurementRowCompletionSchema,
-    ObjectMeasurementRowIdentityProjectionResult,
-    ObjectMeasurementRowOrdinalProjectionState,
     ObjectMeasurementRowPolicyContract,
 )
 from collections.abc import Mapping
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
+    ObjectMeasurementIdsByAxis,
+    ObjectMeasurementProjectedRowKeys,
+    ObjectMeasurementRowIdentityProjectionResult,
+    ObjectMeasurementRowOrdinalProjectionState,
+)
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )

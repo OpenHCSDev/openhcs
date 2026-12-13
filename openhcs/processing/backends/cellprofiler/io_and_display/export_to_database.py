@@ -33,6 +33,7 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
     WELL_METADATA_TAG,
     CellProfilerDatabaseExportSettings,
     CellProfilerObjectTableMode,
+    DatabaseExportGroupFields,
 )
 from openhcs.interop.cellprofiler.analyst_projection import (
     CPAPropertiesRenderer,
@@ -112,12 +113,10 @@ def _parse_overwrite_mode(
     return parsed
 
 
-@dataclass(frozen=True)
-class _ExportToDatabaseBoundArguments:
+@dataclass(frozen=True, kw_only=True)
+class _ExportToDatabaseBoundArguments(DatabaseExportGroupFields):
     selected_objects: tuple[str, ...]
     image_channels: tuple[object, ...]
-    wants_group_fields: bool
-    group_fields: tuple[str, ...] | None = None
 
     @classmethod
     def from_mapping(cls, arguments: Mapping[str, Any]) -> _ExportToDatabaseBoundArguments:

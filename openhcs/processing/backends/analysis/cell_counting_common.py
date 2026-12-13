@@ -190,13 +190,19 @@ class ThresholdMethod(Enum):
     MANUAL = "manual"
 
 
-@dataclass(frozen=True)
-class CellCountMeasurementFields:
-    """Shared measurement fields for cell counting results and serializable rows."""
+@dataclass(frozen=True, kw_only=True)
+class SliceCellCountFields:
+    """Shared slice index and detected cell count."""
 
     slice_index: int
-    method: str
     cell_count: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellCountMeasurementFields(SliceCellCountFields):
+    """Shared measurement fields for cell counting results and serializable rows."""
+
+    method: str
     cell_positions: list[tuple[float, float]]
     cell_areas: list[float]
     cell_intensities: list[float]
@@ -204,7 +210,7 @@ class CellCountMeasurementFields:
     parameters_used: dict[str, Any]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CellCountResult(CellCountMeasurementFields):
     """Results for single-channel cell counting."""
 

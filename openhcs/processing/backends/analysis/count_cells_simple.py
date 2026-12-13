@@ -36,6 +36,7 @@ from openhcs.processing.backends.analysis.binary_component_segmentation import (
     _label_binary_components,
     _relabel_by_keep_mask,
 )
+from openhcs.processing.backends.analysis.cell_counting_common import SliceCellCountFields
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import MetaXpressWavelengthSettings
 from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     DualChannelCellResult,
@@ -152,12 +153,9 @@ class SimpleCellSegmentationConfig:
         )
 
 
-@dataclass(frozen=True)
-class SimpleCellCountResult:
+@dataclass(frozen=True, kw_only=True)
+class SimpleCellCountResult(SliceCellCountFields):
     """Canonical result schema for simple single-channel counting."""
-
-    slice_index: int
-    cell_count: int
 
 
 # Make the Enums importable/stable for multiprocessing/ZMQ pickling

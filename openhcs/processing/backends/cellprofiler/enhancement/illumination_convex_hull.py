@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from arraybridge.types import MemoryType
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 
@@ -11,8 +10,9 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     LegacyFastNumpyBackend,
-    NativeBackendProvider,
+    NativeNumpyBackend,
     NumbaNumpyBackend,
+    NumpyDefaultBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import (
     CellProfilerLabelHull,
@@ -101,13 +101,11 @@ class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
 
 
 class NativeExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
-    ConvexHullSmoothingBackendStrategy
+    NativeNumpyBackend,
+    NumpyDefaultBackend,
+    ConvexHullSmoothingBackendStrategy,
 ):
     """Reference exact level-set convex-hull reconstruction for NumPy planes."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NativeBackendProvider
-    is_default_backend = True
 
 
 def _native_exact_level_set_convex_hull_smoothing(

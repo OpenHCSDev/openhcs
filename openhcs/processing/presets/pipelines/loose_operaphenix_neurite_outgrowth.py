@@ -67,7 +67,10 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import Iden
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     threshold,
 )
-from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
+from openhcs.processing.presets.demo_contribution import (
+    PipelineDemoContribution,
+    PresetPipelineInputs,
+)
 from openhcs.domains.microscopy.axes import Microscopy
 
 NEURITE_BRANCHPOINT_IMAGE_NAME = "NeuriteBranchpoints"
@@ -82,12 +85,10 @@ class SemanticImageSource:
     channel: str
 
 
-@dataclass(frozen=True, slots=True)
-class LooseOperaPhenixNeuriteInputs:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LooseOperaPhenixNeuriteInputs(PresetPipelineInputs):
     """Portable input and output boundary for this example pipeline."""
 
-    plate_path: Path
-    output_root: Path
     well: str
     site: str
     z_index: str
