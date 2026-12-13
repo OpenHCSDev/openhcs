@@ -28,7 +28,7 @@ from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 apply_early_silent_log_level()
 
-from openhcs.gui_startup import GuiStartupProgressReporterABC
+from arraypipe.desktop.gui_startup import GuiStartupProgressReporterABC
 from openhcs import __version__ as OPENHCS_VERSION
 
 

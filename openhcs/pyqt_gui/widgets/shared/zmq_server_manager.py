@@ -39,7 +39,7 @@ from formbridge.bridge.dto import (
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from formbridge.bridge.contracts import UiLiveOverviewWidget
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-from openhcs.pyqt_gui.widgets.shared.server_browser.live_tree_sync import (
+from arraypipe.qt.widgets.shared.server_browser.live_tree_sync import (
     LiveServerTreeSync,
 )
 from arraypipe.qt.widgets.shared.server_browser.presentation_models import (
