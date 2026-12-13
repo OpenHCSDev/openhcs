@@ -141,7 +141,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             layer_selected = layer is self.viewer.layers.selection.active
             data_shape = self.layer_data_shape(layer)
             native_transform = self.layer_native_transform(layer)
-        result_selection = NapariResultElementSelections.state(layer)
+        result_selection = NapariResultElementSelections(layer).state()
         component_values = self.component_values_for(dimension_state, item_tuple)
         payload_summaries = self.payload_summaries_for(dimension_state, item_tuple)
         producer_identities = tuple(

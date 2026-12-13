@@ -430,7 +430,7 @@ class NapariNavigationControlAction(
 
         data_index = request.data_index
         if data_index is not None:
-            NapariResultElementSelections.require_data_index(layer, data_index)
+            NapariResultElementSelections(layer).require_data_index(data_index)
             result_axis_indices = self.result_element_axis_indices(
                 server,
                 layer,
@@ -555,7 +555,7 @@ class NapariNavigationControlAction(
     ) -> dict[str, int]:
         """Derive one result element's route-local slice from native geometry."""
 
-        NapariResultElementSelections.require_data_index(layer, data_index)
+        NapariResultElementSelections(layer).require_data_index(data_index)
         dimension_state = server.layer_route_state.dimension_state_for(route_key)
         if not dimension_state.axis_labels:
             return {}

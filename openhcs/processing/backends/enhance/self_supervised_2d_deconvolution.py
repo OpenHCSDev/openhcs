@@ -37,16 +37,6 @@ logger = logging.getLogger(__name__)
 class Deconvolution2DImageProjection(TorchImageProjectionFields):
     """Project 2D deconvolution inputs to [1, 1, H, W]."""
 
-    @classmethod
-    def from_image(cls, image: torch.Tensor) -> Deconvolution2DImageProjection:
-        if image.ndim == 2:
-            return cls(original_ndim=2, image=image.unsqueeze(0).unsqueeze(0).float())
-        if image.ndim == 3:
-            return cls(original_ndim=3, image=image.unsqueeze(1).float())
-        if image.ndim == 4:
-            return cls(original_ndim=4, image=image.float())
-        raise ValueError(f"Unsupported image ndim: {image.ndim}")
-
 
 nnModule = create_placeholder_class(
     "Module",  # Name for the placeholder if generated

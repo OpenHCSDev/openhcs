@@ -1,7 +1,7 @@
 """Shared CellProfiler mask-normalized smoothing primitives."""
 
 from __future__ import annotations
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
@@ -19,6 +19,9 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
+)
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    RuntimeKwargsRecord,
 )
 from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import (
     GaussianKernel1D,
@@ -590,24 +593,17 @@ def reducenoise(
 
 
 @dataclass(frozen=True)
-class _SmoothBatchKwargs:
-    smoothing_method: SmoothingMethod
-    smoothing_backend_provider: BackendProviderInput
+class _SmoothBatchKwargs(RuntimeKwargsRecord):
+    smoothing_method: SmoothingMethod = SmoothingMethod.GAUSSIAN_FILTER
+    smoothing_backend_provider: BackendProviderInput = (
+        DEFAULT_CELLPROFILER_BACKEND_SELECTION
+    )
     auto_object_size: bool = True
     object_size: float = 16.0
 
-    @classmethod
-    def from_mapping(cls, kwargs: Mapping[str, Any]) -> _SmoothBatchKwargs:
-        return cls(
-            smoothing_method=kwargs.get(
-                "smoothing_method", SmoothingMethod.GAUSSIAN_FILTER
-            ),
-            smoothing_backend_provider=kwargs.get(
-                "smoothing_backend_provider", DEFAULT_CELLPROFILER_BACKEND_SELECTION
-            ),
-            auto_object_size=bool(kwargs.get("auto_object_size", True)),
-            object_size=float(kwargs.get("object_size", 16.0)),
-        )
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "auto_object_size", bool(self.auto_object_size))
+        object.__setattr__(self, "object_size", float(self.object_size))
 
 
 def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:

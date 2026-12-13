@@ -71,7 +71,7 @@ class NapariResultSelectionController:
         matching, or assumption that an old table index still names that member.
         """
         layer = self.server.layer_route_state.layer(route_key)
-        state = NapariResultElementSelections.state(layer)
+        state = NapariResultElementSelections(layer).state()
         identities = self._element_identities(layer, state)
         selected = frozenset(identities[index] for index in state.selected_data_indices)
         binding = self._group_indices.get(layer)
@@ -82,7 +82,8 @@ class NapariResultSelectionController:
         try:
             yield
             target = self.server.layer_route_state.layer(route_key)
-            target_state = NapariResultElementSelections.state(target)
+            target_selections = NapariResultElementSelections(target)
+            target_state = target_selections.state()
             target_identities = self._element_identities(target, target_state)
             indices = tuple(
                 index for index, identity in enumerate(target_identities)
@@ -104,7 +105,7 @@ class NapariResultSelectionController:
                     self._observed_indices.pop(layer, None)
                     self._group_indices.pop(layer, None)
                 self.bind(target, binding.binding if binding is not None else None)
-            observed = NapariResultElementSelections.select_indices(target, displayed)
+            observed = target_selections.select_indices(displayed)
             if bound:
                 self._observed_indices[target] = observed.selected_data_indices
         finally:
@@ -133,15 +134,15 @@ class NapariResultSelectionController:
         data_index: int,
     ) -> NapariResultElementSelectionState:
         """Select exactly the bound object members and verify native readback."""
-        NapariResultElementSelections.require_data_index(layer, data_index)
+        NapariResultElementSelections(layer).require_data_index(data_index)
         linked = self._synchronize_linked_group(layer, data_index)
         for candidate, member_indices in linked:
-            observed = NapariResultElementSelections.state(candidate)
+            observed = NapariResultElementSelections(candidate).state()
             if observed.selected_data_indices != member_indices:
                 raise RuntimeError(
                     "Napari did not retain the linked result selection."
                 )
-        return NapariResultElementSelections.state(layer)
+        return NapariResultElementSelections(layer).state()
 
     @staticmethod
     def _highlight_settings():
@@ -250,7 +251,7 @@ class NapariResultSelectionController:
     def _require_selected_state(
         layer: NapariLayerHandle,
     ) -> NapariResultElementSelectionState:
-        state = NapariResultElementSelections.state(layer)
+        state = NapariResultElementSelections(layer).state()
         if not state.selected_data_indices:
             raise ValueError("Bound OpenHCS result layer has no selected ROI group.")
         return state
@@ -285,7 +286,7 @@ class NapariResultSelectionController:
         rgba = self._normalize_rgba(color, context="result group")
         linked = self._linked_group_members(layer, state.selected_data_indices[0])
         for candidate, member_indices in linked:
-            candidate_state = NapariResultElementSelections.state(candidate)
+            candidate_state = NapariResultElementSelections(candidate).state()
             result_layer = cast(NapariShapesLayerHandle, candidate)
             colors = np.asarray(result_layer.edge_color, dtype=float)
             if colors.ndim == 1:
@@ -323,9 +324,9 @@ class NapariResultSelectionController:
         self._refreshing_highlights = True
         try:
             for layer in tuple(self._callbacks):
-                state = NapariResultElementSelections.state(
+                state = NapariResultElementSelections(
                     cast(NapariLayerHandle, layer)
-                )
+                ).state()
                 if state.selected_data_indices:
                     cast(NapariShapesLayerHandle, layer).events.highlight()
         finally:
@@ -339,7 +340,7 @@ class NapariResultSelectionController:
         """Refresh derived group lookup and bind native selection exactly once."""
 
         result_layer = cast(NapariShapesLayerHandle, layer)
-        NapariResultElementSelections.state(layer)
+        NapariResultElementSelections(layer).state()
         resolved_group_binding = (
             group_binding
             if group_binding is not None
@@ -364,14 +365,14 @@ class NapariResultSelectionController:
 
         result_layer.events.highlight.connect(on_highlight)
         self._callbacks[layer] = on_highlight
-        self._observed_indices[layer] = NapariResultElementSelections.state(
+        self._observed_indices[layer] = NapariResultElementSelections(
             layer
-        ).selected_data_indices
+        ).state().selected_data_indices
 
     def _queue_selection(self, layer: NapariLayerHandle) -> None:
         if self._synchronizing_group_selection:
             return
-        state = NapariResultElementSelections.state(layer)
+        state = NapariResultElementSelections(layer).state()
         previous_indices = self._observed_indices.get(layer, ())
         self._observed_indices[layer] = state.selected_data_indices
         if state.selected_data_indices == previous_indices:
@@ -428,7 +429,7 @@ class NapariResultSelectionController:
         if not layer.visible:
             layer._slice_dims(self.server.require_viewer().dims)
             layer._refresh_sync(data_displayed=True, force=True)
-        return NapariResultElementSelections.displayed_indices(layer, data_indices)
+        return NapariResultElementSelections(layer).displayed_indices(data_indices)
 
     def _synchronize_linked_group(
         self,
@@ -448,8 +449,8 @@ class NapariResultSelectionController:
         self._synchronizing_group_selection = True
         try:
             for candidate, member_indices in linked:
-                observed = NapariResultElementSelections.select_indices(
-                    candidate, member_indices,
+                observed = NapariResultElementSelections(candidate).select_indices(
+                    member_indices,
                 )
                 self._observed_indices[candidate] = observed.selected_data_indices
         finally:
@@ -488,7 +489,7 @@ class NapariResultSelectionController:
         if layer is None or layer not in self.server.viewer.layers:
             return
         native_layer = cast(NapariLayerHandle, layer)
-        state = NapariResultElementSelections.state(native_layer)
+        state = NapariResultElementSelections(native_layer).state()
         if data_index not in state.selected_data_indices:
             return
 
@@ -638,7 +639,7 @@ def _install_result_selection_toolbar(
 
     def sync_group_color(_event: object = None) -> None:
         layer = active_result_layer()
-        state = NapariResultElementSelections.state(layer)
+        state = NapariResultElementSelections(layer).state()
         has_group = layer is not None and bool(state.selected_data_indices)
         group_color_button.setEnabled(has_group)
         if layer is None or not has_group:
@@ -676,7 +677,10 @@ def _install_result_selection_toolbar(
 
     def choose_group_color() -> None:
         layer = active_result_layer()
-        if layer is None or not NapariResultElementSelections.state(layer).selected_data_indices:
+        if (
+            layer is None
+            or not NapariResultElementSelections(layer).state().selected_data_indices
+        ):
             sync_group_color()
             return
         chosen = pick_rgba(

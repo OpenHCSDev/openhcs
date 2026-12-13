@@ -343,6 +343,50 @@ class OMEROInstanceManager:
     ) -> _OMEROComposeDeployment:
         return _OMEROComposeDeployment(docker_command, self.docker_compose_path)
 
+    def _run_compose_command(
+        self,
+        *arguments: str,
+        timeout: float,
+        docker_command: tuple[str, ...] | None = None,
+        capture_output: bool = True,
+        require_compose_file: bool = False,
+        missing_file_warning: str | None = None,
+        missing_docker_message: str | None = None,
+        missing_docker_level: int = logging.ERROR,
+        error_context: str = "Docker Compose",
+    ) -> subprocess.CompletedProcess[str] | None:
+        if require_compose_file and not self.docker_compose_path.exists():
+            logger.warning(
+                missing_file_warning
+                or f"docker-compose.yml not found at {self.docker_compose_path}"
+            )
+            return None
+        resolved_command = (
+            docker_command if docker_command is not None else self._docker_command()
+        )
+        if resolved_command is None:
+            logger.log(
+                missing_docker_level,
+                missing_docker_message
+                or "Docker daemon is unavailable to the current process",
+            )
+            return None
+        try:
+            return self._compose_deployment(resolved_command).run(
+                *arguments,
+                timeout=timeout,
+                capture_output=capture_output,
+            )
+        except subprocess.TimeoutExpired:
+            logger.error("%s timed out", error_context)
+            return None
+        except FileNotFoundError:
+            logger.error("Docker Compose is unavailable")
+            return None
+        except (OSError, subprocess.SubprocessError) as e:
+            logger.error(f"Failed to run {error_context}: {e}")
+            return None
+
     def _restart_local_table_service(self) -> None:
         """Restart the packaged table component after its repository exists."""
 
@@ -354,7 +398,6 @@ class OMEROInstanceManager:
             )
             return
 
-        deployment = self._compose_deployment(docker_command)
         command_prefix = (
             "exec",
             "-T",
@@ -365,13 +408,15 @@ class OMEROInstanceManager:
             "server",
         )
         for action in ("stop", "enable", "start"):
-            result = deployment.run(
+            result = self._run_compose_command(
                 *command_prefix,
                 action,
                 _OMERO_TABLE_GRID_SERVER,
                 timeout=30,
+                docker_command=docker_command,
+                error_context=f"OMERO table service {action}",
             )
-            if result.returncode != 0:
+            if result is not None and result.returncode != 0:
                 detail = result.stderr.strip() or result.stdout.strip()
                 logger.info(
                     "OMERO table service %s returned %s: %s",
@@ -387,44 +432,27 @@ class OMEROInstanceManager:
         Returns:
             True if Docker Compose started successfully
         """
-        if not self.docker_compose_path.exists():
-            logger.warning(
-                f"docker-compose.yml not found at {self.docker_compose_path}"
-            )
+        logger.info("Starting OMERO from %s", self.docker_compose_path)
+        result = self._run_compose_command(
+            "up",
+            "-d",
+            timeout=600,
+            docker_command=docker_command,
+            capture_output=False,
+            require_compose_file=True,
+            error_context="docker compose up",
+        )
+        if result is None:
             return False
-
-        try:
-            logger.info(
-                "Starting OMERO from %s",
-                self.docker_compose_path,
-            )
-            result = self._compose_deployment(docker_command).run(
-                "up",
-                "-d",
-                timeout=600,
-                capture_output=False,
-            )
-
-            if result.returncode == 0:
-                logger.info("✓ docker compose up completed")
-                self._started_by_us = True
-                return True
-            else:
-                logger.error(
-                    "docker compose up failed with exit code %s",
-                    result.returncode,
-                )
-                return False
-
-        except subprocess.TimeoutExpired:
-            logger.error("docker compose up timed out")
-            return False
-        except FileNotFoundError:
-            logger.error("Docker Compose is unavailable")
-            return False
-        except OSError as e:
-            logger.error(f"Failed to start Docker Compose: {e}")
-            return False
+        if result.returncode == 0:
+            logger.info("✓ docker compose up completed")
+            self._started_by_us = True
+            return True
+        logger.error(
+            "docker compose up failed with exit code %s",
+            result.returncode,
+        )
+        return False
 
     def _wait_for_omero_ready(self, timeout: int = 180) -> bool:
         """
@@ -474,30 +502,20 @@ class OMEROInstanceManager:
 
     def stop_omero_docker(self):
         """Stop services from the packaged Compose declaration."""
-        if not self.docker_compose_path.exists():
-            logger.warning("Cannot stop OMERO: docker-compose.yml not found")
+        logger.info("Stopping OMERO via Docker Compose...")
+        result = self._run_compose_command(
+            "down",
+            timeout=60,
+            require_compose_file=True,
+            missing_file_warning="Cannot stop OMERO: docker-compose.yml not found",
+            error_context="OMERO Docker Compose stop",
+        )
+        if result is None:
             return
-
-        docker_command = self._docker_command()
-        if docker_command is None:
-            logger.error("Docker daemon is unavailable to the current process")
-            return
-
-        try:
-            logger.info("Stopping OMERO via Docker Compose...")
-
-            result = self._compose_deployment(docker_command).run(
-                "down",
-                timeout=60,
-            )
-
-            if result.returncode == 0:
-                logger.info("✓ OMERO stopped")
-            else:
-                logger.warning(f"Docker Compose down had issues: {result.stderr}")
-
-        except (OSError, subprocess.SubprocessError) as e:
-            logger.error(f"Failed to stop OMERO through Docker Compose: {e}")
+        if result.returncode == 0:
+            logger.info("✓ OMERO stopped")
+        else:
+            logger.warning(f"Docker Compose down had issues: {result.stderr}")
 
     def __enter__(self):
         """Context manager entry."""
