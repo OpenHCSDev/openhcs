@@ -8,68 +8,55 @@ import platform
 import shutil
 import subprocess
 import sys
-from abc import ABC, abstractmethod
+from abc import ABC
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import urlparse
-from uuid import uuid4
 
-from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
-from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
-from arraypipe.session.dataset_document import (
-    AllDatasetDocumentScope,
-    apply_dataset_document,
-    render_dataset_document,
-)
-from objectstate.object_state import ObjectStateRegistry
-import openhcs.pyqt_gui
-from openhcs.application import OpenHCS
-from openhcs.pyqt_gui.config import save_ui_config_sync
-from openhcs.resources.brand import BrandAsset, brand_asset_path
 import openhcs_desktop_contract
 import openhcs_desktop_contract.update_worker
 from openhcs_desktop_contract.installation import DESKTOP_INSTALL_PROFILE
 from openhcs_desktop_contract.update_plan import DesktopUpdatePlan
-from openhcs_desktop_contract.update_progress_contracts import DesktopUpdateProgressTheme
+from openhcs_desktop_contract.update_progress_contracts import (
+    DesktopUpdateProgressTheme,
+)
 from packaging.version import InvalidVersion, Version
 from PySide6.QtCore import QByteArray, QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import QMessageBox
-from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
-from formbridge.selection import AllItems
+from arraypipe.desktop.restart_session import (
+    UPDATE_SESSION_ARGUMENT,
+    DesktopRestartEnvironment,
+    DesktopRestartError,
+    DesktopRestartSession,
+)
+from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
+from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
 from openhcs import __version__ as OPENHCS_VERSION
 from openhcs.desktop.deployment import (
-    DESKTOP_RESTART_EXECUTABLE_ENVIRONMENT_VARIABLE,
     DesktopDeployment,
     DesktopDeploymentContext,
     DesktopDeploymentError,
 )
-from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
+from openhcs.resources.brand import BrandAsset, brand_asset_path
 
 LATEST_RELEASE_API_URL = (
     "https://api.github.com/repos/OpenHCSDev/openhcs/releases/latest"
 )
 _OFFICIAL_RELEASE_HOST = "github.com"
 _OFFICIAL_RELEASE_PATH = "/OpenHCSDev/openhcs/releases/"
-_SESSION_DOCUMENT_NAME = "session.py"
-_HISTORY_DOCUMENT_NAME = "objectstate-history.objectstate"
 _UPDATE_PLAN_DOCUMENT_NAME = "desktop-update-plan.json"
 _PROGRESS_THEME_DOCUMENT_NAME = "desktop-update-theme.json"
 _PROGRESS_BRAND_DOCUMENT_NAME = "desktop-update-brand.png"
-_UPDATE_ERROR_NAME = "update-error.txt"
-_SESSION_PURPOSE_NAME = "restart-purpose.txt"
-_SESSION_UI_STATE_NAME = "ui-state.json"
-UPDATE_SESSION_ARGUMENT = "--restore-update-session"
 
 
-class DesktopUpdateError(RuntimeError):
+class DesktopUpdateError(DesktopRestartError):
     """Raised when official release metadata cannot produce a safe update."""
 
 
@@ -82,7 +69,7 @@ class DesktopUpdateCheckOrigin(ABC):
     @classmethod
     def answer_quiet(cls, failure: DesktopUpdateCheckFailure, owner, logger) -> None:
         """Answer quiet branch on openhcs.desktop.update.DesktopUpdateCheckOrigin."""
-        logger.warning('Startup OpenHCS update check failed: %s', failure.message)
+        logger.warning("Startup OpenHCS update check failed: %s", failure.message)
 
     @classmethod
     def handle_on_update_check_completed(cls, owner, update) -> None:
@@ -97,12 +84,14 @@ class ExplicitUpdateCheck(DesktopUpdateCheckOrigin):
 
     @classmethod
     def answer_quiet(cls, failure: DesktopUpdateCheckFailure, owner, logger) -> None:
-        owner.status_message.emit('OpenHCS update check failed')
-        owner.desktop_update_presenter.show_warning(f'OpenHCS could not check the official release service.\n\n{failure.message}')
+        owner.status_message.emit("OpenHCS update check failed")
+        owner.desktop_update_presenter.show_warning(
+            f"OpenHCS could not check the official release service.\n\n{failure.message}"
+        )
 
     @classmethod
     def handle_on_update_check_completed(cls, owner, update) -> None:
-        owner.status_message.emit('OpenHCS is up to date')
+        owner.status_message.emit("OpenHCS is up to date")
         owner.desktop_update_presenter.show_up_to_date(update)
 
 
@@ -110,91 +99,6 @@ class StartupUpdateCheck(DesktopUpdateCheckOrigin):
     """The application checked on its own after startup."""
 
     quiet = True
-
-
-class DesktopRestartPurpose(Enum):
-    """User-facing purpose that owns one captured desktop restart."""
-
-    SESSION = (
-        "session",
-        "OpenHCS restarted and restored the working session and edit history.",
-        False,
-    )
-    UPDATE = (
-        "update",
-        "OpenHCS updated successfully and restored the working session and edit history.",
-        True,
-    )
-    ZMQ_VERSION = (
-        "zmq_version",
-        (
-            "OpenHCS restarted with a matching execution server and restored the "
-            "working session and edit history."
-        ),
-        False,
-    )
-
-    def __new__(cls, value: str, success_message: str, requires_update_assets: bool):
-        member = object.__new__(cls)
-        member._value_ = value
-        member.success_message = success_message
-        member.requires_update_assets = requires_update_assets
-        return member
-
-
-@dataclass(frozen=True, slots=True)
-class DesktopRestartEnvironment:
-    """Current interpreter and executable declarations needed for a relaunch."""
-
-    worker_python_executable: Path
-    restart_executable: Path
-    restart_arguments: tuple[str, ...]
-
-    @classmethod
-    def current(cls) -> DesktopRestartEnvironment:
-        python_executable = Path(sys.executable).absolute()
-        environment_root = Path(sys.prefix).resolve()
-        worker_python_executable = Path(sys._base_executable).resolve()
-        if not python_executable.is_file():
-            raise DesktopUpdateError(
-                f"The running Python executable is unavailable: {python_executable}"
-            )
-        if not worker_python_executable.is_file():
-            worker_python_executable = python_executable
-
-        restart_arguments = _without_update_session_arguments(sys.argv[1:])
-        raw_stable_restart = os.environ.get(
-            DESKTOP_RESTART_EXECUTABLE_ENVIRONMENT_VARIABLE
-        )
-        if raw_stable_restart is not None:
-            stable_restart = Path(raw_stable_restart).expanduser()
-            if not stable_restart.is_absolute():
-                raise DesktopUpdateError(
-                    "The native installer launcher supplied a relative restart "
-                    "executable. Re-run the official installer to repair this "
-                    "installation."
-                )
-            if not stable_restart.is_file():
-                raise DesktopUpdateError(
-                    "The native installer restart executable is unavailable. "
-                    "Re-run the official installer to repair this installation: "
-                    f"{stable_restart}"
-                )
-            restart_executable = stable_restart
-        else:
-            invoked_path = Path(sys.argv[0]).expanduser()
-            if invoked_path.is_file() and invoked_path.resolve().is_relative_to(
-                environment_root
-            ):
-                restart_executable = invoked_path.resolve()
-            else:
-                restart_executable = python_executable
-                restart_arguments = ("-m", openhcs.pyqt_gui.__name__, *restart_arguments)
-        return cls(
-            worker_python_executable=worker_python_executable,
-            restart_executable=restart_executable,
-            restart_arguments=restart_arguments,
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,7 +113,6 @@ class DesktopRuntimeEnvironment:
     @staticmethod
     def _environment_entry_path(path: Path) -> Path:
         """Resolve directory indirection while preserving a venv entry symlink."""
-
         return path.parent.resolve() / path.name
 
     @classmethod
@@ -322,7 +225,9 @@ class DesktopRuntimeEnvironment:
             ) from exc
         return DesktopUpdatePlan(
             update_executable=str(context.uv_executable),
-            base_python_executable=str(self.desktop_restart_environment.worker_python_executable),
+            base_python_executable=str(
+                self.desktop_restart_environment.worker_python_executable
+            ),
             previous_environment=str(self.environment_root),
             candidate_environment=str(candidate.root),
             candidate_python_executable=str(candidate.python_executable),
@@ -336,87 +241,9 @@ class DesktopRuntimeEnvironment:
         )
 
 
-def _without_update_session_arguments(arguments: list[str]) -> tuple[str, ...]:
-    """Remove updater-owned restore arguments before a successive restart."""
-
-    sanitized: list[str] = []
-    position = 0
-    assignment_prefix = f"{UPDATE_SESSION_ARGUMENT}="
-    while position < len(arguments):
-        argument = arguments[position]
-        if argument == UPDATE_SESSION_ARGUMENT:
-            position += 2
-            continue
-        if argument.startswith(assignment_prefix):
-            position += 1
-            continue
-        sanitized.append(argument)
-        position += 1
-    return tuple(sanitized)
-
-
 @dataclass(frozen=True, slots=True)
-class DesktopRestartUiState:
-    """Typed non-declaration UI state preserved by a desktop restart."""
-
-    selected_plate_scope_id: str | None
-
-    @classmethod
-    def capture(cls, session) -> DesktopRestartUiState:
-        return cls(selected_plate_scope_id=session.current_scope_id or None)
-
-    @classmethod
-    def read(cls, path: Path) -> DesktopRestartUiState:
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            return dataclass_from_mapping(cls, payload)
-        except (json.JSONDecodeError, TypeError, ValueError) as error:
-            raise DesktopUpdateError("Saved desktop UI state is invalid.") from error
-
-    def write(self, path: Path) -> None:
-        path.write_text(
-            json.dumps(
-                to_jsonable(self),
-                indent=2,
-                sort_keys=True,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-    def restore(self, session, *, plate_paths: tuple[str, ...]) -> None:
-        """Reselect the saved dataset; the widgets render the session's selection."""
-
-        selected_scope_id = self.selected_plate_scope_id
-        if selected_scope_id is None:
-            return
-        requested_paths = tuple(str(path) for path in plate_paths)
-        if selected_scope_id not in requested_paths:
-            raise DesktopUpdateError(
-                "Saved plate selection is absent from the restored document: "
-                f"{selected_scope_id!r}."
-            )
-        if selected_scope_id not in session.dataset_scope_ids():
-            raise DesktopUpdateError(
-                "Saved plate selection was not materialized in the restored session: "
-                f"{selected_scope_id!r}."
-            )
-        session.select((selected_scope_id,))
-
-
-@dataclass(frozen=True, slots=True)
-class DesktopRestartSession:
-    """Plate-manager source plus ObjectState history for one restart."""
-
-    directory: Path
-
-    @property
-    def session_document(self) -> Path:
-        return self.directory / _SESSION_DOCUMENT_NAME
-
-    @property
-    def history_document(self) -> Path:
-        return self.directory / _HISTORY_DOCUMENT_NAME
+class OpenHCSDesktopRestartSession(DesktopRestartSession):
+    """Desktop restart session carrying OpenHCS native-updater worker and brand assets."""
 
     @property
     def worker_document(self) -> Path:
@@ -439,235 +266,31 @@ class DesktopRestartSession:
     def progress_brand_document(self) -> Path:
         return self.directory / _PROGRESS_BRAND_DOCUMENT_NAME
 
-    @property
-    def update_error_document(self) -> Path:
-        return self.directory / _UPDATE_ERROR_NAME
-
-    @property
-    def purpose_document(self) -> Path:
-        return self.directory / _SESSION_PURPOSE_NAME
-
-    @property
-    def ui_state_document(self) -> Path:
-        return self.directory / _SESSION_UI_STATE_NAME
-
-    @property
-    def purpose(self) -> DesktopRestartPurpose:
-        if not self.purpose_document.is_file():
-            return DesktopRestartPurpose.UPDATE
-        return DesktopRestartPurpose(
-            self.purpose_document.read_text(encoding="utf-8").strip()
+    def write_update_assets(self, main_window) -> None:
+        # The worker runs under the base interpreter while this environment is
+        # replaced, so it carries its whole (standard-library) package with it.
+        shutil.copytree(
+            Path(openhcs_desktop_contract.__file__).parent,
+            self.worker_document.parent,
+            ignore=shutil.ignore_patterns("__pycache__"),
         )
-
-    @classmethod
-    def pending(cls) -> DesktopRestartSession:
-
-        return cls(OpenHCS.xdg_paths().cache_dir() / "desktop-updates" / "pending")
-
-    @property
-    def is_complete(self) -> bool:
-        return self.session_document.is_file() and self.history_document.is_file()
-
-    @classmethod
-    def require_capture_allowed(cls, main_window) -> None:
-        """Admit capture only after all declaration-owning work has finished."""
-        session = main_window.session
-        if session.execution_state.busy:
-            raise DesktopUpdateError(
-                "Stop the active plate execution before restarting OpenHCS."
-            )
-        try:
-            session.require_definition_mutation_allowed()
-        except RuntimeError as error:
-            raise DesktopUpdateError(str(error)) from error
-        if cls.pending().directory.exists():
-            raise DesktopUpdateError(
-                "A saved OpenHCS restart session is already pending. Restart "
-                "OpenHCS to recover it before starting another restart."
-            )
-
-    @classmethod
-    def capture(
-        cls,
-        main_window,
-        *,
-        purpose: DesktopRestartPurpose = DesktopRestartPurpose.UPDATE,
-    ) -> DesktopRestartSession:
-        from objectstate.object_state import ObjectStateRegistry
-
-
-        cls.require_capture_allowed(main_window)
-        context = render_dataset_document(
-            main_window.session,
-            tuple(main_window.session.dataset_scope_ids()),
-            selection_mode=AllItems,
+        color_scheme = main_window.service_adapter.get_current_color_scheme()
+        DesktopUpdateProgressTheme(
+            window_bg=color_scheme.to_hex(color_scheme.window_bg),
+            panel_bg=color_scheme.to_hex(color_scheme.panel_bg),
+            text_primary=color_scheme.to_hex(color_scheme.text_primary),
+            text_secondary=color_scheme.to_hex(color_scheme.text_secondary),
+            text_accent=color_scheme.to_hex(color_scheme.text_accent),
+            border_color=color_scheme.to_hex(color_scheme.border_color),
+            button_bg=color_scheme.to_hex(color_scheme.button_normal_bg),
+            button_text=color_scheme.to_hex(color_scheme.button_text),
+            error_color=color_scheme.to_hex(color_scheme.status_error),
+            progress_color=color_scheme.to_hex(color_scheme.progress_fill),
+        ).write(self.progress_theme_document)
+        shutil.copyfile(
+            brand_asset_path(BrandAsset.ICON_RASTER),
+            self.progress_brand_document,
         )
-        session = cls.pending()
-        session.directory.mkdir(parents=True)
-        try:
-            session.session_document.write_text(context.source, encoding="utf-8")
-            ObjectStateRegistry.save_history_to_file(str(session.history_document))
-            DesktopRestartUiState.capture(main_window.session).write(
-                session.ui_state_document
-            )
-            session.purpose_document.write_text(purpose.value, encoding="utf-8")
-            if purpose.requires_update_assets:
-                # The worker runs under the base interpreter while this environment is
-                # replaced, so it carries its whole (standard-library) package with it.
-                shutil.copytree(
-                    Path(openhcs_desktop_contract.__file__).parent,
-                    session.worker_document.parent,
-                    ignore=shutil.ignore_patterns("__pycache__"),
-                )
-                color_scheme = main_window.service_adapter.get_current_color_scheme()
-                DesktopUpdateProgressTheme(
-                    window_bg=color_scheme.to_hex(color_scheme.window_bg),
-                    panel_bg=color_scheme.to_hex(color_scheme.panel_bg),
-                    text_primary=color_scheme.to_hex(color_scheme.text_primary),
-                    text_secondary=color_scheme.to_hex(color_scheme.text_secondary),
-                    text_accent=color_scheme.to_hex(color_scheme.text_accent),
-                    border_color=color_scheme.to_hex(color_scheme.border_color),
-                    button_bg=color_scheme.to_hex(color_scheme.button_normal_bg),
-                    button_text=color_scheme.to_hex(color_scheme.button_text),
-                    error_color=color_scheme.to_hex(color_scheme.status_error),
-                    progress_color=color_scheme.to_hex(color_scheme.progress_fill),
-                ).write(session.progress_theme_document)
-                shutil.copyfile(
-                    brand_asset_path(BrandAsset.ICON_RASTER),
-                    session.progress_brand_document,
-                )
-            if not save_ui_config_sync(main_window.runtime_context.ui_config):
-                raise DesktopUpdateError(
-                    "OpenHCS could not persist the current UI configuration."
-                )
-        except Exception:
-            session.discard()
-            raise
-        return session
-
-    def consume(self) -> ConsumedDesktopRestartSession:
-        """Durably remove this session from automatic restore eligibility."""
-
-        consumed = ConsumedDesktopRestartSession(
-            self.directory.with_name(f"consumed-{uuid4().hex}")
-        )
-        self.directory.rename(consumed.directory)
-        return consumed
-
-    def discard(self) -> None:
-        shutil.rmtree(self.directory, ignore_errors=True)
-
-    def present_restore_failure(
-        self,
-        dialog_service: PyQtServiceAdapter,
-        error: BaseException,
-    ) -> None:
-        """Present recovery data owned by this failed restart session."""
-
-        dialog_service.show_warning_dialog(
-            "OpenHCS reopened, but could not restore the saved session. The "
-            "recovery files were preserved at:\n\n"
-            f"{self.directory}\n\n{type(error).__name__}: {error}",
-            "OpenHCS Update Recovery",
-        )
-
-
-class DesktopRestartRestoreOutcomeABC(ABC):
-    """Terminal restored-session outcome that owns its Qt presentation."""
-
-    @classmethod
-    def from_restoration(
-        cls,
-        purpose: DesktopRestartPurpose,
-        update_error: str | None,
-    ) -> DesktopRestartRestoreOutcomeABC:
-        if update_error is None:
-            return DesktopRestartSucceeded(purpose)
-        return DesktopUpdateFailedAndRestored(update_error)
-
-    @abstractmethod
-    def present(self, dialog_service: PyQtServiceAdapter) -> None:
-        """Present this terminal outcome through the window's dialog owner."""
-
-
-@dataclass(frozen=True, slots=True)
-class DesktopRestartSucceeded(DesktopRestartRestoreOutcomeABC):
-    """A requested restart that completed and restored its session."""
-
-    purpose: DesktopRestartPurpose
-
-    def present(self, dialog_service: PyQtServiceAdapter) -> None:
-        dialog_service.show_info_dialog(
-            self.purpose.success_message,
-            "OpenHCS Restart Complete",
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class DesktopUpdateFailedAndRestored(DesktopRestartRestoreOutcomeABC):
-    """A failed desktop update whose pre-update session was restored."""
-
-    error: str
-
-    def present(self, dialog_service: PyQtServiceAdapter) -> None:
-        dialog_service.show_warning_dialog(
-            "OpenHCS reopened after the update failed and restored the saved "
-            f"session.\n\n{self.error}",
-            "OpenHCS Update Failed",
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class ConsumedDesktopRestartSession(DesktopRestartSession):
-    """Restart data that is no longer eligible for automatic restore."""
-
-    def _restore_declarations_and_history(self, session, payload) -> None:
-        """Restore history around the captured declarations.
-
-        ObjectState history addresses child states by occurrence token.  A fresh
-        process must first materialize those scopes, but their newly derived
-        tokens need not match the historical token ownership after an insertion
-        or reorder.  Reapplying the captured document through the normal workflow
-        reconciles the imported history with the current declaration rather than
-        allowing historical metadata to redefine it.
-        """
-
-        apply_dataset_document(session, payload, AllDatasetDocumentScope())
-        ObjectStateRegistry.load_history_from_file(str(self.history_document))
-        with ObjectStateRegistry.atomic_success("restore captured session declaration"):
-            apply_dataset_document(session, payload, AllDatasetDocumentScope())
-
-    def restore(self, main_window) -> DesktopRestartRestoreOutcomeABC:
-        """Decode and restore declarations and history from the recovery copy."""
-
-        if not self.is_complete:
-            raise DesktopUpdateError(
-                f"The saved restart session is incomplete: {self.directory}"
-            )
-        payload = PlateManagerCodeDocumentAuthority.from_source(
-            self.session_document.read_text(encoding="utf-8")
-        )
-        purpose = self.purpose
-        update_error = (
-            self.update_error_document.read_text(encoding="utf-8").strip()
-            if self.update_error_document.is_file()
-            else None
-        )
-        session = main_window.session
-        self._restore_declarations_and_history(session, payload)
-        session.refresh()
-        if self.ui_state_document.is_file():
-            DesktopRestartUiState.read(self.ui_state_document).restore(
-                session,
-                plate_paths=payload.plate_paths,
-            )
-        main_window.time_travel_widget.refresh()
-        outcome = DesktopRestartRestoreOutcomeABC.from_restoration(
-            purpose,
-            update_error,
-        )
-        self.discard()
-        return outcome
 
 
 @dataclass(frozen=True, slots=True)
@@ -712,7 +335,6 @@ class DesktopUpdateDialogPresenter:
 
     def show_up_to_date(self, update: DesktopUpdate) -> None:
         """Report an explicit check that found no newer stable release."""
-
         self._dialog_service.create_message_box(
             icon=QMessageBox.Icon.Information,
             title="OpenHCS Updates",
@@ -723,7 +345,6 @@ class DesktopUpdateDialogPresenter:
 
     def confirm_update(self, update: DesktopUpdate) -> bool:
         """Ask before saving, closing, and updating the running environment."""
-
         response = QMessageBox.StandardButton(
             self._dialog_service.create_message_box(
                 icon=QMessageBox.Icon.Question,
@@ -745,7 +366,6 @@ class DesktopUpdateDialogPresenter:
 
     def show_warning(self, message: str) -> None:
         """Report a user-requested update failure."""
-
         self._dialog_service.create_message_box(
             icon=QMessageBox.Icon.Warning,
             title="OpenHCS Updates",
@@ -787,11 +407,17 @@ class _LatestReleaseWirePayload:
 
     def validated_fields(self) -> tuple[str, str, tuple[dict[str, object], ...]]:
         if self.draft is not False or self.prerelease is not False:
-            raise DesktopUpdateError("The release service did not return a stable release.")
+            raise DesktopUpdateError(
+                "The release service did not return a stable release."
+            )
         if not isinstance(self.tag_name, str) or not self.tag_name:
             raise DesktopUpdateError("The latest release has no valid version tag.")
-        if not isinstance(self.html_url, str) or not _is_official_release_url(self.html_url):
-            raise DesktopUpdateError("The latest release has no trusted release page.")
+        if not isinstance(self.html_url, str) or not _is_official_release_url(
+            self.html_url
+        ):
+            raise DesktopUpdateError(
+                "The latest release has no trusted release page."
+            )
         assets = (
             tuple(asset for asset in self.assets if isinstance(asset, dict))
             if isinstance(self.assets, list)
@@ -807,7 +433,6 @@ def parse_latest_release(
     system_name: str,
 ) -> DesktopUpdate:
     """Parse the official latest-release response into a safe handoff."""
-
     if not isinstance(payload, dict):
         raise DesktopUpdateError("The release service returned an invalid response.")
     tag_name, release_url, assets = _LatestReleaseWirePayload(
@@ -881,7 +506,6 @@ class DesktopUpdateService(QObject):
         origin: type[DesktopUpdateCheckOrigin] = ExplicitUpdateCheck,
     ) -> bool:
         """Start a nonblocking check, returning false if one is already active."""
-
         if self._active_reply is not None:
             return False
 
@@ -935,7 +559,6 @@ class DesktopUpdateService(QObject):
 
     def open_update(self, update: DesktopUpdate) -> bool:
         """Open a previously verified installer or release-page handoff."""
-
         is_asset = update.has_native_installer
         if not _is_official_release_url(update.handoff_url, asset=is_asset):
             raise DesktopUpdateError("Refusing an untrusted update destination.")
@@ -946,11 +569,10 @@ class DesktopUpdateService(QObject):
         update: DesktopUpdate,
         *,
         runtime: DesktopRuntimeEnvironment,
-        session: DesktopRestartSession,
+        session: OpenHCSDesktopRestartSession,
         parent_pid: int | None = None,
     ) -> bool:
         """Launch the detached updater that waits for this GUI to close."""
-
         if not update.update_available:
             raise DesktopUpdateError("The selected release is not newer than OpenHCS.")
         missing_documents = tuple(
@@ -1004,7 +626,9 @@ class DesktopUpdateService(QObject):
         try:
             worker_executable = BackgroundProcessLaunchPolicy.current(
                 detached=True
-            ).python_executable(str(runtime.desktop_restart_environment.worker_python_executable))
+            ).python_executable(
+                str(runtime.desktop_restart_environment.worker_python_executable)
+            )
             subprocess.Popen(
                 [worker_executable, "-I", *arguments],
                 close_fds=True,

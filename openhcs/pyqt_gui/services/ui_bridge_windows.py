@@ -6,16 +6,15 @@ from dataclasses import dataclass
 
 from arraypipe.qt.services.ui_bridge_windows import MainWindowBridgeProviderSet
 
-from openhcs.authoring.session.operations.application import (
-    CheckForUpdates,
-    ExitApplication,
-    RestartApplication,
-)
+from openhcs.authoring.session.operations.application import CheckForUpdates
 
 
 @dataclass(frozen=True, slots=True)
 class OpenHCSMainWindowBridgeProviderSet(MainWindowBridgeProviderSet):
-    """OpenHCS main-window provider set adding desktop update/restart/exit actions."""
+    """OpenHCS main-window provider set adding desktop update checks."""
 
     __replaces_registered__ = MainWindowBridgeProviderSet
-    application_operations = (CheckForUpdates, RestartApplication, ExitApplication)
+    application_operations = (
+        CheckForUpdates,
+        *MainWindowBridgeProviderSet.application_operations,
+    )

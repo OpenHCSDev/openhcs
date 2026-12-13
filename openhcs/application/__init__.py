@@ -31,6 +31,7 @@ class OpenHCS(Application):
     function_library_package = "openhcs.processing.backends.lib_registry"
     native_function_package = "openhcs.processing.backends"
     execution_launcher_module = "openhcs.runtime.execution_server_main"
+    gui_module_name = "openhcs.pyqt_gui"
     agent_profile_module = "openhcs.agent.profile"
     knowledge_layout = OPENHCS_KNOWLEDGE_LAYOUT
     basic_interface_document_id = "openhcs_basic_interface"
