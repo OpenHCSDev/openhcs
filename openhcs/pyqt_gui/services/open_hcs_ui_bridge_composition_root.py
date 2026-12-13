@@ -6,7 +6,6 @@ from arraypipe.qt.services.ui_bridge_composition_root import (
     ArrayPipeUiBridgeCompositionRoot,
 )
 
-import openhcs.pyqt_gui.services.ui_bridge_live_measurements  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
 
