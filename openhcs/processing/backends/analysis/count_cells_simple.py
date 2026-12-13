@@ -36,11 +36,11 @@ from openhcs.processing.backends.analysis.binary_component_segmentation import (
     _label_binary_components,
     _relabel_by_keep_mask,
 )
+from openhcs.processing.backends.analysis.metaxpress_round_object_stages import MetaXpressWavelengthSettings
 from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     DualChannelCellResult,
     DualChannelCountResult,
     MetaXpressW2Settings,
-    MetaXpressWavelengthSettings,
     StainedArea,
 )
 

@@ -156,31 +156,34 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
         ]
 
     @classmethod
+    def _partition_measurement_record(
+        cls, record: MeasurementFeatureRecord
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        field_types = get_type_hints(type(record), include_extras=True)
+        record_values = asdict(record)
+        axis_values: dict[str, object] = {}
+        feature_values: dict[str, object] = {}
+        for field in dataclass_fields(record):
+            axis = MeasurementFeatureRecord.axis_annotation(field_types[field.name])
+            if axis is None:
+                feature_values[field.name] = record_values[field.name]
+            else:
+                axis_values[axis.value] = record_values[field.name]
+        return axis_values, feature_values
+
+    @classmethod
     def measurement_record_axis_values(
         cls, record: MeasurementFeatureRecord
     ) -> dict[str, object]:
-        field_types = get_type_hints(type(record), include_extras=True)
-        record_values = asdict(record)
-        return {
-            axis.value: record_values[field.name]
-            for field in dataclass_fields(record)
-            for axis in (
-                MeasurementFeatureRecord.axis_annotation(field_types[field.name]),
-            )
-            if axis is not None
-        }
+        axis_values, _ = cls._partition_measurement_record(record)
+        return axis_values
 
     @classmethod
     def measurement_record_field_values(
         cls, record: MeasurementFeatureRecord
     ) -> dict[str, object]:
-        field_types = get_type_hints(type(record), include_extras=True)
-        record_values = asdict(record)
-        return {
-            field.name: record_values[field.name]
-            for field in dataclass_fields(record)
-            if MeasurementFeatureRecord.axis_annotation(field_types[field.name]) is None
-        }
+        _, feature_values = cls._partition_measurement_record(record)
+        return feature_values
 
     @classmethod
     def measurement_feature_row_fields(
@@ -225,10 +228,11 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
     ) -> list[RuntimeCallableKwargs]:
         rows: list[RuntimeCallableKwargs] = []
         for record in records:
+            axis_values, feature_values = cls._partition_measurement_record(record)
             rows.extend(
                 cls.measurement_feature_rows(
-                    axis_values=cls.measurement_record_axis_values(record),
-                    feature_values=cls.measurement_record_field_values(record),
+                    axis_values=axis_values,
+                    feature_values=feature_values,
                     qualified_parts=qualified_parts,
                     value_field=type(record).measurement_value_field,
                 )

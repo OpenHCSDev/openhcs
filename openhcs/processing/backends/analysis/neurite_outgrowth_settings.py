@@ -27,7 +27,7 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
 
-from openhcs.processing.backends.analysis.metaxpress_round_objects import (
+from openhcs.processing.backends.analysis.metaxpress_round_object_stages import (
     MetaXpressWavelengthSettings,
     segment_metaxpress_round_objects,
 )
