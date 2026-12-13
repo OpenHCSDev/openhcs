@@ -7,16 +7,15 @@ from arraypipe.components.parser_metaprogramming import (
     FilenameParseResult,
     format_filename_component,
 )
-from arraypipe.dataset_sources.filename_parser import FilenameParser
-
 from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 
 
 logger = logging.getLogger(__name__)
 
 
-class OperaPhenixFilenameParser(FilenameParser):
+class OperaPhenixFilenameParser(MicroscopyFilenameParser):
     """Parser for Opera Phenix microscope filenames.
 
     Handles Opera Phenix format filenames like:
