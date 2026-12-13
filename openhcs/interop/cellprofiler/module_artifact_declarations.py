@@ -119,6 +119,80 @@ class DeclaredImageInputOutputBindingsMixin(CellProfilerModuleSettings):
         return (*declared, *inherited)
 
 
+class DeclaredMaskInputBindingsMixin(CellProfilerModuleSettings):
+    """Derive masking image/object input bindings from declared setting names."""
+
+    masking_image_setting: ClassVar[str | SettingNameFamily | None] = None
+    masking_objects_setting: ClassVar[str | SettingNameFamily | None] = None
+    masking_image_binding: ClassVar[SettingToKeywordBinding | None] = None
+    masking_objects_binding: ClassVar[SettingToKeywordBinding | None] = None
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.masking_image_setting is not None and (
+            cls.masking_image_binding is None
+            or "masking_image_setting" in cls.__dict__
+        ):
+            cls.masking_image_binding = SettingToKeywordBinding.input(
+                cls.masking_image_setting,
+                ImageArtifactType,
+                runtime_parameter_name="mask",
+            )
+        if cls.masking_objects_setting is not None and (
+            cls.masking_objects_binding is None
+            or "masking_objects_setting" in cls.__dict__
+        ):
+            cls.masking_objects_binding = SettingToKeywordBinding.input(
+                cls.masking_objects_setting,
+                ObjectLabelsArtifactType,
+                runtime_parameter_name="mask",
+            )
+
+    @classmethod
+    def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
+        inherited = super().declared_setting_bindings()
+        declared: list[SettingToKeywordBinding] = []
+        if (
+            cls.masking_image_binding is not None
+            and cls.masking_image_binding not in inherited
+        ):
+            declared.append(cls.masking_image_binding)
+        if (
+            cls.masking_objects_binding is not None
+            and cls.masking_objects_binding not in inherited
+        ):
+            declared.append(cls.masking_objects_binding)
+        return (*declared, *inherited)
+
+
+class VolumetricResizeSettingsMixin:
+    """Shared desired-dimensions and volumetric resize setting declarations."""
+
+    desired_dimensions_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Select the image with the desired dimensions"
+    )
+    factor_z_setting: ClassVar[SettingNameFamily | None] = None
+    planes_setting: ClassVar[SettingNameFamily | None] = None
+    volumetric_settings: ClassVar[tuple[SettingNameFamily, ...]] = ()
+
+    @classmethod
+    def _should_bind_volumetric_settings(cls) -> bool:
+        if cls.factor_z_setting is None or cls.planes_setting is None:
+            return False
+        if not cls.volumetric_settings:
+            return True
+        return (
+            "factor_z_setting" in cls.__dict__
+            or "planes_setting" in cls.__dict__
+        )
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls._should_bind_volumetric_settings():
+            assert cls.factor_z_setting is not None and cls.planes_setting is not None
+            cls.volumetric_settings = (cls.factor_z_setting, cls.planes_setting)
+
+
 class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
     """Derive input/output object-label bindings from declared setting names."""
 

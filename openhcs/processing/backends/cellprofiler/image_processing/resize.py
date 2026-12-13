@@ -24,6 +24,7 @@ from arraypipe.artifacts.relations import (
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     StandardImageInputOutputSettingsMixin,
+    VolumetricResizeSettingsMixin,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -62,15 +63,17 @@ def _parse_resize_interpolation_setting(value: str) -> str:
     return coerce_cellprofiler_enum(InterpolationMethod, value).value
 
 
-class ResizeModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
+class ResizeModule(
+    VolumetricResizeSettingsMixin,
+    StandardImageInputOutputSettingsMixin,
+    CellProfilerModule,
+):
     module_name = "Resize"
     function_name = "resize"
     function_variants = ("resize_volumetric",)
-    desired_dimensions_image_setting = SettingNameFamily(
-        "Select the image with the desired dimensions"
-    )
     desired_dimensions_image_binding = SettingToKeywordBinding.input(
-        desired_dimensions_image_setting, ImageArtifactType
+        VolumetricResizeSettingsMixin.desired_dimensions_image_setting,
+        ImageArtifactType,
     )
     method_setting = SettingNameFamily("Resizing method")
     factor_setting = SettingNameFamily("Resizing factor")
@@ -134,7 +137,6 @@ class ResizeModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
         "Method to specify the dimensions"
     )
     additional_image_count_setting = SettingNameFamily("Additional image count")
-    volumetric_settings = (factor_z_setting, planes_setting)
 
     @classmethod
     def bind_settings(cls, module, *, binder):

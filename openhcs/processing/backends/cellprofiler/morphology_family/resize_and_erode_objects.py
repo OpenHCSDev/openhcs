@@ -36,6 +36,9 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_enum_from_literal
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    VolumetricResizeSettingsMixin,
+)
 from openhcs.interop.cellprofiler.module_structuring_element_settings import StructuringElementSettingsModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
@@ -95,6 +98,7 @@ class ErodeObjectsModule(
 
 
 class ResizeObjectsModule(
+    VolumetricResizeSettingsMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin,
@@ -103,14 +107,10 @@ class ResizeObjectsModule(
     module_name = "ResizeObjects"
     function_name = "resize_objects"
     function_variants = ("resize_objects_3d",)
-    desired_dimensions_image_setting = SettingNameFamily(
-        "Select the image with the desired dimensions"
-    )
     method_setting = SettingNameFamily("Method")
     factor_z_setting = SettingNameFamily("Z Factor")
     planes_setting = SettingNameFamily("Planes (Z)")
-    volumetric_settings = (factor_z_setting, planes_setting)
-    ignored_settings = (desired_dimensions_image_setting,)
+    ignored_settings = (VolumetricResizeSettingsMixin.desired_dimensions_image_setting,)
     setting_bindings = (
         SettingToKeywordBinding(
             "Method", "method", normalize_cellprofiler_setting_name
