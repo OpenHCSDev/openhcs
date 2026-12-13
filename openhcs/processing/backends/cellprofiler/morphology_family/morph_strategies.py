@@ -22,7 +22,7 @@ from typing import ClassVar
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
+from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
@@ -112,6 +112,7 @@ class FillObjectsModeStrategy(
     __registry_config__ = RegistryConfig(
         registry_dict=LazyDiscoveryDict(enable_cache=False),
         key_attribute="strategy_label",
+        key_extractor=enum_key_from_class,
         skip_if_no_key=True,
         discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
     )

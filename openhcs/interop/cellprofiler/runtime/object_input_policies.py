@@ -7,20 +7,15 @@ from typing import ClassVar
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
-from arraypipe.pipeline.function_contracts import resolved_callable_parameter
 from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
-    RuntimeFunctionOutput,
 )
 
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerModuleAuthority,
 )
-from collections.abc import Callable
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
@@ -40,41 +35,6 @@ class CellProfilerObjectInputPolicyMixin(CellProfilerModuleAuthority):
         object_inputs: tuple[ArtifactSpec, ...],
     ) -> None:
         del cls, module_name, object_inputs
-
-    @classmethod
-    def object_label_parameter_names(cls) -> tuple[str, ...]:
-        """Declared object-label parameter names validated by this policy."""
-        del cls
-        return ()
-
-    @classmethod
-    def validate_object_label_parameter_abi(
-        cls,
-        func: Callable[..., RuntimeFunctionOutput],
-    ) -> None:
-        """Require policy-owned object-label parameters to expose their payload ABI."""
-        cls._validate_object_label_parameters(func, cls.object_label_parameter_names())
-
-    @classmethod
-    def _validate_object_label_parameters(
-        cls,
-        func: Callable[..., RuntimeFunctionOutput],
-        parameter_names: tuple[str, ...],
-    ) -> None:
-        """Require policy-owned object-label parameters to expose their payload ABI."""
-
-        for parameter_name in parameter_names:
-            parameter = resolved_callable_parameter(func, parameter_name)
-            if annotation_accepts_runtime_type(
-                parameter.annotation,
-                ObjectLabelSet,
-            ):
-                continue
-            raise TypeError(
-                f"{cls.module_name} object-label parameter {parameter.name!r} "
-                "must explicitly accept ObjectLabelValue, "
-                f"got {parameter.annotation!r}."
-            )
 
 
 class ObjectLabelsRuntimeParameter(KeywordRuntimeParameter):
@@ -97,10 +57,6 @@ class SingleObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):
     """Bind one object-label input into a module-specific parameter."""
 
     label_kwarg: ClassVar[str]
-
-    @classmethod
-    def object_label_parameter_names(cls) -> tuple[str, ...]:
-        return (cls.label_kwarg,)
 
     @classmethod
     def validate_declared_object_inputs(
@@ -174,10 +130,6 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
         return cls.larger_objects_binding
 
     @classmethod
-    def object_label_parameter_names(cls) -> tuple[str, ...]:
-        return (cls.smaller_label_kwarg, cls.larger_label_kwarg)
-
-    @classmethod
     def bind_runtime_inputs(
         cls,
         request: RuntimeInputBindingRequest,
@@ -213,10 +165,6 @@ class LabelsObjectInputPolicy(
 
 class ObjectLabelsInputBindingMixin(CellProfilerObjectInputPolicyMixin):
     """Bind object-label inputs under CellProfiler's object_labels kwarg."""
-
-    @classmethod
-    def object_label_parameter_names(cls) -> tuple[str, ...]:
-        return (ObjectLabelsRuntimeParameter.require_parameter_name(),)
 
     @classmethod
     def bind_runtime_inputs(

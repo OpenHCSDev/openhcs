@@ -99,20 +99,6 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
         ).single
 
     @classmethod
-    def shared_source_payload(
-        cls,
-        sources: tuple[CellProfilerSourceIdentityMixin, ...],
-    ) -> RuntimeCallableArgument | None:
-        """Return a table-level source payload only for one shared provenance."""
-        if not sources:
-            return None
-        provenances = tuple(
-            source.payload.metadata.source_provenance.equality_identity
-            for source in sources
-        )
-        return CommonRuntimeValue.from_values(provenances).for_from_values_provenances_shared_source_payload(sources)
-
-    @classmethod
     def composed_source_metadata(
         cls,
         sources: tuple[CellProfilerSourceIdentityMixin, ...],

@@ -80,7 +80,6 @@ from arraypipe.callable.runtime_batch_executors import (
     pure_2d_batch_executor,
 )
 from python_introspect import public_names_from_objects
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProvider,
     BackendProviderInput,
@@ -212,7 +211,7 @@ class SmoothingBackendSelectionRequest:
 
 
 class SmoothingBackendProviderPolicy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[SmoothingMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[SmoothingMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Nominal SSOT for CellProfiler Smooth default backend semantics."""
 

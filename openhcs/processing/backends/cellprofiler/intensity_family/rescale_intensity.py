@@ -16,6 +16,7 @@ from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContra
 from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.registry import MethodKeyedStrategy
 from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
@@ -267,16 +268,13 @@ class RescaleIntensityContext:
         return result
 
 
-class RescaleMethodRunner(ABC, metaclass=AutoRegisterMeta):
+class RescaleMethodRunner(
+    MethodKeyedStrategy[RescaleMethod], ABC, metaclass=AutoRegisterMeta
+):
     """Registered implementation for one CellProfiler rescale method."""
 
-    __registry_key__ = "rescale_method"
-    __skip_if_no_key__ = True
+    __enum_member_attr__ = "rescale_method"
     rescale_method: ClassVar[RescaleMethod | None] = None
-
-    @classmethod
-    def for_method(cls, method: RescaleMethod) -> RescaleMethodRunner:
-        return cls.__registry__[method]()
 
     @abstractmethod
     def run(self, context: RescaleIntensityContext) -> np.ndarray:

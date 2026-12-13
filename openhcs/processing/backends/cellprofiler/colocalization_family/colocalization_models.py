@@ -24,7 +24,10 @@ from arraypipe.payload.runtime_plane_projection import RuntimeSliceIndexedValue
 from arraypipe.payload.runtime_tabular_values import StoredColumnsMixin
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
-from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_enum_from_literal
+from openhcs.interop.cellprofiler.cellprofiler_literals import (
+    CellProfilerLiteralEnumMixin,
+    cellprofiler_enum_from_literal,
+)
 from openhcs.interop.cellprofiler.measurement_scope import CellProfilerMeasurementTargetScope
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -186,16 +189,12 @@ def _measure_colocalization_scope(
     )
 
 
-class CostesMethod(Enum):
+class CostesMethod(CellProfilerLiteralEnumMixin, Enum):
     """Closed Costes thresholding modes shared by settings and execution."""
 
     FASTER = "faster"
     FAST = "fast"
     ACCURATE = "accurate"
-
-    @classmethod
-    def from_literal(cls, value: CostesMethod | str) -> CostesMethod:
-        return cellprofiler_enum_from_literal(cls, value)
 
 
 ColocalizationDenseLabelProjectionIdentity = tuple[tuple[str, Hashable], ...]

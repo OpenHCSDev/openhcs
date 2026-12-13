@@ -8,7 +8,6 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.object_label_variants import UneditedLabels
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import CellProfilerPlaneGeometry
@@ -85,8 +84,7 @@ class SecondarySegmentationRequest:
 
 
 class SecondarySegmentationStrategy(
-    MethodKeyedStrategy,
-    EnumKeyedStrategyMixin[SecondaryMethod], ABC,
+    MethodKeyedStrategy[SecondaryMethod], ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Segmentation strategy for one closed secondary-object method."""

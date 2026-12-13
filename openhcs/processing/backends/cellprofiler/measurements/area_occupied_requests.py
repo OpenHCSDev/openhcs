@@ -23,28 +23,22 @@ from arraypipe.artifacts.kinds import ArtifactType
 from arraypipe.pipeline.function_contracts import resolved_callable_parameter
 from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 from openhcs.interop.cellprofiler.runtime.object_input_policies import ObjectLabelsInputBindingMixin
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
-from openhcs.interop.cellprofiler.settings_binder import (
-    SettingToKeywordBinding,
-    coerce_cellprofiler_enum,
-)
+from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.processing.backends.analysis.region_properties import (
     binary_area_and_perimeter_2d,
     label_area_and_rounded_perimeter_2d,
 )
 
 
-class OperandChoice(Enum):
+class OperandChoice(CellProfilerLiteralEnumMixin, Enum):
     BINARY_IMAGE = "binary_image"
     OBJECTS = "objects"
-
-    @classmethod
-    def from_literal(cls, value: OperandChoice | str) -> OperandChoice:
-        return coerce_cellprofiler_enum(cls, value)
 
     @property
     def is_binary_image(self) -> bool:

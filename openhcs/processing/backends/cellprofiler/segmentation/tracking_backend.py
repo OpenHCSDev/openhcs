@@ -7,7 +7,6 @@ from enum import Enum
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_numba_backend import (
     ObjectTrackingBackendStrategy,
@@ -29,7 +28,7 @@ class TrackingMethod(Enum):
 
 
 class TrackObjectsMethodStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[TrackingMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[TrackingMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Registered CellProfiler TrackObjects method behavior."""
 
@@ -43,10 +42,6 @@ class TrackObjectsMethodStrategy(
                 "TrackObjects tracking method is not supported by the converter: "
                 f"{method.value!r}"
             )
-
-    @classmethod
-    def for_method(cls, method: TrackingMethod) -> TrackObjectsMethodStrategy:
-        return cls.for_enum_member(method)
 
     def track(
         self,

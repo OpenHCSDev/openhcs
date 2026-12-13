@@ -18,7 +18,6 @@ from arraypipe.pipeline.function_contracts import artifact_inputs
 from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.util.import_utils import optional_import_placeholder
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from arraypipe.registry import MethodKeyedStrategy
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
@@ -739,7 +738,7 @@ def sobel_components(
 
 
 class CupyEdgeMagnitudeStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[EdgeMagnitudeMethod], metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[EdgeMagnitudeMethod], metaclass=AutoRegisterMeta
 ):
 
     @abstractmethod

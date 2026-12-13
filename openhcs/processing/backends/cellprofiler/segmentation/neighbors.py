@@ -68,7 +68,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.interop.cellprofiler.object_label_variants import SmallRemovedLabels
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.setting_names import (
     RepeatedSettingSequence,
     SettingNameFamily,
@@ -172,7 +171,7 @@ class NeighborDistancePlan:
 
 
 class NeighborDistancePlanner(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[DistanceMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[DistanceMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Prepare neighbor-distance state for one closed distance method."""
 

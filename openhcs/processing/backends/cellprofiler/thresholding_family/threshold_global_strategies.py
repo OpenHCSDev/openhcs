@@ -6,7 +6,6 @@ from typing import ClassVar, Unpack
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
@@ -42,7 +41,7 @@ class GlobalThresholdRequest:
 
 
 class GlobalThresholdMethodStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[CellProfilerThresholdMethod], ABC, metaclass=AutoRegisterMeta
+    MethodKeyedStrategy[CellProfilerThresholdMethod], ABC, metaclass=AutoRegisterMeta
 ):
     """Nominal implementation for one CellProfiler global threshold method."""
 

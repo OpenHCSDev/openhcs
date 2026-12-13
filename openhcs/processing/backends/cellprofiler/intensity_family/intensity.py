@@ -675,9 +675,9 @@ class MeasureObjectIntensityModule(
             """Return this member's exact CellProfiler source-qualified name."""
             category_qualifiers = tuple(
                 dict.fromkeys(
-                    marker_type.family_qualifier
+                    qualifier
                     for marker_type in self.semantic_markers
-                    if marker_type.family_qualifier is not None
+                    for qualifier in marker_type.family_qualifiers
                 )
             )
             if len(category_qualifiers) != 1:

@@ -12,6 +12,7 @@ from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
+from arraypipe.registry import MethodKeyedStrategy
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import enum_member_with_payload
@@ -207,18 +208,10 @@ class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
         return () if self.retained_image_name is None else (rule_index,)
 
 
-class ClassificationThresholdStrategy(ABC, metaclass=AutoRegisterMeta):
+class ClassificationThresholdStrategy(
+    MethodKeyedStrategy[ClassificationThresholdMethod], ABC, metaclass=AutoRegisterMeta
+):
     """Threshold calculation strategy for ClassifyObjects measurement vectors."""
-
-    __registry_key__ = "method"
-    __skip_if_no_key__ = True
-    method: ClassVar[ClassificationThresholdMethod | None] = None
-
-    @classmethod
-    def for_method(
-        cls, method: ClassificationThresholdMethod
-    ) -> ClassificationThresholdStrategy:
-        return cls.__registry__[method]()
 
     def threshold(self, values: np.ndarray, custom_value: float) -> float:
         valid_values = values[~np.isnan(values)]
