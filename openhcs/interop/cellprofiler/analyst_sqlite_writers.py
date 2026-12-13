@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from numbers import Integral, Real
 from types import MappingProxyType
 from typing import Any
@@ -26,6 +26,8 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
 )
 from openhcs.interop.cellprofiler.analyst_projection_types import (
     CPADeclaredDtype,
+    CPAExperimentPropertyColumn,
+    CPAPropertiesFile,
     CPARelationshipTable,
     CellProfilerRelationshipProjectionName,
     _required_table_subject,
@@ -39,16 +41,41 @@ from openhcs.interop.cellprofiler.database_column_mapping import (
 )
 
 
-class CPASQLiteTableWriterMixin:
-    """Stateless SQLite table, combined-object, view, and relationship writers."""
+@dataclass(frozen=True, slots=True)
+class CPASQLiteTableWriter:
+    """SQLite table, combined-object, view, property, and relationship writer bound to one connection and dialect."""
 
-    def _write_object_tables(
+    connection: sqlite3.Connection
+    dialect: CellProfilerDatabaseColumnDialect
+
+    def write_experiment_properties(
         self,
-        connection: sqlite3.Connection,
+        properties_files: Sequence[CPAPropertiesFile],
+    ) -> None:
+        self.connection.executemany(
+            'INSERT INTO "Experiment_Properties" '
+            f'("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
+            f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
+            f'"{CPAExperimentPropertyColumn.FIELD.value}", '
+            f'"{CPAExperimentPropertyColumn.VALUE.value}") '
+            "VALUES (1, ?, ?, ?)",
+            tuple(
+                (
+                    properties_file.object_name or "Object",
+                    field,
+                    value,
+                )
+                for properties_file in properties_files
+                for field, value in properties_file.properties.items()
+            ),
+        )
+
+    def write_object_tables(
+        self,
         all_object_tables: Sequence[CellProfilerProjectedTable],
         settings: CellProfilerDatabaseExportSettings,
-        dialect: CellProfilerDatabaseColumnDialect,
     ) -> None:
+        dialect = self.dialect
         object_tables = tuple(
             table
             for table in all_object_tables
@@ -73,9 +100,7 @@ class CPASQLiteTableWriterMixin:
                     object_table,
                     dialect.for_subject(subject).object_id_field().name,
                 )
-                self._write_table(
-                    connection,
-                    dialect,
+                self.write_table(
                     replace(
                         object_table,
                         columns=dialect.ordered_measurement_fields(
@@ -102,9 +127,7 @@ class CPASQLiteTableWriterMixin:
                 combined_table,
                 dialect.combined_object_id_field().name,
             )
-            self._write_table(
-                connection,
-                dialect,
+            self.write_table(
                 combined_table,
                 primary_key=(image_id_field, object_id_field),
             )
@@ -131,16 +154,12 @@ class CPASQLiteTableWriterMixin:
                     (image_id_field, object_id_field),
                 ),
             )
-            self._write_table(
-                connection,
-                dialect,
+            self.write_table(
                 ordered_table,
                 primary_key=(image_id_field, object_id_field),
             )
             source_tables.append(ordered_table)
-        self._write_combined_view(
-            connection,
-            dialect,
+        self.write_combined_view(
             combined_table_name,
             source_tables,
         )
@@ -219,14 +238,13 @@ class CPASQLiteTableWriterMixin:
             identity_fields=(image_id.name, object_id.name),
         )
 
-    def _write_table(
+    def write_table(
         self,
-        connection: sqlite3.Connection,
-        dialect: CellProfilerDatabaseColumnDialect,
         table: CellProfilerProjectedTable,
         *,
         primary_key: Sequence[FieldSpec] = (),
     ) -> None:
+        dialect = self.dialect
         columns = dialect.ordered_fields(
             table.columns,
             tuple(primary_key),
@@ -261,7 +279,7 @@ class CPASQLiteTableWriterMixin:
                 )
                 + ")"
             )
-        connection.execute(
+        self.connection.execute(
             f"CREATE TABLE {self._quote_identifier(table.table_name)} "
             f"({', '.join(column_definitions)})"
         )
@@ -301,7 +319,7 @@ class CPASQLiteTableWriterMixin:
                 ]
             values_by_column.append(native_values)
         parameters = zip(*values_by_column, strict=True)
-        connection.executemany(insert_sql, parameters)
+        self.connection.executemany(insert_sql, parameters)
 
     @staticmethod
     def _required_field(
@@ -318,16 +336,14 @@ class CPASQLiteTableWriterMixin:
             )
         return matches[0]
 
-    @classmethod
-    def _write_combined_view(
-        cls,
-        connection: sqlite3.Connection,
-        dialect: CellProfilerDatabaseColumnDialect,
+    def write_combined_view(
+        self,
         view_name: str,
         source_tables: Sequence[CellProfilerProjectedTable],
     ) -> None:
         if not source_tables:
             return
+        dialect = self.dialect
         first_table = source_tables[0]
         image_id = dialect.render_name(dialect.image_id_field().name)
         object_id = dialect.render_name(dialect.combined_object_id_field().name)
@@ -336,20 +352,20 @@ class CPASQLiteTableWriterMixin:
             MeasurementScope.OBJECT,
         )
         first_qualified_object_id = dialect.render_name(
-            cls._required_field(
+            self._required_field(
                 first_table,
                 dialect.for_subject(first_subject).object_id_field().name,
             ).name
         )
         selected_columns = [
-            f"{cls._quote_identifier(first_table.table_name)}.{cls._quote_identifier(image_id)}"
-            f" AS {cls._quote_identifier(image_id)}",
-            f"{cls._quote_identifier(first_table.table_name)}."
-            f"{cls._quote_identifier(first_qualified_object_id)}"
-            f" AS {cls._quote_identifier(object_id)}",
+            f"{self._quote_identifier(first_table.table_name)}.{self._quote_identifier(image_id)}"
+            f" AS {self._quote_identifier(image_id)}",
+            f"{self._quote_identifier(first_table.table_name)}."
+            f"{self._quote_identifier(first_qualified_object_id)}"
+            f" AS {self._quote_identifier(object_id)}",
             *(
-                f"{cls._quote_identifier(table.table_name)}."
-                f"{cls._quote_identifier(dialect.render_name(field_spec.name))}"
+                f"{self._quote_identifier(table.table_name)}."
+                f"{self._quote_identifier(dialect.render_name(field_spec.name))}"
                 for table in source_tables
                 for field_spec in table.columns
                 if field_spec.name != dialect.image_id_field().name
@@ -359,34 +375,34 @@ class CPASQLiteTableWriterMixin:
         for table in source_tables[1:]:
             subject = _required_table_subject(table, MeasurementScope.OBJECT)
             qualified_object_id = dialect.render_name(
-                cls._required_field(
+                self._required_field(
                     table,
                     dialect.for_subject(subject).object_id_field().name,
                 ).name
             )
             joins.append(
-                f"INNER JOIN {cls._quote_identifier(table.table_name)} ON "
-                f"{cls._quote_identifier(first_table.table_name)}."
-                f"{cls._quote_identifier(image_id)} = "
-                f"{cls._quote_identifier(table.table_name)}."
-                f"{cls._quote_identifier(image_id)} AND "
-                f"{cls._quote_identifier(first_table.table_name)}."
-                f"{cls._quote_identifier(first_qualified_object_id)} = "
-                f"{cls._quote_identifier(table.table_name)}."
-                f"{cls._quote_identifier(qualified_object_id)}"
+                f"INNER JOIN {self._quote_identifier(table.table_name)} ON "
+                f"{self._quote_identifier(first_table.table_name)}."
+                f"{self._quote_identifier(image_id)} = "
+                f"{self._quote_identifier(table.table_name)}."
+                f"{self._quote_identifier(image_id)} AND "
+                f"{self._quote_identifier(first_table.table_name)}."
+                f"{self._quote_identifier(first_qualified_object_id)} = "
+                f"{self._quote_identifier(table.table_name)}."
+                f"{self._quote_identifier(qualified_object_id)}"
             )
-        connection.execute(
-            f"CREATE VIEW {cls._quote_identifier(view_name)} AS "
+        self.connection.execute(
+            f"CREATE VIEW {self._quote_identifier(view_name)} AS "
             f"SELECT {', '.join(selected_columns)} "
-            f"FROM {cls._quote_identifier(first_table.table_name)} " + " ".join(joins)
+            f"FROM {self._quote_identifier(first_table.table_name)} " + " ".join(joins)
         )
 
-    def _write_relationship_tables(
+    def write_relationship_tables(
         self,
-        connection: sqlite3.Connection,
         relationship_tables: Sequence[CPARelationshipTable],
-        dialect: CellProfilerDatabaseColumnDialect,
     ) -> None:
+        connection = self.connection
+        dialect = self.dialect
         type_table = dialect.relationship_table_name(
             CellProfilerRelationshipProjectionName.TYPES.value
         )

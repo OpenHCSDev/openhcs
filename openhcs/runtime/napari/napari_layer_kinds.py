@@ -211,54 +211,50 @@ class NapariLayerSelectionSnapshot:
     active_layer: NapariLayerHandle | None
     replacing_active_layer: bool
 
-    def for_snapshot_restore(self, viewer: NapariViewerLayerCreator, replacement_layer: NapariLayerHandle, owner: type[NapariLayerSelection]) -> None:
+    def for_snapshot_restore(
+        self,
+        replacement_layer: NapariLayerHandle,
+        selection: NapariLayerSelection,
+    ) -> None:
         """Handle snapshot presence for NapariLayerSelection.restore."""
         if self.active_layer is None:
             return
         if self.replacing_active_layer:
-            owner._set_active_layer(viewer, replacement_layer)
+            selection._set_active_layer(replacement_layer)
             return
-        if self.active_layer in viewer.layers:
-            owner._set_active_layer(viewer, self.active_layer)
+        if self.active_layer in selection.viewer.layers:
+            selection._set_active_layer(self.active_layer)
 
 
+@dataclass(frozen=True, slots=True)
 class NapariLayerSelection:
     """Preserve user layer selection across automatic streaming updates."""
 
-    @classmethod
+    viewer: NapariViewerLayerCreator
+
     def capture(
-        cls,
-        viewer: NapariViewerLayerCreator,
+        self,
         replaced_layer: NapariLayerHandle | None,
     ) -> NapariLayerSelectionSnapshot:
-        active_layer = cls._active_layer(viewer)
+        active_layer = self._active_layer()
         return NapariLayerSelectionSnapshot(
             active_layer=active_layer,
             replacing_active_layer=active_layer is not None
             and active_layer is replaced_layer,
         )
 
-    @classmethod
     def restore(
-        cls,
-        viewer: NapariViewerLayerCreator,
+        self,
         snapshot: NapariLayerSelectionSnapshot,
         replacement_layer: NapariLayerHandle,
     ) -> None:
-        snapshot.for_snapshot_restore(viewer, replacement_layer, cls)
+        snapshot.for_snapshot_restore(replacement_layer, self)
 
-    @staticmethod
-    def _active_layer(
-        viewer: NapariViewerLayerCreator,
-    ) -> NapariLayerHandle | None:
-        return viewer.layers.selection.active
+    def _active_layer(self) -> NapariLayerHandle | None:
+        return self.viewer.layers.selection.active
 
-    @staticmethod
-    def _set_active_layer(
-        viewer: NapariViewerLayerCreator,
-        layer: NapariLayerHandle,
-    ) -> None:
-        viewer.layers.selection.active = layer
+    def _set_active_layer(self, layer: NapariLayerHandle) -> None:
+        self.viewer.layers.selection.active = layer
 
 
 class NapariLayerUpdates:
@@ -275,8 +271,7 @@ class NapariLayerUpdates:
         data: LayerData,
         layer_kwargs: Mapping[str, LayerKwargValue],
     ) -> NapariLayerHandle:
-        selection = NapariLayerSelection.capture(
-            viewer,
+        selection = NapariLayerSelection(viewer).capture(
             self._existing_layer(viewer=viewer, layers=layers, route_key=route_key),
         )
         new_layer = layer_kind.create(viewer, data, layer_name, layer_kwargs)
@@ -304,16 +299,16 @@ class NapariLayerUpdates:
             layers=layers,
             route_key=route_key,
         )
+        layer_selection = NapariLayerSelection(viewer)
         if selection is None:
-            selection = NapariLayerSelection.capture(viewer, existing_layer)
+            selection = layer_selection.capture(existing_layer)
         if existing_layer is not None:
             viewer.layers.remove(existing_layer)
             layers.pop(route_key, None)
         layers[route_key] = layer
         if layer not in viewer.layers:
             viewer.add_layer(layer)
-        NapariLayerSelection.restore(
-            viewer,
+        layer_selection.restore(
             selection,
             layer,
         )

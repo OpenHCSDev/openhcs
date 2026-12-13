@@ -24,7 +24,7 @@ from openhcs.interop.cellprofiler.analyst_projection_types import (
     _required_table_subject_name,
 )
 from openhcs.interop.cellprofiler.analyst_sqlite_writers import (
-    CPASQLiteTableWriterMixin,
+    CPASQLiteTableWriter,
 )
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
@@ -68,7 +68,7 @@ class CellProfilerAnalystProjection:
                     _required_table_subject_name(table, MeasurementScope.OBJECT)
                 )
             )
-            combined_table = CPASQLiteRenderer._combined_object_table(
+            combined_table = CPASQLiteTableWriter._combined_object_table(
                 selected_object_tables,
                 raw_dialect.combined_object_table_name(),
                 raw_dialect,
@@ -158,7 +158,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                 _CPAObjectScope(
                     object_name=None,
                     object_table_name=combined_name,
-                    projected_object_table=CPASQLiteRenderer._combined_object_table(
+                    projected_object_table=CPASQLiteTableWriter._combined_object_table(
                         selected_object_tables,
                         combined_name,
                         dialect,
@@ -442,7 +442,7 @@ class CPAPropertiesRenderer(CPADialectRenderer):
 
 
 @dataclass(frozen=True, slots=True)
-class CPASQLiteRenderer(CPADialectRenderer, CPASQLiteTableWriterMixin):
+class CPASQLiteRenderer(CPADialectRenderer):
     """Render a CPA projection as a self-contained SQLite database."""
 
     def __post_init__(self) -> None:
@@ -496,20 +496,21 @@ class CPASQLiteRenderer(CPADialectRenderer, CPASQLiteTableWriterMixin):
                 f'"{CPAExperimentPropertyColumn.FIELD.value}"))'
             )
             dialect = self._dialect(settings, projection)
-            self._write_experiment_properties(
-                connection,
-                projection,
-                settings,
-                dialect,
-            )
+            writer = CPASQLiteTableWriter(connection=connection, dialect=dialect)
+            if not settings.object_table_mode.is_per_object:
+                writer.write_experiment_properties(
+                    CPAPropertiesRenderer(dialect).render(
+                        settings,
+                        projection.image_channels,
+                        projection,
+                    )
+                )
             if projection.image_table.columns:
-                image_id_field = self._required_field(
+                image_id_field = writer._required_field(
                     projection.image_table,
                     dialect.image_id_field().name,
                 )
-                self._write_table(
-                    connection,
-                    dialect,
+                writer.write_table(
                     replace(
                         projection.image_table,
                         columns=dialect.ordered_measurement_fields(
@@ -520,56 +521,14 @@ class CPASQLiteRenderer(CPADialectRenderer, CPASQLiteTableWriterMixin):
                     primary_key=(image_id_field,),
                 )
             if projection.experiment_table.columns or projection.experiment_table.rows:
-                self._write_table(
-                    connection,
-                    dialect,
-                    projection.experiment_table,
-                )
-            self._write_object_tables(
-                connection,
+                writer.write_table(projection.experiment_table)
+            writer.write_object_tables(
                 projection.object_tables,
                 settings,
-                dialect,
             )
             if settings.wants_relationship_tables and projection.relationship_tables:
-                self._write_relationship_tables(
-                    connection,
-                    projection.relationship_tables,
-                    dialect,
-                )
+                writer.write_relationship_tables(projection.relationship_tables)
             connection.commit()
             return bytes(connection.serialize())
         finally:
             connection.close()
-
-    def _write_experiment_properties(
-        self,
-        connection: sqlite3.Connection,
-        projection: CellProfilerAnalystProjection,
-        settings: CellProfilerDatabaseExportSettings,
-        dialect: CellProfilerDatabaseColumnDialect,
-    ) -> None:
-        if settings.object_table_mode.is_per_object:
-            return
-        properties_files = CPAPropertiesRenderer(dialect).render(
-            settings,
-            projection.image_channels,
-            projection,
-        )
-        connection.executemany(
-            'INSERT INTO "Experiment_Properties" '
-            f'("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
-            f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
-            f'"{CPAExperimentPropertyColumn.FIELD.value}", '
-            f'"{CPAExperimentPropertyColumn.VALUE.value}") '
-            "VALUES (1, ?, ?, ?)",
-            tuple(
-                (
-                    properties_file.object_name or "Object",
-                    field,
-                    value,
-                )
-                for properties_file in properties_files
-                for field, value in properties_file.properties.items()
-            ),
-        )

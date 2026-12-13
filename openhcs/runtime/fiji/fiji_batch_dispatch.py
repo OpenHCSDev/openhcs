@@ -21,7 +21,10 @@ from polystore.streaming.receivers.core import DebouncedBatchEngine
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
+from openhcs.runtime.fiji.fiji_batch_settlement import (
+    FijiActiveSettlementRoute,
+    FijiBatchSettlementState,
+)
 from openhcs.runtime.fiji.fiji_payload_kind import FijiPayloadKind
 from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiSharedMemoryItemCopier
 from openhcs.runtime.fiji.fiji_window_state import (
@@ -230,7 +233,7 @@ class FijiBatchDispatcher:
             return
         logger.info(f"🔄 FIJI SERVER: Processing debounced batch of {len(items)} items")
         with self.processing_lock:
-            route = self.settlement.begin_pending_update(len(items))
+            active_route = self.settlement.begin_pending_update(len(items))
             try:
                 batch_context = context.get("batch_context")
                 if not isinstance(batch_context, FijiBatchProcessingContext):
@@ -238,11 +241,11 @@ class FijiBatchDispatcher:
                         "Fiji debounced batch context missing "
                         "FijiBatchProcessingContext."
                     )
-                self.process_items(items, batch_context, route)
+                self.process_items(items, batch_context, active_route)
             except Exception as error:
-                self.settlement.fail_active_update(route, error)
+                active_route.fail(error)
                 raise
-            self.settlement.complete_active_update(route)
+            active_route.complete()
 
     def process_image_message(self, message: bytes) -> dict:
         """Parse, copy, and queue one incoming Fiji batch message."""
@@ -283,7 +286,7 @@ class FijiBatchDispatcher:
         self,
         items: list[FijiWireItem],
         batch_context: FijiBatchProcessingContext,
-        settlement_route: str | None = None,
+        settlement_route: FijiActiveSettlementRoute | None = None,
     ) -> None:
         """Project a copied batch into Fiji window groups and dispatch handlers."""
         if not items:
@@ -298,7 +301,7 @@ class FijiBatchDispatcher:
         work_unit_completed = (
             None
             if settlement_route is None
-            else lambda: self.settlement.complete_active_work_unit(settlement_route)
+            else settlement_route.complete_work_unit
         )
         for window_key in projection.windows:
             self.process_window_group(
