@@ -595,7 +595,7 @@ def run_installed_live_mcp_smoke(
         MainWindowWidgetIdentity,
     )
     from arraypipe.authoring.session.operations.datasets import ShowDatasetCode
-    from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
+    from arraypipe.mcp.dev_client_command_base import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
     from arraypipe.mcp.dev_client_runner import McpDevClient
     from arraypipe.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
