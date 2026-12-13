@@ -3,7 +3,6 @@ from __future__ import annotations
 import csv
 import io
 from collections import OrderedDict
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from numbers import Real
@@ -235,62 +234,6 @@ class SpreadsheetFileSelection:
             fields=tuple(FieldSpec(name, required=False) for name in names),
         )
 
-    def header_rows(
-        self, rows: ColumnarRows, *, active_subjects: tuple[str, ...],
-    ) -> tuple[tuple[str, ...], ...]:
-        """Derive native headers in their existing first-present field order."""
-
-        return self.csv_schema(
-            rows,
-            active_subjects=active_subjects,
-        )[1]
-
-    def csv_schema(
-        self,
-        rows: ColumnarRows,
-        *,
-        active_subjects: tuple[str, ...],
-        columns: Sequence[str] | None = None,
-    ) -> tuple[tuple[str, ...], tuple[tuple[str, ...], ...]]:
-        """Own both physical column order and contextual header projection."""
-        if columns is None:
-            present_fields = []
-            for position, name in enumerate(rows.columns):
-                values = rows.column_values(name)
-                first = next(
-                    (
-                        index
-                        for index, value in enumerate(values)
-                        if not is_structural_missing_measurement_cell(value)
-                    ),
-                    None,
-                )
-                if first is not None:
-                    present_fields.append((first, position, name))
-            columns = tuple(name for _first, _position, name in sorted(present_fields))
-        else:
-            columns = tuple(columns)
-        header_rows = (columns,)
-        if len(active_subjects) > 1:
-            bindings = []
-            subjects = sorted(active_subjects, key=len, reverse=True)
-            image_field = CellProfilerMeasurementDialect.row_identity_contract.sample_number_field
-            for name in columns:
-                if name == image_field:
-                    bindings.append(("Image", name))
-                    continue
-                subject = next(
-                    (subject for subject in subjects if name.startswith(f"{subject}_")),
-                    None,
-                )
-                if subject is None:
-                    raise ValueError(
-                        f"Combined spreadsheet column {name!r} has no declared subject."
-                    )
-                bindings.append((subject, name[len(subject) + 1 :]))
-            header_rows = tuple(zip(*bindings))
-        return columns, header_rows
-
     def prepare_csv(
         self,
         rows: ColumnarRows,
@@ -311,21 +254,6 @@ class SpreadsheetFileSelection:
             ),
         )
 
-    def render_csv(
-        self,
-        rows: ColumnarRows,
-        *,
-        active_subjects: tuple[str, ...],
-        delimiter: SpreadsheetDelimiter,
-        nan_representation: SpreadsheetNanRepresentation,
-    ) -> str:
-        """Realized view of this selection's canonical typed CSV output."""
-        output = self.prepare_csv(
-            rows, active_subjects=active_subjects, delimiter=delimiter,
-            nan_representation=nan_representation,
-        )
-        return output.options.render(output.content)
-
 
 @dataclass(frozen=True, kw_only=True)
 class CellProfilerSpreadsheetCsvOptions(CsvOptions):
@@ -339,12 +267,44 @@ class CellProfilerSpreadsheetCsvOptions(CsvOptions):
     def csv_schema(
         self, rows: ColumnarRows,
     ) -> tuple[tuple[str, ...], tuple[tuple[str, ...], ...]]:
-        columns, headers = self.selection.csv_schema(
-            rows,
-            active_subjects=self.active_subjects,
-            columns=self.fields,
-        )
-        return columns, headers if columns else ()
+        """Own both physical column order and contextual header projection."""
+        if self.fields is None:
+            present_fields = []
+            for position, name in enumerate(rows.columns):
+                values = rows.column_values(name)
+                first = next(
+                    (
+                        index
+                        for index, value in enumerate(values)
+                        if not is_structural_missing_measurement_cell(value)
+                    ),
+                    None,
+                )
+                if first is not None:
+                    present_fields.append((first, position, name))
+            columns = tuple(name for _first, _position, name in sorted(present_fields))
+        else:
+            columns = tuple(self.fields)
+        header_rows = (columns,)
+        if len(self.active_subjects) > 1:
+            bindings = []
+            subjects = sorted(self.active_subjects, key=len, reverse=True)
+            image_field = CellProfilerMeasurementDialect.row_identity_contract.sample_number_field
+            for name in columns:
+                if name == image_field:
+                    bindings.append(("Image", name))
+                    continue
+                subject = next(
+                    (subject for subject in subjects if name.startswith(f"{subject}_")),
+                    None,
+                )
+                if subject is None:
+                    raise ValueError(
+                        f"Combined spreadsheet column {name!r} has no declared subject."
+                    )
+                bindings.append((subject, name[len(subject) + 1 :]))
+            header_rows = tuple(zip(*bindings))
+        return columns, header_rows if columns else ()
 
     def read_csv(self, text: str):
         return csv.reader(io.StringIO(text, newline=""), delimiter=self.delimiter.value)

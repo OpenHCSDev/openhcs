@@ -220,7 +220,7 @@ def write_point_roi_zip(
     metadata = ImagePayloadMetadata(source_provenance=provenance)
     output = PointROIOutput(
         path=ctx.paths(options).primary_output_path(),
-        content=ROIArchiveSourceMetadata.bind(rois, metadata),
+        content=ROIArchiveSourceMetadata(rois).bind(metadata),
         metadata=metadata,
     )
     # Admit the domain before any persistence or publication uses this output.
@@ -285,7 +285,7 @@ def write_spatial_graph_roi_zip(
     return [
         Output(
             path=ctx.paths(options).primary_output_path(),
-            content=ROIArchiveSourceMetadata.bind(rois, source_metadata),
+            content=ROIArchiveSourceMetadata(rois).bind(source_metadata),
             metadata=source_metadata,
         )
     ]

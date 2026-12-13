@@ -25,7 +25,9 @@ class ROIOutput(Output):
 
         if self.metadata is None:
             return None
-        return ROIArchiveSourceMetadata.source_component_domain(self.content, self.metadata)
+        return ROIArchiveSourceMetadata(self.content).source_component_domain(
+            self.metadata
+        )
 
     @property
     def viewer_source_identity(self) -> SourceImageIdentity | None:
@@ -52,8 +54,8 @@ class ROIOutput(Output):
         metadata = self.metadata
         if metadata is None:
             return dict(image_fields)
-        return ROIArchiveSourceMetadata.stream_item_fields(
-            self.content, metadata, image_fields,
+        return ROIArchiveSourceMetadata(self.content).stream_item_fields(
+            metadata, image_fields,
         )
 
 

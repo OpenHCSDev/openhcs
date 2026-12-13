@@ -7,20 +7,6 @@ from arraypipe.util.numba_runtime import njit
 
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_prefix import (
-    _cellprofiler_mean_variance_float32,
-    _correlation_slopes_numba,
-    _costes_manders_numba,
-    _event_count_for_threshold_numba,
-    _integer_unit_interval_codes_for_scale_numba,
-    _linear_costes_numba,
-    _linear_costes_sorted_events_numba,
-    _max_from_prefix_numba,
-    _max_pair_numba,
-    _pearson_below_threshold_numba,
-    _prefix_pearson_from_count_numba,
-    _prefix_pearson_numba,
-    _prefix_value_numba,
-    _regression_line_numba,
     UnitIntervalDenseRankSemantics,
 )
 
@@ -51,13 +37,11 @@ def thresholded_colocalization_metrics(
             do_overlap,
         )
 
-    first_ranks = UnitIntervalDenseRankSemantics.ranks(
-        first,
+    first_ranks = UnitIntervalDenseRankSemantics(first).ranks(
         preferred_scale=preferred_scale,
         proven_unit_interval_scale=proven_unit_interval_scale,
     )
-    second_ranks = UnitIntervalDenseRankSemantics.ranks(
-        second,
+    second_ranks = UnitIntervalDenseRankSemantics(second).ranks(
         preferred_scale=preferred_scale,
         proven_unit_interval_scale=proven_unit_interval_scale,
     )

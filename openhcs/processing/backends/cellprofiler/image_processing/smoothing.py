@@ -314,36 +314,38 @@ class SmoothingStrategy(KeyedAutoRegistry, registry_key="strategy_label"):
     """Nominal dispatch for CellProfiler smoothing algorithms."""
 
     strategy_key: ClassVar[SmoothingStrategyKey | None] = None
+    supports_stack_batch: ClassVar[bool] = False
+
+    def __init__(self, request: SmoothingRequest) -> None:
+        self.request = request
 
     @classmethod
     def for_request(cls, request: SmoothingRequest) -> SmoothingStrategy:
-        return cls.for_key(request.strategy_key)
+        return cls.for_key(request.strategy_key)(request)
 
     @classmethod
-    def for_key(cls, strategy_key: SmoothingStrategyKey) -> SmoothingStrategy:
+    def for_key(cls, strategy_key: SmoothingStrategyKey) -> type[SmoothingStrategy]:
         strategy_type = cls.__registry__.get(strategy_key.label)
         if strategy_type is None:
             raise NotImplementedError(
                 f"No CellProfiler smoothing backend is registered for provider {strategy_key.backend_provider.selection_name!r} and method {strategy_key.method.value!r}."
             )
-        return strategy_type()
+        return strategy_type
 
-    @property
-    def supports_stack_batch(self) -> bool:
-        return False
-
+    @classmethod
     def smooth_stack(
-        self, pixel_stack: np.ndarray, mask_stack: np.ndarray | None, sigma: float
+        cls, pixel_stack: np.ndarray, mask_stack: np.ndarray | None, sigma: float
     ) -> np.ndarray:
         raise NotImplementedError(
-            f"{type(self).__name__} does not declare stack-batch smoothing support."
+            f"{cls.__name__} does not declare stack-batch smoothing support."
         )
 
     @abstractmethod
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
         """Return smoothed pixels for this strategy."""
 
-    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+    @classmethod
+    def answer_supports_stack_batch(cls, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
         """Answer supports_stack_batch branch on openhcs.processing.backends.cellprofiler.image_processing.smoothing.SmoothingStrategy."""
         return request.execute_each()
 
@@ -369,30 +371,28 @@ class NumbaGaussianSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = NumbaBackendProvider
     method = SmoothingMethod.GAUSSIAN_FILTER
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
-        return request.apply_gaussian_numba()
+    def smooth(self) -> np.ndarray:
+        return self.request.apply_gaussian_numba()
 
 
 class StackBatchedGaussianSmoothingStrategy(SmoothingStrategyLeaf):
     """Gaussian smoothing strategies supporting batched 3D stack execution."""
 
     method = SmoothingMethod.GAUSSIAN_FILTER
+    supports_stack_batch: ClassVar[bool] = True
 
-    @property
-    def supports_stack_batch(self) -> bool:
-        return True
-
-    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+    @classmethod
+    def answer_supports_stack_batch(cls, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
         masks = tuple((slice_2d.mask for slice_2d in slices_2d))
-        output_stack = self.smooth_stack(pixel_stack, masks, float(selection_request.sigma)).astype(np.float32, copy=False)
+        output_stack = cls.smooth_stack(pixel_stack, masks, float(selection_request.sigma)).astype(np.float32, copy=False)
         return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
 
 
 class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
     backend_provider = NativeBackendProvider
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
-
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return MaskedLinearFilterRequest(
             pixels=request.pixel_data,
             mask=request.mask,
@@ -401,8 +401,9 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
             ),
         ).apply()
 
+    @classmethod
     def smooth_stack(
-        self,
+        cls,
         pixel_stack: np.ndarray,
         masks: Sequence[np.ndarray | None],
         sigma: float,
@@ -433,13 +434,15 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
 class OpenCVGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
     backend_provider = OpencvBackendProvider
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return OpenCVMaskedGaussianFilterRequest(
             request.pixel_data, request.mask, request.sigma
         ).apply()
 
+    @classmethod
     def smooth_stack(
-        self,
+        cls,
         pixel_stack: np.ndarray,
         masks: Sequence[np.ndarray | None],
         sigma: float,
@@ -453,7 +456,8 @@ class MedianSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.MEDIAN_FILTER
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return _native_median_filter(
             request.pixel_data, request.boolean_mask(), request.object_size / 2 + 1
         )
@@ -463,8 +467,8 @@ class EdgePreservingSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.SMOOTH_KEEPING_EDGES
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
-
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return denoise_bilateral(
             image=request.pixel_data.astype(float),
             channel_axis=None,
@@ -477,7 +481,8 @@ class PolynomialSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.FIT_POLYNOMIAL
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return _fit_polynomial(
             request.pixel_data, request.boolean_mask(), request.clip_polynomial
         )
@@ -487,7 +492,8 @@ class CircularAverageSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.CIRCULAR_AVERAGE_FILTER
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
+        request = self.request
         return _native_circular_average_filter(
             request.pixel_data, request.object_size / 2 + 1, request.boolean_mask()
         )
@@ -497,7 +503,8 @@ class SmoothToAverageStrategy(SmoothingStrategyLeaf):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.SMOOTH_TO_AVERAGE
 
-    def smooth(self, request: SmoothingRequest) -> np.ndarray:
+    def smooth(self) -> np.ndarray:
+        request = self.request
         mean_value = request.mean_pixel_value()
         return np.full(request.pixel_data.shape, mean_value, dtype=np.float32)
 
@@ -537,7 +544,7 @@ def smooth_image(
         edge_intensity_difference=float(edge_intensity_difference),
         clip_polynomial=bool(clip_polynomial),
     )
-    output = SmoothingStrategy.for_request(request).smooth(request)
+    output = SmoothingStrategy.for_request(request).smooth()
     return (
         image.metadata
         .without_unit_interval_intensity_scale()

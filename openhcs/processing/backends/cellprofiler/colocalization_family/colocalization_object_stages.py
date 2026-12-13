@@ -14,9 +14,11 @@ from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValu
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization import ObjectColocalizationMeasurements
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
-    UnitIntervalDenseRankSemantics,
     object_colocalization_base_reductions,
     object_colocalization_threshold_reductions,
+)
+from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_prefix import (
+    UnitIntervalDenseRankSemantics,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_batch import (
     ColocalizationCostesThresholdBatch,
@@ -162,8 +164,7 @@ class DirectObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
         channel_index: int,
     ) -> np.ndarray:
         del channel_index
-        return UnitIntervalDenseRankSemantics.ranks(
-            pixels,
+        return UnitIntervalDenseRankSemantics(pixels).ranks(
             preferred_scale=context.options.scale_max,
             proven_unit_interval_scale=context.options.unit_interval_intensity_scale,
         )
@@ -193,8 +194,7 @@ class CachedObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
         )
         ranks = self.ranks_by_key.get(key)
         if ranks is None:
-            ranks = UnitIntervalDenseRankSemantics.ranks(
-                pixels,
+            ranks = UnitIntervalDenseRankSemantics(pixels).ranks(
                 preferred_scale=context.options.scale_max,
                 proven_unit_interval_scale=context.options.unit_interval_intensity_scale,
             )
