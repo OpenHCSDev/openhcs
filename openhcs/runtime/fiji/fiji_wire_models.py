@@ -176,6 +176,25 @@ class FijiHyperstackCoordinates:
     def dimensions(self) -> tuple[int, int, int]:
         return tuple(len(axis.values) for axis in self.axes())
 
+    def requires_hyperstack_conversion(self) -> bool:
+        """Whether any C/Z/T axis spans more than one plane."""
+        return any(size > 1 for size in self.dimensions())
+
+    def single_channel_title_suffix(
+        self,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> str:
+        """Return the ``[channel]`` window-title suffix for single-channel stacks."""
+        if not component_names_metadata or len(self.c.values) != 1:
+            return ""
+        if not self.c.components:
+            return ""
+        channel_name = component_names_metadata.display_name(
+            self.c.components[0],
+            self.c.values[0][0],
+        )
+        return f" [{channel_name}]" if channel_name is not None else ""
+
     def key(self, metadata: Mapping[str, ComponentValue]) -> FijiCoordinateKey:
         return tuple(axis.value_tuple(metadata) for axis in self.axes())
 

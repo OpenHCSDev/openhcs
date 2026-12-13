@@ -10,6 +10,14 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
+from skimage.morphology import disk
+from skimage.morphology import square
+from skimage.morphology import diamond
+from skimage.morphology import octagon
+from skimage.morphology import star
+from skimage.morphology import ball
+from skimage.morphology import cube
+from skimage.morphology import octahedron
 
 
 class StructuringElement(str, Enum):
@@ -63,7 +71,6 @@ class DiskStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.DISK
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import disk
 
         return disk(size)
 
@@ -72,7 +79,6 @@ class SquareStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.SQUARE
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import square
 
         return square(size)
 
@@ -81,7 +87,6 @@ class DiamondStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.DIAMOND
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import diamond
 
         return diamond(size)
 
@@ -90,7 +95,6 @@ class OctagonStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.OCTAGON
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import octagon
 
         return octagon(size, size)
 
@@ -99,7 +103,6 @@ class StarStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.STAR
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import star
 
         return star(size)
 
@@ -108,7 +111,6 @@ class BallStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.BALL
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import ball
 
         return ball(size)
 
@@ -117,7 +119,6 @@ class CubeStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.CUBE
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import cube
 
         return cube(size)
 
@@ -126,7 +127,6 @@ class OctahedronStructuringElementFactory(StructuringElementFactory):
     structuring_element = StructuringElement.OCTAHEDRON
 
     def build(self, size: int) -> np.ndarray:
-        from skimage.morphology import octahedron
 
         return octahedron(size)
 

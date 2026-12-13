@@ -16,6 +16,8 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
 )
+import skimage.measure
+from skimage.measure._regionprops_utils import EULER_COEFS3D_26
 
 ShapeFeatureArrays = tuple[dict[str, np.ndarray], np.ndarray]
 
@@ -60,7 +62,6 @@ class ShapeMeasurementBackendStrategy(
         spacing: tuple[float, ...],
     ) -> ShapeFeatureArrays:
         """Reference numerical owner for unprepared calls and oversized moments."""
-        import skimage.measure
 
         regions = skimage.measure.regionprops(labels, cache=True)
         count = len(regions)
@@ -199,8 +200,6 @@ class ShapeMeasurementBackendStrategy(
     def for_shape_measurement_backend_strategy_prepare_3d_shape_measurements(cls) -> None:
         """Handle ShapeMeasurementBackendStrategy presence for NumbaNumpyShapeMeasurementBackendStrategy.prepare_3d_shape_measurements."""
         if cls._unit_surface_triangles is None:
-            import skimage.measure
-            from skimage.measure._regionprops_utils import EULER_COEFS3D_26
             triangles = []
             euler_coefficients = np.empty(256, dtype=np.int64)
             for case in range(256):
@@ -362,7 +361,6 @@ def _zernike_features(
 def _surface_area(
     volume: np.ndarray, spacing: tuple[float, ...] | None = None
 ) -> float:
-    import skimage.measure
 
     if not np.any(volume):
         return 0.0

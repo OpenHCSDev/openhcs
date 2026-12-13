@@ -21,6 +21,8 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     child_count_feature_child_name,
 )
+import scipy.ndimage
+from scipy import ndimage as ndi
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -317,7 +319,6 @@ class BorderFilterSelectionStrategy(FilterSelectionStrategy):
 
     @staticmethod
     def discard_border_objects(labels: np.ndarray) -> list[int]:
-        from scipy import ndimage as ndi
 
         interior_pixels = ndi.binary_erosion(np.ones_like(labels, dtype=bool))
         border_labels = set(labels[~interior_pixels])
@@ -499,7 +500,6 @@ def best_child_indexes_both_parents(
     measurement_values: np.ndarray,
     keep_max: bool,
 ) -> list[int]:
-    import scipy.ndimage
 
     values = np.asarray(measurement_values, dtype=np.float64)
     if values.size == 0:

@@ -61,6 +61,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )
+from skimage.measure import label
 
 
 class ImageMode(Enum):
@@ -285,7 +286,6 @@ def convert_image_to_objects(
         connectivity: Neighborhood connectivity used for connected-component
             labeling when ``preserve_label`` is false.
     """
-    from skimage.measure import label
 
     working_image = np.asarray(image).copy()
     if cast_to_bool:

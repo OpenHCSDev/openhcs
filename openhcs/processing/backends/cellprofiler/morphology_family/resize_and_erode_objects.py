@@ -77,6 +77,7 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     adapt_structuring_element_rank,
     build_structuring_element,
 )
+from skimage.measure import label as relabel
 
 
 class ErodeObjectsModule(
@@ -221,7 +222,6 @@ def erode_objects(
         labels: Two-dimensional object labels to erode while retaining or relabeling
             IDs according to the midpoint settings.
     """
-    from skimage.measure import label as relabel
 
     total_started_at = time.perf_counter()
     source_labels = labels

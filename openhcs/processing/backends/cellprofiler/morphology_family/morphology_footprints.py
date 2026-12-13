@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.ndimage import maximum_filter1d
+from scipy.ndimage import minimum_filter1d
 
 
 class BinaryShrinkPatternAlgebra:
@@ -145,7 +147,6 @@ class FootprintOffsetTable:
         self, image: np.ndarray, *, maximum: bool
     ) -> np.ndarray:
         """Reduce the exact union of spans, sharing each horizontal window."""
-        from scipy.ndimage import maximum_filter1d, minimum_filter1d
 
         spans = self.horizontal_spans()
         left = max(0, -min(first for _, first, _ in spans))

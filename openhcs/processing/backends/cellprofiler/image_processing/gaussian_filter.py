@@ -33,6 +33,7 @@ import numpy as np
 from arraypipe.memory.decorators import numpy
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.payload.runtime_image_values import ImagePayload
+from skimage.filters import gaussian as skimage_gaussian
 
 
 @runtime_image_execution_mode(FullStackExecution)
@@ -45,7 +46,6 @@ def gaussian_filter(image: ImagePayload, sigma: float = 1.0) -> np.ndarray:
     invoking the library filter. Assembled source cohorts and channels are
     independent images, not additional physical dimensions.
     """
-    from skimage.filters import gaussian as skimage_gaussian
 
     pixel_data = np.asarray(image.data)
     metadata = image.metadata

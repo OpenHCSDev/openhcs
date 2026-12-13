@@ -43,6 +43,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
     clip_threshold,
     threshold_mask_for_image_domain,
 )
+from scipy import ndimage as ndi
 
 
 logger = logging.getLogger(__name__)
@@ -130,7 +131,6 @@ class ThresholdApplicationSmoothing:
 
     def gaussian_filter(self, array: np.ndarray) -> np.ndarray:
         array_data = np.asarray(array)
-        from scipy import ndimage as ndi
 
         output = np.empty(array_data.shape, dtype=np.float64)
         return ndi.gaussian_filter(
@@ -146,7 +146,6 @@ class ThresholdApplicationSmoothing:
     @lru_cache(maxsize=32)
     def full_mask_weight(shape: tuple[int, ...], sigma: float) -> np.ndarray:
         mask = np.ones(shape, dtype=np.float64)
-        from scipy import ndimage as ndi
 
         weight = ndi.gaussian_filter(
             mask, sigma=sigma, mode=SCIPY_CONSTANT_BOUNDARY_MODE, cval=0, truncate=4.0

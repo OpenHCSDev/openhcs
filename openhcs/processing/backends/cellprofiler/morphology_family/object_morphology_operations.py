@@ -70,6 +70,8 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     adapt_structuring_element_rank,
     build_structuring_element,
 )
+from scipy.ndimage import grey_dilation
+from skimage.measure import regionprops
 
 
 class FillObjectConvexHullStrategy(FillObjectsModeStrategy):
@@ -261,7 +263,6 @@ def dilate_objects(
         labels: Two-dimensional object labels whose regions are expanded by the
             selected structuring element.
     """
-    from scipy.ndimage import grey_dilation
 
     label_array = object_label_dense_array(labels, dtype=np.int32)
     props_before = LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
@@ -311,8 +312,6 @@ def dilate_objects_3d(
         labels: Three-dimensional object-label volume whose regions are expanded
             by the selected volumetric structuring element.
     """
-    from scipy.ndimage import grey_dilation
-    from skimage.measure import regionprops
 
     label_array = object_label_dense_array(labels, dtype=np.int32)
     props_before = regionprops(label_array)
@@ -394,7 +393,6 @@ def shrink_to_object_centers_3d(
         labels: Three-dimensional object labels reduced to one labeled centroid
             voxel per region.
     """
-    from skimage.measure import regionprops
 
     label_array = object_label_dense_array(labels, dtype=np.int32)
     props = regionprops(label_array)

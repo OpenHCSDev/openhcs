@@ -32,6 +32,15 @@ from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import
     branchpoints as _branchpoints,
     endpoints as _endpoints,
 )
+from scipy.ndimage import binary_dilation
+from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import binary_erosion
+from skimage.morphology import skeletonize
+from scipy.ndimage import convolve
+from skimage.morphology import thin
+from skimage import img_as_bool
+import skimage.morphology
+import cv2
 
 MORPH_CONVOLUTION_MODE = "constant"
 
@@ -174,7 +183,6 @@ class IterativeConvolutionMorphOperationStrategy(MorphOperationStrategy):
         """Update binary float32 pixels from one convolution pass."""
 
     def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        from scipy.ndimage import convolve
 
         kernels = type(self).kernels
         if not kernels:
@@ -202,7 +210,6 @@ class ThinningMorphOperationStrategy(MorphOperationStrategy):
     """Shared iterative morphological thinning base for SHRINK and THIN."""
 
     def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        from skimage.morphology import thin
 
         binary = _ensure_binary(request.image)
         return thin(binary, max_num_iter=request.iterations).astype(np.float32)
@@ -218,7 +225,6 @@ def _convex_hull(
 
 
 def _diag(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import binary_dilation
 
     result = _ensure_binary(image).astype(np.float32)
     struct = np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]], dtype=bool)
@@ -229,7 +235,6 @@ def _diag(image: np.ndarray, iterations: int = 1) -> np.ndarray:
 
 
 def _distance(image: np.ndarray, rescale: bool = True) -> np.ndarray:
-    from scipy.ndimage import distance_transform_edt
 
     binary = _ensure_binary(image)
     dist = distance_transform_edt(binary)
@@ -259,7 +264,6 @@ class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
 
 
 def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
-    from scipy.ndimage import binary_dilation, binary_erosion
 
     binary = _ensure_binary(image)
     result = np.zeros_like(binary)
@@ -272,14 +276,12 @@ def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
 
 
 def _skelpe(image: np.ndarray) -> np.ndarray:
-    from skimage.morphology import skeletonize
 
     binary = _ensure_binary(image)
     return skeletonize(binary).astype(np.float32)
 
 
 def _thicken(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import binary_dilation
 
     result = _ensure_binary(image)
     for _ in range(iterations):
@@ -486,7 +488,6 @@ class HoleRemovalDiameterPolicy:
         return max(1, int(threshold))
 
     def binary_image(self, image: np.ndarray) -> np.ndarray:
-        from skimage import img_as_bool
 
         if np.issubdtype(image.dtype, np.floating):
             return img_as_bool(image)
@@ -495,7 +496,6 @@ class HoleRemovalDiameterPolicy:
         return image.astype(bool)
 
     def apply(self, image: np.ndarray) -> np.ndarray:
-        import skimage.morphology
 
         result = skimage.morphology.remove_small_holes(
             self.binary_image(image), area_threshold=self.threshold
@@ -514,19 +514,16 @@ class OpenCVNumpyMorphologyBackendStrategy(
     """OpenCV-accelerated NumPy morphology backend."""
 
     def grayscale_closing(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        import cv2
 
         return self._opencv_morphology(image, footprint, op=cv2.MORPH_CLOSE)
 
     def grayscale_opening(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        import cv2
 
         return self._opencv_morphology(image, footprint, op=cv2.MORPH_OPEN)
 
     def _opencv_morphology(
         self, image: np.ndarray, footprint: np.ndarray, *, op: int
     ) -> np.ndarray:
-        import cv2
 
         image_array = np.asarray(image)
         footprint_array = np.asarray(footprint, dtype=np.uint8)

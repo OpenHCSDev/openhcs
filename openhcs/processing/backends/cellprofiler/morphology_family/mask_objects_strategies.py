@@ -13,6 +13,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
+import scipy.ndimage as ndi
 
 
 class MaskObjectsOverlapHandling(Enum):
@@ -103,7 +104,6 @@ class MaskObjectsKeepOverlapStrategy(MaskObjectsOverlapHandlingStrategy):
         overlap_fraction: float,
     ) -> np.ndarray:
         del overlap_fraction
-        import scipy.ndimage as ndi
 
         object_indices = np.arange(1, nobjects + 1, dtype=np.int32)
         pixel_counts = np.atleast_1d(
@@ -128,7 +128,6 @@ class MaskObjectsRemoveOverlapStrategy(MaskObjectsOverlapHandlingStrategy):
         overlap_fraction: float,
     ) -> np.ndarray:
         del overlap_fraction
-        import scipy.ndimage as ndi
 
         object_indices = np.arange(1, nobjects + 1, dtype=np.int32)
         pixel_counts = np.atleast_1d(
@@ -159,7 +158,6 @@ class MaskObjectsRemovePercentageOverlapStrategy(MaskObjectsOverlapHandlingStrat
         nobjects: int,
         overlap_fraction: float,
     ) -> np.ndarray:
-        import scipy.ndimage as ndi
 
         object_indices = np.arange(1, nobjects + 1, dtype=np.int32)
         pixel_counts = np.atleast_1d(

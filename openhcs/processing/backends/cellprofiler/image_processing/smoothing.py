@@ -96,6 +96,9 @@ from arraypipe.callable.processing_contracts import (
 )
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
+from skimage.restoration import denoise_nl_means
+from scipy.ndimage import gaussian_filter
+from skimage.restoration import denoise_bilateral
 
 
 class SmoothingMethod(Enum):
@@ -389,7 +392,6 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
     backend_provider = NativeBackendProvider
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
-        from scipy.ndimage import gaussian_filter
 
         return MaskedLinearFilterRequest(
             pixels=request.pixel_data,
@@ -405,7 +407,6 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
         masks: Sequence[np.ndarray | None],
         sigma: float,
     ) -> np.ndarray:
-        from scipy.ndimage import gaussian_filter
 
         mask_stack = (
             np.stack(
@@ -463,7 +464,6 @@ class EdgePreservingSmoothingStrategy(SmoothingStrategyLeaf):
     method = SmoothingMethod.SMOOTH_KEEPING_EDGES
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
-        from skimage.restoration import denoise_bilateral
 
         return denoise_bilateral(
             image=request.pixel_data.astype(float),
@@ -576,7 +576,6 @@ def reducenoise(
     cutoff_distance: float = 0.1,
 ) -> np.ndarray:
     """Reduce image noise using CellProfiler-compatible non-local means."""
-    from skimage.restoration import denoise_nl_means
 
     image_data = image.data
     if image_data.dtype != np.float32 and image_data.dtype != np.float64:

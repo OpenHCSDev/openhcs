@@ -67,6 +67,8 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
     parse_cellprofiler_int,
 )
+from skimage.exposure import rescale_intensity
+from skimage.util import img_as_ubyte
 
 
 class MeasureTextureObjectMeasurementRowPolicy(
@@ -225,8 +227,6 @@ class CellProfilerTexturePixelDataRequest:
     gray_levels: int
 
     def pixel_data(self) -> np.ndarray:
-        from skimage.exposure import rescale_intensity
-        from skimage.util import img_as_ubyte
 
         pixel_data = (
             self.image.copy()

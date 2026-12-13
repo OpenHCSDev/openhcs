@@ -11,6 +11,8 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
+from skimage.measure import regionprops
+import cv2
 
 
 class DisplayMode(Enum):
@@ -82,8 +84,6 @@ class DisplayDataOnImageRenderer:
 
     def render_slice(self) -> np.ndarray:
         """Process a single 2D slice."""
-        from skimage.measure import regionprops
-        import cv2
 
         request = self.request
         image = request.image

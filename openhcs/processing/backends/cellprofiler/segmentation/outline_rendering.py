@@ -18,6 +18,9 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_geometry im
     align_binary_mask_to_shape,
     align_label_plane_to_shape,
 )
+from skimage import img_as_float
+import skimage.segmentation
+import skimage.color
 
 
 @njit(cache=True)
@@ -74,8 +77,6 @@ class OutlineDisplayMode(Enum):
         blank_image: bool,
     ) -> np.ndarray:
         """Build the float32 rendering canvas for this display mode."""
-        import skimage.color
-        from skimage import img_as_float
 
         if blank_image:
             shape = _blank_shape(image_sources, object_labels)
@@ -101,7 +102,6 @@ class OutlineDisplayMode(Enum):
         outline_intensity: float,
     ) -> np.ndarray:
         """Paint one boolean boundary mask onto the canvas for this mode."""
-        import skimage.color
 
         if self is OutlineDisplayMode.COLOR:
             if output.ndim == 2:
@@ -113,7 +113,6 @@ class OutlineDisplayMode(Enum):
 
     def finalize_output(self, output: np.ndarray) -> np.ndarray:
         """Finalize rendered pixels in the dimensionality owned by this mode."""
-        import skimage.color
 
         if self is OutlineDisplayMode.GRAYSCALE and output.ndim == 3:
             return skimage.color.rgb2gray(output).astype(np.float32)
@@ -148,7 +147,6 @@ def _draw_object_labels(
     display_mode: OutlineDisplayMode,
     line_mode: LineMode,
 ) -> np.ndarray:
-    import skimage.segmentation
 
     for label_plane in ObjectLabelStorageStrategy.for_value(labels).rendering_layers(
         source_spatial_shape_yx=labels.source_spatial_shape_yx,

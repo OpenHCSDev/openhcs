@@ -34,6 +34,8 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
     MorphologyBackendStrategy,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
+from skimage.morphology.footprints import mirror_footprint
+from skimage.morphology.footprints import pad_footprint
 
 
 class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrategy):
@@ -126,7 +128,6 @@ class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrate
         if not self._supports_native_span_morphology(image_array, footprint_array):
             return native_operation(image_array, footprint_array)
 
-        from skimage.morphology.footprints import mirror_footprint, pad_footprint
 
         footprint_2d = pad_footprint(
             footprint_array.reshape(footprint_array.shape[-2:]), pad_end=False

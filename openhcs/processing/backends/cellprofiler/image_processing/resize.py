@@ -41,6 +41,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
+import skimage.transform
 
 
 class ResizeDimensionSpecification(Enum):
@@ -404,7 +405,6 @@ class ResizeGeometry:
         return interpolation.order
 
     def resize_pixels(self, pixels: Any) -> np.ndarray:
-        import skimage.transform
 
         return skimage.transform.resize(
             pixels,

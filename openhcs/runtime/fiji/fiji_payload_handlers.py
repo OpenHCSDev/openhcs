@@ -8,16 +8,14 @@ from typing import ClassVar
 from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import TransportMode, ZMQConfig
+from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
 from openhcs.runtime.fiji.fiji_batch_dispatch import (
     FijiPayloadHandler,
     FijiPayloadHandlerRequest,
 )
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiRoiManagerProvider
-from openhcs.runtime.fiji.fiji_viewer_server import (
-    _ACK_SUCCESS,
-    FijiViewerServer,
-)
+from openhcs.runtime.fiji.fiji_viewer_server import FijiViewerServer
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiViewerServerLaunchConfig,
@@ -26,6 +24,7 @@ from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 
 
 logger = logging.getLogger(__name__)
+_ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
 
 
 @dataclass(frozen=True)

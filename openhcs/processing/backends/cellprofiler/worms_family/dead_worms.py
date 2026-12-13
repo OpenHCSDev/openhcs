@@ -38,6 +38,8 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
+from scipy.ndimage import binary_erosion
+from scipy.ndimage import binary_fill_holes
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +69,6 @@ class DeadWormDiamondTemplate:
     angle: float
 
     def footprint(self) -> np.ndarray:
-        from scipy.ndimage import binary_fill_holes
 
         x0 = int(np.sin(self.angle) * self.worm_length / 2)
         x1 = int(np.cos(self.angle) * self.worm_width / 2)
@@ -235,7 +236,6 @@ def identify_dead_worms(
         angular_distance: Maximum orientation difference in degrees when automatic
             spacing is disabled.
     """
-    from scipy.ndimage import binary_erosion
 
     mask = image > 0
     i_coords: list[np.ndarray] = []

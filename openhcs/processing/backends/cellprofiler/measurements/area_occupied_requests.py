@@ -34,6 +34,8 @@ from openhcs.processing.backends.analysis.region_properties import (
     binary_area_and_perimeter_2d,
     label_area_and_rounded_perimeter_2d,
 )
+from skimage.measure import marching_cubes
+from skimage.measure import mesh_surface_area
 
 
 class OperandChoice(CellProfilerLiteralEnumMixin, Enum):
@@ -362,7 +364,6 @@ class SurfaceAreaRequest:
     spacing: Optional[Tuple[float, ...]] = None
 
     def surface_area(self) -> float:
-        from skimage.measure import marching_cubes, mesh_surface_area
 
         spacing = self.spacing
         label_image = np.asarray(self.label_image)

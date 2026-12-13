@@ -15,6 +15,7 @@ from openhcs.processing.backends.cellprofiler.measurements.zernike import (
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import minimum_enclosing_circle_from_labels
+import scipy.ndimage
 
 
 class NativeNumpyShapeZernikeBackendStrategy(NativeNumpyBackend, ShapeZernikeBackendStrategy):
@@ -66,7 +67,6 @@ class NativeNumpyShapeZernikeBackendStrategy(NativeNumpyBackend, ShapeZernikeBac
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Execute CellProfiler 4.2.8.1 intensity-Zernike semantics exactly."""
-        import scipy.ndimage
 
         image_array = np.asarray(image, dtype=np.float64)
         labels_array = np.asarray(labels, dtype=np.int32)
@@ -360,7 +360,6 @@ def _score_zernike(
     labels: np.ndarray,
     indexes: np.ndarray | None = None,
 ) -> np.ndarray:
-    import scipy.ndimage
 
     label_array = np.asarray(labels)
     if indexes is None:

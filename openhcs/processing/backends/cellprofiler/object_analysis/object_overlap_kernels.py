@@ -4,6 +4,7 @@ from enum import Enum
 from typing import Tuple
 
 import numpy as np
+from scipy.spatial.distance import cdist
 
 
 class DecimationMethod(Enum):
@@ -173,7 +174,6 @@ def compute_image_earth_movers_distance(
     decimation_method: DecimationMethod,
     max_points: int,
 ) -> float:
-    from scipy.spatial.distance import cdist
 
     gt_coords = np.argwhere(ground_truth)
     test_coords = np.argwhere(test)

@@ -26,6 +26,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
     clip_threshold,
     threshold_mask_for_image_domain,
 )
+import scipy.interpolate
 
 
 @dataclass(frozen=True)
@@ -337,7 +338,6 @@ def adaptive_threshold_blocks(
     assign_middle_to_foreground: CellProfilerThresholdAssignment,
     method_parameters: GlobalThresholdMethodParameters,
 ) -> np.ndarray:
-    import scipy.interpolate
 
     image_size = np.array(image.shape[:2], dtype=int)
     nblocks = image_size // window_size

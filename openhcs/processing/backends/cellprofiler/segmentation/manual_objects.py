@@ -37,6 +37,7 @@ from openhcs.interop.cellprofiler.module_object_artifact_declarations import Lab
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import WatershedStats
+from skimage.measure import regionprops
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +92,6 @@ def identify_objects_manually(
         The OpenHCS version provides a passthrough for pre-annotated labels
         or returns empty results for pipeline compatibility.
     """
-    from skimage.measure import regionprops
 
     image_array = np.asarray(image)
     if image_array.ndim != 2:

@@ -21,6 +21,12 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     MethodKeyedStrategy,
 )
+from scipy.ndimage import distance_transform_edt
+from skimage.morphology import label as skimage_label
+from scipy.ndimage import label as scipy_label
+from skimage.segmentation import watershed
+import scipy.ndimage
+import skimage.morphology
 
 
 class CombineObjectsMethod(Enum):
@@ -79,8 +85,6 @@ class MergeCombineObjectsStrategy(CombineObjectsStrategy):
     method = CombineObjectsMethod.MERGE
 
     def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt
-        from skimage.morphology import label as skimage_label
 
         initial = np.asarray(labels_x, dtype=np.int32).copy()
         incoming = np.asarray(labels_y, dtype=np.int32).copy()
@@ -157,7 +161,6 @@ class DiscardCombineObjectsStrategy(CombineObjectsStrategy):
     method = CombineObjectsMethod.DISCARD
 
     def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-        from scipy.ndimage import label as scipy_label
 
         overlap_mask = (labels_x > 0) & (labels_y > 0)
         overlapping_labels = np.unique(labels_x[overlap_mask])
@@ -176,8 +179,6 @@ class SegmentCombineObjectsStrategy(CombineObjectsStrategy):
     method = CombineObjectsMethod.SEGMENT
 
     def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt
-        from skimage.segmentation import watershed
 
         binary_x = labels_x > 0
         if not binary_x.any():
@@ -283,7 +284,6 @@ class SplitObjectsStrategy(SplitOrMergeOperationStrategy):
     operation = SplitOrMergeOperation.SPLIT
 
     def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
-        from scipy.ndimage import label as scipy_label
 
         output_labels, _ = scipy_label(
             request.labels > 0, structure=np.ones((3, 3), bool)
@@ -327,7 +327,6 @@ class DistanceSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
     method = SplitOrMergeMergeMethod.DISTANCE
 
     def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
-        from scipy.ndimage import distance_transform_edt, label as scipy_label
 
         mask = request.labels > 0
         if request.distance_threshold > 0:
@@ -361,7 +360,6 @@ class SplitOrMergeGuideImageFilter:
     ) -> np.ndarray:
         if intensity_method is not SplitOrMergeIntensityMethod.CLOSEST_POINT:
             return merged_labels.copy()
-        from scipy.ndimage import distance_transform_edt, label as scipy_label
 
         _, indices = distance_transform_edt(original_labels == 0, return_indices=True)
         closest_i, closest_j = indices
@@ -439,7 +437,6 @@ class MidpointPreservationPolicy:
         return eroded
 
     def midpoint_distance(self, binary: np.ndarray) -> np.ndarray:
-        import scipy.ndimage
 
         return scipy.ndimage.distance_transform_edt(binary)
 
@@ -455,7 +452,6 @@ class SimpleDiskMidpointPreservationPolicy(MidpointPreservationPolicy):
 
     @classmethod
     def matches(cls, footprint: np.ndarray) -> bool:
-        import skimage.morphology
 
         return (
             footprint.ndim == 2
