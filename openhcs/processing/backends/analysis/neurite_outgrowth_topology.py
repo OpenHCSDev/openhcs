@@ -200,6 +200,54 @@ class _TopologyResult:
     resolved_crossings: tuple[_ResolvedCrossing, ...]
     centerline_smoothing_sigma_px: float = 0.0
 
+    @classmethod
+    def build(
+        cls,
+        *,
+        path_owners: np.ndarray,
+        path_distances: np.ndarray,
+        coordinate_scale: float,
+        path_coordinates: Sequence[np.ndarray],
+        path_endpoint_groups: Sequence[tuple[int, int]],
+        path_branch_types: np.ndarray,
+        endpoint_group_coordinates: Mapping[int, tuple[float, float]],
+        transitions: Mapping[int, tuple[int, ...]],
+        root_paths_by_cell: Mapping[int, tuple[int, ...]],
+        branch_nodes_by_cell: Mapping[int, tuple[int, ...]],
+        resolved_crossings: Sequence[_ResolvedCrossing],
+        centerline_smoothing_sigma_px: float = 0.0,
+    ) -> _TopologyResult:
+        return cls(
+            path_owners=path_owners,
+            path_distances=path_distances,
+            coordinate_scale=coordinate_scale,
+            path_coordinates=tuple(path_coordinates),
+            path_endpoint_groups=tuple(path_endpoint_groups),
+            path_branch_types=path_branch_types,
+            endpoint_group_coordinates=endpoint_group_coordinates,
+            transitions=transitions,
+            root_paths_by_cell=root_paths_by_cell,
+            branch_nodes_by_cell=branch_nodes_by_cell,
+            resolved_crossings=tuple(resolved_crossings),
+            centerline_smoothing_sigma_px=centerline_smoothing_sigma_px,
+        )
+
+    @classmethod
+    def empty(cls) -> _TopologyResult:
+        return cls.build(
+            path_owners=np.zeros(0, dtype=np.int32),
+            path_distances=np.zeros(0, dtype=float),
+            coordinate_scale=1.0,
+            path_coordinates=(),
+            path_endpoint_groups=(),
+            path_branch_types=np.zeros(0, dtype=np.int32),
+            endpoint_group_coordinates={},
+            transitions={},
+            root_paths_by_cell={},
+            branch_nodes_by_cell={},
+            resolved_crossings=(),
+        )
+
     def path_centerline(self, path: int) -> np.ndarray:
         """Canonical graph geometry, distinct from integer detection support.
 

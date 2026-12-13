@@ -106,11 +106,6 @@ class ColocalizationAnalysis:
             chan_2_result.cell_positions,
             max_distance,
         )
-        colocalized_count = len(colocalized_pairs)
-        total_cells = chan_1_result.cell_count + chan_2_result.cell_count
-        colocalization_percentage = (
-            2 * colocalized_count / total_cells * 100 if total_cells > 0 else 0
-        )
         pair_distances = [
             self.distance(
                 chan_1_result.cell_positions[first_index],
@@ -126,15 +121,10 @@ class ColocalizationAnalysis:
             distance_threshold_used=max_distance,
         )
 
-        return MultiChannelResult(
-            slice_index=chan_1_result.slice_index,
-            chan_1_results=chan_1_result,
-            chan_2_results=chan_2_result,
+        return MultiChannelResult.from_channels(
+            chan_1_result,
+            chan_2_result,
             colocalization_method=ColocalizationMethod.DISTANCE_BASED,
-            colocalized_count=colocalized_count,
-            colocalization_percentage=colocalization_percentage,
-            chan_1_only_count=chan_1_result.cell_count - colocalized_count,
-            chan_2_only_count=chan_2_result.cell_count - colocalized_count,
             colocalization_metrics=metrics.as_dict(),
             overlap_positions=[
                 self.average_position(
@@ -176,7 +166,6 @@ class ColocalizationAnalysis:
                 ColocalizationMethod.INTENSITY_CORRELATION,
             )
 
-        colocalized_pairs: list[tuple[int, int]] = []
         overlap_positions: list[tuple[float, float]] = []
         for first_index, first_position in enumerate(chan_1_result.cell_positions):
             for second_index, second_position in enumerate(
@@ -192,28 +181,18 @@ class ColocalizationAnalysis:
                     and chan_2_result.cell_intensities[second_index]
                     >= intensity_threshold
                 ):
-                    colocalized_pairs.append((first_index, second_index))
                     overlap_positions.append(
                         self.average_position(first_position, second_position)
                     )
                     break
 
-        colocalized_count = len(colocalized_pairs)
-        total_cells = chan_1_result.cell_count + chan_2_result.cell_count
         metrics = IntensityColocalizationMetrics(
             intensity_threshold_used=intensity_threshold,
         )
-        return MultiChannelResult(
-            slice_index=chan_1_result.slice_index,
-            chan_1_results=chan_1_result,
-            chan_2_results=chan_2_result,
+        return MultiChannelResult.from_channels(
+            chan_1_result,
+            chan_2_result,
             colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
-            colocalized_count=colocalized_count,
-            colocalization_percentage=(
-                2 * colocalized_count / total_cells * 100 if total_cells > 0 else 0
-            ),
-            chan_1_only_count=chan_1_result.cell_count - colocalized_count,
-            chan_2_only_count=chan_2_result.cell_count - colocalized_count,
             colocalization_metrics=metrics.as_dict(),
             overlap_positions=overlap_positions,
         )
@@ -267,15 +246,10 @@ class ColocalizationAnalysis:
         chan_2_result: CellCountResult,
         method: ColocalizationMethod,
     ) -> MultiChannelResult:
-        return MultiChannelResult(
-            slice_index=chan_1_result.slice_index,
-            chan_1_results=chan_1_result,
-            chan_2_results=chan_2_result,
+        return MultiChannelResult.from_channels(
+            chan_1_result,
+            chan_2_result,
             colocalization_method=method,
-            colocalized_count=0,
-            colocalization_percentage=0.0,
-            chan_1_only_count=chan_1_result.cell_count,
-            chan_2_only_count=chan_2_result.cell_count,
             colocalization_metrics={},
             overlap_positions=[],
         )

@@ -102,8 +102,8 @@ def count_cells_single_channel(
     segmentation_masks = []
 
     # Store parameters for reproducibility (convert enums to values)
-    parameters = CellDetectionParams(
-        detection_method=detection_method.value,
+    parameters = CellDetectionParams.from_options(
+        detection_method=detection_method,
         min_sigma=min_sigma,
         max_sigma=max_sigma,
         num_sigma=num_sigma,
@@ -111,7 +111,7 @@ def count_cells_single_channel(
         overlap=overlap,
         watershed_footprint_size=watershed_footprint_size,
         watershed_min_distance=watershed_min_distance,
-        watershed_threshold_method=watershed_threshold_method.value,
+        watershed_threshold_method=watershed_threshold_method,
         gaussian_sigma=gaussian_sigma,
         median_disk_size=median_disk_size,
         min_cell_area=min_cell_area,

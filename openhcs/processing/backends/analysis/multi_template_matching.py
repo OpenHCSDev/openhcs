@@ -140,16 +140,9 @@ def multi_template_crop_reference_channel(
             # Use the actual matching result for reference channel
             match_results.append(reference_result)
         else:
-            # Create a "applied" result for other channels
-            applied_result = TemplateMatchResult(
+            applied_result = reference_result.applied_from_reference(
                 slice_index=z_idx,
-                matches=[],  # No matching performed on this channel
-                best_match=reference_result.best_match,  # Copy reference match
-                crop_bbox=reference_result.crop_bbox,  # Use reference crop
-                match_score=reference_result.match_score,  # Copy reference score
-                num_matches=0,  # No matching performed
-                best_rotation_angle=reference_result.best_rotation_angle,  # Copy reference angle
-                error_message=f"Crop applied from reference channel {reference_channel}",
+                reference_channel=reference_channel,
             )
             match_results.append(applied_result)
 
@@ -283,15 +276,9 @@ def multi_template_crop_subset(
         if target_ch == reference_channel:
             target_results.append(reference_result)
         else:
-            applied_result = TemplateMatchResult(
+            applied_result = reference_result.applied_from_reference(
                 slice_index=target_ch,
-                matches=[],
-                best_match=reference_result.best_match,
-                crop_bbox=reference_result.crop_bbox,
-                match_score=reference_result.match_score,
-                num_matches=0,
-                best_rotation_angle=reference_result.best_rotation_angle,
-                error_message=f"Crop applied from reference channel {reference_channel}",
+                reference_channel=reference_channel,
             )
             target_results.append(applied_result)
 

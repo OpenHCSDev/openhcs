@@ -6,8 +6,6 @@ from typing import Iterable, Mapping, Sequence
 import numpy as np
 from scipy import ndimage as ndi
 
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
-
 
 def _remove_three_pixel_cycles(
     skeleton: np.ndarray,
@@ -44,22 +42,6 @@ def _remove_three_pixel_cycles(
     if not cycle_labels:
         return skeleton
     return skeleton & ~np.isin(component_labels, cycle_labels)
-
-
-def _empty_topology() -> _TopologyResult:
-    return _TopologyResult(
-        path_owners=np.zeros(0, dtype=np.int32),
-        path_distances=np.zeros(0, dtype=float),
-        coordinate_scale=1.0,
-        path_coordinates=(),
-        path_endpoint_groups=(),
-        path_branch_types=np.zeros(0, dtype=np.int32),
-        endpoint_group_coordinates={},
-        transitions={},
-        root_paths_by_cell={},
-        branch_nodes_by_cell={},
-        resolved_crossings=(),
-    )
 
 
 def _crossing_pairs(

@@ -47,6 +47,43 @@ class CellDetectionParams:
     def as_mapping(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
 
+    @classmethod
+    def from_options(
+        cls,
+        *,
+        detection_method: DetectionMethod,
+        min_sigma: float,
+        max_sigma: float,
+        num_sigma: int,
+        threshold: float,
+        overlap: float,
+        watershed_footprint_size: int,
+        watershed_min_distance: int | None,
+        watershed_threshold_method: ThresholdMethod,
+        gaussian_sigma: float,
+        median_disk_size: int,
+        min_cell_area: int,
+        max_cell_area: int,
+        remove_border_cells: bool,
+    ) -> CellDetectionParams:
+        """Build typed detection parameters from backend enum options."""
+        return cls(
+            detection_method=detection_method.value,
+            min_sigma=min_sigma,
+            max_sigma=max_sigma,
+            num_sigma=num_sigma,
+            threshold=threshold,
+            overlap=overlap,
+            watershed_footprint_size=watershed_footprint_size,
+            watershed_min_distance=watershed_min_distance,
+            watershed_threshold_method=watershed_threshold_method.value,
+            gaussian_sigma=gaussian_sigma,
+            median_disk_size=median_disk_size,
+            min_cell_area=min_cell_area,
+            max_cell_area=max_cell_area,
+            remove_border_cells=remove_border_cells,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class CpuCellDetectionParams(CellDetectionParams):
@@ -213,6 +250,35 @@ class MultiChannelResult:
     chan_2_only_count: int
     colocalization_metrics: dict[str, Any]
     overlap_positions: list[tuple[float, float]]
+
+    @classmethod
+    def from_channels(
+        cls,
+        chan_1_result: CellCountResult,
+        chan_2_result: CellCountResult,
+        *,
+        colocalization_method: ColocalizationMethod,
+        colocalization_metrics: dict[str, Any],
+        overlap_positions: list[tuple[float, float]],
+    ) -> MultiChannelResult:
+        """Build a multi-channel result deriving overlap counts and percentage."""
+        colocalized_count = len(overlap_positions)
+        total_cells = chan_1_result.cell_count + chan_2_result.cell_count
+        colocalization_percentage = (
+            2 * colocalized_count / total_cells * 100 if total_cells > 0 else 0.0
+        )
+        return cls(
+            slice_index=chan_1_result.slice_index,
+            chan_1_results=chan_1_result,
+            chan_2_results=chan_2_result,
+            colocalization_method=colocalization_method,
+            colocalized_count=colocalized_count,
+            colocalization_percentage=colocalization_percentage,
+            chan_1_only_count=chan_1_result.cell_count - colocalized_count,
+            chan_2_only_count=chan_2_result.cell_count - colocalized_count,
+            colocalization_metrics=colocalization_metrics,
+            overlap_positions=overlap_positions,
+        )
 
 
 DetectionMethodHandler = Callable[..., CellCountResult]

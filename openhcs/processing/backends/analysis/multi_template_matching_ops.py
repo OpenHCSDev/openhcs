@@ -133,6 +133,24 @@ class TemplateMatchResult:
             cropped_slice = _rotate_image(cropped_slice, -self.best_rotation_angle)
         return cropped_slice
 
+    def applied_from_reference(
+        self,
+        *,
+        slice_index: int,
+        reference_channel: int,
+    ) -> TemplateMatchResult:
+        """Build a derived slice result carrying this reference match's crop."""
+        return TemplateMatchResult(
+            slice_index=slice_index,
+            matches=[],
+            best_match=self.best_match,
+            crop_bbox=self.crop_bbox,
+            match_score=self.match_score,
+            num_matches=0,
+            best_rotation_angle=self.best_rotation_angle,
+            error_message=f"Crop applied from reference channel {reference_channel}",
+        )
+
 
 _TEMPLATE_MATCH_OUTPUTS = (
     MainFlowStackOutputSpec.output(
