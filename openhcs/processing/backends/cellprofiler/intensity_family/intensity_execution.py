@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Hashable, Mapping
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field
 from typing import ClassVar, TypeAlias
 
@@ -32,6 +32,9 @@ from arraypipe.pipeline.function_contracts import (
 )
 
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import PreparedObjectMeasurementInvocation
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    RuntimeKwargsRecord,
+)
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityFeatureValues,
@@ -229,33 +232,19 @@ def _align_intensity_column(
 
 
 @dataclass(frozen=True)
-class _ObjectIntensityRuntimeKwargs:
+class _ObjectIntensityRuntimeKwargs(RuntimeKwargsRecord):
     labels: ObjectLabelValue
     object_intensity_backend_provider: BackendProviderInput = (
         DEFAULT_CELLPROFILER_BACKEND_SELECTION
     )
     slice_index: int | None = None
 
-    @classmethod
-    def from_mapping(cls, kwargs: Mapping[str, object]) -> _ObjectIntensityRuntimeKwargs:
-        if "labels" not in kwargs:
-            raise ValueError("Object-intensity runtime kwargs are missing 'labels'.")
-        labels = kwargs["labels"]
-        if not isinstance(labels, ObjectLabelValue):
+    def __post_init__(self) -> None:
+        if not isinstance(self.labels, ObjectLabelValue):
             raise TypeError(
                 "Object-intensity runtime labels must be an already-projected "
-                f"ObjectLabelValue, got {type(labels).__name__}."
+                f"ObjectLabelValue, got {type(self.labels).__name__}."
             )
-        backend_provider = (
-            kwargs["object_intensity_backend_provider"]
-            if "object_intensity_backend_provider" in kwargs
-            else DEFAULT_CELLPROFILER_BACKEND_SELECTION
-        )
-        return cls(
-            labels=labels,
-            object_intensity_backend_provider=backend_provider,
-            slice_index=kwargs.get("slice_index"),
-        )
 
 
 @dataclass(frozen=True, kw_only=True)

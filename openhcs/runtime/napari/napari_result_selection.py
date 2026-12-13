@@ -202,17 +202,16 @@ class NapariResultSelectionGroups:
         )
 
 
+@dataclass(frozen=True, slots=True)
 class NapariResultElementSelections:
     """Own native feature-row selection without layer-kind or assay dispatch."""
 
-    @classmethod
-    def state(
-        cls,
-        layer: NapariLayerHandle | None,
-    ) -> NapariResultElementSelectionState:
-        if layer is None:
+    layer: NapariLayerHandle | None
+
+    def state(self) -> NapariResultElementSelectionState:
+        if self.layer is None:
             return NapariResultElementSelectionState(supported=False)
-        selectable_layer = cast(NapariShapesLayerHandle, layer)
+        selectable_layer = cast(NapariShapesLayerHandle, self.layer)
         try:
             feature_row_count = len(selectable_layer.features)
             native_selected_data = tuple(selectable_layer.selected_data)
@@ -233,13 +232,11 @@ class NapariResultElementSelections:
             selected_data_indices=tuple(sorted(selected_data_indices)),
         )
 
-    @classmethod
     def require_data_index(
-        cls,
-        layer: NapariLayerHandle,
+        self,
         data_index: int,
     ) -> NapariResultElementSelectionState:
-        state = cls.state(layer)
+        state = self.state()
         if not state.supported:
             raise ValueError(
                 "Target layer does not support native feature-bearing data selection."
@@ -251,18 +248,8 @@ class NapariResultElementSelections:
             )
         return state
 
-    @classmethod
-    def select(
-        cls,
-        layer: NapariLayerHandle,
-        data_index: int,
-    ) -> NapariResultElementSelectionState:
-        return cls.select_indices(layer, (data_index,))
-
-    @classmethod
     def select_indices(
-        cls,
-        layer: NapariLayerHandle,
+        self,
         data_indices: Iterable[int],
     ) -> NapariResultElementSelectionState:
         """Select one exact, validated set of native feature rows."""
@@ -271,20 +258,18 @@ class NapariResultElementSelections:
         for data_index in indices:
             if isinstance(data_index, bool) or not isinstance(data_index, Integral):
                 raise TypeError("Napari result selection indices must be integers.")
-            cls.require_data_index(layer, int(data_index))
-        selectable_layer = cast(NapariShapesLayerHandle, layer)
+            self.require_data_index(int(data_index))
+        selectable_layer = cast(NapariShapesLayerHandle, self.layer)
         selectable_layer.selected_data = set(indices)
-        observed = cls.state(layer)
+        observed = self.state()
         if observed.selected_data_indices != indices:
             raise RuntimeError(
                 "Napari did not retain the requested native data selection."
             )
         return observed
 
-    @classmethod
     def displayed_indices(
-        cls,
-        layer: NapariLayerHandle,
+        self,
         data_indices: Iterable[int],
     ) -> tuple[int, ...]:
         """Project a logical subject onto Napari's actual current slice.
@@ -295,7 +280,7 @@ class NapariResultElementSelections:
         """
         indices = tuple(sorted(set(data_indices)))
         for data_index in indices:
-            cls.require_data_index(layer, data_index)
-        native_layer = cast(napari.layers.Shapes | napari.layers.Points, layer)
+            self.require_data_index(data_index)
+        native_layer = cast(napari.layers.Shapes | napari.layers.Points, self.layer)
         displayed = set(native_layer._view_indices)
         return tuple(index for index in indices if index in displayed)

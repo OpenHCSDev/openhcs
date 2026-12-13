@@ -44,12 +44,12 @@ class LaplacianImageProjection(TorchImageProjectionFields):
     """Project supported 2D/3D/4D inputs to conv2d image layout."""
 
     @classmethod
-    def from_image(cls, image: torch.Tensor) -> LaplacianImageProjection:
-        if image.ndim == 2:
-            return cls(original_ndim=2, image=image.unsqueeze(0).unsqueeze(0))
-        if image.ndim in (3, 4):
-            return cls(original_ndim=image.ndim, image=image)
-        raise ValueError(f"Unsupported image dimension for laplacian: {image.ndim}")
+    def _prepare_tensor(cls, tensor: torch.Tensor) -> torch.Tensor:
+        return tensor
+
+    @classmethod
+    def _normalize_batched_tensor(cls, tensor: torch.Tensor) -> torch.Tensor:
+        return tensor
 
     def _should_squeeze_channel(self) -> bool:
         return self.image.shape[1] == 1

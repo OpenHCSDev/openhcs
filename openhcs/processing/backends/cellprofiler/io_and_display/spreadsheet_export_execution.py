@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import cast
@@ -28,6 +27,9 @@ from arraypipe.object_labels.runtime_relationships import (
     ObjectRelationshipDeclaration,
 )
 from arraypipe.payload.field_spec import FieldSpec
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    RuntimeKwargsRecord,
+)
 from arraypipe.pipeline.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
@@ -106,24 +108,13 @@ def _prepare_spreadsheet_partition(
 
 
 @dataclass(frozen=True)
-class _PartitionedSpreadsheetKwargs:
+class _PartitionedSpreadsheetKwargs(RuntimeKwargsRecord):
     output_directory: str | Path
     add_filename_prefix: bool
     file_selections: tuple[object, ...]
     filename_prefix: str | None = None
     export_all_measurement_types: bool | None = None
     delimiter: str | None = None
-
-    @classmethod
-    def from_mapping(cls, kwargs: Mapping[str, object]) -> _PartitionedSpreadsheetKwargs:
-        return cls(
-            output_directory=kwargs["output_directory"],
-            add_filename_prefix=kwargs["add_filename_prefix"],
-            file_selections=kwargs["file_selections"],
-            filename_prefix=kwargs.get("filename_prefix"),
-            export_all_measurement_types=kwargs.get("export_all_measurement_types"),
-            delimiter=kwargs.get("delimiter"),
-        )
 
     def require_filename_prefix(self) -> str:
         if self.filename_prefix is None:

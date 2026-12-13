@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 import math
 from dataclasses import dataclass
 
@@ -14,8 +15,22 @@ from openhcs.processing.backends.analysis.metaxpress_utils import (
 )
 
 
+class MetaXpressWidthBoundedSettings(ABC):
+    """MetaXpress settings bounded by a maximum feature width in micrometers."""
+
+    __slots__ = ()
+
+    @property
+    @abstractmethod
+    def maximum_width_um(self) -> float: ...
+
+    def maximum_width_px(self, coordinate_scale: float) -> float:
+        """Project this declaration's maximum width into image pixels."""
+        return self.maximum_width_um / coordinate_scale
+
+
 @dataclass(frozen=True)
-class MetaXpressWavelengthSettings:
+class MetaXpressWavelengthSettings(MetaXpressWidthBoundedSettings):
     """User-facing MetaXpress-style detection settings for one wavelength."""
 
     channel_index: int = 0
@@ -30,13 +45,13 @@ class MetaXpressWavelengthSettings:
     intensity_above_local_background: float = 100.0
     """Minimum raw-intensity difference above adaptive local background."""
 
+    @property
+    def maximum_width_um(self) -> float:
+        return self.approx_max_width
+
     def minimum_width_px(self, coordinate_scale: float) -> float:
         """Project this wavelength's lower width into image pixels."""
         return self.approx_min_width / coordinate_scale
-
-    def maximum_width_px(self, coordinate_scale: float) -> float:
-        """Project this wavelength's upper width into image pixels."""
-        return self.approx_max_width / coordinate_scale
 
     def validate(self, name: str) -> None:
         """Validate one wavelength's complete public settings block."""

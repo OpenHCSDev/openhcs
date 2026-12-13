@@ -30,6 +30,9 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import CellProfilerMeasurementTargetScope
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
+    RuntimeKwargsRecord,
+)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -573,7 +576,7 @@ class SliceIndexColumnsMixin(StoredColumnsMixin):
 
 
 @dataclass(frozen=True)
-class _CostesBatchKwargs:
+class _CostesBatchKwargs(RuntimeKwargsRecord):
     costes_method: CostesMethod | str = CostesMethod.FASTER
     do_costes: bool = True
     channel_1: int = 0
@@ -581,13 +584,7 @@ class _CostesBatchKwargs:
     scale_max: int | None = None
     costes_backend_provider: BackendProviderInput | None = None
 
-    @classmethod
-    def from_mapping(cls, kwargs: Mapping[str, object]) -> _CostesBatchKwargs:
-        return cls(
-            costes_method=kwargs.get("costes_method", CostesMethod.FASTER),
-            do_costes=bool(kwargs.get("do_costes", True)),
-            channel_1=int(kwargs.get("channel_1", 0)),
-            channel_2=int(kwargs.get("channel_2", 1)),
-            scale_max=kwargs.get("scale_max"),
-            costes_backend_provider=kwargs.get("costes_backend_provider"),
-        )
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "do_costes", bool(self.do_costes))
+        object.__setattr__(self, "channel_1", int(self.channel_1))
+        object.__setattr__(self, "channel_2", int(self.channel_2))

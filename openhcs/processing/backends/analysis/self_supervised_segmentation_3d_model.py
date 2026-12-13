@@ -34,35 +34,15 @@ class SegmentationVolumeProjection(
 
     @classmethod
     def from_volume(cls, image_volume: torch.Tensor) -> SegmentationVolumeProjection:
-        volume = image_volume.float()
-        if volume.ndim == 3:
-            depth, height, width = volume.shape
-            return cls(
-                original_ndim=3,
-                depth=depth,
-                height=height,
-                width=width,
-                volume=volume.unsqueeze(0).unsqueeze(0),
-            )
-        if volume.ndim == 4:
-            _, depth, height, width = volume.shape
-            return cls(
-                original_ndim=4,
-                depth=depth,
-                height=height,
-                width=width,
-                volume=volume.unsqueeze(1),
-            )
-        if volume.ndim == 5:
-            _, _, depth, height, width = volume.shape
-            return cls(
-                original_ndim=5,
-                depth=depth,
-                height=height,
-                width=width,
-                volume=volume,
-            )
-        raise ValueError(f"image_volume must be 3D, 4D or 5D. Got {image_volume.ndim}D")
+        volume = cls._normalize_tensor(image_volume)
+        depth, height, width = volume.shape[-3:]
+        return cls(
+            original_ndim=image_volume.ndim,
+            depth=depth,
+            height=height,
+            width=width,
+            volume=volume,
+        )
 
     def restore_mask_shape(self, segmentation_mask: torch.Tensor) -> torch.Tensor:
         if self.original_ndim == 3:

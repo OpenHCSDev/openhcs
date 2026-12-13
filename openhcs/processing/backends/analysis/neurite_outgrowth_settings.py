@@ -29,6 +29,7 @@ from skimage.measure import regionprops
 
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import (
     MetaXpressWavelengthSettings,
+    MetaXpressWidthBoundedSettings,
     segment_metaxpress_round_objects,
 )
 from openhcs.processing.backends.analysis.metaxpress_utils import local_background_response
@@ -656,7 +657,7 @@ CELLPROFILER_NEURITE_ENGINE_PROFILE = CellProfilerNeuriteEngineProfile()
 
 
 @dataclass(frozen=True)
-class MetaXpressCellBodySettings:
+class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     """MetaXpress-style body controls plus an OpenHCS engine acceptance gate."""
 
     approximate_max_width: float = 30.0
@@ -740,9 +741,9 @@ class MetaXpressCellBodySettings:
         ):
             raise ValueError("cell_body.channel_index must be a non-negative integer")
 
-    def maximum_width_px(self, coordinate_scale: float) -> float:
-        """Project this declaration's maximum body width into image pixels."""
-        return self.approximate_max_width / coordinate_scale
+    @property
+    def maximum_width_um(self) -> float:
+        return self.approximate_max_width
 
     def minimum_area_px(self, coordinate_scale: float) -> float:
         """Project this declaration's minimum body area into image pixels."""
@@ -860,7 +861,7 @@ class MetaXpressCellBodySettings:
 
 
 @dataclass(frozen=True)
-class MetaXpressOutgrowthSettings:
+class MetaXpressOutgrowthSettings(MetaXpressWidthBoundedSettings):
     """MetaXpress-style outgrowth controls and explicit OpenHCS extensions."""
 
     maximum_width: float = 4.0
@@ -949,9 +950,9 @@ class MetaXpressOutgrowthSettings:
     cycle-breaking operation. Short real processes can also be removed.
     """
 
-    def maximum_width_px(self, coordinate_scale: float) -> float:
-        """Project this declaration's outgrowth width into image pixels."""
-        return self.maximum_width / coordinate_scale
+    @property
+    def maximum_width_um(self) -> float:
+        return self.maximum_width
 
     def validate(self) -> None:
         if (

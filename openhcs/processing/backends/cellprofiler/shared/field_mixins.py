@@ -2,11 +2,34 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Annotated
+from collections.abc import Callable, Mapping
+from dataclasses import MISSING, dataclass, fields
+from typing import Annotated, Self, cast
 
 import numpy as np
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+
+
+@dataclass(frozen=True)
+class RuntimeKwargsRecord:
+    """Frozen dataclass record decoded directly from a runtime kwargs mapping."""
+
+    __slots__ = ()
+
+    @classmethod
+    def from_mapping(cls, kwargs: Mapping[str, object]) -> Self:
+        values: dict[str, object] = {}
+        for record_field in fields(cls):
+            if not record_field.init:
+                continue
+            if record_field.name in kwargs:
+                values[record_field.name] = kwargs[record_field.name]
+            elif (
+                record_field.default is MISSING
+                and record_field.default_factory is MISSING
+            ):
+                raise KeyError(record_field.name)
+        return cast(Callable[..., Self], cls)(**values)
 
 
 @dataclass(frozen=True)
