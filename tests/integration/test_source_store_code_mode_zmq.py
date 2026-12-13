@@ -140,10 +140,10 @@ def _code_mode_round_trip(
         ),
     )
     payload = DatasetManagerCodeDocumentAuthority.from_values(
-        plate_paths=[plate_root],
+        dataset_paths=[plate_root],
         pipeline_data={plate_root: [_source_step()]},
         global_pipeline_config=global_config,
-        per_plate_configs={plate_root: pipeline_config},
+        per_dataset_configs={plate_root: pipeline_config},
     )
     source = DatasetManagerCodeDocumentAuthority.render(payload)
     restored = DatasetManagerCodeDocumentAuthority.from_source(source)
@@ -157,11 +157,11 @@ def _payload_values(
     scope_id = str(plate_root)
     if payload.global_pipeline_config is None:
         raise RuntimeError("Source-store acceptance requires a global config.")
-    if payload.per_plate_configs is None:
-        raise RuntimeError("Source-store acceptance requires a per-plate config.")
+    if payload.per_dataset_configs is None:
+        raise RuntimeError("Source-store acceptance requires a per-dataset config.")
     return (
         payload.global_pipeline_config,
-        payload.per_plate_configs[scope_id],
+        payload.per_dataset_configs[scope_id],
         payload.pipeline_data[scope_id],
     )
 
@@ -207,8 +207,8 @@ def test_code_mode_and_zmq_wire_preserve_mixed_store_sources(
     )
     global_config, pipeline_config, pipeline_steps = _payload_values(payload, tmp_path)
 
-    assert "plate_paths =" in source
-    assert payload.plate_paths == (str(tmp_path),)
+    assert "dataset_paths =" in source
+    assert payload.dataset_paths == (str(tmp_path),)
     assert isinstance(pipeline_config.source_bindings_config, LazySourceBindingsConfig)
     concrete_bindings = resolve_lazy_configurations_for_serialization(
         pipeline_config.source_bindings_config
