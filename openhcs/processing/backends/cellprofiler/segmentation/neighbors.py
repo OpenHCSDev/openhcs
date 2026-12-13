@@ -18,6 +18,7 @@ from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentit
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 import logging
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
@@ -59,7 +60,7 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 logger = logging.getLogger(__name__)
 
 
-class MeasureObjectNeighborsInputPolicy:
+class MeasureObjectNeighborsInputPolicy(CellProfilerModuleCallableABI):
     """Bind MeasureObjectNeighbors object-label inputs."""
 
     @classmethod
@@ -504,7 +505,11 @@ class MeasureObjectNeighborsModule(
                 # Every image the output binding names is this module's to
                 # declare: only the retained ones are outputs.
                 (
-                    ArtifactSpecRef(ArtifactOutputPlan, ImageArtifactType, name)
+                    ArtifactSpecRef(
+                        plan_type=ArtifactOutputPlan,
+                        artifact_type=ImageArtifactType,
+                        name=name,
+                    )
                     for name in output_names
                 ),
             )

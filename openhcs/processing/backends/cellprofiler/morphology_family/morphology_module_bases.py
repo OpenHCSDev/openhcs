@@ -10,6 +10,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -49,7 +50,7 @@ class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
     )
 
 
-class ZStackFunctionVariantModule:
+class ZStackFunctionVariantModule(CellProfilerModuleCallableABI):
     """Select the declared volumetric callable for a source Z stack."""
 
     @classmethod

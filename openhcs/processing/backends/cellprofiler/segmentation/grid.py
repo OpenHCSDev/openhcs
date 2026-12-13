@@ -39,6 +39,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -252,7 +253,7 @@ def _grid_cycle_scope(value: str) -> DefineGridCycleScope:
     )
 
 
-class GridCycleScopeExecutionModePolicy:
+class GridCycleScopeExecutionModePolicy(CellProfilerModuleCallableABI):
     """Honor DefineGrid's per-cycle versus once-only grid definition scope."""
 
     @classmethod

@@ -38,6 +38,7 @@ from arraypipe.pipeline.function_contracts import (
 )
 
 from python_introspect import public_names_from_objects
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
@@ -417,7 +418,7 @@ def measure_object_overlap_with_emd(
     )
 
 
-class _OverlapMeasurementModule:
+class _OverlapMeasurementModule(CellProfilerModuleCallableABI):
     """Shared authoritative declaration for conditional overlap measurements."""
 
     measurement_feature_family = "Overlap"

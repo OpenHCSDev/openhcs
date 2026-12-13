@@ -33,6 +33,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PreservesMainFlowOutputModule,
     StandardImageInputOutputSettingsMixin,
 )
+from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -168,7 +169,7 @@ class CalculationScope(Enum):
         ]
         return np.mean(np.stack(averaged_inputs, axis=0), axis=0)
 
-class IlluminationCalculationScopeExecutionModePolicy:
+class IlluminationCalculationScopeExecutionModePolicy(CellProfilerModuleCallableABI):
     """Run all-image illumination calculation once over the full image stack."""
 
     @classmethod

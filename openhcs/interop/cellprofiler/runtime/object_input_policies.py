@@ -14,6 +14,9 @@ from arraypipe.steps.function_runtime import (
     RuntimeCallableKwargs,
 )
 
+from openhcs.interop.cellprofiler.module_callable_abi import (
+    CellProfilerModuleCallableABI,
+)
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerModuleAuthority,
 )
@@ -25,7 +28,10 @@ from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     InputObjectsDomainBindingMixin,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
-class CellProfilerObjectInputPolicyMixin(CellProfilerModuleAuthority):
+class CellProfilerObjectInputPolicyMixin(
+    CellProfilerModuleCallableABI,
+    CellProfilerModuleAuthority,
+):
     """Nominal owner for declared object-label input binding."""
 
     @classmethod
