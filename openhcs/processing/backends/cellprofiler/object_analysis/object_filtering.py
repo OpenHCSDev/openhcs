@@ -55,6 +55,7 @@ import numpy as np
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_declarations import PlannedCellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
@@ -457,6 +458,7 @@ class FilterObjectsModule(
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     PriorMeasurementArtifactInputModule,
+    PlannedCellProfilerModule,
 ):
     module_name = "FilterObjects"
     function_name = "filter_objects"

@@ -80,6 +80,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
+    InputObjectsDomainBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
@@ -625,6 +626,7 @@ class ExpandOrShrinkObjectsModule(
 
 
 class MaskObjectsModule(
+    InputObjectsDomainBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelDimensionObjectArtifactOutputModule,
     ObjectLineageTransformContractModule,
@@ -653,12 +655,6 @@ class MaskObjectsModule(
     masking_objects_binding = SettingToKeywordBinding.input(
         masking_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="mask"
     )
-
-    @classmethod
-    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
-        """Use the objects being masked, not the masking object, as the domain."""
-
-        return cls.input_objects_binding
 
     setting_bindings = (
         masking_image_binding,

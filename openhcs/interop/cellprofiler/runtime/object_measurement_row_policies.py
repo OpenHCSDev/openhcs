@@ -1,7 +1,6 @@
 """CellProfiler object-measurement row ownership and completion policies."""
 
 from __future__ import annotations
-from abc import ABC, abstractmethod
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
@@ -41,7 +40,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
     CellProfilerModuleAuthority,
     MeasurementObjectRowIdentityProjectionStrategy,
     MissingObjectMeasurementValuePolicy,
-    MissingObjectMeasurementValueRequest,
     MissingObjectMeasurementValueStrategy,
     ObjectMeasurementIdsByAxis,
     ObjectMeasurementProjectedRowKeys,
@@ -561,6 +559,10 @@ class CellProfilerObjectMeasurementRowPolicy(
         label_payload: RuntimeCallableArgument,
     ) -> ColumnarRows:
         """Pad per-object measurement rows across this policy's object domain."""
+        if rows.covers_declared_object_measurement_domain and (
+            self.object_identity_for_rows(rows, label_payload=label_payload).is_label_id
+        ):
+            return rows
         rows.validate_fields()
         object_identity = self.object_identity_for_rows(
             rows, label_payload=label_payload
@@ -783,13 +785,11 @@ class CellProfilerObjectMeasurementRowPolicy(
             type(self).missing_value_policy
         )
         strategy = MissingObjectMeasurementValueStrategy.for_enum_member(value_policy)
-        return strategy.missing_value(
-            MissingObjectMeasurementValueRequest(
-                object_id=object_id,
-                label_payload=label_payload,
-                field_name=field_name,
-                positive_label_extent=positive_label_extent,
-            )
+        return strategy.missing_value_for(
+            object_id=object_id,
+            label_payload=label_payload,
+            field_name=field_name,
+            positive_label_extent=positive_label_extent,
         )
 
     def missing_measurement_values(
@@ -967,19 +967,3 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
             axis_keys=tuple(axis_keys),
         )
 
-
-class DenseColumnarObjectMeasurementRowsMixin:
-    """Policy mixin for columnar rows that already match the label-id domain."""
-
-    def complete_rows(
-        self,
-        rows: ColumnarRows,
-        *,
-        label_payload: RuntimeCallableArgument,
-    ) -> ColumnarRows:
-        if rows.covers_declared_object_measurement_domain and (
-            self.object_identity_for_rows(rows, label_payload=label_payload)
-           .is_label_id
-        ):
-            return rows
-        return super().complete_rows(rows, label_payload=label_payload)

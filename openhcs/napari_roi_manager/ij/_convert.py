@@ -11,103 +11,96 @@ from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 from openhcs.napari_roi_manager._dataclasses import RoiTuple
 
 
+def _ij_rect_corners(ijroi: ImagejRoi) -> NDArray[np.float64]:
+    """Return ImageJ rectangle/oval corner coordinates shifted to Napari pixel centers."""
+    if ijroi.subpixelresolution:
+        x = ijroi.xd
+        y = ijroi.yd
+        width = ijroi.widthd
+        height = ijroi.heightd
+    else:
+        x = ijroi.left
+        y = ijroi.top
+        width = ijroi.right - ijroi.left
+        height = ijroi.bottom - ijroi.top
+    return (
+        np.array(
+            [
+                [[y, x], [y, x + width], [y + height, x + width], [y + height, x]],
+            ]
+        )
+        - 0.5
+    )
+
+
+def _roi_from_imagej(
+    ijroi: ImagejRoi,
+    *,
+    data: NDArray[np.number],
+    shape_type: ShapeType,
+) -> RoiTuple:
+    """Build one Napari RoiTuple carrying ImageJ ROI name and slice position."""
+    return RoiTuple(
+        data=data,
+        shape_type=shape_type,
+        name=ijroi.name,
+        multidim=(
+            _imagej_position_to_index(ijroi.position),
+            _imagej_position_to_index(ijroi.t_position),
+            _imagej_position_to_index(ijroi.z_position),
+        ),
+    )
+
+
 def roi_to_shape(ijroi: ImagejRoi) -> RoiTuple | None:
     """Convert an ImageJ ROI to a shape coordinates and type."""
-    p = _imagej_position_to_index(ijroi.position)
-    t = _imagej_position_to_index(ijroi.t_position)
-    z = _imagej_position_to_index(ijroi.z_position)
-    name = ijroi.name
-    multidim = (p, t, z)
-
     if ijroi.subtype == ROI_SUBTYPE.UNDEFINED:
         if ijroi.roitype == ROI_TYPE.RECT:
-            if ijroi.subpixelresolution:
-                x = ijroi.xd
-                y = ijroi.yd
-                width = ijroi.widthd
-                height = ijroi.heightd
-            else:
-                x = ijroi.left
-                y = ijroi.top
-                width = ijroi.right - ijroi.left
-                height = ijroi.bottom - ijroi.top
-            data = np.array(
-                [
-                    [[y, x], [y, x + width], [y + height, x + width], [y + height, x]],
-                ]
-            )
-            out = RoiTuple(
-                data=data - 0.5,
+            return _roi_from_imagej(
+                ijroi,
+                data=_ij_rect_corners(ijroi),
                 shape_type=ShapeType.RECTANGLE,
-                name=name,
-                multidim=multidim,
             )
-        elif ijroi.roitype == ROI_TYPE.LINE:
-            start = (ijroi.y1, ijroi.x1)
-            end = (ijroi.y2, ijroi.x2)
-            out = RoiTuple(
-                data=[start, end],
+        if ijroi.roitype == ROI_TYPE.LINE:
+            return _roi_from_imagej(
+                ijroi,
+                data=np.asarray([(ijroi.y1, ijroi.x1), (ijroi.y2, ijroi.x2)]),
                 shape_type=ShapeType.LINE,
-                name=name,
-                multidim=multidim,
             )
-        elif ijroi.roitype == ROI_TYPE.POINT:
+        if ijroi.roitype == ROI_TYPE.POINT:
             warnings.warn(
                 "ImageJ point ROI encountered, but napari shapes layer does not "
                 "support points. Point ROIs will be ignored.",
                 UserWarning,
                 stacklevel=2,
             )
-            return
-        elif ijroi.roitype in (ROI_TYPE.POLYGON, ROI_TYPE.FREEHAND):
-            coords = _get_coords(ijroi)
-            out = RoiTuple(
-                data=coords,
+            return None
+        if ijroi.roitype in (ROI_TYPE.POLYGON, ROI_TYPE.FREEHAND):
+            return _roi_from_imagej(
+                ijroi,
+                data=_get_coords(ijroi),
                 shape_type=ShapeType.POLYGON,
-                name=name,
-                multidim=multidim,
             )
-        elif ijroi.roitype in (ROI_TYPE.POLYLINE, ROI_TYPE.FREELINE):
-            coords = _get_coords(ijroi)
-            out = RoiTuple(
-                data=coords,
+        if ijroi.roitype in (ROI_TYPE.POLYLINE, ROI_TYPE.FREELINE):
+            return _roi_from_imagej(
+                ijroi,
+                data=_get_coords(ijroi),
                 shape_type=ShapeType.PATH,
-                name=name,
-                multidim=multidim,
             )
-        elif ijroi.roitype == ROI_TYPE.OVAL:
-            if ijroi.subpixelresolution:
-                x = ijroi.xd
-                y = ijroi.yd
-                width = ijroi.widthd
-                height = ijroi.heightd
-            else:
-                x = ijroi.left
-                y = ijroi.top
-                width = ijroi.right - ijroi.left
-                height = ijroi.bottom - ijroi.top
-            data = np.array(
-                [
-                    [[y, x], [y, x + width], [y + height, x + width], [y + height, x]],
-                ]
-            )
-            out = RoiTuple(
-                data=data - 0.5,
+        if ijroi.roitype == ROI_TYPE.OVAL:
+            return _roi_from_imagej(
+                ijroi,
+                data=_ij_rect_corners(ijroi),
                 shape_type=ShapeType.ELLIPSE,
-                name=name,
-                multidim=multidim,
             )
-        else:
-            raise ValueError(f"Unsupported ROI type: {ijroi.roitype!r}")
-    elif ijroi.subtype == ROI_SUBTYPE.ROTATED_RECT:
-        coords = _get_coords(ijroi)
-        out = RoiTuple(
-            data=coords,
+        raise ValueError(f"Unsupported ROI type: {ijroi.roitype!r}")
+    if ijroi.subtype == ROI_SUBTYPE.ROTATED_RECT:
+        return _roi_from_imagej(
+            ijroi,
+            data=_get_coords(ijroi),
             shape_type=ShapeType.RECTANGLE,
-            name=name,
-            multidim=multidim,
         )
-    elif ijroi.subtype == ROI_SUBTYPE.ELLIPSE:
+    if ijroi.subtype == ROI_SUBTYPE.ELLIPSE:
         ratio = decode_rotated_roi_width(
             (
                 ijroi.arrow_style_or_aspect_ratio,
@@ -130,16 +123,12 @@ def roi_to_shape(ijroi: ImagejRoi) -> RoiTuple | None:
         r01 = start + vec_lateral / 2
         r10 = end - vec_lateral / 2
         r11 = end + vec_lateral / 2
-        out = RoiTuple(
+        return _roi_from_imagej(
+            ijroi,
             data=np.array([[r00, r01, r11, r10]]),
             shape_type=ShapeType.ELLIPSE,
-            name=name,
-            multidim=multidim,
         )
-    else:
-        raise ValueError(f"Unsupported ROI subtype: {ijroi.subtype}")
-
-    return out
+    raise ValueError(f"Unsupported ROI subtype: {ijroi.subtype}")
 
 
 def _imagej_position_to_index(position: int) -> int:

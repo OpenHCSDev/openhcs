@@ -94,17 +94,20 @@ def _neurite_inputs(
         z_index=_record_component(first, Microscopy.ZIndex),
         timepoint=_record_component(first, Microscopy.Timepoint),
         viewer_port=viewer_port,
-        hoechst=SemanticImageSource(
-            alias="Hoechst",
-            filename=_record_filename(first),
-            channel=_record_component(first, Microscopy.Channel),
-        ),
+        hoechst=_semantic_source("Hoechst", first),
         map2=None,
-        smi312=SemanticImageSource(
-            alias="SMI312",
-            filename=_record_filename(second),
-            channel=_record_component(second, Microscopy.Channel),
-        ),
+        smi312=_semantic_source("SMI312", second),
+    )
+
+
+def _semantic_source(
+    alias: str, record: DatasetFileQueryRecordSummary
+) -> SemanticImageSource:
+    """Build one semantic channel source from a generated image record."""
+    return SemanticImageSource(
+        alias=alias,
+        filename=_record_filename(record),
+        channel=_record_component(record, Microscopy.Channel),
     )
 
 

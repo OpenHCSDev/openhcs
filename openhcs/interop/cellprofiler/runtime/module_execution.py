@@ -556,11 +556,7 @@ class CellProfilerModuleExecutor:
     ) -> tuple[ArtifactSpec, ...]:
         """Apply nominal primary-image policy to exact non-parameter edges."""
 
-        request = RuntimeInputBindingRequest(
-            adapter=adapter,
-            kwargs={},
-            current_image=current_image,
-        )
+        request = RuntimeInputBindingRequest.for_image(adapter, current_image)
         return module_type.primary_image_inputs(
             self.callable_contract,
             request.primary_image_inputs,
@@ -585,10 +581,8 @@ class CellProfilerModuleExecutor:
                 current_image,
             )
         return (
-            CellProfilerMeasurementImage(
-                source_image_name=None,
-                source_aliases=(),
-                payload=current_image,
+            CellProfilerMeasurementImage.unqualified(
+                current_image,
                 reference_domain=SourceImageReference,
             ),
         )
@@ -624,10 +618,9 @@ class CellProfilerModuleExecutor:
         *,
         reference_domain: type[MeasurementImageReferenceDomain],
     ) -> CellProfilerMeasurementImage:
-        value = RuntimeInputBindingRequest(
-            adapter=adapter,
-            kwargs={},
-            current_image=current_image,
+        value = RuntimeInputBindingRequest.for_image(
+            adapter,
+            current_image,
         ).artifact_value_for_spec(spec)
         payload = normalize_cellprofiler_image_payload(
             CellProfilerOutputRecorder.for_artifact_type(
@@ -658,10 +651,9 @@ class CellProfilerModuleExecutor:
         adapter: CellProfilerRuntimeAdapter,
         current_image: RuntimeCallableArgument,
     ) -> CellProfilerMeasurementImage:
-        payload = RuntimeInputBindingRequest(
-            adapter=adapter,
-            kwargs={},
-            current_image=current_image,
+        payload = RuntimeInputBindingRequest.for_image(
+            adapter,
+            current_image,
         ).label_payload_for(spec)
         if not isinstance(payload, ObjectLabelValue):
             raise TypeError(
@@ -669,10 +661,8 @@ class CellProfilerModuleExecutor:
                 f"got {type(payload).__name__}."
             )
         reference_image = payload.measurement_reference_image()
-        return CellProfilerMeasurementImage(
-            source_image_name=None,
-            source_aliases=(),
-            payload=reference_image,
+        return CellProfilerMeasurementImage.unqualified(
+            reference_image,
             reference_domain=ObjectLabelsReference,
             plane_projection=preserved_image_plane_projection(
                 reference_image,
@@ -843,10 +833,10 @@ class CellProfilerModuleExecutor:
             )
             for object_index, object_spec in enumerate(measured_objects):
                 include_image_measurements = object_index == 0
-                label_payload = RuntimeInputBindingRequest(
-                    adapter=cellprofiler_runtime,
+                label_payload = RuntimeInputBindingRequest.for_image(
+                    cellprofiler_runtime,
+                    measurement_image.payload,
                     kwargs=kwargs,
-                    current_image=measurement_image.payload,
                 ).label_payload_for(object_spec)
                 (
                     aligned_measurement_image,
@@ -1082,7 +1072,7 @@ class CellProfilerModuleExecutor:
                 if matched_output[0] is measurement_output_plan
             )
             matched_plan, matched_spec, matched_value = measurement_output
-            measurement_record_request = CellProfilerOutputRecordRequest(
+            measurement_record_request = CellProfilerOutputRecordRequest.for_output(
                 callable_contract=self.callable_contract,
                 active_input_edges=tuple(
                     cellprofiler_runtime.request.artifact_inputs.values()
@@ -1190,11 +1180,7 @@ class CellProfilerModuleExecutor:
     ) -> CellProfilerImageRequest:
         binding_request = adapter.request
         input_edges = tuple(binding_request.artifact_inputs.values())
-        input_binding = RuntimeInputBindingRequest(
-            adapter=adapter,
-            kwargs={},
-            current_image=current_image,
-        )
+        input_binding = RuntimeInputBindingRequest.for_image(adapter, current_image)
         image_inputs = module_type.primary_image_inputs(
             self.callable_contract,
             input_binding.primary_image_inputs,
@@ -1333,11 +1319,7 @@ class CellProfilerModuleExecutor:
         *,
         active_input_specs: tuple[ArtifactSpec, ...],
     ) -> str | None:
-        input_binding = RuntimeInputBindingRequest(
-            adapter=adapter,
-            kwargs={},
-            current_image=current_image,
-        )
+        input_binding = RuntimeInputBindingRequest.for_image(adapter, current_image)
         source_names: list[str] = []
         for spec in active_input_specs:
             if not spec.artifact_type.carries_source_image_context:

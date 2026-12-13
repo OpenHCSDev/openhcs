@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_contract import CallableContract
@@ -10,6 +11,18 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
+from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+
+
+class InputObjectsDomainBindingMixin:
+    """Declare primary_image_domain_input_binding from cls.input_objects_binding."""
+
+    input_objects_binding: ClassVar[SettingToKeywordBinding]
+
+    @classmethod
+    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
+        """Use the declared input-objects binding as the invocation domain."""
+        return cls.input_objects_binding
 
 
 class ObjectLabelDrivenPrimaryImageInputPolicy:

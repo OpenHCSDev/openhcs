@@ -41,7 +41,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
-    DenseColumnarObjectMeasurementRowsMixin,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -56,14 +55,8 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 
 
-class MeasureGranularityObjectMeasurementRowPolicy(
-    DenseColumnarObjectMeasurementRowsMixin, CellProfilerObjectMeasurementRowPolicy
-):
-    """Granularity rows are emitted over the complete dense object domain."""
-
-
 class MeasureGranularityModule(
-    MeasureGranularityObjectMeasurementRowPolicy,
+    CellProfilerObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     SourceQualifiedWideMeasurementRowsModule,
     ImageMeasurementInputModule,

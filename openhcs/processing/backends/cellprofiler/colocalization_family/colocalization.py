@@ -81,7 +81,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_requests import Cell
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
-    DenseColumnarObjectMeasurementRowsMixin,
     ObjectMeasurementInvocation,
     SourcePairObjectMeasurementInvocation,
 )
@@ -230,7 +229,7 @@ class ColocalizationSourcePairFeatureRelation(RuntimeMeasurementFeatureRelation)
 
 
 class MeasureColocalizationMeasurementRowPolicy(
-    DenseColumnarObjectMeasurementRowsMixin, CellProfilerObjectMeasurementRowPolicy
+    CellProfilerObjectMeasurementRowPolicy
 ):
     """Project image and object results to declared source-pair features."""
 
@@ -1109,7 +1108,16 @@ class MeasureColocalizationModule(
 
     @classmethod
     def _runtime_input_kwargs(cls, owner, adapter: CellProfilerRuntimeAdapter, kwargs: RuntimeCallableKwargs, current_image: RuntimeCallableArgument, primary_image: RuntimeCallableArgument | None) -> dict[str, RuntimeCallableArgument]:
-        return cls.bind_runtime_inputs(RuntimeInputBindingRequest(adapter=adapter, kwargs=kwargs, current_image=cls.binding_current_image(current_image=current_image, primary_image=primary_image)))
+        return cls.bind_runtime_inputs(
+            RuntimeInputBindingRequest.for_image(
+                adapter,
+                cls.binding_current_image(
+                    current_image=current_image,
+                    primary_image=primary_image,
+                ),
+                kwargs=kwargs,
+            )
+        )
 
 
 logger = logging.getLogger(__name__)

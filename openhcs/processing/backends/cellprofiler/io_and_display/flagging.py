@@ -14,6 +14,7 @@ from arraypipe.pipeline.function_contracts import runtime_bound_parameters
 
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
+from openhcs.interop.cellprofiler.module_declarations import PlannedCellProfilerModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
@@ -130,6 +131,7 @@ class FlagImageModule(
     NoObjectNameMeasurementRecordMixin,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
+    PlannedCellProfilerModule,
 ):
     module_name = "FlagImage"
     function_name = "flag_image"

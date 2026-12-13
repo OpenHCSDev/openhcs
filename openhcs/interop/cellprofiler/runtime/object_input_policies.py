@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
@@ -24,6 +24,9 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
 
+from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
+    InputObjectsDomainBindingMixin,
+)
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 class CellProfilerObjectInputPolicyMixin(CellProfilerModuleAuthority):
     """Nominal owner for declared object-label input binding."""
@@ -190,17 +193,13 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
         return bound
 
 
-class LabelsObjectInputPolicy(SingleObjectLabelInputPolicy):
+class LabelsObjectInputPolicy(
+    InputObjectsDomainBindingMixin,
+    SingleObjectLabelInputPolicy,
+):
     """Bind one object-label input to the conventional labels kwarg."""
 
     label_kwarg = "labels"
-    input_objects_binding: ClassVar[SettingToKeywordBinding]
-
-    @classmethod
-    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
-        """Use the conventional input-object binding as the invocation domain."""
-
-        return cls.input_objects_binding
 
 
 class ObjectLabelsInputBindingMixin(CellProfilerObjectInputPolicyMixin):
