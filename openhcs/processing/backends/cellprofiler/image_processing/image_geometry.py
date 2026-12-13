@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.payload_relations import InputStackBroadcastSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
@@ -23,6 +20,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredMaskInputBindingsMixin,
     ObjectArtifactInputModule,
     StandardImageInputOutputSettingsMixin,
 )
@@ -42,22 +40,16 @@ class MaskSource(Enum):
     IMAGE = "image"
 
 
-class MaskImageModule(StandardImageInputOutputSettingsMixin, ObjectArtifactInputModule):
+class MaskImageModule(
+    DeclaredMaskInputBindingsMixin,
+    StandardImageInputOutputSettingsMixin,
+    ObjectArtifactInputModule,
+):
     module_name = "MaskImage"
     function_name = "mask_image"
     masking_image_setting = SettingNameFamily("Select image for mask")
     masking_objects_setting = SettingNameFamily("Select object for mask")
     mask_source_setting = SettingNameFamily("Use objects or an image as a mask?")
-    masking_image_binding = SettingToKeywordBinding.input(
-        masking_image_setting,
-        ImageArtifactType,
-        runtime_parameter_name="mask",
-    )
-    masking_objects_binding = SettingToKeywordBinding.input(
-        masking_objects_setting,
-        ObjectLabelsArtifactType,
-        runtime_parameter_name="mask",
-    )
     mask_source_binding = SettingToKeywordBinding(
         mask_source_setting,
         "mask_source",
@@ -65,8 +57,6 @@ class MaskImageModule(StandardImageInputOutputSettingsMixin, ObjectArtifactInput
     )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
         StandardImageInputOutputSettingsMixin.input_image_binding,
-        masking_image_binding,
-        masking_objects_binding,
         StandardImageInputOutputSettingsMixin.output_image_binding,
         mask_source_binding,
         SettingToKeywordBinding(

@@ -53,7 +53,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
+from openhcs.processing.backends.cellprofiler.segmentation.outlines_strategies import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

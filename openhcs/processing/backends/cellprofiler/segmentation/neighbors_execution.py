@@ -36,7 +36,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.neighbors_backend imp
     neighbor_topology_backend,
     variant_numbers_for_final_labels,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
+from openhcs.processing.backends.cellprofiler.segmentation.outlines_strategies import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

@@ -15,12 +15,11 @@ from openhcs.interop.cellprofiler.setting_names import (
     normalized_symbol_name,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
-    MeasurementFeatureSettingBinding,
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_modules import (
-    DisplayMeasurementInputPolicy,
+    DisplayXYMeasurementBindingsMixin,
     _measurement_vector,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_renderers import ScatterPlotData
@@ -127,7 +126,7 @@ def display_scatter_plot(
     )
 
 
-class DisplayScatterPlotModule(DisplayMeasurementInputPolicy):
+class DisplayScatterPlotModule(DisplayXYMeasurementBindingsMixin):
     module_name = "DisplayScatterPlot"
     function_name = "display_scatter_plot"
     x_measurement_setting = SettingNameFamily(
@@ -135,14 +134,6 @@ class DisplayScatterPlotModule(DisplayMeasurementInputPolicy):
     )
     y_measurement_setting = SettingNameFamily(
         "Select the measurement to plot on the Y-axis"
-    )
-    x_measurement_binding = MeasurementFeatureSettingBinding(
-        x_measurement_setting,
-        "x_measurement_feature",
-    )
-    y_measurement_binding = MeasurementFeatureSettingBinding(
-        y_measurement_setting,
-        "y_measurement_feature",
     )
     setting_bindings = (
         SettingToKeywordBinding(
@@ -155,7 +146,6 @@ class DisplayScatterPlotModule(DisplayMeasurementInputPolicy):
             "x_object_name",
             normalized_symbol_name,
         ),
-        x_measurement_binding,
         SettingToKeywordBinding(
             "Type of measurement to plot on Y-axis",
             "y_source",
@@ -166,7 +156,6 @@ class DisplayScatterPlotModule(DisplayMeasurementInputPolicy):
             "y_object_name",
             normalized_symbol_name,
         ),
-        y_measurement_binding,
         SettingToKeywordBinding(
             "How should the X-axis be scaled?",
             "x_scale",

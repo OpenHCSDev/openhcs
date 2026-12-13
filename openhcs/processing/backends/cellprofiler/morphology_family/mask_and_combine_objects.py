@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
+from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
@@ -25,6 +22,7 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredMaskInputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
@@ -144,6 +142,7 @@ class CombineobjectsModule(
 
 
 class MaskObjectsModule(
+    DeclaredMaskInputBindingsMixin,
     InputObjectsDomainBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelDimensionObjectArtifactOutputModule,
@@ -161,16 +160,8 @@ class MaskObjectsModule(
     )
     masking_image_setting = SettingNameFamily("Select the masking image")
     masking_objects_setting = SettingNameFamily("Select the masking object")
-    masking_image_binding = SettingToKeywordBinding.input(
-        masking_image_setting, ImageArtifactType, runtime_parameter_name="mask"
-    )
-    masking_objects_binding = SettingToKeywordBinding.input(
-        masking_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="mask"
-    )
 
     setting_bindings = (
-        masking_image_binding,
-        masking_objects_binding,
         SettingToKeywordBinding(
             "Handling of objects that are partially masked",
             "overlap_handling",

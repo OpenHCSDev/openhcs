@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 
+from typing import ClassVar
+
 import numpy as np
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.runtime_measurements import MeasurementTable
@@ -22,6 +24,11 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
+)
+from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
+from openhcs.interop.cellprofiler.settings_binder import (
+    MeasurementFeatureSettingBinding,
+    SettingToKeywordBinding,
 )
 
 from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import ColorMapScale
@@ -109,3 +116,47 @@ class DisplayMeasurementInputPolicy(
             tables
         )
         return bound
+
+
+class DisplayXYMeasurementBindingsMixin(DisplayMeasurementInputPolicy):
+    """Derive X/Y measurement feature bindings from declared plot setting names."""
+
+    x_measurement_setting: ClassVar[SettingNameFamily | None] = None
+    y_measurement_setting: ClassVar[SettingNameFamily | None] = None
+    x_measurement_binding: ClassVar[MeasurementFeatureSettingBinding | None] = None
+    y_measurement_binding: ClassVar[MeasurementFeatureSettingBinding | None] = None
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.x_measurement_setting is not None and (
+            cls.x_measurement_binding is None
+            or "x_measurement_setting" in cls.__dict__
+        ):
+            cls.x_measurement_binding = MeasurementFeatureSettingBinding(
+                cls.x_measurement_setting,
+                "x_measurement_feature",
+            )
+        if cls.y_measurement_setting is not None and (
+            cls.y_measurement_binding is None
+            or "y_measurement_setting" in cls.__dict__
+        ):
+            cls.y_measurement_binding = MeasurementFeatureSettingBinding(
+                cls.y_measurement_setting,
+                "y_measurement_feature",
+            )
+
+    @classmethod
+    def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
+        inherited = super().declared_setting_bindings()
+        declared: list[SettingToKeywordBinding] = []
+        if (
+            cls.x_measurement_binding is not None
+            and cls.x_measurement_binding not in inherited
+        ):
+            declared.append(cls.x_measurement_binding)
+        if (
+            cls.y_measurement_binding is not None
+            and cls.y_measurement_binding not in inherited
+        ):
+            declared.append(cls.y_measurement_binding)
+        return (*declared, *inherited)

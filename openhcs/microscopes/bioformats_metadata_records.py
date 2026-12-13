@@ -11,6 +11,7 @@ from arraypipe.source.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_projection_set import SourceDatasetDiagnostic
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from openhcs.domains.microscopy.geometry import GridIndexFields
 
 
 BIOFORMATS_MANIFEST_FILENAME = "bioformats_spw.json"
@@ -177,13 +178,11 @@ class BioFormatsWellSample:
     index: int
 
 
-@dataclass(frozen=True, slots=True)
-class BioFormatsWell:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BioFormatsWell(GridIndexFields):
     """Exact OME Well coordinates and samples."""
 
     well_id: str
-    row: int
-    column: int
     samples: tuple[BioFormatsWellSample, ...]
 
 

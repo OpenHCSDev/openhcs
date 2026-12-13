@@ -15,13 +15,12 @@ from openhcs.interop.cellprofiler.setting_names import (
     normalized_symbol_name,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
-    MeasurementFeatureSettingBinding,
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
     parse_cellprofiler_int,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_modules import (
-    DisplayMeasurementInputPolicy,
+    DisplayXYMeasurementBindingsMixin,
     _measurement_vector,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_renderers import DensityPlotData
@@ -177,7 +176,7 @@ def display_density_plot(
     return image, DataclassMeasurementColumnarRows((result,), row_type=DensityPlotData)
 
 
-class DisplayDensityPlotModule(DisplayMeasurementInputPolicy):
+class DisplayDensityPlotModule(DisplayXYMeasurementBindingsMixin):
     module_name = "DisplayDensityPlot"
     function_name = "display_density_plot"
     x_object_setting = SettingNameFamily("Select the object to display on the X-axis")
@@ -188,27 +187,17 @@ class DisplayDensityPlotModule(DisplayMeasurementInputPolicy):
     y_measurement_setting = SettingNameFamily(
         "Select the object measurement to plot on the Y-axis"
     )
-    x_measurement_binding = MeasurementFeatureSettingBinding(
-        x_measurement_setting,
-        "x_measurement_feature",
-    )
-    y_measurement_binding = MeasurementFeatureSettingBinding(
-        y_measurement_setting,
-        "y_measurement_feature",
-    )
     setting_bindings = (
         SettingToKeywordBinding(
             x_object_setting,
             "x_object_name",
             normalized_symbol_name,
         ),
-        x_measurement_binding,
         SettingToKeywordBinding(
             y_object_setting,
             "y_object_name",
             normalized_symbol_name,
         ),
-        y_measurement_binding,
         SettingToKeywordBinding(
             "Select the grid size", "gridsize", parse_cellprofiler_int
         ),

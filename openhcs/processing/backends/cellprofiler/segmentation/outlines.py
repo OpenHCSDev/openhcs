@@ -36,26 +36,19 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
 )
-from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.segmentation.outline_rendering import (
     LineMode,
     OutlineDisplayMode,
     _draw_object_labels,
     _draw_outline_image,
-    _outline_numba,
 )
-from openhcs.processing.backends.cellprofiler.shared._backend import (
-    CellProfilerBackendStrategyMixin,
-    CentrosomeNumpyBackend,
-    NumpyNonDefaultBackend,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.outlines_strategies import MaxType
 from arraypipe.artifacts.kinds import ArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from python_introspect import public_names_from_objects
@@ -100,7 +93,6 @@ class OutlineSourceKind(str, Enum):
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 
 class OverlayOutlinesModule(
@@ -632,54 +624,6 @@ class OverlayOutlinesModule(
         return tuple(inputs)
 
 
-class ObjectOutlineBackendStrategy(
-    CellProfilerBackendStrategyMixin,
-    metaclass=AutoRegisterMeta,
-):
-    """Object outline operations keyed by OpenHCS memory type/provider."""
-
-
-    @abstractmethod
-    def outline(self, labels: np.ndarray) -> np.ndarray:
-        """Return a labeled inner outline image."""
-
-
-class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOutlineBackendStrategy):
-    """Numba-accelerated NumPy object outline primitives."""
-    def prepare_backend(self) -> None:
-        labels = np.array([[0, 1, 1], [0, 1, 0], [2, 2, 0]], dtype=np.int32)
-        self.outline(labels)
-
-    def outline(self, labels: np.ndarray) -> np.ndarray:
-        label_array = np.asarray(labels, dtype=np.int32)
-        if label_array.ndim > 2:
-            label_array = np.max(label_array, axis=tuple(range(label_array.ndim - 2)))
-        if label_array.ndim != 2:
-            raise NotImplementedError("Object outlines currently support 2-D labels.")
-        return _outline_numba(np.ascontiguousarray(label_array))
-
-
-class CentrosomeNumpyObjectOutlineBackendStrategy(
-    CentrosomeNumpyBackend,
-    NumpyNonDefaultBackend,
-    NumbaNumpyObjectOutlineBackendStrategy,
-):
-    """Compatibility provider backed by the absorbed outline primitive."""
-
-
-class MaxType(Enum):
-    """Closed CellProfiler grayscale outline intensity modes."""
-
-    MAX_IMAGE = ("max_image", "Max of image")
-    MAX_POSSIBLE = ("max_possible", "Max possible")
-
-    def outline_intensity(self, output: np.ndarray, *, blank_image: bool) -> float:
-        """Resolve grayscale outline intensity for this mode."""
-        if blank_image or self is MaxType.MAX_POSSIBLE:
-            return 1.0
-        return float(np.max(output))
-
-
 @dataclass(frozen=True, slots=True)
 class OverlayOutlineRuntimeRow:
     """One runtime OverlayOutlines row after compiler lowering."""
@@ -850,10 +794,6 @@ def _indexed_value(values: Sequence[Any], index: int, *, default: Any) -> Any:
 
 
 __all__ = public_names_from_objects(
-    CentrosomeNumpyObjectOutlineBackendStrategy,
-    MaxType,
-    NumbaNumpyObjectOutlineBackendStrategy,
-    ObjectOutlineBackendStrategy,
     OutlineSourceKind,
     OverlayOutlineExecutionContext,
     OverlayOutlineRuntimeRow,

@@ -92,11 +92,17 @@ def define_grid_manual(
     grid = SpatialGridManualDefinition(
         rows=grid_rows,
         columns=grid_columns,
-        first_spot=GridSpotReference(
-            first_spot_x, first_spot_y, first_spot_row, first_spot_col
+        first_spot=GridSpotReference.at(
+            first_spot_x,
+            first_spot_y,
+            first_spot_row,
+            first_spot_col,
         ),
-        second_spot=GridSpotReference(
-            second_spot_x, second_spot_y, second_spot_row, second_spot_col
+        second_spot=GridSpotReference.at(
+            second_spot_x,
+            second_spot_y,
+            second_spot_row,
+            second_spot_col,
         ),
         origin=origin,
         ordering=ordering,

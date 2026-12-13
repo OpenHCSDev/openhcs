@@ -51,12 +51,8 @@ class LaplacianImageProjection(TorchImageProjectionFields):
             return cls(original_ndim=image.ndim, image=image)
         raise ValueError(f"Unsupported image dimension for laplacian: {image.ndim}")
 
-    def restore(self, laplacian_img: torch.Tensor) -> torch.Tensor:
-        if self.original_ndim == 2:
-            return laplacian_img.squeeze(0).squeeze(0)
-        if self.original_ndim == 3 and self.image.shape[1] == 1:
-            return laplacian_img.squeeze(1)
-        return laplacian_img
+    def _should_squeeze_channel(self) -> bool:
+        return self.image.shape[1] == 1
 
 
 @dataclass(frozen=True, slots=True)

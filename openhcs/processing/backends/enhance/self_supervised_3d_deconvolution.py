@@ -52,13 +52,6 @@ class Deconvolution3DVolumeProjection(TorchVolumeProjectionFields):
             return cls(original_ndim=5, volume=image_volume.float())
         raise ValueError(f"Unsupported image_volume ndim: {image_volume.ndim}")
 
-    def restore(self, deconvolved: torch.Tensor) -> torch.Tensor:
-        if self.original_ndim == 3:
-            return deconvolved.squeeze(0).squeeze(0)
-        if self.original_ndim == 4:
-            return deconvolved.squeeze(1)
-        return deconvolved
-
 
 nnModule = create_placeholder_class(
     "Module",  # Name for the placeholder if generated

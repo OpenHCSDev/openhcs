@@ -12,6 +12,7 @@ from arraypipe.measurements.spatial_grid_schema import (
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.registry import KeyedAutoRegistry
 from arraypipe.util.numba_runtime import njit
+from openhcs.domains.microscopy.geometry import GridIndexFields
 
 
 def label_centroid_extremes(
@@ -74,13 +75,16 @@ def _label_centroid_extremes_numba(
 
 
 @dataclass(frozen=True, slots=True)
-class GridSpotReference:
+class GridSpotReference(GridIndexFields):
     """One user-selected spot in CellProfiler DefineGrid coordinates."""
 
     x: float
     y: float
-    row: int
-    column: int
+
+    @classmethod
+    def at(cls, x: float, y: float, row: int, column: int) -> GridSpotReference:
+        """Construct a spot reference from pixel coordinates and grid indices."""
+        return cls(x, y, row=row, column=column)
 
 
 @dataclass(slots=True)
@@ -177,8 +181,8 @@ class SpatialGridAutomaticDefinition(SpatialGridDefinitionBase):
         manual_definition = SpatialGridManualDefinition(
             rows=self.rows,
             columns=self.columns,
-            first_spot=GridSpotReference(first_x, first_y, first_row, first_column),
-            second_spot=GridSpotReference(
+            first_spot=GridSpotReference.at(first_x, first_y, first_row, first_column),
+            second_spot=GridSpotReference.at(
                 second_x, second_y, second_row, second_column
             ),
             origin=self.origin,
