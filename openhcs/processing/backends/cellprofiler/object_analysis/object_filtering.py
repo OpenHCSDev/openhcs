@@ -61,6 +61,7 @@ from openhcs.interop.cellprofiler.module_object_lineage_declarations import Pare
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
+from openhcs.interop.cellprofiler.runtime.object_input_policies import MeasurementTablesRuntimeParameter
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
@@ -111,14 +112,6 @@ class _FilterMeasurementValuesRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "measurement_values"
     annotation_type = np.ndarray | None
     parameter_default = None
-
-
-class _FilterMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
-    """Runtime-bound measurement tables used by multi-feature filters."""
-
-    parameter_name = "measurement_tables"
-    annotation_type = tuple[MeasurementTable, ...]
-    parameter_default = ()
 
 
 class _FilterEnclosingLabelsRuntimeParameter(KeywordRuntimeParameter):
@@ -337,7 +330,7 @@ class FilterObjectsRuntimeInputPlan:
         if measurement_tables is None:
             return {}
         return {
-            _FilterMeasurementTablesRuntimeParameter.require_parameter_name(): measurement_tables
+            MeasurementTablesRuntimeParameter.require_parameter_name(): measurement_tables
         }
 
     def measurement_vector(
@@ -420,7 +413,7 @@ class FilterObjectsInputPolicy(
         )
         bound.update(plan.bind_measurement_inputs(request))
         measurement_tables = tuple(
-            bound.get(_FilterMeasurementTablesRuntimeParameter.require_parameter_name())
+            bound.get(MeasurementTablesRuntimeParameter.require_parameter_name())
             or ()
         )
         measurement_values = bound.get(
@@ -1315,7 +1308,7 @@ def object_transform_relationships(
 )
 @runtime_bound_parameters(
     _FilterMeasurementValuesRuntimeParameter,
-    _FilterMeasurementTablesRuntimeParameter,
+    MeasurementTablesRuntimeParameter,
     _FilterParentChildRelationshipsRuntimeParameter,
 )
 def filter_objects(

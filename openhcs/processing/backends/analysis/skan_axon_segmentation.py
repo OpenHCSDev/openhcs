@@ -174,11 +174,10 @@ def _filter_by_edge(binary_stack: np.ndarray, edge: ImageEdge) -> np.ndarray:
     """
     from skimage.measure import label
 
-    valid_edges = {"left", "right", "top", "bottom"}
-    if edge.lower() not in valid_edges:
-        raise ValueError(f"Invalid edge '{edge}'. Must be one of: {valid_edges}")
-
-    edge = edge.lower()
+    if not isinstance(edge, ImageEdge):
+        raise TypeError(
+            f"Invalid edge {edge!r}. Expected ImageEdge, got {type(edge).__name__}."
+        )
 
     # Process each Z slice independently
     filtered_stack = np.zeros_like(binary_stack)

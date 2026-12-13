@@ -6,6 +6,7 @@ from typing import ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
@@ -81,6 +82,14 @@ class ObjectLabelsRuntimeParameter(KeywordRuntimeParameter):
 
     parameter_name = "object_labels"
     annotation_type = tuple[ObjectLabelValue, ...]
+    parameter_default = ()
+
+
+class MeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
+    """Runtime-bound prior measurement tables selected by a module contract."""
+
+    parameter_name = "measurement_tables"
+    annotation_type = tuple[MeasurementTable, ...]
     parameter_default = ()
 
 

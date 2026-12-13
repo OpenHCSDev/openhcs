@@ -188,10 +188,9 @@ def _execute_identify_secondary_objects(
         method=method.value,
     )
     phase_started_at = time.perf_counter()
-    threshold = CellProfilerThresholdRequest(
-        image=img,
-        image_mask=input_mask,
-        settings=CellProfilerThresholdSettings(
+    threshold = CellProfilerThresholdRequest.for_image(
+        img,
+        CellProfilerThresholdSettings.from_options(
             use_advanced_settings=True,
             threshold_scope=threshold_scope,
             threshold_method=threshold_method,
@@ -210,6 +209,7 @@ def _execute_identify_secondary_objects(
             variance_method=variance_method,
             number_of_deviations=number_of_deviations,
         ),
+        image_mask=input_mask,
         proven_unit_interval_scale=proven_unit_interval_scale,
         enabled=method.requires_threshold,
     ).calculate()

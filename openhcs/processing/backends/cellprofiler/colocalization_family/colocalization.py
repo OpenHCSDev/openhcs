@@ -1591,7 +1591,7 @@ def _prepare_object_colocalization_context(
 ) -> ObjectColocalizationRequestContext:
     image = ImagePayload.of(image)
     image_data = image_pair_context.image_data
-    options = ColocalizationMeasurementOptions(
+    options = ColocalizationMeasurementOptions.from_options(
         threshold_percent=threshold_percent,
         do_correlation=do_correlation,
         do_manders=do_manders,
@@ -1895,7 +1895,7 @@ def measure_colocalization(
         function="measure_colocalization",
     )
     phase_started_at = time.perf_counter()
-    options = ColocalizationMeasurementOptions(
+    options = ColocalizationMeasurementOptions.from_options(
         threshold_percent=threshold_percent,
         do_correlation=do_correlation,
         do_manders=do_manders,
@@ -2563,7 +2563,7 @@ def _prepare_measure_colocalization() -> None:
     first_pixels = np.linspace(0.0, 1.0, 64, dtype=np.float32)
     second_pixels = np.linspace(1.0, 0.0, 64, dtype=np.float32)
     costes_backend().prepare_backend()
-    options = ColocalizationMeasurementOptions(
+    options = ColocalizationMeasurementOptions.from_options(
         threshold_percent=15.0,
         do_correlation=True,
         do_manders=True,

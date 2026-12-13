@@ -295,6 +295,25 @@ class CellProfilerThresholdRequest:
     proven_unit_interval_scale: int | None = None
     enabled: bool = True
 
+    @classmethod
+    def for_image(
+        cls,
+        image: np.ndarray,
+        settings: CellProfilerThresholdSettings,
+        *,
+        image_mask: np.ndarray | None = None,
+        proven_unit_interval_scale: int | None = None,
+        enabled: bool = True,
+    ) -> CellProfilerThresholdRequest:
+        """Build a threshold request for one image plane and normalized settings."""
+        return cls(
+            image=image,
+            image_mask=image_mask,
+            settings=settings,
+            proven_unit_interval_scale=proven_unit_interval_scale,
+            enabled=enabled,
+        )
+
     def calculate(self) -> CellProfilerThresholdResult:
         """Apply thresholding and compute CP threshold diagnostics."""
         computed = self._compute_threshold()

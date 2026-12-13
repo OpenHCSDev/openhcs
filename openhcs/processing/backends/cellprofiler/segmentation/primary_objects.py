@@ -281,10 +281,9 @@ def identify_primary_objects(
         function="identify_primary_objects",
     )
     phase_started_at = time.perf_counter()
-    threshold = CellProfilerThresholdRequest(
-        image=img,
-        image_mask=input_mask,
-        settings=CellProfilerThresholdSettings(
+    threshold = CellProfilerThresholdRequest.for_image(
+        img,
+        CellProfilerThresholdSettings.from_options(
             use_advanced_settings=use_advanced_settings,
             threshold_scope=threshold_scope,
             threshold_method=threshold_method,
@@ -304,6 +303,7 @@ def identify_primary_objects(
             manual_threshold=manual_threshold,
             smooth_threshold_application=True,
         ),
+        image_mask=input_mask,
         proven_unit_interval_scale=proven_unit_interval_scale,
     ).calculate()
     binary = threshold.mask

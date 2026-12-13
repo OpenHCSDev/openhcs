@@ -103,6 +103,64 @@ class DensityPlotData(PlotAxesScaleTitleFields):
     colormap: str
     histogram_counts: str
 
+    @classmethod
+    def from_histogram(
+        cls,
+        histogram: np.ndarray,
+        *,
+        slice_index: int = 0,
+        x_min: float = 0.0,
+        x_max: float = 1.0,
+        y_min: float = 0.0,
+        y_max: float = 1.0,
+        x_scale: str,
+        y_scale: str,
+        gridsize: int,
+        num_points: int,
+        colorbar_scale: str,
+        colormap: str,
+        title: str,
+    ) -> DensityPlotData:
+        """Build density plot data serializing a 2D histogram grid."""
+        return cls(
+            slice_index=slice_index,
+            x_min=x_min,
+            x_max=x_max,
+            y_min=y_min,
+            y_max=y_max,
+            x_scale=x_scale,
+            y_scale=y_scale,
+            gridsize=gridsize,
+            num_points=num_points,
+            colorbar_scale=colorbar_scale,
+            colormap=colormap,
+            title=title,
+            histogram_counts=",".join(str(value) for value in histogram.ravel()),
+        )
+
+    @classmethod
+    def empty(
+        cls,
+        *,
+        x_scale: str,
+        y_scale: str,
+        gridsize: int,
+        colorbar_scale: str,
+        colormap: str,
+        title: str,
+    ) -> DensityPlotData:
+        """Build empty zero-filled density plot data for degenerate inputs."""
+        return cls.from_histogram(
+            np.zeros((gridsize, gridsize), dtype=np.float32),
+            x_scale=x_scale,
+            y_scale=y_scale,
+            gridsize=gridsize,
+            num_points=0,
+            colorbar_scale=colorbar_scale,
+            colormap=colormap,
+            title=title,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class HistogramResult:

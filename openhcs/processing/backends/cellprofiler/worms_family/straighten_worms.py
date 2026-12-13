@@ -579,7 +579,7 @@ def straighten_worms(
         labels=label_plane,
         num_control_points=num_control_points,
     ).normalized
-    placements = StraightenWormsSliceRequest(
+    alignment_request = StraightenWormsSliceRequest(
         image=image_stack[alignment_image_index],
         labels=label_plane,
         control_points=normalized_control_points,
@@ -588,19 +588,14 @@ def straighten_worms(
         flip_mode=flip_mode,
         measure_intensity=measure_intensity,
         slice_index=alignment_image_index,
-    ).planned_placements()
+    )
+    placements = alignment_request.planned_placements()
     straightened_images: list[RuntimeArrayData] = []
     straightened_labels: np.ndarray | None = None
     measurement_batches: list[ColumnarRows] = []
     for slice_index in range(image_stack.shape[0]):
-        slice_image, slice_labels, measurements = StraightenWormsSliceRequest(
+        slice_image, slice_labels, measurements = alignment_request.for_slice(
             image=image_stack[slice_index],
-            labels=label_plane,
-            control_points=normalized_control_points,
-            worm_width=worm_width,
-            num_control_points=num_control_points,
-            flip_mode=FlipMode.NONE,
-            measure_intensity=measure_intensity,
             slice_index=slice_index,
         ).execute(placements)
         output_metadata = source_metadata.plane_axis.source_plane_metadata_at(

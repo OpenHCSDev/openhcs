@@ -320,8 +320,7 @@ class CellProfilerAnalystProjectionBuilder:
             all_measurement_tables
         ):
             image_columns, experiment_columns = self._collect_measurement_table(
-                table=table,
-                scope=None,
+                scoped_table=RuntimeScopedMeasurementTable(table=table),
                 row_projection=row_projection,
                 image_rows_by_number=image_rows_by_number,
                 image_columns=image_columns,
