@@ -67,7 +67,7 @@ from openhcs.domains.microscopy.plate.plate_file_inventory import (
     PlateFileQueryPaginationFields,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer, ViewerType
-from openhcs.runtime.viewer.viewer_launch import (
+from arraypipe.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )

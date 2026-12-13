@@ -9,11 +9,11 @@ from arraypipe.axes.viewer_component_coordinates import (
     ViewerComponentValueParser,
 )
 from arraypipe.axes.viewer_component_system import ComponentValues
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
+from arraypipe.runtime.viewer.viewer_payload_summary import ViewerPayloadSummary
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.dto.viewer import ViewerWindowLayerState
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadSummary
 
 ComponentIndex = tuple[int, ...]
 

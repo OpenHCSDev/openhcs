@@ -13,15 +13,15 @@ import numpy as np
 from arraypipe.axes.viewer_component_coordinates import ComponentMap
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from polystore.streaming.identity import StreamProducerIdentity
-from polystore.streaming_constants import StreamingDataType
-
-from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
-from openhcs.runtime.viewer.viewer_protocol import (
+from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
+from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerNativeWindowGeometry,
     ViewerNativeWindowPresentation,
     ViewerNativeWindowState,
 )
+from polystore.streaming.identity import StreamProducerIdentity
+from polystore.streaming_constants import StreamingDataType
+
 
 from polystore.streaming.receivers.napari import NapariBatchProcessor
 from qtpy.QtWidgets import QWidget
@@ -335,7 +335,7 @@ class NapariLayerBatchDebouncePolicy:
     def create_processor(
         self,
         *,
-        napari_server: OpenHCSViewerServerABC,
+        napari_server: ApplicationViewerServerABC,
     ) -> NapariBatchProcessor:
         from polystore.streaming.receivers.napari import NapariBatchProcessor
 
@@ -362,7 +362,7 @@ class NapariBatchProcessorStore:
         self,
         *,
         layer_key: str,
-        napari_server: OpenHCSViewerServerABC,
+        napari_server: ApplicationViewerServerABC,
     ) -> NapariBatchProcessor:
         with self.lock:
             if layer_key not in self.processors:

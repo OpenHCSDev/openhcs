@@ -8,6 +8,7 @@ from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.execution.native_threading import native_thread_count_environment_keys
 
 from arraypipe.agent.dto.session import SessionEventBatch, SessionEventsRequest
+from arraypipe.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from formbridge.bridge.dto import (
     ActionUnavailable,
     UI_BRIDGE_UNKNOWN_WIDGET,
@@ -28,7 +29,6 @@ from formbridge.bridge.service import (
 )
 from formbridge.runtime_platform import AgentRuntimePlatform
 
-from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 

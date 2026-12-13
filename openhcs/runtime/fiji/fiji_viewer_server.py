@@ -19,9 +19,17 @@ from arraypipe.axes.viewer_component_system import (
 )
 from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
+from arraypipe.runtime.viewer.viewer_control_actions import ViewerServerPort
+from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerBatchContextWireField,
+    ViewerBatchMessageType,
+    ViewerBatchWireField,
+)
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 
+from openhcs.runtime.fiji.fiji_payload_kind import FijiPayloadKind
 from openhcs.runtime.viewer.viewer_families import FijiViewer
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_image_stacks import (
@@ -55,14 +63,6 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiWireValue,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
-from openhcs.runtime.viewer.viewer_control_actions import ViewerServerPort
-from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
-from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerBatchContextWireField,
-    ViewerBatchMessageType,
-    ViewerBatchWireField,
-)
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.application import OpenHCS
 
@@ -372,7 +372,7 @@ class FijiBatchDispatcher:
         )
 
 
-class FijiViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
+class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
     """
     ZMQ server for Fiji viewer that receives images from clients.
 

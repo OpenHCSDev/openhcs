@@ -13,6 +13,11 @@ from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ViewerControlField,
+    ViewerRuntimeEndpoint,
+)
+from arraypipe.runtime.viewer.viewer_protocol import ViewerLayerField
 from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
 from arraypipe.steps.function_step import FunctionStep
 
@@ -46,12 +51,7 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from openhcs.mcp.dev_client import McpDevClient
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerControlField,
-    ViewerLayerField,
-    ViewerRuntimeEndpoint,
-    ViewerTransportEndpoint,
-)
+from zmqruntime.viewer_protocol import ViewerTransportEndpoint
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from scripts.mcp_assay_showcase import (
     ScenarioBlueprint,

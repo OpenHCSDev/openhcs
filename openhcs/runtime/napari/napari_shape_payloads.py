@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
+from arraypipe.runtime.viewer.viewer_protocol import ViewerBatchWireField
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataField
 from openhcs.runtime.napari.napari_streaming_handlers import LayerData
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
-from openhcs.runtime.viewer.viewer_protocol import ViewerBatchWireField
 
 
 class NapariWireField(str, Enum):

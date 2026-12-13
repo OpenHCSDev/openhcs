@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from arraypipe.mcp.control_timeout import McpControlTimeoutPolicy
 
-from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 
 
 class McpViewerTimeoutPolicy(McpControlTimeoutPolicy):

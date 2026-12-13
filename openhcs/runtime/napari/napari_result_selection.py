@@ -9,6 +9,7 @@ from typing import Sequence, cast
 
 import numpy as np
 from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
+from arraypipe.runtime.viewer.viewer_controls import FeatureSelectionFields
 from qtpy.QtWidgets import QDockWidget
 
 from openhcs.napari_roi_manager import QRoiManager
@@ -16,7 +17,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariLayerHandle,
     NapariShapesLayerHandle,
 )
-from openhcs.runtime.viewer.viewer_controls import FeatureSelectionFields
 
 try:
     import napari

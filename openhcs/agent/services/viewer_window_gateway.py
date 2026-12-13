@@ -5,6 +5,16 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 
 import zmq
+from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ApplicationViewerControlMessageType,
+    ViewerControlMessageRequest,
+    ViewerRuntimeEndpoint,
+)
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerControlMessageType,
+    ViewerControlResponseField,
+)
 from python_introspect import JsonObject
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult, ZMQClient
 
@@ -21,17 +31,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowSnapshotRequest,
     ViewerWindowStateRequest,
 )
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    OpenHCSViewerControlMessageType,
-    ViewerControlMessageRequest,
-    ViewerRuntimeEndpoint,
-)
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerControlMessageType,
-    ViewerControlResponseField,
-)
 
 
 class ViewerWindowGatewayABC(ABC):
@@ -179,7 +179,7 @@ class ZMQViewerWindowGateway(ViewerWindowGatewayABC):
         return self._send_control_message(
             request,
             {
-                ViewerControlResponseField.TYPE.value: OpenHCSViewerControlMessageType.MEASURE_POLYLINE.value,
+                ViewerControlResponseField.TYPE.value: ApplicationViewerControlMessageType.MEASURE_POLYLINE.value,
                 ViewerControlResponseField.PAYLOAD.value: request.measurement,
             },
         )
@@ -190,7 +190,7 @@ class ZMQViewerWindowGateway(ViewerWindowGatewayABC):
         return self._send_control_message(
             request,
             {
-                ViewerControlResponseField.TYPE.value: OpenHCSViewerControlMessageType.MEASURE_REGION.value,
+                ViewerControlResponseField.TYPE.value: ApplicationViewerControlMessageType.MEASURE_REGION.value,
                 ViewerControlResponseField.PAYLOAD.value: request.measurement,
             },
         )

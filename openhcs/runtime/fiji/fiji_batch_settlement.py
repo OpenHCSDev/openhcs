@@ -9,12 +9,12 @@ from arraypipe.execution.viewer_contract_types import (
     SettlementComplete,
     ViewerSettleProgress,
 )
-
-
-from openhcs.runtime.viewer.viewer_control_protocol import (
+from arraypipe.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
     SettlementRunning,
 )
+
+
 
 
 logger = logging.getLogger(__name__)

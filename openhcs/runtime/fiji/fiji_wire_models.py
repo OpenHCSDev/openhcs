@@ -8,13 +8,13 @@ from typing import TypeAlias
 from arraypipe.axes.viewer_component_coordinates import ComponentValue
 from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
 
 
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiWireItem,
 )
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
 
 
 FijiDimensionComponents: TypeAlias = list[str]

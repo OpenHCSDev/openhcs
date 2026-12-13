@@ -26,6 +26,10 @@ from arraypipe.config.streaming_config_base import (
 )
 from arraypipe.config.streaming_config_declarations import ViewerFamily
 from arraypipe.orchestrator.bundle_execution_results import BundleExecutionExtras
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ViewerControlMessageRequest,
+    ViewerRuntimeEndpoint,
+)
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 from metaclass_registry import AutoRegisterMeta
@@ -51,10 +55,6 @@ from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.runtime.viewer.viewer_families import FijiViewer, NapariViewer, ViewerType
 from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    ViewerControlMessageRequest,
-    ViewerRuntimeEndpoint,
-)
 
 OFFICIAL30_MANIFEST = (
     Path(__file__).parents[2]

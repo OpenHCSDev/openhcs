@@ -3,6 +3,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from arraypipe.agent.dto.common import ImageSampleWindowFields
+from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from arraypipe.runtime.viewer.viewer_array_summary import ViewerShapeCoordinateBounds
+from arraypipe.runtime.viewer.viewer_control_options import (
+    SampleControlFields,
+    ViewerPayloadControlOptions,
+    ViewerShapePayloadProjection,
+)
+from arraypipe.runtime.viewer.viewer_controls import (
+    ViewerImageSpatialSampleControls,
+    ViewerPayloadProjectionOptions,
+)
+from arraypipe.runtime.viewer.viewer_payload_summary import ViewerPayloadContent
+from arraypipe.runtime.viewer.viewer_protocol import ViewerProjectionRecord
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonValue
 
@@ -12,21 +25,6 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowLayerPayloadAssociation,
     ViewerWindowPayloadRequest,
 )
-from openhcs.agent.dto.viewer_window_control_request import (
-    ViewerWindowControlRequest,
-)
-from openhcs.runtime.viewer.viewer_array_summary import ViewerShapeCoordinateBounds
-from openhcs.runtime.viewer.viewer_control_options import (
-    SampleControlFields,
-    ViewerPayloadControlOptions,
-    ViewerShapePayloadProjection,
-)
-from openhcs.runtime.viewer.viewer_controls import (
-    ViewerImageSpatialSampleControls,
-    ViewerPayloadProjectionOptions,
-)
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadContent
-from openhcs.runtime.viewer.viewer_protocol import ViewerProjectionRecord
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

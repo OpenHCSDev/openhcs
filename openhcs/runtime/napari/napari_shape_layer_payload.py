@@ -8,6 +8,7 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 
@@ -21,7 +22,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     ShapePayloadMap,
     ShapePayloadValue,
 )
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 
 class VisualMetadataField(str, Enum):

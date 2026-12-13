@@ -8,6 +8,34 @@ from functools import partial
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.runtime.viewer.viewer_control_options import ViewerStateControlOptions
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    ApplicationViewerControlMessageType,
+    ViewerControlField,
+)
+from arraypipe.runtime.viewer.viewer_controls import (
+    ViewerIntensityWindowControlOptions,
+    ViewerPolylineControlOptions,
+    ViewerRegionControlOptions,
+)
+from arraypipe.runtime.viewer.viewer_measurements import NativeImageMeasurement
+from arraypipe.runtime.viewer.viewer_payload_summary import ViewerPayloadField
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerBatchMessageType,
+    ViewerControlMessageType,
+    ViewerControlReplyHeader,
+    ViewerControlReplyPayload,
+    ViewerControlResponseField,
+    ViewerDeclaredWireValue,
+    ViewerImageColorControlOptions,
+    ViewerIntensityWindowField,
+    ViewerLayerIsolationControlOptions,
+    ViewerLayerIsolationField,
+    ViewerLayerRetirementResult,
+    ViewerNativeImageColorPresentation,
+    ViewerNativeWindowControlOptions,
+    ViewerPayloadProjectionOptions,
+)
 from napari.layers import Image
 from napari.layers.base._base_constants import Blending
 from napari.utils.colormaps import ensure_colormap
@@ -45,34 +73,6 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariViewerPayloadProjection,
     NapariViewerServer,
     NapariViewerStateProjection,
-)
-from openhcs.runtime.viewer.viewer_control_options import ViewerStateControlOptions
-from openhcs.runtime.viewer.viewer_control_protocol import (
-    OpenHCSViewerControlMessageType,
-    ViewerControlField,
-)
-from openhcs.runtime.viewer.viewer_controls import (
-    ViewerIntensityWindowControlOptions,
-    ViewerPolylineControlOptions,
-    ViewerRegionControlOptions,
-)
-from openhcs.runtime.viewer.viewer_measurements import NativeImageMeasurement
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadField
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerBatchMessageType,
-    ViewerControlMessageType,
-    ViewerControlReplyHeader,
-    ViewerControlReplyPayload,
-    ViewerControlResponseField,
-    ViewerDeclaredWireValue,
-    ViewerImageColorControlOptions,
-    ViewerIntensityWindowField,
-    ViewerLayerIsolationControlOptions,
-    ViewerLayerIsolationField,
-    ViewerLayerRetirementResult,
-    ViewerNativeImageColorPresentation,
-    ViewerNativeWindowControlOptions,
-    ViewerPayloadProjectionOptions,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotService
 
@@ -147,7 +147,7 @@ class NapariPayloadsControlAction(NapariControlAction):
 class NapariPolylineMeasurementControlAction(
     NapariFeatureMeasurementControlAction
 ):
-    message_type = OpenHCSViewerControlMessageType.MEASURE_POLYLINE.value
+    message_type = ApplicationViewerControlMessageType.MEASURE_POLYLINE.value
     request_type = ViewerPolylineControlOptions
 
     def measure(
@@ -159,7 +159,7 @@ class NapariPolylineMeasurementControlAction(
 class NapariRegionMeasurementControlAction(
     NapariFeatureMeasurementControlAction
 ):
-    message_type = OpenHCSViewerControlMessageType.MEASURE_REGION.value
+    message_type = ApplicationViewerControlMessageType.MEASURE_REGION.value
     request_type = ViewerRegionControlOptions
 
     def measure(
@@ -218,7 +218,7 @@ class NapariImageColorControlAction(
 ):
     """Independent exact-route and native reply capabilities compose by C3 MRO."""
 
-    message_type = OpenHCSViewerControlMessageType.IMAGE_COLOR.value
+    message_type = ApplicationViewerControlMessageType.IMAGE_COLOR.value
     request_type = ViewerImageColorControlOptions
     response_field = ViewerControlField.NATIVE_IMAGE_COLOR
 
@@ -234,7 +234,7 @@ class NapariImageColorControlAction(
 
 
 class NapariWindowPresentationControlAction(NapariPresentationControlAction):
-    message_type = OpenHCSViewerControlMessageType.WINDOW_PRESENTATION.value
+    message_type = ApplicationViewerControlMessageType.WINDOW_PRESENTATION.value
     request_type = ViewerNativeWindowControlOptions
     response_field = ViewerControlField.NATIVE_WINDOW
 
@@ -485,7 +485,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
 class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlAction):
     """Qt-owned registered action; the coordinator owns the retirement recipe."""
 
-    message_type = OpenHCSViewerControlMessageType.RETIRE_LAYERS.value
+    message_type = ApplicationViewerControlMessageType.RETIRE_LAYERS.value
 
     def handle(self, server, message) -> dict[str, object]:
         try:

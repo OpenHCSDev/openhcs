@@ -10,14 +10,14 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.payload.image_file_serialization import ImageFileFormat
-
-from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
-from openhcs.runtime.viewer.viewer_control_protocol import (
+from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )
-from openhcs.runtime.viewer.viewer_protocol import ViewerControlResponseField
+from arraypipe.runtime.viewer.viewer_protocol import ViewerControlResponseField
+
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
 
 @dataclass(frozen=True, slots=True)
 class FijiMacroExecutionRequest:
