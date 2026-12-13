@@ -178,7 +178,7 @@ def _write_spatial_graph_swc(
     ctx: MaterializationContext,
 ) -> list[Output]:
     return write_spatial_graph_swc(
-        MaterializationInput.from_value(data, options).data,
+        MaterializationInput.from_source(data, options).unprojected().data,
         options,
         ctx,
     )
@@ -191,7 +191,7 @@ def _write_point_roi_zip(
     ctx: MaterializationContext,
 ) -> list[Output]:
     return write_point_roi_zip(
-        MaterializationInput.from_value(data, options).data,
+        MaterializationInput.from_source(data, options).unprojected().data,
         options,
         ctx,
     )
@@ -204,7 +204,7 @@ def _write_spatial_graph_roi_zip(
     ctx: MaterializationContext,
 ) -> list[Output]:
     return write_spatial_graph_roi_zip(
-        MaterializationInput.from_value(data, options).data,
+        MaterializationInput.from_source(data, options).unprojected().data,
         options,
         ctx,
     )

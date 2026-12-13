@@ -28,6 +28,7 @@ from scipy import ndimage as ndi
 from skimage.measure import regionprops
 
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import (
+    MetaXpressPixelWidths,
     MetaXpressWavelengthSettings,
     MetaXpressWidthBoundedSettings,
     segment_metaxpress_round_objects,
@@ -300,7 +301,9 @@ class CellProfilerNeuriteEngineProfile:
                 cell_body,
                 coordinate_scale,
                 bright_objects=bright_objects,
-                maximum_shaft_width_px=outgrowth.maximum_width_px(coordinate_scale),
+                maximum_shaft_width_px=outgrowth.at_scale(
+                    coordinate_scale
+                ).maximum_width_px,
             )
             keep_signal_body = (
                 np.bincount(
@@ -345,7 +348,7 @@ class CellProfilerNeuriteEngineProfile:
         )
         outgrowth_binary = admission.mask
         outgrowth_response = admission.response
-        outgrowth_width_px = outgrowth.maximum_width_px(coordinate_scale)
+        outgrowth_width_px = outgrowth.at_scale(coordinate_scale).maximum_width_px
         nuclear_seed_mode = use_nuclear_stain and body_detection_channel_index == int(
             nuclear_stain.channel_index
         )
@@ -353,7 +356,7 @@ class CellProfilerNeuriteEngineProfile:
             body_growth_regions = _identify_cell_body_growth_regions_cellprofiler(
                 neurite_image,
                 cell_body_payload,
-                body_width_px=cell_body.maximum_width_px(coordinate_scale),
+                body_width_px=cell_body.at_scale(coordinate_scale).maximum_width_px,
                 bright_objects=bright_objects,
             )
             cell_body_payload = _qualify_nuclear_cell_bodies(
@@ -745,9 +748,12 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     def maximum_width_um(self) -> float:
         return self.approximate_max_width
 
-    def minimum_area_px(self, coordinate_scale: float) -> float:
-        """Project this declaration's minimum body area into image pixels."""
-        return self.minimum_area / coordinate_scale**2
+    def at_scale(self, coordinate_scale: float) -> MetaXpressCellBodyPixelWidths:
+        """Bind this cell-body declaration to one pixel coordinate scale."""
+        return MetaXpressCellBodyPixelWidths(
+            width_settings=self,
+            pixel_coordinate_scale=coordinate_scale,
+        )
 
     @staticmethod
     def _inscribed_disc_support(
@@ -842,12 +848,13 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
         coordinate_scale: float,
     ) -> np.ndarray:
         """Apply this declaration's calibrated and pixel-unit soma gates."""
+        scaled = self.at_scale(coordinate_scale)
         return _cell_body_contract_candidates(
             labels,
             response,
-            minimum_area_px=self.minimum_area_px(coordinate_scale),
+            minimum_area_px=scaled.minimum_area_px,
             minimum_inscribed_diameter_px=self.minimum_inscribed_diameter_px,
-            maximum_width_px=self.maximum_width_px(coordinate_scale),
+            maximum_width_px=scaled.maximum_width_px,
             intensity_threshold=self.intensity_above_local_background,
         )
 
@@ -858,6 +865,18 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     def for_cell_body_count_neuronal_cell_bodies_metaxpress(self):
         """Handle cell_body presence for count_neuronal_cell_bodies_metaxpress."""
         return 0 if self.channel_index is None else int(self.channel_index)
+
+
+@dataclass(frozen=True, slots=True)
+class MetaXpressCellBodyPixelWidths(MetaXpressPixelWidths):
+    """Cell-body detection settings bound to one pixel coordinate scale."""
+
+    width_settings: MetaXpressCellBodySettings
+
+    @property
+    def minimum_area_px(self) -> float:
+        """Project this declaration's minimum body area into image pixels."""
+        return self.width_settings.minimum_area / self.pixel_coordinate_scale**2
 
 
 @dataclass(frozen=True)
@@ -1155,7 +1174,7 @@ def _detect_cell_body_candidates_cellprofiler(
 ):
     """Detect CP IPO candidates and apply the MetaXpress-owned body predicates."""
 
-    maximum_width_px = settings.maximum_width_px(coordinate_scale)
+    maximum_width_px = settings.at_scale(coordinate_scale).maximum_width_px
     _, _, detected_payload, *_ = _raw_processing_leaf(identify_primary_objects)(
         _cellprofiler_foreground_image(image, bright_objects=bright_objects),
         **CELLPROFILER_NEURITE_ENGINE_PROFILE.compact_body_detection_kwargs(
@@ -1263,8 +1282,8 @@ def _identify_neurites_cellprofiler(
 ) -> NeuriteAdmissionResult:
     """Retain the original consumed evidence alongside detection results."""
 
-    outgrowth_width_px = settings.maximum_width_px(coordinate_scale)
-    body_width_px = cell_body.maximum_width_px(coordinate_scale)
+    outgrowth_width_px = settings.at_scale(coordinate_scale).maximum_width_px
+    body_width_px = cell_body.at_scale(coordinate_scale).maximum_width_px
     response = local_background_response(
         image,
         object_width_px=outgrowth_width_px,
@@ -1395,9 +1414,10 @@ def _derive_signal_cell_bodies(
     seeds = np.asarray(nuclear_seed_labels, dtype=np.int32)
     if seeds.shape != neurite_image.shape:
         raise ValueError("nuclear seeds and neurite image must share a shape")
-    maximum_width_px = settings.maximum_width_px(coordinate_scale)
+    scaled = settings.at_scale(coordinate_scale)
+    maximum_width_px = scaled.maximum_width_px
     maximum_radius_px = maximum_width_px / 2.0
-    minimum_area_px = settings.minimum_area_px(coordinate_scale)
+    minimum_area_px = scaled.minimum_area_px
     response = local_background_response(
         neurite_image,
         object_width_px=maximum_width_px,

@@ -208,9 +208,9 @@ class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields, ROIRe
             source_stem_authority=SourceStemAuthority.from_processing_context(
                 context.context
             ),
-            materialization_input=MaterializationInput.from_runtime_slice_projected_value(
+            materialization_input=MaterializationInput.from_source(
                 data, options
-            ),
+            ).runtime_slice_projected(),
             artifact_source_identity=context.artifact_source_identity,
             artifact_filename_identity=context.artifact_filename_identity,
             output_plan=context.output_plan,
@@ -375,8 +375,8 @@ def roi_emits_variable_component_planes(
     options: ROIOptions,
     data: MaterializationValue,
 ) -> bool:
-    materialization_input = MaterializationInput.from_runtime_slice_projected_value(
+    materialization_input = MaterializationInput.from_source(
         data,
         options,
-    )
+    ).runtime_slice_projected()
     return materialization_input.source_plane_projection.requires_source_identity

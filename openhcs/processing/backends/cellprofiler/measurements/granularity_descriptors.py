@@ -360,8 +360,8 @@ class GranularityLabelPixels:
         image: np.ndarray,
         source_grid: GranularitySamplingGrid,
     ) -> np.ndarray:
-        return self.grid.sample_positions(
-            image, source_grid, self.row_offsets, self.column_offsets
+        return self.grid.for_image(image).sample_positions(
+            source_grid, self.row_offsets, self.column_offsets
         )
 
 
