@@ -243,6 +243,17 @@ class FragmentMatchedLiteral:
     value: str
     fragments_to_literal: dict[tuple[str, ...], str]
 
+    @classmethod
+    def match(
+        cls,
+        value: str,
+        fragments_to_literal: dict[tuple[str, ...], str],
+    ) -> str:
+        return cls(
+            value=value,
+            fragments_to_literal=fragments_to_literal,
+        ).literal
+
     @property
     def literal(self) -> str:
         normalized = self.value.strip().lower()
@@ -269,43 +280,44 @@ def _coordinate_pair(value: str) -> tuple[int, int]:
 
 
 def _grid_origin(value: str) -> str:
-    return FragmentMatchedLiteral(
-        value=value,
-        fragments_to_literal={
+    return FragmentMatchedLiteral.match(
+        value,
+        {
             ("top", "left"): "top_left",
             ("bottom", "left"): "bottom_left",
             ("top", "right"): "top_right",
             ("bottom", "right"): "bottom_right",
         },
-    ).literal
+    )
 
 
 def _grid_ordering(value: str) -> str:
-    return FragmentMatchedLiteral(
-        value=value, fragments_to_literal={("row",): "rows", ("column",): "columns"}
-    ).literal
+    return FragmentMatchedLiteral.match(
+        value,
+        {("row",): "rows", ("column",): "columns"},
+    )
 
 
 def _grid_cycle_scope(value: str) -> DefineGridCycleScope:
     return DefineGridCycleScope(
-        FragmentMatchedLiteral(
-            value=value,
-            fragments_to_literal={("once",): "once", ("each",): "each_cycle"},
-        ).literal
+        FragmentMatchedLiteral.match(
+            value,
+            {("once",): "once", ("each",): "each_cycle"},
+        )
     )
 
 
 def _shape_choice(value: str) -> ShapeChoice:
     return ShapeChoice(
-        FragmentMatchedLiteral(
-            value=value,
-            fragments_to_literal={
+        FragmentMatchedLiteral.match(
+            value,
+            {
                 ("rectangle",): ShapeChoice.RECTANGLE.value,
                 ("circle", "forced"): ShapeChoice.CIRCLE_FORCED.value,
                 ("circle", "natural"): ShapeChoice.CIRCLE_NATURAL.value,
                 ("natural",): ShapeChoice.NATURAL.value,
             },
-        ).literal
+        )
     )
 
 

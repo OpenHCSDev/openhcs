@@ -183,6 +183,22 @@ class SmoothingBackendSelectionRequest:
     object_size: float
     image_shape: tuple[int, int]
 
+    @classmethod
+    def from_image_shape(
+        cls,
+        *,
+        method: SmoothingMethod,
+        auto_object_size: bool,
+        object_size: float,
+        shape: tuple[int, ...],
+    ) -> SmoothingBackendSelectionRequest:
+        return cls(
+            method=method,
+            auto_object_size=bool(auto_object_size),
+            object_size=float(object_size),
+            image_shape=tuple((int(axis) for axis in shape)),
+        )
+
     @property
     def effective_object_size(self) -> float:
         if not self.auto_object_size:
@@ -472,25 +488,20 @@ def smooth_image(
 ) -> np.ndarray:
     """Smooth one image payload using CellProfiler-compatible semantics."""
     pixel_data = np.asarray(image.data, dtype=np.float32)
+    selection = SmoothingBackendSelectionRequest.from_image_shape(
+        method=smoothing_method,
+        auto_object_size=auto_object_size,
+        object_size=object_size,
+        shape=pixel_data.shape,
+    )
     backend_provider = SmoothingBackendProviderPolicy.resolve(
         smoothing_method,
         smoothing_backend_provider,
-        SmoothingBackendSelectionRequest(
-            method=smoothing_method,
-            auto_object_size=auto_object_size,
-            object_size=float(object_size),
-            image_shape=tuple((int(axis) for axis in pixel_data.shape)),
-        ),
+        selection,
     )
     mask = image.mask
     if mask is not None:
         mask = np.asarray(mask, dtype=bool)
-    selection = SmoothingBackendSelectionRequest(
-        method=smoothing_method,
-        auto_object_size=auto_object_size,
-        object_size=float(object_size),
-        image_shape=tuple((int(axis) for axis in pixel_data.shape)),
-    )
     request = SmoothingRequest(
         pixel_data=pixel_data,
         mask=mask,
@@ -591,11 +602,11 @@ def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
             axis=0,
         )
     )
-    selection_request = SmoothingBackendSelectionRequest(
+    selection_request = SmoothingBackendSelectionRequest.from_image_shape(
         method=smoothing_method,
-        auto_object_size=bool(_decoded_kwargs.auto_object_size),
-        object_size=float(_decoded_kwargs.object_size),
-        image_shape=tuple((int(axis) for axis in pixel_stack.shape[1:])),
+        auto_object_size=_decoded_kwargs.auto_object_size,
+        object_size=_decoded_kwargs.object_size,
+        shape=pixel_stack.shape[1:],
     )
     backend_provider = SmoothingBackendProviderPolicy.resolve(
         smoothing_method,

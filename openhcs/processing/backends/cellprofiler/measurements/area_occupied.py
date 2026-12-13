@@ -80,7 +80,6 @@ from openhcs.processing.backends.cellprofiler.measurements.area_occupied_request
     BinaryAreaOccupiedRequest,
     ObjectLabelsAreaOccupiedRequest,
     OperandChoice,
-    SurfaceAreaRequest,
     VolumeOccupiedMeasurement,
     VolumeOccupiedRequest,
     VolumeOccupiedVoxelSpacingInput,
@@ -597,19 +596,10 @@ def measure_image_volume_occupied_binary(
         Tuple of original image and exact volume-measurement rows.
     """
     binary_mask = image > 0
-    volume_occupied = float(np.sum(binary_mask))
-    if volume_occupied > 0:
-        surface_area_value = SurfaceAreaRequest(
-            binary_mask.astype(np.int32), spacing=spacing
-        ).surface_area()
-    else:
-        surface_area_value = 0.0
-    total_volume = float(np.prod(image.shape))
-    measurement = VolumeOccupiedRequest(
-        volume_occupied=volume_occupied,
-        surface_area=surface_area_value,
-        total_volume=total_volume,
-    ).measurement()
+    measurement = VolumeOccupiedRequest.measure(
+        binary_mask.astype(np.int32),
+        spacing=spacing,
+    )
     return (
         image,
         DataclassMeasurementColumnarRows(
@@ -646,19 +636,10 @@ def measure_image_volume_occupied_objects(
             f"the 3-D image domain; got image {np.asarray(image).shape!r} and "
             f"labels {labels_array.shape!r}."
         )
-    volume_occupied = float(np.count_nonzero(labels_array))
-    if volume_occupied > 0:
-        surface_area_value = SurfaceAreaRequest(
-            labels_array, spacing=spacing
-        ).surface_area()
-    else:
-        surface_area_value = 0.0
-    total_volume = float(np.prod(labels_array.shape))
-    measurement = VolumeOccupiedRequest(
-        volume_occupied=volume_occupied,
-        surface_area=surface_area_value,
-        total_volume=total_volume,
-    ).measurement()
+    measurement = VolumeOccupiedRequest.measure(
+        labels_array,
+        spacing=spacing,
+    )
     return (
         image,
         DataclassMeasurementColumnarRows(

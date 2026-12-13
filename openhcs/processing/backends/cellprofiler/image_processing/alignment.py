@@ -483,6 +483,21 @@ class AlignShiftMeasurement:
     x_shift: Annotated[int, AlignModule.MeasurementFeature.X_SHIFT]
     y_shift: Annotated[int, AlignModule.MeasurementFeature.Y_SHIFT]
 
+    @classmethod
+    def from_offset(
+        cls,
+        *,
+        output_index: int,
+        offset: tuple[int, int],
+        slice_index: int = 0,
+    ) -> AlignShiftMeasurement:
+        return cls(
+            slice_index=slice_index,
+            output_index=output_index,
+            x_shift=int(-offset[1]),
+            y_shift=int(-offset[0]),
+        )
+
 
 @dataclass(frozen=True)
 class TranslationOffsetRequest:
@@ -727,20 +742,20 @@ class AlignExecution:
             (first_image.shape[:2], second_image.shape[:2]),
         )
         outputs = [
-            AlignOutputRequest(
+            AlignOutputRequest.payload_for(
                 image=first_image,
                 mask=masks[0],
                 metadata=metadata[0],
                 offset=offsets[0],
                 shape=shapes[0],
-            ).aligned_payload(),
-            AlignOutputRequest(
+            ),
+            AlignOutputRequest.payload_for(
                 image=second_image,
                 mask=masks[1],
                 metadata=metadata[1],
                 offset=offsets[1],
                 shape=shapes[1],
-            ).aligned_payload(),
+            ),
         ]
         additional_measurements: list[AlignShiftMeasurement] = []
         for output_index, (
@@ -764,34 +779,28 @@ class AlignExecution:
                 crop_mode=normalized_crop_mode,
             ).geometry
             outputs.append(
-                AlignOutputRequest(
+                AlignOutputRequest.payload_for(
                     image=additional_image,
                     mask=additional_mask,
                     metadata=additional_metadata,
                     offset=additional_offset,
                     shape=additional_shape,
-                ).aligned_payload()
+                )
             )
             additional_measurements.append(
-                AlignShiftMeasurement(
-                    slice_index=0,
+                AlignShiftMeasurement.from_offset(
                     output_index=output_index,
-                    x_shift=int(-additional_offset[1]),
-                    y_shift=int(-additional_offset[0]),
+                    offset=additional_offset,
                 )
             )
         measurements = (
-            AlignShiftMeasurement(
-                slice_index=0,
+            AlignShiftMeasurement.from_offset(
                 output_index=0,
-                x_shift=int(-offsets[0][1]),
-                y_shift=int(-offsets[0][0]),
+                offset=offsets[0],
             ),
-            AlignShiftMeasurement(
-                slice_index=0,
+            AlignShiftMeasurement.from_offset(
                 output_index=1,
-                x_shift=int(-offsets[1][1]),
-                y_shift=int(-offsets[1][0]),
+                offset=offsets[1],
             ),
             *additional_measurements,
         )

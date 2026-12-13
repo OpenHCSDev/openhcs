@@ -165,6 +165,30 @@ class ResizeObjectsRequest:
     height: int
     planes: int
 
+    @classmethod
+    def from_options(
+        cls,
+        labels: np.ndarray,
+        *,
+        method: ResizeObjectsMethod,
+        factor_x: float,
+        factor_y: float,
+        factor_z: float,
+        width: int,
+        height: int,
+        planes: int,
+    ) -> ResizeObjectsRequest:
+        return cls(
+            labels=labels,
+            method=method,
+            factor_x=factor_x,
+            factor_y=factor_y,
+            factor_z=factor_z,
+            width=width,
+            height=height,
+            planes=planes,
+        )
+
     def target_shape(self) -> tuple[int, ...]:
         return resize_objects_target_shape(
             self.labels.shape, planes=self.planes, height=self.height, width=self.width

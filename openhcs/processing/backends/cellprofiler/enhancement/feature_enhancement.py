@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar, Generic, Self, TypeVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -208,18 +208,27 @@ class FeatureEnhancementRequest:
     dic_angle: float
     dic_decay: float
 
-class FeatureOperationStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[OperationMethod], ABC, metaclass=AutoRegisterMeta
+_FeatureMethodT = TypeVar("_FeatureMethodT", bound=Enum)
+
+
+class FeatureEnhancementStrategyMixin(
+    MethodKeyedStrategy, EnumKeyedStrategyMixin[_FeatureMethodT], ABC, Generic[_FeatureMethodT]
 ):
-    """Top-level CP enhance/suppress operation semantics."""
+    """Shared enum-keyed dispatch contract for feature enhancement strategies."""
 
     @classmethod
-    def for_method(cls, method: OperationMethod) -> FeatureOperationStrategy:
+    def for_method(cls, method: _FeatureMethodT) -> Self:
         return cls.for_enum_member(method)
 
     @abstractmethod
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        """Apply the top-level operation to a feature-enhancement request."""
+        """Apply this feature-enhancement strategy to a request."""
+
+
+class FeatureOperationStrategy(
+    FeatureEnhancementStrategyMixin[OperationMethod], metaclass=AutoRegisterMeta
+):
+    """Top-level CP enhance/suppress operation semantics."""
 
 class EnhanceFeatureOperationStrategy(FeatureOperationStrategy):
     method = OperationMethod.ENHANCE
@@ -242,17 +251,9 @@ class SuppressFeatureOperationStrategy(FeatureOperationStrategy):
         return request.mask_context.restore_background(opened)
 
 class FeatureEnhanceMethodStrategy(
-    MethodKeyedStrategy, EnumKeyedStrategyMixin[EnhanceMethod], ABC, metaclass=AutoRegisterMeta
+    FeatureEnhancementStrategyMixin[EnhanceMethod], metaclass=AutoRegisterMeta
 ):
     """CP feature enhancement method semantics."""
-
-    @classmethod
-    def for_method(cls, method: EnhanceMethod) -> FeatureEnhanceMethodStrategy:
-        return cls.for_enum_member(method)
-
-    @abstractmethod
-    def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
-        """Apply one concrete CP feature enhancement method."""
 
 def _enhancement_mask(image: object, image_data: np.ndarray) -> np.ndarray:
     mask = image.mask

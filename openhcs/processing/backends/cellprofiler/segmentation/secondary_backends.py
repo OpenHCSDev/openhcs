@@ -55,6 +55,21 @@ class LabelPropagationResult:
     labels: np.ndarray
     distances: np.ndarray
 
+    @classmethod
+    def empty_for(cls, label_array: np.ndarray) -> LabelPropagationResult:
+        return cls(
+            labels=label_array.copy(),
+            distances=np.zeros(label_array.shape, dtype=np.float64),
+        )
+
+    @classmethod
+    def from_arrays(
+        cls,
+        labels: np.ndarray,
+        distances: np.ndarray,
+    ) -> LabelPropagationResult:
+        return cls(labels=labels, distances=distances)
+
 
 class SecondaryDistanceTransformBackendStrategy(
     CellProfilerBackendStrategyMixin,
@@ -209,6 +224,16 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
         self.propagate_result(image, labels, mask, 1.0, max_distance=2.0)
         self.propagate_zero_image_result(labels, mask, 1.0)
 
+    @staticmethod
+    def _validate_2d_arrays(*arrays: np.ndarray, error_label: str) -> None:
+        if any(array.ndim != 2 for array in arrays):
+            raise NotImplementedError(
+                "Numba secondary propagation backend currently supports 2-D arrays."
+            )
+        expected_shape = arrays[0].shape
+        if any(array.shape != expected_shape for array in arrays[1:]):
+            raise ValueError(f"{error_label} must have the same shape.")
+
     def propagate_result(
         self,
         image: np.ndarray,
@@ -221,20 +246,14 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
         image_array = np.asarray(image, dtype=np.float64)
         label_array = np.asarray(labels, dtype=np.int32)
         mask_array = np.asarray(mask, dtype=np.bool_)
-        if image_array.ndim != 2 or label_array.ndim != 2 or mask_array.ndim != 2:
-            raise NotImplementedError(
-                "Numba secondary propagation backend currently supports 2-D arrays."
-            )
-        if (
-            image_array.shape != label_array.shape
-            or image_array.shape != mask_array.shape
-        ):
-            raise ValueError("image, labels, and mask must have the same shape.")
+        self._validate_2d_arrays(
+            image_array,
+            label_array,
+            mask_array,
+            error_label="image, labels, and mask",
+        )
         if np.max(label_array) == 0:
-            return LabelPropagationResult(
-                labels=label_array.copy(),
-                distances=np.zeros(label_array.shape, dtype=np.float64),
-            )
+            return LabelPropagationResult.empty_for(label_array)
         propagated, distances = _propagate_labels_and_distances_numba(
             np.ascontiguousarray(image_array),
             np.ascontiguousarray(label_array),
@@ -242,7 +261,7 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
         )
-        return LabelPropagationResult(labels=propagated, distances=distances)
+        return LabelPropagationResult.from_arrays(propagated, distances)
 
     def propagate_zero_image_result(
         self,
@@ -254,24 +273,20 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
     ) -> LabelPropagationResult:
         label_array = np.asarray(labels, dtype=np.int32)
         mask_array = np.asarray(mask, dtype=np.bool_)
-        if label_array.ndim != 2 or mask_array.ndim != 2:
-            raise NotImplementedError(
-                "Numba secondary propagation backend currently supports 2-D arrays."
-            )
-        if label_array.shape != mask_array.shape:
-            raise ValueError("labels and mask must have the same shape.")
+        self._validate_2d_arrays(
+            label_array,
+            mask_array,
+            error_label="labels and mask",
+        )
         if np.max(label_array) == 0:
-            return LabelPropagationResult(
-                labels=label_array.copy(),
-                distances=np.zeros(label_array.shape, dtype=np.float64),
-            )
+            return LabelPropagationResult.empty_for(label_array)
         propagated, distances = _propagate_labels_and_distances_zero_image_numba(
             np.ascontiguousarray(label_array),
             np.ascontiguousarray(mask_array),
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
         )
-        return LabelPropagationResult(labels=propagated, distances=distances)
+        return LabelPropagationResult.from_arrays(propagated, distances)
 
 
 class NumbaSecondaryPropagationBackendStrategy(NumbaNumpyDefaultBackend, NumpySecondaryPropagation):

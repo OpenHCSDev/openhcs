@@ -388,6 +388,26 @@ class VolumeOccupiedRequest:
     surface_area: float
     total_volume: float
 
+    @classmethod
+    def measure(
+        cls,
+        label_image: np.ndarray,
+        *,
+        spacing: Optional[Tuple[float, ...]] = None,
+    ) -> VolumeOccupiedMeasurement:
+        label_array = np.asarray(label_image, dtype=np.int32)
+        volume_occupied = float(np.count_nonzero(label_array))
+        surface_area_value = (
+            SurfaceAreaRequest(label_array, spacing=spacing).surface_area()
+            if volume_occupied > 0
+            else 0.0
+        )
+        return cls(
+            volume_occupied=volume_occupied,
+            surface_area=surface_area_value,
+            total_volume=float(np.prod(label_array.shape)),
+        ).measurement()
+
     def measurement(self) -> VolumeOccupiedMeasurement:
         return VolumeOccupiedMeasurement.from_volume(
             volume_occupied=self.volume_occupied,

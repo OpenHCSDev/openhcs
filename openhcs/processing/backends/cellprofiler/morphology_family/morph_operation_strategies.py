@@ -496,6 +496,16 @@ class HoleRemovalDiameterPolicy:
     diameter: float
     volumetric: bool = False
 
+    @classmethod
+    def apply_to(
+        cls,
+        image: np.ndarray,
+        *,
+        diameter: float,
+        volumetric: bool = False,
+    ) -> np.ndarray:
+        return cls(diameter=diameter, volumetric=volumetric).apply(image)
+
     @property
     def threshold(self) -> int:
         radius = self.diameter / 2.0

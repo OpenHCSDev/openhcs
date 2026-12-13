@@ -666,11 +666,11 @@ def cropped_mask_for(
     """Return the output mask for a crop result."""
     if not removal_method.removes_empty_rows_or_columns:
         return cropping
-    return CropImageRequest(
-        image=cropping,
+    return CropImageRequest.crop(
+        cropping,
         crop_mask=cropping,
         crop_internal=removal_method.removes_internal_empty_rows_or_columns,
-    ).cropped_pixels()
+    )
 
 
 def cropped_image_pixels(
@@ -684,11 +684,11 @@ def cropped_image_pixels(
         cropped_pixel_data = orig_image_pixels.copy()
         cropped_pixel_data[~cropping] = 0
         return cropped_pixel_data
-    cropped_pixel_data = CropImageRequest(
-        image=orig_image_pixels,
+    cropped_pixel_data = CropImageRequest.crop(
+        orig_image_pixels,
         crop_mask=cropping,
         crop_internal=removal_method.removes_internal_empty_rows_or_columns,
-    ).cropped_pixels()
+    )
     cropped_pixel_data[~mask.astype(bool)] = 0
     return cropped_pixel_data
 
@@ -703,11 +703,11 @@ def cropped_image_mask(
     if not removal_method.removes_empty_rows_or_columns:
         return np.asarray(orig_image_mask, dtype=bool) & crop_mask
     crop_internal = removal_method.removes_internal_empty_rows_or_columns
-    cropped_parent_mask = CropImageRequest(
-        image=np.asarray(orig_image_mask, dtype=bool),
+    cropped_parent_mask = CropImageRequest.crop(
+        np.asarray(orig_image_mask, dtype=bool),
         crop_mask=cropping,
         crop_internal=crop_internal,
-    ).cropped_pixels()
+    )
     return np.asarray(cropped_parent_mask, dtype=bool) & crop_mask
 
 

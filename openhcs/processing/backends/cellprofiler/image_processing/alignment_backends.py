@@ -84,6 +84,24 @@ class AlignOutputRequest:
     offset: tuple[int, int]
     shape: tuple[int, int]
 
+    @classmethod
+    def payload_for(
+        cls,
+        *,
+        image: np.ndarray,
+        mask: np.ndarray | None,
+        metadata: ImagePayloadMetadata,
+        offset: tuple[int, int],
+        shape: tuple[int, int],
+    ) -> np.ndarray | MaskedImagePayload:
+        return cls(
+            image=image,
+            mask=mask,
+            metadata=metadata,
+            offset=offset,
+            shape=shape,
+        ).aligned_payload()
+
     def aligned_payload(self) -> np.ndarray | MaskedImagePayload:
         output_shape = tuple(self.shape) + tuple(np.asarray(self.image).shape[2:])
         output = np.zeros(output_shape, dtype=np.asarray(self.image).dtype)
