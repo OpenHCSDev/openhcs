@@ -45,6 +45,15 @@ from openhcs.runtime.napari.napari_control_action_base import (
     NapariAcceptedControlRequest,
     NapariControlAction,
 )
+from openhcs.runtime.napari.napari_navigation_actions import (
+    NapariAppliedFrameControlAction,
+    NapariFeatureMeasurementControlAction,
+    NapariMountedRouteControlAction,
+)
+from openhcs.runtime.napari.napari_viewer_projections import (
+    NapariViewerPayloadProjection,
+    NapariViewerStateProjection,
+)
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import NapariNativeWindowPresentation
 from openhcs.runtime.napari.napari_viewer_models import (
@@ -53,13 +62,8 @@ from openhcs.runtime.napari.napari_viewer_models import (
 )
 from openhcs.runtime.napari.napari_viewer_server import (
     NapariAcceptedStreamBatch,
-    NapariAppliedFrameControlAction,
-    NapariFeatureMeasurementControlAction,
-    NapariMountedRouteControlAction,
     NapariStreamMessageHandler,
-    NapariViewerPayloadProjection,
     NapariViewerServer,
-    NapariViewerStateProjection,
 )
 
 

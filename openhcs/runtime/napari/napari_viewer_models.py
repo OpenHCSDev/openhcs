@@ -203,3 +203,93 @@ class NapariImmediateLayerDisplayWork(NapariLayerDisplayWork):
             self.callback()
             self.complete = True
         return True
+
+
+NAPARI_MAX_NONZERO_COORDINATE_PROJECTION_COUNT = 65_536
+NAPARI_MAX_NONZERO_EXAMPLE_COORDINATE_COUNT = 16
+
+
+def napari_json_scalar(
+    value: np.generic | bool | int | float | str,
+) -> NapariWireValue:
+    if isinstance(value, np.generic):
+        scalar = value.item()
+    else:
+        scalar = value
+    if isinstance(scalar, (bool, int, float, str)):
+        return scalar
+    return str(scalar)
+
+
+def napari_nonzero_coordinate_summary(
+    array: np.ndarray,
+    *,
+    nonzero_count: int,
+    max_projection_count: int = NAPARI_MAX_NONZERO_COORDINATE_PROJECTION_COUNT,
+    max_example_count: int = NAPARI_MAX_NONZERO_EXAMPLE_COORDINATE_COUNT,
+) -> dict[str, NapariWireValue]:
+    """Project exact bounds and bounded examples for sparse array payloads."""
+
+    if nonzero_count > max_projection_count:
+        return {
+            "nonzero_coordinate_omission_reason": (
+                "nonzero count exceeds bounded coordinate projection limit "
+                f"{max_projection_count}"
+            )
+        }
+
+    coordinates = np.argwhere(array != 0)
+    if nonzero_count == 0:
+        return {
+            "nonzero_example_coordinates": (),
+        }
+
+    example_count = min(
+        nonzero_count,
+        max_example_count,
+    )
+    example_indices = np.linspace(
+        0,
+        nonzero_count - 1,
+        num=example_count,
+        dtype=np.int64,
+    )
+    return {
+        "nonzero_min_coordinate": tuple(
+            int(value) for value in coordinates.min(axis=0)
+        ),
+        "nonzero_max_coordinate": tuple(
+            int(value) for value in coordinates.max(axis=0)
+        ),
+        "nonzero_example_coordinates": tuple(
+            tuple(int(value) for value in coordinates[index])
+            for index in example_indices
+        ),
+    }
+
+
+def napari_array_summary(
+    array: np.ndarray,
+    *,
+    max_projection_count: int = NAPARI_MAX_NONZERO_COORDINATE_PROJECTION_COUNT,
+    max_example_count: int = NAPARI_MAX_NONZERO_EXAMPLE_COORDINATE_COUNT,
+) -> dict[str, NapariWireValue]:
+    nonzero_count = int(np.count_nonzero(array))
+    summary: dict[str, NapariWireValue] = {
+        "shape": tuple(int(axis) for axis in array.shape),
+        "dtype": str(array.dtype),
+        "size": int(array.size),
+        "nonzero_count": nonzero_count,
+    }
+    summary.update(
+        napari_nonzero_coordinate_summary(
+            array,
+            nonzero_count=nonzero_count,
+            max_projection_count=max_projection_count,
+            max_example_count=max_example_count,
+        )
+    )
+    if array.size:
+        summary["min"] = napari_json_scalar(array.min())
+        summary["max"] = napari_json_scalar(array.max())
+    return summary

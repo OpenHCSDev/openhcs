@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from itertools import combinations
-from typing import TYPE_CHECKING
 from weakref import ref
 
 from arraypipe.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
@@ -12,10 +11,8 @@ from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
-from openhcs.runtime.napari.napari_viewer_server import (
-    NapariNavigationControlAction,
-    NapariViewerServer,
-)
+from openhcs.runtime.napari.napari_navigation_actions import NapariNavigationControlAction
+from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 
 
 class OpenHCSOrthogonalWidget(QWidget):
@@ -53,7 +50,7 @@ class OpenHCSOrthogonalWidget(QWidget):
         server = self._server()
         if server is None:
             raise RuntimeError('The managed OpenHCS viewer is no longer available.')
-        return server.for_server_server()
+        return server.require_available()
 
     def refresh(self) -> None:
         selected = self.routes.currentData()

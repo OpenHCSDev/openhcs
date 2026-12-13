@@ -23,6 +23,10 @@ from polystore.streaming.receivers.napari.image_presentation import NapariNative
 from polystore.streaming_constants import StreamingDataType
 
 from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from openhcs.runtime.napari.napari_display_pipeline import (
+    NapariLayerDisplayHandler,
+    NapariLayerDisplayRequest,
+)
 from openhcs.runtime.napari.napari_layer_display_arrays import (
     _build_nd_image_array,
     _build_nd_points,
@@ -44,10 +48,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_viewer_models import NapariLayerDisplayWork
-from openhcs.runtime.napari.napari_viewer_server import (
-    NapariLayerDisplayHandler,
-    NapariLayerDisplayRequest,
-)
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 
 
@@ -77,7 +77,7 @@ class NapariSelectablePresentationRetention(NapariLayerDisplayHandler):
 
     @contextmanager
     def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
-        with request.pipeline.server.result_selection_controller.preserve_selection(
+        with request.pipeline.server.preserve_result_selection(
             request.presentation.route_key,
         ):
             with super().preserve_native_presentation(request):
