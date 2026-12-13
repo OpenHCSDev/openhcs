@@ -4,11 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import logging
-from pathlib import Path
 import sys
 
-from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
 from openhcs.pyqt_gui import apply_early_silent_log_level
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
@@ -28,46 +25,12 @@ OPENHCS_OPTIONAL_GUI_DEPS: dict[str, str] = {
 }
 
 
-def _add_openhcs_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        UPDATE_SESSION_ARGUMENT,
-        type=Path,
-        help=argparse.SUPPRESS,
-    )
-
-
 def parse_arguments() -> argparse.Namespace:
     """Parse OpenHCS PySide6 GUI command-line arguments."""
     return build_gui_argument_parser(
         description="OpenHCS PySide6 GUI - High-Content Screening Platform",
         version_text=f"OpenHCS PySide6 GUI {OPENHCS_VERSION}",
-        extra_arguments=_add_openhcs_arguments,
     ).parse_args()
-
-
-def _restore_desktop_update_session(app, args: argparse.Namespace) -> None:
-    restore_update_session = args.restore_update_session
-    session = (
-        DesktopRestartSession(restore_update_session)
-        if restore_update_session is not None
-        else DesktopRestartSession.pending()
-    )
-    if not session.directory.exists():
-        return
-    dialogs = app.main_window.service_adapter
-    try:
-        consumed_session = session.consume()
-    except Exception as error:  # noqa: BLE001 - Qt presentation boundary
-        logging.exception("Failed to restore the saved update session")
-        session.present_restore_failure(dialogs, error)
-        return
-    try:
-        restore_outcome = consumed_session.restore(app.main_window)
-    except Exception as error:  # noqa: BLE001 - UI recovery boundary
-        logging.exception("Failed to restore the saved update session")
-        consumed_session.present_restore_failure(dialogs, error)
-    else:
-        restore_outcome.present(dialogs)
 
 
 def main(
@@ -84,11 +47,9 @@ def main(
         load_ui_config=load_cached_ui_config_sync,
         arguments=arguments,
         description="OpenHCS PySide6 GUI - High-Content Screening Platform",
-        extra_arguments=_add_openhcs_arguments,
         optional_deps=OPENHCS_OPTIONAL_GUI_DEPS,
         enable_cpu_only_mode=OpenHCSProcessEnvironment.enable_cpu_only_mode,
         cpu_only_mode=OpenHCSProcessEnvironment.cpu_only_mode,
-        on_main_window_ready=_restore_desktop_update_session,
         startup_progress=startup_progress,
     )
 

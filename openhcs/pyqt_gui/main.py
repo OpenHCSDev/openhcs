@@ -6,10 +6,7 @@ import logging
 from pathlib import Path
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
-from arraypipe.execution.session_events import (
-    ExecutionStateChanged,
-    ServerCompatibilityObserved,
-)
+from arraypipe.desktop.restart_session import DesktopRestartError
 from arraypipe.qt.main_window import ArrayPipeMainWindow, MainWindowUiServices
 from arraypipe.qt.session_rendering import GuiRenderer, OperationPresenter
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
@@ -20,26 +17,16 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox
 
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
-from openhcs.authoring.session.operations.application import (
-    CheckForUpdates,
-    ExitApplication,
-    RestartApplication,
-)
-from openhcs.desktop.restart import DesktopSessionRestart
+from openhcs.authoring.session.operations.application import CheckForUpdates
 from openhcs.desktop.update import (
-    DesktopRestartSession,
     DesktopRuntimeEnvironment,
     DesktopUpdateCheckFailure,
     DesktopUpdateCheckResult,
     DesktopUpdateDialogPresenter,
-    DesktopUpdateError,
     DesktopUpdateService,
     ExplicitUpdateCheck,
+    OpenHCSDesktopRestartSession,
     StartupUpdateCheck,
-)
-from openhcs.desktop.zmq_version_restart import (
-    ZMQVersionRestartDialogPresenter,
-    ZMQVersionRestartWorkflow,
 )
 from openhcs.processing.backends.analysis.consolidate_analysis_results import (
     consolidate_analysis_results,
@@ -50,7 +37,7 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
-from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
+from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.main_window_workflows import build_main_window_specs
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
@@ -86,23 +73,13 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         self.desktop_update_presenter = DesktopUpdateDialogPresenter(
             main_window_services,
         )
-        self.zmq_version_restart_presenter = ZMQVersionRestartDialogPresenter(
-            main_window_services,
-        )
         self.desktop_update_service.check_completed.connect(
             self._on_update_check_completed
         )
         self.desktop_update_service.check_failed.connect(self._on_update_check_failed)
 
-    def _init_post_status_bar_workflows(self) -> None:
-        self.zmq_version_restart_workflow = ZMQVersionRestartWorkflow(
-            main_window=self,
-            client_service=self.session.client,
-            execution_state=lambda: self.session.execution_state,
-            execute_async=self.service_adapter.execute_async_operation,
-            publish_status=self.status_message.emit,
-            presenter=self.zmq_version_restart_presenter,
-        )
+    def save_ui_config(self) -> bool:
+        return save_ui_config_sync(self.runtime_context.ui_config)
 
     def _get_window_specs(self):
         return build_main_window_specs()
@@ -410,13 +387,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         """Open the package-owned OpenHCS identity and version window."""
         self.show_window(OpenHCSUiWindowId.about, hide_if_startup=False)
 
-    def session_restart_available(self) -> bool:
-        return DesktopSessionRestart.available(self)
-
-    def restart_session(self) -> None:
-        """Restart through the session/history-preserving desktop lifecycle."""
-        DesktopSessionRestart.request(self)
-
     def check_for_updates(self) -> None:
         """Start an explicit, asynchronous stable-release check."""
         if not self.desktop_update_service.check_for_updates(ExplicitUpdateCheck):
@@ -447,13 +417,13 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         session = None
         try:
             runtime = DesktopRuntimeEnvironment.current()
-            session = DesktopRestartSession.capture(self)
+            session = OpenHCSDesktopRestartSession.capture(self)
             started = self.desktop_update_service.start_update(
                 update,
                 runtime=runtime,
                 session=session,
             )
-        except DesktopUpdateError as exc:
+        except DesktopRestartError as exc:
             if session is not None:
                 session.discard()
             logger.warning("Automatic OpenHCS update is unavailable: %s", exc)
@@ -484,15 +454,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         self.check_for_updates_action.setEnabled(True)
         failure.origin.answer_quiet(failure, self, logger)
 
-    def on_server_compatibility_observed(
-        self,
-        event: ServerCompatibilityObserved,
-    ) -> None:
-        self.zmq_version_restart_workflow.observe_compatibility(event.compatibility)
-
-    def on_execution_state_changed(self, event: ExecutionStateChanged) -> None:
-        self.zmq_version_restart_workflow.observe_execution_state(event.state)
-
 
 class CheckForUpdatesPresenter(OperationPresenter):
     operation = CheckForUpdates
@@ -508,41 +469,4 @@ class CheckForUpdatesPresenter(OperationPresenter):
         return AgentError(
             code="update_check_in_progress",
             message="An OpenHCS update check is already in progress.",
-        )
-
-
-class RestartApplicationPresenter(OperationPresenter):
-    operation = RestartApplication
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        del request
-        renderer.main_window.restart_session()
-
-    def unavailable_reason(self, renderer: GuiRenderer, request) -> AgentError | None:
-        del request
-        if renderer.main_window.session_restart_available():
-            return None
-        return AgentError(
-            code="session_restart_unavailable",
-            message=(
-                "Finish dataset initialization, compilation and execution, and "
-                "recover any pending restart first."
-            ),
-        )
-
-
-class ExitApplicationPresenter(OperationPresenter):
-    operation = ExitApplication
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        del request
-        renderer.main_window.exit_action.trigger()
-
-    def unavailable_reason(self, renderer: GuiRenderer, request) -> AgentError | None:
-        del request
-        if renderer.main_window.exit_action.isEnabled():
-            return None
-        return AgentError(
-            code="application_exit_unavailable",
-            message="The OpenHCS Exit action is not currently available.",
         )

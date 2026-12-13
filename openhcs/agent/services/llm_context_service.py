@@ -49,7 +49,7 @@ from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
 from arraypipe.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.application import RestartApplication
+from arraypipe.authoring.session.operations.application import RestartApplication
 from arraypipe.authoring.session.operations.datasets import (
     DatasetWorkflowOperation,
     ShowLiveResults,
