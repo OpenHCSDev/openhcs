@@ -23,7 +23,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
@@ -68,7 +67,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         output_value: RuntimeCallableArgument,
         source: CellProfilerImageRequest | CellProfilerMeasurementImage,
         kwargs: RuntimeCallableKwargs,
-        current_image: RuntimeArrayData,
+        current_image: RuntimeCallableArgument,
         declared_only_outputs: Mapping[ArtifactSpecRef, RuntimeCallableArgument],
     ) -> CellProfilerOutputRecordRequest:
         """Build one output-recording request from its active runtime authorities."""

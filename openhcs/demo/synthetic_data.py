@@ -55,6 +55,7 @@ from openhcs.demo.synthetic_plate_formats import (
     SyntheticPlateGeneratorHost,
 )
 from openhcs.domains.microscopy.axes import Microscopy
+import uuid
 
 
 @dataclass(frozen=True)
@@ -656,7 +657,6 @@ class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
         measurement_id = f"{plate_name}__{current_time}-Measurement 1"
 
         # Create a unique ID for the measurement
-        import uuid
 
         unique_id = str(uuid.uuid4())
 

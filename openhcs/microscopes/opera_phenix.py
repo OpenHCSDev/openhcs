@@ -20,6 +20,8 @@ from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.microscopes.vendor_layout import VirtualMappingSource
 from openhcs.domains.microscopy.axes import Microscopy
+import numpy as np
+from itertools import product
 
 logger = logging.getLogger(__name__)
 
@@ -167,8 +169,6 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
         Returns:
             Number of missing images created
         """
-        import numpy as np
-        from itertools import product
 
         logger.debug(
             "Checking for missing images in Opera Phenix workspace using continuous sequence detection"

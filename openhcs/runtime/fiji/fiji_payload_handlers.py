@@ -21,6 +21,9 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiViewerServerLaunchConfig,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
+from pathlib import Path
+from polystore.roi_converters import FijiROIConverter
+import traceback
 
 
 logger = logging.getLogger(__name__)
@@ -67,10 +70,8 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
     )
 
     def handle(self, request: FijiPayloadHandlerRequest) -> None:
-        from pathlib import Path
 
         import scyjava as sj
-        from polystore.roi_converters import FijiROIConverter
 
         roi_manager = self.roi_manager_provider.manager()
         group_id = request.server.windows.state_for(request.window_key).group_id(
@@ -235,7 +236,6 @@ def fiji_viewer_server_process(
 
     except Exception as e:
         logger.error(f"🔬 FIJI SERVER: Error: {e}")
-        import traceback
 
         traceback.print_exc()
     finally:

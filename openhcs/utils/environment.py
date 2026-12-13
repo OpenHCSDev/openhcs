@@ -5,6 +5,10 @@ from __future__ import annotations
 from arraypipe.util.process_environment import ProcessEnvironment
 
 from openhcs.resources.brand import BRAND_PRODUCT_NAME
+from polystore.imagej_distribution import (
+    FijiArchiveDistribution,
+    ImageJArchiveDownloadPolicy,
+)
 
 
 class OpenHCSProcessEnvironment(ProcessEnvironment):
@@ -16,10 +20,6 @@ class OpenHCSProcessEnvironment(ProcessEnvironment):
     @classmethod
     def extra_child_process_environment_keys(cls) -> tuple[str, ...]:
         """Return OpenHCS-specific Fiji/ImageJ child process environment keys."""
-        from polystore.imagej_distribution import (
-            FijiArchiveDistribution,
-            ImageJArchiveDownloadPolicy,
-        )
 
         return (
             FijiArchiveDistribution.cache_root_environment_key,

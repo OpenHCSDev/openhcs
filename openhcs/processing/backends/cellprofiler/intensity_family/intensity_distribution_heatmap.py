@@ -14,6 +14,8 @@ from arraypipe.payload.runtime_image_values import project_image_mask_to_data_do
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_backend import RadialDistributionBackendStrategy
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import IntensityDistributionHeatmapRuntimeOutput
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
+import matplotlib
+from matplotlib.cm import ScalarMappable
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -164,8 +166,6 @@ def _intensity_distribution_heatmap(
             metadata=image.metadata.without_axis(ColourAxis),)
     if colormap_name == "Default":
         colormap_name = "viridis"
-    import matplotlib
-    from matplotlib.cm import ScalarMappable
 
     rgb = ScalarMappable(cmap=matplotlib.colormaps[colormap_name]).to_rgba(heatmap)[
         :, :, :3

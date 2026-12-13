@@ -6,6 +6,8 @@ import math
 import warnings
 
 import numpy as np
+import scipy.ndimage
+import skimage.registration
 
 
 logger = logging.getLogger(__name__)
@@ -132,8 +134,6 @@ def ashlar_register_no_preprocessing(img1, img2, upsample=10):
     This is based on ashlar.utils.register() but adds validation to handle
     edge cases that can occur with real microscopy data.
     """
-    import scipy.ndimage
-    import skimage.registration
 
     if not _has_valid_2d_pair(img1, img2):
         return np.array([0.0, 0.0]), np.inf

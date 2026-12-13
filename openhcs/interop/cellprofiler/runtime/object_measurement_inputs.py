@@ -34,7 +34,7 @@ def object_measurement_runtime_inputs(
     CellProfilerMeasurementImage,
     RuntimeCallableArgument,
     RuntimeCallableArgument,
-    ImagePayloadExecutionMode,
+    type[ImagePayloadExecutionMode],
     tuple[CellProfilerRuntimeProfileEvent, ...],
     float,
     float,

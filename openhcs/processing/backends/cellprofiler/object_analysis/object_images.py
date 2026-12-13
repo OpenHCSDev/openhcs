@@ -62,6 +62,7 @@ from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )
 from skimage.measure import label
+from matplotlib import colormaps
 
 
 class ImageMode(Enum):
@@ -159,7 +160,6 @@ class ColorImageModeRenderer(ImageModeRenderer):
     @staticmethod
     def palette(colormap_name: str, num_labels: int) -> np.ndarray:
         """Return label-indexed colors with an explicit black background row."""
-        from matplotlib import colormaps
 
         cmap = colormaps.get_cmap(colormap_name)
         colors = np.zeros((num_labels + 1, 3), dtype=np.float32)

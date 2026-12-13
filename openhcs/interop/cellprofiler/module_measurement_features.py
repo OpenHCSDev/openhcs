@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 import re
-from enum import Enum
+from enum import Enum, nonmember
 from string import Formatter
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.alias_property import AliasProperty
@@ -34,7 +34,6 @@ from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import lru_cache, partial
 from typing import (
-    TYPE_CHECKING,
     Any,
     ClassVar,
     TypeVar,
@@ -64,7 +63,7 @@ class FormattingMeasurementFeatureTemplate(
 
     # Members are enums nested in their module class and several share a short
     # name (``MeasurementFeatureTemplate``); the qualified name is unique.
-    __registry_key__ = "__qualname__"
+    __registry_key__: ClassVar[str] = "__qualname__"
 
     def __new__(
         cls,
@@ -78,7 +77,9 @@ class FormattingMeasurementFeatureTemplate(
             payload=measurement_dtype,
         )
 
-    measurement_dtype = AliasProperty[type[object] | None]("_measurement_dtype")
+    measurement_dtype = nonmember(
+        AliasProperty[type[object] | None]("_measurement_dtype")
+    )
 
     @classmethod
     def database_measurement_dtype(cls) -> type[object] | None:

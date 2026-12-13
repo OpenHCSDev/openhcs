@@ -26,6 +26,7 @@ from openhcs.interop.cellprofiler.parser_models import (
     _ImagePlaneDetailsRow,
     _ImagePlaneDetailsTable,
 )
+import csv
 
 logger = logging.getLogger(__name__)
 
@@ -277,7 +278,6 @@ class CPPipeParser:
         return None
 
     def _csv_image_plane_row(self, line: str) -> list[str]:
-        import csv
 
         return next(csv.reader([line]))
 

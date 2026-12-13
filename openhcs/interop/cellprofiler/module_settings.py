@@ -42,6 +42,7 @@ from openhcs.interop.cellprofiler_setting_normalization import (
 )
 
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
+from inspect import Parameter, signature
 
 
 def _enum_type_from_annotation(annotation: Any) -> type[Enum] | None:
@@ -244,7 +245,6 @@ class CellProfilerModuleSettings(OwnDeclarations):
         kwargs: Mapping[str, Any],
     ) -> Mapping[str, Any]:
         """Return kwargs using enum classes declared by the runtime callable."""
-        from inspect import Parameter, signature
 
         if not kwargs:
             return kwargs

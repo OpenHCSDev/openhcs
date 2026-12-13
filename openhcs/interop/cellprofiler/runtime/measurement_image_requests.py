@@ -35,9 +35,6 @@ from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceId
 class CellProfilerImagePayloadMixin(CellProfilerSourceIdentityMixin):
     """Shared callable payload and ordered source aliases for CP image requests."""
 
-    payload: RuntimeCallableArgument
-    source_aliases: tuple[str, ...] = ()
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CellProfilerImageRequest(CellProfilerImagePayloadMixin):
