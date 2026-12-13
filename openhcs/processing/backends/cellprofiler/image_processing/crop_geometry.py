@@ -48,6 +48,20 @@ class CropImageRequest:
     crop_mask: np.ndarray
     crop_internal: bool = False
 
+    @classmethod
+    def crop(
+        cls,
+        image: np.ndarray,
+        *,
+        crop_mask: np.ndarray,
+        crop_internal: bool = False,
+    ) -> np.ndarray:
+        return cls(
+            image=image,
+            crop_mask=crop_mask,
+            crop_internal=crop_internal,
+        ).cropped_pixels()
+
     def cropped_pixels(self) -> np.ndarray:
         i_histogram = self.crop_mask.sum(axis=1)
         i_cumsum = np.cumsum(i_histogram != 0)

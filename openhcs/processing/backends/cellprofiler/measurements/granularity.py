@@ -186,14 +186,14 @@ def measure_granularity(
     spectrum_length: int = 16,
 ) -> tuple[np.ndarray, ImageGranularityMeasurementRows]:
     """Measure granularity spectrum of an image."""
-    series = GranularityImageSeriesRequest(
-        image=image,
+    series = GranularityImageSeriesRequest.compute(
+        image,
         subsample_size=subsample_size,
         background_subsample_size=background_subsample_size,
         element_radius=element_radius,
         spectrum_length=spectrum_length,
         profile_function="measure_granularity",
-    ).series()
+    )
     pixels = series.pixels
     startmean = max(np.mean(pixels), np.finfo(float).eps)
     currentmean = startmean
@@ -235,14 +235,14 @@ def measure_granularity_objects(
                 gs_values=np.empty((0, spectrum_length), dtype=np.float64),
             ),
         )
-    series = GranularityImageSeriesRequest(
-        image=image,
+    series = GranularityImageSeriesRequest.compute(
+        image,
         subsample_size=subsample_size,
         background_subsample_size=background_subsample_size,
         element_radius=element_radius,
         spectrum_length=spectrum_length,
         profile_function="measure_granularity_objects",
-    ).series()
+    )
     gs_per_object = object_granularity_values(
         image,
         labels,
@@ -293,14 +293,14 @@ def measure_granularity_objects_batch(
         group: list[GranularityBatchInvocation],
     ) -> list[tuple[int, object]]:
         first = group[0]
-        series = GranularityImageSeriesRequest(
-            image=first.image,
+        series = GranularityImageSeriesRequest.compute(
+            first.image,
             subsample_size=first.settings.subsample_size,
             background_subsample_size=first.settings.background_subsample_size,
             element_radius=first.settings.element_radius,
             spectrum_length=first.settings.spectrum_length,
             profile_function="measure_granularity_objects",
-        ).series()
+        )
         return [(invocation.index, invocation.output(series)) for invocation in group]
 
     grouped_outputs: list[tuple[int, object]] = []

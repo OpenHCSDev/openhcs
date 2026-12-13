@@ -958,13 +958,13 @@ def erode_image(
 @numpy_decorator(contract=Pure2DContract)
 def remove_holes(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill binary holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy(diameter=diameter, volumetric=False).apply(image)
+    return HoleRemovalDiameterPolicy.apply_to(image, diameter=diameter, volumetric=False)
 
 
 @numpy_decorator(contract=Pure3DContract)
 def remove_holes_3d(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill volumetric holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy(diameter=diameter, volumetric=True).apply(image)
+    return HoleRemovalDiameterPolicy.apply_to(image, diameter=diameter, volumetric=True)
 
 
 @numpy_decorator(contract=Pure2DContract)
@@ -1624,8 +1624,8 @@ def resize_objects(
     source_labels = labels
     labels = object_label_dense_array(source_labels, dtype=np.int32)
     original_shape = labels.shape
-    request = ResizeObjectsRequest(
-        labels=labels,
+    request = ResizeObjectsRequest.from_options(
+        labels,
         method=method,
         factor_x=factor_x,
         factor_y=factor_y,
@@ -1696,8 +1696,8 @@ def resize_objects_3d(
     source_labels = labels
     labels = object_label_dense_array(source_labels, dtype=np.int32)
     original_shape = labels.shape
-    request = ResizeObjectsRequest(
-        labels=labels,
+    request = ResizeObjectsRequest.from_options(
+        labels,
         method=method,
         factor_x=factor_x,
         factor_y=factor_y,

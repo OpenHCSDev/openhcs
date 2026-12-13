@@ -396,6 +396,26 @@ class GranularityImageSeriesRequest(SubsampleSizeBackgroundSubsampleSizeMixin):
     image: np.ndarray
     profile_function: str
 
+    @classmethod
+    def compute(
+        cls,
+        image: np.ndarray,
+        *,
+        subsample_size: float,
+        background_subsample_size: float,
+        element_radius: int,
+        spectrum_length: int,
+        profile_function: str,
+    ) -> GranularityImageSeries:
+        return cls(
+            image=image,
+            subsample_size=subsample_size,
+            background_subsample_size=background_subsample_size,
+            element_radius=element_radius,
+            spectrum_length=spectrum_length,
+            profile_function=profile_function,
+        ).series()
+
     def log_profile(self, label: str, seconds: float, **fields: object) -> None:
         log_profile(label, seconds, function=self.profile_function, **fields)
 

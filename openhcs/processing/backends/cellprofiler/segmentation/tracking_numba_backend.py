@@ -64,6 +64,22 @@ class TrackingFrameRequest:
                 pairs.append((old_index + 1, current_index + 1))
         return tuple(pairs)
 
+    def _build_kernel_frame(
+        self,
+        current: np.ndarray,
+        current_count: int,
+        old: np.ndarray,
+        old_count: int,
+    ) -> TrackingKernelFrame:
+        return TrackingKernelFrame(
+            current_labels=np.ascontiguousarray(current),
+            old_labels=np.ascontiguousarray(old),
+            old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64),
+            max_object_number=int(self.max_object_number),
+            current_count=current_count,
+            old_count=old_count,
+        )
+
     def for_request_track_by_distance(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_distance."""
         if self.old_labels is None or current_count == 0:
@@ -72,7 +88,10 @@ class TrackingFrameRequest:
         old_count = int(old.max()) if old.size else 0
         if old_count == 0:
             return owner._new_track_labels(current_count, self.max_object_number)
-        return _track_by_distance_numba(TrackingKernelFrame(current_labels=np.ascontiguousarray(current), old_labels=np.ascontiguousarray(old), old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64), max_object_number=int(self.max_object_number), current_count=current_count, old_count=old_count), int(self.pixel_radius))
+        return _track_by_distance_numba(
+            self._build_kernel_frame(current, current_count, old, old_count),
+            int(self.pixel_radius),
+        )
 
     def for_request_track_by_overlap(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_overlap."""
@@ -82,7 +101,9 @@ class TrackingFrameRequest:
         old_count = int(old.max()) if old.size else 0
         if old_count == 0:
             return owner._new_track_labels(current_count, self.max_object_number)
-        return _track_by_overlap_numba(TrackingKernelFrame(current_labels=np.ascontiguousarray(current), old_labels=np.ascontiguousarray(old), old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64), max_object_number=int(self.max_object_number), current_count=current_count, old_count=old_count))
+        return _track_by_overlap_numba(
+            self._build_kernel_frame(current, current_count, old, old_count)
+        )
 
 
 class TrackingKernelFrame(NamedTuple):

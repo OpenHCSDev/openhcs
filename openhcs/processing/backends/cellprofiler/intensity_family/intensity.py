@@ -358,9 +358,23 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
     def for_context_measure_object_intensity(self, image: ImagePayload) -> tuple[np.ndarray, ObjectIntensityMeasurementRows]:
         """Handle context presence for measure_object_intensity."""
         if self.prepared_labels is not None:
-            return (image, ObjectIntensityMeasurementRequest(image=image, labels=self.labels, backend_provider=self.backend_provider, slice_index=self.slice_index, object_domain=self.object_domain, object_row_identity=self.object_row_identity, prepared_labels=self.prepared_labels).measurements())
-        measurement_label_array = object_label_dense_array(self.labels, dtype=np.int32)
-        return (image, ObjectIntensityMeasurementRequest(image=image, labels=self.labels, backend_provider=self.backend_provider, slice_index=self.slice_index, prepared_labels=self.prepared_labels, object_domain=dense_object_label_measurement_row_domain(self.labels, measurement_label_array)).measurements())
+            object_domain = self.object_domain
+            object_row_identity = self.object_row_identity
+        else:
+            measurement_label_array = object_label_dense_array(self.labels, dtype=np.int32)
+            object_domain = dense_object_label_measurement_row_domain(
+                self.labels, measurement_label_array
+            )
+            object_row_identity = None
+        return (
+            image,
+            ObjectIntensityMeasurementRequest.for_context(
+                self,
+                image=image,
+                object_domain=object_domain,
+                object_row_identity=object_row_identity,
+            ).measurements(),
+        )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -368,6 +382,25 @@ class ObjectIntensityMeasurementRequest(ObjectIntensityMeasurementContext):
     """Executable request for one object-intensity image/label plane."""
 
     image: ImageIntensityOutput
+
+    @classmethod
+    def for_context(
+        cls,
+        context: ObjectIntensityMeasurementContext,
+        *,
+        image: ImageIntensityOutput,
+        object_domain: tuple[int, ...] | None,
+        object_row_identity: MeasurementObjectRowIdentity | None,
+    ) -> ObjectIntensityMeasurementRequest:
+        return cls(
+            image=image,
+            labels=context.labels,
+            backend_provider=context.backend_provider,
+            slice_index=context.slice_index,
+            object_domain=object_domain,
+            object_row_identity=object_row_identity,
+            prepared_labels=context.prepared_labels,
+        )
 
     @property
     def measurement_image(self) -> np.ndarray:

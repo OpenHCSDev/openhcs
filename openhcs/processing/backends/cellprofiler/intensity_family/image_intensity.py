@@ -219,6 +219,15 @@ class ImageIntensityPercentileSpec:
     enabled: bool = False
     percentiles: tuple[int, ...] = (10, 90)
 
+    @classmethod
+    def from_options(
+        cls,
+        *,
+        calculate_percentiles: bool = False,
+        percentiles: tuple[int, ...] = (10, 90),
+    ) -> ImageIntensityPercentileSpec:
+        return cls(enabled=calculate_percentiles, percentiles=percentiles)
+
     def __post_init__(self) -> None:
         if any(
             isinstance(percentile, bool)
@@ -327,8 +336,8 @@ def measure_image_intensity(
     image_array = np.asarray(image)
     measurements = ImageIntensityMeasurement.from_pixels(
         image_array.flatten(),
-        percentile_spec=ImageIntensityPercentileSpec(
-            enabled=calculate_percentiles,
+        percentile_spec=ImageIntensityPercentileSpec.from_options(
+            calculate_percentiles=calculate_percentiles,
             percentiles=percentiles,
         ),
     )
@@ -371,8 +380,8 @@ def measure_image_intensity_objects(
         )
     measurements = ImageIntensityMeasurement.from_pixels(
         image_array[label_array > 0].flatten(),
-        percentile_spec=ImageIntensityPercentileSpec(
-            enabled=calculate_percentiles,
+        percentile_spec=ImageIntensityPercentileSpec.from_options(
+            calculate_percentiles=calculate_percentiles,
             percentiles=percentiles,
         ),
     )
