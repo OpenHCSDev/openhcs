@@ -29,7 +29,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerRuntimeEndpoint,
 )
 from arraypipe.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
-from arraypipe.session.code_document import PlateManagerDocumentAssignments
+from arraypipe.session.code_document import DatasetManagerDocumentAssignments
 
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import ShowDatasetImages, ShowLiveResults
@@ -1975,7 +1975,7 @@ def assert_applied_document_state(
 ) -> dict[str, Any]:
     namespace: dict[str, object] = {}
     exec(compile(source, str(ctx.source_path), "exec"), namespace)
-    assignments = PlateManagerDocumentAssignments.from_namespace(namespace)
+    assignments = DatasetManagerDocumentAssignments.from_namespace(namespace)
     per_plate_configs = assignments.per_plate_configs
     pipeline_data = assignments.pipeline_data
     if not isinstance(per_plate_configs, dict) or not isinstance(pipeline_data, dict):

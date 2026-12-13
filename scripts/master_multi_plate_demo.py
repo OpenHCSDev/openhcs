@@ -23,7 +23,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerRuntimeEndpoint,
 )
 from arraypipe.runtime.viewer.viewer_protocol import ViewerLayerField
-from arraypipe.session.code_document import PlateManagerCodeDocumentAuthority
+from arraypipe.session.code_document import DatasetManagerCodeDocumentAuthority
 from arraypipe.steps.function_step import FunctionStep
 
 from openhcs.authoring.session.operations.datasets import ShowLiveResults
@@ -418,7 +418,7 @@ def demo_definition_from_blueprint(
 
     plate_path = session_root / "plates" / demo_plate_directory_name(blueprint.title)
     output_path = session_root / "outputs" / blueprint.scenario_id
-    payload = PlateManagerCodeDocumentAuthority.from_source(
+    payload = DatasetManagerCodeDocumentAuthority.from_source(
         blueprint.pipeline_source(plate_path, output_path)
     )
     plate_scope_id = payload.plate_paths[0]
@@ -587,7 +587,7 @@ def render_master_document(
         raise MasterDemoFailure(
             "Scope accents must cover the scheduled plate identities exactly."
         )
-    payload = PlateManagerCodeDocumentAuthority.from_values(
+    payload = DatasetManagerCodeDocumentAuthority.from_values(
         plate_paths=plate_paths,
         global_pipeline_config=GlobalPipelineConfig(),
         per_plate_configs={
@@ -605,7 +605,7 @@ def render_master_document(
             for item in schedule
         },
     )
-    return PlateManagerCodeDocumentAuthority.render(payload, clean_mode=True)
+    return DatasetManagerCodeDocumentAuthority.render(payload, clean_mode=True)
 
 
 def artifact_plan_axis_filter(item: ScheduledDemo) -> tuple[str, ...]:
