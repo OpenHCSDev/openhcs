@@ -1,21 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
-from zmqruntime.config import TransportMode
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerServerLaunchRequest:
-    """Shared launch request fields for viewer server processes."""
-
-    port: int
-    log_file_path: str | None = None
-    transport_mode: TransportMode = TransportMode.IPC
-    process_launch: ViewerProcessLaunchConfig = field(
-        default_factory=ViewerProcessLaunchConfig
-    )
+from arraypipe.runtime.viewer.viewer_launch import ViewerServerLaunchRequest
 
 
 @dataclass(frozen=True, slots=True)

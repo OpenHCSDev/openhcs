@@ -19,6 +19,7 @@ from arraypipe.runtime.viewer.viewer_control_actions import (
     ViewerControlAction,
     control_reply,
 )
+from arraypipe.runtime.viewer.viewer_launch import ViewerServerLaunchRequest
 from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerBatchContextWireField,
     ViewerBatchWireField,
@@ -36,7 +37,6 @@ from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionResponse,
 )
 from openhcs.runtime.fiji.fiji_payload_kind import FijiPayloadKind
-from openhcs.runtime.napari.napari_server_request import ViewerServerLaunchRequest
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 
 logger = logging.getLogger(__name__)
