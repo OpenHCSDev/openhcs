@@ -41,14 +41,14 @@ from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.shared.server_browser.live_tree_sync import (
     LiveServerTreeSync,
 )
-from openhcs.pyqt_gui.widgets.shared.server_browser.presentation_models import (
+from arraypipe.qt.widgets.shared.server_browser.presentation_models import (
     ServerRowPresenter,
 )
-from openhcs.pyqt_gui.widgets.shared.server_browser.progress_projection import (
+from arraypipe.qt.widgets.shared.server_browser.progress_projection import (
     ExecutionProgressProjection,
     ExecutionServerProgressRenderer,
 )
-from openhcs.pyqt_gui.widgets.shared.server_browser.progress_tree_builder import (
+from arraypipe.qt.widgets.shared.server_browser.progress_tree_builder import (
     ProgressTreeBuilder,
 )
 

@@ -45,7 +45,8 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from openhcs.pyqt_gui.ui_tab_identities import DualEditorTab, PlateViewerTab
+from arraypipe.qt.ui_tab_identities import DualEditorTab
+from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
 
 
 RELEASE_MEDIA_SCHEMA_VERSION = "openhcs.release-media.v7"
