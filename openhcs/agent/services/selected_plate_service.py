@@ -34,7 +34,7 @@ from openhcs.agent.dto.plate_selected_dto import (
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
 from formbridge.bridge.service import UiBridgeGetStateSurfaceOperation, UiBridgeService
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
+from arraypipe.dataset_sources.file_inventory import DatasetFileSelection
 
 
 @dataclass(frozen=True, slots=True)
@@ -472,6 +472,6 @@ class SelectedPlateService:
         selected_plate: SelectedPlateStateResolution,
         *,
         target: type[SelectedPlateFileQueryTarget],
-        kind: type[PlateFileSelection],
+        kind: type[DatasetFileSelection],
     ) -> str | None:
         return target.handle_stream_context_plate_root(kind, selected_plate)

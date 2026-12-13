@@ -15,7 +15,7 @@ from zmqruntime.config import TransportMode
 
 from openhcs.agent.dto.plate import PlateFileQueryRecordSummary, PlateFileQueryResult
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
+from arraypipe.dataset_sources.file_inventory import DatasetFileKind
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.installed_demo_steps import InstalledDemoFailure
@@ -30,7 +30,7 @@ def _source_records(
     query: PlateFileQueryResult,
 ) -> tuple[PlateFileQueryRecordSummary, ...]:
     image_records = tuple(
-        record for record in query.records if record.kind is PlateFileKind.IMAGE
+        record for record in query.records if record.kind is DatasetFileKind.IMAGE
     )
     if len(image_records) != 2:
         raise InstalledDemoFailure(

@@ -102,8 +102,10 @@ from openhcs.pyqt_gui.config import (
 )
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewWidget
-from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
-from openhcs.pyqt_gui.windows.live_measurements_window import LiveMeasurementsWindow
+from arraypipe.qt.widgets.dataset_browser import DatasetBrowserWidget
+from arraypipe.qt.windows.live_measurements_window import (
+    ArrayPipeLiveMeasurementsWindow,
+)
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
@@ -2887,12 +2889,12 @@ def plate_viewer_tab_targets(tree: Mapping[str, Any]) -> tuple[str, int, int]:
     image_nodes = [
         node
         for node in nested_widget_nodes(tree)
-        if node.get("class_name") == ImageBrowserWidget.__name__
+        if node.get("class_name") == DatasetBrowserWidget.__name__
         and node.get("visible") is True
     ]
     if len(image_nodes) != 1:
         raise RehearsalFailure(
-            f"Expected one visible {ImageBrowserWidget.__name__}, got {len(image_nodes)}."
+            f"Expected one visible {DatasetBrowserWidget.__name__}, got {len(image_nodes)}."
         )
 
     actions = tree.get("actionable_widgets")
@@ -3392,7 +3394,7 @@ def results_measurement_projection(
     roots = [
         node
         for node in nodes
-        if node.get("class_name") == LiveMeasurementsWindow.__name__
+        if node.get("class_name") == ArrayPipeLiveMeasurementsWindow.__name__
     ]
     entry_lists = [
         node

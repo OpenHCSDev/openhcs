@@ -7,7 +7,6 @@ from pathlib import Path
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from arraypipe.config.pipeline_config import PathPlanningConfig
-from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.source import DatasetSourceChoice
 from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
@@ -68,21 +67,21 @@ _PLATE_INSPECTION_ERRORS: tuple[type[Exception], ...] = (
     TypeError,
     RuntimeError,
 )
-from openhcs.domains.microscopy.plate.plate_image_records import PlateResultFileRecord
-from openhcs.domains.microscopy.plate.plate_result_preview import PlateResultFilePreviewReader
-from openhcs.domains.microscopy.plate.plate_image_sampler import PlateImageSampler
-from openhcs.domains.microscopy.plate.plate_result_file_inventory import PlateResultFileInventory
-from openhcs.domains.microscopy.plate.plate_image_inventory import (
-    PlateFileKind,
-    PlateFileInventory,
-    PlateImageInventory,
-)
-from openhcs.domains.microscopy.plate.plate_file_inventory import (
+from arraypipe.dataset_sources.file_inventory import (
     AllFileSelection,
+    DatasetFileInventoryQuery,
+    DatasetFileKind,
+    DatasetFileSelection,
     ImageFileSelection,
-    PlateFileInventoryQuery,
-    PlateFileSelection,
 )
+from arraypipe.dataset_sources.file_records import DatasetResultFileRecord
+from arraypipe.dataset_sources.image_inventory import (
+    DatasetFileInventory,
+    DatasetImageInventory,
+)
+from arraypipe.dataset_sources.image_sampler import DatasetImageSampler
+from arraypipe.dataset_sources.result_file_inventory import DatasetResultFileInventory
+from arraypipe.dataset_sources.result_preview import DatasetResultFilePreviewReader
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.dataset_sources.metadata_component_values import AnalysisResultDirectory
@@ -222,8 +221,8 @@ class PlateInspectionService:
         self,
         context: PlateInspectionContext,
         *,
-        kind: type[PlateFileSelection],
-    ) -> tuple[PlateFileInventory, tuple[AgentWarning, ...]]:
+        kind: type[DatasetFileSelection],
+    ) -> tuple[DatasetFileInventory, tuple[AgentWarning, ...]]:
         """Build a file inventory from an already resolved plate context."""
         warnings = list(context.warnings)
         inventory = self._plate_file_inventory_for_query(
@@ -270,7 +269,7 @@ class PlateInspectionService:
 
         query_kind = request.kind
         can_use_result_only = self._can_use_result_only_fallback(request)
-        if can_use_result_only and query_kind.only(PlateFileKind.RESULT):
+        if can_use_result_only and query_kind.only(DatasetFileKind.RESULT):
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -279,7 +278,7 @@ class PlateInspectionService:
                 return result_only
 
         filemanager = self._filemanager_factory.create()
-        if can_use_result_only and query_kind.only(PlateFileKind.IMAGE):
+        if can_use_result_only and query_kind.only(DatasetFileKind.IMAGE):
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -301,7 +300,7 @@ class PlateInspectionService:
                 filemanager,
             )
         except _PLATE_INSPECTION_ERRORS as exc:
-            if query_kind.admits(PlateFileKind.RESULT):
+            if query_kind.admits(DatasetFileKind.RESULT):
                 result_only = self._result_only_query_files(
                     request=request,
                     plate_path=plate_path,
@@ -324,7 +323,7 @@ class PlateInspectionService:
         parser = self._parser(
             handler,
             warnings,
-            warn=query_kind.admits(PlateFileKind.IMAGE) or bool(request.component_filters),
+            warn=query_kind.admits(DatasetFileKind.IMAGE) or bool(request.component_filters),
         )
         file_inventory = self._plate_file_inventory_for_query(
             handler,
@@ -359,7 +358,7 @@ class PlateInspectionService:
     ) -> PlateFileQueryResult:
         """Read persisted files without inventing a microscope/source identity."""
         query_kind = request.kind
-        if not query_kind.only(PlateFileKind.RESULT) or bool(request.component_filters):
+        if not query_kind.only(DatasetFileKind.RESULT) or bool(request.component_filters):
             return self._query_files_error(
                 request,
                 AgentError(
@@ -404,16 +403,16 @@ class PlateInspectionService:
             warnings=(),
         )
 
-    def result_directory_inventory(self, directory: Path) -> PlateFileInventory:
+    def result_directory_inventory(self, directory: Path) -> DatasetFileInventory:
         """Admit persisted files once for both inspection and viewer reopening."""
 
         result_path = self._path_policy.assert_readable(directory)
         if not result_path.is_dir():
             raise ValueError(f"Result path is not a directory: {result_path}")
-        return PlateFileInventory.from_inventories(
-            image_inventory=PlateImageInventory(plate_path=result_path, records=()),
-            result_inventory=PlateResultFileInventory.from_directory_files(
-                plate_path=result_path,
+        return DatasetFileInventory.from_inventories(
+            image_inventory=DatasetImageInventory(dataset_root=result_path, records=()),
+            result_inventory=DatasetResultFileInventory.from_directory_files(
+                dataset_root=result_path,
                 result_directory=AnalysisResultDirectory(
                     subdirectory_name=result_path.name,
                     path=result_path,
@@ -427,14 +426,14 @@ class PlateInspectionService:
         *,
         request: PlateFileQueryRequest,
         plate_path: Path,
-        file_inventory: PlateFileInventory,
+        file_inventory: DatasetFileInventory,
         detected_source_format: str | None,
         handler_class: str | None,
         parser_class: str | None,
         warnings: tuple[AgentWarning, ...],
     ) -> PlateFileQueryResult:
         query_result = file_inventory.query_files(
-            PlateFileInventoryQuery(
+            DatasetFileInventoryQuery(
                 kinds=request.kind.kinds,
                 path_contains=request.path_contains,
                 component_filters=request.component_filters,
@@ -520,11 +519,11 @@ class PlateInspectionService:
             )
             record = inventory.image_inventory.require_record(request.image_path)
             source_path = self._path_policy.assert_readable(record.source_path)
-            sample = PlateImageSampler.from_storage_sample(
+            sample = DatasetImageSampler.from_storage_sample(
                 record,
                 record.sample(
                     filemanager,
-                    plate_path=handler.metadata_handler.at(plate_path).source_workspace_root(),
+                    dataset_root=handler.metadata_handler.at(plate_path).source_workspace_root(),
                     request=ImageSamplingRequest(
                         origin_yx=(request.y, request.x),
                         shape_yx=(request.height, request.width),
@@ -600,8 +599,8 @@ class PlateInspectionService:
         plate_path: Path,
         initial_warnings: tuple[AgentWarning, ...] = (),
     ) -> PlateFileQueryResult | None:
-        result_inventory = PlateResultFileInventory.from_configured_output_root(
-            plate_path=plate_path,
+        result_inventory = DatasetResultFileInventory.from_configured_output_root(
+            dataset_root=plate_path,
             path_config=self._path_planning_config(),
         )
         if not result_inventory.records:
@@ -609,7 +608,7 @@ class PlateInspectionService:
 
         warnings: list[AgentWarning] = list(initial_warnings)
         query_kind = request.kind
-        if query_kind.only(PlateFileKind.IMAGE):
+        if query_kind.only(DatasetFileKind.IMAGE):
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
@@ -621,8 +620,8 @@ class PlateInspectionService:
                     hint=PlateInspectionText.RESULT_FILES_AVAILABLE_HINT,
                 )
             )
-        file_inventory = PlateFileInventory.from_inventories(
-            PlateImageInventory(plate_path=plate_path, records=()),
+        file_inventory = DatasetFileInventory.from_inventories(
+            DatasetImageInventory(dataset_root=plate_path, records=()),
             result_inventory,
         )
         return PlateInspectionService._query_files_from_inventory(
@@ -937,8 +936,8 @@ class PlateInspectionService:
         bounds: PlateInspectionBounds,
         initial_warnings: tuple[AgentWarning, ...] = (),
     ) -> PlatePathInspectionResult | None:
-        result_inventory = PlateResultFileInventory.from_configured_output_root(
-            plate_path=plate_path,
+        result_inventory = DatasetResultFileInventory.from_configured_output_root(
+            dataset_root=plate_path,
             path_config=self._path_planning_config(),
         )
         if not result_inventory.records:
@@ -1077,25 +1076,25 @@ class PlateInspectionService:
         plate_path: Path,
         parser: FilenameParser | None,
         filemanager: FileManager,
-        query_kind: type[PlateFileSelection],
+        query_kind: type[DatasetFileSelection],
         warnings: list[AgentWarning],
         *,
         warn_on_recovered_listing_failure: bool = False,
-    ) -> PlateFileInventory:
+    ) -> DatasetFileInventory:
         EndpointStartupStatus(
             EndpointStartupPhase.PREPARING_CAPABILITIES,
             "Reading plate file inventory and native metadata",
         ).publish()
-        image_inventory = PlateImageInventory(plate_path=plate_path, records=())
-        if query_kind.admits(PlateFileKind.IMAGE):
+        image_inventory = DatasetImageInventory(dataset_root=plate_path, records=())
+        if query_kind.admits(DatasetFileKind.IMAGE):
             image_inventory = PlateInspectionService._image_inventory(
                 handler,
                 plate_path,
                 filemanager,
                 warnings,
             )
-        result_inventory = PlateResultFileInventory(plate_path=plate_path, records=())
-        if query_kind.admits(PlateFileKind.RESULT) or not image_inventory.records:
+        result_inventory = DatasetResultFileInventory(dataset_root=plate_path, records=())
+        if query_kind.admits(DatasetFileKind.RESULT) or not image_inventory.records:
             found_results = self._result_file_inventory(
                 handler,
                 plate_path,
@@ -1103,7 +1102,7 @@ class PlateInspectionService:
                 warnings,
                 warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
             )
-            if query_kind.admits(PlateFileKind.RESULT):
+            if query_kind.admits(DatasetFileKind.RESULT):
                 result_inventory = found_results
             elif found_results.records:
                 warnings.append(
@@ -1117,7 +1116,7 @@ class PlateInspectionService:
                         hint=PlateInspectionText.RESULT_FILES_AVAILABLE_HINT,
                     )
                 )
-        return PlateFileInventory.from_inventories(image_inventory, result_inventory)
+        return DatasetFileInventory.from_inventories(image_inventory, result_inventory)
 
     @staticmethod
     def _image_inventory(
@@ -1125,10 +1124,10 @@ class PlateInspectionService:
         plate_path: Path,
         filemanager: FileManager,
         warnings: list[AgentWarning],
-    ) -> PlateImageInventory:
+    ) -> DatasetImageInventory:
         try:
-            return PlateImageInventory.from_read_only_handler(
-                plate_path=plate_path,
+            return DatasetImageInventory.from_read_only_handler(
+                dataset_root=plate_path,
                 handler=handler,
                 filemanager=filemanager,
             )
@@ -1140,7 +1139,7 @@ class PlateInspectionService:
                     hint=PlateInspectionText.LISTING_HINT,
                 )
             )
-            return PlateImageInventory(plate_path=plate_path, records=())
+            return DatasetImageInventory(dataset_root=plate_path, records=())
 
     def _result_file_inventory(
         self,
@@ -1150,13 +1149,13 @@ class PlateInspectionService:
         warnings: list[AgentWarning],
         *,
         warn_on_recovered_listing_failure: bool = True,
-    ) -> PlateResultFileInventory:
-        records_by_path: dict[str, PlateResultFileRecord] = {}
+    ) -> DatasetResultFileInventory:
+        records_by_path: dict[str, DatasetResultFileRecord] = {}
         scanned_file_count = 0
         try:
             handler_inventory = (
-                PlateResultFileInventory.from_handler_and_configured_output_root(
-                    plate_path=plate_path,
+                DatasetResultFileInventory.from_handler_and_configured_output_root(
+                    dataset_root=plate_path,
                     metadata_handler=handler.metadata_handler,
                     parser=parser,
                     path_config=self._path_planning_config(),
@@ -1167,8 +1166,8 @@ class PlateInspectionService:
                 (record.full_path, record) for record in handler_inventory.records
             )
         except _PLATE_METADATA_ERRORS as exc:
-            output_inventory = PlateResultFileInventory.from_configured_output_root(
-                plate_path=plate_path,
+            output_inventory = DatasetResultFileInventory.from_configured_output_root(
+                dataset_root=plate_path,
                 path_config=self._path_planning_config(),
                 parser=parser,
             )
@@ -1187,8 +1186,8 @@ class PlateInspectionService:
             records_by_path.update(
                 (record.full_path, record) for record in output_inventory.records
             )
-        return PlateResultFileInventory(
-            plate_path=plate_path,
+        return DatasetResultFileInventory(
+            dataset_root=plate_path,
             records=tuple(
                 sorted(
                     records_by_path.values(), key=lambda record: record.relative_path
@@ -1199,7 +1198,7 @@ class PlateInspectionService:
 
     @staticmethod
     def _sampled_image_records(
-        inventory: PlateImageInventory,
+        inventory: DatasetImageInventory,
         max_sample_files: int,
     ) -> tuple[PlateInspectionImageRecordSummary, ...]:
         bounded_limit = max(int(max_sample_files), PlateInspectionDefaults.MIN_BOUND)
@@ -1215,7 +1214,7 @@ class PlateInspectionService:
 
     @staticmethod
     def _result_file_summary(
-        inventory: PlateResultFileInventory,
+        inventory: DatasetResultFileInventory,
         max_sample_files: int,
     ) -> PlateInspectionResultFileSummary:
         bounded_limit = max(int(max_sample_files), PlateInspectionDefaults.MIN_BOUND)
@@ -1240,9 +1239,9 @@ class PlateInspectionService:
 
     @staticmethod
     def _result_file_preview(
-        record: PlateResultFileRecord,
+        record: DatasetResultFileRecord,
     ) -> PlateInspectionResultFilePreview | None:
-        preview = PlateResultFilePreviewReader.preview(record)
+        preview = DatasetResultFilePreviewReader.preview(record)
         if preview is None:
             return None
         return PlateInspectionResultFilePreview(

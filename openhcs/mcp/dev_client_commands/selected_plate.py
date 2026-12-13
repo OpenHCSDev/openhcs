@@ -12,7 +12,7 @@ from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateImageInspectionRequest,
     SelectedPlateImageSampleRequest,
 )
-from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
+from arraypipe.dataset_sources.file_inventory import DatasetFileSelection
 from arraypipe.mcp.dev_client_cli_models import add_ui_connection_options
 from arraypipe.mcp.dev_client_cli_options import McpToolArguments, ui_connection_arguments
 from arraypipe.mcp.dev_client_cli_parsers import (
@@ -124,9 +124,9 @@ class SelectedPlateFilesCommandSpec(SingleToolCommandSpec):
             SelectedPlateFileQueryRequest,
             "kind",
             "--kind",
-            type=PlateFileSelection.named,
-            choices=PlateFileSelection.members(),
-            metavar=PlateFileSelection.names(),
+            type=DatasetFileSelection.named,
+            choices=DatasetFileSelection.members(),
+            metavar=DatasetFileSelection.names(),
             help="File kind to return.",
         )
         add_request_field_option(

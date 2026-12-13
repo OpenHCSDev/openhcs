@@ -22,8 +22,8 @@ from openhcs.agent.services.plate_inspection_components import (
     PlateInspectionComponentEntrySet,
     PlateInspectionComponentSort,
 )
-from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
-from openhcs.domains.microscopy.plate.plate_result_preview import PlateResultFilePreviewReader
+from arraypipe.dataset_sources.file_records import DatasetFileRecord
+from arraypipe.dataset_sources.result_preview import DatasetResultFilePreviewReader
 
 
 class PlateInspectionFileQueryProjection:
@@ -31,7 +31,7 @@ class PlateInspectionFileQueryProjection:
 
     @staticmethod
     def record(
-        record: PlateFileRecord,
+        record: DatasetFileRecord,
         *,
         include_preview: bool,
         max_preview_lines: int,
@@ -57,7 +57,7 @@ class PlateInspectionFileQueryProjection:
 
     @staticmethod
     def preview(
-        record: PlateFileRecord,
+        record: DatasetFileRecord,
         *,
         include_preview: bool,
         max_preview_lines: int,
@@ -68,7 +68,7 @@ class PlateInspectionFileQueryProjection:
         result_record = record.as_result_file_record()
         if result_record is None:
             return None
-        preview = PlateResultFilePreviewReader.preview(
+        preview = DatasetResultFilePreviewReader.preview(
             result_record,
             max_lines=max_preview_lines,
             max_bytes=max_preview_bytes,

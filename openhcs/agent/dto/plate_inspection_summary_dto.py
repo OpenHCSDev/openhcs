@@ -6,8 +6,8 @@ from enum import Enum
 
 from python_introspect import JsonObject, JsonValue
 
-from openhcs.domains.microscopy.plate.plate_image_records import PlateVirtualPathFieldsMixin
-from openhcs.domains.microscopy.plate.plate_result_preview import PlateResultFilePreview
+from arraypipe.dataset_sources.file_records import DatasetVirtualPathFieldsMixin
+from arraypipe.dataset_sources.result_preview import DatasetResultFilePreview
 
 
 class PlateInspectionStatus(str, Enum):
@@ -173,7 +173,7 @@ class PlateInspectionComponentSummary:
 
 
 @dataclass(frozen=True)
-class PlateInspectionImageRecordSummary(PlateVirtualPathFieldsMixin):
+class PlateInspectionImageRecordSummary(DatasetVirtualPathFieldsMixin):
     """One bounded image record exposed by plate inventory inspection."""
 
     metadata: JsonObject = field(default_factory=dict)
@@ -207,7 +207,7 @@ class PlateInspectionResultFileRecordSummary:
 
 
 @dataclass(frozen=True)
-class PlateInspectionResultFilePreview(PlateResultFilePreview):
+class PlateInspectionResultFilePreview(DatasetResultFilePreview):
     """Bounded preview for one analysis artifact."""
 
     def render_preview_lines(self, owner) -> list[str]:

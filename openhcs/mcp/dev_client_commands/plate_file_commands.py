@@ -19,16 +19,16 @@ from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
     SelectedPlateFileQueryTarget,
 )
-from openhcs.domains.microscopy.plate.plate_file_inventory import (
+from arraypipe.dataset_sources.file_inventory import (
     AllFileSelection,
-    PlateFileSelection,
+    DatasetFileSelection,
 )
 
 
 def plate_file_stream_kind_default(
     request_type: type,
     file_paths: Sequence[str],
-) -> type[PlateFileSelection]:
+) -> type[DatasetFileSelection]:
     """Resolve the CLI stream-kind default through the request DTO."""
     if file_paths:
         return AllFileSelection
@@ -62,9 +62,9 @@ class QueryPlateFilesCommandSpec(SingleToolCommandSpec):
             PlateFileQueryRequest,
             "kind",
             "--kind",
-            type=PlateFileSelection.named,
-            choices=PlateFileSelection.members(),
-            metavar=PlateFileSelection.names(),
+            type=DatasetFileSelection.named,
+            choices=DatasetFileSelection.members(),
+            metavar=DatasetFileSelection.names(),
             help="File kind to return.",
         )
         add_request_field_option(
@@ -165,9 +165,9 @@ class PlateFileStreamCommandOptions:
         )
         parser.add_argument(
             "--kind",
-            type=PlateFileSelection.named,
-            choices=PlateFileSelection.members(),
-            metavar=PlateFileSelection.names(),
+            type=DatasetFileSelection.named,
+            choices=DatasetFileSelection.members(),
+            metavar=DatasetFileSelection.names(),
             default=None,
             help=(
                 "File kind to resolve. Defaults to all for explicit paths and image "

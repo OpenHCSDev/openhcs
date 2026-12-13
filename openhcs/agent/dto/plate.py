@@ -59,23 +59,23 @@ from arraypipe.runtime.viewer.viewer_streaming_service import (
     ImageStreamingRequest,
     StreamingService,
 )
-from openhcs.domains.microscopy.plate.plate_file_inventory import (
-    PlateFileKind,
+from arraypipe.dataset_sources.file_inventory import (
     AllFileSelection,
+    DatasetFileKind,
+    DatasetFileQueryPaginationFields,
+    DatasetFileSelectionField,
     ImageFileSelection,
-    PlateFileSelectionField,
-    PlateFileQueryPaginationFields,
 )
+from arraypipe.dataset_sources.file_records import (
+    DatasetFileRecordIdentityMixin,
+    OptionalDatasetVirtualPathFieldsMixin,
+)
+from arraypipe.dataset_sources.image_inventory import DatasetFileInventory
 from openhcs.runtime.viewer.viewer_families import NapariViewer, ViewerType
 from arraypipe.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )
-from openhcs.domains.microscopy.plate.plate_image_records import (
-    OptionalPlateVirtualPathFieldsMixin,
-    PlateFileRecordIdentityMixin,
-)
-from openhcs.domains.microscopy.plate.plate_image_inventory import PlateFileInventory
 from arraypipe.util.jsonable import JsonableTypeMeta
 from arraypipe.registry import KeyedAutoRegistry
 
@@ -180,7 +180,7 @@ class OutputPlateRoot(SelectedPlateFileQueryTarget):
 
     @classmethod
     def handle_stream_context_plate_root(cls, kind, selected_plate) -> str | None:
-        if not kind.admits(PlateFileKind.RESULT):
+        if not kind.admits(DatasetFileKind.RESULT):
             return None
         selected_row = selected_plate.selected_plate or {}
         source_root = selected_row.get('source_root')
@@ -223,7 +223,7 @@ class DatasetTarget:
 class PlateFileFilterOptionsMixin(DatasetTarget):
     """Shared kind, substring, and component filters for plate file requests."""
 
-    kind: PlateFileSelectionField = ImageFileSelection
+    kind: DatasetFileSelectionField = ImageFileSelection
     path_contains: str | None = None
     component_filters: ComponentFilters = field(
         default=ComponentFilters(),
@@ -233,7 +233,7 @@ class PlateFileFilterOptionsMixin(DatasetTarget):
 
 @dataclass(frozen=True, kw_only=True)
 class PlateFileQueryOptionsMixin(
-    PlateFileQueryPaginationFields,
+    DatasetFileQueryPaginationFields,
     PlateFileFilterOptionsMixin,
 ):
     """Shared pagination and preview bounds for plate file query requests."""
@@ -344,7 +344,7 @@ class PlateFileQueryRequest(
             return None
         return service._query_explicit_result_directory(self, plate_path)
 
-    def for_request_query_files_from_inventory(self, file_inventory: PlateFileInventory):
+    def for_request_query_files_from_inventory(self, file_inventory: DatasetFileInventory):
         """Handle request presence for PlateInspectionService._query_files_from_inventory."""
         return str(file_inventory.plate_path) if self.result_directory is not None else None
 
@@ -389,7 +389,7 @@ class PlateFileStreamRequest(
             connection = replace(self.connection, host=config.host, port=config.port, transport_mode=config.transport_mode, persistent=config.persistent)
             result = replace(result, viewer_type=config.viewer_family.viewer_type(), connection=connection)
             if self.result_directory is not None:
-                if not self.kind.only(PlateFileKind.RESULT) or bool(self.component_filters):
+                if not self.kind.only(DatasetFileKind.RESULT) or bool(self.component_filters):
                     raise ValueError("Explicit result-directory streaming requires kind='result' and no acquisition-component filter.")
                 result_path = owner._plate_inspection_service.resolve_readable_path(self.result_directory)
                 owner._report_progress('Resolving retained result inventory')
@@ -455,7 +455,7 @@ class PlateFileStreamRequest(
 
 
 @dataclass(frozen=True)
-class PlateFileQueryRecordSummary(PlateFileRecordIdentityMixin):
+class PlateFileQueryRecordSummary(DatasetFileRecordIdentityMixin):
     """One unified file record returned by a plate file query."""
 
     metadata: JsonObject = field(default_factory=dict)
@@ -563,7 +563,7 @@ class PlatePathInspectionResult(
 
 @dataclass(frozen=True, kw_only=True)
 class PlateImageSampleResult(
-    OptionalPlateVirtualPathFieldsMixin,
+    OptionalDatasetVirtualPathFieldsMixin,
     AgentResultEnvelope,
 ):
     """Bounded image sample resolved through plate virtual-workspace metadata."""
