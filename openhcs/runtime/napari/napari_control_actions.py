@@ -54,6 +54,10 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
+from openhcs.runtime.napari.napari_control_action_base import (
+    NapariAcceptedControlRequest,
+    NapariControlAction,
+)
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import NapariNativeWindowPresentation
 from openhcs.runtime.napari.napari_viewer_models import (
@@ -62,10 +66,8 @@ from openhcs.runtime.napari.napari_viewer_models import (
 )
 from openhcs.runtime.napari.napari_viewer_server import (
     _NAPARI_COMPONENT_DISPLAY_COORDINATOR,
-    NapariAcceptedControlRequest,
     NapariAcceptedStreamBatch,
     NapariAppliedFrameControlAction,
-    NapariControlAction,
     NapariFeatureMeasurementControlAction,
     NapariMountedRouteControlAction,
     NapariNavigationControlAction,

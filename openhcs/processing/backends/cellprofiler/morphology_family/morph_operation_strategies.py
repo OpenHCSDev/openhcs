@@ -156,46 +156,56 @@ class IterativeConvolutionMorphOperationStrategy(MorphOperationStrategy):
     """Template strategy for Morph operations driven by neighbor convolution."""
 
     kernel: ClassVar[np.ndarray | None] = None
-    transition: ClassVar[NeighborConvolutionTransition | None] = None
+    kernels: ClassVar[tuple[np.ndarray, ...]] = ()
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        if cls.operation is not None and (cls.kernel is None or cls.transition is None):
+        if cls.kernel is not None and not cls.kernels:
+            cls.kernels = (cls.kernel,)
+        if cls.operation is not None and not cls.kernels:
             raise TypeError(
-                f"{cls.__name__} must declare kernel and transition for Morph"
+                f"{cls.__name__} must declare kernel(s) for Morph"
             )
+
+    @abstractmethod
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        """Update binary float32 pixels from one convolution pass."""
 
     def apply(self, request: MorphOperationRequest) -> np.ndarray:
         from scipy.ndimage import convolve
 
-        kernel = type(self).kernel
-        transition = type(self).transition
-        if kernel is None or transition is None:
+        kernels = type(self).kernels
+        if not kernels:
             raise TypeError(f"{type(self).__name__} cannot run convolutional Morph")
         result = _ensure_binary(request.image).astype(np.float32)
         for _ in range(request.iterations):
-            neighbor_count = convolve(
-                result.astype(np.uint8), kernel, mode=MORPH_CONVOLUTION_MODE, cval=0
-            )
-            result = transition(result, neighbor_count)
+            for kernel in kernels:
+                neighbor_count = convolve(
+                    result, kernel, mode=MORPH_CONVOLUTION_MODE, cval=0
+                )
+                result = self.transition(result, neighbor_count)
         return result
 
 
-def _bridge(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import convolve
+class _BreakMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
+    """Shared iterative convolution transition for HBREAK and VBREAK."""
 
-    result = _ensure_binary(image).astype(np.float32)
-    patterns = [
-        np.array([[1, 0, 0], [0, 0, 0], [0, 0, 1]]),
-        np.array([[0, 0, 1], [0, 0, 0], [1, 0, 0]]),
-        np.array([[0, 1, 0], [0, 0, 0], [0, 1, 0]]),
-        np.array([[0, 0, 0], [1, 0, 1], [0, 0, 0]]),
-    ]
-    for _ in range(iterations):
-        for pattern in patterns:
-            match = convolve(result, pattern, mode=MORPH_CONVOLUTION_MODE, cval=0)
-            result = np.where(match == 2, 1.0, result)
-    return result
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where((neighbor_count >= 6) & (result > 0), 0.0, result)
+
+
+class ThinningMorphOperationStrategy(MorphOperationStrategy):
+    """Shared iterative morphological thinning base for SHRINK and THIN."""
+
+    def apply(self, request: MorphOperationRequest) -> np.ndarray:
+        from skimage.morphology import thin
+
+        binary = _ensure_binary(request.image)
+        return thin(binary, max_num_iter=request.iterations).astype(np.float32)
 
 
 def _convex_hull(
@@ -226,28 +236,6 @@ def _distance(image: np.ndarray, rescale: bool = True) -> np.ndarray:
     if rescale and dist.max() > 0:
         dist = dist / dist.max()
     return dist.astype(np.float32)
-
-
-def _hbreak(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import convolve
-
-    result = _ensure_binary(image).astype(np.float32)
-    pattern = np.array([[1, 1, 1], [0, 1, 0], [1, 1, 1]], dtype=np.float32)
-    for _ in range(iterations):
-        match = convolve(result, pattern, mode=MORPH_CONVOLUTION_MODE, cval=0)
-        result = np.where((match >= 6) & (result > 0), 0.0, result)
-    return result
-
-
-def _majority(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import convolve
-
-    result = _ensure_binary(image).astype(np.float32)
-    kernel = np.ones((3, 3), dtype=np.float32)
-    for _ in range(iterations):
-        neighbor_sum = convolve(result, kernel, mode=MORPH_CONVOLUTION_MODE, cval=0)
-        result = (neighbor_sum >= 5).astype(np.float32)
-    return result
 
 
 class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
@@ -283,13 +271,6 @@ def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
     return result.astype(np.float32)
 
 
-def _shrink(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from skimage.morphology import thin
-
-    binary = _ensure_binary(image)
-    return thin(binary, max_num_iter=iterations).astype(np.float32)
-
-
 def _skelpe(image: np.ndarray) -> np.ndarray:
     from skimage.morphology import skeletonize
 
@@ -304,24 +285,6 @@ def _thicken(image: np.ndarray, iterations: int = 1) -> np.ndarray:
     for _ in range(iterations):
         result = binary_dilation(result)
     return result.astype(np.float32)
-
-
-def _thin(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from skimage.morphology import thin
-
-    binary = _ensure_binary(image)
-    return thin(binary, max_num_iter=iterations).astype(np.float32)
-
-
-def _vbreak(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-    from scipy.ndimage import convolve
-
-    result = _ensure_binary(image).astype(np.float32)
-    pattern = np.array([[1, 0, 1], [1, 1, 1], [1, 0, 1]], dtype=np.float32)
-    for _ in range(iterations):
-        match = convolve(result, pattern, mode=MORPH_CONVOLUTION_MODE, cval=0)
-        result = np.where((match >= 6) & (result > 0), 0.0, result)
-    return result
 
 
 def convex_hull_morph_operation(request: MorphOperationRequest) -> np.ndarray:
@@ -339,19 +302,29 @@ class BranchpointsMorphOperationStrategy(MorphOperationStrategy):
         return _branchpoints(request.image)
 
 
-class BridgeMorphOperationStrategy(MorphOperationStrategy):
+class BridgeMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.BRIDGE
+    kernels = (
+        np.array([[1, 0, 0], [0, 0, 0], [0, 0, 1]]),
+        np.array([[0, 0, 1], [0, 0, 0], [1, 0, 0]]),
+        np.array([[0, 1, 0], [0, 0, 0], [0, 1, 0]]),
+        np.array([[0, 0, 0], [1, 0, 1], [0, 0, 0]]),
+    )
 
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _bridge(request.image, request.iterations)
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where(neighbor_count == 2, 1.0, result)
 
 
 class CleanMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.CLEAN
     kernel = EIGHT_NEIGHBOR_KERNEL
-    transition = staticmethod(
-        lambda result, neighbor_count: np.where(neighbor_count == 0, 0.0, result)
-    )
+
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where(neighbor_count == 0, 0.0, result)
 
 
 class ConvexHullMorphOperationStrategy(MorphOperationStrategy):
@@ -385,23 +358,26 @@ class EndpointsMorphOperationStrategy(MorphOperationStrategy):
 class FillMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.FILL
     kernel = EIGHT_NEIGHBOR_KERNEL
-    transition = staticmethod(
-        lambda result, neighbor_count: np.where(neighbor_count == 8, 1.0, result)
-    )
+
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where(neighbor_count == 8, 1.0, result)
 
 
-class HBreakMorphOperationStrategy(MorphOperationStrategy):
+class HBreakMorphOperationStrategy(_BreakMorphOperationStrategy):
     operation = MorphOperation.HBREAK
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _hbreak(request.image, request.iterations)
+    kernel = np.array([[1, 1, 1], [0, 1, 0], [1, 1, 1]], dtype=np.float32)
 
 
-class MajorityMorphOperationStrategy(MorphOperationStrategy):
+class MajorityMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.MAJORITY
+    kernel = np.ones((3, 3), dtype=np.float32)
 
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _majority(request.image, request.iterations)
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return (neighbor_count >= 5).astype(np.float32)
 
 
 class OpenLinesMorphOperationStrategy(MorphOperationStrategy):
@@ -414,16 +390,15 @@ class OpenLinesMorphOperationStrategy(MorphOperationStrategy):
 class RemoveMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.REMOVE
     kernel = FOUR_CONNECTED_KERNEL
-    transition = staticmethod(
-        lambda result, neighbor_count: np.where(neighbor_count == 4, 0.0, result)
-    )
+
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where(neighbor_count == 4, 0.0, result)
 
 
-class ShrinkMorphOperationStrategy(MorphOperationStrategy):
+class ShrinkMorphOperationStrategy(ThinningMorphOperationStrategy):
     operation = MorphOperation.SHRINK
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _shrink(request.image, request.iterations)
 
 
 class SkelpeMorphOperationStrategy(MorphOperationStrategy):
@@ -436,11 +411,11 @@ class SkelpeMorphOperationStrategy(MorphOperationStrategy):
 class SpurMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
     operation = MorphOperation.SPUR
     kernel = EIGHT_NEIGHBOR_KERNEL
-    transition = staticmethod(
-        lambda result, neighbor_count: np.where(
-            (neighbor_count == 1) & (result > 0), 0.0, result
-        )
-    )
+
+    def transition(
+        self, result: np.ndarray, neighbor_count: np.ndarray
+    ) -> np.ndarray:
+        return np.where((neighbor_count == 1) & (result > 0), 0.0, result)
 
 
 class ThickenMorphOperationStrategy(MorphOperationStrategy):
@@ -450,18 +425,13 @@ class ThickenMorphOperationStrategy(MorphOperationStrategy):
         return _thicken(request.image, request.iterations)
 
 
-class ThinMorphOperationStrategy(MorphOperationStrategy):
+class ThinMorphOperationStrategy(ThinningMorphOperationStrategy):
     operation = MorphOperation.THIN
 
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _thin(request.image, request.iterations)
 
-
-class VBreakMorphOperationStrategy(MorphOperationStrategy):
+class VBreakMorphOperationStrategy(_BreakMorphOperationStrategy):
     operation = MorphOperation.VBREAK
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _vbreak(request.image, request.iterations)
+    kernel = np.array([[1, 0, 1], [1, 1, 1], [1, 0, 1]], dtype=np.float32)
 
 
 def _morph_image_pixels(
@@ -544,13 +514,17 @@ class OpenCVNumpyMorphologyBackendStrategy(
     """OpenCV-accelerated NumPy morphology backend."""
 
     def grayscale_closing(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        return self._opencv_morphology(image, footprint, operation="closing")
+        import cv2
+
+        return self._opencv_morphology(image, footprint, op=cv2.MORPH_CLOSE)
 
     def grayscale_opening(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        return self._opencv_morphology(image, footprint, operation="opening")
+        import cv2
+
+        return self._opencv_morphology(image, footprint, op=cv2.MORPH_OPEN)
 
     def _opencv_morphology(
-        self, image: np.ndarray, footprint: np.ndarray, *, operation: str
+        self, image: np.ndarray, footprint: np.ndarray, *, op: int
     ) -> np.ndarray:
         import cv2
 
@@ -564,10 +538,9 @@ class OpenCVNumpyMorphologyBackendStrategy(
                 lambda plane: self._opencv_morphology(
                     plane,
                     footprint_2d,
-                    operation=operation,
+                    op=op,
                 ),
             )
-        op = cv2.MORPH_OPEN if operation == "opening" else cv2.MORPH_CLOSE
         result = cv2.morphologyEx(
             np.ascontiguousarray(image_array),
             op,

@@ -24,6 +24,7 @@ from polystore.streaming_constants import StreamingDataType
 
 
 from polystore.streaming.receivers.napari import NapariBatchProcessor
+from qtpy.QtCore import QRect
 from qtpy.QtWidgets import QWidget
 
 
@@ -44,8 +45,6 @@ class NapariNativeWindowPresentation(ViewerNativeWindowPresentation):
         self.window.activateWindow()
 
     def position(self, geometry: ViewerNativeWindowGeometry) -> None:
-        from qtpy.QtCore import QRect
-
         rectangle = QRect(geometry.x, geometry.y, geometry.width, geometry.height)
         screen = self.window.screen()
         if screen is None or not screen.availableGeometry().contains(rectangle):
@@ -81,6 +80,14 @@ class NapariLayerHandle(ABC):
     """Nominal marker for concrete layer objects returned by a Napari viewer."""
 
     visible: bool
+    rgb: bool
+    multiscale: bool
+    ndim: int
+    units: Sequence[object]
+
+    @abstractmethod
+    def data_to_world(self, coordinates: Sequence[float]) -> Sequence[float]:
+        """Convert data-space coordinates to Napari world coordinates."""
 
 
 class NapariHighlightEmitterABC(ABC):
@@ -160,6 +167,7 @@ class NapariDimsController(ABC):
     """Subset of napari dims state mutated by streaming updates."""
 
     axis_labels: tuple[str, ...]
+    current_step: Sequence[int]
     ndim: int
 
 
@@ -216,6 +224,10 @@ class NapariViewerLayerCreator(ABC):
 
 class NapariTimerHandle(ABC):
     """Timer contract stored by layer state."""
+
+    @abstractmethod
+    def start(self, msec: int) -> None:
+        """Start or restart the debounce timer for ``msec`` milliseconds."""
 
     @abstractmethod
     def stop(self) -> None:
@@ -337,8 +349,6 @@ class NapariLayerBatchDebouncePolicy:
         *,
         napari_server: ApplicationViewerServerABC,
     ) -> NapariBatchProcessor:
-        from polystore.streaming.receivers.napari import NapariBatchProcessor
-
         return NapariBatchProcessor(
             napari_server=napari_server,
         )
