@@ -20,9 +20,9 @@ from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     NoDataset,
     OrchestratorDataset,
 )
-from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
+from arraypipe.qt.widgets.pipeline_editor import PipelineEditorWidget
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
+from arraypipe.qt.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
 
 
 class _ManagedChildCleanupWindow(QDialog):

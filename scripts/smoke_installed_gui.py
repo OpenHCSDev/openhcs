@@ -484,7 +484,7 @@ def _capture_installed_gui_snapshot(
 
     from arraypipe.agent.ui_bridge_capabilities import UiSnapshotWindowCapability
     from formbridge.bridge.dto import UiWindowSnapshotResult
-    from openhcs.mcp.dev_client_commands.ui_inspection_commands import WindowSnapshotCommandSpec
+    from arraypipe.mcp.dev_client_commands.ui_inspection_commands import WindowSnapshotCommandSpec
 
     execution = client.execute(
         (
@@ -596,7 +596,7 @@ def run_installed_live_mcp_smoke(
     from arraypipe.mcp.dev_client_commanding import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
     from arraypipe.mcp.dev_client_runner import McpDevClient
-    from openhcs.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
+    from arraypipe.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
 
     journal.record(InstalledGuiSmokePhase.WAITING_FOR_FUNCTION_CATALOG)
     function_catalog = verify_installed_function_catalog(

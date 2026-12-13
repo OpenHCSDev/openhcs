@@ -46,7 +46,7 @@ from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 
 from openhcs.pyqt_gui.config import AgentUiBridgeConfig
 from formbridge.bridge.server import UiBridgeControlServer
-from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
+from arraypipe.qt.widgets.pipeline_editor import PipelineEditorWidget
 from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
 from openhcs.pyqt_gui.windows.managed_windows import (
     ImageBrowserWindow,

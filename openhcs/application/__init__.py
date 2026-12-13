@@ -33,6 +33,7 @@ class OpenHCS(Application):
     execution_launcher_module = "openhcs.runtime.execution_server_main"
     agent_profile_module = "openhcs.agent.profile"
     knowledge_layout = OPENHCS_KNOWLEDGE_LAYOUT
+    basic_interface_document_id = "openhcs_basic_interface"
     agent_plugin_manifest_path = AGENT_PLUGIN_MANIFEST_PATH
     extra_log_prefixes = ("napari_detached_",)
     mcp_renderer_packages = ("openhcs.mcp.dev_client_renderers",)
