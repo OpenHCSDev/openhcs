@@ -667,7 +667,7 @@ def _initialize_plate(context: WorkflowContext) -> WorkflowContext:
         )
 
     init_button.click()
-    scope_id = plate_manager.selected_plate_path
+    scope_id = plate_manager.selected_dataset_path
     session = plate_manager.session
     deadline = time.monotonic() + 60.0
     while not session.is_initialized(scope_id) or scope_id in session.init_pending:
@@ -685,7 +685,7 @@ def _apply_orchestrator_config(context: WorkflowContext) -> WorkflowContext:
         )
 
     plate_manager = context.plate_manager_widget
-    orchestrator = plate_manager.session.orchestrator(plate_manager.selected_plate_path)
+    orchestrator = plate_manager.session.orchestrator(plate_manager.selected_dataset_path)
 
     orchestrator.apply_pipeline_config(context.test_scenario.pipeline_config)
     _wait_for_gui(TIMING.ACTION_DELAY)
@@ -736,7 +736,7 @@ def _open_config_window(context: WorkflowContext) -> WorkflowContext:
     edit_button.click()
     _wait_for_gui(TIMING.WINDOW_DELAY)
 
-    scope_id = context.plate_manager_widget.selected_plate_path
+    scope_id = context.plate_manager_widget.selected_dataset_path
     if scope_id is None:
         raise AssertionError("Plate Manager has no selected configuration scope.")
     config_window = find_widget_with_retry(
@@ -1384,7 +1384,7 @@ class TestPyQtGUIWorkflowFoundation:
                         widget.floating_windows.clear()
 
                         plate_manager = widget.embedded_widgets.require_dataset_manager()
-                        plates = list(plate_manager.plates)
+                        plates = list(plate_manager.datasets)
                         if plates:
                             plate_manager.perform_delete(plates)
                             plate_manager.update_item_list()
