@@ -127,13 +127,15 @@ from zmqruntime.viewer_protocol import (
 )
 
 from openhcs.napari_roi_manager import QRoiManager
-from openhcs.runtime.napari.napari_axis_presentation import (
-    DimensionLabelMap,
+from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
     NapariAggregateAxisBindingBuilder,
     NapariAggregateAxisBindingSet,
+    NapariImagePayloadAxisLabelPolicy,
+)
+from openhcs.runtime.napari.napari_axis_presentation import (
+    DimensionLabelMap,
     NapariAxisPresentation,
     NapariDimensionLayerState,
-    NapariImagePayloadAxisLabelPolicy,
 )
 from openhcs.runtime.napari.napari_control_action_base import (
     NapariAcceptedControlRequest,

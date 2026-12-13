@@ -9,7 +9,7 @@ from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProj
 
 from arraypipe.payload.roi_point_metadata import ROIFractionalZ
 from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.runtime.napari.napari_axis_presentation import NapariAggregateAxisBindingSet
+from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataField
 from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
 from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem

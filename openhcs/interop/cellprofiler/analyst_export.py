@@ -57,8 +57,8 @@ from openhcs.interop.cellprofiler.analyst_projection import (
     CPADeclaredDtype,
     CPARelationshipTable,
 )
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerDatabaseColumnDialect,
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_mapping import (
     CellProfilerExperimentProjectionField,
     CellProfilerImageAggregateStatistic,
     CellProfilerProjectedTable,

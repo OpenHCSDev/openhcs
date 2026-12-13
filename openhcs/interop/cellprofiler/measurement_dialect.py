@@ -29,10 +29,8 @@ from arraypipe.measurements.runtime_measurements import (
 from openhcs.interop.cellprofiler import (
     measurement_semantic_profiles as _measurement_semantic_profiles,  # noqa: F401
 )
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerDatabaseColumnDialect,
-    CellProfilerObjectCoreMeasurementFeature,
-)
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 from openhcs.interop.cellprofiler.measurement_lookup import (
     ChildCountFeatureDeclaration,

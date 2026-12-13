@@ -3,8 +3,6 @@ from __future__ import annotations
 import numpy as np
 from arraypipe.util.numba_runtime import njit
 
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import running_variance_numba
-
 
 def _native_laplacian_of_gaussian(
     image: np.ndarray,
@@ -31,37 +29,6 @@ def _native_laplacian_of_gaussian(
     output += correction * image
     output[~mask] = image[~mask]
     return output
-
-
-def _native_otsu3(values: np.ndarray, bins: int = 128) -> tuple[float, float]:
-    data = np.asarray(values).ravel()
-    data = np.sort(data[~np.isnan(data)])
-    if data.size == 0:
-        return 0.0, 0.0
-    variance = running_variance_numba(data)
-    reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
-    bins = min(bins, len(data))
-    bin_length = len(data) // bins
-    thresholds = data[0 : len(data) : bin_length]
-    indexes = np.arange(0, len(data), bin_length)
-    low_score = variance[::bin_length] * indexes
-    high_score = reverse_variance[::bin_length] * (len(data) - indexes)
-    cumulative = data.cumsum()
-    cumulative_squared = (data**2).cumsum()
-    first, second = np.mgrid[0 : len(low_score), 0 : len(high_score)] * bin_length
-    width = (second - first).astype(float)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        mean = (cumulative[second] - cumulative[first]) / width
-        mean_squared = (cumulative_squared[second] - cumulative_squared[first]) / width
-    middle_score = width * (mean_squared - mean**2)
-    middle_score[first >= second] = np.inf
-    score = (
-        low_score[first * bins // len(data)]
-        + middle_score
-        + high_score[second * bins // len(data)]
-    )
-    best = np.argwhere(score == np.min(score))[0]
-    return float(thresholds[best[0]]), float(thresholds[best[1]])
 
 
 def _native_roberts(image: np.ndarray, mask: np.ndarray) -> np.ndarray:

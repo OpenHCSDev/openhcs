@@ -37,7 +37,7 @@ from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

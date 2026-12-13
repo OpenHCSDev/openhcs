@@ -23,7 +23,7 @@ def _time_call(call: Callable[[], object], repeats: int) -> tuple[float, float]:
 
 
 def _benchmark_threshold_application(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+    from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_application import (
         ThresholdApplicationSmoothing,
     )
 
@@ -39,7 +39,7 @@ def _benchmark_threshold_application(path: Path, repeats: int) -> tuple[float, f
 
 
 def _benchmark_threshold_diagnostics(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+    from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_application import (
         cellprofiler_threshold_diagnostics,
     )
 

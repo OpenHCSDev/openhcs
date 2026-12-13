@@ -26,10 +26,8 @@ from openhcs.interop.cellprofiler.analyst_export_channel_specs import (
     CPAPropertyName,
 )
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerDatabaseColumnDialect,
-    CellProfilerProjectedTable,
-)
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerProjectedTable
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 
 

@@ -39,6 +39,7 @@ from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -64,9 +65,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
-)
-from openhcs.interop.cellprofiler.database_column_dialect import (
-    CellProfilerObjectCoreMeasurementFeature,
 )
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
 from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (

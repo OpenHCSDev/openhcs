@@ -11,9 +11,11 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.processing.backends.cellprofiler.enhancement.edge_kernels import (
     _native_kirsch,
     _native_laplacian_of_gaussian,
-    _native_otsu3,
     _native_roberts,
     _sobel_numba_kernel,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
+    sorted_three_class_otsu_thresholds,
 )
 from openhcs.processing.backends.cellprofiler.enhancement.edge_request import (
     EdgeDirection,
@@ -227,7 +229,7 @@ class NumpyCannyStrategy(EdgeEnhancementStrategyLeaf):
 
     def prepare_backend(self) -> None:
         """Warm the float32 prefix-variance kernel used by automatic Canny."""
-        _native_otsu3(np.linspace(0.0, 1.0, 32, dtype=np.float32))
+        sorted_three_class_otsu_thresholds(np.linspace(0.0, 1.0, 32, dtype=np.float32))
 
     def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
         low_threshold = request.low_threshold
@@ -240,7 +242,7 @@ class NumpyCannyStrategy(EdgeEnhancementStrategyLeaf):
                 direction=EdgeDirection.ALL,
             )
             sobel_image = _native_directional_edge(sobel_request, operator="sobel")
-            low, high = _native_otsu3(sobel_image[request.mask])
+            low, high = sorted_three_class_otsu_thresholds(sobel_image[request.mask])
             if request.automatic_threshold:
                 high_threshold = high * request.threshold_adjustment_factor
             if request.automatic_low_threshold:
