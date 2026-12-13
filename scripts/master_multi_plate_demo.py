@@ -26,7 +26,7 @@ from arraypipe.runtime.viewer.viewer_protocol import ViewerLayerField
 from arraypipe.session.code_document import DatasetManagerCodeDocumentAuthority
 from arraypipe.steps.function_step import FunctionStep
 
-from openhcs.authoring.session.operations.datasets import ShowLiveResults
+from arraypipe.authoring.session.operations.datasets import ShowLiveResults
 
 import argparse
 import importlib

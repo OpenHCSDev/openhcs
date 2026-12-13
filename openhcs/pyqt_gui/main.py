@@ -7,26 +7,24 @@ from pathlib import Path
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.desktop.restart_session import DesktopRestartError
-from arraypipe.qt.main_window import ArrayPipeMainWindow, MainWindowUiServices
-from arraypipe.qt.session_rendering import GuiRenderer, OperationPresenter
+from arraypipe.desktop.update import DesktopUpdate
+from arraypipe.qt.main_window import ArrayPipeMainWindow
+from arraypipe.qt.services.main_window_workflows import MainWindowSpecDefinition
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
-from formbridge.contracts import AgentError
 from objectstate import get_live_global_config
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox
 
+from openhcs.agent.ui_bridge_identities import (
+    AboutOpenHCSWindowIdentity,
+    ImageBrowserWindowIdentity,
+)
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
-from openhcs.authoring.session.operations.application import CheckForUpdates
 from openhcs.desktop.update import (
     DesktopRuntimeEnvironment,
-    DesktopUpdateCheckFailure,
-    DesktopUpdateCheckResult,
-    DesktopUpdateDialogPresenter,
-    DesktopUpdateService,
-    ExplicitUpdateCheck,
     OpenHCSDesktopRestartSession,
-    StartupUpdateCheck,
+    start_openhcs_update,
 )
 from openhcs.processing.backends.analysis.consolidate_analysis_results import (
     consolidate_analysis_results,
@@ -36,12 +34,15 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
 )
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
-import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
 from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig, save_ui_config_sync
-from openhcs.pyqt_gui.services.main_window_workflows import build_main_window_specs
-from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
+from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
+from openhcs.pyqt_gui.windows.managed_windows import (
+    ImageBrowserWindow,
+    OpenHCSZMQServerManagerWindow,
+    PlateManagerWindow,
+)
 from openhcs.pyqt_gui.windows.synthetic_plate_generator_window import (
     SyntheticPlateGeneratorWindow,
 )
@@ -53,6 +54,10 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
     """Main OpenHCS PySide6 application window backed by ArrayPipeMainWindow."""
 
     dataset_manager_class = PlateManagerWidget
+    dataset_manager_window_class = PlateManagerWindow
+    zmq_server_manager_window_class = OpenHCSZMQServerManagerWindow
+    about_window_identity = AboutOpenHCSWindowIdentity
+    about_window_class = AboutOpenHCSWindow
     ui_config_type = UIConfig
     shortcut_config_type = ShortcutConfig
     session_class = OpenHCSSession
@@ -65,24 +70,16 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
         ),
     )
 
-    def _init_domain_services(
-        self,
-        main_window_services: MainWindowUiServices,
-    ) -> None:
-        self.desktop_update_service = DesktopUpdateService(self)
-        self.desktop_update_presenter = DesktopUpdateDialogPresenter(
-            main_window_services,
-        )
-        self.desktop_update_service.check_completed.connect(
-            self._on_update_check_completed
-        )
-        self.desktop_update_service.check_failed.connect(self._on_update_check_failed)
-
     def save_ui_config(self) -> bool:
         return save_ui_config_sync(self.runtime_context.ui_config)
 
-    def _get_window_specs(self):
-        return build_main_window_specs()
+    def _extra_window_spec_definitions(self) -> tuple[MainWindowSpecDefinition, ...]:
+        return (
+            MainWindowSpecDefinition(
+                identity=ImageBrowserWindowIdentity,
+                window_class=ImageBrowserWindow,
+            ),
+        )
 
     def _register_window_handlers(self) -> None:
         register_openhcs_window_handlers()
@@ -135,30 +132,6 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
             self._on_run_experimental_analysis
         )
         analysis_menu.addAction(experimental_analysis_action)
-
-    def _populate_help_menu_extras(self, help_menu: QMenu) -> None:
-        help_action = QAction("&Knowledge Base", self)
-        help_action.triggered.connect(self.show_help)
-        help_menu.addAction(help_action)
-        self.shortcut_lifecycle.bind_menu_action(
-            lambda config: config.show_help,
-            help_action,
-        )
-
-        help_menu.addSeparator()
-
-        self.check_for_updates_action = QAction("Check for &Updates…", self)
-        self.check_for_updates_action.triggered.connect(self.check_for_updates)
-        help_menu.addAction(self.check_for_updates_action)
-
-        help_menu.addSeparator()
-
-        about_action = QAction("&About OpenHCS", self)
-        about_action.triggered.connect(self.show_about)
-        help_menu.addAction(about_action)
-
-    def _start_domain_background_services(self) -> None:
-        self._check_for_updates_on_startup()
 
     def show_image_browser(self) -> None:
         """Show image browser window."""
@@ -379,46 +352,13 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
                 f"Failed to run experimental analysis:\n\n{error}",
             )
 
-    def show_help(self) -> None:
-        """Open the source-backed OpenHCS knowledge browser."""
-        self.show_window(OpenHCSUiWindowId.knowledge_base, hide_if_startup=False)
-
-    def show_about(self) -> None:
-        """Open the package-owned OpenHCS identity and version window."""
-        self.show_window(OpenHCSUiWindowId.about, hide_if_startup=False)
-
-    def check_for_updates(self) -> None:
-        """Start an explicit, asynchronous stable-release check."""
-        if not self.desktop_update_service.check_for_updates(ExplicitUpdateCheck):
-            return
-        self.check_for_updates_action.setEnabled(False)
-        self.status_message.emit("Checking for OpenHCS updates…")
-
-    def _check_for_updates_on_startup(self) -> None:
-        """Start one quiet update check after the desktop UI is ready."""
-        if not self.runtime_context.ui_config.check_for_updates_on_startup:
-            return
-        if self.desktop_update_service.check_for_updates(StartupUpdateCheck):
-            self.check_for_updates_action.setEnabled(False)
-
-    def _on_update_check_completed(
-        self,
-        result: DesktopUpdateCheckResult,
-    ) -> None:
-        self.check_for_updates_action.setEnabled(True)
-        update = result.update
-        if not update.update_available:
-            result.origin.handle_on_update_check_completed(self, update)
-            return
-
-        self.status_message.emit(f"OpenHCS {update.latest_version} is available")
-        if not self.desktop_update_presenter.confirm_update(update):
-            return
+    def _apply_available_update(self, update: DesktopUpdate) -> None:
         session = None
         try:
             runtime = DesktopRuntimeEnvironment.current()
             session = OpenHCSDesktopRestartSession.capture(self)
-            started = self.desktop_update_service.start_update(
+            started = start_openhcs_update(
+                self.desktop_update_service,
                 update,
                 runtime=runtime,
                 session=session,
@@ -449,24 +389,3 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
 
         self.status_message.emit("OpenHCS update prepared; restarting…")
         self.close()
-
-    def _on_update_check_failed(self, failure: DesktopUpdateCheckFailure) -> None:
-        self.check_for_updates_action.setEnabled(True)
-        failure.origin.answer_quiet(failure, self, logger)
-
-
-class CheckForUpdatesPresenter(OperationPresenter):
-    operation = CheckForUpdates
-
-    def present(self, renderer: GuiRenderer, request) -> None:
-        del request
-        renderer.main_window.check_for_updates()
-
-    def unavailable_reason(self, renderer: GuiRenderer, request) -> AgentError | None:
-        del request
-        if renderer.main_window.check_for_updates_action.isEnabled():
-            return None
-        return AgentError(
-            code="update_check_in_progress",
-            message="An OpenHCS update check is already in progress.",
-        )

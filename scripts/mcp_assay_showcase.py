@@ -23,7 +23,7 @@ from arraypipe.authoring.ui_identities import (
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 
-from openhcs.authoring.session.operations.datasets import ShowLiveResults
+from arraypipe.authoring.session.operations.datasets import ShowLiveResults
 
 import argparse
 import json

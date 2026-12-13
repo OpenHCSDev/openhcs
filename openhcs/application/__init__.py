@@ -44,6 +44,7 @@ class OpenHCS(Application):
         "openhcs.runtime.fiji.fiji_stream_visualizer",
         "openhcs.runtime.napari.napari_stream_visualizer",
     )
+    github_repository = "OpenHCSDev/openhcs"
     ui_bridge_descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"
     ui_bridge_descriptor_directory_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"
 
