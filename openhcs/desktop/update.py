@@ -30,20 +30,20 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequ
 from PySide6.QtWidgets import QMessageBox
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
+from arraypipe.application import Application
+from arraypipe.desktop.deployment import (
+    DesktopDeployment,
+    DesktopDeploymentContext,
+    DesktopDeploymentError,
+)
 from arraypipe.desktop.restart_session import (
     UPDATE_SESSION_ARGUMENT,
     DesktopRestartEnvironment,
     DesktopRestartError,
     DesktopRestartSession,
 )
-from arraypipe.mcp.bootstrap import mcp_installation_pointer_environment_variable
 from arraypipe.qt.services.service_adapter import PyQtServiceAdapter
 from openhcs import __version__ as OPENHCS_VERSION
-from openhcs.desktop.deployment import (
-    DesktopDeployment,
-    DesktopDeploymentContext,
-    DesktopDeploymentError,
-)
 from openhcs.resources.brand import BrandAsset, brand_asset_path
 
 LATEST_RELEASE_API_URL = (
@@ -178,7 +178,7 @@ class DesktopRuntimeEnvironment:
             )
 
         raw_installation_pointer = os.environ.get(
-            mcp_installation_pointer_environment_variable()
+            Application.active().mcp_installation_pointer_variable()
         )
         installation_pointer = (
             None
