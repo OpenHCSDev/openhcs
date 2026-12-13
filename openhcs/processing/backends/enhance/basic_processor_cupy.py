@@ -29,7 +29,7 @@ from openhcs.processing.backends.enhance.basic_low_rank_cupy import (
     _validate_cupy_array,
 )
 from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMode
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # For type checking only
 # Import CuPy as an optional dependency

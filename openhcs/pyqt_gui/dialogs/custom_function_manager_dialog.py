@@ -24,7 +24,7 @@ from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.editors.simple_code_editor import CodeEditorDialog
 from pyqt_reactive.widgets.shared import BaseFormDialog
 from openhcs.pyqt_gui.custom_functions.signals import custom_function_signals
-from openhcs.pyqt_gui.custom_functions.templates import get_default_template
+from arraypipe.callable.custom_functions.templates import get_default_template
 
 
 class CustomFunctionManagerDialog(BaseFormDialog):

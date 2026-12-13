@@ -33,7 +33,7 @@ from openhcs.processing.backends.analysis.cell_counting_cupy_detectors import (
     cucim_filters,
     cucim_morphology,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 logger = logging.getLogger(__name__)
 cupyx_spatial_distance = optional_import_placeholder("cupyx.scipy.spatial.distance")

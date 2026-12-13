@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from openhcs.processing.backends.assemblers.blending import decode_dynamic_blend_edge_overlaps
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 cp = optional_import_placeholder("cupy")
 

@@ -50,8 +50,7 @@ from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
-import openhcs.pyqt_gui.services.code_document_normalization  # noqa: F401 — registers the plate provider
-from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
+from arraypipe.config.preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
 

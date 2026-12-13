@@ -5,7 +5,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     CellDetectionParams,
     DetectionMethod,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 cp = optional_import_placeholder('cupy')
 cucim_feature = optional_import_placeholder('cucim.skimage.feature')

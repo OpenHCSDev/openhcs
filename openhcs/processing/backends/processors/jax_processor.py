@@ -15,7 +15,7 @@ from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import jax as jax_func
 from arraypipe.pipeline.function_contracts import artifact_inputs
 
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
     StackProjectionMethod,

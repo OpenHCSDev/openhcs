@@ -36,7 +36,7 @@ from arraypipe.materialization.options import (
 from arraypipe.materialization.contracts import MaterializationSpec
 
 # Import torch using the established optional import pattern
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import torbi for GPU-accelerated Viterbi decoding
 torbi = optional_import_placeholder("torbi")

@@ -18,7 +18,7 @@ from arraypipe.memory import cupy as cupy_func
 from arraypipe.pipeline.function_contracts import artifact_inputs
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.processing.backends.processors import image_stack_operations as operations

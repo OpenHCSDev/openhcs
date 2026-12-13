@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import List, Tuple
 
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")

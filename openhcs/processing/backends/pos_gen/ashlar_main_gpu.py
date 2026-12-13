@@ -26,7 +26,7 @@ from openhcs.processing.backends.pos_gen.ashlar_edge_aligner_gpu import (
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 
 logger = logging.getLogger(__name__)

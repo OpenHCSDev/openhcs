@@ -40,7 +40,7 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
 )
-from openhcs.pyqt_gui.services.ui_code_document_validator import DeclarativeCodeDocumentAstValidator
+from arraypipe.authoring.code_document_validator import DeclarativeCodeDocumentAstValidator
 from formbridge.bridge.in_process import UiCodeDocumentValidationError
 
 _ORCHESTRATOR_CODE_DOCUMENT_EXAMPLE = PlateManagerDocumentAssignments(

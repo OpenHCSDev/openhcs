@@ -29,7 +29,7 @@ from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
     extract_graph,
     normalize,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import alvahmm from its optional dependency without granting it root logging.
 alva_MCMC = optional_import_placeholder("alva_machinery.markov.aChain")

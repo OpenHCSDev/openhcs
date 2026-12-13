@@ -19,7 +19,7 @@ from openhcs.processing.backends.pos_gen.mist.quality_metrics import (
     log_coordinate_transformation,
     validate_translation_consistency,
 )
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")

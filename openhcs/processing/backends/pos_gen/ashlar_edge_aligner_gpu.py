@@ -15,7 +15,7 @@ import sklearn.linear_model
 
 from openhcs.processing.backends.pos_gen.ashlar_config import AshlarAlignmentConfig
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 logger = logging.getLogger(__name__)
 

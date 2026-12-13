@@ -14,7 +14,7 @@ from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
     build_mst_gpu_boruvka,
 )
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")

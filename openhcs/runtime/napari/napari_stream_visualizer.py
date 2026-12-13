@@ -27,7 +27,7 @@ from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerServerEntrypointSpec,
 )
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
-from openhcs.utils.import_utils import optional_import_or_none
+from arraypipe.util.import_utils import optional_import_or_none
 
 logger = logging.getLogger(__name__)
 

@@ -7,7 +7,7 @@ from openhcs.processing.backends.enhance.basic_processor_numpy import (
     basic_flatfield_correction_numpy,
 )
 from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMode
-from openhcs.utils.import_utils import optional_import_placeholder
+from arraypipe.util.import_utils import optional_import_placeholder
 
 cp = optional_import_placeholder("cupy")
 logger = logging.getLogger(__name__)
