@@ -46,12 +46,15 @@ __all__ = lazy_exports(
             "FunctionSearchRequest",
         ),
         "arraypipe.agent.dto.function_parameter_dto": (
-            "CellProfilerArtifactBindingSummary",
-            "CellProfilerModuleDeclarationSummary",
             "FunctionArtifactSpec",
             "FunctionParameterSource",
             "FunctionParameterSpec",
             "FunctionRuntimeContractSummary",
+        ),
+        "openhcs.agent.services.function_catalog_contract_summary": (
+            "CellProfilerArtifactBindingSummary",
+            "CellProfilerFunctionRuntimeContractSummary",
+            "CellProfilerModuleDeclarationSummary",
         ),
         "arraypipe.agent.dto.custom_function_registration_dto": (
             "CustomFunctionRegistrationRequest",
