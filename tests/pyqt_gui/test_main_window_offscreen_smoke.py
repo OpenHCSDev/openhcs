@@ -125,11 +125,14 @@ def _run_main_window(port: int):
     # The application loads first, as every entry point does: from this checkout
     # (PYTHONPATH) it activates external/*/src before arraypipe is imported.
     import openhcs  # noqa: F401
+    from arraypipe.authoring.ui_identities import (
+        DatasetListWidgetIdentity,
+        PipelineEditorWidgetIdentity,
+    )
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
     from openhcs.pyqt_gui.app import OpenHCSPyQtApp
     from arraypipe.qt.config import QtGuiRuntimeContext
     from openhcs.pyqt_gui.config import get_default_ui_config
-    from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 
     ui_config = get_default_ui_config()
     ui_config = replace(ui_config, zmq=replace(ui_config.zmq, default_port=port))
@@ -153,10 +156,8 @@ def _run_main_window(port: int):
             failures.append(error)
         QTimer.singleShot(300, run_next_step)
 
-    def queue_pane_round_trip(name: str) -> None:
-        pane = app.main_window.embedded_widgets.require_pane(
-            getattr(OpenHCSUiWindowId, name)
-        )
+    def queue_pane_round_trip(name: str, window_id: str) -> None:
+        pane = app.main_window.embedded_widgets.require_pane(window_id)
 
         def record() -> None:
             report.setdefault(name, []).append(
@@ -169,8 +170,12 @@ def _run_main_window(port: int):
         steps.append(lambda: report[name].append(pane.dock_widget.isVisible()))
 
     def start_round_trips() -> None:
-        queue_pane_round_trip("plate_manager")
-        queue_pane_round_trip("pipeline_editor")
+        queue_pane_round_trip(
+            "plate_manager", DatasetListWidgetIdentity.require_value()
+        )
+        queue_pane_round_trip(
+            "pipeline_editor", PipelineEditorWidgetIdentity.require_value()
+        )
         run_next_step()
 
     def startup_failed(error: BaseException) -> None:

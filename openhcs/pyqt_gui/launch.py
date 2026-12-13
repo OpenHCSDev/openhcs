@@ -18,6 +18,8 @@ from arraypipe.qt.launch import (
     launch_arraypipe_gui,
 )
 from openhcs import __version__ as OPENHCS_VERSION
+from openhcs.pyqt_gui.app import OpenHCSPyQtApp
+from openhcs.pyqt_gui.config import load_cached_ui_config_sync
 
 OPENHCS_OPTIONAL_GUI_DEPS: dict[str, str] = {
     **DEFAULT_OPTIONAL_GUI_DEPS,
@@ -39,9 +41,6 @@ def main(
     startup_progress: GuiStartupProgressReporterABC | None = None,
 ) -> int:
     """Main entry point for the OpenHCS PySide6 GUI launcher."""
-    from openhcs.pyqt_gui.app import OpenHCSPyQtApp
-    from openhcs.pyqt_gui.config import load_cached_ui_config_sync
-
     return launch_arraypipe_gui(
         app_class=OpenHCSPyQtApp,
         load_ui_config=load_cached_ui_config_sync,

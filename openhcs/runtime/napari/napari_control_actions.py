@@ -255,14 +255,9 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
         request: ViewerImageIntensityControlOptions,
         header: ViewerControlReplyHeader,
     ) -> dict[str, object]:
-        response = NapariViewerStateProjection(
-            server=server,
-            viewer=server.viewer,
-            request=ViewerStateControlOptions.from_overrides(
-                route_key=request.route_key,
-                include_component_values=False,
-                include_payload_summaries=False,
-            ),
+        response = NapariViewerStateProjection.compact_for_server(
+            server,
+            route_key=request.route_key,
         ).to_wire_mapping()
         response.update(header.to_wire_mapping())
         return response
@@ -538,13 +533,8 @@ class NapariLayerIsolationControlAction(NapariResidentFrameMutationControlAction
             ).to_wire_mapping()
 
         applied = not missing_route_keys
-        response = NapariViewerStateProjection(
-            server=server,
-            viewer=server.viewer,
-            request=ViewerStateControlOptions.from_overrides(
-                include_component_values=False,
-                include_payload_summaries=False,
-            ),
+        response = NapariViewerStateProjection.compact_for_server(
+            server
         ).to_wire_mapping()
         response[ViewerControlResponseField.TYPE.value] = "layer_isolation_ack"
         response[ViewerControlResponseField.MESSAGE.value] = (

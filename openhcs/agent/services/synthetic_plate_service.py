@@ -120,26 +120,15 @@ class SyntheticPlateGenerationService:
             )
         )
         sampled_files = self._sampled_image_paths_from_inspection(inspection)
-        return SyntheticPlateGenerationResult(
-            schema_version=SCHEMA_VERSION,
+        return self._result_from_request(
+            request,
             output_dir=str(output_dir),
-            requested_format=self._result_format(request),
-            grid_size=(request.grid_rows, request.grid_cols),
-            tile_size=(request.tile_width, request.tile_height),
-            overlap_percent=request.overlap_percent,
-            stage_error_px=request.stage_error_px,
-            partition_values=request.partition_values,
-            wavelengths=request.wavelengths,
-            z_stack_levels=request.z_stack_levels,
-            num_cells=request.num_cells,
-            shared_cell_fraction=request.shared_cell_fraction,
             image_count=inspection.image_files.count,
             sampled_image_files=sampled_files,
             truncated_image_count=inspection.image_files.truncated_file_count,
             metadata_file_path=inspection.metadata_file_path,
             detected_source_format=inspection.detected_source_format,
             handler_class=inspection.handler_class,
-            include_all_components=request.include_all_components,
             errors=inspection.errors,
             warnings=inspection.warnings,
         )
@@ -209,18 +198,23 @@ class SyntheticPlateGenerationService:
             return tuple(record.virtual_path for record in sampled_records)
         return inspection.image_files.sampled_files
 
-    def _error_result(
+    def _result_from_request(
         self,
         request: SyntheticPlateGenerationRequest,
-        error: AgentError,
         *,
-        output_dir: Path | None = None,
+        output_dir: str,
+        image_count: int = 0,
+        sampled_image_files: tuple[str, ...] = (),
+        truncated_image_count: int = 0,
+        metadata_file_path: str | None = None,
+        detected_source_format: str | None = None,
+        handler_class: str | None = None,
+        errors: tuple[AgentError, ...] = (),
+        warnings: tuple[AgentError, ...] = (),
     ) -> SyntheticPlateGenerationResult:
         return SyntheticPlateGenerationResult(
             schema_version=SCHEMA_VERSION,
-            output_dir=(
-                str(output_dir) if output_dir is not None else request.output_dir
-            ),
+            output_dir=output_dir,
             requested_format=self._result_format(request),
             grid_size=(request.grid_rows, request.grid_cols),
             tile_size=(request.tile_width, request.tile_height),
@@ -231,7 +225,29 @@ class SyntheticPlateGenerationService:
             z_stack_levels=request.z_stack_levels,
             num_cells=request.num_cells,
             shared_cell_fraction=request.shared_cell_fraction,
+            image_count=image_count,
+            sampled_image_files=sampled_image_files,
+            truncated_image_count=truncated_image_count,
+            metadata_file_path=metadata_file_path,
+            detected_source_format=detected_source_format,
+            handler_class=handler_class,
             include_all_components=request.include_all_components,
+            errors=errors,
+            warnings=warnings,
+        )
+
+    def _error_result(
+        self,
+        request: SyntheticPlateGenerationRequest,
+        error: AgentError,
+        *,
+        output_dir: Path | None = None,
+    ) -> SyntheticPlateGenerationResult:
+        return self._result_from_request(
+            request,
+            output_dir=(
+                str(output_dir) if output_dir is not None else request.output_dir
+            ),
             errors=(error,),
         )
 

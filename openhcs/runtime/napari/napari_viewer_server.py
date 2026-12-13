@@ -921,31 +921,23 @@ class NapariDimensionLabelStore:
             display_config = self.server.layer_route_state.dimension_state_for(
                 presentation.route_key
             ).display_config
-        if not axis_projection.projected_axis_components:
-            self.server.layer_route_state.set_dimension_state(
-                presentation.route_key,
-                NapariDimensionLayerState(
-                    labels={},
-                    scalar_labels=scalar_labels,
-                    presentation=presentation,
-                    display_config=display_config,
-                ),
+        if axis_projection.projected_axis_components:
+            logger.info(
+                "🔬 NAPARI PROCESS: Built axis_labels=%s for projected_axis_components=%s",
+                axis_labels,
+                axis_projection.projected_axis_components,
             )
-            return axis_labels
-
-        logger.info(
-            "🔬 NAPARI PROCESS: Built axis_labels=%s for projected_axis_components=%s",
-            axis_labels,
-            axis_projection.projected_axis_components,
-        )
+            labels: DimensionLabelMap = self._dimension_labels(
+                axis_projection.projected_axis_components,
+                axis_projection.component_values,
+                self.server.component_name_metadata,
+            )
+        else:
+            labels = {}
         self.server.layer_route_state.set_dimension_state(
             presentation.route_key,
             NapariDimensionLayerState(
-                labels=self._dimension_labels(
-                    axis_projection.projected_axis_components,
-                    axis_projection.component_values,
-                    self.server.component_name_metadata,
-                ),
+                labels=labels,
                 scalar_labels=scalar_labels,
                 presentation=presentation,
                 display_config=display_config,
@@ -1008,20 +1000,14 @@ class NapariDimensionLabelRouteResolver:
         if active_layer is not None:
             selected_route_key = self._route_key_for_layer(active_layer)
             if selected_route_key is None:
-                return NapariDimensionLabelRouteResolution(
-                    route_key=None,
-                    source=ActiveNonOpenHCSLayerRoute,
-                )
+                return ActiveNonOpenHCSLayerRoute.resolution()
 
         if updated_route_key is not None and self._route_matches_viewer_context(
             updated_route_key,
             viewer_ndim,
             current_step,
         ):
-            return NapariDimensionLabelRouteResolution(
-                route_key=updated_route_key,
-                source=UpdatedOpenHCSLayerRoute,
-            )
+            return UpdatedOpenHCSLayerRoute.resolution(updated_route_key)
 
         if selected_route_key is not None:
             if self._route_matches_viewer_context(
@@ -1029,31 +1015,19 @@ class NapariDimensionLabelRouteResolver:
                 viewer_ndim,
                 current_step,
             ):
-                return NapariDimensionLabelRouteResolution(
-                    route_key=selected_route_key,
-                    source=SelectedOpenHCSLayerRoute,
-                )
+                return SelectedOpenHCSLayerRoute.resolution(selected_route_key)
 
         route_key = self.server.layer_route_state.active_dimension_label_route
         if route_key is not None and self._route_matches_viewer_context(
             route_key, viewer_ndim, current_step
         ):
-            return NapariDimensionLabelRouteResolution(
-                route_key=route_key,
-                source=ActiveStreamRoute,
-            )
+            return ActiveStreamRoute.resolution(route_key)
 
         route_key = self._latest_compatible_route(viewer_ndim, current_step)
         if route_key is not None:
-            return NapariDimensionLabelRouteResolution(
-                route_key=route_key,
-                source=CompatibleStreamRoute,
-            )
+            return CompatibleStreamRoute.resolution(route_key)
 
-        return NapariDimensionLabelRouteResolution(
-            route_key=None,
-            source=MissingRoute,
-        )
+        return MissingRoute.resolution()
 
     def _route_key_for_layer(self, active_layer: NapariLayerHandle) -> str | None:
         for layer_key, layer in self.server.layer_route_state.layers.items():
@@ -3165,6 +3139,24 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
 class NapariViewerStateProjection(NapariViewerProjectionABC[ViewerStateControlOptions]):
     """Project live Napari route/component stores into agent-readable state."""
 
+    @classmethod
+    def compact_for_server(
+        cls,
+        server: NapariViewerServer,
+        *,
+        route_key: str | None = None,
+    ) -> NapariViewerStateProjection:
+        """Build a compact state projection omitting component values and payload summaries."""
+        return cls(
+            server=server,
+            viewer=server.require_viewer(),
+            request=ViewerStateControlOptions.from_overrides(
+                route_key=route_key,
+                include_component_values=False,
+                include_payload_summaries=False,
+            ),
+        )
+
     def state_controls(self) -> ViewerStateControlOptions:
         return self.request
 
@@ -3765,14 +3757,9 @@ class NapariNavigationControlAction(
 
     @staticmethod
     def _navigation_reply(server, request):
-        response = NapariViewerStateProjection(
-            server=server,
-            viewer=server.viewer,
-            request=ViewerStateControlOptions.from_overrides(
-                route_key=request.route_key,
-                include_component_values=False,
-                include_payload_summaries=False,
-            ),
+        response = NapariViewerStateProjection.compact_for_server(
+            server,
+            route_key=request.route_key,
         ).to_wire_mapping()
         response[ViewerControlResponseField.TYPE.value] = "navigation_ack"
         response[ViewerControlResponseField.MESSAGE.value] = (
