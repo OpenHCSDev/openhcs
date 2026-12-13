@@ -21,6 +21,7 @@ from arraypipe.payload.runtime_tabular_values import FieldsColumnarRows
 from arraypipe.util.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import (
     GranularityImageSeries,
     GranularitySamplingGrid,
@@ -211,13 +212,11 @@ class GranularityBatchSettings(SubsampleSizeBackgroundSubsampleSizeMixin):
 
 
 @dataclass(frozen=True, slots=True)
-class GranularityBatchInvocation:
+class GranularityBatchInvocation(ImageLabelsFieldsMixin):
     """One object-granularity request prepared for shared image-series execution."""
 
     index: int
     request: RuntimeBatchInvocationRequest
-    image: np.ndarray
-    labels: np.ndarray
     object_range: np.ndarray
     settings: GranularityBatchSettings
 

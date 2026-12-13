@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredObjectsInputOutputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
@@ -16,10 +16,10 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
 class ObjectTransformContractModule(
+    DeclaredObjectsInputOutputBindingsMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     MeasurementArtifactOutputModule,
@@ -36,17 +36,6 @@ class ObjectTransformContractModule(
         "Name the output objects",
         aliases=("Name the output object", "Name the masked objects"),
     )
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting,
-        ObjectLabelsArtifactType,
-    )
-    setting_bindings = (
-        input_objects_binding,
-        output_objects_binding,
-    )
 
 
 class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
@@ -57,17 +46,6 @@ class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
     )
     output_objects_setting = SettingNameFamily(
         "Name the output object", aliases=("Name the output objects",)
-    )
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting,
-        ObjectLabelsArtifactType,
-    )
-    setting_bindings = (
-        input_objects_binding,
-        output_objects_binding,
     )
 
 

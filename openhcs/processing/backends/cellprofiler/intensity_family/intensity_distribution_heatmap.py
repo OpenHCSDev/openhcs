@@ -13,16 +13,15 @@ from arraypipe.payload.runtime_image_values import project_image_mask_to_data_do
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_backend import RadialDistributionBackendStrategy
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import IntensityDistributionHeatmapRuntimeOutput
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 
 
 @dataclass(frozen=True, kw_only=True)
-class ImageLabelsMixin:
+class ImageLabelsMixin(ImageLabelsFieldsMixin):
     """Shared image, labels, slice_index declarations."""
 
     __slots__ = ()
 
-    image: np.ndarray
-    labels: np.ndarray
     slice_index: int
 
 

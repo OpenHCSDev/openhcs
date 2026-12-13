@@ -16,6 +16,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
 
 
 class EdgeMethod(Enum):
@@ -94,9 +95,7 @@ class EdgeEnhancementStrategyKey(EdgeEnhancementStrategyFields):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class EdgeEnhancementRequest(EdgeEnhancementStrategyFields):
-    image: np.ndarray
-    mask: np.ndarray
+class EdgeEnhancementRequest(ImageMaskFieldsMixin, EdgeEnhancementStrategyFields):
     automatic_threshold: bool
     automatic_low_threshold: bool
     sigma: float

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -21,6 +20,9 @@ from arraypipe.pipeline.function_contracts import composed_image_payload
 
 from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredImageInputOutputBindingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -101,6 +103,7 @@ def run_imagej_macro(
 
 
 class RunImagejMacroModule(
+    DeclaredImageInputOutputBindingsMixin,
     CellProfilerModule,
 ):
     module_name = "RunImagejMacro"
@@ -122,21 +125,11 @@ class RunImagejMacroModule(
     output_image_setting = "What should CellProfiler call the loaded image?"
     macro_variable_name_setting = "What variable name is your macro expecting?"
     macro_variable_value_setting = "What value should this variable have?"
+    input_image_repeated = True
+    output_image_repeated = True
+    output_image_parameter_name = "output_image_names"
 
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting,
-        ImageArtifactType,
-        repeated=True,
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting,
-        ImageArtifactType,
-        "output_image_names",
-        repeated=True,
-    )
     setting_bindings = (
-        input_image_binding,
-        output_image_binding,
         SettingToKeywordBinding(
             input_filename_setting,
             "input_filenames",

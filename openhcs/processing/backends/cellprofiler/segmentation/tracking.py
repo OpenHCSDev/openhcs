@@ -628,18 +628,6 @@ class MovementModel(Enum):
 
 
 @dataclass
-class TrackingResult:
-    """Tracking measurements for objects in current frame."""
-
-    slice_index: int
-    object_count: int
-    new_object_count: int
-    lost_object_count: int
-    split_count: int
-    merge_count: int
-
-
-@dataclass
 class ObjectTrackingData:
     """Per-object tracking data."""
 

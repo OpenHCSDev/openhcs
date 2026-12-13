@@ -3,10 +3,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
@@ -15,6 +13,9 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredImageInputOutputBindingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
@@ -24,10 +25,9 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
     repeating_setting_blocks,
 )
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-class UnmixColorsModule(CellProfilerModule):
+class UnmixColorsModule(DeclaredImageInputOutputBindingsMixin, CellProfilerModule):
     module_name = "UnmixColors"
     function_name = "unmix_colors"
     input_image_setting = SettingNameFamily(
@@ -41,16 +41,6 @@ class UnmixColorsModule(CellProfilerModule):
     green_absorbance_setting = "Green absorbance"
     blue_absorbance_setting = "Blue absorbance"
     stain_count_setting = "Stain count"
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
-    )
-    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
-        output_image_binding,
-    )
 
     @dataclass(frozen=True, slots=True)
     class OutputRow:

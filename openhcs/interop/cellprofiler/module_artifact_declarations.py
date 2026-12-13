@@ -60,6 +60,7 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 
 
 class DirectCallableCellProfilerModule(CellProfilerModule):
@@ -71,7 +72,95 @@ class DirectCallableCellProfilerModule(CellProfilerModule):
         return None
 
 
-class StandardImageInputOutputSettingsMixin:
+class DeclaredImageInputOutputBindingsMixin(CellProfilerModuleSettings):
+    """Derive input/output image bindings from declared setting names."""
+
+    input_image_setting: ClassVar[str | SettingNameFamily]
+    output_image_setting: ClassVar[str | SettingNameFamily]
+    input_image_repeated: ClassVar[bool] = False
+    output_image_repeated: ClassVar[bool] = False
+    output_image_parameter_name: ClassVar[str | None] = None
+    input_image_binding: ClassVar[SettingToKeywordBinding]
+    output_image_binding: ClassVar[SettingToKeywordBinding]
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if hasattr(cls, "input_image_setting") and (
+            not hasattr(cls, "input_image_binding")
+            or "input_image_setting" in cls.__dict__
+            or "input_image_repeated" in cls.__dict__
+        ):
+            cls.input_image_binding = SettingToKeywordBinding.input(
+                cls.input_image_setting,
+                ImageArtifactType,
+                repeated=cls.input_image_repeated,
+            )
+        if hasattr(cls, "output_image_setting") and (
+            not hasattr(cls, "output_image_binding")
+            or "output_image_setting" in cls.__dict__
+            or "output_image_repeated" in cls.__dict__
+            or "output_image_parameter_name" in cls.__dict__
+        ):
+            cls.output_image_binding = SettingToKeywordBinding.output(
+                cls.output_image_setting,
+                ImageArtifactType,
+                cls.output_image_parameter_name,
+                repeated=cls.output_image_repeated,
+            )
+
+    @classmethod
+    def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
+        inherited = super().declared_setting_bindings()
+        declared: list[SettingToKeywordBinding] = []
+        if hasattr(cls, "input_image_binding") and cls.input_image_binding not in inherited:
+            declared.append(cls.input_image_binding)
+        if hasattr(cls, "output_image_binding") and cls.output_image_binding not in inherited:
+            declared.append(cls.output_image_binding)
+        return (*declared, *inherited)
+
+
+class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
+    """Derive input/output object-label bindings from declared setting names."""
+
+    input_objects_setting: ClassVar[str | SettingNameFamily]
+    output_objects_setting: ClassVar[str | SettingNameFamily]
+    input_objects_runtime_parameter_name: ClassVar[str] = "labels"
+    input_objects_binding: ClassVar[SettingToKeywordBinding]
+    output_objects_binding: ClassVar[SettingToKeywordBinding]
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if hasattr(cls, "input_objects_setting") and (
+            not hasattr(cls, "input_objects_binding")
+            or "input_objects_setting" in cls.__dict__
+            or "input_objects_runtime_parameter_name" in cls.__dict__
+        ):
+            cls.input_objects_binding = SettingToKeywordBinding.input(
+                cls.input_objects_setting,
+                ObjectLabelsArtifactType,
+                runtime_parameter_name=cls.input_objects_runtime_parameter_name,
+            )
+        if hasattr(cls, "output_objects_setting") and (
+            not hasattr(cls, "output_objects_binding")
+            or "output_objects_setting" in cls.__dict__
+        ):
+            cls.output_objects_binding = SettingToKeywordBinding.output(
+                cls.output_objects_setting,
+                ObjectLabelsArtifactType,
+            )
+
+    @classmethod
+    def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
+        inherited = super().declared_setting_bindings()
+        declared: list[SettingToKeywordBinding] = []
+        if hasattr(cls, "input_objects_binding") and cls.input_objects_binding not in inherited:
+            declared.append(cls.input_objects_binding)
+        if hasattr(cls, "output_objects_binding") and cls.output_objects_binding not in inherited:
+            declared.append(cls.output_objects_binding)
+        return (*declared, *inherited)
+
+
+class StandardImageInputOutputSettingsMixin(DeclaredImageInputOutputBindingsMixin):
     """Shared standard input/output image setting names and bindings."""
 
     input_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
@@ -80,21 +169,10 @@ class StandardImageInputOutputSettingsMixin:
     output_image_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
         "Name the output image"
     )
-    input_image_binding: ClassVar[SettingToKeywordBinding] = (
-        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType)
-    )
-    output_image_binding: ClassVar[SettingToKeywordBinding] = (
-        SettingToKeywordBinding.output(output_image_setting, ImageArtifactType)
-    )
 
 
 class StandardImageTransformSettingsMixin(StandardImageInputOutputSettingsMixin):
     """Shared default (input_image_binding, output_image_binding) tuple."""
-
-    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        StandardImageInputOutputSettingsMixin.input_image_binding,
-        StandardImageInputOutputSettingsMixin.output_image_binding,
-    )
 
 
 class ArtifactExportModule(DirectCallableCellProfilerModule):

@@ -22,6 +22,7 @@ from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredObjectsInputOutputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
@@ -268,6 +269,7 @@ def split_or_merge_objects_per_parent(
 
 
 class SplitOrMergeObjectsModule(
+    DeclaredObjectsInputOutputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,
@@ -285,13 +287,6 @@ class SplitOrMergeObjectsModule(
         "Select the grayscale image to guide merging"
     )
     parent_objects_setting = SettingNameFamily("Select the parent object")
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting,
-        ObjectLabelsArtifactType,
-    )
     parent_objects_binding = SettingToKeywordBinding.input(
         parent_objects_setting,
         ObjectLabelsArtifactType,
@@ -316,9 +311,7 @@ class SplitOrMergeObjectsModule(
         parse_cellprofiler_bool,
     )
     setting_bindings = (
-        input_objects_binding,
         parent_objects_binding,
-        output_objects_binding,
         guide_image_binding,
         operation_binding,
         SettingToKeywordBinding(

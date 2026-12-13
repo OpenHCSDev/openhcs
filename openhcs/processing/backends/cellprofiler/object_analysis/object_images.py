@@ -13,7 +13,7 @@ from arraypipe.callable.processing_contracts import (
     Pure3DContract,
 )
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
 from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
@@ -26,11 +26,11 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.util.numba_runtime import njit
 
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
-from typing import Annotated, ClassVar
+from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
@@ -43,7 +43,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )
@@ -54,7 +53,6 @@ from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
-    coerce_cellprofiler_enum,
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
@@ -99,11 +97,9 @@ class ConvertObjectsToImageModule(
 
 
 @dataclass(frozen=True, slots=True)
-class ObjectConversionStats(MeasurementFeatureRecord):
+class ObjectConversionStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRecord):
     """ConvertImageToObjects summary row."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    object_count: int
     mean_area: float
     total_area: int
 

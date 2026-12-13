@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated, Tuple, TypeAlias
+from typing import Tuple, TypeAlias
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
@@ -15,6 +15,7 @@ from arraypipe.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
 )
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
 from arraypipe.memory import numpy
 from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
@@ -221,12 +222,10 @@ class IdentifyTertiaryObjectsModule(
 ObjectLabelSource: TypeAlias = ObjectLabelValue
 
 
-@dataclass
-class TertiaryObjectStats:
+@dataclass(frozen=True, slots=True)
+class TertiaryObjectStats(AnnotatedSliceObjectCountStatsMixin):
     """Runtime measurements emitted by IdentifyTertiaryObjects."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    object_count: int
     mean_area: float
     primary_parent_count: int
     secondary_parent_count: int

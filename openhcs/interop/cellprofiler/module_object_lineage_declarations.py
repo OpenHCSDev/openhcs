@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, ClassVar
+from typing import Any
 
 from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
@@ -21,6 +21,7 @@ from arraypipe.steps.function_runtime import RuntimeFunctionOutput
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredObjectsInputOutputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
@@ -218,15 +219,13 @@ class ParentChildLineageArtifactOutputModule(
 
 
 class ObjectLineageTransformContractModule(
+    DeclaredObjectsInputOutputBindingsMixin,
     ParentChildLineageArtifactOutputModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
 ):
     """Parent for one-object-input modules that emit object lineage."""
-
-    input_objects_binding: ClassVar[SettingToKeywordBinding]
-    output_objects_binding: ClassVar[SettingToKeywordBinding]
 
     @classmethod
     def artifact_output_relations(

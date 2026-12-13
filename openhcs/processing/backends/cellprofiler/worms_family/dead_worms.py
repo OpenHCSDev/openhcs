@@ -24,8 +24,8 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
-from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -41,11 +41,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
 
 
 @dataclass(frozen=True, slots=True)
-class DeadWormStats(MeasurementFeatureRecord):
+class DeadWormStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRecord):
     """IdentifyDeadWorms summary carrier retained for runtime diagnostics."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    object_count: int
     mean_center_x: float
     mean_center_y: float
     mean_angle: float

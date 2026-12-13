@@ -68,10 +68,10 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_summaries import (
 )
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     NeuriteAdmissionResult,
-    _expand_skeleton_ownership,
     _render_owned_skeleton,
     _TopologyResult,
 )
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology_primitives import _expand_skeleton_ownership
 from openhcs.processing.backends.analysis.neurite_owned_topology import _analyze_owned_topology
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import (
     EnhanceMethod,

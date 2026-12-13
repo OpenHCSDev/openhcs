@@ -23,6 +23,7 @@ from typing import TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 from openhcs.processing.backends.cellprofiler.measurements.zernike_descriptors import (
     IntensityZernikeFeatureAuthority,
     IntensityZernikeMeasurementFeature,
@@ -152,11 +153,9 @@ class ZernikeIntensityDebugTrace(_ZernikeLabelCoordinatesFields):
 
 
 @dataclass(frozen=True, slots=True)
-class IntensityZernikeMeasurementRowsRequest:
+class IntensityZernikeMeasurementRowsRequest(ImageLabelsFieldsMixin):
     """Backend request for wide intensity-Zernike measurement columns."""
 
-    image: np.ndarray
-    labels: np.ndarray
     max_order: int
     include_phase: bool
     source_image_name: str
