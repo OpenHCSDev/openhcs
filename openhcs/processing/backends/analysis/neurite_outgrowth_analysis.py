@@ -7,10 +7,8 @@ from itertools import combinations
 import numpy as np
 from scipy import ndimage as ndi
 
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
-    _ResolvedCrossing,
-    _TopologyResult,
-)
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology_primitives import _ResolvedCrossing
 from openhcs.processing.backends.analysis.neurite_topology_helpers import (
     _crossing_pairs,
     _junction_node_clusters,

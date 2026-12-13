@@ -5,12 +5,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
@@ -25,6 +24,7 @@ from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
 from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels import (
     _apply_circle_mask_numba,
     _centers_of_labels_numba,
@@ -316,10 +316,8 @@ class GridDefinition(SpatialGridSpacingFields):
         return _mask_grid_labels_by_filtered_guides_numba(grid_labels, label_array)
 
 
-@dataclass
-class GridObjectStats(MeasurementFeatureRecord):
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    object_count: int
+@dataclass(frozen=True, slots=True)
+class GridObjectStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRecord):
     grid_rows: int
     grid_columns: int
     shape_type: str

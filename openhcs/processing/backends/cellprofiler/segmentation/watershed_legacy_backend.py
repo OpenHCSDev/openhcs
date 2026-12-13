@@ -13,6 +13,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
 
 NDIMAGE_CONSTANT_MODE = "constant"
 
@@ -68,12 +69,10 @@ class NumbaNumpyLegacyWatershedBackendStrategy(NumbaNumpyDefaultBackend, LegacyW
 
 
 @dataclass(frozen=True, slots=True)
-class LegacyWatershedRequest:
+class LegacyWatershedRequest(ImageMaskFieldsMixin):
     """Validated legacy watershed inputs shared across whole-volume and plane paths."""
 
-    image: np.ndarray
     markers: np.ndarray
-    mask: np.ndarray
     connectivity: int | np.ndarray
     prefer_fast: bool
 

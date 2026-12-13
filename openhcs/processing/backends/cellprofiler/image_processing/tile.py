@@ -14,6 +14,9 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredImageInputOutputBindingsMixin,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -44,7 +47,7 @@ def _parse_tile_assembly_method(value: str) -> str:
     return normalized
 
 
-class TileModule(CellProfilerModule):
+class TileModule(DeclaredImageInputOutputBindingsMixin, CellProfilerModule):
     module_name = "Tile"
     function_name = "tile"
     input_image_setting = SettingNameFamily("Select an input image")
@@ -60,16 +63,10 @@ class TileModule(CellProfilerModule):
     auto_columns_setting = SettingNameFamily(
         "Automatically calculate number of columns?"
     )
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
     additional_image_binding = SettingToKeywordBinding.input(
         additional_image_setting,
         ImageArtifactType,
         repeated=True,
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
     )
     assembly_method_binding = SettingToKeywordBinding(
         assembly_method_setting,
@@ -77,9 +74,7 @@ class TileModule(CellProfilerModule):
         _parse_tile_assembly_method,
     )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
         additional_image_binding,
-        output_image_binding,
         assembly_method_binding,
         SettingToKeywordBinding(rows_setting, "rows", parse_cellprofiler_int),
         SettingToKeywordBinding(columns_setting, "columns", parse_cellprofiler_int),

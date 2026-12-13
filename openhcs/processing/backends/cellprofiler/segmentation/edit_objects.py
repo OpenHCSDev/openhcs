@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
-    ObjectLabelsArtifactType,
 )
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -155,16 +154,7 @@ class EditObjectsManuallyModule(
         guide_image_setting,
         ImageArtifactType,
     )
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting,
-        ObjectLabelsArtifactType,
-    )
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_objects_binding,
-        output_objects_binding,
         guide_image_binding,
         SettingToKeywordBinding(
             "Numbering of the edited objects",

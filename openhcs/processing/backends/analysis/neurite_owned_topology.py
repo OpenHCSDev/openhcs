@@ -4,10 +4,8 @@ import numpy as np
 from skimage.measure import regionprops
 
 from openhcs.processing.backends.analysis.neurite_outgrowth_analysis import _analyze_topology
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
-    _ResolvedCrossing,
-    _TopologyResult,
-)
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology_primitives import _ResolvedCrossing
 
 
 def _analyze_owned_topology(

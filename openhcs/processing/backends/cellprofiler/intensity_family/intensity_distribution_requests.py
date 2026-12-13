@@ -9,6 +9,7 @@ from metaclass_registry.caches import ProcessLocalBoundedCache
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import BinCountWantsScaledMixin
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import SecondaryPropagationBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import ArrayContentIdentity
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 
 
 @dataclass
@@ -203,13 +204,12 @@ class RadialLabelGeometry:
 
 @dataclass(frozen=True, kw_only=True)
 class RadialDistributionMeasureRequest(
+    ImageLabelsFieldsMixin,
     BinCountWantsScaledMixin,
     CenterLabelsCentersIMixin,
 ):
     """Complete per-plane radial-distribution measurement request."""
 
-    image: np.ndarray
-    labels: np.ndarray
     d_to_edge: np.ndarray
     d_from_center: np.ndarray
 

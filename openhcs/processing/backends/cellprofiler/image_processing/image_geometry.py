@@ -26,6 +26,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
     StandardImageInputOutputSettingsMixin,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
 from openhcs.interop.cellprofiler.setting_names import setting_values
 
 from openhcs.processing.backends.cellprofiler.image_processing.flip_and_rotate import (
@@ -238,11 +239,8 @@ class CellProfilerPlaneGeometry:
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerImageMaskPlane:
+class CellProfilerImageMaskPlane(ImageMaskFieldsMixin):
     """One image plane paired with a binary mask in the same XY geometry."""
-
-    image: np.ndarray
-    mask: np.ndarray
 
     def __post_init__(self) -> None:
         geometry = CellProfilerPlaneGeometry.from_image_plane(self.image)

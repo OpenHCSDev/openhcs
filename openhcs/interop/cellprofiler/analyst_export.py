@@ -52,8 +52,8 @@ from typing import cast, Any
 import numpy as np
 
 
-from openhcs.interop.cellprofiler.analyst_projection import (
-    CellProfilerAnalystProjection,
+from openhcs.interop.cellprofiler.analyst_projection import CellProfilerAnalystProjection
+from openhcs.interop.cellprofiler.analyst_projection_types import (
     CPADeclaredDtype,
     CPARelationshipTable,
 )

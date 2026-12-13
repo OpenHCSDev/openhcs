@@ -7,6 +7,7 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.util.process_environment import parse_bool_string
 
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import PlaneObjectCountStats
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
     adapt_structuring_element_rank,
@@ -98,11 +99,9 @@ class WatershedSeedMethod(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
-class WatershedStats:
+class WatershedStats(PlaneObjectCountStats):
     """Watershed object-count measurement row."""
 
-    slice_index: int
-    object_count: int
     mean_area: float
 
 

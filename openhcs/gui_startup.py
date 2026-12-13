@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from arraypipe.desktop.gui_startup import GuiStartupAppSpec, run_gui_startup
+from arraypipe.desktop.gui_startup import run_gui_startup
+from arraypipe.desktop.gui_startup_window import GuiStartupAppSpec
 
 STARTUP_HANDOFF_EVENT_ENVIRONMENT = "OPENHCS_STARTUP_HANDOFF_EVENT"
 

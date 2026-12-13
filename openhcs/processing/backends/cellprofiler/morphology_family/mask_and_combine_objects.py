@@ -161,12 +161,6 @@ class MaskObjectsModule(
     )
     masking_image_setting = SettingNameFamily("Select the masking image")
     masking_objects_setting = SettingNameFamily("Select the masking object")
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting, ObjectLabelsArtifactType, runtime_parameter_name="labels"
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting, ObjectLabelsArtifactType
-    )
     masking_image_binding = SettingToKeywordBinding.input(
         masking_image_setting, ImageArtifactType, runtime_parameter_name="mask"
     )
@@ -176,9 +170,7 @@ class MaskObjectsModule(
 
     setting_bindings = (
         masking_image_binding,
-        input_objects_binding,
         masking_objects_binding,
-        output_objects_binding,
         SettingToKeywordBinding(
             "Handling of objects that are partially masked",
             "overlap_handling",

@@ -44,6 +44,8 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DeclaredImageInputOutputBindingsMixin,
+    DeclaredObjectsInputOutputBindingsMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
@@ -120,6 +122,8 @@ class StraightenWormsSpecialInputPolicy:
 
 
 class StraightenWormsModule(
+    DeclaredObjectsInputOutputBindingsMixin,
+    DeclaredImageInputOutputBindingsMixin,
     StraightenWormsSpecialInputPolicy,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,
@@ -142,20 +146,9 @@ class StraightenWormsModule(
     image_count_setting = "Image count"
     training_file_location_setting = "Training set file location"
     training_file_name_setting = "Training set file name"
-    input_objects_binding = SettingToKeywordBinding.input(
-        input_objects_setting,
-        ObjectLabelsArtifactType,
-        runtime_parameter_name="worm_labels",
-    )
-    output_objects_binding = SettingToKeywordBinding.output(
-        output_objects_setting, ObjectLabelsArtifactType
-    )
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType, repeated=True
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType, repeated=True
-    )
+    input_objects_runtime_parameter_name = "worm_labels"
+    input_image_repeated = True
+    output_image_repeated = True
     worm_width_binding = SettingToKeywordBinding(
         worm_width_setting,
         "worm_width",
@@ -187,10 +180,6 @@ class StraightenWormsModule(
         transverse_segments_binding,
         longitudinal_stripes_binding,
         alignment_binding,
-        input_objects_binding,
-        output_objects_binding,
-        input_image_binding,
-        output_image_binding,
     )
 
     @classmethod

@@ -11,6 +11,7 @@ from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConf
 from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (
     ObjectCountTransitionStats,
     positive_dense_label_count,
@@ -233,11 +234,9 @@ class SplitOrMergeStats(ObjectCountTransitionStats):
 
 
 @dataclass(frozen=True)
-class SplitOrMergeRequest:
+class SplitOrMergeRequest(ImageLabelsFieldsMixin):
     """Complete semantic request for SplitOrMergeObjects."""
 
-    image: np.ndarray
-    labels: np.ndarray
     operation: SplitOrMergeOperation
     merge_method: SplitOrMergeMergeMethod
     output_object_type: SplitOrMergeOutputObjectType

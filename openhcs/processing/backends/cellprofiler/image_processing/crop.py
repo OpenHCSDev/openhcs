@@ -30,6 +30,7 @@ from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
+    StandardImageInputOutputSettingsMixin,
 )
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -69,6 +70,7 @@ class CropMask(ArtifactSidecarRole):
 
 
 class CropModule(
+    StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
     SourceQualifiedWideMeasurementRowsModule,
@@ -103,8 +105,6 @@ class CropModule(
     shape_setting: ClassVar[str] = "Select the cropping shape"
     method_setting: ClassVar[str] = "Select the cropping method"
     removal_setting: ClassVar[str] = "Remove empty rows and columns?"
-    input_image_setting: ClassVar[str] = "Select the input image"
-    output_image_setting: ClassVar[str] = "Name the output image"
     mask_image_setting: ClassVar[str] = "Select the masking image"
     previous_image_setting: ClassVar[str] = "Select the image with a cropping mask"
     objects_setting: ClassVar[str] = "Select the objects"
@@ -113,9 +113,6 @@ class CropModule(
     ellipse_center_setting: ClassVar[str] = "Coordinates of ellipse center"
     ellipse_x_radius_setting: ClassVar[str] = "Ellipse radius, X direction"
     ellipse_y_radius_setting: ClassVar[str] = "Ellipse radius, Y direction"
-    input_image_binding = SettingToKeywordBinding.input(
-        input_image_setting, ImageArtifactType
-    )
     mask_image_binding = SettingToKeywordBinding.input(
         mask_image_setting, ImageArtifactType, runtime_parameter_name="topology_inputs"
     )
@@ -124,9 +121,6 @@ class CropModule(
         ImageArtifactType,
         runtime_parameter_name="topology_inputs",
         sidecar_role=CropMask,
-    )
-    output_image_binding = SettingToKeywordBinding.output(
-        output_image_setting, ImageArtifactType
     )
     objects_binding = SettingToKeywordBinding.input(
         objects_setting,
@@ -246,10 +240,8 @@ class CropModule(
             return self is type(self).ALL
 
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
-        input_image_binding,
         mask_image_binding,
         previous_image_binding,
-        output_image_binding,
         objects_binding,
         SettingToKeywordBinding(
             shape_setting,

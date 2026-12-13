@@ -13,6 +13,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_types impor
     WatershedMethod,
     WatershedParameters,
 )
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
 
 
 def watershed_xy_downsample_factors(ndim: int, factor: int) -> tuple[int, ...]:
@@ -154,11 +155,9 @@ def watershed_image_array(value: object, *, parameter_name: str) -> np.ndarray:
 
 
 @dataclass(frozen=True, slots=True)
-class WatershedInputs:
-    image: np.ndarray
+class WatershedInputs(ImageMaskFieldsMixin):
     intensity_image: np.ndarray | None
     binary: np.ndarray
-    mask: np.ndarray
     markers: np.ndarray | None
 
     @classmethod
