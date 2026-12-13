@@ -7,8 +7,8 @@ from itertools import product
 import numpy as np
 from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
-from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_axis_presentation import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataField
 from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
@@ -92,7 +92,7 @@ def _build_nd_points(
     excluded = {
         "label",
         "component",
-        ROIFractionalZ.FIELD,
+        ROIFractionalZ.field_name(),
         NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
     }
     feature_fields = {

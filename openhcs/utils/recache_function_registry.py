@@ -30,7 +30,7 @@ from arraybridge.decorators import DtypeConversionConfig, SliceBySliceRuntimePar
 from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.callable.registry_service import RegistryService
 
-from openhcs.processing import func_registry
+from arraypipe.callable import virtual_module_registry as func_registry
 from openhcs.processing.backends.analysis.cache_utils import (
     clear_library_cache,
     get_cache_status,
@@ -85,10 +85,9 @@ def recache_function_registry():
 
     # Step 2: Force clear and reset the registry
     print("🧹 Clearing and resetting function registry...")
-    with func_registry._registry_lock:
-        func_registry._registry_initialized = False
-        CustomFunctionRuntimeRegistry.clear()
-        RegistryService.clear_metadata_cache()
+    func_registry.reset_registry_initialization()
+    CustomFunctionRuntimeRegistry.clear()
+    RegistryService.clear_metadata_cache()
 
     # Step 3: Force re-initialization
     print("🔄 Force re-initializing function registry...")

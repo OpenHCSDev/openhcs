@@ -34,7 +34,7 @@ class Microscopy(AxisFamily):
         "openhcs.microscopes",
         "openhcs.domains.microscopy.analysis_consolidation",
         "openhcs.domains.microscopy.native_threading",
-        "openhcs.runtime.viewer.viewer_streaming_lifecycle",
+        "arraypipe.runtime.viewer.viewer_streaming_lifecycle",
         "openhcs.interop.cellprofiler.dataset_scope",
         "openhcs.interop.cellprofiler.pipeline_importer",
     )

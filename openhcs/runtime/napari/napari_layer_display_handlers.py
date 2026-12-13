@@ -22,7 +22,7 @@ from arraypipe.runtime.viewer.viewer_measurement_controls import (
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_point_metadata import ROIFractionalZ
 from openhcs.runtime.napari.napari_layer_display_arrays import (
     _build_nd_image_array,
     _build_nd_points,

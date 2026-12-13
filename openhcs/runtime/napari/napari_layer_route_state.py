@@ -32,7 +32,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_route_component_tracker import ViewerRouteComponentValueTracker
+from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerRouteComponentValueTracker
 
 
 @dataclass(frozen=True)

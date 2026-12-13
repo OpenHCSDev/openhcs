@@ -24,7 +24,7 @@ from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.domains.microscopy.roi.source_metadata import ROIPlaneMetadata
+from arraypipe.payload.roi_source_metadata import ROIPlaneMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,

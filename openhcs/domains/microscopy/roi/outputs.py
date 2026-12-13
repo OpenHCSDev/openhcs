@@ -12,8 +12,8 @@ from arraypipe.source.source_image_identity import (
 from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from zmqruntime.viewer_protocol import ViewerWireValue
 
-from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
-from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
+from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 
 
 @dataclass(frozen=True)

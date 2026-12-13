@@ -50,11 +50,11 @@ from openhcs.constants import Backend
 from arraypipe.axes.component_filters import ComponentFilters
 from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
 from arraypipe.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
-from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
+from arraypipe.runtime.viewer.viewer_streaming_lifecycle import (
     RoiStreamingRequest,
     StreamingViewerLifecycle,
 )
-from openhcs.runtime.viewer.viewer_streaming_service import (
+from arraypipe.runtime.viewer.viewer_streaming_service import (
     FullWindowImageStreamingRequest,
     ImageStreamingRequest,
     StreamingService,
