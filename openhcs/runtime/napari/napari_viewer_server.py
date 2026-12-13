@@ -6,6 +6,7 @@ visualization of tensors during pipeline execution.
 """
 from __future__ import annotations
 
+from arraypipe.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.axes.viewer_batch_payloads import (
@@ -74,6 +75,7 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerNavigationControlOptions,
     ViewerPayloadProjectionOptions,
 )
+from arraypipe.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
@@ -129,7 +131,6 @@ from zmqruntime.viewer_protocol import (
     ViewerSourceSpatialDomainPayload,
 )
 
-from openhcs.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from openhcs.napari_roi_manager import QRoiManager
 from openhcs.runtime.napari.napari_axis_presentation import (
     DimensionLabelMap,
@@ -191,7 +192,6 @@ from openhcs.runtime.viewer.viewer_route_component_tracker import (
     ViewerLayerAxisProjectionRequestBuilder,
     ViewerRouteComponentValueTracker,
 )
-from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,

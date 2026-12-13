@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass
 from importlib.metadata import distribution
 from pathlib import Path
 
+from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from arraypipe.execution.native_threading import configure_native_thread_environment
 from arraypipe.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
@@ -26,7 +27,6 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
 import openhcs
-from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
 from openhcs.mcp.dev_client_runner import McpDevClient

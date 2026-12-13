@@ -27,7 +27,13 @@ from pathlib import Path
 from typing import Any
 
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
+from arraypipe.agent.dto.viewer import (
+    ViewerWindowSnapshotRequest,
+    ViewerWindowSnapshotResult,
+)
+from arraypipe.agent.services.viewer_window_service import ViewerWindowService
 from arraypipe.mcp.control_timeout import McpUiBridgeTimeoutPolicy
+from arraypipe.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 import openhcs  # noqa: F401  # Activate recorded source dependencies before UI imports.
 
@@ -59,10 +65,6 @@ from formbridge.bridge.dto import (
     UiWindowSnapshotRequest,
     UiWindowSnapshotResult,
 )
-from openhcs.agent.dto.viewer import (
-    ViewerWindowSnapshotRequest,
-    ViewerWindowSnapshotResult,
-)
 from formbridge.bridge.service import (
     UiBridgeCloseWindowOperation,
     UiBridgeInvokeActionOperation,
@@ -75,8 +77,6 @@ from formbridge.bridge.service import (
     UiBridgeSnapshotWindowOperation,
     UiBridgeWidgetTreeOperation,
 )
-from openhcs.agent.services.viewer_window_service import ViewerWindowService
-from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from scripts.gallery_catalog import (
     SOURCE_CAPTURE_EVIDENCE_RECORD_NAME,
     FunctionSelectorCaptureTarget,

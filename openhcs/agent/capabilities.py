@@ -54,13 +54,12 @@ from arraypipe.agent.dto.pipeline import (
     PipelineValidationRequest,
     PipelineValidationResult,
 )
+from arraypipe.agent.dto.viewer import ViewerEndpointDiscoveryResult
 
 from openhcs.agent import (
     ui_bridge_capabilities as ui_bridge_capabilities,
 )
-from openhcs.agent import (
-    viewer_capabilities as viewer_capabilities,
-)
+from arraypipe.agent import viewer_capabilities
 from arraypipe.agent.dto.architecture import (
     ArchitectureTopic,
     ArchitectureTopicPage,
@@ -93,7 +92,6 @@ from arraypipe.agent.dto.session import (
     SessionEventsRequest,
     SessionEventSummary,
 )
-from openhcs.agent.dto.viewer import ViewerEndpointDiscoveryResult
 from arraypipe.agent.ui_connection import AgentConnectionRequestServiceInvocation
 from arraypipe.authoring.session.operations import HeadlessOperation, SessionOperation
 from arraypipe.authoring.session.views import DatasetListView, PipelineStepsView

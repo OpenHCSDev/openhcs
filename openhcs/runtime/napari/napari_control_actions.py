@@ -8,6 +8,10 @@ from functools import partial
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.agent.dto.viewer import (
+    ViewerWindowDescriptor,
+    ViewerWindowLayerRetirementRequest,
+)
 from arraypipe.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 from arraypipe.runtime.viewer.viewer_control_protocol import (
     ApplicationViewerControlMessageType,
@@ -36,6 +40,7 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerNativeWindowControlOptions,
     ViewerPayloadProjectionOptions,
 )
+from arraypipe.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotService
 from napari.layers import Image
 from napari.layers.base._base_constants import Blending
 from napari.utils.colormaps import ensure_colormap
@@ -49,10 +54,6 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
-from openhcs.agent.dto.viewer import (
-    ViewerWindowDescriptor,
-    ViewerWindowLayerRetirementRequest,
-)
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import NapariNativeWindowPresentation
 from openhcs.runtime.napari.napari_viewer_models import (
@@ -74,7 +75,6 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariViewerServer,
     NapariViewerStateProjection,
 )
-from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotService
 
 
 class NapariStateControlAction(NapariAppliedFrameControlAction):

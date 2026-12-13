@@ -10,6 +10,7 @@ from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     agent_capabilities,
 )
+from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from arraypipe.execution.execution_state import ExecutionCompleted
 from arraypipe.mcp.dev_client_models import McpDevToolBatchResponse
 from arraypipe.runtime.viewer.viewer_control_protocol import (
@@ -21,7 +22,6 @@ from zmqruntime.messages import ControlMessageType
 from openhcs.agent.dto.plate import PlateFileQueryResult
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from arraypipe.agent.dto.session import DatasetListState, DatasetRowState
-from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.runtime.viewer.viewer_families import ViewerType
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec

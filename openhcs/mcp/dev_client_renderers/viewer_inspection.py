@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from arraypipe.agent.dto.viewer import ViewerWindowProbeResult, ViewerWindowStateResult
+from arraypipe.agent.dto.viewer_sample_roi_dto import ViewerWindowRoiSummaryResult
+from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from arraypipe.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from objectstate import ScopeKey
 
-from openhcs.agent.dto.viewer import ViewerWindowProbeResult, ViewerWindowStateResult
-from openhcs.agent.dto.viewer_sample_roi_dto import ViewerWindowRoiSummaryResult
-from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.mcp.dev_client_renderers.viewer import ViewerResultRenderer
 
 

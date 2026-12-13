@@ -3,10 +3,10 @@ from __future__ import annotations
 import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.viewer import ViewerWindowStateRequest
+from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from python_introspect import JsonValue
 
-from openhcs.agent.dto.viewer import ViewerWindowStateRequest
-from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.mcp.dev_client_cli_models import (
     ViewerConnectionArguments,
     add_viewer_connection_options,

@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from inspect import Parameter
 
+from arraypipe.agent.viewer_capabilities import ViewerCapabilityMcpBinder
 from arraypipe.mcp.server import McpCapabilityBinder, McpServerProfile
+from arraypipe.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from arraypipe.util.jsonable import JsonValue
 from formbridge.bridge.transport import UiBridgeConnectionSpec
 
 from arraypipe.agent.ui_connection import UiBridgeCapabilityMcpBinder
-from openhcs.agent.viewer_capabilities import ViewerCapabilityMcpBinder
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,
@@ -22,7 +23,6 @@ from openhcs.mcp.server_connection_args import (
     McpViewerConnectionToolFields,
     UiBridgeConnectionToolArgs,
 )
-from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 
 class OpenHCSMcpCapabilityBinder(

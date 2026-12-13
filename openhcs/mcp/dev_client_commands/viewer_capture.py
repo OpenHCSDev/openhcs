@@ -3,15 +3,15 @@ from __future__ import annotations
 import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
-from python_introspect import JsonValue
-
-from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
-from openhcs.agent.dto.viewer import (
+from arraypipe.agent.dto.viewer import (
     ViewerNativeViewportPresentation,
     ViewerWindowSnapshotRequest,
     ViewerWindowViewportRequest,
 )
-from openhcs.agent.dto.viewer_sample_roi_dto import ViewerWindowImageSampleRequest
+from arraypipe.agent.dto.viewer_sample_roi_dto import ViewerWindowImageSampleRequest
+from python_introspect import JsonValue
+
+from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 from openhcs.mcp.dev_client_cli_models import (
     ViewerConnectionArguments,
     add_viewer_connection_options,

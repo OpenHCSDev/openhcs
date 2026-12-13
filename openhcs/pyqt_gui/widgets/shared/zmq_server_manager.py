@@ -6,6 +6,7 @@ import logging
 
 from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QTreeWidgetItem
+from arraypipe.agent.services.viewer_endpoint_discovery import discover_viewer_endpoints
 from arraypipe.progress.registry import registry
 from arraypipe.progress.types import ProgressEvent, as_execution_server_info
 from formbridge.services.tree_item_key import EndpointPortProviderABC
@@ -32,7 +33,6 @@ from formbridge.bridge.dto import (
     UiLiveOverviewSection,
     UiLiveOverviewSeverity,
 )
-from openhcs.agent.services.viewer_endpoint_discovery import discover_viewer_endpoints
 from openhcs.agent.ui_bridge_identities import ZmqServerManagerWindowIdentity
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import ProgressUIConfig

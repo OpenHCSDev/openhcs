@@ -9,16 +9,16 @@ from typing import ClassVar, Generic, TypeVar
 
 from arraypipe.agent.capability_declarations import AgentCapabilityDeclaration
 from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+from arraypipe.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from arraypipe.mcp.control_timeout import (
     McpControlTimeoutPolicy,
     McpUiBridgeTimeoutPolicy,
 )
 from arraypipe.mcp.dev_client_call_models import McpDevCliUsageError
+from arraypipe.mcp.viewer_timeout import McpViewerTimeoutPolicy
 from python_introspect import JsonValue
 from zmqruntime.config import TransportMode
 
-from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 AliasValueT = TypeVar("AliasValueT")
 

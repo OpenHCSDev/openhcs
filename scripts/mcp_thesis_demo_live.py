@@ -8,6 +8,10 @@ compiler/executor path. It is not a headless substitute for the demo.
 from __future__ import annotations
 
 from arraypipe.agent.capabilities import DescribeConfigSchemaCapability
+from arraypipe.agent.viewer_capabilities import (
+    SampleViewerWindowImageCapability,
+    ValidateViewerWindowStateCapability,
+)
 from arraypipe.config.config_cache import ConfigCacheSpec, save_config_sync
 from arraypipe.mcp.dev_client_wire_models import (
     DEFAULT_CALL_TIMEOUT_SECONDS,
@@ -73,10 +77,6 @@ from openhcs.agent.ui_bridge_capabilities import (
     UiListWindowsCapability,
     UiNavigateWindowCapability,
     UiSnapshotWindowCapability,
-)
-from openhcs.agent.viewer_capabilities import (
-    SampleViewerWindowImageCapability,
-    ValidateViewerWindowStateCapability,
 )
 from formbridge.bridge.dto import (
     UiActionIdentity,
