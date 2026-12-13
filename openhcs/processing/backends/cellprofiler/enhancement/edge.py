@@ -165,14 +165,46 @@ class NumbaSobelVerticalStrategy(NumbaSobelStrategy):
     direction = EdgeDirection.VERTICAL
 
 
-class NumpySobelEdgeStrategy(EdgeEnhancementStrategyLeaf):
-    """Native NumPy Sobel edge-enhancement strategies sharing directional evaluation."""
+class NativeEdgeStrategy(EdgeEnhancementStrategyLeaf):
+    """Native NumPy/scikit-image edge-enhancement strategy."""
 
     backend_provider = NativeBackendProvider
-    method = EdgeMethod.SOBEL
+
+
+class NativeDirectionalEdgeStrategy(NativeEdgeStrategy):
+    """Native directional edge-enhancement strategy owning its gradient kernels."""
+
+    @staticmethod
+    @abstractmethod
+    def _gradient_filters():
+        """Return ``(horizontal_filter, vertical_filter)`` callables."""
 
     def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="sobel")
+        horizontal_filter, vertical_filter = self._gradient_filters()
+        return request.direction.compute_gradient_response(
+            request.image,
+            request.mask,
+            horizontal_filter,
+            vertical_filter,
+        )
+
+
+class NativeAllDirectionEdgeStrategy(NativeEdgeStrategy):
+    """Native edge-enhancement strategy operating on all directions."""
+
+    direction = EdgeDirection.ALL
+
+
+class NumpySobelEdgeStrategy(NativeDirectionalEdgeStrategy):
+    """Native NumPy Sobel edge-enhancement strategies sharing directional evaluation."""
+
+    method = EdgeMethod.SOBEL
+
+    @staticmethod
+    def _gradient_filters():
+        from skimage import filters
+
+        return filters.sobel_h, filters.sobel_v
 
 
 class NumpySobelAllStrategy(NumpySobelEdgeStrategy):
@@ -187,14 +219,16 @@ class NumpySobelVerticalStrategy(NumpySobelEdgeStrategy):
     direction = EdgeDirection.VERTICAL
 
 
-class NumpyPrewittEdgeStrategy(EdgeEnhancementStrategyLeaf):
+class NumpyPrewittEdgeStrategy(NativeDirectionalEdgeStrategy):
     """Native NumPy Prewitt edge-enhancement strategies sharing directional evaluation."""
 
-    backend_provider = NativeBackendProvider
     method = EdgeMethod.PREWITT
 
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="prewitt")
+    @staticmethod
+    def _gradient_filters():
+        from skimage import filters
+
+        return filters.prewitt_h, filters.prewitt_v
 
 
 class NumpyPrewittAllStrategy(NumpyPrewittEdgeStrategy):
@@ -209,10 +243,8 @@ class NumpyPrewittVerticalStrategy(NumpyPrewittEdgeStrategy):
     direction = EdgeDirection.VERTICAL
 
 
-class NumpyLaplacianOfGaussianStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
+class NumpyLaplacianOfGaussianStrategy(NativeAllDirectionEdgeStrategy):
     method = EdgeMethod.LOG
-    direction = EdgeDirection.ALL
 
     def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
         size = int(request.sigma * 4) + 1
@@ -221,10 +253,8 @@ class NumpyLaplacianOfGaussianStrategy(EdgeEnhancementStrategyLeaf):
         )
 
 
-class NumpyCannyStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
+class NumpyCannyStrategy(NativeAllDirectionEdgeStrategy):
     method = EdgeMethod.CANNY
-    direction = EdgeDirection.ALL
 
     def prepare_backend(self) -> None:
         """Warm the float32 prefix-variance kernel used by automatic Canny."""
@@ -240,7 +270,7 @@ class NumpyCannyStrategy(EdgeEnhancementStrategyLeaf):
                 method=EdgeMethod.SOBEL,
                 direction=EdgeDirection.ALL,
             )
-            sobel_image = _native_directional_edge(sobel_request, operator="sobel")
+            sobel_image = NumpySobelAllStrategy().enhance(sobel_request)
             low, high = sorted_three_class_otsu_thresholds(sobel_image[request.mask])
             if request.automatic_threshold:
                 high_threshold = high * request.threshold_adjustment_factor
@@ -261,43 +291,18 @@ class NumpyCannyStrategy(EdgeEnhancementStrategyLeaf):
         )
 
 
-class NumpyRobertsStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
+class NumpyRobertsStrategy(NativeAllDirectionEdgeStrategy):
     method = EdgeMethod.ROBERTS
-    direction = EdgeDirection.ALL
 
     def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
         return _native_roberts(request.image, request.mask)
 
 
-class NumpyKirschStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
+class NumpyKirschStrategy(NativeAllDirectionEdgeStrategy):
     method = EdgeMethod.KIRSCH
-    direction = EdgeDirection.ALL
 
     def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
         return _native_kirsch(request.image)
-
-
-def _native_directional_edge(
-    request: EdgeEnhancementRequest,
-    *,
-    operator: str,
-) -> np.ndarray:
-    from skimage import filters
-
-    if operator == "sobel":
-        horizontal_filter = filters.sobel_h
-        vertical_filter = filters.sobel_v
-    else:
-        horizontal_filter = filters.prewitt_h
-        vertical_filter = filters.prewitt_v
-    return request.direction.compute_gradient_response(
-        request.image,
-        request.mask,
-        horizontal_filter,
-        vertical_filter,
-    )
 
 
 @numpy_decorator(contract=Pure2DContract)
