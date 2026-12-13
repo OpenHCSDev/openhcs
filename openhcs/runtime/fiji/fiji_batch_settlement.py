@@ -44,7 +44,7 @@ class FijiBatchSettlementState:
             self._pending_item_count += item_count
             self._total_update_count += item_count
 
-    def begin_pending_update(self, item_count: int) -> str:
+    def begin_pending_update(self, item_count: int) -> FijiActiveSettlementRoute:
         """Claim the exact pending debounce aggregate for native processing."""
 
         if item_count <= 0:
@@ -65,36 +65,7 @@ class FijiBatchSettlementState:
             self._route_serial += 1
             self._active_route = f"fiji-display-batch-{self._route_serial}"
             self._active_route_work_unit_count = 0
-            return self._active_route
-
-    def complete_active_work_unit(self, route: str) -> None:
-        """Record one bounded native Fiji work unit."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_route_work_unit_count += 1
-
-    def complete_active_update(self, route: str) -> None:
-        """Release one successfully rendered debounce aggregate."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_update = False
-            self._completed_update_count += self._active_item_count
-            self._active_item_count = 0
-            self._active_route = None
-            self._active_route_work_unit_count = 0
-
-    def fail_active_update(self, route: str, error: Exception) -> None:
-        """Retain a terminal native-rendering failure for settle callers."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_update = False
-            self._active_item_count = 0
-            self._active_route = None
-            self._active_route_work_unit_count = 0
-            self._failure_message = str(error)
+            return FijiActiveSettlementRoute(state=self, route=self._active_route)
 
     def progress(self) -> ViewerSettleProgress:
         """Project the thread-safe Fiji state onto the shared settle contract."""
@@ -144,11 +115,48 @@ class FijiBatchSettlementState:
             self._active_route_work_unit_count = 0
             self._failure_message = None
 
-    def _require_active_route(self, route: str) -> None:
-        if not self._active_update or self._active_route != route:
+
+@dataclass(frozen=True, slots=True)
+class FijiActiveSettlementRoute:
+    """Settlement transitions bound to one active Fiji display-batch route."""
+
+    state: FijiBatchSettlementState
+    route: str
+
+    def complete_work_unit(self) -> None:
+        """Record one bounded native Fiji work unit."""
+
+        with self.state._lock:
+            self._require_active()
+            self.state._active_route_work_unit_count += 1
+
+    def complete(self) -> None:
+        """Release one successfully rendered debounce aggregate."""
+
+        with self.state._lock:
+            self._require_active()
+            self.state._active_update = False
+            self.state._completed_update_count += self.state._active_item_count
+            self.state._active_item_count = 0
+            self.state._active_route = None
+            self.state._active_route_work_unit_count = 0
+
+    def fail(self, error: Exception) -> None:
+        """Retain a terminal native-rendering failure for settle callers."""
+
+        with self.state._lock:
+            self._require_active()
+            self.state._active_update = False
+            self.state._active_item_count = 0
+            self.state._active_route = None
+            self.state._active_route_work_unit_count = 0
+            self.state._failure_message = str(error)
+
+    def _require_active(self) -> None:
+        if not self.state._active_update or self.state._active_route != self.route:
             raise RuntimeError(
-                f"Cannot advance Fiji settlement route {route!r}; active route "
-                f"is {self._active_route!r}."
+                f"Cannot advance Fiji settlement route {self.route!r}; active route "
+                f"is {self.state._active_route!r}."
             )
 
 
