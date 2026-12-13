@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
+from arraypipe.mcp.dev_client_models import McpDevToolResult
 from arraypipe.util.jsonable import Jsonable
 from python_introspect import JsonValue, dataclass_from_mapping
 
@@ -11,7 +12,6 @@ from formbridge.bridge.dto import UiStateSurfaceDocument
 from openhcs.agent.dto.ui_bridge import UiPlateManagerState, UiSelectedPlateWorkflowKind
 from arraypipe.authoring.session.operations import SessionOperation
 from arraypipe.authoring.session.operations.datasets import DatasetWorkflowOperation
-from openhcs.mcp.dev_client_models import McpDevToolResult
 from arraypipe.registry import KeyedAutoRegistry
 
 DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS = 0.5

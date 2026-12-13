@@ -21,8 +21,8 @@ class OpenHCSUiBridgeApplication(UiBridgeApplication):
     endpoint_application = OpenHCS.endpoint_application()
     transport_config = OPENHCS_ZMQ_CONFIG
     runtime_name = "OpenHCS"
-    descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"
-    descriptor_directory_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"
+    descriptor_file_variable = OpenHCS.ui_bridge_descriptor_file_variable
+    descriptor_directory_variable = OpenHCS.ui_bridge_descriptor_directory_variable
     server_name = "OpenHCSUiBridgeServer"
     service_name = "openhcs.ui_bridge"
 

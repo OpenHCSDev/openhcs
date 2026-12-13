@@ -11,6 +11,7 @@ from arraypipe.agent.capability_declarations import (
     agent_capabilities,
 )
 from arraypipe.execution.execution_state import ExecutionCompleted
+from arraypipe.mcp.dev_client_models import McpDevToolBatchResponse
 from zmqruntime.messages import ControlMessageType
 
 from openhcs.agent.dto.plate import PlateFileQueryResult
@@ -22,7 +23,6 @@ from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
 from openhcs.mcp.dev_client_commands.plate_file_commands import QueryPlateFilesCommandSpec
 from openhcs.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
-from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,

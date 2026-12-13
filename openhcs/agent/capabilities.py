@@ -40,6 +40,10 @@ from arraypipe.agent.capability_transport import (
     ToolName,
     tool_name,
 )
+from arraypipe.agent.dto.authoring import (
+    AuthoringContext,
+    AuthoringContextRequest,
+)
 from arraypipe.agent.dto.common import RenderedSource
 from arraypipe.agent.dto.pipeline import (
     CreatePipelineRequest,
@@ -61,10 +65,6 @@ from arraypipe.agent.dto.architecture import (
     ArchitectureTopic,
     ArchitectureTopicPage,
     InternalApiSymbol,
-)
-from openhcs.agent.dto.authoring import (
-    AuthoringContext,
-    AuthoringContextRequest,
 )
 from arraypipe.agent.dto.execution_artifact_plan_dto import (
     ArtifactPlanInspection,

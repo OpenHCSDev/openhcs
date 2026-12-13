@@ -8,6 +8,7 @@ from arraypipe.agent.capability_declarations import agent_capabilities
 
 
 
+from arraypipe.mcp.dev_client_call_models import McpDevToolCall
 from formbridge.bridge.dto import (
     UiActionInvokeRequest,
     UiCodeDocumentApplyRequest,
@@ -15,10 +16,7 @@ from formbridge.bridge.dto import (
     UiCodeDocumentValidationRequest,
     UiWidgetActionInvokeRequest,
 )
-from openhcs.mcp.dev_client_cli_models import (
-    McpDevToolCall,
-    add_ui_connection_options,
-)
+from openhcs.mcp.dev_client_cli_models import add_ui_connection_options
 from openhcs.mcp.dev_client_cli_options import ui_request_tool_arguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_code_document_source_options,

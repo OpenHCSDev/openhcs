@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from arraypipe.application import Application, InstalledDistribution
 from formbridge.core.log_utils import LogFileInfo, LogType
 
@@ -34,6 +35,9 @@ class OpenHCS(Application):
     knowledge_layout = OPENHCS_KNOWLEDGE_LAYOUT
     agent_plugin_manifest_path = AGENT_PLUGIN_MANIFEST_PATH
     extra_log_prefixes = ("napari_detached_",)
+    mcp_renderer_packages = ("openhcs.mcp.dev_client_renderers",)
+    ui_bridge_descriptor_file_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR"
+    ui_bridge_descriptor_directory_variable = "OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"
 
     @classmethod
     def classify_extra_log_file(cls, log_path: Path) -> LogFileInfo | None:
@@ -46,3 +50,11 @@ class OpenHCS(Application):
                 display_name=f"Napari Viewer (port {port})",
             )
         return None
+
+    @classmethod
+    def mcp_child_environment_keys(cls) -> tuple[str, ...]:
+        return (
+            cls.ui_bridge_descriptor_file_variable,
+            cls.ui_bridge_descriptor_directory_variable,
+            *UIConfigCacheEnvironment.child_process_environment_keys(),
+        )

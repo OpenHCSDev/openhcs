@@ -439,7 +439,7 @@ def _typed_tool_payload(
 ) -> AgentDtoT:
     """Require one successful MCP command and return its declared result."""
 
-    from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
+    from arraypipe.mcp.dev_client_models import McpDevToolBatchResponse
 
     if execution.returncode != 0:
         diagnostics = execution.rendered_output

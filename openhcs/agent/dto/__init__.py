@@ -16,7 +16,7 @@ __all__ = lazy_exports(
         "arraypipe.agent.dto.mcp": (
             "McpServerHealthResult",
         ),
-        "openhcs.agent.dto.authoring": (
+        "arraypipe.agent.dto.authoring": (
             "AuthoringContext",
             "AuthoringContextRequest",
         ),

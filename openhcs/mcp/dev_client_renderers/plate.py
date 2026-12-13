@@ -10,6 +10,8 @@ from typing import ClassVar
 
 from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.mcp.dev_client_render_options import McpDevOutputRenderOptions
+from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.dto.plate_inspection_summary_dto import (
@@ -29,8 +31,6 @@ from openhcs.agent.dto.plate import (
     PlatePathInspectionResult,
 )
 from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
-from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
-from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 FileRecord = (
     PlateInspectionImageRecordSummary

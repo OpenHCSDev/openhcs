@@ -31,10 +31,10 @@ from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 if TYPE_CHECKING:
     from arraypipe.agent.capability_declarations import LocalCapabilitySurfaceProfile
     from arraypipe.agent.dto.mcp import McpServerHealthResult
+    from arraypipe.mcp.dev_client_call_models import McpDevToolCall
+    from arraypipe.mcp.dev_client_models import McpDevToolResult
+    from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
 
-    from openhcs.mcp.dev_client_cli_models import McpDevToolCall
-    from openhcs.mcp.dev_client_models import McpDevToolResult
-    from openhcs.mcp.dev_client_sessions import McpDevStdioSession
 
 PROBE_TOOL = "openhcs_diagnostic_process_memory"
 DIAGNOSTIC_MODULE = "scripts.mcp_memory_diagnostic"
@@ -292,7 +292,7 @@ class MemoryDiagnosticMcpClient:
             raise ValueError("Per-call timeout must be finite and positive.")
 
     async def call(self, name: str, arguments: dict) -> McpDevToolResult:
-        from openhcs.mcp.dev_client_models import McpDevToolResult
+        from arraypipe.mcp.dev_client_models import McpDevToolResult
 
         wire = await self.session.call_tool(
             name, arguments, timeout_seconds=self.timeout_seconds
@@ -346,7 +346,7 @@ def serve(surface_profile: LocalCapabilitySurfaceProfile) -> None:
 def read_request_sequence(path: Path) -> tuple[McpDevToolCall, ...]:
     """Decode bounded read-only calls through the existing MCP request owner."""
     from arraypipe.agent.capabilities import get_agent_capability
-    from openhcs.mcp.dev_client_cli_models import McpDevToolCall
+    from arraypipe.mcp.dev_client_call_models import McpDevToolCall
 
     if path.stat().st_size > 64 * 1024:
         raise ValueError("Diagnostic request sequence exceeds 64 KiB")
@@ -379,8 +379,8 @@ async def diagnose(
         SearchCapabilitiesCapability,
     )
     from openhcs.agent.capabilities import GetAuthoringContextCapability
-    from openhcs.mcp.dev_client_cli_models import McpDevToolCall
-    from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+    from arraypipe.mcp.dev_client_call_models import McpDevToolCall
+    from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
     from scripts.mcp_memory_diagnostic_launch import DiagnosticServerSpec
 
     sequence = (

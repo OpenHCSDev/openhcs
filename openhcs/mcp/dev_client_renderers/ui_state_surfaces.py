@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from arraypipe.mcp.dev_client_render_options import (
+    CatalogRenderOptions,
+    McpDevOutputRenderOptions,
+)
+from arraypipe.mcp.dev_client_rendering import McpDevOutputRenderer
 from python_introspect import dataclass_from_mapping
 
 from formbridge.bridge.dto import (
@@ -29,11 +34,6 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineDebugSessionStateSurfaceIdentityDeclaration,
     PipelineEditorStateSurfaceIdentityDeclaration,
 )
-from openhcs.mcp.dev_client_render_options import (
-    CatalogRenderOptions,
-    McpDevOutputRenderOptions,
-)
-from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class UiStateSurfaceCatalogRenderer(McpDevOutputRenderer):

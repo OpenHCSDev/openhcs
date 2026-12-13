@@ -9,6 +9,15 @@ from arraypipe.agent.dto.mcp import McpServerHealthResult
 
 
 
+from arraypipe.mcp.dev_client_models import McpDevToolBatchResponse
+from arraypipe.mcp.dev_client_render_options import (
+    McpDevOutputRenderOptions,
+    UiActionCatalogRenderOptions,
+)
+from arraypipe.mcp.dev_client_rendering import (
+    McpDevOutputRenderer,
+    diagnostic_lines,
+)
 from formbridge.contracts import AgentWarning
 from formbridge.bridge.dto import (
     QT_TOP_LEVEL_WINDOW_KIND,
@@ -23,15 +32,6 @@ from formbridge.bridge.dto import (
 )
 from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowResult
 from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
-from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
-from openhcs.mcp.dev_client_render_options import (
-    McpDevOutputRenderOptions,
-    UiActionCatalogRenderOptions,
-)
-from openhcs.mcp.dev_client_rendering import (
-    McpDevOutputRenderer,
-    diagnostic_lines,
-)
 
 
 class UiBridgeStatusRenderer(McpDevOutputRenderer):
