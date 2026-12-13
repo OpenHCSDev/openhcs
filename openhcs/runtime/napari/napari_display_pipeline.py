@@ -1,0 +1,842 @@
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Mapping
+from concurrent.futures import Future
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, replace
+from functools import partial
+from typing import ClassVar, Sequence
+
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from arraypipe.axes.viewer_component_system import (
+    ComponentValues,
+    ViewerComponentLayout,
+    ViewerStreamingDataTypeHandler,
+    ViewerStreamingDataTypeHandlerMeta,
+)
+from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
+from arraypipe.runtime.viewer.viewer_layer_projection import (
+    ViewerLayerAxisProjection,
+    ViewerLayerAxisProjector,
+)
+from arraypipe.runtime.viewer.viewer_measurement_controls import ViewerResultElementCoordinates
+from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerLayerAxisProjectionRequestBuilder
+from polystore.streaming_constants import StreamingDataType
+from qtpy.QtCore import QTimer
+
+from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
+    NapariAggregateAxisBindingBuilder,
+    NapariAggregateAxisBindingSet,
+    NapariImagePayloadAxisLabelPolicy,
+)
+from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation
+from openhcs.runtime.napari.napari_dimension_labels import (
+    NapariDimensionLabelOverlayController,
+    NapariDimensionLabelRouteResolver,
+    NapariDimensionLabelStore,
+)
+from openhcs.runtime.napari.napari_layer_kinds import NapariLayerKind
+from openhcs.runtime.napari.napari_layer_route_state import (
+    NapariLayerSettlementState,
+    NapariPendingLayerUpdate,
+)
+from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
+from openhcs.runtime.napari.napari_streaming_handlers import (
+    LayerData,
+    LayerKwargValue,
+    NapariLayerHandle,
+    NapariStreamLayerItem,
+)
+from openhcs.runtime.napari.napari_viewer_models import (
+    _NAPARI_LAYER_UPDATES,
+    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+    NapariImmediateLayerDisplayWork,
+    NapariLayerDisplayWork,
+)
+from openhcs.runtime.viewer.napari_display_settings import (
+    NapariDisplaySettings,
+    NapariSlots,
+)
+
+
+try:
+    import napari
+except ImportError:
+    napari = None
+
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class NapariLayerDisplayRequest:
+    """Typed request for displaying one Napari route with one stream data type."""
+
+    pipeline: NapariLayerDisplayPipeline
+    items: list[NapariStreamLayerItem]
+    presentation: NapariAxisPresentation
+    display_config: NapariDisplaySettings
+
+    def create_or_update_layer(
+        self,
+        *,
+        layer_kind: type[NapariLayerKind],
+        data: LayerData,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        """Create or replace the concrete Napari layer for this display request."""
+        route_key = self.presentation.route_key
+        layer_route_state = self.pipeline.server.layer_route_state
+        self.reconcile_peers()
+        layer = _NAPARI_LAYER_UPDATES.create_or_update(
+            layer_kind=layer_kind,
+            viewer=self.pipeline.server.viewer,
+            layers=layer_route_state.layers,
+            route_key=route_key,
+            layer_name=layer_route_state.title_for(route_key),
+            data=data,
+            layer_kwargs=layer_kwargs,
+        )
+        self.publish()
+        return layer
+
+    def mount_layer(self, layer: NapariLayerHandle) -> None:
+        """Publish only a complete native candidate through the route owner."""
+        server = self.pipeline.server
+        self.reconcile_peers()
+        _NAPARI_LAYER_UPDATES.mount(
+            viewer=server.viewer,
+            layers=server.layer_route_state.layers,
+            route_key=self.presentation.route_key,
+            layer=layer,
+        )
+        self.publish()
+
+    def publish(self) -> None:
+        """Move accepted items and their declared domain to mounted ownership."""
+        route_key = self.presentation.route_key
+        self.pipeline.server.component_groups.groups[route_key] = self.items
+        self.pipeline.display_axis_projection(
+            route_key,
+            self.presentation.axis_projection_semantics(),
+            self.items,
+            self.presentation.aggregate_axis_bindings,
+        )
+        self.pipeline.dimension_label_store.apply(
+            self.presentation,
+            display_config=self.display_config,
+        )
+
+    def reconcile_peers(self) -> None:
+        self.pipeline.reconcile_mounted_axis_projections(
+            updated_route_key=self.presentation.route_key,
+            display_layout=self.presentation.layout,
+            viewer_component_values=self.pipeline.server.layer_route_state.shared_component_values(
+                self.pipeline.server.component_values,
+                self.presentation.layout,
+                replacement_route=self.presentation.route_key,
+                additional_component_values=self.presentation.component_values(),
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class NapariRematerializationRequest(NapariLayerDisplayRequest):
+    """The original reconciliation traversal already owns every survivor."""
+
+    original_presentation: NapariAxisPresentation
+    native_frame: napari.components.Dims
+
+    @property
+    def slots_changed(self) -> bool:
+        return (
+            self.presentation.display_axis_components
+            != self.original_presentation.display_axis_components
+        )
+
+    @property
+    def requires_rematerialization(self) -> bool:
+        return (
+            self.slots_changed
+            or self.presentation.aligned_component_shape()
+            != self.original_presentation.aligned_component_shape()
+        )
+
+    @property
+    def requires_explicit_rematerialization(self) -> bool:
+        return self.requires_rematerialization and not self.slots_changed
+
+    @contextmanager
+    def preserve_native_presentation(self):
+        """Only changed geometry/coordinates need remount selection acceptance.
+
+        Untouched routes may legitimately hold hidden, off-slice native rows.
+        Their unchanged membership is not a new rematerialized selection.
+        """
+        if (
+            self.requires_rematerialization
+            or self.presentation.projection != self.original_presentation.projection
+        ):
+            handler = NapariLayerDisplayHandler.for_data_type(
+                self.items[0].address.stream_layer_data_type,
+            )
+            with handler.preserve_native_presentation(self):
+                yield
+        else:
+            yield
+
+    def restore_native_frame(self) -> None:
+        """Apply the one batch snapshot before native selection eligibility."""
+        dims = self.pipeline.server.viewer.dims
+        offset = dims.ndim - self.native_frame.ndim
+        if offset < 0:
+            raise ValueError("Reconciled native frame exceeds the mounted viewer rank.")
+        dims.point = (*dims.point[:offset], *self.native_frame.point)
+        dims.order = (*range(offset), *(axis + offset for axis in self.native_frame.order))
+
+    def reconcile_peers(self) -> None:
+        pass
+
+
+class NapariLayerDisplayHandler(
+    ViewerStreamingDataTypeHandler[NapariLayerDisplayRequest],
+    metaclass=ViewerStreamingDataTypeHandlerMeta,
+):
+    """Executable display handler for one Napari stream data type."""
+
+    title_suffix: ClassVar[str] = ""
+    result_coordinate_authority: ClassVar[type[ViewerResultElementCoordinates]] = (
+        ViewerResultElementCoordinates
+    )
+
+    @contextmanager
+    def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
+        """Shared native properties survive domain pruning and remounting."""
+        state = request.pipeline.server.layer_route_state
+        route = request.presentation.route_key
+        layer = state.layer(route)
+        visible, opacity, blending = layer.visible, layer.opacity, layer.blending
+        yield
+        layer = state.layer(route)
+        layer.visible, layer.opacity, layer.blending = visible, opacity, blending
+
+    def rematerialize(self, request: NapariRematerializationRequest) -> None:
+        self.handle(request)
+        request.restore_native_frame()
+
+    @classmethod
+    @contextmanager
+    def preserve_native_presentations(cls, requests: Sequence[NapariRematerializationRequest]):
+        """Capture every survivor before a peer can change its native slice.
+
+        Retention remains on the declared handler's cooperative capabilities;
+        all restores run after the shared frame and every layer are reconciled.
+        """
+        with ExitStack() as retention:
+            for request in requests:
+                retention.enter_context(request.preserve_native_presentation())
+            yield
+
+    def geometric_component_values(
+        self,
+        items: Sequence[NapariStreamLayerItem],
+        component_axis_semantics: ViewerComponentAxisSemantics,
+    ) -> ComponentValues:
+        """Return component values occupied by geometry beyond item anchors."""
+        return {}
+
+    def display_work(
+        self,
+        request: NapariLayerDisplayRequest,
+    ) -> NapariLayerDisplayWork:
+        """Return the handler-owned work needed to display one route."""
+
+        return NapariImmediateLayerDisplayWork(lambda: self.handle(request))
+
+
+class NapariLayerDisplayPipeline:
+    """Owns debounced Napari layer display and update routing."""
+
+    def __init__(self, server: NapariViewerServerHost) -> None:
+        self.server = server
+        self.axis_projector = ViewerLayerAxisProjector()
+        self.payload_axis_policy = NapariImagePayloadAxisLabelPolicy()
+        route_resolver = NapariDimensionLabelRouteResolver(server)
+        self.dimension_label_store = NapariDimensionLabelStore(server)
+        self.dimension_label_overlay = NapariDimensionLabelOverlayController(
+            server,
+            route_resolver,
+        )
+        self._display_work_by_route: dict[
+            str,
+            tuple[NapariPendingLayerUpdate, NapariLayerDisplayWork],
+        ] = {}
+        self._native_frame_waiters: dict[Future[None], Callable[[], None]] = {}
+        self._native_frame_mutation_depth = 0
+
+    def native_frame_applied(self, *, include_hidden: bool = False) -> bool:
+        """Derive completion from native layers, not requested Dims alone."""
+        viewer = self.server.require_viewer()
+        return self._native_frame_mutation_depth == 0 and all(
+            layer.loaded and (
+                not layer.visible or layer._slice_input
+                == layer._slicing_state.make_slice_input(viewer.dims)
+            )
+            for layer in viewer.layers if layer.visible or include_hidden
+        )
+
+    @staticmethod
+    def native_data_objects(layer) -> tuple[object, ...]:
+        # Shapes.data returns a fresh list on every access; its native member
+        # arrays, not that temporary list, carry source identity. Image/Points
+        # return their actual array. No pixel values are copied here.
+        data = layer.data
+        return tuple(data) if isinstance(data, list) else (data,)
+
+    @classmethod
+    def same_native_data_objects(cls, layer, originals) -> bool:
+        current = cls.native_data_objects(layer)
+        return len(current) == len(originals) and all(
+            now is original for now, original in zip(current, originals)
+        )
+
+    def native_frame_completion(self, *, include_hidden: bool = False) -> Future[None]:
+        """Observe QtViewer's original response consumer without polling.
+
+        set_data follows response application and loaded-request-ID acceptance.
+        No geometry, coordinates or loaded state are copied into this owner.
+        """
+        frame: Future[None] = Future()
+        if self.native_frame_applied(include_hidden=include_hidden):
+            frame.set_result(None)
+            return frame
+        viewer = self.server.require_viewer()
+        subscriptions = []
+
+        def applied(event=None) -> None:
+            if not frame.done() and self.native_frame_applied(include_hidden=include_hidden):
+                frame.set_result(None)
+
+        self._native_frame_waiters[frame] = applied
+
+        def subscribe(emitter, callback) -> None:
+            emitter.connect(callback)
+            subscriptions.append((emitter, callback))
+
+        def inserted(event) -> None:
+            subscribe(event.value.events.set_data, applied)
+            subscribe(event.value.events.visible, applied)
+            applied()
+
+        def release(completed) -> None:
+            for emitter, callback in subscriptions:
+                emitter.disconnect(callback)
+            self._native_frame_waiters.pop(completed, None)
+
+        frame.add_done_callback(release)
+        for layer in viewer.layers:
+            subscribe(layer.events.set_data, applied)
+            subscribe(layer.events.visible, applied)
+        subscribe(viewer.layers.events.inserted, inserted)
+        subscribe(viewer.layers.events.removed, applied)
+        applied()
+        return frame
+
+    @contextmanager
+    def native_frame_mutation(self):
+        """Commit resident streaming-array frame changes in one Qt turn.
+
+        This local native context does not alter napari settings or ordinary
+        asynchronous viewer navigation. Acceptance first awaits existing native
+        work, so an older async response cannot overwrite the committed frame.
+        """
+        if not self.native_frame_applied(include_hidden=True):
+            raise RuntimeError("Native frame mutation requires applied slice acceptance.")
+        with self.server.require_viewer()._layer_slicer.force_sync():
+            self._native_frame_mutation_depth += 1
+            try:
+                yield
+            finally:
+                self._native_frame_mutation_depth -= 1
+                # Native set_data events can fire inside an atomic mutation.
+                # Resume accepted peers only after its selection/restores finish.
+                if self._native_frame_mutation_depth == 0:
+                    for applied in tuple(self._native_frame_waiters.values()):
+                        applied()
+
+    def clear_display_work(self) -> None:
+        """Discard every deferred display continuation for a reset or shutdown."""
+
+        self._display_work_by_route.clear()
+        for frame in tuple(self._native_frame_waiters):
+            frame.set_exception(RuntimeError("Viewer reset before native frame application."))
+
+    def purge_display_work(self, route_key: str) -> None:
+        self._display_work_by_route.pop(route_key, None)
+
+    def require_retirement_boundary(self) -> None:
+        if self._display_work_by_route:
+            raise RuntimeError("Cannot retire layers with unfinished display work.")
+
+    def display_axis_projection(
+        self,
+        layer_key: str,
+        component_axis_semantics: ViewerComponentAxisSemantics,
+        layer_items: list[NapariStreamLayerItem],
+        aggregate_axis_bindings: NapariAggregateAxisBindingSet | None = None,
+        *,
+        publish: bool = True,
+        viewer_component_values: ComponentValues | None = None,
+    ) -> ViewerLayerAxisProjection:
+        """Return route-local coordinates projected into the viewer axis domain."""
+        if aggregate_axis_bindings is None:
+            aggregate_axis_bindings = NapariAggregateAxisBindingSet()
+
+        data_type = layer_items[0].address.stream_layer_data_type
+        geometric_component_values = NapariLayerDisplayHandler.for_data_type(
+            data_type
+        ).geometric_component_values(layer_items, component_axis_semantics)
+
+        projection_request = (
+            ViewerLayerAxisProjectionRequestBuilder.from_component_axis_semantics(
+                route_key=layer_key,
+                component_axis_semantics=component_axis_semantics,
+                stack_slot=NapariSlots.Stack,
+                layer_items=layer_items,
+                route_value_tracker=self.server.component_values,
+                aggregate_component_values=aggregate_axis_bindings.component_values,
+                geometric_component_values=geometric_component_values,
+                publish=publish,
+                viewer_component_values=viewer_component_values,
+            )
+        )
+        return self.axis_projector.project(projection_request)
+
+    def reconcile_mounted_axis_projections(
+        self,
+        *,
+        updated_route_key: str | None = None,
+        viewer_component_values: ComponentValues | None = None,
+        display_layout: ViewerComponentLayout | None = None,
+        apply: bool = True,
+        rematerialize: bool = False,
+    ) -> None:
+        """Align mounted routes with the viewer-wide semantic coordinate domain.
+
+        Independently streamed routes can declare different subsets of the same
+        component axis.  A newly observed value may therefore change the shared
+        coordinate assigned to an already mounted singleton route. Every route
+        also shares the declaration-owned native axis slots. Adding stack slots
+        rematerializes through the original display handler without changing
+        grouping or source coordinates. Shape-neutral domain changes update the
+        transform directly; other extent changes still require explicit
+        rematerialization instead of leaving silently misaligned layers.
+        """
+
+        requests: list[NapariRematerializationRequest] = []
+        for (
+            route_key,
+            state,
+        ) in self.server.layer_route_state.mounted_dimension_states():
+            if route_key == updated_route_key:
+                continue
+            items = self.server.component_groups.existing_items_for(route_key)
+            if not items:
+                continue
+
+            current_presentation = state.presentation
+            if current_presentation is not None:
+                layout = self.server.layer_route_state.shared_display_layout(
+                    current_presentation.layout
+                )
+                if display_layout is not None:
+                    layout = layout.with_shared_stack_axes(
+                        (display_layout,),
+                        stack_slot=NapariSlots.Stack,
+                    )
+                axis_projection_semantics = current_presentation.for_display_layout(layout)
+                aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
+                    items,
+                    axis_projection_semantics,
+                )
+                projection = self.display_axis_projection(
+                    route_key,
+                    axis_projection_semantics,
+                    items,
+                    aggregate_axis_bindings,
+                    publish=False,
+                    viewer_component_values=viewer_component_values,
+                )
+                presentation = current_presentation.with_layout_projection(
+                    layout=layout,
+                    projection=projection,
+                )
+                request = NapariRematerializationRequest(
+                    pipeline=self,
+                    items=items,
+                    presentation=presentation,
+                    display_config=state.display_config,
+                    original_presentation=current_presentation,
+                    native_frame=self.server.viewer.dims,
+                )
+                if request.requires_explicit_rematerialization and not rematerialize:
+                    raise ValueError(
+                        "Napari shared semantic axis expansion requires route "
+                        f"{route_key!r} to be rematerialized; old component shape="
+                        f"{current_presentation.aligned_component_shape()!r}, new="
+                        f"{presentation.aligned_component_shape()!r}."
+                    )
+                requests.append(request)
+
+        if not apply or not requests:
+            return
+        # Capture once, before any peer changes native rank or component domain.
+        # The original label/selection resolver owns the current source frame.
+        current_route = self.dimension_label_overlay.route_resolver.resolve().route_key
+        basis = next(
+            (request for request in requests if request.presentation.route_key == current_route),
+            requests[0],
+        )
+        native_frame = self.server.viewer.dims.copy()
+        with basis.original_presentation.preserve_native_axes(
+            native_frame, basis.presentation, basis.items,
+        ):
+            native_frame.ndim = max(native_frame.ndim, len(basis.presentation.axis_labels))
+            offset = native_frame.ndim - len(basis.presentation.axis_labels)
+            native_frame.axis_labels = (
+                *native_frame.axis_labels[:offset], *basis.presentation.axis_labels,
+            )
+        requests = [replace(request, native_frame=native_frame) for request in requests]
+
+        with NapariLayerDisplayHandler.preserve_native_presentations(requests):
+            for request in requests:
+                if request.requires_rematerialization:
+                    NapariLayerDisplayHandler.for_data_type(
+                        request.items[0].address.stream_layer_data_type
+                    ).rematerialize(request)
+                else:
+                    layer = self.server.layer_route_state.layer(request.presentation.route_key)
+                    layer.translate = request.presentation.spatial_translate(
+                        request.items, request.presentation.payload_axis_labels,
+                    )
+                    request.publish()
+                    request.restore_native_frame()
+
+    def schedule_layer_update(
+        self,
+        layer_key: str,
+        data_type: StreamingDataType,
+        layer_axis_projection_semantics: ViewerComponentAxisSemantics,
+        display_config: NapariDisplaySettings,
+        items: list[NapariStreamLayerItem],
+    ) -> None:
+        if self.server.layer_route_state.cancel_pending_update(layer_key):
+            logger.debug(f"🔬 NAPARI PROCESS: Cancelled pending update for {layer_key}")
+        self._display_work_by_route.pop(layer_key, None)
+
+        timer = QTimer()
+        timer.setSingleShot(True)
+        update = NapariPendingLayerUpdate.from_semantics(
+            timer=timer,
+            data_type=data_type,
+            semantics=layer_axis_projection_semantics,
+            display_config=display_config,
+            items=items,
+        )
+        timer.timeout.connect(update.retained_callback(
+            partial(self.execute_scheduled_layer_update, layer_key),
+        ))
+        self.server.layer_batch_processor_debounce_policy.start_timer(timer)
+        self.server.layer_route_state.set_pending_update(layer_key, update)
+        logger.debug(
+            "🔬 NAPARI PROCESS: Scheduled update for %s in %sms",
+            layer_key,
+            self.server.layer_batch_processor_debounce_policy.delay_ms,
+        )
+
+    def execute_scheduled_layer_update(
+        self,
+        layer_key: str,
+        update: NapariPendingLayerUpdate,
+    ) -> None:
+        """Advance one debounced route in bounded Qt callbacks."""
+
+        self.native_frame_completion(include_hidden=True).add_done_callback(
+            partial(self._execute_scheduled_applied_update, layer_key, update),
+        )
+
+    def _execute_scheduled_applied_update(
+        self, layer_key: str, update: NapariPendingLayerUpdate, frame: Future[None],
+    ) -> None:
+
+        if self.server.layer_route_state.pending_update_for(layer_key) is not update:
+            return
+        try:
+            frame.result()
+            settlement = self.server.layer_route_state.request_settlement(requested=False)
+            with self.native_frame_mutation(), settlement.debounced_work_unit(layer_key):
+                work = self._work_for_update(
+                    layer_key=layer_key,
+                    update=update,
+                )
+                if work.advance():
+                    self._complete_scheduled_work(layer_key, update)
+                    return
+                QTimer.singleShot(
+                    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+                    update.retained_callback(partial(self.execute_scheduled_layer_update, layer_key)),
+                )
+        except Exception as error:
+            self.server.layer_route_state.record_update_error(layer_key, error)
+            self._display_work_by_route.pop(layer_key, None)
+            if self.server.layer_route_state.pending_update_for(layer_key) is update:
+                self.server.layer_route_state.pop_pending_update(layer_key)
+            logger.exception(
+                "🔬 NAPARI PROCESS: Failed scheduled layer work for %s",
+                layer_key,
+            )
+            return
+
+    def _complete_scheduled_work(
+        self,
+        layer_key: str,
+        update: NapariPendingLayerUpdate,
+    ) -> None:
+        """Release one exact debounced update after all display work completes."""
+
+        self._display_work_by_route.pop(layer_key, None)
+        if self.server.layer_route_state.pending_update_for(layer_key) is update:
+            self.server.layer_route_state.pop_pending_update(layer_key)
+        self.server.layer_route_state.clear_update_error(layer_key)
+
+    def _work_for_update(
+        self,
+        *,
+        layer_key: str,
+        update: NapariPendingLayerUpdate,
+    ) -> NapariLayerDisplayWork:
+        """Return or prepare the exact handler-owned work for one update."""
+
+        existing = self._display_work_by_route.get(layer_key)
+        if existing is not None and existing[0] is update:
+            return existing[1]
+        work = self.execute_layer_update(
+            layer_key,
+            update.data_type,
+            update,
+        )
+        self._display_work_by_route[layer_key] = (update, work)
+        return work
+
+    def execute_layer_update(
+        self,
+        layer_key: str,
+        data_type: StreamingDataType,
+        layer_axis_projection_semantics: NapariPendingLayerUpdate,
+    ) -> NapariLayerDisplayWork:
+        try:
+            layer_items = layer_axis_projection_semantics.items
+            if not layer_items:
+                logger.warning(
+                    f"🔬 NAPARI PROCESS: Empty item group for {layer_key}, skipping update"
+                )
+                return NapariImmediateLayerDisplayWork(lambda: None)
+
+            batch_processor = self.server.batch_processors.get_or_create(
+                layer_key=layer_key,
+                napari_server=self.server,
+            )
+            work = batch_processor.add_items(
+                layer_key=layer_key,
+                items=layer_items,
+                display_payload=layer_axis_projection_semantics,
+                component_names_metadata=self.server.component_name_metadata,
+            )
+            if not isinstance(work, NapariLayerDisplayWork):
+                raise TypeError(
+                    "Napari batch display adapter must return NapariLayerDisplayWork."
+                )
+            self.server.layer_route_state.clear_update_error(layer_key)
+            return work
+        except Exception as error:
+            self.server.layer_route_state.record_update_error(layer_key, error)
+            logger.exception(
+                "🔬 NAPARI PROCESS: Failed to update layer %s",
+                layer_key,
+            )
+            raise
+
+    def settlement_progress(self) -> ViewerSettleProgress:
+        """Begin or observe an incremental Qt-driven settlement cycle."""
+
+        with self.server.layer_route_state.mutation_boundary():
+            settlement = self.server.layer_route_state.request_settlement()
+            # Stream acceptance uses the same boundary. No cycle can report an
+            # empty completion while an accepted batch remains to be projected.
+            if (
+                self.server.has_pending_stream_batches()
+                or (settlement.awaiting_updates and settlement.progress().work_unit_active)
+            ):
+                return settlement.progress()
+            settlement = self.server.layer_route_state.begin_settlement()
+            settlement.for_settlement_settlement_progress(self)
+            return settlement.progress()
+
+    def _schedule_next_settlement_update(
+        self,
+        settlement: NapariLayerSettlementState,
+    ) -> None:
+        if not settlement.can_schedule_next_update():
+            return
+        if settlement.completed_update_count == len(settlement.updates or ()):
+            try:
+                self.server.layer_route_state.require_updates_succeeded()
+            except Exception:
+                settlement.fail()
+            return
+
+        claimed_update = settlement.begin_next()
+        if claimed_update is None:
+            return
+        route_key, update = claimed_update
+        try:
+            QTimer.singleShot(
+                NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+                update.retained_callback(partial(self._execute_settlement_update, settlement, route_key)),
+            )
+        except Exception as error:
+            self.server.layer_route_state.record_update_error(route_key, error)
+            self._display_work_by_route.pop(route_key, None)
+            settlement.fail_active(route_key)
+            logger.exception("Failed to schedule claimed settlement route %s", route_key)
+
+    def _execute_settlement_update(
+        self,
+        settlement: NapariLayerSettlementState,
+        route_key: str,
+        update: NapariPendingLayerUpdate,
+    ) -> None:
+        """Advance one bounded route work unit and publish genuine progress."""
+
+        self.native_frame_completion(include_hidden=True).add_done_callback(
+            partial(self._execute_settlement_applied_update, settlement, route_key, update),
+        )
+
+    def _execute_settlement_applied_update(
+        self, settlement: NapariLayerSettlementState, route_key: str,
+        update: NapariPendingLayerUpdate, frame: Future[None],
+    ) -> None:
+
+        try:
+            frame.result()
+            with self.native_frame_mutation():
+                settlement.begin_active_work_unit(route_key)
+                work = self._work_for_update(
+                    layer_key=route_key,
+                    update=update,
+                )
+                complete = work.advance()
+            if not complete:
+                settlement.complete_active_work_unit(route_key)
+                QTimer.singleShot(
+                    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+                    update.retained_callback(partial(self._execute_settlement_update, settlement, route_key)),
+                )
+                return
+            # Publish terminal progress only after the existing route-failure
+            # check, without holding the boundary across native display work.
+            with self.server.layer_route_state.mutation_boundary():
+                self._display_work_by_route.pop(route_key, None)
+                self.server.layer_route_state.clear_update_error(route_key)
+                settlement.complete_active(route_key)
+                self._schedule_next_settlement_update(settlement)
+        except Exception as error:
+            self.server.layer_route_state.record_update_error(route_key, error)
+            self._display_work_by_route.pop(route_key, None)
+            logger.exception(
+                "🔬 NAPARI PROCESS: Failed settlement layer work for %s",
+                route_key,
+            )
+            settlement.fail_active(route_key)
+            return
+
+    def display_layer_batch(
+        self,
+        *,
+        layer_key: str,
+        items: list[NapariStreamLayerItem],
+        display_payload: NapariPendingLayerUpdate,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> NapariLayerDisplayWork:
+        if component_names_metadata:
+            self.server.component_name_metadata.merge(component_names_metadata)
+        self.server.component_name_metadata.declare(display_payload.layout.declared_axes)
+
+        if not items:
+            raise ValueError(f"Napari display batch for {layer_key!r} has no items.")
+
+        data_type = items[0].address.stream_layer_data_type
+        for item in items:
+            if item.address.stream_layer_data_type is not data_type:
+                raise ValueError(
+                    "Napari display route "
+                    f"{layer_key!r} mixed data types: {data_type!r} and "
+                    f"{item.address.stream_layer_data_type!r}."
+                )
+
+        aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
+            items,
+            display_payload,
+        )
+        display_layout = display_payload.layout.declared_layout()
+        display_layout = self.server.layer_route_state.shared_display_layout(display_layout)
+        projection_semantics = display_payload.for_display_layout(display_layout)
+        preview_values = self.server.layer_route_state.shared_component_values(
+            self.server.component_values,
+            display_layout,
+            replacement_route=layer_key,
+            additional_component_values=display_payload.component_values(),
+        )
+        self.reconcile_mounted_axis_projections(
+            updated_route_key=layer_key,
+            viewer_component_values=preview_values,
+            display_layout=display_layout,
+            apply=False,
+        )
+        axis_projection = self.display_axis_projection(
+            layer_key,
+            projection_semantics,
+            items,
+            aggregate_axis_bindings,
+            publish=False,
+            viewer_component_values=preview_values,
+        )
+        work = NapariLayerDisplayHandler.for_data_type(data_type).display_work(
+            NapariLayerDisplayRequest(
+                pipeline=self,
+                items=items,
+                presentation=NapariAxisPresentation(
+                    entries=display_payload.entries,
+                    layout=display_layout,
+                    route_key=layer_key,
+                    projection=axis_projection,
+                    aggregate_axis_bindings=aggregate_axis_bindings,
+                ),
+                display_config=display_payload.display_config,
+            )
+        )
+        logger.info(
+            "🔬 NAPARI PROCESS: Prepared %d %s item(s) for layer %s",
+            len(items),
+            data_type.value,
+            layer_key,
+        )
+        return work
+
+
+class NapariDisplayPipelineServerHost(NapariViewerServerHost):
+    """Nominal Napari viewer server host carrying an active display pipeline."""
+
+    display_pipeline: NapariLayerDisplayPipeline

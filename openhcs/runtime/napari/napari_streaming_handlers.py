@@ -84,10 +84,22 @@ class NapariLayerHandle(ABC):
     multiscale: bool
     ndim: int
     units: Sequence[object]
+    opacity: float
+    blending: object
+    translate: Sequence[float]
+    data: object
 
     @abstractmethod
     def data_to_world(self, coordinates: Sequence[float]) -> Sequence[float]:
         """Convert data-space coordinates to Napari world coordinates."""
+
+    @abstractmethod
+    def _slice_dims(self, dims: object) -> None:
+        """Synchronize native slice indices for an invisible layer."""
+
+    @abstractmethod
+    def _refresh_sync(self, *, data_displayed: bool = False, force: bool = False) -> None:
+        """Refresh displayed geometry synchronously on a native layer."""
 
 
 class NapariHighlightEmitterABC(ABC):
@@ -96,6 +108,10 @@ class NapariHighlightEmitterABC(ABC):
     @abstractmethod
     def connect(self, callback: Callable[[object], None]) -> None:
         """Connect one selection-change callback."""
+
+    @abstractmethod
+    def disconnect(self, callback: Callable[[object], None]) -> None:
+        """Disconnect one previously connected selection-change callback."""
 
     @abstractmethod
     def __call__(self) -> None:

@@ -516,6 +516,34 @@ class NapariAxisPresentation(ViewerComponentAxisSemantics):
             offset * spacing for offset, spacing in zip(offsets, scale, strict=True)
         )
 
+    def _spatial_coordinate_kwargs(
+        self,
+        items: Sequence[NapariStreamLayerItem],
+        payload_axis_labels: tuple[str, ...] = (),
+    ) -> dict[str, tuple[float, ...] | tuple[str, ...]]:
+        spacing = CommonRuntimeValue.from_values(
+            item.image_metadata.source_voxel_spacing for item in items
+        ).single
+        if spacing is None:
+            raise ValueError(
+                "A native viewer route requires consistent source voxel spacing."
+            )
+        return spacing.layer_coordinate_kwargs(
+            (*self.display_axis_components, *payload_axis_labels, "y", "x")
+        )
+
+    def spatial_translate(
+        self,
+        items: Sequence[NapariStreamLayerItem],
+        payload_axis_labels: tuple[str, ...] = (),
+    ) -> tuple[float, ...]:
+        """Compute the calibrated world-space translation for this route."""
+        coordinate_kwargs = self._spatial_coordinate_kwargs(items, payload_axis_labels)
+        return self.translate(
+            payload_axis_labels,
+            scale=tuple(float(value) for value in coordinate_kwargs["scale"]),
+        )
+
     def spatial_layer_kwargs(
         self,
         items: Sequence[NapariStreamLayerItem],
@@ -526,20 +554,12 @@ class NapariAxisPresentation(ViewerComponentAxisSemantics):
         Only a real three-axis source declaration calibrates projected Z.
         Acquisition selectors and internal payload bands remain dimensionless.
         """
-        spacing = CommonRuntimeValue.from_values(
-            item.image_metadata.source_voxel_spacing for item in items
-        ).single
-        if spacing is None:
-            raise ValueError(
-                "A native viewer route requires consistent source voxel spacing."
-            )
-        coordinate_kwargs = spacing.layer_coordinate_kwargs(
-            (*self.display_axis_components, *payload_axis_labels, "y", "x")
-        )
+        coordinate_kwargs = self._spatial_coordinate_kwargs(items, payload_axis_labels)
         return {
             **coordinate_kwargs,
             "translate": self.translate(
-                payload_axis_labels, scale=coordinate_kwargs["scale"]
+                payload_axis_labels,
+                scale=tuple(float(value) for value in coordinate_kwargs["scale"]),
             ),
         }
 
@@ -553,6 +573,22 @@ class NapariAxisPresentation(ViewerComponentAxisSemantics):
         """Project one shared-viewer coordinate into this route's local axis."""
         return (
             viewer_step + viewer_axis_origin - self.projection.axis_offset(axis_index)
+        )
+
+    def with_layout_projection(
+        self,
+        *,
+        layout: ViewerComponentLayout,
+        projection: ViewerLayerAxisProjection,
+    ) -> NapariAxisPresentation:
+        """Return a copy of this presentation bound to an updated layout and projection."""
+        return NapariAxisPresentation(
+            self.entries,
+            layout,
+            self.route_key,
+            projection,
+            self.payload_axis_labels,
+            self.aggregate_axis_bindings,
         )
 
     def viewer_step(

@@ -27,14 +27,14 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
-from openhcs.runtime.napari.napari_viewer_server import (
-    _NAPARI_COMPONENT_DISPLAY_COORDINATOR,
+from openhcs.runtime.napari.napari_display_coordinator import _NAPARI_COMPONENT_DISPLAY_COORDINATOR
+from openhcs.runtime.napari.napari_navigation_actions import (
     NapariMountedRouteControlAction,
     NapariNavigationControlAction,
     NapariResidentFrameMutationControlAction,
-    NapariViewerServer,
-    NapariViewerStateProjection,
 )
+from openhcs.runtime.napari.napari_viewer_projections import NapariViewerStateProjection
+from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 
 
 class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
