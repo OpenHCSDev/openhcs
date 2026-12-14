@@ -28,8 +28,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     rectangular_mask_domain,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_diagnostics_quantized import (
-    _threshold_diagnostics_rectangular_mask_quantized_numba,
-    _threshold_diagnostics_unmasked_finite_quantized_numba,
+    _threshold_diagnostics_box_quantized_numba,
     quantized_threshold_diagnostic_context,
 )
 from arraypipe.registry import KeyedAutoRegistry
@@ -127,7 +126,7 @@ class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
             scale = int(self.proven_unit_interval_scale)
             context = quantized_threshold_diagnostic_context(flat_image, flat_binary, noise, scale)
             if context is not None:
-                weighted_variance, sum_of_entropies = _threshold_diagnostics_unmasked_finite_quantized_numba(context)
+                weighted_variance, sum_of_entropies = _threshold_diagnostics_box_quantized_numba(context, 0, flat_image.shape[0], 0, flat_image.shape[1])
                 return (float(weighted_variance), float(sum_of_entropies))
         weighted_variance, sum_of_entropies = _threshold_diagnostics_unmasked_finite_numba(flat_image, flat_binary, noise)
         return (float(weighted_variance), float(sum_of_entropies))
@@ -267,7 +266,7 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
                     if context is not None and bool(np.all(np.isfinite(cropped_image))):
                         y_slice, x_slice = mask_domain.slices
                         weighted_variance, sum_of_entropies = (
-                            _threshold_diagnostics_rectangular_mask_quantized_numba(
+                            _threshold_diagnostics_box_quantized_numba(
                                 context,
                                 int(y_slice.start),
                                 int(y_slice.stop),
@@ -285,8 +284,11 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
                     int(proven_unit_interval_scale),
                 )
                 if context is not None:
+                    height, width = image_array.shape
                     weighted_variance, sum_of_entropies = (
-                        _threshold_diagnostics_unmasked_finite_quantized_numba(context)
+                        _threshold_diagnostics_box_quantized_numba(
+                            context, 0, height, 0, width
+                        )
                     )
                     return (float(weighted_variance), float(sum_of_entropies))
             weighted_variance, sum_of_entropies = (
@@ -297,18 +299,14 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
                 )
             )
             return (float(weighted_variance), float(sum_of_entropies))
-        if mask_array is None:
-            mask_array = np.ones(image_array.shape, dtype=np.bool_)
-            weighted_variance, sum_of_entropies = _threshold_diagnostics_numba(
-                np.ascontiguousarray(image_array),
-                np.ascontiguousarray(mask_array),
-                np.ascontiguousarray(binary_array),
-                _deterministic_normal_noise(image_array.shape),
-            )
-            return (float(weighted_variance), float(sum_of_entropies))
+        resolved_mask = (
+            np.ones(image_array.shape, dtype=np.bool_)
+            if mask_array is None
+            else mask_array
+        )
         weighted_variance, sum_of_entropies = _threshold_diagnostics_numba(
             np.ascontiguousarray(image_array),
-            np.ascontiguousarray(mask_array),
+            np.ascontiguousarray(resolved_mask),
             np.ascontiguousarray(binary_array),
             _deterministic_normal_noise(image_array.shape),
         )

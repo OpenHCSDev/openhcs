@@ -13,6 +13,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     CELLPROFILER_THRESHOLD_ENTROPY_BINS,
     CELLPROFILER_THRESHOLD_ENTROPY_DELTA,
     _histogram_entropy_numba,
+    _threshold_weighted_variance_from_sums,
 )
 
 
@@ -180,8 +181,12 @@ def _producer_dtype_clamped_entropy_logs_numba(
 
 
 @njit(cache=True)
-def _threshold_diagnostics_unmasked_finite_quantized_numba(
+def _threshold_diagnostics_box_quantized_numba(
     context: QuantizedThresholdDiagnosticContext,
+    y0: int,
+    y1: int,
+    x0: int,
+    x1: int,
 ) -> tuple[float, float]:
     codes = context.codes
     binary_image = context.binary_image
@@ -191,37 +196,34 @@ def _threshold_diagnostics_unmasked_finite_quantized_numba(
     entropy_log_values = context.entropy_log_values
     entropy_log_delta_values = context.entropy_log_delta_values
     height, width = codes.shape
-    if height == 0 or width == 0:
+    if height == 0 or width == 0 or y0 >= y1 or x0 >= x1:
         return 0.0, 0.0
 
-    max_value = values[codes[0, 0]]
-    for y in range(height):
-        for x in range(width):
+    max_value = values[codes[y0, x0]]
+    for y in range(y0, y1):
+        for x in range(x0, x1):
             value = values[codes[y, x]]
             if value > max_value:
                 max_value = value
 
     weighted_variance = 0.0
     minval = max_value / 256.0
-    minval_log = 0.0
     (
         clamped_entropy_log,
         clamped_entropy_log_delta,
     ) = _producer_dtype_clamped_entropy_logs_numba(minval, values)
     lower = np.inf
     upper = -np.inf
-    foreground_count = 0
-    background_count = 0
+    fg_count = 0
+    bg_count = 0
     if minval > 0.0:
         minval_log = math.log2(minval)
-        fg_count = 0
-        bg_count = 0
         fg_sum = 0.0
         bg_sum = 0.0
         fg_sumsq = 0.0
         bg_sumsq = 0.0
-        for y in range(height):
-            for x in range(width):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
                 code = codes[y, x]
                 value = values[code]
                 if value < minval:
@@ -245,38 +247,28 @@ def _threshold_diagnostics_unmasked_finite_quantized_numba(
                     upper = log_smoothed_value
                 if binary_image[y, x]:
                     fg_count += 1
-                    foreground_count += 1
                     fg_sum += weighted_log_value
                     fg_sumsq += weighted_log_value * weighted_log_value
                 else:
                     bg_count += 1
-                    background_count += 1
                     bg_sum += weighted_log_value
                     bg_sumsq += weighted_log_value * weighted_log_value
 
-        if fg_count == 0 and bg_count == 0:
-            weighted_variance = 0.0
-        elif fg_count == 0:
-            bg_mean = bg_sum / bg_count
-            weighted_variance = bg_sumsq / bg_count - bg_mean * bg_mean
-        elif bg_count == 0:
-            fg_mean = fg_sum / fg_count
-            weighted_variance = fg_sumsq / fg_count - fg_mean * fg_mean
-        else:
-            fg_mean = fg_sum / fg_count
-            bg_mean = bg_sum / bg_count
-            fg_variance = fg_sumsq / fg_count - fg_mean * fg_mean
-            bg_variance = bg_sumsq / bg_count - bg_mean * bg_mean
-            weighted_variance = (fg_variance * fg_count + bg_variance * bg_count) / (
-                fg_count + bg_count
-            )
+        weighted_variance = _threshold_weighted_variance_from_sums(
+            fg_count,
+            bg_count,
+            fg_sum,
+            bg_sum,
+            fg_sumsq,
+            bg_sumsq,
+        )
 
     if minval == 0.0:
         return weighted_variance, 0.0
 
     if upper == lower:
-        return weighted_variance, math.log2(float(foreground_count + background_count))
-    if foreground_count == 0 or background_count == 0:
+        return weighted_variance, math.log2(float(fg_count + bg_count))
+    if fg_count == 0 or bg_count == 0:
         return weighted_variance, 0.0
 
     foreground_hist = np.zeros(CELLPROFILER_THRESHOLD_ENTROPY_BINS, dtype=np.int64)
@@ -286,8 +278,8 @@ def _threshold_diagnostics_unmasked_finite_quantized_numba(
         upper,
         CELLPROFILER_THRESHOLD_ENTROPY_BINS + 1,
     )
-    for y in range(height):
-        for x in range(width):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
             code = codes[y, x]
             value = values[code]
             if value < minval:
@@ -317,164 +309,8 @@ def _threshold_diagnostics_unmasked_finite_quantized_numba(
 
     return weighted_variance, _histogram_entropy_numba(
         foreground_hist,
-        foreground_count,
+        fg_count,
     ) + _histogram_entropy_numba(
         background_hist,
-        background_count,
-    )
-
-
-@njit(cache=True)
-def _threshold_diagnostics_rectangular_mask_quantized_numba(
-    context: QuantizedThresholdDiagnosticContext,
-    y0: int,
-    y1: int,
-    x0: int,
-    x1: int,
-) -> tuple[float, float]:
-    codes = context.codes
-    binary_image = context.binary_image
-    noise = context.noise
-    values = context.values
-    weighted_log_values = context.weighted_log_values
-    entropy_log_values = context.entropy_log_values
-    entropy_log_delta_values = context.entropy_log_delta_values
-    height, width = codes.shape
-    if height == 0 or width == 0 or y0 >= y1 or x0 >= x1:
-        return 0.0, 0.0
-
-    masked_max = values[codes[y0, x0]]
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            value = values[codes[y, x]]
-            if value > masked_max:
-                masked_max = value
-
-    weighted_variance = 0.0
-    minval = masked_max / 256.0
-    (
-        clamped_entropy_log,
-        clamped_entropy_log_delta,
-    ) = _producer_dtype_clamped_entropy_logs_numba(minval, values)
-    if minval > 0.0:
-        minval_log = math.log2(minval)
-        fg_count = 0
-        bg_count = 0
-        fg_sum = 0.0
-        bg_sum = 0.0
-        fg_sumsq = 0.0
-        bg_sumsq = 0.0
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                code = codes[y, x]
-                value = values[code]
-                log_value = minval_log if value < minval else weighted_log_values[code]
-                if binary_image[y, x]:
-                    fg_count += 1
-                    fg_sum += log_value
-                    fg_sumsq += log_value * log_value
-                else:
-                    bg_count += 1
-                    bg_sum += log_value
-                    bg_sumsq += log_value * log_value
-
-        if fg_count == 0 and bg_count == 0:
-            weighted_variance = 0.0
-        elif fg_count == 0:
-            bg_mean = bg_sum / bg_count
-            weighted_variance = bg_sumsq / bg_count - bg_mean * bg_mean
-        elif bg_count == 0:
-            fg_mean = fg_sum / fg_count
-            weighted_variance = fg_sumsq / fg_count - fg_mean * fg_mean
-        else:
-            fg_mean = fg_sum / fg_count
-            bg_mean = bg_sum / bg_count
-            fg_variance = fg_sumsq / fg_count - fg_mean * fg_mean
-            bg_variance = bg_sumsq / bg_count - bg_mean * bg_mean
-            weighted_variance = (fg_variance * fg_count + bg_variance * bg_count) / (
-                fg_count + bg_count
-            )
-
-    if minval == 0.0:
-        return weighted_variance, 0.0
-
-    lower = np.inf
-    upper = -np.inf
-    for y in range(height):
-        for x in range(width):
-            code = codes[y, x]
-            value = values[code]
-            if value < minval:
-                log_value = clamped_entropy_log
-                log_delta_value = clamped_entropy_log_delta
-            else:
-                log_value = entropy_log_values[code]
-                log_delta_value = entropy_log_delta_values[code]
-            noise_value = noise[y, x]
-            log_smoothed_value = (
-                log_delta_value * noise_value + (1.0 - noise_value) * log_value
-            )
-            if log_smoothed_value > 0.0:
-                log_smoothed_value = 0.0
-            if log_smoothed_value < lower:
-                lower = log_smoothed_value
-            if log_smoothed_value > upper:
-                upper = log_smoothed_value
-
-    foreground_count = 0
-    background_count = 0
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            if binary_image[y, x]:
-                foreground_count += 1
-            else:
-                background_count += 1
-
-    if upper == lower:
-        return weighted_variance, math.log2(float(foreground_count + background_count))
-    if foreground_count == 0 or background_count == 0:
-        return weighted_variance, 0.0
-
-    foreground_hist = np.zeros(CELLPROFILER_THRESHOLD_ENTROPY_BINS, dtype=np.int64)
-    background_hist = np.zeros(CELLPROFILER_THRESHOLD_ENTROPY_BINS, dtype=np.int64)
-    bin_edges = np.linspace(
-        lower,
-        upper,
-        CELLPROFILER_THRESHOLD_ENTROPY_BINS + 1,
-    )
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            code = codes[y, x]
-            value = values[code]
-            if value < minval:
-                log_value = clamped_entropy_log
-                log_delta_value = clamped_entropy_log_delta
-            else:
-                log_value = entropy_log_values[code]
-                log_delta_value = entropy_log_delta_values[code]
-            noise_value = noise[y, x]
-            log_smoothed_value = (
-                log_delta_value * noise_value + (1.0 - noise_value) * log_value
-            )
-            if log_smoothed_value > 0.0:
-                log_smoothed_value = 0.0
-            bin_index = _numpy_uniform_histogram_bin_index_numba(
-                log_smoothed_value,
-                lower,
-                upper,
-                bin_edges,
-            )
-            if bin_index < 0:
-                continue
-            if binary_image[y, x]:
-                foreground_hist[bin_index] += 1
-            else:
-                background_hist[bin_index] += 1
-
-    return weighted_variance, _histogram_entropy_numba(
-        foreground_hist,
-        foreground_count,
-    ) + _histogram_entropy_numba(
-        background_hist,
-        background_count,
+        bg_count,
     )
