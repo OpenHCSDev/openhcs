@@ -114,10 +114,10 @@ class PinnedNativeRecipeSources:
     def native_source_path(
         self, manifest: ComparisonManifestSnapshot, case: Mapping[str, object]
     ) -> Path:
-        resolved = ComparisonManifestSnapshot.native_source_path(manifest, case)
         root_name = case.get("cppipe_path_root")
         declaration = manifest.payload.get("path_roots", {}).get(root_name)
         if not isinstance(declaration, Mapping) or "acquisition" not in declaration:
+            resolved = ComparisonManifestSnapshot.native_source_path(manifest, case)
             if not resolved.is_relative_to(manifest.source_root):
                 raise ValueError(
                     f"Native recipe {resolved} has no pinned acquisition and lies "
@@ -129,7 +129,7 @@ class PinnedNativeRecipeSources:
         )
         upstream = _UPSTREAM_RECIPE_FILE[acquisition.kind](
             acquisition,
-            resolved.relative_to(manifest.path_resolver.roots[str(root_name)]),
+            manifest.path_resolver.relative_path_under_root(case, "cppipe_path"),
         )
         if not _PINNED_REVISION.fullmatch(upstream.git_ref):
             raise ValueError(
