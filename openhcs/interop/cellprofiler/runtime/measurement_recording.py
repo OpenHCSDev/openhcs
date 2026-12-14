@@ -25,6 +25,9 @@ from typing import ClassVar
 
 
 from openhcs.interop.cellprofiler.runtime.measurement_rows import CellProfilerResultMeasurementRows
+from openhcs.interop.cellprofiler.runtime.invocation import (
+    CellProfilerSourceCollection,
+)
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_source_name_for_specs,
 )
@@ -217,9 +220,11 @@ class CellProfilerMeasurementTableModule(ABC):
         cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
     ) -> ImagePayloadMetadata:
         del cls, rows
-        return request.source.composed_source_metadata(
+        return CellProfilerSourceCollection(
             (request.source,)
-        ) or as_runtime_value(request.source.payload).image_metadata
+        ).composed_source_metadata() or as_runtime_value(
+            request.source.payload
+        ).image_metadata
 
     @staticmethod
     def rows_only_declare_object_name(rows: ColumnarRows) -> bool:

@@ -58,6 +58,9 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
+from openhcs.interop.cellprofiler.runtime.invocation import (
+    CellProfilerSourceCollection,
+)
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR,
 )
@@ -172,9 +175,7 @@ class CellProfilerMeasurementExecutionMixin(CellProfilerModuleExecutionBase):
             current_image,
         ).artifact_value_for_spec(spec)
         payload = normalize_cellprofiler_image_payload(
-            CellProfilerOutputRecorder.for_artifact_type(
-                ImageArtifactType,
-            ).raw_runtime_input_value(spec, value)
+            CellProfilerOutputRecorder.for_input(spec, value).raw_runtime_input_value()
         )
         plane_projection = payload.metadata.plane_axis.preserved_leading_image_projection(
             payload, adapter, source_aliases, RuntimeSliceProjection
@@ -483,9 +484,9 @@ class CellProfilerMeasurementExecutionMixin(CellProfilerModuleExecutionBase):
         combined_source_image_name = measurement_row_policy.table_source_image_name(
             measurement_images, source_image_name
         )
-        combined_source_metadata = CellProfilerMeasurementImage.aligned_source_metadata(
+        combined_source_metadata = CellProfilerSourceCollection(
             measurement_images
-        )
+        ).aligned_source_metadata()
         if profile_enabled:
             record_started_at = time.perf_counter()
         table_groups = tuple(
@@ -585,8 +586,7 @@ class CellProfilerMeasurementExecutionMixin(CellProfilerModuleExecutionBase):
         kwargs_started_at = time.perf_counter()
         runtime_kwargs = {
             **kwargs,
-            **self._runtime_input_kwargs(
-                cellprofiler_runtime,
+            **self.for_adapter(cellprofiler_runtime).runtime_input_kwargs(
                 current_image,
                 kwargs,
                 module_type=module_type,
@@ -680,11 +680,9 @@ class CellProfilerMeasurementExecutionMixin(CellProfilerModuleExecutionBase):
             table_source_names[0] if len(table_source_names) == 1 else None
         )
         if image_measurement_source_name is None:
-            image_measurement_source_name = (
-                CellProfilerMeasurementImage.shared_source_image_name(
-                    measurement_images
-                )
-            )
+            image_measurement_source_name = CellProfilerSourceCollection(
+                measurement_images
+            ).shared_source_image_name()
         if rows_only_declare_object_name:
             image_measurement_source_name = None
         source_metadata = ImagePayloadMetadata.from_mapping({}).with_source_provenance(

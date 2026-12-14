@@ -28,7 +28,10 @@ from arraypipe.steps.function_runtime import (
     RuntimeCallableKwargs,
 )
 
-from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
+from openhcs.interop.cellprofiler.runtime.invocation import (
+    CellProfilerSourceCollection,
+    CellProfilerSourceImagePair,
+)
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_row_source_names_required,
@@ -259,7 +262,9 @@ class CellProfilerObjectMeasurementRowPolicy(
             if self.requires_explicit_row_ownership():
                 return self.image_row_source_image_name(source_image_name)
             return source_image_name
-        return CellProfilerMeasurementImage.shared_source_image_name(measurement_images)
+        return CellProfilerSourceCollection(
+            measurement_images
+        ).shared_source_image_name()
 
     def row_source_owner(
         self,

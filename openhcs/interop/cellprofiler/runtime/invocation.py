@@ -12,6 +12,7 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxis,
     RuntimeSlicePlaneAxis,
+    SourceBindingPlaneAxis,
 )
 from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from arraypipe.source.source_image_provenance import SourceImageProvenance
@@ -80,6 +81,11 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
                 f"got {invalid!r}."
             )
 
+    @property
+    def bundles_source_metadata(self) -> bool:
+        """Return whether this source bundles metadata along source bindings."""
+        return False
+
     def consumed_input_value(
         self,
         edge: InvocationArtifactInputEdgePlan,
@@ -89,32 +95,62 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
 
         return None
 
-    @classmethod
-    def shared_source_image_name(
-        cls,
-        sources: tuple[CellProfilerSourceIdentityMixin, ...],
-    ) -> str | None:
-        """Return table-level source identity only when all sources share one."""
-        return CommonRuntimeValue.from_values(
-            source.source_image_name for source in sources
-        ).single
+    @staticmethod
+    def metadata_for_source_provenance(
+        provenance: SourceImageProvenance,
+        *,
+        mode: type[RuntimePlaneAxis],
+    ) -> ImagePayloadMetadata:
+        """Carry a composed source axis without projecting its image pixels."""
+        return ImagePayloadMetadata(
+            source_provenance=provenance,
+            plane_axis=mode,
+        )
 
     @classmethod
+    def source_provenances(
+        cls, payload: RuntimeCallableArgument
+    ) -> tuple[SourceImageProvenance, ...]:
+        """Read the declared runtime source roster without projecting image pixels."""
+        return as_runtime_value(payload).slice_source_provenances()
+
+
+@dataclass(frozen=True, slots=True)
+class CellProfilerSourceCollection:
+    """Ordered source-identity records owning shared/composed/aligned metadata."""
+
+    sources: tuple[CellProfilerSourceIdentityMixin, ...]
+
+    def shared_source_image_name(self) -> str | None:
+        """Return table-level source identity only when all sources share one."""
+        return CommonRuntimeValue.from_values(
+            source.source_image_name for source in self.sources
+        ).single
+
+    def composition_mode(self) -> type[RuntimePlaneAxis]:
+        """Return the source-axis topology owned by these source records."""
+        if self.sources and all(
+            source.bundles_source_metadata for source in self.sources
+        ):
+            return SourceBindingPlaneAxis
+        return RuntimeSlicePlaneAxis
+
     def composed_source_metadata(
-        cls,
-        sources: tuple[CellProfilerSourceIdentityMixin, ...],
+        self,
         *,
         mode: type[RuntimePlaneAxis] | None = None,
     ) -> ImagePayloadMetadata | None:
         """Return source metadata composed in runtime source order."""
-        if not sources:
+        if not self.sources:
             return None
         if mode is None:
-            mode = cls.source_metadata_composition_mode(sources)
+            mode = self.composition_mode()
         scalar_sources = tuple(
             provenance
-            for source in sources
-            for provenance in cls.source_provenances(source.payload)
+            for source in self.sources
+            for provenance in CellProfilerSourceIdentityMixin.source_provenances(
+                source.payload
+            )
         )
         if not scalar_sources:
             raise ValueError("Image metadata composition payloads cannot be empty.")
@@ -131,34 +167,23 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
         provenance = mode.compose_provenance(
             provenances, scalar_sources=scalar_sources
         )
-        return cls.metadata_for_source_provenance(provenance, mode=mode)
-
-    @staticmethod
-    def metadata_for_source_provenance(
-        provenance: SourceImageProvenance,
-        *,
-        mode: type[RuntimePlaneAxis],
-    ) -> ImagePayloadMetadata:
-        """Carry a composed source axis without projecting its image pixels."""
-        return ImagePayloadMetadata(
-            source_provenance=provenance,
-            plane_axis=mode,
+        return CellProfilerSourceIdentityMixin.metadata_for_source_provenance(
+            provenance, mode=mode
         )
 
-    @classmethod
-    def aligned_source_metadata(
-        cls,
-        sources: tuple[CellProfilerSourceIdentityMixin, ...],
-    ) -> ImagePayloadMetadata:
+    def aligned_source_metadata(self) -> ImagePayloadMetadata:
         """Compose measured images as contributors on their shared slice axis.
 
         Source aliases distinguish images, not runtime slices. Each image's
         nominal source roster supplies one entry per local slice; composition
         retains all images at that slice instead of appending image axes.
         """
-        if not sources:
+        if not self.sources:
             raise ValueError("Aligned measurement metadata requires source images.")
-        source_axes = tuple(cls.source_provenances(source.payload) for source in sources)
+        source_axes = tuple(
+            CellProfilerSourceIdentityMixin.source_provenances(source.payload)
+            for source in self.sources
+        )
         planes = tuple(
             SourceImageProvenance.bundle(
                 tuple(source.with_runtime_planes_as_contributors() for source in plane)
@@ -172,26 +197,10 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
             if any(plane.has_values for plane in planes)
             else SourceImageProvenance()
         )
-        return cls.metadata_for_source_provenance(
+        return CellProfilerSourceIdentityMixin.metadata_for_source_provenance(
             provenance,
             mode=RuntimeSlicePlaneAxis,
         )
-
-    @classmethod
-    def source_provenances(
-        cls, payload: RuntimeCallableArgument
-    ) -> tuple[SourceImageProvenance, ...]:
-        """Read the declared runtime source roster without projecting image pixels."""
-        return as_runtime_value(payload).slice_source_provenances()
-
-    @classmethod
-    def source_metadata_composition_mode(
-        cls,
-        sources: tuple[CellProfilerSourceIdentityMixin, ...],
-    ) -> type[RuntimePlaneAxis]:
-        """Return the source-axis topology owned by this source class."""
-        del sources
-        return RuntimeSlicePlaneAxis
 
 
 @dataclass(frozen=True, slots=True)

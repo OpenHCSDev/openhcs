@@ -36,33 +36,33 @@ from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.main_flow import cellprofiler_main_flow_output
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import single_source_name
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
-from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
+from openhcs.interop.cellprofiler.runtime.output_recording import (
+    CellProfilerArtifactInputBinding,
+    CellProfilerOutputRecorder,
+)
 from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
+
+
+class ImageArtifactInputBinding(CellProfilerArtifactInputBinding):
+    """Image input coercion and source-name lookup bound to one (spec, value)."""
+
+    def raw_runtime_input_value(self) -> RuntimeCallableArgument:
+        return attach_source_image_provenance(self.spec.name, self.value)
+
+    def runtime_input_value(self) -> RuntimeCallableArgument:
+        return normalize_cellprofiler_image_payload(self.raw_runtime_input_value())
+
+    def source_image_name(self) -> str | None:
+        return single_source_name(
+            self.raw_runtime_input_value().metadata.source_provenance.represented_source_image_names
+        )
 
 
 class ImageOutputRecorder(CellProfilerOutputRecorder):
     """Record image outputs."""
 
     artifact_type = ImageArtifactType
-
-    def raw_runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        return attach_source_image_provenance(spec.name, value)
-
-    def runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        return normalize_cellprofiler_image_payload(
-            self.raw_runtime_input_value(spec, value)
-        )
-
-    def source_image_name(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> str | None:
-        return self.source_image_name_from_value(self.raw_runtime_input_value(spec, value))
+    input_binding_cls = ImageArtifactInputBinding
 
     def source_image_name_from_value(
         self,
@@ -117,10 +117,8 @@ class ImageOutputRecorder(CellProfilerOutputRecorder):
         )
 
 
-class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
-    """Record object-label outputs."""
-
-    artifact_type = ObjectLabelsArtifactType
+class ObjectLabelsArtifactInputBinding(CellProfilerArtifactInputBinding):
+    """Object-label input coercion and source-name lookup bound to one (spec, value)."""
 
     def build_object_label_set_from_image(
         self,
@@ -131,34 +129,26 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
             spec, value
         )
 
-    def object_labels(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> ObjectLabelSet:
+    def object_labels(self) -> ObjectLabelSet:
         """Return the native object value carrying its source-image provenance."""
-        return value.record_as_object_label_set(self, spec)
+        return self.value.record_as_object_label_set(self, self.spec)
 
-    def runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        return self.object_labels(spec, value)
+    def runtime_input_value(self) -> RuntimeCallableArgument:
+        return self.object_labels()
 
-    def raw_runtime_input_value(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> RuntimeCallableArgument:
+    def raw_runtime_input_value(self) -> RuntimeCallableArgument:
         """Return the nominal label set in the invocation's component scope."""
+        return self.object_labels()
 
-        return self.object_labels(spec, value)
+    def source_image_name(self) -> str | None:
+        return cast(ObjectLabelSet, self.object_labels()).source_image_name
 
-    def source_image_name(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> str | None:
-        return self.source_image_name_from_value(self.object_labels(spec, value))
+
+class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
+    """Record object-label outputs."""
+
+    artifact_type = ObjectLabelsArtifactType
+    input_binding_cls = ObjectLabelsArtifactInputBinding
 
     def source_image_name_from_value(
         self,
@@ -203,32 +193,31 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
         )
 
 
+class MeasurementsArtifactInputBinding(CellProfilerArtifactInputBinding):
+    """Measurement-table input projection bound to one (spec, value)."""
+
+    def runtime_input_value(self) -> RuntimeCallableArgument:
+        if not isinstance(self.value, MeasurementTable):
+            raise TypeError(
+                f"Measurement artifact {self.spec.name!r} requires a "
+                f"MeasurementTable, got {type(self.value).__name__}."
+            )
+        return self.value.rows
+
+    def source_image_name(self) -> str | None:
+        if not isinstance(self.value, MeasurementTable):
+            raise TypeError(
+                f"Measurement artifact {self.spec.name!r} requires a "
+                f"MeasurementTable, got {type(self.value).__name__}."
+            )
+        return self.value.source_image_name
+
+
 class MeasurementsOutputRecorder(CellProfilerOutputRecorder):
     """Record measurement outputs with inferred image/object ownership."""
 
     artifact_type = MeasurementsArtifactType
-
-    def runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        if not isinstance(value, MeasurementTable):
-            raise TypeError(
-                f"Measurement artifact {spec.name!r} requires a "
-                f"MeasurementTable, got {type(value).__name__}."
-            )
-        return value.rows
-
-    def source_image_name(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> str | None:
-        if not isinstance(value, MeasurementTable):
-            raise TypeError(
-                f"Measurement artifact {spec.name!r} requires a "
-                f"MeasurementTable, got {type(value).__name__}."
-            )
-        return value.source_image_name
+    input_binding_cls = MeasurementsArtifactInputBinding
 
     def record(self, request: CellProfilerOutputRecordRequest) -> None:
         module_type = CellProfilerModule.require_callable_contract_owner(

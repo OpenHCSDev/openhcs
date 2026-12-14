@@ -47,50 +47,34 @@ class ClassifiedImageSourceRelation(SourceStackLineageSourceRelation):
             raise ValueError("Classified image rule_index must be non-negative.")
 
 
+@dataclass(frozen=True)
 class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter):
     """One declaration-owned contribution to classification runtime inputs."""
 
-    @classmethod
-    def bind_runtime_inputs(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
-        if not cls.runtime_binding_active(request):
+    request: RuntimeInputBindingRequest
+    object_spec: ArtifactSpec
+    labels: ObjectLabelValue
+
+    def bind_runtime_inputs(self) -> dict[str, RuntimeCallableArgument]:
+        if not self.runtime_binding_active():
             return {}
-        return cls.runtime_input_values(request, object_spec, labels)
+        return self.runtime_input_values()
 
-    @classmethod
-    def runtime_binding_active(cls, request: RuntimeInputBindingRequest) -> bool:
+    def runtime_binding_active(self) -> bool:
         return True
 
-    @classmethod
-    def _runtime_input_value_present(cls, request: RuntimeInputBindingRequest) -> bool:
-        del request
+    def _runtime_input_value_present(self) -> bool:
         return True
 
-    @classmethod
     @abstractmethod
-    def _runtime_input_value(
-        cls,
-        request: RuntimeInputBindingRequest,
-        object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> RuntimeCallableArgument:
+    def _runtime_input_value(self) -> RuntimeCallableArgument:
         """Compute the bound argument value for this declaration."""
 
-    @classmethod
-    def runtime_input_values(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
+    def runtime_input_values(self) -> dict[str, RuntimeCallableArgument]:
         """Bind this declaration's contribution, cooperatively where composed."""
-        if not cls._runtime_input_value_present(request):
+        if not self._runtime_input_value_present():
             return {}
-        return {
-            cls.require_parameter_name(): cls._runtime_input_value(
-                request, object_spec, labels
-            )
-        }
+        return {self.require_parameter_name(): self._runtime_input_value()}
 
 
 class ClassifyObjectsMeasurementInputPolicy(
@@ -118,9 +102,9 @@ class ClassifyObjectsMeasurementInputPolicy(
             name: value
             for parameter_type in request.adapter.request.require_callable_contract().runtime_bound_parameter_types
             if issubclass(parameter_type, _ClassificationRuntimeInputParameter)
-            for name, value in parameter_type.bind_runtime_inputs(
+            for name, value in parameter_type(
                 request, object_spec, measurement_labels
-            ).items()
+            ).bind_runtime_inputs().items()
         }
         return {labels_parameter: labels, **bound_values}
 

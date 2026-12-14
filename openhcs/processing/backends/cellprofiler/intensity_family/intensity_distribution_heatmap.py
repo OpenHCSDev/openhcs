@@ -121,8 +121,7 @@ def _intensity_distribution_heatmap(
         slice_index=0,
     )
     labels = slice_input.radial_labels
-    radial_arrays = radial_backend.measure_self_centered(
-        slice_input.image,
+    radial_arrays = radial_backend.for_image(slice_input.image).measure_self_centered(
         labels,
         bin_count=group.intensity_distribution_bin_group.bin_count,
         wants_scaled=group.intensity_distribution_bin_group.wants_scaled,

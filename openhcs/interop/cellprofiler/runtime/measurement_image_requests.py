@@ -17,13 +17,10 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelMeasurementSource,
     ObjectLabelValue,
 )
-from arraypipe.payload.runtime_plane_projection import owned_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import (
-    RuntimePlaneAxis,
     RuntimePlaneAxisProjector,
-    RuntimeSlicePlaneAxis,
-    SourceBindingPlaneAxis,
+    owned_runtime_value,
 )
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
@@ -154,15 +151,10 @@ class CellProfilerMeasurementImage(
             plane_projection=plane_projection,
         )
 
-    @classmethod
-    def source_metadata_composition_mode(
-        cls,
-        sources: tuple[CellProfilerMeasurementImage, ...],
-    ) -> type[RuntimePlaneAxis]:
-        """Return source metadata topology declared by measurement reference domains."""
-        if all(source.reference_domain.bundles_source_metadata for source in sources):
-            return SourceBindingPlaneAxis
-        return RuntimeSlicePlaneAxis
+    @property
+    def bundles_source_metadata(self) -> bool:
+        """Return whether this measurement image bundles metadata by source binding."""
+        return self.reference_domain.bundles_source_metadata
 
     @property
     def alignment_image(self) -> RuntimeCallableArgument:

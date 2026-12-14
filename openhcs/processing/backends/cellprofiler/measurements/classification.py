@@ -32,9 +32,6 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     FormattingMeasurementFeatureTemplate,
 )
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.artifact_binding import (
-    RuntimeInputBindingRequest,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
 )
@@ -87,11 +84,10 @@ class _ClassificationMeasurementValuesRuntimeParameter(
     def classification_method(cls) -> ClassificationMethod:
         return ClassificationMethod.SINGLE_MEASUREMENT
 
-    @classmethod
-    def runtime_binding_active(cls, request: RuntimeInputBindingRequest) -> bool:
-        return not _ClassificationRuleValuesRuntimeParameter.runtime_binding_active(
-            request
-        )
+    def runtime_binding_active(self) -> bool:
+        return not _ClassificationRuleValuesRuntimeParameter(
+            self.request, self.object_spec, self.labels
+        ).runtime_binding_active()
 
     @classmethod
     def measurement_feature_binding(cls) -> MeasurementFeatureSettingBinding:

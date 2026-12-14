@@ -168,7 +168,8 @@ def _execute_identify_secondary_objects(
         method=method.value,
     )
     phase_started_at = time.perf_counter()
-    raw_labels = SecondarySegmentationStrategy.for_enum_member(method).segment(
+    raw_labels = SecondarySegmentationStrategy.for_request(
+        method,
         SecondarySegmentationRequest(
             inputs=SourceImageObjectLabelBuildRequest(
                 image=img, labels=inputs.labels, variants=inputs.variants
@@ -179,8 +180,8 @@ def _execute_identify_secondary_objects(
             watershed_backend_provider=watershed_backend_provider,
             distance_backend_provider=distance_backend_provider,
             propagation_backend_provider=propagation_backend_provider,
-        )
-    )
+        ),
+    ).segment()
     runtime_profiler.log(
         "iso_segment",
         time.perf_counter() - phase_started_at,
