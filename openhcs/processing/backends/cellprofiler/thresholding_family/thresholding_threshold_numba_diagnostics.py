@@ -68,6 +68,29 @@ def _threshold_weighted_variance_from_sums(
     return (fg_variance * fg_count + bg_variance * bg_count) / (fg_count + bg_count)
 
 
+@njit(cache=True, inline="always")
+def _accumulate_entropy_bin_numba(
+    log_value: float,
+    lower: float,
+    scale: float,
+    is_foreground: bool,
+    foreground_hist: np.ndarray,
+    background_hist: np.ndarray,
+) -> None:
+    bin_index = int((log_value - lower) * scale)
+    if bin_index < 0:
+        return
+    if bin_index >= CELLPROFILER_THRESHOLD_ENTROPY_BINS:
+        if bin_index == CELLPROFILER_THRESHOLD_ENTROPY_BINS:
+            bin_index = CELLPROFILER_THRESHOLD_ENTROPY_BINS - 1
+        else:
+            return
+    if is_foreground:
+        foreground_hist[bin_index] += 1
+    else:
+        background_hist[bin_index] += 1
+
+
 @njit(cache=True)
 def _threshold_diagnostics_unmasked_finite_numba(
     image: np.ndarray,
@@ -161,18 +184,14 @@ def _threshold_diagnostics_unmasked_finite_numba(
         for x in range(width):
             log_smoothed_value = smoothed_logs[smoothed_index]
             smoothed_index += 1
-            bin_index = int((log_smoothed_value - lower) * scale)
-            if bin_index < 0:
-                continue
-            if bin_index >= CELLPROFILER_THRESHOLD_ENTROPY_BINS:
-                if bin_index == CELLPROFILER_THRESHOLD_ENTROPY_BINS:
-                    bin_index = CELLPROFILER_THRESHOLD_ENTROPY_BINS - 1
-                else:
-                    continue
-            if binary_image[y, x]:
-                foreground_hist[bin_index] += 1
-            else:
-                background_hist[bin_index] += 1
+            _accumulate_entropy_bin_numba(
+                log_smoothed_value,
+                lower,
+                scale,
+                bool(binary_image[y, x]),
+                foreground_hist,
+                background_hist,
+            )
 
     return weighted_variance, _histogram_entropy_numba(
         foreground_hist,
@@ -302,18 +321,14 @@ def _threshold_diagnostics_numba(
             smoothed_index += 1
             if (not mask[y, x]) or np.isnan(image[y, x]):
                 continue
-            bin_index = int((log_value - lower) * scale)
-            if bin_index < 0:
-                continue
-            if bin_index >= CELLPROFILER_THRESHOLD_ENTROPY_BINS:
-                if bin_index == CELLPROFILER_THRESHOLD_ENTROPY_BINS:
-                    bin_index = CELLPROFILER_THRESHOLD_ENTROPY_BINS - 1
-                else:
-                    continue
-            if binary_image[y, x]:
-                foreground_hist[bin_index] += 1
-            else:
-                background_hist[bin_index] += 1
+            _accumulate_entropy_bin_numba(
+                log_value,
+                lower,
+                scale,
+                bool(binary_image[y, x]),
+                foreground_hist,
+                background_hist,
+            )
 
     return weighted_variance, _histogram_entropy_numba(
         foreground_hist,
