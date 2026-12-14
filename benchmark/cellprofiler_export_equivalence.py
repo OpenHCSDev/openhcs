@@ -813,13 +813,11 @@ def _declared_sqlite_table_subjects(
         database_dialect = CellProfilerDatabaseColumnDialect.from_image_table(
             image_table
         )
-        image_subject = database_dialect.image_subject(
-            image_table,
+        image_subject = database_dialect.for_table(image_table).image_subject(
             properties[CPAPropertyName.IMAGE_ID.value],
         )
         object_table = properties[CPAPropertyName.OBJECT_TABLE.value]
-        object_subject = database_dialect.object_subject(
-            object_table,
+        object_subject = database_dialect.for_table(object_table).object_subject(
             properties[CPAPropertyName.OBJECT_ID.value],
         )
         database_subjects = subjects.setdefault(database_name, {})

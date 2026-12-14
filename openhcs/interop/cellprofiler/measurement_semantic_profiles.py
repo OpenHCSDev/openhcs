@@ -58,24 +58,22 @@ class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantic
 
     def descriptor_identity(
         self,
-        key: RuntimeMeasurementFeatureKey,
         dialect: object,
     ) -> object:
         del dialect
-        _declaration_type, descriptor = self._single_descriptor_declaration(key)
+        _declaration_type, descriptor = self._single_descriptor_declaration(self.key)
         return descriptor
 
     def values_equivalent(
         self,
-        key: RuntimeMeasurementFeatureKey,
         left: object,
         right: object,
         policy: RuntimeEquivalencePolicy,
     ) -> bool:
-        declaration_type, descriptor = self._equivalence_declaration(key)
+        declaration_type, descriptor = self._equivalence_declaration(self.key)
         return declaration_type.descriptor_values_equivalent(
             descriptor,
-            key,
+            self.key,
             left,
             right,
             policy,
@@ -83,16 +81,15 @@ class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantic
 
     def descriptor_snapshots_comparable(
         self,
-        key: RuntimeMeasurementFeatureKey,
         reference: object,
         candidate: object,
         policy: RuntimeEquivalencePolicy,
     ) -> bool:
         """Return whether the owning descriptor declaration can compare snapshots."""
-        declaration_type, descriptor = self._equivalence_declaration(key)
+        declaration_type, descriptor = self._equivalence_declaration(self.key)
         return declaration_type.descriptor_snapshots_comparable(
             descriptor,
-            key,
+            self.key,
             reference,
             candidate,
             policy,

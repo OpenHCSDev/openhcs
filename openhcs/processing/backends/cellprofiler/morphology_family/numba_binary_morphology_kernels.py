@@ -5,62 +5,63 @@ from functools import lru_cache
 import numpy as np
 from arraypipe.util.numba_runtime import njit
 
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import BinaryShrinkPatternAlgebra
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import BinaryShrinkPattern
 
 
 @lru_cache(maxsize=1)
 def _binary_shrink_table_stack() -> np.ndarray:
-    binary_shrink = BinaryShrinkPatternAlgebra
     erode_table = np.array(
         [
-            binary_shrink.pattern_center(index)
-            and binary_shrink.component_count(index & ~16) != 1
+            (pattern := BinaryShrinkPattern(index)).has_center
+            and pattern.without_center().component_count() != 1
             for index in range(512)
         ],
         dtype=np.bool_,
     )
-    erode_table[binary_shrink.index_of(np.ones((3, 3), dtype=bool))] = True
+    erode_table[
+        BinaryShrinkPattern.from_pattern(np.ones((3, 3), dtype=bool)).index
+    ] = True
     tables = (
         erode_table
-        | binary_shrink.make_table(
+        | BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 0], [1, 1, 0], [0, 0, 0]], dtype=bool),
             np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]], dtype=bool),
         )
-        & binary_shrink.make_table(
+        & BinaryShrinkPattern.make_table(
             False,
             np.array([[1, 0, 0], [0, 1, 0], [0, 0, 0]], dtype=bool),
             np.array([[1, 0, 0], [0, 1, 1], [0, 1, 1]], dtype=bool),
         ),
         erode_table
-        | binary_shrink.make_table(
+        | BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 1, 0], [0, 1, 0], [0, 0, 0]], dtype=bool),
             np.array([[0, 1, 0], [0, 1, 0], [0, 1, 0]], dtype=bool),
         )
-        & binary_shrink.make_table(
+        & BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 1], [0, 1, 0], [0, 0, 0]], dtype=bool),
             np.array([[0, 0, 1], [1, 1, 0], [1, 1, 0]], dtype=bool),
         ),
         erode_table
-        | binary_shrink.make_table(
+        | BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 0], [0, 1, 1], [0, 0, 0]], dtype=bool),
             np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]], dtype=bool),
         )
-        & binary_shrink.make_table(
+        & BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=bool),
             np.array([[1, 1, 0], [1, 1, 0], [0, 0, 1]], dtype=bool),
         ),
         erode_table
-        | binary_shrink.make_table(
+        | BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 0], [0, 1, 0], [0, 1, 0]], dtype=bool),
             np.array([[0, 1, 0], [0, 1, 0], [0, 1, 0]], dtype=bool),
         )
-        & binary_shrink.make_table(
+        & BinaryShrinkPattern.make_table(
             False,
             np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0]], dtype=bool),
             np.array([[0, 1, 1], [0, 1, 1], [1, 0, 0]], dtype=bool),

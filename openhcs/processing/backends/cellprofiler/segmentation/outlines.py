@@ -283,6 +283,103 @@ class OverlayOutlinesModule(
             if has_object_outlines or binding is not cls.objects_binding
         )
 
+    @dataclass(frozen=True, slots=True)
+    class _OutlineBlock:
+        module_type: type[OverlayOutlinesModule]
+        block: ModuleBlock
+
+        def outline_names(
+            self,
+            *,
+            setting: str | SettingNameFamily,
+        ) -> tuple[str, ...]:
+            return tuple(
+                name
+                for value in setting_values(self.block, setting)
+                if (name := normalized_symbol_name(value)) is not None
+            )
+
+        def required_outline_names(
+            self,
+            *,
+            setting: str | SettingNameFamily,
+            count: int,
+        ) -> tuple[str, ...]:
+            names = self.outline_names(setting=setting)
+            if len(names) != count:
+                raise ValueError(
+                    "OverlayOutlines row reconstruction requires "
+                    f"{count} value(s) for {setting_names(setting)[0]!r}, got "
+                    f"{names!r}."
+                )
+            return names
+
+        def outline_colors(self, row_count: int) -> tuple[str, ...]:
+            colors = setting_values(self.block, self.module_type.color_setting)
+            if len(colors) == 1:
+                return colors * row_count
+            if len(colors) != row_count:
+                raise ValueError(
+                    "OverlayOutlines colors must contain one shared value or one "
+                    f"value for each of {row_count} rows, got {colors!r}."
+                )
+            return colors
+
+        def with_outline_rows(self) -> ModuleBlock | None:
+            cls = self.module_type
+            source_kinds = cls._source_kinds(self.block)
+            if len(self.outline_names(setting=cls.outline_image_setting)) != sum(
+                kind.is_image for kind in source_kinds
+            ) or len(self.outline_names(setting=cls.objects_setting)) != sum(
+                kind.is_objects for kind in source_kinds
+            ):
+                return None
+            rows = cls._outline_rows_from_columns(self.block)
+            records = [
+                record
+                for record in self.block.iter_settings()
+                if not (
+                    setting_name_matches(
+                        record.name,
+                        cls.source_kind_binding.setting_name,
+                    )
+                    or setting_name_matches(
+                        record.name,
+                        cls.color_binding.setting_name,
+                    )
+                    or setting_name_matches(
+                        record.name,
+                        cls.outline_image_binding.setting_name,
+                    )
+                    or setting_name_matches(
+                        record.name,
+                        cls.objects_binding.setting_name,
+                    )
+                )
+            ]
+            for row in rows:
+                records.extend(
+                    (
+                        ModuleSetting(
+                            setting_names(cls.outline_image_setting)[0],
+                            row.image_name or "None",
+                        ),
+                        ModuleSetting(
+                            setting_names(cls.objects_setting)[0],
+                            row.objects_name or "None",
+                        ),
+                        ModuleSetting(
+                            cls.source_kind_setting,
+                            row.source_kind.value,
+                        ),
+                        ModuleSetting(cls.color_setting, row.color),
+                    )
+                )
+            return replace(
+                self.block,
+                setting_records=records,
+            )
+
     @classmethod
     def finalize_module_blocks_for_invocation(
         cls,
@@ -301,106 +398,10 @@ class OverlayOutlinesModule(
         reconstructed_blocks = tuple(
             reconstructed
             for block in blocks
-            if (reconstructed := cls._block_with_outline_rows(block)) is not None
+            if (reconstructed := cls._OutlineBlock(cls, block).with_outline_rows())
+            is not None
         )
         return reconstructed_blocks
-
-    @classmethod
-    def _block_with_outline_rows(cls, block: ModuleBlock) -> ModuleBlock | None:
-        source_kinds = cls._source_kinds(block)
-        if len(cls._outline_names(block, setting=cls.outline_image_setting)) != sum(
-            kind.is_image for kind in source_kinds
-        ) or len(cls._outline_names(block, setting=cls.objects_setting)) != sum(
-            kind.is_objects for kind in source_kinds
-        ):
-            return None
-        rows = cls._outline_rows_from_columns(block)
-        records = [
-            record
-            for record in block.iter_settings()
-            if not (
-                setting_name_matches(
-                    record.name,
-                    cls.source_kind_binding.setting_name,
-                )
-                or setting_name_matches(
-                    record.name,
-                    cls.color_binding.setting_name,
-                )
-                or setting_name_matches(
-                    record.name,
-                    cls.outline_image_binding.setting_name,
-                )
-                or setting_name_matches(
-                    record.name,
-                    cls.objects_binding.setting_name,
-                )
-            )
-        ]
-        for row in rows:
-            records.extend(
-                (
-                    ModuleSetting(
-                        setting_names(cls.outline_image_setting)[0],
-                        row.image_name or "None",
-                    ),
-                    ModuleSetting(
-                        setting_names(cls.objects_setting)[0],
-                        row.objects_name or "None",
-                    ),
-                    ModuleSetting(
-                        cls.source_kind_setting,
-                        row.source_kind.value,
-                    ),
-                    ModuleSetting(cls.color_setting, row.color),
-                )
-            )
-        return replace(
-            block,
-            setting_records=records,
-        )
-
-    @classmethod
-    def _outline_colors(cls, block: ModuleBlock, row_count: int) -> tuple[str, ...]:
-        colors = setting_values(block, cls.color_setting)
-        if len(colors) == 1:
-            return colors * row_count
-        if len(colors) != row_count:
-            raise ValueError(
-                "OverlayOutlines colors must contain one shared value or one "
-                f"value for each of {row_count} rows, got {colors!r}."
-            )
-        return colors
-
-    @classmethod
-    def _required_outline_names(
-        cls,
-        block: ModuleBlock,
-        *,
-        setting: str | SettingNameFamily,
-        count: int,
-    ) -> tuple[str, ...]:
-        names = cls._outline_names(block, setting=setting)
-        if len(names) != count:
-            raise ValueError(
-                "OverlayOutlines row reconstruction requires "
-                f"{count} value(s) for {setting_names(setting)[0]!r}, got "
-                f"{names!r}."
-            )
-        return names
-
-    @classmethod
-    def _outline_names(
-        cls,
-        block: ModuleBlock,
-        *,
-        setting: str | SettingNameFamily,
-    ) -> tuple[str, ...]:
-        return tuple(
-            name
-            for value in setting_values(block, setting)
-            if (name := normalized_symbol_name(value)) is not None
-        )
 
     @classmethod
     def uses_blank_image(cls, module: ModuleBlock) -> bool:
@@ -504,18 +505,17 @@ class OverlayOutlinesModule(
         cls,
         module: ModuleBlock,
     ) -> tuple[OverlayOutlinesModule.OutlineRow, ...]:
+        outline_block = cls._OutlineBlock(cls, module)
         source_kinds = cls._source_kinds(module)
-        colors = cls._outline_colors(module, len(source_kinds))
+        colors = outline_block.outline_colors(len(source_kinds))
         image_names = iter(
-            cls._required_outline_names(
-                module,
+            outline_block.required_outline_names(
                 setting=cls.outline_image_setting,
                 count=sum(kind.is_image for kind in source_kinds),
             )
         )
         object_names = iter(
-            cls._required_outline_names(
-                module,
+            outline_block.required_outline_names(
                 setting=cls.objects_setting,
                 count=sum(kind.is_objects for kind in source_kinds),
             )
