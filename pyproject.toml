@@ -104,14 +104,14 @@ dependencies = [
     # External dependencies (PyPI versions for production builds)
     "zmqruntime>=0.6.8",
     "pycodify>=0.2.1",
-    "objectstate>=5.0.3",
-    "python-introspect>=0.4.4",
+    "objectstate>=5.0.4",
+    "python-introspect>=0.4.5",
     "metaclass-registry>=0.5.2",
     "arraybridge>=0.5.2",
-    "polystore>=0.6.6",
-    "formbridge>=0.2.3",
-    "arraypipe[mcp,qt]>=0.49.0",
-    "pyqt-reactive>=0.10.5",
+    "polystore>=0.6.9",
+    "formbridge>=0.2.4",
+    "arraypipe[mcp,qt]>=0.50.0",
+    "pyqt-reactive>=0.10.6",
 ]
 
 [project.optional-dependencies]
