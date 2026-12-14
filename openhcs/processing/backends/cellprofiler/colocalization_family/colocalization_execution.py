@@ -39,7 +39,7 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
     _pixel_dtype_threshold,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
-    ColocalizationImagePairContext,
+    ColocalizationImageSource,
     ColocalizationMeasurementOptions,
     ColocalizationMeasurements,
     ColocalizationThresholdMaskGroupsInput,
@@ -291,8 +291,8 @@ def measure_colocalization(
     )
     phase_started_at = time.perf_counter()
     image_float = _cellprofiler_float_pixels(image_data)
-    valid_mask = ColocalizationImagePairContext.valid_mask(
-        image, image_float, channel_1, channel_2
+    valid_mask = ColocalizationImageSource.of(image).valid_mask(
+        image_float, channel_1, channel_2
     )
     runtime_profiler.log(
         "measure_coloc_prepare_arrays",

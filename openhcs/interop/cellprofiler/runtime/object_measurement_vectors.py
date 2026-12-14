@@ -104,6 +104,7 @@ class CellProfilerObjectMeasurementVectorBinding(ObjectLabelMeasurementSliceRequ
         if label_payload is None:
             label_payload = request.label_payload_for(object_spec)
         return cls(
+            adapter=request.adapter,
             object_name=object_spec.name,
             feature_name=feature_name,
             group_key=request.adapter.request.group_key,
@@ -112,33 +113,28 @@ class CellProfilerObjectMeasurementVectorBinding(ObjectLabelMeasurementSliceRequ
             request=request,
         )
 
-    def values(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> tuple[np.ndarray, ...]:
-        del adapter
+    def values(self) -> tuple[np.ndarray, ...]:
         return MeasurementLabelSliceFeatureQuery(
-            measurement_tables=self.measurement_tables(self.request.adapter),
+            measurement_tables=self.measurement_tables(),
             feature_name=self.feature_name,
             object_name=self.object_name,
             row_axis=MeasurementRowAxisField.SLICE_INDEX,
-            plane_projector=self.request.adapter,
+            plane_projector=self.adapter,
             dialect=CELLPROFILER_MEASUREMENT_DIALECT,
         ).values_for_labels(self.labels)
 
     def measurement_tables(
         self,
-        adapter: CellProfilerRuntimeAdapter,
         *,
         match_group: bool = True,
     ) -> tuple[MeasurementTable, ...]:
         """Return feature-bearing tables from exact declared measurement inputs."""
 
-        del adapter, match_group
+        del match_group
         declared = self.request.declared_measurement_tables()
         if not declared:
             raise ValueError(
-                f"{self.request.adapter.request.require_callable_contract().module_name} feature {self.feature_name!r} "
+                f"{self.adapter.request.require_callable_contract().module_name} feature {self.feature_name!r} "
                 "requires a declared MeasurementsArtifactType runtime input."
             )
         matches = ColumnarMeasurementTableSchema.tables_for_object_feature(
@@ -149,14 +145,14 @@ class CellProfilerObjectMeasurementVectorBinding(ObjectLabelMeasurementSliceRequ
         )
         if not matches:
             raise ValueError(
-                f"{self.request.adapter.request.require_callable_contract().module_name} declared measurement inputs do "
+                f"{self.adapter.request.require_callable_contract().module_name} declared measurement inputs do "
                 f"not provide feature {self.feature_name!r} for object "
                 f"{self.object_name!r}."
             )
         return matches
 
     def vector(self) -> CellProfilerMeasurementVector:
-        return self.vector_from_slices(self.values(self.request.adapter))
+        return self.vector_from_slices(self.values())
 
     def vector_from_slices(
         self,
@@ -259,7 +255,7 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
         table_started_at = time.perf_counter()
         measurement_tables_by_object = MappingProxyType(
             {
-                binding.object_name: binding.measurement_tables(adapter)
+                binding.object_name: binding.measurement_tables()
                 for binding in bindings
             }
         )
@@ -318,7 +314,7 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
         )
         for binding in bindings:
             values = vectors[binding.object_name]
-            query = binding.measurement_query(adapter)
+            query = binding.measurement_query()
             store_cache.store_value(query, values)
 
     def cached_runtime_batch_vectors(
@@ -330,7 +326,7 @@ class CellProfilerObjectMeasurementVectorBatchBinding:
         )
         cached_vectors: dict[str, tuple[np.ndarray, ...]] = {}
         for binding in self.bindings:
-            query = binding.measurement_query(adapter)
+            query = binding.measurement_query()
             cached = store_cache.cached_value(query)
             if cached is not None:
                 cached_vectors[binding.object_name] = cached

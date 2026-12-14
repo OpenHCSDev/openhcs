@@ -7,7 +7,7 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
-    ColocalizationImagePairContext,
+    ColocalizationImageSource,
     ColocalizationMeasurements,
     ColocalizationThresholdMaskGroup,
     ColocalizationThresholdMaskRuntimeOutput,
@@ -31,7 +31,7 @@ def _pixel_dtype_threshold(pixels: np.ndarray, threshold: float) -> float:
 
 def _cellprofiler_float_pixels(image: np.ndarray) -> np.ndarray:
     """Return image pixels in CellProfiler's native float image domain."""
-    return ColocalizationImagePairContext.cellprofiler_float_pixels(image)
+    return ColocalizationImageSource.of(image).cellprofiler_float_pixels()
 
 
 def _colocalization_unit_interval_scale(

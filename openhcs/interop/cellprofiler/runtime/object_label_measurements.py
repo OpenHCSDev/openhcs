@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import numpy as np
 from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
@@ -40,6 +40,8 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 class ObjectFeatureMeasurementContext(RuntimeObjectSliceMeasurementQuery):
     """Nominal context for one object-feature measurement lookup."""
 
+    adapter: CellProfilerRuntimeAdapter
+
     @property
     def feature_query(self) -> MeasurementFeatureQuery:
         """Return the CellProfiler feature query for this object context."""
@@ -58,12 +60,11 @@ class ObjectFeatureMeasurementContext(RuntimeObjectSliceMeasurementQuery):
 
     def measurement_tables(
         self,
-        adapter: CellProfilerRuntimeAdapter,
         *,
         match_group: bool = True,
     ) -> tuple[MeasurementTable, ...]:
         """Return exact declared input tables for this object-feature context."""
-        records = adapter.declared_measurement_input_records(
+        records = self.adapter.declared_measurement_input_records(
             group_key=self.group_key,
             match_group=match_group,
         )
@@ -158,13 +159,12 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
 
     def measurement_query(
         self,
-        adapter: CellProfilerRuntimeAdapter,
         *,
         label_domain: tuple[int, ...] | None = None,
     ) -> RuntimeObjectLabelMeasurementQuery:
         """Return the cache/query identity for this label-aligned feature."""
         return RuntimeObjectLabelMeasurementQuery(
-            axis_id=adapter.request.axis_scope.axis_id,
+            axis_id=self.adapter.request.axis_scope.axis_id,
             group_key=self.group_key,
             object_name=self.object_name,
             feature_name=self.feature_name,
@@ -175,15 +175,12 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
             slice_index=self.table_scope_slice_index,
         )
 
-    def values(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> tuple[np.ndarray, ...]:
+    def values(self) -> tuple[np.ndarray, ...]:
         """Return object measurements aligned to this request's label planes."""
         label_domain = self.label_domain()
-        query = self.measurement_query(adapter, label_domain=label_domain)
+        query = self.measurement_query(label_domain=label_domain)
         object_label_values_cache = (
-            adapter.request.context.runtime_value_store.query_cache(
+            self.adapter.request.context.runtime_value_store.query_cache(
                 RuntimeObjectLabelMeasurementQueryCache
             )
         )
@@ -205,7 +202,7 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
                 spec
                 for spec, declaration in ArtifactSpecCollection(
                     edge_plan.spec
-                    for edge_plan in adapter.request.artifact_inputs.values()
+                    for edge_plan in self.adapter.request.artifact_inputs.values()
                 ).relation_refs(ObjectRelationshipDeclaration)
                 if declaration.source == source_ref and declaration.target == target_ref
             )
@@ -218,7 +215,7 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
             relationship_spec = matches[0] if matches else None
         if relationship_spec is not None:
             values = RelationshipChildCountLabelMeasurement(
-                adapter=adapter,
+                adapter=self.adapter,
                 relationship_spec=relationship_spec,
                 object_name=self.object_name,
                 feature_name=self.feature_name,
@@ -227,7 +224,7 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
                 labels=self.labels,
             ).required_values()
         else:
-            tables = self.measurement_tables(adapter, match_group=False)
+            tables = self.measurement_tables(match_group=False)
             if not tables:
                 raise ValueError(
                     f"Object feature {self.feature_name!r} for {self.object_name!r} "
@@ -238,7 +235,7 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
                 feature_name=self.feature_name,
                 object_name=self.object_name,
                 row_axis=MeasurementRowAxisField.SLICE_INDEX,
-                plane_projector=adapter,
+                plane_projector=self.adapter,
                 dialect=CELLPROFILER_MEASUREMENT_DIALECT,
             ).values_for_labels(self.labels)
         return object_label_values_cache.store_value(query, values)
@@ -248,7 +245,6 @@ class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
 class RelationshipChildCountLabelMeasurement(ObjectLabelMeasurementSliceRequest):
     """Resolve label-aligned child-count vectors from relationship artifacts."""
 
-    adapter: CellProfilerRuntimeAdapter
     relationship_spec: ArtifactSpec
 
     @property

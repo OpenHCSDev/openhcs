@@ -174,6 +174,65 @@ class FijiPayloadKindGroups:
             )
 
 
+@dataclass(frozen=True, slots=True)
+class _FijiItemBatch:
+    """Bind one Fiji wire-item batch to its dispatcher for copy, queue, and dispatch."""
+
+    dispatcher: FijiBatchDispatcher
+    items: list[FijiWireItem]
+
+    def copy_from_shared_memory(self) -> _FijiItemBatch:
+        """Copy shared-memory item payloads before acknowledging the sender."""
+        return _FijiItemBatch(
+            self.dispatcher,
+            FijiSharedMemoryItemCopier(self.dispatcher._send_error_ack).copy(
+                self.items
+            ),
+        )
+
+    def queue(self, batch_context: FijiBatchProcessingContext) -> None:
+        """Queue copied items for debounced batch processing."""
+        self.dispatcher.settlement.queue_items(len(self.items))
+        self.dispatcher.engine.enqueue(
+            items=self.items,
+            context={"batch_context": batch_context},
+        )
+
+    def process(
+        self,
+        batch_context: FijiBatchProcessingContext,
+        settlement_route: FijiActiveSettlementRoute | None = None,
+    ) -> None:
+        """Project a copied batch into Fiji window groups and dispatch handlers."""
+        if not self.items:
+            return
+
+        projection = FijiWindowItemProjection.from_items(
+            self.items,
+            batch_context,
+        )
+        projection.log_summary()
+
+        work_unit_completed = (
+            None
+            if settlement_route is None
+            else settlement_route.complete_work_unit
+        )
+        for window_key in projection.windows:
+            self.dispatcher.process_window_group(
+                FijiWindowProcessingRequest(
+                    window_key=window_key,
+                    viewer_display_config=batch_context.viewer_display_config,
+                    projection=projection,
+                    store=batch_context.store,
+                    declared_axes=batch_context.declared_axes,
+                    entries=batch_context.entries,
+                    layout=batch_context.layout,
+                ),
+                work_unit_completed=work_unit_completed,
+            )
+
+
 @dataclass(slots=True)
 class FijiBatchDispatcher:
     """Own Fiji batch ingestion, debouncing, and window dispatch."""
@@ -200,25 +259,6 @@ class FijiBatchDispatcher:
     ) -> None:
         self.server.send_ack(transfer, status=_ACK_ERROR, error=error)
 
-    def copy_items_from_shared_memory(
-        self,
-        items: list[FijiWireItem],
-    ) -> list[FijiWireItem]:
-        """Copy shared-memory item payloads before acknowledging the sender."""
-        return FijiSharedMemoryItemCopier(self._send_error_ack).copy(items)
-
-    def queue(
-        self,
-        items: list[FijiWireItem],
-        batch_context: FijiBatchProcessingContext,
-    ) -> None:
-        """Queue copied items for debounced batch processing."""
-        self.settlement.queue_items(len(items))
-        self.engine.enqueue(
-            items=items,
-            context={"batch_context": batch_context},
-        )
-
     def flush(self) -> None:
         """Force immediate processing of the pending batch."""
         self.engine.flush()
@@ -241,7 +281,7 @@ class FijiBatchDispatcher:
                         "Fiji debounced batch context missing "
                         "FijiBatchProcessingContext."
                     )
-                self.process_items(items, batch_context, active_route)
+                _FijiItemBatch(self, items).process(batch_context, active_route)
             except Exception as error:
                 active_route.fail(error)
                 raise
@@ -265,9 +305,7 @@ class FijiBatchDispatcher:
                     "message": "Empty batch",
                 }
 
-            copied_items = self.copy_items_from_shared_memory(batch_message.items)
-            self.queue(
-                copied_items,
+            _FijiItemBatch(self, batch_message.items).copy_from_shared_memory().queue(
                 batch_message.processing_context(),
             )
 
@@ -281,41 +319,6 @@ class FijiBatchDispatcher:
                 f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
             )
             return {"status": "error", "message": str(e)}
-
-    def process_items(
-        self,
-        items: list[FijiWireItem],
-        batch_context: FijiBatchProcessingContext,
-        settlement_route: FijiActiveSettlementRoute | None = None,
-    ) -> None:
-        """Project a copied batch into Fiji window groups and dispatch handlers."""
-        if not items:
-            return
-
-        projection = FijiWindowItemProjection.from_items(
-            items,
-            batch_context,
-        )
-        projection.log_summary()
-
-        work_unit_completed = (
-            None
-            if settlement_route is None
-            else settlement_route.complete_work_unit
-        )
-        for window_key in projection.windows:
-            self.process_window_group(
-                FijiWindowProcessingRequest(
-                    window_key=window_key,
-                    viewer_display_config=batch_context.viewer_display_config,
-                    projection=projection,
-                    store=batch_context.store,
-                    declared_axes=batch_context.declared_axes,
-                    entries=batch_context.entries,
-                    layout=batch_context.layout,
-                ),
-                work_unit_completed=work_unit_completed,
-            )
 
     def process_wire_items(
         self,
@@ -342,8 +345,7 @@ class FijiBatchDispatcher:
                 },
             }
         ).batch_message()
-        self.process_items(
-            batch_message.items,
+        _FijiItemBatch(self, batch_message.items).process(
             batch_message.processing_context(),
         )
 
@@ -367,7 +369,7 @@ class FijiBatchDispatcher:
         work_unit_completed: Callable[[], None] | None = None,
     ) -> None:
         """Process a Fiji window group while the hyperstack lock is held."""
-        window = self.server.windows.state_for(request.window_key)
+        window = self.server.windows[request.window_key].state()
         coordinate_resolution = window.resolve_coordinates(
             request.coordinate_components.collect(request.items),
         )

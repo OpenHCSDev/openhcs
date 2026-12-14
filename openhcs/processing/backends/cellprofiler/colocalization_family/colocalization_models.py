@@ -379,24 +379,31 @@ class ColocalizationCostesThresholdCacheKey(ColocalizationCostesParamsMixin):
     backend_provider: BackendProviderSelectionInput
 
 
-@dataclass(frozen=True, kw_only=True)
-class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
-    """Resolved image-pair pixels shared by batched object colocalization calls."""
+@dataclass(frozen=True, slots=True)
+class ColocalizationImageSource:
+    """Bind one ImagePayload for pixel extraction, float conversion, and masking."""
 
-    image_data: np.ndarray
-    image_float: np.ndarray
-    first_image: np.ndarray
-    second_image: np.ndarray
-    pair_valid_mask: np.ndarray | None
+    payload: ImagePayload
 
-    @staticmethod
+    @classmethod
+    def of(cls, image: object) -> ColocalizationImageSource:
+        return cls(ImagePayload.of(image))
+
+    def measurement_pixels(self) -> np.ndarray:
+        """Return stacked image pixels for colocalization measurement."""
+        return np.asarray(self.payload.stacked_measurement_pixels())
+
+    def cellprofiler_float_pixels(self) -> np.ndarray:
+        """Return image pixels in CellProfiler's native float image domain."""
+        return np.asarray(self.measurement_pixels(), dtype=np.float32)
+
     def valid_mask(
-        image: object, image_data: np.ndarray, channel_1: int, channel_2: int
+        self, image_data: np.ndarray, channel_1: int, channel_2: int
     ) -> np.ndarray | None:
         """Return CellProfiler-style valid pixels for a two-image measurement."""
         first_pixels = image_data[channel_1]
         second_pixels = image_data[channel_2]
-        mask = image.mask
+        mask = self.payload.mask
         if mask is None:
             if bool(np.all(np.isfinite(first_pixels))) and bool(
                 np.all(np.isfinite(second_pixels))
@@ -404,7 +411,7 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
                 return None
             return np.isfinite(first_pixels) & np.isfinite(second_pixels)
         valid = np.isfinite(first_pixels) & np.isfinite(second_pixels)
-        metadata = image.metadata
+        metadata = self.payload.metadata
         metadata.plane_axis.require_leading_data(
             "MeasureColocalization masked image pairs require a declared "
             "image plane axis."
@@ -428,23 +435,21 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
             return None
         return resolved_valid
 
-    @classmethod
-    def from_request(
-        cls, image: object, *, channel_1: int, channel_2: int
+    def pair_context(
+        self, *, channel_1: int, channel_2: int
     ) -> ColocalizationImagePairContext:
-        image = ImagePayload.of(image)
-        image_data = cls.measurement_pixels(image)
+        image_data = self.measurement_pixels()
         image_float = np.asarray(image_data, dtype=np.float32)
         first_image = image_float[channel_1]
         second_image = image_float[channel_2]
-        pair_valid_mask = cls.valid_mask(image, image_float, channel_1, channel_2)
+        pair_valid_mask = self.valid_mask(image_float, channel_1, channel_2)
         if pair_valid_mask is None:
             full_first_pixels = first_image.ravel()
             full_second_pixels = second_image.ravel()
         else:
             full_first_pixels = first_image[pair_valid_mask]
             full_second_pixels = second_image[pair_valid_mask]
-        return cls(
+        return ColocalizationImagePairContext(
             image_data=image_data,
             image_float=image_float,
             first_image=first_image,
@@ -454,15 +459,24 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
             full_second_pixels=full_second_pixels,
         )
 
-    @staticmethod
-    def measurement_pixels(image: object) -> np.ndarray:
-        """Return stacked image pixels for colocalization measurement."""
-        return np.asarray(ImagePayload.of(image).stacked_measurement_pixels())
+
+@dataclass(frozen=True, kw_only=True)
+class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
+    """Resolved image-pair pixels shared by batched object colocalization calls."""
+
+    image_data: np.ndarray
+    image_float: np.ndarray
+    first_image: np.ndarray
+    second_image: np.ndarray
+    pair_valid_mask: np.ndarray | None
 
     @classmethod
-    def cellprofiler_float_pixels(cls, image: object) -> np.ndarray:
-        """Return image pixels in CellProfiler's native float image domain."""
-        return np.asarray(cls.measurement_pixels(image), dtype=np.float32)
+    def from_request(
+        cls, image: object, *, channel_1: int, channel_2: int
+    ) -> ColocalizationImagePairContext:
+        return ColocalizationImageSource.of(image).pair_context(
+            channel_1=channel_1, channel_2=channel_2
+        )
 
     @property
     def measurement_shape(self) -> tuple[int, ...]:

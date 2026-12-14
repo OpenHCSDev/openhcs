@@ -118,19 +118,6 @@ class MathOperand(MathPowerTransform):
 
     value: MathOperandValue
 
-    @classmethod
-    def of(
-        cls,
-        value: Any,
-        multiplicand: float,
-        exponent: float,
-    ) -> MathOperand:
-        return cls(
-            value=value,
-            multiplicand=multiplicand,
-            exponent=exponent,
-        )
-
     @property
     def transformed(self) -> Any:
         return self.transform(self.value)

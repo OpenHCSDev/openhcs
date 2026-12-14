@@ -42,6 +42,20 @@ class GranularitySpectrumDescriptor:
                 f"Granularity spectrum index must be positive, got {self.spectrum_index}."
             )
 
+    @property
+    def measurement_row_field_name(self) -> str:
+        """Render the producer field for one actual spectrum sample."""
+        return f"gs{self.spectrum_index}"
+
+    def source_qualified_feature_name(self, *, source_image_name: str) -> str:
+        """Render one exact source-qualified producer feature identity."""
+        if not source_image_name:
+            raise ValueError("Granularity source image name cannot be empty.")
+        return (
+            f"{GranularitySpectrumDescriptorDeclaration.feature_name(self)}"
+            f"_{source_image_name}"
+        )
+
 
 class GranularitySpectrumDescriptorDeclaration(
     RuntimeMeasurementIndexedDescriptorDeclaration,
@@ -77,13 +91,6 @@ class GranularitySpectrumDescriptorDeclaration(
         return GranularitySpectrumDescriptor(int(match.group(1)))
 
     @classmethod
-    def measurement_row_field_name(
-        cls, descriptor: GranularitySpectrumDescriptor
-    ) -> str:
-        """Render the producer field for one actual spectrum sample."""
-        return f"gs{descriptor.spectrum_index}"
-
-    @classmethod
     def feature_name(cls, descriptor: object) -> str:
         """Render one unqualified native CellProfiler granularity feature name."""
         if not isinstance(descriptor, GranularitySpectrumDescriptor):
@@ -91,18 +98,6 @@ class GranularitySpectrumDescriptorDeclaration(
                 f"{cls.__name__}.feature_name requires GranularitySpectrumDescriptor."
             )
         return f"{cls.feature_category}_{descriptor.spectrum_index}"
-
-    @classmethod
-    def source_qualified_feature_name(
-        cls,
-        descriptor: GranularitySpectrumDescriptor,
-        *,
-        source_image_name: str,
-    ) -> str:
-        """Render one exact source-qualified producer feature identity."""
-        if not source_image_name:
-            raise ValueError("Granularity source image name cannot be empty.")
-        return f"{cls.feature_name(descriptor)}_{source_image_name}"
 
     @classmethod
     def indexed_suffix_token_width(
@@ -143,9 +138,7 @@ class GranularitySpectrumMeasurementRows(SliceIndexColumnsMixin, FieldsColumnarR
         columns = dict(identities)
         for index in range(values.shape[1]):
             descriptor = GranularitySpectrumDescriptor(index + 1)
-            name = GranularitySpectrumDescriptorDeclaration.measurement_row_field_name(
-                descriptor
-            )
+            name = descriptor.measurement_row_field_name
             columns[name] = values[:, index]
         object.__setattr__(self, "_columns", MappingProxyType(columns))
         object.__setattr__(

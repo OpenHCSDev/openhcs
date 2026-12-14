@@ -440,15 +440,15 @@ def calculate_math(
     """
     del operand1_feature, operand2_feature
     request = MathCalculationRequest(
-        operand1=MathOperand.of(
-            operand1_value,
-            operand1_multiplicand,
-            operand1_exponent,
+        operand1=MathOperand(
+            value=operand1_value,
+            multiplicand=operand1_multiplicand,
+            exponent=operand1_exponent,
         ),
-        operand2=MathOperand.of(
-            operand2_value,
-            operand2_multiplicand,
-            operand2_exponent,
+        operand2=MathOperand(
+            value=operand2_value,
+            multiplicand=operand2_multiplicand,
+            exponent=operand2_exponent,
         ),
         operation=operation,
         take_log10=take_log10,

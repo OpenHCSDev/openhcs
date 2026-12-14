@@ -257,17 +257,6 @@ class ExpandShrinkOperationStrategy(
     ) -> np.ndarray:
         """Return transformed labels for this operation mode."""
 
-    @staticmethod
-    def apply_label_planes(
-        labels: np.ndarray, operation: Callable[[np.ndarray], np.ndarray]
-    ) -> np.ndarray:
-        output = np.empty_like(labels, dtype=np.int32)
-        label_planes = labels.reshape((-1, *labels.shape[-2:]))
-        output_planes = output.reshape((-1, *output.shape[-2:]))
-        for plane_index in range(label_planes.shape[0]):
-            output_planes[plane_index] = operation(label_planes[plane_index])
-        return output
-
 
 class ExpandDefinedPixelsStrategy(ExpandShrinkOperationStrategy):
     """Expand labeled objects by a fixed pixel radius."""
@@ -281,29 +270,7 @@ class ExpandDefinedPixelsStrategy(ExpandShrinkOperationStrategy):
     def apply(
         self, labels: np.ndarray, *, iterations: int, fill_holes: bool
     ) -> np.ndarray:
-        return self.expand_defined_pixels(labels, iterations)
-
-    def expand_defined_pixels(self, labels: np.ndarray, iterations: int) -> np.ndarray:
-        """Expand labeled objects by a defined number of pixels."""
-        if iterations <= 0:
-            return labels.copy()
-        labels_int = labels.astype(np.int32, copy=False)
-        if labels_int.ndim > 2:
-            return self.apply_label_planes(
-                labels_int, lambda plane: self.expand_defined_pixels(plane, iterations)
-            )
-        if _labels_are_points_numba(np.ascontiguousarray(labels_int)):
-            return _expand_point_labels_defined_pixels_numba(
-                np.ascontiguousarray(labels_int), int(iterations)
-            )
-        result = labels_int.copy()
-        background = labels_int == 0
-        distances, indices = distance_transform_edt(background, return_indices=True)
-        expand_mask = background & (distances <= iterations)
-        result[expand_mask] = labels_int[
-            indices[0][expand_mask], indices[1][expand_mask]
-        ]
-        return result
+        return _expand_defined_pixels(labels, iterations)
 
 
 class ExpandInfiniteStrategy(ExpandShrinkOperationStrategy):
@@ -342,18 +309,7 @@ class ShrinkToPointStrategy(ExpandShrinkOperationStrategy):
     def apply(
         self, labels: np.ndarray, *, iterations: int, fill_holes: bool
     ) -> np.ndarray:
-        return self.shrink_to_point(labels, fill_holes)
-
-    def shrink_to_point(self, labels: np.ndarray, fill: bool) -> np.ndarray:
-        """Shrink each labeled object to a single point at its centroid."""
-        labels_int = labels.astype(np.int32, copy=False)
-        if labels_int.ndim > 2:
-            return self.apply_label_planes(
-                labels_int, lambda plane: self.shrink_to_point(plane, fill)
-            )
-        if labels_int.size == 0 or int(labels_int.max()) <= 0:
-            return np.zeros_like(labels_int)
-        return _shrink_to_point_numba(np.ascontiguousarray(labels_int))
+        return _shrink_to_point(labels, fill_holes)
 
 
 class AddDividingLinesStrategy(ExpandShrinkOperationStrategy):
@@ -392,12 +348,56 @@ class SkeletonizeStrategy(ExpandShrinkOperationStrategy):
         return _skeletonize_labels(labels)
 
 
+def _apply_label_planes(
+    labels: np.ndarray, operation: Callable[[np.ndarray], np.ndarray]
+) -> np.ndarray:
+    output = np.empty_like(labels, dtype=np.int32)
+    label_planes = labels.reshape((-1, *labels.shape[-2:]))
+    output_planes = output.reshape((-1, *output.shape[-2:]))
+    for plane_index in range(label_planes.shape[0]):
+        output_planes[plane_index] = operation(label_planes[plane_index])
+    return output
+
+
+def _expand_defined_pixels(labels: np.ndarray, iterations: int) -> np.ndarray:
+    """Expand labeled objects by a defined number of pixels."""
+    if iterations <= 0:
+        return labels.copy()
+    labels_int = labels.astype(np.int32, copy=False)
+    if labels_int.ndim > 2:
+        return _apply_label_planes(
+            labels_int, lambda plane: _expand_defined_pixels(plane, iterations)
+        )
+    if _labels_are_points_numba(np.ascontiguousarray(labels_int)):
+        return _expand_point_labels_defined_pixels_numba(
+            np.ascontiguousarray(labels_int), int(iterations)
+        )
+    result = labels_int.copy()
+    background = labels_int == 0
+    distances, indices = distance_transform_edt(background, return_indices=True)
+    expand_mask = background & (distances <= iterations)
+    result[expand_mask] = labels_int[
+        indices[0][expand_mask], indices[1][expand_mask]
+    ]
+    return result
+
+
+def _shrink_to_point(labels: np.ndarray, fill: bool) -> np.ndarray:
+    """Shrink each labeled object to a single point at its centroid."""
+    labels_int = labels.astype(np.int32, copy=False)
+    if labels_int.ndim > 2:
+        return _apply_label_planes(
+            labels_int, lambda plane: _shrink_to_point(plane, fill)
+        )
+    if labels_int.size == 0 or int(labels_int.max()) <= 0:
+        return np.zeros_like(labels_int)
+    return _shrink_to_point_numba(np.ascontiguousarray(labels_int))
+
+
 def _expand_until_touching(labels: np.ndarray) -> np.ndarray:
     """Expand labeled objects until they touch."""
     if labels.ndim > 2:
-        return ExpandShrinkOperationStrategy.apply_label_planes(
-            labels, _expand_until_touching
-        )
+        return _apply_label_planes(labels, _expand_until_touching)
     if labels.max() == 0:
         return labels.copy()
     mask = labels > 0
@@ -413,7 +413,7 @@ def _shrink_defined_pixels(
         return labels.copy()
     original = labels.astype(np.int32, copy=False)
     if original.ndim > 2:
-        return ExpandShrinkOperationStrategy.apply_label_planes(
+        return _apply_label_planes(
             original, lambda plane: _shrink_defined_pixels(plane, iterations, fill)
         )
     working = _cellprofiler_fill_labeled_holes_2d(original) if fill else original
@@ -428,9 +428,7 @@ def _shrink_defined_pixels(
 def _add_dividing_lines(labels: np.ndarray) -> np.ndarray:
     """Add 1-pixel dividing lines between touching objects."""
     if labels.ndim > 2:
-        return ExpandShrinkOperationStrategy.apply_label_planes(
-            labels, _add_dividing_lines
-        )
+        return _apply_label_planes(labels, _add_dividing_lines)
     if labels.max() == 0:
         return labels.copy()
     result = labels.copy()
@@ -446,9 +444,7 @@ def _despur(labels: np.ndarray, iterations: int) -> np.ndarray:
     if iterations <= 0:
         return labels.copy()
     if labels.ndim > 2:
-        return ExpandShrinkOperationStrategy.apply_label_planes(
-            labels, lambda plane: _despur(plane, iterations)
-        )
+        return _apply_label_planes(labels, lambda plane: _despur(plane, iterations))
     result = np.zeros_like(labels)
     struct = generate_binary_structure(2, 1)
     for label_id in range(1, labels.max() + 1):
@@ -462,9 +458,7 @@ def _despur(labels: np.ndarray, iterations: int) -> np.ndarray:
 def _skeletonize_labels(labels: np.ndarray) -> np.ndarray:
     """Reduce labeled objects to their skeletons."""
     if labels.ndim > 2:
-        return ExpandShrinkOperationStrategy.apply_label_planes(
-            labels, _skeletonize_labels
-        )
+        return _apply_label_planes(labels, _skeletonize_labels)
     result = np.zeros_like(labels)
     for label_id in range(1, labels.max() + 1):
         obj_mask = labels == label_id

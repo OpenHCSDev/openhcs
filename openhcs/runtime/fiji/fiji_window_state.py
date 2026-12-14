@@ -230,6 +230,39 @@ class FijiWindowState:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class FijiWindowSlot:
+    """Bind one Fiji window key to its owning FijiWindowRegistry."""
+
+    registry: FijiWindowRegistry
+    window_key: str
+
+    def state(self) -> FijiWindowState:
+        if self.window_key not in self.registry._states:
+            self.registry._states[self.window_key] = FijiWindowState(self.window_key)
+        return self.registry._states[self.window_key]
+
+    def fixed_labels(self) -> FijiFixedLabels:
+        state = self.registry._states.get(self.window_key)
+        if state is None:
+            return ()
+        return state.fixed_labels
+
+    def open_hyperstack(self):
+        state = self.registry._states.get(self.window_key)
+        if state is None or not state.has_hyperstack():
+            return None
+        if state.is_visible():
+            return state.image_plus
+        self.remove(close_hyperstack=False)
+        return None
+
+    def remove(self, *, close_hyperstack: bool = True) -> None:
+        state = self.registry._states.pop(self.window_key, None)
+        if state is not None and close_hyperstack:
+            state.close_hyperstack()
+
+
 class FijiWindowRegistry:
     """Own Fiji window state and keep window-scoped identities consistent."""
 
@@ -237,18 +270,13 @@ class FijiWindowRegistry:
         self._states: dict[str, FijiWindowState] = {}
         self._next_group_id = 1
 
+    def __getitem__(self, window_key: str) -> FijiWindowSlot:
+        return FijiWindowSlot(self, window_key)
+
     def allocate_group_id(self) -> int:
         group_id = self._next_group_id
         self._next_group_id += 1
         return group_id
-
-    def get(self, window_key: str) -> FijiWindowState | None:
-        return self._states.get(window_key)
-
-    def state_for(self, window_key: str) -> FijiWindowState:
-        if window_key not in self._states:
-            self._states[window_key] = FijiWindowState(window_key)
-        return self._states[window_key]
 
     def count_with_dimensions(self) -> int:
         return sum(state.for_state_count_with_dimensions() for state in self._states.values())
@@ -257,23 +285,3 @@ class FijiWindowRegistry:
         for state in self._states.values():
             state.dimension_storage = None
             state.fixed_labels = ()
-
-    def fixed_labels(self, window_key: str) -> FijiFixedLabels:
-        state = self._states.get(window_key)
-        if state is None:
-            return ()
-        return state.fixed_labels
-
-    def open_hyperstack(self, window_key: str):
-        state = self._states.get(window_key)
-        if state is None or not state.has_hyperstack():
-            return None
-        if state.is_visible():
-            return state.image_plus
-        self.remove(window_key, close_hyperstack=False)
-        return None
-
-    def remove(self, window_key: str, *, close_hyperstack: bool = True) -> None:
-        state = self._states.pop(window_key, None)
-        if state is not None and close_hyperstack:
-            state.close_hyperstack()

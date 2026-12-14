@@ -143,6 +143,93 @@ class ColocalizationCostesThresholdRequest(
         return ColocalizationCostesThresholds.from_thresholds(first, second)
 
 
+@dataclass(frozen=True, slots=True)
+class _ColocalizationBatchRequest:
+    """Bind one RuntimeBatchInvocationRequest to its Costes threshold cache."""
+
+    batch: ColocalizationCostesThresholdBatch
+    request: RuntimeBatchInvocationRequest
+
+    def image_pair_context(self) -> ColocalizationImagePairContext:
+        """Return the batch-local resolved image-pair context."""
+        kwargs = self.request.kwargs
+        image_data = ImagePayload.of(self.request.image).data
+        channel_1 = int(kwargs.get("channel_1", 0))
+        channel_2 = int(kwargs.get("channel_2", 1))
+        key = ColocalizationImagePairCacheKey(
+            image_payload_id=id(self.request.image),
+            image_data_id=id(image_data),
+            channel_1=channel_1,
+            channel_2=channel_2,
+        )
+        context = self.batch._image_pairs.get(key)
+        if context is None:
+            context = ColocalizationImagePairContext.from_request(
+                self.request.image, channel_1=channel_1, channel_2=channel_2
+            )
+            self.batch._image_pairs[key] = context
+        return context
+
+    def object_label_context(
+        self,
+        image_pair_context: ColocalizationImagePairContext,
+        *,
+        slice_index: int = 0,
+    ) -> ColocalizationObjectLabelContext:
+        """Return the batch-local resolved object-label context."""
+        label_payload = self.request.kwargs["labels"]
+        if not isinstance(label_payload, ObjectLabelValue):
+            raise TypeError(
+                "MeasureColocalization batch labels must be an already-projected "
+                f"ObjectLabelValue, got {type(label_payload).__name__}."
+            )
+        dense_label_array = object_label_dense_array(label_payload, dtype=np.int32)
+        label_identity_payload = self.request.handle_object_label_context(
+            label_payload
+        )
+        measurement_shape = tuple(image_pair_context.first_image.shape)
+        key = ColocalizationObjectLabelCacheKey.from_dense_label_payload(
+            label_identity_payload,
+            dense_label_array,
+            image_pair_context.pair_valid_mask,
+            measurement_shape=measurement_shape,
+            slice_index=slice_index,
+        )
+        context = self.batch._label_contexts.get(key)
+        if context is None:
+            context = ColocalizationObjectLabelContext.from_dense_labels(
+                dense_label_array,
+                image_pair=image_pair_context,
+                slice_index=slice_index,
+            )
+            self.batch._label_contexts[key] = context
+        return context
+
+    def kwargs(self) -> dict[str, object]:
+        """Prepare batch-local views and retain the step's threshold owner."""
+        threshold_batch = self.request.kwargs.get("costes_threshold_batch")
+        if threshold_batch is None:
+            threshold_batch = self.batch
+        elif not isinstance(threshold_batch, ColocalizationCostesThresholdBatch):
+            raise TypeError("Costes threshold batch must be a runtime cache instance.")
+        image_pair_context = self.image_pair_context()
+        object_label_context = self.object_label_context(image_pair_context)
+        threshold_request = ColocalizationCostesThresholdRequest.from_batch_request(
+            self.request, image_pair_context
+        )
+        thresholds = None
+        if threshold_request is not None:
+            thresholds = threshold_batch.resolve(threshold_request)
+        kwargs = {
+            **self.request.kwargs,
+            "image_pair_context": image_pair_context,
+            "object_label_context": object_label_context,
+        }
+        if thresholds is not None:
+            kwargs["costes_thresholds"] = thresholds
+        return kwargs
+
+
 class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):
     """Costes threshold cache scoped to one runtime FunctionStep."""
 
@@ -168,89 +255,8 @@ class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):
             self._thresholds[key] = thresholds
         return thresholds
 
-    def image_pair_context(
-        self, request: RuntimeBatchInvocationRequest
-    ) -> ColocalizationImagePairContext:
-        """Return the batch-local resolved image-pair context."""
-        kwargs = request.kwargs
-        image_data = ImagePayload.of(request.image).data
-        channel_1 = int(kwargs.get("channel_1", 0))
-        channel_2 = int(kwargs.get("channel_2", 1))
-        key = ColocalizationImagePairCacheKey(
-            image_payload_id=id(request.image),
-            image_data_id=id(image_data),
-            channel_1=channel_1,
-            channel_2=channel_2,
-        )
-        context = self._image_pairs.get(key)
-        if context is None:
-            context = ColocalizationImagePairContext.from_request(
-                request.image, channel_1=channel_1, channel_2=channel_2
-            )
-            self._image_pairs[key] = context
-        return context
-
-    def object_label_context(
-        self,
-        request: RuntimeBatchInvocationRequest,
-        image_pair_context: ColocalizationImagePairContext,
-        *,
-        slice_index: int = 0,
-    ) -> ColocalizationObjectLabelContext:
-        """Return the batch-local resolved object-label context."""
-        label_payload = request.kwargs["labels"]
-        if not isinstance(label_payload, ObjectLabelValue):
-            raise TypeError(
-                "MeasureColocalization batch labels must be an already-projected "
-                f"ObjectLabelValue, got {type(label_payload).__name__}."
-            )
-        dense_label_array = object_label_dense_array(label_payload, dtype=np.int32)
-        label_identity_payload = (
-            request.handle_object_label_context(label_payload)
-        )
-        measurement_shape = tuple(image_pair_context.first_image.shape)
-        key = ColocalizationObjectLabelCacheKey.from_dense_label_payload(
-            label_identity_payload,
-            dense_label_array,
-            image_pair_context.pair_valid_mask,
-            measurement_shape=measurement_shape,
-            slice_index=slice_index,
-        )
-        context = self._label_contexts.get(key)
-        if context is None:
-            context = ColocalizationObjectLabelContext.from_dense_labels(
-                dense_label_array,
-                image_pair=image_pair_context,
-                slice_index=slice_index,
-            )
-            self._label_contexts[key] = context
-        return context
-
     def request_kwargs(
         self, request: RuntimeBatchInvocationRequest
     ) -> dict[str, object]:
         """Prepare batch-local views and retain the step's threshold owner."""
-        threshold_batch = request.kwargs.get("costes_threshold_batch")
-        if threshold_batch is None:
-            threshold_batch = self
-        elif not isinstance(threshold_batch, ColocalizationCostesThresholdBatch):
-            raise TypeError("Costes threshold batch must be a runtime cache instance.")
-        image_pair_context = self.image_pair_context(request)
-        object_label_context = self.object_label_context(
-            request,
-            image_pair_context,
-        )
-        threshold_request = ColocalizationCostesThresholdRequest.from_batch_request(
-            request, image_pair_context
-        )
-        thresholds = None
-        if threshold_request is not None:
-            thresholds = threshold_batch.resolve(threshold_request)
-        kwargs = {
-            **request.kwargs,
-            "image_pair_context": image_pair_context,
-            "object_label_context": object_label_context,
-        }
-        if thresholds is not None:
-            kwargs["costes_thresholds"] = thresholds
-        return kwargs
+        return _ColocalizationBatchRequest(self, request).kwargs()

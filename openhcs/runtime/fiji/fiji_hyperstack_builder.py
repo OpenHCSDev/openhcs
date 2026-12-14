@@ -49,7 +49,7 @@ class FijiHyperstackBuilder:
         work_unit_completed: Callable[[], None] | None = None,
     ) -> None:
         """Build or incrementally update one ImageJ hyperstack from streamed images."""
-        existing_imp = self._server.windows.open_hyperstack(window_key)
+        existing_imp = self._server.windows[window_key].open_hyperstack()
         if existing_imp is not None:
             logger.info(
                 f"🔬 FIJI SERVER: ⚡ BATCH UPDATE: Adding {len(images)} new images to existing hyperstack '{window_key}'"
@@ -89,7 +89,7 @@ class FijiHyperstackBuilder:
         work_unit_completed: Callable[[], None] | None = None,
     ) -> None:
         """Incrementally replace slices in an existing hyperstack or rebuild on dimension growth."""
-        window = self._server.windows.state_for(window_key)
+        window = self._server.windows[window_key].state()
         existing_images = window.image_list()
         existing_collection = FijiImageItemCollection.from_images(existing_images)
         new_collection = FijiImageItemCollection.from_images(new_images)
@@ -297,7 +297,7 @@ class FijiHyperstackBuilder:
             )
             imp.setTitle(f"{window_key}{title_suffix}")
 
-        self._server.windows.state_for(window_key).store_hyperstack(imp, all_images)
+        self._server.windows[window_key].state().store_hyperstack(imp, all_images)
         imp.show()
 
         if is_new:
