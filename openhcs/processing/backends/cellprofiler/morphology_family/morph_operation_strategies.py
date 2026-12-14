@@ -461,22 +461,19 @@ def _morph_image_payload(
         metadata=image.metadata.without_unit_interval_intensity_scale(),)
 
 
-@dataclass(frozen=True)
-class HoleRemovalDiameterPolicy:
-    """CellProfiler RemoveHoles diameter threshold semantics."""
+@dataclass(frozen=True, kw_only=True)
+class ImageDiameterFields:
+    """Shared image + diameter fields for hole-filling morphology requests."""
 
+    image: np.ndarray
     diameter: float
-    volumetric: bool = False
 
-    @classmethod
-    def apply_to(
-        cls,
-        image: np.ndarray,
-        *,
-        diameter: float,
-        volumetric: bool = False,
-    ) -> np.ndarray:
-        return cls(diameter=diameter, volumetric=volumetric).apply(image)
+
+@dataclass(frozen=True, kw_only=True)
+class HoleRemovalDiameterPolicy(ImageDiameterFields):
+    """CellProfiler RemoveHoles diameter threshold semantics bound to one image."""
+
+    volumetric: bool = False
 
     @property
     def threshold(self) -> int:
@@ -487,18 +484,16 @@ class HoleRemovalDiameterPolicy:
             threshold = np.pi * radius**2
         return max(1, int(threshold))
 
-    def binary_image(self, image: np.ndarray) -> np.ndarray:
+    def binary_image(self) -> np.ndarray:
+        if np.issubdtype(self.image.dtype, np.floating):
+            return img_as_bool(self.image)
+        if np.issubdtype(self.image.dtype, np.integer):
+            return self.image > 0
+        return self.image.astype(bool)
 
-        if np.issubdtype(image.dtype, np.floating):
-            return img_as_bool(image)
-        if np.issubdtype(image.dtype, np.integer):
-            return image > 0
-        return image.astype(bool)
-
-    def apply(self, image: np.ndarray) -> np.ndarray:
-
+    def apply(self) -> np.ndarray:
         result = skimage.morphology.remove_small_holes(
-            self.binary_image(image), area_threshold=self.threshold
+            self.binary_image(), area_threshold=self.threshold
         )
         return result.astype(np.float32)
 

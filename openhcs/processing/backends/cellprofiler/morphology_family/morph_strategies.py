@@ -45,7 +45,10 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_str
     SplitOrMergeRequest,
     SplitOrMergeStats,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import (
+    MORPH_CONVEX_HULL_OPERATION,
+    ImageDiameterFields,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import positive_dense_label_count
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
@@ -104,13 +107,11 @@ class FillMode(Enum):
     CONVEX_HULL = MORPH_CONVEX_HULL_OPERATION
 
 
-@dataclass(frozen=True)
-class FillObjectsRequest:
+@dataclass(frozen=True, kw_only=True)
+class FillObjectsRequest(ImageDiameterFields):
     """Complete request for one FillObjects mode implementation."""
 
-    image: np.ndarray
     label_array: np.ndarray
-    diameter: float
     morphology_backend_provider: BackendProviderInput
 
 

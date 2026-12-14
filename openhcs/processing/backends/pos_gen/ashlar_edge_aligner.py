@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 import sys
 
@@ -29,18 +29,23 @@ class AshlarTilePair:
     aligner: ArrayEdgeAligner
     t1: int
     t2: int
+    min_size: object = 0
 
-    def intersection(self, min_size=0, shift=None):
+    def with_min_size(self, min_size: object) -> AshlarTilePair:
+        """Return this tile pair bound to a minimum overlap window size."""
+        return replace(self, min_size=min_size)
+
+    def intersection(self, *, shift=None):
         """Calculate intersection region between this pair's two tiles."""
         corners1 = self.aligner.positions[[self.t1, self.t2]].copy()
         if shift is not None:
             corners1[1] += self.aligner._to_array(shift)
         corners2 = corners1 + self.aligner.tile_size
-        return self.aligner._intersection_cls(corners1, corners2, min_size)
+        return self.aligner._intersection_cls(corners1, corners2, self.min_size)
 
-    def overlap(self, min_size=0, shift=None):
+    def overlap(self, *, shift=None):
         """Extract overlapping regions between this pair's two tiles."""
-        its = self.intersection(min_size, shift)
+        its = self.intersection(shift=shift)
         if np.any(self.aligner._as_cpu(its.shape) <= 0):
             raise ValueError(
                 f"Invalid intersection shape {its.shape} for tiles {self.t1}, {self.t2}"
@@ -49,9 +54,9 @@ class AshlarTilePair:
         img2 = self.aligner.crop(self.t2, its.offsets[1], its.shape)
         return its, img1, img2
 
-    def register(self, min_size=0):
-        """Register this tile pair with a given minimum overlap window size."""
-        its, img1, img2 = self.overlap(min_size)
+    def register(self):
+        """Register this tile pair with its bound minimum overlap window size."""
+        its, img1, img2 = self.overlap()
         p1, p2 = self.aligner._as_cpu(self.aligner.positions[[self.t1, self.t2]])
         sx = 1 if p1[1] >= p2[1] else -1
         sy = 1 if p1[0] >= p2[0] else -1
@@ -80,7 +85,7 @@ class AshlarTilePair:
             results = []
             for s in sizes:
                 try:
-                    result = ordered.register(s)
+                    result = ordered.with_min_size(s).register()
                     results.append(result)
                 except (ArithmeticError, RuntimeError, TypeError, ValueError):
                     results.append((np.array([0.0, 0.0]), np.inf))
@@ -257,9 +262,9 @@ class ArrayEdgeAligner:
                 elif (t1, t2) in edges:
                     # Neighbors OK if either strip is entirely outside the
                     # expected overlap region (based on nominal positions)
-                    its = self.tile_pair(t1, t2).intersection(
+                    its = self.tile_pair(t1, t2).with_min_size(
                         self._full_array(2, w)
-                    )
+                    ).intersection()
                     ioff1, ioff2 = self._as_cpu(its.offsets[:, 0])
                     its_shape = self._as_cpu(its.shape)
                     if (
