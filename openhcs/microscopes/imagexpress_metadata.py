@@ -1,6 +1,7 @@
 """ImageXpress filename parser and metadata handler."""
 
 import logging
+import math
 import re
 from pathlib import Path
 from typing import Optional, Tuple
@@ -16,6 +17,8 @@ from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
+from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from openhcs.microscopes.imagexpress_source_metadata import ImageXpressTiffPlaneInfo
 from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
 
 
@@ -334,20 +337,7 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
                 f"Error parsing ImageXpress grid dimensions for {self.dataset_root}: {e}"
             )
 
-    def get_pixel_size(
-        self,
-    ) -> float:
-        """
-        Get pixel size from ImageXpress HTD metadata.
-
-        Args:
-            dataset_root: Path to the plate folder
-        Returns:
-            Pixel size in micrometers
-
-        Raises:
-            ValueError: If pixel size cannot be determined from metadata
-        """
+    def _htd_pixel_size(self) -> float | None:
         htd_content = self._read_htd_content()
         pixel_size_match = re.search(
             r'"(?:PixelSizeUM|PixelSizeMicrons|PixelSize)",\s*([0-9]+(?:\.[0-9]+)?)',
@@ -355,9 +345,60 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
         )
         if pixel_size_match:
             return float(pixel_size_match.group(1))
+        return None
 
+    def _tiff_voxel_spacing(self) -> SourceVoxelSpacing | None:
+        dataset_root = Path(self.dataset_root)
+        for rel_path in self.get_image_files():
+            image_path = Path(rel_path)
+            if not image_path.is_absolute():
+                image_path = dataset_root / image_path
+            plane_info = ImageXpressTiffPlaneInfo.read(image_path)
+            if plane_info is None:
+                continue
+            spacing = plane_info.voxel_spacing()
+            if spacing is not None:
+                return spacing
+        return None
+
+    def source_voxel_spacing(self) -> SourceVoxelSpacing:
+        """Project ImageXpress calibration from HTD or embedded MetaMorph TIFF XML."""
+        htd_pixel_size = self._htd_pixel_size()
+        if htd_pixel_size is not None:
+            return SourceVoxelSpacing((htd_pixel_size, htd_pixel_size))
+        tiff_spacing = self._tiff_voxel_spacing()
+        if tiff_spacing is not None:
+            return tiff_spacing
         raise ValueError(
-            f"ImageXpress HTD metadata does not declare pixel size for {self.dataset_root}"
+            f"ImageXpress HTD and TIFF metadata do not declare pixel size for {self.dataset_root}"
+        )
+
+    def get_pixel_size(
+        self,
+    ) -> float:
+        """
+        Get pixel size from ImageXpress HTD or embedded MetaMorph TIFF metadata.
+
+        Returns:
+            Pixel size in micrometers
+
+        Raises:
+            ValueError: If pixel size cannot be determined from metadata
+        """
+        htd_pixel_size = self._htd_pixel_size()
+        if htd_pixel_size is not None:
+            return htd_pixel_size
+        tiff_spacing = self._tiff_voxel_spacing()
+        if tiff_spacing is not None:
+            y_um, x_um = tiff_spacing.values_zyx[-2], tiff_spacing.values_zyx[-1]
+            if not math.isclose(y_um, x_um, rel_tol=1e-4):
+                raise ValueError(
+                    f"ImageXpress TIFF metadata declares anisotropic pixel size "
+                    f"({y_um} um x {x_um} um) for {self.dataset_root}"
+                )
+            return float(x_um)
+        raise ValueError(
+            f"ImageXpress HTD and TIFF metadata do not declare pixel size for {self.dataset_root}"
         )
 
     def component_value_set(

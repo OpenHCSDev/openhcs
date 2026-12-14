@@ -97,6 +97,20 @@ class ComparisonManifestPathResolver:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
         return cls._resolve_under_root(raw_path, source_root)
 
+    def relative_path_under_root(
+        self, case: Mapping[str, object], path_key: str
+    ) -> Path:
+        """Return the declared root-relative path without resolving local symlinks."""
+        raw_path = case.get(path_key)
+        if raw_path is None or raw_path == "":
+            raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
+        rel_path = Path(str(raw_path))
+        if rel_path.is_absolute() or ".." in rel_path.parts:
+            raise ValueError(
+                f"Comparison manifest path {path_key!r} must be relative: {raw_path!r}."
+            )
+        return rel_path
+
     def resolve(self, case: Mapping[str, object], path_key: str) -> Path:
         raw_path = case.get(path_key)
         if not isinstance(raw_path, str) or not raw_path:
