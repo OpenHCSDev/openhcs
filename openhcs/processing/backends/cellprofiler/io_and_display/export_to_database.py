@@ -870,16 +870,21 @@ class ExportToDatabaseModule(ArtifactExportModule):
             settings,
         )
         bundle: dict[str, bytes | str] = {
-            settings.sqlite_file: CPASQLiteRenderer(dialect).render(
-                projection, settings
-            )
+            settings.sqlite_file: CPASQLiteRenderer(
+                projection=projection,
+                settings=settings,
+                dialect=dialect,
+            ).render()
         }
         text_files = (
             *(
                 (file.file_name, file.text)
-                for file in CPAPropertiesRenderer(dialect).render(
-                    settings, resolved_channels, projection
-                )
+                for file in CPAPropertiesRenderer(
+                    projection=projection,
+                    settings=settings,
+                    dialect=dialect,
+                    image_channels=resolved_channels,
+                ).render()
             ),
             *settings.workspace_files(dialect).items(),
         )

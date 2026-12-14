@@ -51,14 +51,14 @@ class CPAWorkspaceAxis(ABC, metaclass=AutoRegisterMeta):
         return axis_type(object_name, measurement, index)
 
     def projected(self, dialect: CellProfilerDatabaseColumnDialect) -> tuple[str, str]:
-        field, table = self.field_name(dialect), self.table_name(dialect)
+        field, table = self.field_name(), self.table_name(dialect)
         if not field or any(c in field for c in "\n\r\t"):
             raise ValueError("CPA workspace axis must have a single nonempty field.")
         return field, table
 
     @abstractmethod
-    def field_name(self, dialect: CellProfilerDatabaseColumnDialect) -> str:
-        """Project the authored field through the existing measurement dialect."""
+    def field_name(self) -> str:
+        """Project the authored field through the CellProfiler measurement dialect."""
 
     @abstractmethod
     def table_name(self, dialect: CellProfilerDatabaseColumnDialect) -> str:
@@ -75,17 +75,20 @@ class TableNameCPAWorkspaceAxis(CPAWorkspaceAxis):
 class CPAImageWorkspaceAxis(TableNameCPAWorkspaceAxis):
     measurement_type = "Image"
 
-    def field_name(self, dialect):
-        return dialect.for_subject(
-            MeasurementSubject(MeasurementScope.SAMPLE, CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE]),
+    def field_name(self):
+        return CellProfilerDatabaseColumnDialect().for_subject(
+            MeasurementSubject(
+                MeasurementScope.SAMPLE,
+                CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE],
+            ),
         ).measurement_field(FieldSpec(self.measurement, None)).name
 
 
 class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
     measurement_type = "Object"
 
-    def field_name(self, dialect):
-        return dialect.for_subject(
+    def field_name(self):
+        return CellProfilerDatabaseColumnDialect().for_subject(
             MeasurementSubject(MeasurementScope.OBJECT, self.object_name),
         ).measurement_field(FieldSpec(self.measurement, None)).name
 
@@ -97,7 +100,7 @@ class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
 class CPAIndexWorkspaceAxis(TableNameCPAWorkspaceAxis):
     measurement_type = "Index"
 
-    def field_name(self, dialect):
+    def field_name(self):
         if self.index not in ("ImageNumber", "Group_Index"):
             raise ValueError(f"Unsupported CPA workspace index {self.index!r}.")
         return self.index

@@ -201,6 +201,83 @@ class SubjectColumnDialect:
 
 
 @dataclass(frozen=True, slots=True)
+class TableColumnDialect:
+    """CellProfiler database table-subject inversion bound to one table name."""
+
+    dialect: CellProfilerDatabaseColumnDialect
+    table_name: str
+
+    def image_subject(self, image_id_field_name: str) -> MeasurementSubject:
+        """Invert an exact CPA image-table declaration into its subject."""
+
+        subject = MeasurementSubject(
+            MeasurementScope.SAMPLE,
+            CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE],
+        )
+        expected_table = self.dialect.image_table_name()
+        expected_image_id = self.dialect.image_id_field().name
+        if (
+            self.table_name != expected_table
+            or self.dialect.source_name(image_id_field_name) != expected_image_id
+        ):
+            raise ValueError(
+                "CellProfiler CPA image declaration does not round-trip through "
+                "the database dialect: "
+                f"table={self.table_name!r}, image_id={image_id_field_name!r}, "
+                f"expected_table={expected_table!r}, "
+                f"expected_image_id={expected_image_id!r}."
+            )
+        return subject
+
+    def object_subject(
+        self,
+        object_id_field_name: str,
+    ) -> MeasurementSubject | None:
+        """Invert an exact CPA object-table declaration into its subject."""
+
+        raw_object_id = self.dialect.source_name(object_id_field_name)
+        combined_object_id = self.dialect.combined_object_id_field().name
+        if raw_object_id == combined_object_id:
+            expected_table = self.dialect.combined_object_table_name()
+            if self.table_name != expected_table:
+                raise ValueError(
+                    "CellProfiler CPA combined-object declaration does not "
+                    "round-trip through the database dialect: "
+                    f"table={self.table_name!r}, object_id={object_id_field_name!r}, "
+                    f"expected_table={expected_table!r}, "
+                    f"expected_object_id={combined_object_id!r}."
+                )
+            return None
+
+        suffix = f"_{CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value}"
+        if not raw_object_id.endswith(suffix):
+            raise ValueError(
+                "CellProfiler object id field does not match the declared core "
+                f"object-number feature: {object_id_field_name!r}."
+            )
+        object_name = self.dialect._required(
+            raw_object_id[: -len(suffix)],
+            "object_id object name",
+        )
+        subject = MeasurementSubject(
+            MeasurementScope.OBJECT,
+            object_name,
+            id_field=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
+        )
+        expected_table = self.dialect.object_table_name(object_name)
+        expected_object_id = self.dialect.for_subject(subject).object_id_field().name
+        if self.table_name != expected_table or raw_object_id != expected_object_id:
+            raise ValueError(
+                "CellProfiler CPA object declaration does not round-trip through "
+                "the database dialect: "
+                f"table={self.table_name!r}, object_id={object_id_field_name!r}, "
+                f"expected_table={expected_table!r}, "
+                f"expected_object_id={expected_object_id!r}."
+            )
+        return subject
+
+
+@dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
     """Construct and finally map CellProfiler/CPA database names."""
 
@@ -339,6 +416,10 @@ class CellProfilerDatabaseColumnDialect:
         """Bind column projections to one declared measurement subject."""
         return SubjectColumnDialect(self, subject)
 
+    def for_table(self, table_name: str) -> TableColumnDialect:
+        """Bind table-subject inversion to one declared CPA table name."""
+        return TableColumnDialect(self, table_name)
+
     def image_table_name(self) -> str:
         return f"{self.table_prefix}Per_Image"
 
@@ -361,29 +442,6 @@ class CellProfilerDatabaseColumnDialect:
             )
         return dialect
 
-    def image_subject(
-        self,
-        table_name: str,
-        image_id_field_name: str,
-    ) -> MeasurementSubject:
-        """Invert an exact CPA image-table declaration into its subject."""
-
-        subject = MeasurementSubject(MeasurementScope.SAMPLE, CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE])
-        expected_table = self.image_table_name()
-        expected_image_id = self.image_id_field().name
-        if (
-            table_name != expected_table
-            or self.source_name(image_id_field_name) != expected_image_id
-        ):
-            raise ValueError(
-                "CellProfiler CPA image declaration does not round-trip through "
-                "the database dialect: "
-                f"table={table_name!r}, image_id={image_id_field_name!r}, "
-                f"expected_table={expected_table!r}, "
-                f"expected_image_id={expected_image_id!r}."
-            )
-        return subject
-
     def object_table_name(self, object_name: str) -> str:
         self._require_name(object_name, "object_name")
         return f"{self.table_prefix}Per_{object_name}"
@@ -404,54 +462,6 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def combined_object_id_field() -> FieldSpec:
         return FieldSpec("ObjectNumber", int, required=True)
-
-    def object_subject(
-        self,
-        table_name: str,
-        object_id_field_name: str,
-    ) -> MeasurementSubject | None:
-        """Invert an exact CPA object-table declaration into its subject."""
-
-        raw_object_id = self.source_name(object_id_field_name)
-        combined_object_id = self.combined_object_id_field().name
-        if raw_object_id == combined_object_id:
-            expected_table = self.combined_object_table_name()
-            if table_name != expected_table:
-                raise ValueError(
-                    "CellProfiler CPA combined-object declaration does not "
-                    "round-trip through the database dialect: "
-                    f"table={table_name!r}, object_id={object_id_field_name!r}, "
-                    f"expected_table={expected_table!r}, "
-                    f"expected_object_id={combined_object_id!r}."
-                )
-            return None
-
-        suffix = f"_{CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value}"
-        if not raw_object_id.endswith(suffix):
-            raise ValueError(
-                "CellProfiler object id field does not match the declared core "
-                f"object-number feature: {object_id_field_name!r}."
-            )
-        object_name = self._required(
-            raw_object_id[: -len(suffix)],
-            "object_id object name",
-        )
-        subject = MeasurementSubject(
-            MeasurementScope.OBJECT,
-            object_name,
-            id_field=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
-        )
-        expected_table = self.object_table_name(object_name)
-        expected_object_id = self.for_subject(subject).object_id_field().name
-        if table_name != expected_table or raw_object_id != expected_object_id:
-            raise ValueError(
-                "CellProfiler CPA object declaration does not round-trip through "
-                "the database dialect: "
-                f"table={table_name!r}, object_id={object_id_field_name!r}, "
-                f"expected_table={expected_table!r}, "
-                f"expected_object_id={expected_object_id!r}."
-            )
-        return subject
 
     @staticmethod
     def metadata_field(field_spec: FieldSpec) -> FieldSpec:

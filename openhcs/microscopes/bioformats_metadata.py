@@ -30,7 +30,7 @@ from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsPackedRgbSeriesExclusion,
     BioFormatsPlate,
 )
-from openhcs.microscopes.bioformats_well_key import BIOFORMATS_WELL_KEYS
+from openhcs.microscopes.bioformats_well_key import BioFormatsWellKey
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,10 +137,10 @@ class BioFormatsStoreMetadata:
                     f"Duplicate OME Well.ID {well.well_id!r}."
                 )
             well_ids.add(well.well_id)
-            well_key = BIOFORMATS_WELL_KEYS.key_from_one_based(
-                well.row + 1,
-                well.column + 1,
-            )
+            well_key = BioFormatsWellKey(
+                row=well.row + 1,
+                column=well.column + 1,
+            ).key
             for sample in well.samples:
                 if sample.sample_id in sample_ids:
                     raise PlaneStoreUnavailableError(

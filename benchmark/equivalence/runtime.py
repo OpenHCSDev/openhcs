@@ -2798,7 +2798,6 @@ def _indexed_descriptor_values_equivalent(
     if not isinstance(profile, RuntimeMeasurementDescriptorSemantics):
         return False
     if not profile.descriptor_snapshots_comparable(
-        feature,
         reference,
         candidate,
         policy,
@@ -2806,7 +2805,6 @@ def _indexed_descriptor_values_equivalent(
         return False
 
     return profile.values_equivalent(
-        feature,
         reference.measurement_fact_counts[feature],
         candidate.measurement_fact_counts[feature],
         policy,

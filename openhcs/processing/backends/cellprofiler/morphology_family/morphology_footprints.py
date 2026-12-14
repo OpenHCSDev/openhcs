@@ -9,16 +9,30 @@ from scipy.ndimage import maximum_filter1d
 from scipy.ndimage import minimum_filter1d
 
 
-class BinaryShrinkPatternAlgebra:
-    """Owns the 3x3 bit-pattern algebra used by binary shrink lookup tables."""
+@dataclass(frozen=True, slots=True)
+class BinaryShrinkPattern:
+    """One 3x3 bit-pattern in the binary shrink lookup-table algebra."""
 
-    @staticmethod
-    def pattern_center(index: int) -> bool:
-        return bool(index & 16)
+    index: int
 
-    @classmethod
-    def component_count(cls, index: int) -> int:
-        pattern = cls.pattern_of(index)
+    @property
+    def has_center(self) -> bool:
+        return bool(self.index & 16)
+
+    def without_center(self) -> BinaryShrinkPattern:
+        return BinaryShrinkPattern(self.index & ~16)
+
+    def pattern(self) -> np.ndarray:
+        pattern = np.zeros((3, 3), dtype=bool)
+        bit = 1
+        for row in range(3):
+            for col in range(3):
+                pattern[row, col] = bool(self.index & bit)
+                bit <<= 1
+        return pattern
+
+    def component_count(self) -> int:
+        pattern = self.pattern()
         visited = np.zeros((3, 3), dtype=bool)
         components = 0
         for row in range(3):
@@ -44,18 +58,8 @@ class BinaryShrinkPatternAlgebra:
                         stack.append((next_row, next_col))
         return components
 
-    @staticmethod
-    def pattern_of(index: int) -> np.ndarray:
-        pattern = np.zeros((3, 3), dtype=bool)
-        bit = 1
-        for row in range(3):
-            for col in range(3):
-                pattern[row, col] = bool(index & bit)
-                bit <<= 1
-        return pattern
-
-    @staticmethod
-    def index_of(pattern: np.ndarray) -> int:
+    @classmethod
+    def from_pattern(cls, pattern: np.ndarray) -> BinaryShrinkPattern:
         index = 0
         bit = 1
         for row in range(3):
@@ -63,7 +67,7 @@ class BinaryShrinkPatternAlgebra:
                 if pattern[row, col]:
                     index += bit
                 bit <<= 1
-        return index
+        return cls(index)
 
     @staticmethod
     def make_table(value: bool, pattern: np.ndarray, care: np.ndarray) -> np.ndarray:
