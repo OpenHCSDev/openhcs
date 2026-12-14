@@ -205,13 +205,13 @@ class RemoveHolesModule(
 @numpy_decorator(contract=Pure2DContract)
 def remove_holes(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill binary holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy.apply_to(image, diameter=diameter, volumetric=False)
+    return HoleRemovalDiameterPolicy(image=image, diameter=diameter, volumetric=False).apply()
 
 
 @numpy_decorator(contract=Pure3DContract)
 def remove_holes_3d(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill volumetric holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy.apply_to(image, diameter=diameter, volumetric=True)
+    return HoleRemovalDiameterPolicy(image=image, diameter=diameter, volumetric=True).apply()
 
 
 def prepare_expand_or_shrink_objects() -> None:

@@ -152,11 +152,11 @@ def _build_nd_image_array(
     )
 
     for img in layer_items:
+        item_bindings = aggregate_axis_bindings.for_item(img)
         for payload_indices in product(
             *(range(binding.extent) for binding in aggregate_axis_bindings.bindings)
         ):
-            components = aggregate_axis_bindings.item_component_values(
-                img,
+            components = item_bindings.component_values(
                 payload_indices,
             )
             indices = axis_projection.coordinate_index(

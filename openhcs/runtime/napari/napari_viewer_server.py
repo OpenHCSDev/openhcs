@@ -654,9 +654,9 @@ class NapariViewerServer(
             data = json.loads(message.decode("utf-8"))
             msg_type = ViewerBatchMessageType(
                 str(
-                    PayloadMap(data, "Napari message").required(
+                    PayloadMap(data, "Napari message")[
                         ViewerBatchWireField.TYPE
-                    )
+                    ].required()
                 )
             )
             accepted_batch = NapariStreamMessageHandler.for_message_type(

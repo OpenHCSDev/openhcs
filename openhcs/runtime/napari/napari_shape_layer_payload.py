@@ -294,8 +294,9 @@ class NapariShapeLayerPayload:
                         "Napari streamed ROI coordinates must be an Nx2 YX array, "
                         f"got shape {coordinates.shape!r}."
                     )
-                components = aggregate_axis_bindings.shape_component_values(
-                    item,
+                components = aggregate_axis_bindings.for_item(
+                    item
+                ).shape_component_values(
                     shape_dict,
                 )
                 indices = axis_projection.coordinate_index(

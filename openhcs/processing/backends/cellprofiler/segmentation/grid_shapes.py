@@ -238,15 +238,6 @@ class GridDefinition(SpatialGridSpacingFields):
             radius=radius,
         )
 
-    def guide_label_center_grid_ids(
-        self, guide_labels: np.ndarray, *, grid_labels: np.ndarray | None = None
-    ) -> np.ndarray:
-        """Map each guide label ID to the grid object ID containing its center."""
-        labels = self.filled_labels() if grid_labels is None else grid_labels
-        return self._guide_label_grid_ids_for_labels(
-            guide_labels, grid_labels=self.boundary_masked_grid_labels(labels)
-        )
-
     def boundary_masked_grid_labels(self, labels: np.ndarray) -> np.ndarray:
         """Return grid labels masked at CP guide-acceptance cell boundaries."""
         masked_labels = labels.copy()
@@ -262,19 +253,50 @@ class GridDefinition(SpatialGridSpacingFields):
             masked_labels[:, :-x_border][xmask] = 0
         return masked_labels
 
-    @staticmethod
-    def _guide_label_grid_ids_for_labels(
-        guide_labels: np.ndarray, *, grid_labels: np.ndarray
+    def guide_filter(self, guide_labels: np.ndarray) -> GridGuideFilter:
+        """Bind CP guide-edge filtering operations to one guide-label plane."""
+        return GridGuideFilter(grid=self, guide_labels=guide_labels)
+
+    def labels_from_filtered_guides(self, filtered_guides: np.ndarray) -> np.ndarray:
+        """Return grid-object IDs masked by accepted guide-object pixels."""
+        return _mask_grid_labels_by_filtered_guides_numba(
+            self.labels_for_shape(filtered_guides.shape),
+            np.asarray(filtered_guides, dtype=np.int32),
+        )
+
+    def labels_as_grid_ids(self, labels: np.ndarray) -> np.ndarray:
+        """Project any positive grid-object mask onto authoritative grid IDs."""
+        label_array = np.asarray(labels, dtype=np.int32)
+        grid_labels = self.labels_for_shape(label_array.shape)
+        return _mask_grid_labels_by_filtered_guides_numba(grid_labels, label_array)
+
+
+@dataclass(frozen=True, slots=True)
+class GridGuideFilter:
+    """Grid-edge guide-label filtering bound to one guide-label plane."""
+
+    grid: GridDefinition
+    guide_labels: np.ndarray
+
+    def center_grid_ids(
+        self, *, grid_labels: np.ndarray | None = None
     ) -> np.ndarray:
+        """Map each guide label ID to the grid object ID containing its center."""
+        labels = self.grid.filled_labels() if grid_labels is None else grid_labels
+        return self._grid_ids_for_labels(
+            grid_labels=self.grid.boundary_masked_grid_labels(labels)
+        )
+
+    def _grid_ids_for_labels(self, *, grid_labels: np.ndarray) -> np.ndarray:
         """Map each guide label center into the supplied grid-label plane."""
         labels = grid_labels
-        max_guide = int(np.max(guide_labels))
+        max_guide = int(np.max(self.guide_labels))
         label_center_grid_ids = np.zeros(max_guide + 1, dtype=np.int32)
         if max_guide == 0:
             return label_center_grid_ids
         centers = np.zeros((2, max_guide + 1), dtype=np.float64)
         centers_i, centers_j = _centers_of_labels_numba(
-            np.asarray(guide_labels, dtype=np.int32), max_guide
+            np.asarray(self.guide_labels, dtype=np.int32), max_guide
         )
         centers[0, 1:] = centers_i
         centers[1, 1:] = centers_j
@@ -293,27 +315,14 @@ class GridDefinition(SpatialGridSpacingFields):
         label_center_grid_ids[bad_centers] = 0
         return np.asarray(label_center_grid_ids, dtype=np.int32)
 
-    def filtered_guides(self, guide_labels: np.ndarray) -> np.ndarray:
+    def filtered_guides(self) -> np.ndarray:
         """Return accepted guide-label pixels after CP grid-edge filtering."""
-        grid_labels = self.filled_labels()
+        grid_labels = self.grid.filled_labels()
         return _filter_labels_by_grid_numba(
-            np.asarray(guide_labels, dtype=np.int32),
-            self.guide_label_center_grid_ids(guide_labels, grid_labels=grid_labels),
+            np.asarray(self.guide_labels, dtype=np.int32),
+            self.center_grid_ids(grid_labels=grid_labels),
             grid_labels,
         )
-
-    def labels_from_filtered_guides(self, filtered_guides: np.ndarray) -> np.ndarray:
-        """Return grid-object IDs masked by accepted guide-object pixels."""
-        return _mask_grid_labels_by_filtered_guides_numba(
-            self.labels_for_shape(filtered_guides.shape),
-            np.asarray(filtered_guides, dtype=np.int32),
-        )
-
-    def labels_as_grid_ids(self, labels: np.ndarray) -> np.ndarray:
-        """Project any positive grid-object mask onto authoritative grid IDs."""
-        label_array = np.asarray(labels, dtype=np.int32)
-        grid_labels = self.labels_for_shape(label_array.shape)
-        return _mask_grid_labels_by_filtered_guides_numba(grid_labels, label_array)
 
 
 @dataclass(frozen=True, slots=True)
@@ -410,7 +419,7 @@ class IdentifyObjectsInGridRequest(GridShapeContext):
     def filtered_guides(self) -> np.ndarray | None:
         if self.guiding_labels is None:
             return None
-        return self.grid.filtered_guides(self.guiding_labels)
+        return self.grid.guide_filter(self.guiding_labels).filtered_guides()
 
     def stats(self) -> GridObjectStats:
         return GridObjectStats(

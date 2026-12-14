@@ -21,6 +21,45 @@ class NapariWireField(str, Enum):
     RADII = "radii"
 
 
+@dataclass(frozen=True, slots=True)
+class PayloadField:
+    """Typed accessor bound to one key of a JSON-derived payload mapping."""
+
+    payload_map: PayloadMap
+    field: NapariWireField | ViewerBatchWireField | ViewerWireField
+
+    def required(self) -> NapariWireValue:
+        if self.field.value not in self.payload_map.payload:
+            raise ValueError(
+                f"{self.payload_map.context} missing required payload field '{self.field.value}'"
+            )
+        return self.payload_map.payload[self.field.value]
+
+    def optional(self) -> NapariWireValue | None:
+        if self.field.value in self.payload_map.payload:
+            return self.payload_map.payload[self.field.value]
+        return None
+
+    def required_mapping(self) -> Mapping[str, NapariWireValue]:
+        return self._mapping(self.required())
+
+    def optional_mapping(self) -> Mapping[str, NapariWireValue]:
+        if self.field.value not in self.payload_map.payload:
+            return {}
+        return self._mapping(self.payload_map.payload[self.field.value])
+
+    def _mapping(
+        self,
+        value: NapariWireValue,
+    ) -> Mapping[str, NapariWireValue]:
+        if not isinstance(value, dict):
+            raise TypeError(
+                f"{self.payload_map.context} field '{self.field.value}' must be a dict, "
+                f"got {type(value).__name__}"
+            )
+        return value
+
+
 @dataclass(frozen=True)
 class PayloadMap:
     """Typed accessor for one JSON-derived payload mapping."""
@@ -28,49 +67,12 @@ class PayloadMap:
     payload: Mapping[str, NapariWireValue]
     context: str
 
-    def required(
+    def __getitem__(
         self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> NapariWireValue:
-        if field.value not in self.payload:
-            raise ValueError(
-                f"{self.context} missing required payload field '{field.value}'"
-            )
-        return self.payload[field.value]
-
-    def optional(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> NapariWireValue | None:
-        if field.value in self.payload:
-            return self.payload[field.value]
-        return None
-
-    def required_mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> Mapping[str, NapariWireValue]:
-        return self._mapping(field, self.required(field))
-
-    def optional_mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> Mapping[str, NapariWireValue]:
-        if field.value not in self.payload:
-            return {}
-        return self._mapping(field, self.payload[field.value])
-
-    def _mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-        value: NapariWireValue,
-    ) -> Mapping[str, NapariWireValue]:
-        if not isinstance(value, dict):
-            raise TypeError(
-                f"{self.context} field '{field.value}' must be a dict, "
-                f"got {type(value).__name__}"
-            )
-        return value
+        field: NapariWireField | ViewerBatchWireField | ViewerWireField,
+    ) -> PayloadField:
+        """Bind field decoding to one wire key."""
+        return PayloadField(self, field)
 
 
 @dataclass(frozen=True)
@@ -82,23 +84,23 @@ class ShapePayload:
     @property
     def shape_type(self) -> str:
         return str(
-            PayloadMap(self.payload, "Napari shape payload").required(
+            PayloadMap(self.payload, "Napari shape payload")[
                 ViewerBatchWireField.TYPE
-            )
+            ].required()
         )
 
     @property
     def coordinates(self) -> LayerData:
-        return PayloadMap(self.payload, "Napari shape payload").required(
+        return PayloadMap(self.payload, "Napari shape payload")[
             NapariWireField.COORDINATES
-        )
+        ].required()
 
     @property
     def metadata(self) -> VisualMetadata:
         return VisualMetadata(
-            PayloadMap(self.payload, "Napari shape payload").optional_mapping(
+            PayloadMap(self.payload, "Napari shape payload")[
                 ViewerWireField.METADATA
-            )
+            ].optional_mapping()
         )
 
 

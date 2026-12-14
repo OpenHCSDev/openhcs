@@ -41,6 +41,7 @@ class ThresholdDiagnosticsBackendStrategy(
 ):
     """Memory-backend-specific threshold diagnostic measurements."""
 
+    @abstractmethod
     def diagnostics(
         self,
         image: np.ndarray,
@@ -50,35 +51,24 @@ class ThresholdDiagnosticsBackendStrategy(
         proven_unit_interval_scale: int | None = None,
     ) -> tuple[float, float]:
         """Return weighted variance and sum of entropies."""
-        return (
-            self.weighted_variance(image, mask, binary_image),
-            self.sum_of_entropies(image, mask, binary_image),
-        )
-
-    @abstractmethod
-    def weighted_variance(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        """Compute weighted foreground/background log variance."""
-
-    @abstractmethod
-    def sum_of_entropies(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        """Compute foreground plus background log-histogram entropy."""
 
 
 class NumpyThresholdDiagnosticsBackendStrategy(NativeNumpyBackend, ThresholdDiagnosticsBackendStrategy):
     """Independent NumPy implementation of CellProfiler threshold diagnostics."""
-    def weighted_variance(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        return _numpy_threshold_weighted_variance(image, mask, binary_image)
 
-    def sum_of_entropies(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        return _numpy_threshold_sum_of_entropies(image, mask, binary_image)
+    def diagnostics(
+        self,
+        image: np.ndarray,
+        mask: np.ndarray | None,
+        binary_image: np.ndarray,
+        *,
+        proven_unit_interval_scale: int | None = None,
+    ) -> tuple[float, float]:
+        del proven_unit_interval_scale
+        return (
+            _numpy_threshold_weighted_variance(image, mask, binary_image),
+            _numpy_threshold_sum_of_entropies(image, mask, binary_image),
+        )
 
 
 @dataclass(frozen=True)
@@ -363,24 +353,6 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
             raise ValueError(
                 f"Threshold diagnostics binary image must match the image shape; got binary {binary_array.shape!r} for image {image_array.shape!r}."
             )
-
-    def weighted_variance(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        image_array = np.asarray(image)
-        mask_array = np.asarray(mask, dtype=np.bool_)
-        binary_array = np.asarray(binary_image, dtype=np.bool_)
-        self._validate_inputs(image_array, mask_array, binary_array)
-        return _numpy_threshold_weighted_variance(image_array, mask_array, binary_array)
-
-    def sum_of_entropies(
-        self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
-    ) -> float:
-        image_array = np.asarray(image)
-        mask_array = np.asarray(mask, dtype=np.bool_)
-        binary_array = np.asarray(binary_image, dtype=np.bool_)
-        self._validate_inputs(image_array, mask_array, binary_array)
-        return _numpy_threshold_sum_of_entropies(image_array, mask_array, binary_array)
 
     def _validate_inputs(
         self, image_array: np.ndarray, mask_array: np.ndarray, binary_array: np.ndarray

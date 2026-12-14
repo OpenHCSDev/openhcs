@@ -71,7 +71,7 @@ class QRoiManagerButtons(QtW.QWidget):
 class RoiTableColumn(ABC, metaclass=AutoRegisterMeta):
     """One column of the ROI table, projected from a native Napari Shapes layer.
 
-    ``index`` is the column's Qt section; each column reads its own cells.
+    ``index`` is the column's Qt section; each bound column reads its own cells.
     """
 
     __registry__: ClassVar[dict[int, type[RoiTableColumn]]]
@@ -81,26 +81,26 @@ class RoiTableColumn(ABC, metaclass=AutoRegisterMeta):
     index: ClassVar[int | None] = None
     header: ClassVar[str]
 
+    def __init__(self, layer: Shapes) -> None:
+        self.layer = layer
+
     @classmethod
     def at(cls, section: int) -> type[RoiTableColumn]:
         return cls.__registry__[section]
 
-    @staticmethod
     @abstractmethod
-    def values(layer: Shapes) -> list[str]:
-        """Every cell of this column for ``layer``."""
+    def values(self) -> list[str]:
+        """Every cell of this column for ``self.layer``."""
 
-    @classmethod
-    def cell(cls, layer: Shapes, row: int) -> str:
-        return cls.values(layer)[row]
+    def cell(self, row: int) -> str:
+        return self.values()[row]
 
     @classmethod
     def handle_flags(cls, flags):
         """Dispatch behavior for flags."""
         return flags
 
-    @classmethod
-    def handle_set_data(cls, layer: Shapes, value, index) -> bool:
+    def handle_set_data(self, value, index) -> bool:
         """Dispatch behavior for setData."""
         return False
 
@@ -109,18 +109,16 @@ class RoiNameColumn(RoiTableColumn):
     index = 0
     header = "name"
 
-    @staticmethod
-    def values(layer: Shapes) -> list[str]:
-        features = layer.features
-        if RoiNameColumn.header in features.columns:
-            return [str(value) for value in features[RoiNameColumn.header].tolist()]
-        return [f"ROI-{index:>04}" for index in range(len(layer.data))]
+    def values(self) -> list[str]:
+        features = self.layer.features
+        if self.header in features.columns:
+            return [str(value) for value in features[self.header].tolist()]
+        return [f"ROI-{index:>04}" for index in range(len(self.layer.data))]
 
-    @classmethod
-    def cell(cls, layer: Shapes, row: int) -> str:
-        features = layer.features
-        if cls.header in features.columns:
-            return str(features[cls.header].iat[row])
+    def cell(self, row: int) -> str:
+        features = self.layer.features
+        if self.header in features.columns:
+            return str(features[self.header].iat[row])
         return f"ROI-{row:>04}"
 
     @classmethod
@@ -128,13 +126,12 @@ class RoiNameColumn(RoiTableColumn):
         flags |= QtCore.Qt.ItemFlag.ItemIsEditable
         return flags
 
-    @classmethod
-    def handle_set_data(cls, layer: Shapes, value, index) -> bool:
-        names = RoiNameColumn.values(layer)
+    def handle_set_data(self, value, index) -> bool:
+        names = self.values()
         names[index.row()] = str(value)
-        features = layer.features.copy()
-        features[RoiNameColumn.header] = names
-        layer.features = features
+        features = self.layer.features.copy()
+        features[self.header] = names
+        self.layer.features = features
         return True
 
 
@@ -142,13 +139,11 @@ class RoiShapeTypeColumn(RoiTableColumn):
     index = 1
     header = "type"
 
-    @staticmethod
-    def values(layer: Shapes) -> list[str]:
-        return [str(value) for value in layer.shape_type]
+    def values(self) -> list[str]:
+        return [str(value) for value in self.layer.shape_type]
 
-    @classmethod
-    def cell(cls, layer: Shapes, row: int) -> str:
-        return str(layer.shape_type[row])
+    def cell(self, row: int) -> str:
+        return str(self.layer.shape_type[row])
 
 
 class QRoiTableModel(QtCore.QAbstractTableModel):
@@ -193,7 +188,7 @@ class QRoiTableModel(QtCore.QAbstractTableModel):
             )
         ):
             return None
-        return RoiTableColumn.at(index.column()).cell(self._layer, index.row())
+        return RoiTableColumn.at(index.column())(self._layer).cell(index.row())
 
     def headerData(
         self,
@@ -217,8 +212,8 @@ class QRoiTableModel(QtCore.QAbstractTableModel):
     def setData(self, index, value, role=QtCore.Qt.ItemDataRole.EditRole) -> bool:
         if role != QtCore.Qt.ItemDataRole.EditRole or not index.isValid() or self._layer is None:
             return False
-        return RoiTableColumn.at(index.column()).handle_set_data(
-            self._layer, value, index
+        return RoiTableColumn.at(index.column())(self._layer).handle_set_data(
+            value, index
         )
 
     def column_values(self, column: type[RoiTableColumn]) -> list[str]:
@@ -226,7 +221,7 @@ class QRoiTableModel(QtCore.QAbstractTableModel):
 
         if self._layer is None:
             return []
-        return column.values(self._layer)
+        return column(self._layer).values()
 
 
 class QRoiListWidget(QtW.QTableView):
