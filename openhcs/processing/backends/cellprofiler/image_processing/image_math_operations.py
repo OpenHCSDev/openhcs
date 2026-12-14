@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import ClassVar, Protocol
 
 import numpy as np
 
@@ -61,10 +61,48 @@ class SingleImageMathOperationMixin:
         return self.scale_initial_output(factors, output)
 
 
+class ImageMathInPlaceOperator(Protocol):
+    """Binary NumPy-compatible operator writing its result into ``out``."""
+
+    def __call__(
+        self,
+        lhs: np.ndarray,
+        rhs: np.ndarray,
+        /,
+        *,
+        out: np.ndarray,
+    ) -> np.ndarray: ...
+
+
+def _logical_subtract_in_place(
+    lhs: np.ndarray,
+    rhs: np.ndarray,
+    /,
+    *,
+    out: np.ndarray,
+) -> np.ndarray:
+    del lhs
+    out[rhs.astype(bool)] = False
+    return out
+
+
+def _abs_subtract_in_place(
+    lhs: np.ndarray,
+    rhs: np.ndarray,
+    /,
+    *,
+    out: np.ndarray,
+) -> np.ndarray:
+    np.subtract(lhs, rhs, out=out)
+    np.abs(out, out=out)
+    return out
+
+
 class PairwiseNumpyImageMathOperationStrategy(ImageMathOperationStrategy):
     """Template for ImageMath operations that reduce operands with one NumPy op."""
 
-    pairwise_operator: ClassVar[ImageMathBinaryOperator]
+    pairwise_operator: ClassVar[ImageMathInPlaceOperator]
+    logical_pairwise_operator: ClassVar[ImageMathInPlaceOperator | None] = None
 
     def apply(
         self,
@@ -73,8 +111,14 @@ class PairwiseNumpyImageMathOperationStrategy(ImageMathOperationStrategy):
         factors: tuple[float, ...],
     ) -> np.ndarray:
         del factors
+        logical_op = type(self).logical_pairwise_operator
+        operator = (
+            logical_op
+            if logical_op is not None and self.operands_are_logical(pixel_data)
+            else type(self).pairwise_operator
+        )
         for pd in pixel_data[1:]:
-            type(self).pairwise_operator(
+            operator(
                 output_pixel_data,
                 pd,
                 out=output_pixel_data,
@@ -102,65 +146,25 @@ class MaximumImageMathOperationStrategy(PairwiseNumpyImageMathOperationStrategy)
     pairwise_operator = np.maximum
 
 
-class SubtractImageMathOperationStrategy(ImageMathOperationStrategy):
+class SubtractImageMathOperationStrategy(PairwiseNumpyImageMathOperationStrategy):
     operation = MathOperation.SUBTRACT
-
-    def apply(
-        self,
-        output_pixel_data: np.ndarray,
-        pixel_data: list[np.ndarray],
-        factors: tuple[float, ...],
-    ) -> np.ndarray:
-        del factors
-        if self.operands_are_logical(pixel_data):
-            for pd in pixel_data[1:]:
-                output_pixel_data[pd.astype(bool)] = False
-            return output_pixel_data
-        for pd in pixel_data[1:]:
-            np.subtract(output_pixel_data, pd, out=output_pixel_data)
-        return output_pixel_data
+    pairwise_operator = np.subtract
+    logical_pairwise_operator = staticmethod(_logical_subtract_in_place)
 
 
-class DifferenceImageMathOperationStrategy(ImageMathOperationStrategy):
+class DifferenceImageMathOperationStrategy(PairwiseNumpyImageMathOperationStrategy):
     operation = MathOperation.DIFFERENCE
-
-    def apply(
-        self,
-        output_pixel_data: np.ndarray,
-        pixel_data: list[np.ndarray],
-        factors: tuple[float, ...],
-    ) -> np.ndarray:
-        del factors
-        if self.operands_are_logical(pixel_data):
-            for pd in pixel_data[1:]:
-                np.logical_xor(output_pixel_data, pd, out=output_pixel_data)
-            return output_pixel_data
-        for pd in pixel_data[1:]:
-            np.subtract(output_pixel_data, pd, out=output_pixel_data)
-            np.abs(output_pixel_data, out=output_pixel_data)
-        return output_pixel_data
+    pairwise_operator = staticmethod(_abs_subtract_in_place)
+    logical_pairwise_operator = np.logical_xor
 
 
-class MultiplyImageMathOperationStrategy(ImageMathOperationStrategy):
+class MultiplyImageMathOperationStrategy(PairwiseNumpyImageMathOperationStrategy):
     operation = MathOperation.MULTIPLY
-
-    def apply(
-        self,
-        output_pixel_data: np.ndarray,
-        pixel_data: list[np.ndarray],
-        factors: tuple[float, ...],
-    ) -> np.ndarray:
-        del factors
-        if self.operands_are_logical(pixel_data):
-            for pd in pixel_data[1:]:
-                np.logical_and(output_pixel_data, pd, out=output_pixel_data)
-            return output_pixel_data
-        for pd in pixel_data[1:]:
-            np.multiply(output_pixel_data, pd, out=output_pixel_data)
-        return output_pixel_data
+    pairwise_operator = np.multiply
+    logical_pairwise_operator = np.logical_and
 
 
-class AverageImageMathOperationStrategy(ImageMathOperationStrategy):
+class AverageImageMathOperationStrategy(AddImageMathOperationStrategy):
     operation = MathOperation.AVERAGE
 
     def apply(
@@ -169,8 +173,7 @@ class AverageImageMathOperationStrategy(ImageMathOperationStrategy):
         pixel_data: list[np.ndarray],
         factors: tuple[float, ...],
     ) -> np.ndarray:
-        for pd in pixel_data[1:]:
-            np.add(output_pixel_data, pd, out=output_pixel_data)
+        super().apply(output_pixel_data, pixel_data, factors)
         if not self.operands_are_logical(pixel_data):
             np.divide(
                 output_pixel_data,
