@@ -75,6 +75,60 @@ def _execution_mode_semantic_control_kwargs(
     return execution_mode.semantic_control_kwargs(processing_contract)
 
 
+@dataclass(frozen=True, slots=True)
+class _CellProfilerAdapterExecution:
+    """Adapter-bound execution helpers for one CellProfiler module executor."""
+
+    executor: CellProfilerModuleExecutionBase
+    adapter: CellProfilerRuntimeAdapter
+
+    def active_input_specs(self) -> ArtifactSpecCollection:
+        """Return exact callable inputs and validate compiled producer edges."""
+        request_contract = self.adapter.request.require_callable_contract()
+        if request_contract != self.executor.callable_contract:
+            raise ValueError(
+                "CellProfiler runtime adapter request does not carry this "
+                "executor's compiled CallableContract."
+            )
+        return self.adapter.request.selected_artifact_input_specs()
+
+    def active_output_plans(self) -> tuple[ArtifactOutputPlan, ...]:
+        """Return the exact runtime output plans selected by the compiler."""
+        return tuple(self.adapter.request.artifact_outputs.values())
+
+    def runtime_input_kwargs(
+        self,
+        current_image: RuntimeCallableArgument,
+        kwargs: RuntimeCallableKwargs,
+        *,
+        module_type: type[CellProfilerModule],
+        primary_image: RuntimeCallableArgument | None = None,
+    ) -> dict[str, RuntimeCallableArgument]:
+        return module_type._runtime_input_kwargs(
+            self.executor, self.adapter, kwargs, current_image, primary_image
+        )
+
+    def input_source_image_name(
+        self,
+        current_image: RuntimeCallableArgument,
+        *,
+        active_input_specs: tuple[ArtifactSpec, ...],
+    ) -> str | None:
+        input_binding = RuntimeInputBindingRequest.for_image(
+            self.adapter, current_image
+        )
+        source_names: list[str] = []
+        for spec in active_input_specs:
+            if not spec.artifact_type.carries_source_image_context:
+                continue
+            source_name = CellProfilerOutputRecorder.for_input(
+                spec, input_binding.artifact_value_for_spec(spec)
+            ).source_image_name()
+            if source_name is not None:
+                source_names.append(source_name)
+        return single_source_name(tuple(source_names))
+
+
 @dataclass(slots=True)
 class CellProfilerModuleExecutionBase:
     """Contract ownership, image-request composition, and invocation-request binding."""
@@ -82,34 +136,18 @@ class CellProfilerModuleExecutionBase:
     raw_func: Callable[..., RuntimeFunctionOutput]
     callable_contract: CallableContract
 
+    def for_adapter(
+        self, adapter: CellProfilerRuntimeAdapter
+    ) -> _CellProfilerAdapterExecution:
+        """Bind one runtime adapter to this module executor."""
+        return _CellProfilerAdapterExecution(self, adapter)
+
     def module_type(self) -> type[CellProfilerModule]:
         """Return the nominal module declaration that owns this callable."""
 
         return CellProfilerModule.require_callable_contract_owner(
             self.callable_contract
         )
-
-    def active_input_specs(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> ArtifactSpecCollection:
-        """Return exact callable inputs and validate compiled producer edges."""
-
-        request_contract = adapter.request.require_callable_contract()
-        if request_contract != self.callable_contract:
-            raise ValueError(
-                "CellProfiler runtime adapter request does not carry this "
-                "executor's compiled CallableContract."
-            )
-        return adapter.request.selected_artifact_input_specs()
-
-    def active_output_plans(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> tuple[ArtifactOutputPlan, ...]:
-        """Return the exact runtime output plans selected by the compiler."""
-
-        return tuple(adapter.request.artifact_outputs.values())
 
     def measurement_output_plan(
         self,
@@ -143,19 +181,6 @@ class CellProfilerModuleExecutionBase:
         return self.callable_contract.resolve_returned_plan_values(
             raw_output,
             tuple(adapter.request.artifact_outputs.values()),
-        )
-
-    def _runtime_input_kwargs(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeCallableArgument,
-        kwargs: RuntimeCallableKwargs,
-        *,
-        module_type: type[CellProfilerModule],
-        primary_image: RuntimeCallableArgument | None = None,
-    ) -> dict[str, RuntimeCallableArgument]:
-        return module_type._runtime_input_kwargs(
-            self, adapter, kwargs, current_image, primary_image
         )
 
     def _image_request(
@@ -210,8 +235,7 @@ class CellProfilerModuleExecutionBase:
                 input_binding_request=binding_request,
                 input_edges=input_edges,
                 payload=current_image_payload,
-                source_image_name=self._input_source_image_name(
-                    adapter,
+                source_image_name=self.for_adapter(adapter).input_source_image_name(
                     current_image_payload,
                     active_input_specs=active_input_specs,
                 ),
@@ -250,7 +274,9 @@ class CellProfilerModuleExecutionBase:
             else:
                 value = input_binding.artifact_value(edge)
             primary_input_edges.append(edge)
-            payload = image_strategy.runtime_input_value(spec, value)
+            payload = CellProfilerOutputRecorder.for_input(
+                spec, value
+            ).runtime_input_value()
             payloads.append(payload)
             source_names.append(
                 image_strategy.source_image_name_from_value(payload)
@@ -306,25 +332,6 @@ class CellProfilerModuleExecutionBase:
             ),
         )
 
-    def _input_source_image_name(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeCallableArgument,
-        *,
-        active_input_specs: tuple[ArtifactSpec, ...],
-    ) -> str | None:
-        input_binding = RuntimeInputBindingRequest.for_image(adapter, current_image)
-        source_names: list[str] = []
-        for spec in active_input_specs:
-            if not spec.artifact_type.carries_source_image_context:
-                continue
-            source_name = CellProfilerOutputRecorder.for_artifact_type(
-                spec.artifact_type
-            ).source_image_name(spec, input_binding.artifact_value_for_spec(spec))
-            if source_name is not None:
-                source_names.append(source_name)
-        return single_source_name(tuple(source_names))
-
     @staticmethod
     def _primary_image_source_name_from_sources(
         image_inputs: tuple[ArtifactSpec, ...], source_names: tuple[str | None, ...]
@@ -350,8 +357,7 @@ class CellProfilerModuleExecutionBase:
         else:
             phase_started_at = 0.0
         module_name = module_type.require_module_name()
-        bound_runtime_kwargs = self._runtime_input_kwargs(
-            adapter,
+        bound_runtime_kwargs = self.for_adapter(adapter).runtime_input_kwargs(
             current_image,
             kwargs,
             module_type=module_type,

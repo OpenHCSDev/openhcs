@@ -33,6 +33,7 @@ from arraypipe.pipeline.artifact_planning import extract_artifact_declarations
 from arraypipe.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.module_settings import CellProfilerContractSettings
 from openhcs.interop.cellprofiler.runtime.module_execution import (
     cellprofiler_runtime_adapter_spec,
 )
@@ -118,14 +119,26 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
     @classmethod
     def compile_time_parameter_names(cls, contract: CallableContract) -> tuple[str, ...]:
         owner = CellProfilerModule.for_callable_contract(contract)
-        return () if owner is None else owner.compile_time_parameter_names(contract)
+        return (
+            ()
+            if owner is None
+            else CellProfilerContractSettings(
+                owner, contract
+            ).compile_time_parameter_names()
+        )
 
     @classmethod
     def normalize_authoring_kwargs(
         cls, contract: CallableContract, kwargs: Mapping[str, object],
     ) -> Mapping[str, object] | None:
         owner = CellProfilerModule.for_callable_contract(contract)
-        return None if owner is None else owner.normalize_authoring_kwargs(contract, kwargs)
+        return (
+            None
+            if owner is None
+            else CellProfilerContractSettings(
+                owner, contract
+            ).normalize_authoring_kwargs(kwargs)
+        )
 
     @classmethod
     def provider_for_pipeline(

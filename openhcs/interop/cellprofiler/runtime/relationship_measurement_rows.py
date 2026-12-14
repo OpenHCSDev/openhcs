@@ -36,6 +36,91 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 
 
 @dataclass(frozen=True, slots=True)
+class RelationshipEndpoint:
+    """Object-label endpoint lookup bound to one relationship row authority and spec."""
+
+    rows: RelationshipMeasurementRows
+    spec: ArtifactSpec
+
+    def object_numbers_by_label_id(
+        self,
+        *,
+        slice_index: int | None,
+        slice_count: int | None = None,
+    ) -> dict[int, int]:
+        cache_key = (self.spec.ref(), slice_index, slice_count)
+        cached = self.rows._object_number_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        started_at = time.perf_counter()
+        labels = self.object_label_domain_value(
+            slice_index=slice_index, slice_count=slice_count
+        )
+        if not isinstance(labels, ObjectLabelValue):
+            raise TypeError(
+                f"Relationship endpoint {self.spec.name!r} requires an ObjectLabelValue, "
+                f"got {type(labels).__name__}."
+            )
+        domain = labels.object_label_domain()
+        if domain.scope.ids_per_plane:
+            raise ValueError(
+                f"Relationship endpoint {self.spec.name!r} must be projected to one "
+                "payload-scoped object-ID domain before row materialization."
+            )
+        label_ids = domain.explicit_id_domain()
+        if label_ids is None:
+            raise ValueError(
+                f"Relationship endpoint {self.spec.name!r} requires an explicit "
+                "object-ID domain."
+            )
+        numbers = {
+            int(label_id): object_number
+            for object_number, label_id in enumerate(label_ids, start=1)
+        }
+        self.rows._object_number_cache[cache_key] = numbers
+        CellProfilerRuntimeProfileLogger.log_module_profile(
+            "relationship_object_numbers_by_label_id",
+            time.perf_counter() - started_at,
+            function=self.rows.request.callable_contract.function_name,
+            object=self.spec.name,
+            slice_index=slice_index,
+            ids=len(numbers),
+        )
+        return numbers
+
+    def object_label_domain_value(
+        self,
+        *,
+        slice_index: int | None = None,
+        slice_count: int | None = None,
+    ) -> RuntimeCallableArgument:
+        labels = self.rows.request.declared_artifact_value(self.spec)
+        if slice_index is None:
+            return RuntimeSliceProjection.object_label_endpoint(labels)
+        context = RuntimeSliceProjection.context_for_value(
+            labels,
+            slice_index=slice_index,
+            slice_count=slice_count,
+        )
+        return RuntimeSliceProjection.object_label_endpoint(labels, context=context)
+
+    def object_labels(
+        self,
+        *,
+        slice_index: int | None = None,
+        slice_count: int | None = None,
+    ) -> RuntimeCallableArgument:
+        labels = self.object_label_domain_value(
+            slice_index=slice_index, slice_count=slice_count
+        )
+        if not isinstance(labels, ObjectLabelValue):
+            raise TypeError(
+                f"Relationship endpoint {self.spec.name!r} requires an ObjectLabelValue."
+            )
+        return labels.labels
+
+
+@dataclass(frozen=True, slots=True)
 class RelationshipMeasurementRows:
     """Project parent-child relationship payloads into CP object measurement rows."""
 
@@ -109,6 +194,10 @@ class RelationshipMeasurementRows:
             )
         return tuple(entries)
 
+    def endpoint(self, spec: ArtifactSpec) -> RelationshipEndpoint:
+        """Bind one relationship endpoint spec to this row authority."""
+        return RelationshipEndpoint(self, spec)
+
     def source_provenance(self):
         return as_runtime_value(
             self.request.source.payload
@@ -162,8 +251,9 @@ class RelationshipMeasurementRows:
                         parent_spec=parent_spec,
                         child_spec=child_spec,
                         related_parent_ids=related_parent_ids,
-                        parent_numbers=self.object_numbers_by_label_id(
-                            parent_spec,
+                        parent_numbers=self.endpoint(
+                            parent_spec
+                        ).object_numbers_by_label_id(
                             slice_index=parent_slice_index,
                             slice_count=slice_count,
                         ),
@@ -180,8 +270,7 @@ class RelationshipMeasurementRows:
                 related_parent_ids=tuple(
                     (int(parent_id) for parent_id in payload.payload.source_ids)
                 ),
-                parent_numbers=self.object_numbers_by_label_id(
-                    parent_spec,
+                parent_numbers=self.endpoint(parent_spec).object_numbers_by_label_id(
                     slice_index=None,
                 ),
                 slice_axis_fields={},
@@ -276,14 +365,16 @@ class RelationshipMeasurementRows:
                         parent_numbers=(
                             {}
                             if parent_slice_index is None
-                            else self.object_numbers_by_label_id(
-                                parent_spec,
+                            else self.endpoint(
+                                parent_spec
+                            ).object_numbers_by_label_id(
                                 slice_index=parent_slice_index,
                                 slice_count=slice_count,
                             )
                         ),
-                        child_numbers=self.object_numbers_by_label_id(
-                            child_spec,
+                        child_numbers=self.endpoint(
+                            child_spec
+                        ).object_numbers_by_label_id(
                             slice_index=child_slice_index,
                             slice_count=slice_count,
                         ),
@@ -309,13 +400,11 @@ class RelationshipMeasurementRows:
                 parent_numbers=(
                     {}
                     if not unsliced_pairs
-                    else self.object_numbers_by_label_id(
-                        parent_spec,
+                    else self.endpoint(parent_spec).object_numbers_by_label_id(
                         slice_index=None,
                     )
                 ),
-                child_numbers=self.object_numbers_by_label_id(
-                    child_spec,
+                child_numbers=self.endpoint(child_spec).object_numbers_by_label_id(
                     slice_index=None,
                 ),
                 slice_axis_fields={},
@@ -387,84 +476,4 @@ class RelationshipMeasurementRows:
                 FieldSpec(feature_name, int),
             ),
         )
-
-    def object_numbers_by_label_id(
-        self,
-        spec: ArtifactSpec,
-        *,
-        slice_index: int | None,
-        slice_count: int | None = None,
-    ) -> dict[int, int]:
-        cache_key = (spec.ref(), slice_index, slice_count)
-        cached = self._object_number_cache.get(cache_key)
-        if cached is not None:
-            return cached
-        started_at = time.perf_counter()
-        labels = self.object_label_domain_value(
-            spec, slice_index=slice_index, slice_count=slice_count
-        )
-        if not isinstance(labels, ObjectLabelValue):
-            raise TypeError(
-                f"Relationship endpoint {spec.name!r} requires an ObjectLabelValue, "
-                f"got {type(labels).__name__}."
-            )
-        domain = labels.object_label_domain()
-        if domain.scope.ids_per_plane:
-            raise ValueError(
-                f"Relationship endpoint {spec.name!r} must be projected to one "
-                "payload-scoped object-ID domain before row materialization."
-            )
-        label_ids = domain.explicit_id_domain()
-        if label_ids is None:
-            raise ValueError(
-                f"Relationship endpoint {spec.name!r} requires an explicit "
-                "object-ID domain."
-            )
-        numbers = {
-            int(label_id): object_number
-            for object_number, label_id in enumerate(label_ids, start=1)
-        }
-        self._object_number_cache[cache_key] = numbers
-        CellProfilerRuntimeProfileLogger.log_module_profile(
-            "relationship_object_numbers_by_label_id",
-            time.perf_counter() - started_at,
-            function=self.request.callable_contract.function_name,
-            object=spec.name,
-            slice_index=slice_index,
-            ids=len(numbers),
-        )
-        return numbers
-
-    def object_label_domain_value(
-        self,
-        spec: ArtifactSpec,
-        *,
-        slice_index: int | None = None,
-        slice_count: int | None = None,
-    ) -> RuntimeCallableArgument:
-        labels = self.request.declared_artifact_value(spec)
-        if slice_index is None:
-            return RuntimeSliceProjection.object_label_endpoint(labels)
-        context = RuntimeSliceProjection.context_for_value(
-            labels,
-            slice_index=slice_index,
-            slice_count=slice_count,
-        )
-        return RuntimeSliceProjection.object_label_endpoint(labels, context=context)
-
-    def object_labels(
-        self,
-        spec: ArtifactSpec,
-        *,
-        slice_index: int | None = None,
-        slice_count: int | None = None,
-    ) -> RuntimeCallableArgument:
-        labels = self.object_label_domain_value(
-            spec, slice_index=slice_index, slice_count=slice_count
-        )
-        if not isinstance(labels, ObjectLabelValue):
-            raise TypeError(
-                f"Relationship endpoint {spec.name!r} requires an ObjectLabelValue."
-            )
-        return labels.labels
 

@@ -77,76 +77,86 @@ class SecondarySegmentationRequest:
     def image_plane(self) -> np.ndarray:
         return np.asarray(self.inputs.image)
 
-    def for_request_propagation_backend_provider(self, owner: SecondarySegmentationStrategy) -> BackendProviderInput:
-        """Handle request presence for SecondarySegmentationStrategy.propagation_backend_provider."""
-        if self.propagation_backend_provider is None:
-            return owner.default_propagation_backend_provider
-        return self.propagation_backend_provider
 
-
+@dataclass(frozen=True)
 class SecondarySegmentationStrategy(
     MethodKeyedStrategy[SecondaryMethod], ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Segmentation strategy for one closed secondary-object method."""
 
+    request: SecondarySegmentationRequest
     default_propagation_backend_provider: ClassVar[BackendProviderInput] = (
         DEFAULT_CELLPROFILER_BACKEND_SELECTION
     )
 
-    def segment(self, request: SecondarySegmentationRequest) -> np.ndarray:
-        if not request.has_primary_objects:
-            return np.zeros_like(request.label_plane)
-        return self._segment_non_empty(request)
+    @classmethod
+    def for_request(
+        cls,
+        method: SecondaryMethod,
+        request: SecondarySegmentationRequest,
+    ) -> SecondarySegmentationStrategy:
+        """Instantiate the registered strategy for ``method`` bound to ``request``."""
+        strategy_type = cls.__registry__.get(method)
+        if strategy_type is None:
+            raise ValueError(f"Unsupported secondary segmentation method: {method!r}.")
+        return strategy_type(request)
+
+    def segment(self) -> np.ndarray:
+        if not self.request.has_primary_objects:
+            return np.zeros_like(self.request.label_plane)
+        return self._segment_non_empty()
 
     def propagate_labels(
         self,
-        request: SecondarySegmentationRequest,
         *,
         regularization: float,
         max_distance: float | None = None,
     ) -> np.ndarray:
         """Propagate secondary labels through the configured backend."""
-        geometry = CellProfilerPlaneGeometry.from_image_plane(request.image_plane)
-        labels = geometry.label_plane(request.seed_labels)
-        mask = geometry.binary_mask(request.thresholded)
+        geometry = CellProfilerPlaneGeometry.from_image_plane(self.request.image_plane)
+        labels = geometry.label_plane(self.request.seed_labels)
+        mask = geometry.binary_mask(self.request.thresholded)
         return SecondaryPropagationBackendStrategy.for_memory_type(
-            backend_provider=self.propagation_backend_provider(request)
+            backend_provider=self.propagation_backend_provider
         ).propagate(
-            request.image_plane, labels, mask, regularization, max_distance=max_distance
+            self.request.image_plane,
+            labels,
+            mask,
+            regularization,
+            max_distance=max_distance,
         )
 
-    def propagation_backend_provider(
-        self, request: SecondarySegmentationRequest
-    ) -> BackendProviderInput:
+    @property
+    def propagation_backend_provider(self) -> BackendProviderInput:
         """Return this method's backend provider when the caller requests default."""
-        return request.for_request_propagation_backend_provider(self)
+        if self.request.propagation_backend_provider is None:
+            return self.default_propagation_backend_provider
+        return self.request.propagation_backend_provider
 
-    def watershed_secondary_labels(
-        self, request: SecondarySegmentationRequest, watershed_image: np.ndarray
-    ) -> np.ndarray:
+    def watershed_secondary_labels(self, watershed_image: np.ndarray) -> np.ndarray:
         """Build secondary labels from watershed markers and object mask."""
         return cellprofiler_legacy_watershed(
             watershed_image,
-            markers=request.seed_labels,
-            mask=request.object_mask,
+            markers=self.request.seed_labels,
+            mask=self.request.object_mask,
             connectivity=np.ones((3, 3), bool),
-            backend_provider=request.watershed_backend_provider,
+            backend_provider=self.request.watershed_backend_provider,
         )
 
     @abstractmethod
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
+    def _segment_non_empty(self) -> np.ndarray:
         """Segment secondary objects when primary labels are present."""
 
 
 class DistanceOnlySegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.DISTANCE_N
 
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
+    def _segment_non_empty(self) -> np.ndarray:
         return SecondaryDistanceTransformBackendStrategy.for_memory_type(
-            backend_provider=request.distance_backend_provider
+            backend_provider=self.request.distance_backend_provider
         ).nearest_label_expansion(
-            request.seed_labels, float(request.distance_to_dilate)
+            self.request.seed_labels, float(self.request.distance_to_dilate)
         )
 
 
@@ -154,11 +164,11 @@ class DistanceMaskedSegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.DISTANCE_B
     default_propagation_backend_provider = NumbaBackendProvider
 
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
+    def _segment_non_empty(self) -> np.ndarray:
         labels_out = self.propagate_labels(
-            request, regularization=1.0, max_distance=float(request.distance_to_dilate)
+            regularization=1.0, max_distance=float(self.request.distance_to_dilate)
         )
-        labels = request.label_plane
+        labels = self.request.label_plane
         labels_out[labels > 0] = labels[labels > 0]
         accepted_labels = np.unique(labels[labels > 0])
         if accepted_labels.size:
@@ -170,25 +180,24 @@ class PropagationSegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.PROPAGATION
     default_propagation_backend_provider = NumbaBackendProvider
 
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
+    def _segment_non_empty(self) -> np.ndarray:
         return self.propagate_labels(
-            request, regularization=request.regularization_factor
+            regularization=self.request.regularization_factor
         )
 
 
 class GradientWatershedSegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.WATERSHED_GRADIENT
 
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
-
-        sobel_image = np.abs(sobel(request.image_plane, axis=0)) + np.abs(
-            sobel(request.image_plane, axis=1)
+    def _segment_non_empty(self) -> np.ndarray:
+        sobel_image = np.abs(sobel(self.request.image_plane, axis=0)) + np.abs(
+            sobel(self.request.image_plane, axis=1)
         )
-        return self.watershed_secondary_labels(request, sobel_image)
+        return self.watershed_secondary_labels(sobel_image)
 
 
 class ImageWatershedSegmentationStrategy(SecondarySegmentationStrategy):
     method = SecondaryMethod.WATERSHED_IMAGE
 
-    def _segment_non_empty(self, request: SecondarySegmentationRequest) -> np.ndarray:
-        return self.watershed_secondary_labels(request, 1.0 - request.image_plane)
+    def _segment_non_empty(self) -> np.ndarray:
+        return self.watershed_secondary_labels(1.0 - self.request.image_plane)

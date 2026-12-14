@@ -46,6 +46,67 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class _LabelPayloadProjection:
+    """Object-label plane projection bound to one invocation request and payload."""
+
+    request: RuntimeInputBindingRequest
+    payload: ObjectLabelValue
+
+    def current_plane(self) -> ObjectLabelValue:
+        """Project loaded object labels to the invocation's current plane."""
+        return self.payload.plane_axis.project_current_plane_labels(self, self.payload)
+
+    def _project_leading_plane_labels(
+        self,
+        payload: ObjectLabelValue,
+    ) -> ObjectLabelValue:
+        plane_count = payload.declared_plane_count()
+        if plane_count is None:
+            raise ValueError(
+                "Slice-aligned object labels require a declared plane count."
+            )
+        plane_index = payload.plane_axis.plane_index(
+            self.request.adapter,
+            payload.source_aliases,
+        )
+        if plane_index is None:
+            return payload
+        projection = RuntimePlaneAxisValueProjection.from_selected_plane(
+            axis=payload.plane_axis,
+            source_aliases=payload.source_aliases,
+            plane_index=plane_index,
+            axis_size=plane_count,
+        )
+        return cast(
+            ObjectLabelValue,
+            RuntimeSliceProjection.value_for_slice(payload, projection),
+        )
+
+    def project_argument(self) -> ObjectLabelValue:
+        """Project one loaded object-label payload into callable invocation scope."""
+        execution_mode = object_label_input_execution_mode_from_callable(
+            self.request.func
+        )
+        stack_requirement = (
+            self.request.adapter.request.require_callable_contract().variable_component_stack_requirement
+        )
+        image_stack_required = (
+            stack_requirement is not None
+            and stack_requirement.is_required(
+                VariableComponentStackRequirementRequest(
+                    func=self.request.func,
+                    kwargs=self.request.kwargs,
+                )
+            )
+        )
+        if execution_mode.preserves_full_stack(
+            image_stack_required=image_stack_required
+        ):
+            return self.payload
+        return self.current_plane()
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuntimeInputBindingRequest:
     """Exact compiled artifact context for one callable invocation."""
@@ -405,39 +466,6 @@ class RuntimeInputBindingRequest:
             spec, self.artifact_value_for_spec(spec)
         )
 
-    def current_plane_label_payload(
-        self,
-        payload: ObjectLabelValue,
-    ) -> ObjectLabelValue:
-        """Project loaded object labels to the invocation's current plane."""
-        return payload.plane_axis.project_current_plane_labels(self, payload)
-
-    def _project_leading_plane_labels(
-        self,
-        payload: ObjectLabelValue,
-    ) -> ObjectLabelValue:
-        plane_count = payload.declared_plane_count()
-        if plane_count is None:
-            raise ValueError(
-                "Slice-aligned object labels require a declared plane count."
-            )
-        plane_index = payload.plane_axis.plane_index(
-            self.adapter,
-            payload.source_aliases,
-        )
-        if plane_index is None:
-            return payload
-        projection = RuntimePlaneAxisValueProjection.from_selected_plane(
-            axis=payload.plane_axis,
-            source_aliases=payload.source_aliases,
-            plane_index=plane_index,
-            axis_size=plane_count,
-        )
-        return cast(
-            ObjectLabelValue,
-            RuntimeSliceProjection.value_for_slice(payload, projection),
-        )
-
     def label_argument_for(
         self,
         spec: ArtifactSpec,
@@ -446,33 +474,9 @@ class RuntimeInputBindingRequest:
         """Bind the nominal object-label artifact without erasing its semantics."""
 
         del parameter_name
-        return self.project_label_argument(self.label_payload_for(spec))
-
-    def project_label_argument(
-        self,
-        payload: ObjectLabelValue,
-    ) -> ObjectLabelValue:
-        """Project one loaded object-label payload into callable invocation scope."""
-
-        execution_mode = object_label_input_execution_mode_from_callable(self.func)
-        stack_requirement = (
-            self.adapter.request.require_callable_contract().variable_component_stack_requirement
-        )
-        image_stack_required = (
-            stack_requirement is not None
-            and stack_requirement.is_required(
-                VariableComponentStackRequirementRequest(
-                    func=self.func,
-                    kwargs=self.kwargs,
-                )
-            )
-        )
-        if execution_mode.preserves_full_stack(
-            image_stack_required=image_stack_required
-        ):
-            return payload
-
-        return self.current_plane_label_payload(payload)
+        return _LabelPayloadProjection(
+            self, self.label_payload_for(spec)
+        ).project_argument()
 
     def current_plane_relationship_for(
         self, spec: ArtifactSpec

@@ -4,11 +4,8 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -31,13 +28,8 @@ class _ClassifiedImageRuleIndicesRuntimeParameter(_ClassificationRuntimeInputPar
     annotation_type = tuple[int, ...]
     parameter_default = ()
 
-    @classmethod
-    def _runtime_input_value(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> RuntimeCallableArgument:
-        del object_spec, labels
-        image_outputs = request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
+    def _runtime_input_value(self) -> RuntimeCallableArgument:
+        image_outputs = self.request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
             ImageArtifactType
         )
         indices: list[int] = []
@@ -68,24 +60,20 @@ class _ClassificationMeasurementVectorRuntimeParameter(
     def measurement_feature_binding(cls) -> MeasurementFeatureSettingBinding:
         """Return this vector's original authoring declaration."""
 
-    @classmethod
-    def _runtime_input_value_present(cls, request: RuntimeInputBindingRequest) -> bool:
-        return cls.measurement_feature_binding().require_parameter_name() in request.kwargs
+    def _runtime_input_value_present(self) -> bool:
+        return (
+            self.measurement_feature_binding().require_parameter_name()
+            in self.request.kwargs
+        )
 
-    @classmethod
-    def _runtime_input_value(
-        cls,
-        request: RuntimeInputBindingRequest,
-        object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> RuntimeCallableArgument:
-        feature_name = cls.measurement_feature_binding().require_parameter_name()
+    def _runtime_input_value(self) -> RuntimeCallableArgument:
+        feature_name = self.measurement_feature_binding().require_parameter_name()
         return (
             CellProfilerObjectMeasurementVectorBinding.for_object(
-                request,
-                object_ref=object_spec,
-                feature_name=request.require_string_kwarg(feature_name),
-                labels=labels,
+                self.request,
+                object_ref=self.object_spec,
+                feature_name=self.request.require_string_kwarg(feature_name),
+                labels=self.labels,
             )
             .vector()
             .runtime_value
@@ -100,16 +88,10 @@ class _SingleClassifiedImageOutputRuntimeBinding(ABC):
     def classified_image_output_binding(cls) -> SettingToKeywordBinding:
         """Return the original scalar image-output declaration."""
 
-    @classmethod
-    def runtime_input_values(
-        cls,
-        request: RuntimeInputBindingRequest,
-        object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().runtime_input_values(request, object_spec, labels)
-        binding = cls.classified_image_output_binding()
-        outputs = request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
+    def runtime_input_values(self) -> dict[str, RuntimeCallableArgument]:
+        bound = super().runtime_input_values()
+        binding = self.classified_image_output_binding()
+        outputs = self.request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
             binding.require_artifact_type()
         )
         if len(outputs) > 1:
@@ -127,34 +109,29 @@ class _ClassificationRuleValuesRuntimeParameter(_ClassificationRuntimeInputParam
     annotation_type = tuple[np.ndarray, ...]
     parameter_default = ()
 
-    @classmethod
-    def rules_for_request(cls, request: RuntimeInputBindingRequest):
-        rules = request.kwargs.get("classification_rules", ())
+    def rules_for_request(self):
+        rules = self.request.kwargs.get("classification_rules", ())
         if not isinstance(rules, (tuple, list)):
             raise ValueError(
-                f"{request.adapter.request.require_callable_contract().module_name} classification_rules must be an ordered tuple or list."
+                f"{self.request.adapter.request.require_callable_contract().module_name} classification_rules must be an ordered tuple or list."
             )
         return rules
 
-    @classmethod
-    def runtime_binding_active(cls, request: RuntimeInputBindingRequest) -> bool:
-        return bool(cls.rules_for_request(request))
+    def runtime_binding_active(self) -> bool:
+        return bool(self.rules_for_request())
 
-    @classmethod
-    def _runtime_input_value(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> RuntimeCallableArgument:
+    def _runtime_input_value(self) -> RuntimeCallableArgument:
         return tuple(
             CellProfilerObjectMeasurementVectorBinding.for_object(
-                request,
-                object_ref=object_spec,
+                self.request,
+                object_ref=self.object_spec,
                 feature_name=_classification_rule_measurement_feature(
-                    rule, request.adapter.request.require_callable_contract().module_name
+                    rule,
+                    self.request.adapter.request.require_callable_contract().module_name,
                 ),
-                labels=labels,
+                labels=self.labels,
             ).vector().runtime_value
-            for rule in cls.rules_for_request(request)
+            for rule in self.rules_for_request()
         )
 
 

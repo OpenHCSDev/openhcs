@@ -361,8 +361,9 @@ class IntensityDistributionMeasurementRequest(BinCountWantsScaledMixin):
                 slice_index=self.slice_input.slice_index,
             )
         phase_started_at = time.perf_counter()
-        radial_arrays = self.radial_backend.measure_self_centered(
-            self.slice_input.image,
+        radial_arrays = self.radial_backend.for_image(
+            self.slice_input.image
+        ).measure_self_centered(
             labels_2d,
             bin_count=self.bin_count,
             wants_scaled=self.wants_scaled,

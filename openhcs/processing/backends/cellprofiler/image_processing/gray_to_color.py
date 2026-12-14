@@ -74,33 +74,30 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
 
         def indexed_channels_for(
             self,
-            module_cls: type[GrayToColorModule],
         ) -> tuple[GrayToColorModule.IndexedChannel, ...]:
             if self is GrayToColorModule.Scheme.RGB:
-                return module_cls.rgb_channels
+                return GrayToColorModule.rgb_channels
             if self is GrayToColorModule.Scheme.CMYK:
-                return module_cls.cmyk_channels
+                return GrayToColorModule.cmyk_channels
             raise ValueError(f"{self.value!r} is not an indexed color scheme.")
 
         def active_input_bindings(
             self,
-            module_cls: type[GrayToColorModule],
         ) -> tuple[SettingToKeywordBinding, ...]:
             if self.is_indexed:
                 return tuple(
                     channel.image_binding
-                    for channel in self.indexed_channels_for(module_cls)
+                    for channel in self.indexed_channels_for()
                 )
-            return (module_cls.stack_rows.image_binding,)
+            return (GrayToColorModule.stack_rows.image_binding,)
 
         def reconstruct_indexed_kwargs(
             self,
-            module_cls: type[GrayToColorModule],
             explicit_kwargs: Mapping[str, object],
         ) -> dict[str, object] | None:
             if not self.is_indexed:
                 return None
-            channels = self.indexed_channels_for(module_cls)
+            channels = self.indexed_channels_for()
             if not any(
                 channel.channel_parameter in explicit_kwargs
                 or channel.image_binding.require_parameter_name() in explicit_kwargs
@@ -119,18 +116,17 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
 
         def build_kwargs(
             self,
-            module_cls: type[GrayToColorModule],
             module: ModuleBlock,
             binder: SettingsBinder,
         ) -> RuntimeCallableKwargs:
             if self.is_indexed:
-                return module_cls.indexed_scheme_kwargs(
+                return GrayToColorModule.indexed_scheme_kwargs(
                     module,
                     binder,
                     scheme=self,
-                    channels=self.indexed_channels_for(module_cls),
+                    channels=self.indexed_channels_for(),
                 )
-            return module_cls.stack_scheme_kwargs(module, binder, scheme=self)
+            return GrayToColorModule.stack_scheme_kwargs(module, binder, scheme=self)
 
     @dataclass(frozen=True, slots=True)
     class IndexedChannel:
@@ -281,7 +277,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         if module is None:
             return bindings
         scheme = cls.scheme(module)
-        active_inputs = scheme.active_input_bindings(cls)
+        active_inputs = scheme.active_input_bindings()
         declared_inputs = frozenset(
             cls.declared_artifact_bindings(
                 plan_type=ArtifactInputPlan,
@@ -302,7 +298,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         scheme = cls.coerce_scheme(
             explicit_kwargs.get("color_scheme", cls.Scheme.RGB.value)
         )
-        reconstructed_kwargs = scheme.reconstruct_indexed_kwargs(cls, explicit_kwargs)
+        reconstructed_kwargs = scheme.reconstruct_indexed_kwargs(explicit_kwargs)
         if reconstructed_kwargs is None:
             return super().module_blocks_for_invocation(
                 invocation=invocation,
@@ -372,7 +368,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
     def _gray_to_color_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> RuntimeCallableKwargs:
-        return cls.scheme(module).build_kwargs(cls, module, binder)
+        return cls.scheme(module).build_kwargs(module, binder)
 
     @classmethod
     def scheme(cls, module: ModuleBlock) -> GrayToColorModule.Scheme:
@@ -419,13 +415,6 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
                 )
             )
         return kwargs
-
-    @classmethod
-    def indexed_channels(
-        cls,
-        scheme: GrayToColorModule.Scheme,
-    ) -> tuple[GrayToColorModule.IndexedChannel, ...]:
-        return scheme.indexed_channels_for(cls)
 
     @classmethod
     def stack_scheme_kwargs(

@@ -151,9 +151,10 @@ class CellProfilerModuleExecutor(CellProfilerMeasurementExecutionMixin):
         module_name = module_type.require_module_name()
         run_profile = RuntimeProfileTimer.start()
         phase_profile = RuntimeProfileTimer.start()
-        active_inputs = self.active_input_specs(cellprofiler_runtime)
+        adapter_execution = self.for_adapter(cellprofiler_runtime)
+        active_inputs = adapter_execution.active_input_specs()
         object_inputs = active_inputs.of_artifact_type(ObjectLabelsArtifactType)
-        active_outputs = self.active_output_plans(cellprofiler_runtime)
+        active_outputs = adapter_execution.active_output_plans()
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "cp_runs_per_image_check",
             phase_profile.elapsed(),

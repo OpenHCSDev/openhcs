@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from abc import abstractmethod
 from collections.abc import Mapping
+from dataclasses import dataclass
 from functools import lru_cache
 from graphlib import TopologicalSorter
 from types import MappingProxyType
@@ -38,6 +39,26 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class CellProfilerArtifactInputBinding:
+    """Artifact input coercion and source-name lookup bound to one (spec, value)."""
+
+    spec: ArtifactSpec
+    value: RuntimeCallableArgument
+
+    def runtime_input_value(self) -> RuntimeCallableArgument:
+        """Return the runtime payload bound into absorbed function kwargs."""
+        return self.value
+
+    def raw_runtime_input_value(self) -> RuntimeCallableArgument:
+        """Return the runtime payload before CellProfiler intensity coercion."""
+        return self.runtime_input_value()
+
+    def source_image_name(self) -> str | None:
+        """Return the transitive source image name for one artifact input."""
+        return None
+
+
 class CellProfilerOutputRecorder(
     ArtifactTypeStrategyMatchMixin,
     MostDerivedContextStrategyMixin[type[ArtifactType]],
@@ -45,6 +66,9 @@ class CellProfilerOutputRecorder(
     """Own CellProfiler input binding, output recording and publication by artifact kind."""
 
     artifact_type: ClassVar[type[ArtifactType] | None] = None
+    input_binding_cls: ClassVar[type[CellProfilerArtifactInputBinding]] = (
+        CellProfilerArtifactInputBinding
+    )
 
     @classmethod
     @lru_cache(maxsize=None)
@@ -56,6 +80,13 @@ class CellProfilerOutputRecorder(
             ArtifactType.coerce(artifact_type),
             error_subject="CellProfiler output recorder",
         )
+
+    @classmethod
+    def for_input(
+        cls, spec: ArtifactSpec, value: RuntimeCallableArgument
+    ) -> CellProfilerArtifactInputBinding:
+        """Return the artifact-input binding authority for ``(spec, value)``."""
+        return cls.for_artifact_type(spec.artifact_type).input_binding_cls(spec, value)
 
     @classmethod
     def for_main_flow_outputs(
@@ -76,28 +107,6 @@ class CellProfilerOutputRecorder(
             )
         (artifact_type,) = artifact_types
         return cls.for_artifact_type(artifact_type)
-
-    def runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        """Return the runtime payload bound into absorbed function kwargs."""
-
-        return value
-
-    def raw_runtime_input_value(
-        self, spec: ArtifactSpec, value: RuntimeCallableArgument
-    ) -> RuntimeCallableArgument:
-        """Return the runtime payload before CellProfiler intensity coercion."""
-        return self.runtime_input_value(spec, value)
-
-    def source_image_name(
-        self,
-        spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
-    ) -> str | None:
-        """Return the transitive source image name for one artifact input."""
-        del spec, value
-        return None
 
     def source_image_name_from_value(
         self,
