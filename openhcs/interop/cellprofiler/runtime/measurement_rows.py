@@ -238,30 +238,26 @@ class ModuleOwnedResultMeasurementRows(CellProfilerResultMeasurementRows):
 
     module_type: type[object]
 
-    @classmethod
     def nested_declarations(
-        cls,
-        module_type: type[object],
+        self,
         base_type: type[NestedDeclarationT],
     ) -> tuple[type[NestedDeclarationT], ...]:
-        if not issubclass(module_type, CellProfilerMeasurementFeatureOwner):
+        if not issubclass(self.module_type, CellProfilerMeasurementFeatureOwner):
             raise TypeError(
-                f"{cls.__name__} requires a CellProfilerMeasurementFeatureOwner, "
-                f"got {module_type.__name__}."
+                f"{type(self).__name__} requires a CellProfilerMeasurementFeatureOwner, "
+                f"got {self.module_type.__name__}."
             )
-        return module_type.declared_authority_types(base_type)
+        return self.module_type.declared_authority_types(base_type)
 
-    @classmethod
     def single_nested_declaration(
-        cls,
-        module_type: type[object],
+        self,
         base_type: type[NestedDeclarationT],
     ) -> type[NestedDeclarationT]:
-        declarations = cls.nested_declarations(module_type, base_type)
+        declarations = self.nested_declarations(base_type)
         if len(declarations) != 1:
             raise ValueError(
-                f"{module_type.__name__} must declare exactly one "
-                f"{base_type.__name__} nested type for {cls.__name__}, "
+                f"{self.module_type.__name__} must declare exactly one "
+                f"{base_type.__name__} nested type for {type(self).__name__}, "
                 f"got {[declaration.__name__ for declaration in declarations]!r}."
             )
         return declarations[0]
@@ -269,7 +265,6 @@ class ModuleOwnedResultMeasurementRows(CellProfilerResultMeasurementRows):
     @property
     def feature_template_type(self) -> type[FormattingMeasurementFeatureTemplate]:
         return self.single_nested_declaration(
-            self.module_type,
             FormattingMeasurementFeatureTemplate,
         )
 

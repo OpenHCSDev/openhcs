@@ -134,8 +134,7 @@ class MeasureGranularityModule(
                 f"{cls.__name__} has no declared granularity spectrum identity "
                 f"for raw field {field_name!r}."
             )
-        return GranularitySpectrumDescriptorDeclaration.source_qualified_feature_name(
-            descriptor,
+        return descriptor.source_qualified_feature_name(
             source_image_name=source_image_name,
         )
 

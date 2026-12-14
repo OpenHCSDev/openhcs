@@ -112,34 +112,13 @@ MeasurementImageOperandRowsBySlice = Mapping[
 
 
 @dataclass(frozen=True, slots=True)
-class MeasurementImageOperandVectorResolution:
-    """Resolve image-level CalculateMath operands into slice-aligned values."""
+class _RuntimeImageMeasurementTables:
+    """Resolve visible image-measurement tables from one runtime adapter."""
 
-    measurement_tables: tuple[MeasurementTable, ...]
-    feature_name: str
+    adapter: CellProfilerRuntimeAdapter
 
-    @classmethod
-    def from_runtime_feature(
-        cls,
-        adapter: CellProfilerRuntimeAdapter,
-        feature_name: str,
-        *,
-        group_key: str | None = None,
-    ) -> MeasurementImageOperandVectorResolution:
-        """Build an image-operand resolver from runtime measurement tables."""
-        return cls(
-            measurement_tables=cls.runtime_axis_scope_tables(
-                adapter,
-                feature_name,
-                group_key=group_key,
-            ),
-            feature_name=feature_name,
-        )
-
-    @classmethod
-    def runtime_axis_scope_tables(
-        cls,
-        adapter: CellProfilerRuntimeAdapter,
+    def axis_scope_tables(
+        self,
         feature_name: str,
         *,
         group_key: str | None = None,
@@ -149,23 +128,21 @@ class MeasurementImageOperandVectorResolution:
             feature_name,
             dialect=CELLPROFILER_MEASUREMENT_DIALECT,
         )
-        return cls.runtime_feature_tables(
-            adapter,
+        return self.feature_tables(
             query,
             group_key=group_key,
             match_group=False,
         )
 
-    @staticmethod
-    def runtime_feature_tables(
-        adapter: CellProfilerRuntimeAdapter,
+    def feature_tables(
+        self,
         query: MeasurementFeatureQuery,
         *,
         group_key: str | None,
         match_group: bool,
     ) -> tuple[MeasurementTable, ...]:
         """Return visible image-measurement tables that may carry one feature."""
-        source_records = adapter.declared_measurement_input_records(
+        source_records = self.adapter.declared_measurement_input_records(
             group_key=group_key,
             match_group=match_group,
         )
@@ -184,6 +161,33 @@ class MeasurementImageOperandVectorResolution:
                 table_records.append((record, table))
 
         return tuple(table for _record, table in table_records)
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementImageOperandVectorResolution:
+    """Resolve image-level CalculateMath operands into slice-aligned values."""
+
+    measurement_tables: tuple[MeasurementTable, ...]
+    feature_name: str
+
+    @classmethod
+    def from_runtime_feature(
+        cls,
+        adapter: CellProfilerRuntimeAdapter,
+        feature_name: str,
+        *,
+        group_key: str | None = None,
+    ) -> MeasurementImageOperandVectorResolution:
+        """Build an image-operand resolver from runtime measurement tables."""
+        return cls(
+            measurement_tables=_RuntimeImageMeasurementTables(
+                adapter
+            ).axis_scope_tables(
+                feature_name,
+                group_key=group_key,
+            ),
+            feature_name=feature_name,
+        )
 
     @property
     def query(self) -> MeasurementFeatureQuery:

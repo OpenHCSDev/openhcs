@@ -23,9 +23,7 @@ def analyze_colocalization(
 ) -> MultiChannelResult:
     """Analyze colocalization between two channels via the method's declared strategy."""
     return method.analyze(
-        ColocalizationAnalysis(),
-        chan_1_result,
-        chan_2_result,
+        ColocalizationAnalysis(chan_1_result, chan_2_result),
         max_distance,
         min_overlap_area,
         intensity_threshold,
@@ -82,41 +80,35 @@ class IntensityColocalizationMetrics:
         return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
 
 
+@dataclass(frozen=True, slots=True)
 class ColocalizationAnalysis:
     """Shared cell-counting colocalization semantics for CPU and GPU callers."""
+
+    chan_1_result: CellCountResult
+    chan_2_result: CellCountResult
 
     OVERLAP_DISTANCE_THRESHOLD = 2.0
     INTENSITY_PAIRING_DISTANCE_THRESHOLD = 5.0
 
-    @staticmethod
-    def _has_populated_channels(
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-    ) -> bool:
-        return bool(chan_1_result.cell_positions and chan_2_result.cell_positions)
+    @property
+    def _has_populated_channels(self) -> bool:
+        return bool(
+            self.chan_1_result.cell_positions and self.chan_2_result.cell_positions
+        )
 
-    def distance_based(
-        self,
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-        max_distance: float,
-    ) -> MultiChannelResult:
-        if not self._has_populated_channels(chan_1_result, chan_2_result):
-            return self.empty_result(
-                chan_1_result,
-                chan_2_result,
-                ColocalizationMethod.DISTANCE_BASED,
-            )
+    def distance_based(self, max_distance: float) -> MultiChannelResult:
+        if not self._has_populated_channels:
+            return self.empty_result(ColocalizationMethod.DISTANCE_BASED)
 
         colocalized_pairs = self.nearest_pairs(
-            chan_1_result.cell_positions,
-            chan_2_result.cell_positions,
+            self.chan_1_result.cell_positions,
+            self.chan_2_result.cell_positions,
             max_distance,
         )
         pair_distances = [
             self.distance(
-                chan_1_result.cell_positions[first_index],
-                chan_2_result.cell_positions[second_index],
+                self.chan_1_result.cell_positions[first_index],
+                self.chan_2_result.cell_positions[second_index],
             )
             for first_index, second_index in colocalized_pairs
         ]
@@ -129,30 +121,21 @@ class ColocalizationAnalysis:
         )
 
         return MultiChannelResult.from_channels(
-            chan_1_result,
-            chan_2_result,
+            self.chan_1_result,
+            self.chan_2_result,
             colocalization_method=ColocalizationMethod.DISTANCE_BASED,
             colocalization_metrics=metrics.as_dict(),
             overlap_positions=[
                 self.average_position(
-                    chan_1_result.cell_positions[first_index],
-                    chan_2_result.cell_positions[second_index],
+                    self.chan_1_result.cell_positions[first_index],
+                    self.chan_2_result.cell_positions[second_index],
                 )
                 for first_index, second_index in colocalized_pairs
             ],
         )
 
-    def overlap_based(
-        self,
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-        min_overlap_area: float,
-    ) -> MultiChannelResult:
-        result = self.distance_based(
-            chan_1_result,
-            chan_2_result,
-            self.OVERLAP_DISTANCE_THRESHOLD,
-        )
+    def overlap_based(self, min_overlap_area: float) -> MultiChannelResult:
+        result = self.distance_based(self.OVERLAP_DISTANCE_THRESHOLD)
         result.colocalization_method = ColocalizationMethod.OVERLAP_AREA
         result.colocalization_metrics["min_overlap_threshold"] = min_overlap_area
         result.colocalization_metrics["note"] = (
@@ -160,23 +143,14 @@ class ColocalizationAnalysis:
         )
         return result
 
-    def intensity_based(
-        self,
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-        intensity_threshold: float,
-    ) -> MultiChannelResult:
-        if not self._has_populated_channels(chan_1_result, chan_2_result):
-            return self.empty_result(
-                chan_1_result,
-                chan_2_result,
-                ColocalizationMethod.INTENSITY_CORRELATION,
-            )
+    def intensity_based(self, intensity_threshold: float) -> MultiChannelResult:
+        if not self._has_populated_channels:
+            return self.empty_result(ColocalizationMethod.INTENSITY_CORRELATION)
 
         overlap_positions: list[tuple[float, float]] = []
-        for first_index, first_position in enumerate(chan_1_result.cell_positions):
+        for first_index, first_position in enumerate(self.chan_1_result.cell_positions):
             for second_index, second_position in enumerate(
-                chan_2_result.cell_positions
+                self.chan_2_result.cell_positions
             ):
                 if (
                     self.distance(first_position, second_position)
@@ -184,8 +158,9 @@ class ColocalizationAnalysis:
                 ):
                     continue
                 if (
-                    chan_1_result.cell_intensities[first_index] >= intensity_threshold
-                    and chan_2_result.cell_intensities[second_index]
+                    self.chan_1_result.cell_intensities[first_index]
+                    >= intensity_threshold
+                    and self.chan_2_result.cell_intensities[second_index]
                     >= intensity_threshold
                 ):
                     overlap_positions.append(
@@ -197,36 +172,24 @@ class ColocalizationAnalysis:
             intensity_threshold_used=intensity_threshold,
         )
         return MultiChannelResult.from_channels(
-            chan_1_result,
-            chan_2_result,
+            self.chan_1_result,
+            self.chan_2_result,
             colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
             colocalization_metrics=metrics.as_dict(),
             overlap_positions=overlap_positions,
         )
 
-    def manders(
-        self,
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-        intensity_threshold: float,
-    ) -> MultiChannelResult:
-        if not self._has_populated_channels(chan_1_result, chan_2_result):
-            return self.empty_result(
-                chan_1_result,
-                chan_2_result,
-                ColocalizationMethod.MANDERS_COEFFICIENTS,
-            )
+    def manders(self, intensity_threshold: float) -> MultiChannelResult:
+        if not self._has_populated_channels:
+            return self.empty_result(ColocalizationMethod.MANDERS_COEFFICIENTS)
 
-        result = self.intensity_based(
-            chan_1_result,
-            chan_2_result,
-            intensity_threshold,
-        )
-        total_intensity_1 = sum(chan_1_result.cell_intensities)
-        total_intensity_2 = sum(chan_2_result.cell_intensities)
+        result = self.intensity_based(intensity_threshold)
+        total_intensity_1 = sum(self.chan_1_result.cell_intensities)
+        total_intensity_2 = sum(self.chan_2_result.cell_intensities)
         coloc_intensity_1 = (
-            chan_1_result.cell_intensities[0]
-            if chan_1_result.cell_intensities and chan_2_result.cell_positions
+            self.chan_1_result.cell_intensities[0]
+            if self.chan_1_result.cell_intensities
+            and self.chan_2_result.cell_positions
             else 0.0
         )
         result.colocalization_method = ColocalizationMethod.MANDERS_COEFFICIENTS
@@ -247,15 +210,10 @@ class ColocalizationAnalysis:
         )
         return result
 
-    def empty_result(
-        self,
-        chan_1_result: CellCountResult,
-        chan_2_result: CellCountResult,
-        method: ColocalizationMethod,
-    ) -> MultiChannelResult:
+    def empty_result(self, method: ColocalizationMethod) -> MultiChannelResult:
         return MultiChannelResult.from_channels(
-            chan_1_result,
-            chan_2_result,
+            self.chan_1_result,
+            self.chan_2_result,
             colocalization_method=method,
             colocalization_metrics={},
             overlap_positions=[],

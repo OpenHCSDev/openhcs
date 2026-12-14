@@ -9,7 +9,6 @@ from arraypipe.components.parser_metaprogramming import (
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
-from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 
 
 logger = logging.getLogger(__name__)
@@ -162,43 +161,6 @@ class OperaPhenixFilenameParser(MicroscopyFilenameParser):
         """Keep Harmony's physical field/plane spelling on the format owner."""
         del include_all_components, plate_name, include_site, include_channel
         return components, {"site_padding": 0, "z_padding": 2}
-
-    def remap_field_in_filename(
-        self, filename: str, xml_parser: Optional[OperaPhenixXmlParser] = None
-    ) -> str:
-        """
-        Remap the field ID in a filename to follow a top-left to bottom-right pattern.
-
-        Args:
-            filename: Original filename
-            xml_parser: Parser with XML data
-
-        Returns:
-            str: New filename with remapped field ID
-        """
-        if xml_parser is None:
-            return filename
-
-        # Parse the filename
-        metadata = self.parse_filename(filename)
-        if metadata is None:
-            return filename
-        site = metadata.value_for(Microscopy.Site)
-        if site is None:
-            return filename
-
-        # Get the mapping and remap the field ID
-        mapping = xml_parser.get_field_id_mapping()
-        new_field_id = xml_parser.remap_field_id(site, mapping)
-
-        # Always create a new filename with the remapped field ID and consistent padding
-        # This ensures all filenames have the same format, even if the field ID didn't change
-        return self.construct_filename(
-            metadata.with_value(
-                Microscopy.Site,
-                new_field_id,
-            )
-        )
 
     def extract_component_coordinates(self, component_value: str) -> Tuple[str, str]:
         """

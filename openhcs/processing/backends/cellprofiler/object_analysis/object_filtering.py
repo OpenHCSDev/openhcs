@@ -292,9 +292,7 @@ class FilterObjectsRuntimeInputPlan:
                 feature_name=str(feature_name),
                 labels=labels,
             )
-            tables = binding.measurement_tables(
-                scoped_request.adapter, match_group=False
-            )
+            tables = binding.measurement_tables(match_group=False)
             for table in tables:
                 table_identity = id(table)
                 if table_identity not in tables_by_identity:

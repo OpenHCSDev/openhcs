@@ -74,7 +74,7 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
         import scyjava as sj
 
         roi_manager = self.roi_manager_provider.manager()
-        group_id = request.server.windows.state_for(request.window_key).group_id(
+        group_id = request.server.windows[request.window_key].state().group_id(
             request.server.windows
         )
         total_rois_added = 0

@@ -152,7 +152,7 @@ class FijiDimensionOverlayController:
             label_text = coordinates.label_text_for_position(
                 imp=imp,
                 component_names_metadata=component_names_metadata,
-                fixed_labels=self._windows.fixed_labels(window_key),
+                fixed_labels=self._windows[window_key].fixed_labels(),
             )
             if label_text is None:
                 logger.info(
@@ -205,7 +205,7 @@ class FijiDimensionOverlayController:
                 return coordinates.label_text_for_position(
                     imp=imp,
                     component_names_metadata=component_names_metadata,
-                    fixed_labels=self._windows.fixed_labels(window_key),
+                    fixed_labels=self._windows[window_key].fixed_labels(),
                 )
 
             def update_overlay():
@@ -307,8 +307,7 @@ class FijiDimensionOverlayController:
                     @jpype.JOverride
                     def windowClosing(self, event):
                         with captured_lock:
-                            captured_windows.remove(
-                                captured_window_key,
+                            captured_windows[captured_window_key].remove(
                                 close_hyperstack=False,
                             )
                             logger.info(
