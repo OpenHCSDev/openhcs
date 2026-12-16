@@ -16,10 +16,6 @@ from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outp
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 
 
-from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import (
-    TileDirection,
-    phase_correlation_nist_gpu,
-)
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
     MstEdge,
@@ -28,10 +24,265 @@ from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
 from arraypipe.util.import_utils import optional_import_placeholder
 from typing import List
 
-from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import (
-    cp,
-    normalized_cross_correlation_gpu,
-)
+
+from enum import Enum
+
+cp = optional_import_placeholder("cupy")
+
+class TileDirection(Enum):
+    HORIZONTAL = "horizontal"
+    VERTICAL = "vertical"
+
+    def expected_displacement(self, tile_h: int, tile_w: int, overlap_h: int, overlap_w: int) -> float:
+        if self is TileDirection.HORIZONTAL:
+            return tile_w - overlap_w
+        return tile_h - overlap_h
+
+    def to_tile_displacement(
+        self, dy: float, dx: float, expected: float,
+    ) -> Tuple[float, float]:
+        if self is TileDirection.HORIZONTAL:
+            return dy, expected + dx
+        return expected + dy, dx
+
+    def validate_magnitude(
+        self,
+        tile_dx: float,
+        tile_dy: float,
+        expected_dx: float,
+        expected_dy: float,
+        tolerance_factor: float = 2.0,
+        tolerance_percent: float = 0.1,
+    ) -> bool:
+        if self is TileDirection.HORIZONTAL:
+            primary_error = abs(tile_dx - expected_dx)
+            drift = abs(tile_dy)
+            ref = expected_dx
+        else:
+            primary_error = abs(tile_dy - expected_dy)
+            drift = abs(tile_dx)
+            ref = expected_dy
+        threshold = tolerance_factor * ref * tolerance_percent
+        return primary_error <= threshold and drift <= threshold
+
+    def directional_interpretations(
+        self, peak_y: float, peak_x: float, h: int, w: int,
+    ) -> list[Tuple[float, float]]:
+        is_horizontal = self is TileDirection.HORIZONTAL
+        return [
+            (
+                (peak_y * (sign if is_horizontal else 1) + y_offset) % h,
+                (peak_x * (1 if is_horizontal else sign) + x_offset) % w,
+            )
+            for sign in (1, -1)
+            for x_offset in (0, w)
+            for y_offset in (0, h)
+        ]
+
+def normalized_cross_correlation_gpu(
+    image1: cp.ndarray,
+    image2: cp.ndarray,
+    *,
+    window: bool = False,
+    use_nist_normalization: bool = False,
+    regularization_eps_multiplier: float = 1000.0,
+) -> tuple[cp.ndarray, cp.ndarray, cp.ndarray]:
+    """Compute zero-mean GPU images and normalized phase-correlation surface."""
+    img1 = image1.astype(cp.float32)
+    img2 = image2.astype(cp.float32)
+    img1 = img1 - cp.mean(img1)
+    img2 = img2 - cp.mean(img2)
+    if window:
+        h, w = img1.shape
+        window_2d = cp.hanning(h).reshape(-1, 1) * cp.hanning(w).reshape(1, -1)
+        img1 = img1 * window_2d
+        img2 = img2 * window_2d
+
+    cross_power = cp.fft.fft2(img1) * cp.conj(cp.fft.fft2(img2))
+    magnitude = cp.abs(cross_power)
+    eps = cp.finfo(cp.float32).eps * regularization_eps_multiplier
+    denom = (
+        magnitude + eps
+        if use_nist_normalization
+        else magnitude + cp.maximum(eps, cp.mean(magnitude) * 1e-6)
+    )
+    correlation = cp.real(cp.fft.ifft2(cross_power / denom))
+    return img1, img2, correlation
+
+def phase_correlation_nist_gpu(
+    image1: cp.ndarray,
+    image2: cp.ndarray,
+    direction: TileDirection,
+    n_peaks: int = 2,
+    use_nist_normalization: bool = True,
+) -> Tuple[float, float, float]:
+    """
+    GPU-native implementation of NIST MIST phase correlation with robustness features.
+
+    Args:
+        image1, image2: Input images (CuPy arrays)
+        direction: 'horizontal' or 'vertical' for directional constraints
+        n_peaks: Number of peaks to test (NIST default: 2)
+        use_nist_normalization: Use fc/abs(fc) instead of Hann windowing
+
+    Returns:
+        (dy, dx, quality): Best displacement and correlation quality
+    """
+    img1, img2, correlation = normalized_cross_correlation_gpu(
+        image1,
+        image2,
+        window=False,
+        use_nist_normalization=use_nist_normalization,
+    )
+
+    # Find multiple peaks
+    peaks = _find_multiple_peaks_gpu(correlation, n_peaks)
+
+    best_quality = -1.0
+    best_dy, best_dx = 0.0, 0.0
+
+    # Test each peak with multiple interpretations
+    for peak_y, peak_x, peak_value in peaks:
+        interpretations = _test_fft_interpretations(
+            correlation, peak_y, peak_x, direction
+        )
+
+        # Test each interpretation
+        for interp_y, interp_x in interpretations:
+            # Convert to signed displacements
+            h, w = correlation.shape
+            dy = interp_y if interp_y < h // 2 else interp_y - h
+            dx = interp_x if interp_x < w // 2 else interp_x - w
+
+            # Compute quality for this interpretation
+            quality = _compute_interpretation_quality(img1, img2, dy, dx)
+
+            if quality > best_quality:
+                best_quality = quality
+                best_dy, best_dx = dy, dx
+
+    return float(best_dy), float(best_dx), float(best_quality)
+
+def _find_multiple_peaks_gpu(
+    correlation_matrix: cp.ndarray, n_peaks: int = 2, min_distance: int = 5
+) -> List[Tuple[int, int, float]]:
+    """
+    GPU-optimized multi-peak detection with minimum distance constraint.
+
+    Prevents finding multiple peaks that are too close together.
+    """
+    h, w = correlation_matrix.shape
+
+    # Use GPU-accelerated peak finding
+    flat_corr = correlation_matrix.flatten()
+
+    # Find top candidates (more than needed)
+    n_candidates = min(n_peaks * 4, flat_corr.size)
+    top_indices = cp.argpartition(flat_corr, -n_candidates)[-n_candidates:]
+
+    # Convert to 2D coordinates and sort by value
+    candidates = []
+    for idx in top_indices:
+        y, x = cp.unravel_index(idx, correlation_matrix.shape)
+        value = correlation_matrix[y, x]
+        candidates.append((int(y), int(x), float(value)))
+
+    candidates.sort(key=lambda p: p[2], reverse=True)
+
+    # Apply minimum distance constraint
+    selected_peaks = []
+    for y, x, value in candidates:
+        # Check distance from already selected peaks
+        too_close = False
+        for sel_y, sel_x, _ in selected_peaks:
+            distance = cp.sqrt((y - sel_y) ** 2 + (x - sel_x) ** 2)
+            if distance < min_distance:
+                too_close = True
+                break
+
+        if not too_close:
+            selected_peaks.append((y, x, value))
+
+        if len(selected_peaks) >= n_peaks:
+            break
+
+    return selected_peaks
+
+def _test_fft_interpretations(
+    correlation_matrix: cp.ndarray, peak_y: int, peak_x: int, direction: TileDirection,
+) -> List[Tuple[int, int]]:
+    h, w = correlation_matrix.shape
+    interpretations = direction.directional_interpretations(peak_y, peak_x, h, w)
+    seen = set()
+    unique_interpretations = []
+    for interp in interpretations:
+        if interp not in seen:
+            seen.add(interp)
+            unique_interpretations.append(interp)
+    return unique_interpretations
+
+def _compute_interpretation_quality(
+    region1: cp.ndarray, region2: cp.ndarray, dy: float, dx: float
+) -> float:
+    """
+    Compute quality for a specific displacement interpretation.
+
+    Args:
+        region1, region2: Input image regions
+        dy, dx: Displacement to test
+
+    Returns:
+        Normalized cross-correlation quality
+    """
+    # Pre-center regions
+    r1_mean = cp.mean(region1)
+    r2_mean = cp.mean(region2)
+    r1_centered = region1 - r1_mean
+    r2_centered = region2 - r2_mean
+
+    shift_y, shift_x = int(round(dy)), int(round(dx))
+    h, w = r1_centered.shape
+
+    # Calculate overlap bounds
+    y1_start = max(0, shift_y)
+    y1_end = min(h, h + shift_y)
+    x1_start = max(0, shift_x)
+    x1_end = min(w, w + shift_x)
+
+    y2_start = max(0, -shift_y)
+    y2_end = min(h, h - shift_y)
+    x2_start = max(0, -shift_x)
+    x2_end = min(w, w - shift_x)
+
+    # Extract overlapping regions
+    r1_overlap = r1_centered[y1_start:y1_end, x1_start:x1_end]
+    r2_overlap = r2_centered[y2_start:y2_end, x2_start:x2_end]
+
+    if r1_overlap.size == 0 or r2_overlap.size == 0:
+        return -1.0
+
+    # Ensure same size (should be guaranteed by bounds calculation)
+    min_h = min(r1_overlap.shape[0], r2_overlap.shape[0])
+    min_w = min(r1_overlap.shape[1], r2_overlap.shape[1])
+
+    r1_overlap = r1_overlap[:min_h, :min_w]
+    r2_overlap = r2_overlap[:min_h, :min_w]
+
+    # GPU-accelerated correlation computation
+    r1_flat = r1_overlap.flatten()
+    r2_flat = r2_overlap.flatten()
+
+    numerator = cp.dot(r1_flat, r2_flat)
+    norm1 = cp.linalg.norm(r1_flat)
+    norm2 = cp.linalg.norm(r2_flat)
+
+    denominator = norm1 * norm2
+
+    if denominator == 0:
+        return -1.0
+
+    return float(numerator / denominator)
+
 
 def phase_correlation_gpu_only(
     image1: cp.ndarray,  # type: ignore

@@ -42,11 +42,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
-    resolve_watershed_inputs,
-    watershed_includes_artifact_binding,
-)
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import LegacyWatershedBackendStrategy
 import logging
 import time
 from abc import ABC, abstractmethod
@@ -58,10 +53,6 @@ from arraypipe.object_labels.runtime_object_label_building import SourceImageObj
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
-    WatershedInputs,
-    watershed_image_array,
-)
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedComputationImages,
     WatershedInvocationRequest,
@@ -389,14 +380,10 @@ from arraypipe.callable.processing_contracts import Pure2DContract
 from dataclasses import dataclass
 from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
 from arraypipe.util.numba_runtime import njit
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import NDIMAGE_CONSTANT_MODE
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
-)
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
-    watershed_xy_downsample_factors,
 )
 from skimage.transform import resize
 from skimage.segmentation import watershed
@@ -404,6 +391,520 @@ from skimage.morphology._util import _offsets_to_raveled_neighbors
 from skimage.morphology._util import _validate_connectivity
 import skimage.filters
 import skimage.transform
+
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.payload.array_shapes import trailing_spatial_factors
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
+from skimage.transform import downscale_local_mean
+from skimage.morphology import dilation
+
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    CentrosomeNumpyBackend,
+)
+from skimage.util import crop
+
+NDIMAGE_CONSTANT_MODE = "constant"
+
+class LegacyWatershedBackendStrategy(
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
+):
+    """Legacy watershed operations keyed by OpenHCS memory type."""
+
+    prefer_fast: ClassVar[bool]
+
+    def validated_request(
+        self,
+        image: np.ndarray,
+        *,
+        markers: np.ndarray,
+        mask: np.ndarray,
+        connectivity: int | np.ndarray = 1,
+    ) -> LegacyWatershedRequest:
+        """Build a validated legacy watershed request for this backend family."""
+        return LegacyWatershedRequest.from_inputs(
+            image,
+            markers=markers,
+            mask=mask,
+            connectivity=connectivity,
+            prefer_fast=self.prefer_fast,
+        )
+
+class NumpyLegacyWatershedBackendStrategy(NativeNumpyBackend, LegacyWatershedBackendStrategy):
+    """NumPy-memory reference legacy watershed backend."""
+
+    prefer_fast = False
+
+class CentrosomeNumpyLegacyWatershedBackendStrategy(CentrosomeNumpyBackend, NumpyLegacyWatershedBackendStrategy):
+    """Centrosome provider using the absorbed CellProfiler reference semantics."""
+
+class NumbaNumpyLegacyWatershedBackendStrategy(NumbaNumpyDefaultBackend, LegacyWatershedBackendStrategy):
+    """NumPy-memory legacy watershed backend with required Numba acceleration."""
+
+    prefer_fast = True
+
+    def prepare_backend(self) -> None:
+        image = np.arange(9, dtype=np.float64).reshape((3, 3))
+        markers = np.array([[1, 0, 0], [0, 0, 2], [0, 0, 0]], dtype=np.int32)
+        mask = np.ones(markers.shape, dtype=np.bool_)
+        self.validated_request(
+            image, markers=markers, mask=mask, connectivity=1
+        ).execute()
+
+@dataclass(frozen=True, slots=True)
+class LegacyWatershedRequest(ImageMaskFieldsMixin):
+    """Validated legacy watershed inputs shared across whole-volume and plane paths."""
+
+    markers: np.ndarray
+    connectivity: int | np.ndarray
+    prefer_fast: bool
+
+    @classmethod
+    def from_inputs(
+        cls,
+        image: np.ndarray,
+        *,
+        markers: np.ndarray,
+        mask: np.ndarray,
+        connectivity: int | np.ndarray,
+        prefer_fast: bool,
+    ) -> LegacyWatershedRequest:
+        image_array = np.asarray(image, dtype=np.float64)
+        mask_array = np.asarray(mask, dtype=bool)
+        marker_array = np.asarray(markers) * mask_array
+        if marker_array.shape != image_array.shape:
+            raise ValueError("markers must have the same shape as image")
+        if mask_array.shape != image_array.shape:
+            raise ValueError("mask must have the same shape as image")
+        return cls(
+            image=image_array,
+            markers=marker_array,
+            mask=mask_array,
+            connectivity=connectivity,
+            prefer_fast=prefer_fast,
+        )
+
+    def plane(self, plane_index: int) -> LegacyWatershedRequest:
+        image_planes = self.image.reshape((-1, *self.image.shape[-2:]))
+        marker_planes = self.markers.reshape((-1, *self.markers.shape[-2:]))
+        mask_planes = self.mask.reshape((-1, *self.mask.shape[-2:]))
+        return type(self)(
+            image=image_planes[plane_index],
+            markers=marker_planes[plane_index],
+            mask=mask_planes[plane_index],
+            connectivity=self.connectivity,
+            prefer_fast=self.prefer_fast,
+        )
+
+    def execute(self) -> np.ndarray:
+        """Execute the validated legacy watershed request."""
+
+        if self.is_planewise:
+            return self.execute_planewise()
+        connectivity_array, offset = _validate_connectivity(
+            self.image.ndim, self.connectivity, None
+        )
+        pad_width = [(int(width), int(width)) for width in offset]
+        padded_image = np.pad(self.image, pad_width, mode=NDIMAGE_CONSTANT_MODE)
+        padded_mask = np.pad(
+            self.mask.astype(np.bool_, copy=False),
+            pad_width,
+            mode=NDIMAGE_CONSTANT_MODE,
+        ).ravel()
+        output = np.pad(
+            self.markers.astype(np.int32, copy=False),
+            pad_width,
+            mode=NDIMAGE_CONSTANT_MODE,
+        )
+        raveled_runner = (
+            _legacy_watershed_raveled_numba
+            if self.prefer_fast
+            else _legacy_watershed_raveled_python
+        )
+        raveled_runner(
+            padded_image.ravel(),
+            padded_mask,
+            output.ravel(),
+            _offsets_to_raveled_neighbors(
+                padded_image.shape, connectivity_array, center=offset
+            ).astype(np.int64, copy=False),
+            np.flatnonzero(output).astype(np.int64, copy=False),
+        )
+        return crop(output, pad_width, copy=True)
+
+    @property
+    def is_planewise(self) -> bool:
+        if self.image.ndim <= 2:
+            return False
+        if np.isscalar(self.connectivity):
+            return False
+        return np.asarray(self.connectivity).ndim == 2
+
+    def execute_planewise(self) -> np.ndarray:
+        output = np.empty(self.markers.shape, dtype=np.int32)
+        output_planes = output.reshape((-1, *output.shape[-2:]))
+        for plane_index in range(output_planes.shape[0]):
+            output_planes[plane_index] = self.plane(plane_index).execute()
+        return output
+
+def _legacy_watershed_raveled_python(
+    image_flat: np.ndarray,
+    mask_flat: np.ndarray,
+    output_flat: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    marker_locations: np.ndarray,
+) -> None:
+    """Pure-Python reference legacy watershed matching _legacy_watershed_raveled_numba."""
+    values: list[float] = []
+    ages: list[int] = []
+    indexes: list[int] = []
+
+    def _less(left: int, right: int) -> bool:
+        if values[left] != values[right]:
+            return values[left] < values[right]
+        return ages[left] < ages[right]
+
+    def _swap(left: int, right: int) -> None:
+        values[left], values[right] = values[right], values[left]
+        ages[left], ages[right] = ages[right], ages[left]
+        indexes[left], indexes[right] = indexes[right], indexes[left]
+
+    def _push(value: float, entry_age: int, index: int) -> None:
+        values.append(value)
+        ages.append(entry_age)
+        indexes.append(index)
+        position = len(values) - 1
+        while position > 0:
+            parent = (position - 1) // 2
+            if not _less(position, parent):
+                break
+            _swap(position, parent)
+            position = parent
+
+    def _pop() -> int:
+        index = indexes[0]
+        if len(values) == 1:
+            values.pop()
+            ages.pop()
+            indexes.pop()
+            return index
+        values[0] = values.pop()
+        ages[0] = ages.pop()
+        indexes[0] = indexes.pop()
+        size = len(values)
+        position = 0
+        while True:
+            left = position * 2 + 1
+            if left >= size:
+                break
+            right = left + 1
+            smallest = right if right < size and _less(right, left) else left
+            if not _less(smallest, position):
+                break
+            _swap(position, smallest)
+            position = smallest
+        return index
+
+    for marker_location in marker_locations:
+        location = int(marker_location)
+        _push(float(image_flat[location]), 0, location)
+    age = 1
+    while values:
+        index = _pop()
+        label = int(output_flat[index])
+        if label == 0:
+            raise RuntimeError("Legacy watershed heap entry lost its label.")
+        for offset_value in neighbor_offsets:
+            neighbor_index = int(index + offset_value)
+            if not mask_flat[neighbor_index] or output_flat[neighbor_index] != 0:
+                continue
+            output_flat[neighbor_index] = label
+            age += 1
+            _push(float(image_flat[neighbor_index]), age, neighbor_index)
+
+@njit(cache=True)
+def _heap_item_less(
+    left_value: float, left_age: int, right_value: float, right_age: int
+) -> bool:
+    if left_value != right_value:
+        return left_value < right_value
+    return left_age < right_age
+
+@njit(cache=True)
+def _heap_swap(
+    heap_arrays: tuple[np.ndarray, np.ndarray, np.ndarray], left: int, right: int
+) -> None:
+    values, ages, indexes = heap_arrays
+    value = values[left]
+    age = ages[left]
+    index = indexes[left]
+    values[left] = values[right]
+    ages[left] = ages[right]
+    indexes[left] = indexes[right]
+    values[right] = value
+    ages[right] = age
+    indexes[right] = index
+
+@njit(cache=True)
+def _heap_push(
+    heap_arrays: tuple[np.ndarray, np.ndarray, np.ndarray],
+    size: int,
+    value: float,
+    age: int,
+    index: int,
+) -> int:
+    values, ages, indexes = heap_arrays
+    values[size] = value
+    ages[size] = age
+    indexes[size] = index
+    size += 1
+    position = size - 1
+    while position > 0:
+        parent = (position - 1) // 2
+        if not _heap_item_less(
+            values[position], ages[position], values[parent], ages[parent]
+        ):
+            break
+        _heap_swap(heap_arrays, position, parent)
+        position = parent
+    return size
+
+@njit(cache=True)
+def _heap_pop(
+    heap_arrays: tuple[np.ndarray, np.ndarray, np.ndarray], size: int
+) -> tuple[int, float, int, int]:
+    values, ages, indexes = heap_arrays
+    value = values[0]
+    age = ages[0]
+    index = indexes[0]
+    size -= 1
+    if size > 0:
+        values[0] = values[size]
+        ages[0] = ages[size]
+        indexes[0] = indexes[size]
+        position = 0
+        while True:
+            left = position * 2 + 1
+            right = left + 1
+            if left >= size:
+                break
+            smallest = left
+            if right < size and _heap_item_less(
+                values[right], ages[right], values[left], ages[left]
+            ):
+                smallest = right
+            if not _heap_item_less(
+                values[smallest], ages[smallest], values[position], ages[position]
+            ):
+                break
+            _heap_swap(heap_arrays, position, smallest)
+            position = smallest
+    return (size, value, age, index)
+
+@njit(cache=True)
+def _legacy_watershed_raveled_numba(
+    image_flat: np.ndarray,
+    mask_flat: np.ndarray,
+    output_flat: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    marker_locations: np.ndarray,
+) -> None:
+    capacity = output_flat.size
+    heap_values = np.empty(capacity, dtype=np.float64)
+    heap_ages = np.empty(capacity, dtype=np.int64)
+    heap_indexes = np.empty(capacity, dtype=np.int64)
+    heap_arrays = (heap_values, heap_ages, heap_indexes)
+    heap_size = 0
+    for marker_location in marker_locations:
+        location = int(marker_location)
+        heap_size = _heap_push(
+            heap_arrays, heap_size, float(image_flat[location]), 0, location
+        )
+    age = 1
+    while heap_size > 0:
+        heap_size, _value, _entry_age, index = _heap_pop(heap_arrays, heap_size)
+        label = int(output_flat[index])
+        if label == 0:
+            raise RuntimeError("Legacy watershed heap entry lost its label.")
+        for offset_value in neighbor_offsets:
+            neighbor_index = int(index + offset_value)
+            if not mask_flat[neighbor_index] or output_flat[neighbor_index] != 0:
+                continue
+            output_flat[neighbor_index] = label
+            age += 1
+            heap_size = _heap_push(
+                heap_arrays,
+                heap_size,
+                float(image_flat[neighbor_index]),
+                age,
+                neighbor_index,
+            )
+
+
+def watershed_xy_downsample_factors(ndim: int, factor: int) -> tuple[int, ...]:
+    """Return rank-matched factors that downsample only the XY image domain."""
+    return tuple(
+        (int(value) for value in trailing_spatial_factors(ndim, (factor, factor)))
+    )
+
+def watershed_includes_artifact_binding(
+    watershed_method: WatershedMethod,
+    declump_method: WatershedDeclumpMethod,
+    binding: object,
+    *,
+    markers_binding: object,
+    intensity_image_binding: object,
+) -> bool:
+    needs_markers = watershed_method.uses_markers
+    needs_intensity = watershed_method.uses_intensity or declump_method.uses_intensity
+    return (needs_markers or binding is not markers_binding) and (
+        needs_intensity or binding is not intensity_image_binding
+    )
+
+def resolve_watershed_inputs(
+    watershed_method: WatershedMethod,
+    declump_method: WatershedDeclumpMethod,
+    image_array: np.ndarray,
+    values: tuple[object, ...],
+) -> WatershedInputs:
+    """Assign and validate ordered auxiliary images against ``image_array`` once."""
+    needs_markers = watershed_method.uses_markers
+    needs_intensity = watershed_method.uses_intensity or declump_method.uses_intensity
+    required_count = int(needs_markers) + int(needs_intensity)
+    if len(values) not in (required_count, required_count + 1):
+        raise ValueError(
+            f"Watershed {watershed_method.value}/{declump_method.value} "
+            f"topology requires {required_count} special image input(s) and "
+            f"accepts one trailing mask; got {len(values)}."
+        )
+    position = 0
+    raw_markers = None
+    if needs_markers:
+        raw_markers = values[position]
+        position += 1
+    raw_intensity = None
+    if needs_intensity:
+        raw_intensity = values[position]
+        position += 1
+    raw_mask = values[position] if position < len(values) else None
+
+    intensity_image_array = (
+        None
+        if raw_intensity is None
+        else watershed_image_array(raw_intensity, parameter_name="intensity_image")
+    )
+    if (
+        intensity_image_array is not None
+        and intensity_image_array.shape != image_array.shape
+    ):
+        raise ValueError(
+            "Watershed reference image shape must match the input image shape; "
+            f"got intensity_image={intensity_image_array.shape!r}, "
+            f"image={image_array.shape!r}."
+        )
+    binary = image_array.astype(bool, copy=False)
+    mask_array = (
+        binary.astype(bool)
+        if raw_mask is None
+        else np.asarray(
+            watershed_image_array(raw_mask, parameter_name="mask"), dtype=bool
+        )
+    )
+    if mask_array.shape != image_array.shape:
+        raise ValueError(
+            f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image_array.shape!r}."
+        )
+    markers_array = (
+        None
+        if raw_markers is None
+        else watershed_image_array(raw_markers, parameter_name="markers").astype(
+            np.int32, copy=False
+        )
+    )
+    return WatershedInputs(
+        image=image_array,
+        intensity_image=intensity_image_array,
+        binary=binary,
+        mask=mask_array,
+        markers=markers_array,
+    )
+
+def watershed_image_array(value: object, *, parameter_name: str) -> np.ndarray:
+    """Return concrete NumPy image data for Watershed computation."""
+    array = np.asarray(value)
+    if array.ndim == 0:
+        raise TypeError(
+            f"Watershed {parameter_name} requires array-like image data, got {type(value).__name__}."
+        )
+    return array
+
+@dataclass(frozen=True, slots=True)
+class WatershedInputs(ImageMaskFieldsMixin):
+    intensity_image: np.ndarray | None
+    binary: np.ndarray
+    markers: np.ndarray | None
+
+    def required_intensity_image(
+        self,
+        message: str = "Watershed intensity mode requires a declared reference image.",
+    ) -> np.ndarray:
+        if self.intensity_image is None:
+            raise ValueError(message)
+        return self.intensity_image
+
+    def required_markers(self, message: str) -> np.ndarray:
+        if self.markers is None:
+            raise ValueError(message)
+        return np.asarray(self.markers)
+
+    def for_library_runtime(self, downsample: int) -> WatershedInputs:
+        """Prepare binary, mask, marker, and optional intensity arrays for library mode."""
+
+        working_image: np.ndarray = self.binary
+        working_mask: np.ndarray = self.mask
+        working_markers = (
+            None
+            if self.markers is None
+            else object_label_dense_array(self.markers, dtype=np.int32)
+        )
+        working_intensity_image = (
+            None
+            if self.intensity_image is None
+            else np.asarray(self.intensity_image)
+        )
+        if downsample > 1:
+            factors = watershed_xy_downsample_factors(self.binary.ndim, downsample)
+            working_image = downscale_local_mean(
+                self.binary.astype(np.float32), factors
+            )
+            if working_intensity_image is not None:
+                working_intensity_image = downscale_local_mean(
+                    working_intensity_image.astype(np.float32), factors
+                )
+            working_mask = (
+                downscale_local_mean(working_mask.astype(np.float32), factors) > 0
+            )
+            if working_markers is not None:
+                working_markers = downscale_local_mean(
+                    working_markers.astype(np.float32), factors
+                )
+        return WatershedInputs(
+            image=working_image,
+            intensity_image=working_intensity_image,
+            binary=working_image,
+            mask=working_mask,
+            markers=working_markers,
+        )
+
+    def for_inputs_markers(self, parameters: WatershedInvocationRequest) -> np.ndarray:
+        """Handle inputs presence for MarkerWatershedMethodStrategy.markers."""
+        if self.markers is None:
+            raise ValueError('Watershed marker mode requires marker labels.')
+        markers = object_label_dense_array(self.markers, dtype=np.int32)
+        if markers.shape != self.image.shape:
+            raise ValueError(f'Watershed marker shape must match the input image shape; got markers={markers.shape!r}, image={self.image.shape!r}.')
+        return dilation(markers, footprint=parameters.structuring_element_for(markers.ndim)).astype(np.int32, copy=False)
+
 
 class CellProfiler4DistanceMarkerBackendStrategy(
     CellProfilerBackendStrategyMixin,
