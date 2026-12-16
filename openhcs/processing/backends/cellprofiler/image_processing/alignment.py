@@ -59,15 +59,765 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
-from openhcs.processing.backends.cellprofiler.image_processing.alignment_backends import (
-    AlignmentBackendStrategy,
-    align_output_payload,
-    cross_correlation_offset,
-)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+
+from arraypipe.payload.runtime_image_values import (
+    MaskedImagePayload,
+)
+from metaclass_registry import AutoRegisterMeta
+from scipy.fftpack import fft2, ifft2
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    CellProfilerBackendStrategyMixin,
+    NumbaNumpyDefaultBackend,
+)
+from typing import NamedTuple
+from arraypipe.util.numba_runtime import njit
+
+class MutualInformationOffsetWorkspace(NamedTuple):
+    """Numba-compatible workspace shared by mutual-information offset scorers."""
+
+    reference_pixels: np.ndarray
+    moving_pixels: np.ndarray
+    row_offset: int
+    column_offset: int
+    ref_hist: np.ndarray
+    moving_hist: np.ndarray
+    joint_hist: np.ndarray
+    used_ref_bins: np.ndarray
+    used_moving_bins: np.ndarray
+    used_joint_bins: np.ndarray
+
+@njit(cache=True)
+def mutual_information_offset_unmasked_numba(
+    reference_pixels: np.ndarray,
+    moving_pixels: np.ndarray,
+) -> tuple[int, int]:
+    (
+        reference_global_min,
+        reference_global_max,
+        moving_global_min,
+        moving_global_max,
+    ) = _global_min_max_pair_numba(reference_pixels, moving_pixels)
+    reference_bins = _global_uint8_bins_numba(
+        reference_pixels,
+        reference_global_min,
+        reference_global_max,
+    )
+    moving_bins = _global_uint8_bins_numba(
+        moving_pixels,
+        moving_global_min,
+        moving_global_max,
+    )
+    ref_hist = np.zeros(256, dtype=np.int64)
+    moving_hist = np.zeros(256, dtype=np.int64)
+    joint_hist = np.zeros(65536, dtype=np.int64)
+    used_ref_bins = np.empty(256, dtype=np.int64)
+    used_moving_bins = np.empty(256, dtype=np.int64)
+    used_joint_bins = np.empty(65536, dtype=np.int64)
+    best = _mutual_information_for_offset_unmasked_numba(
+        MutualInformationOffsetWorkspace(
+            reference_pixels,
+            moving_pixels,
+            0,
+            0,
+            ref_hist,
+            moving_hist,
+            joint_hist,
+            used_ref_bins,
+            used_moving_bins,
+            used_joint_bins,
+        ),
+        reference_bins,
+        moving_bins,
+        reference_global_min,
+        reference_global_max,
+        moving_global_min,
+        moving_global_max,
+    )
+    row_offset = 0
+    column_offset = 0
+    while True:
+        previous_row_offset = row_offset
+        previous_column_offset = column_offset
+        for candidate_row in range(previous_row_offset - 1, previous_row_offset + 2):
+            for candidate_column in range(
+                previous_column_offset - 1,
+                previous_column_offset + 2,
+            ):
+                if candidate_row == 0 and candidate_column == 0:
+                    continue
+                information = _mutual_information_for_offset_unmasked_numba(
+                    MutualInformationOffsetWorkspace(
+                        reference_pixels,
+                        moving_pixels,
+                        candidate_row,
+                        candidate_column,
+                        ref_hist,
+                        moving_hist,
+                        joint_hist,
+                        used_ref_bins,
+                        used_moving_bins,
+                        used_joint_bins,
+                    ),
+                    reference_bins,
+                    moving_bins,
+                    reference_global_min,
+                    reference_global_max,
+                    moving_global_min,
+                    moving_global_max,
+                )
+                if information > best:
+                    best = information
+                    row_offset = candidate_row
+                    column_offset = candidate_column
+        if (
+            row_offset == previous_row_offset
+            and column_offset == previous_column_offset
+        ):
+            return int(column_offset), int(row_offset)
+
+@njit(cache=True)
+def _mutual_information_overlap_bounds_numba(
+    rows: int, cols: int, row_offset: int, column_offset: int
+) -> tuple[int, int, int, int, int, int]:
+    if row_offset < 0:
+        moving_row_start, reference_row_start, height = -row_offset, 0, rows + row_offset
+    else:
+        moving_row_start, reference_row_start, height = 0, row_offset, rows - row_offset
+    if column_offset < 0:
+        moving_col_start, reference_col_start, width = -column_offset, 0, cols + column_offset
+    else:
+        moving_col_start, reference_col_start, width = 0, column_offset, cols - column_offset
+    return reference_row_start, reference_col_start, moving_row_start, moving_col_start, height, width
+
+@njit(cache=True)
+def _quantize_byte_bin_numba(value: float, minimum: float, span: float) -> int:
+    if span <= 0.0:
+        return 0
+    bin_value = int((value - minimum) * 255.0 / span)
+    if bin_value < 0:
+        return 0
+    if bin_value > 255:
+        return 255
+    return bin_value
+
+@njit(cache=True)
+def _record_histogram_pair_numba(
+    ref_bin: int,
+    moving_bin: int,
+    ref_hist: np.ndarray,
+    moving_hist: np.ndarray,
+    joint_hist: np.ndarray,
+    used_ref_bins: np.ndarray,
+    used_moving_bins: np.ndarray,
+    used_joint_bins: np.ndarray,
+    used_ref_count: int,
+    used_moving_count: int,
+    used_joint_count: int,
+) -> tuple[int, int, int]:
+    if ref_hist[ref_bin] == 0:
+        used_ref_bins[used_ref_count] = ref_bin
+        used_ref_count += 1
+    ref_hist[ref_bin] += 1
+    if moving_hist[moving_bin] == 0:
+        used_moving_bins[used_moving_count] = moving_bin
+        used_moving_count += 1
+    moving_hist[moving_bin] += 1
+    joint_bin = ref_bin * 256 + moving_bin
+    if joint_hist[joint_bin] == 0:
+        used_joint_bins[used_joint_count] = joint_bin
+        used_joint_count += 1
+    joint_hist[joint_bin] += 1
+    return used_ref_count, used_moving_count, used_joint_count
+
+@njit(cache=True)
+def _finish_mutual_information_histograms_numba(
+    ref_hist: np.ndarray,
+    moving_hist: np.ndarray,
+    joint_hist: np.ndarray,
+    used_ref_bins: np.ndarray,
+    used_moving_bins: np.ndarray,
+    used_joint_bins: np.ndarray,
+    used_ref_count: int,
+    used_moving_count: int,
+    used_joint_count: int,
+    count: int,
+) -> float:
+    information = (
+        _used_histogram_entropy_numba(ref_hist, used_ref_bins, used_ref_count, count)
+        + _used_histogram_entropy_numba(moving_hist, used_moving_bins, used_moving_count, count)
+        - _used_histogram_entropy_numba(joint_hist, used_joint_bins, used_joint_count, count)
+    )
+    _clear_used_histogram_bins_numba(ref_hist, used_ref_bins, used_ref_count)
+    _clear_used_histogram_bins_numba(moving_hist, used_moving_bins, used_moving_count)
+    _clear_used_histogram_bins_numba(joint_hist, used_joint_bins, used_joint_count)
+    return information
+
+@njit(cache=True)
+def _mutual_information_for_offset_unmasked_numba(
+    workspace: MutualInformationOffsetWorkspace,
+    reference_bins: np.ndarray,
+    moving_bins: np.ndarray,
+    reference_global_min: float,
+    reference_global_max: float,
+    moving_global_min: float,
+    moving_global_max: float,
+) -> float:
+    (
+        reference_row_start,
+        reference_col_start,
+        moving_row_start,
+        moving_col_start,
+        height,
+        width,
+    ) = _mutual_information_overlap_bounds_numba(
+        workspace.reference_pixels.shape[0],
+        workspace.reference_pixels.shape[1],
+        workspace.row_offset,
+        workspace.column_offset,
+    )
+    if height <= 0 or width <= 0:
+        return 0.0
+
+    count = height * width
+    ref_min = workspace.reference_pixels[reference_row_start, reference_col_start]
+    ref_max = ref_min
+    moving_min = workspace.moving_pixels[moving_row_start, moving_col_start]
+    moving_max = moving_min
+    for y in range(height):
+        ref_y = reference_row_start + y
+        mov_y = moving_row_start + y
+        for x in range(width):
+            ref_value = workspace.reference_pixels[ref_y, reference_col_start + x]
+            moving_value = workspace.moving_pixels[mov_y, moving_col_start + x]
+            if ref_value < ref_min:
+                ref_min = ref_value
+            if ref_value > ref_max:
+                ref_max = ref_value
+            if moving_value < moving_min:
+                moving_min = moving_value
+            if moving_value > moving_max:
+                moving_max = moving_value
+
+    used_ref_count = 0
+    used_moving_count = 0
+    used_joint_count = 0
+    ref_span = ref_max - ref_min
+    moving_span = moving_max - moving_min
+    if (
+        ref_min == reference_global_min
+        and ref_max == reference_global_max
+        and moving_min == moving_global_min
+        and moving_max == moving_global_max
+    ):
+        return _mutual_information_for_offset_prebinned_unmasked_numba(
+            reference_bins,
+            moving_bins,
+            reference_row_start,
+            reference_col_start,
+            moving_row_start,
+            moving_col_start,
+            height,
+            width,
+            workspace.ref_hist,
+            workspace.moving_hist,
+            workspace.joint_hist,
+            workspace.used_ref_bins,
+            workspace.used_moving_bins,
+            workspace.used_joint_bins,
+        )
+    for y in range(height):
+        ref_y = reference_row_start + y
+        mov_y = moving_row_start + y
+        for x in range(width):
+            ref_bin = _quantize_byte_bin_numba(
+                workspace.reference_pixels[ref_y, reference_col_start + x], ref_min, ref_span
+            )
+            moving_bin = _quantize_byte_bin_numba(
+                workspace.moving_pixels[mov_y, moving_col_start + x], moving_min, moving_span
+            )
+            used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                ref_bin,
+                moving_bin,
+                workspace.ref_hist,
+                workspace.moving_hist,
+                workspace.joint_hist,
+                workspace.used_ref_bins,
+                workspace.used_moving_bins,
+                workspace.used_joint_bins,
+                used_ref_count,
+                used_moving_count,
+                used_joint_count,
+            )
+
+    return _finish_mutual_information_histograms_numba(
+        workspace.ref_hist,
+        workspace.moving_hist,
+        workspace.joint_hist,
+        workspace.used_ref_bins,
+        workspace.used_moving_bins,
+        workspace.used_joint_bins,
+        used_ref_count,
+        used_moving_count,
+        used_joint_count,
+        count,
+    )
+
+@njit(cache=True)
+def _mutual_information_for_offset_prebinned_unmasked_numba(
+    reference_bins: np.ndarray,
+    moving_bins: np.ndarray,
+    reference_row_start: int,
+    reference_col_start: int,
+    moving_row_start: int,
+    moving_col_start: int,
+    height: int,
+    width: int,
+    ref_hist: np.ndarray,
+    moving_hist: np.ndarray,
+    joint_hist: np.ndarray,
+    used_ref_bins: np.ndarray,
+    used_moving_bins: np.ndarray,
+    used_joint_bins: np.ndarray,
+) -> float:
+    count = height * width
+    used_ref_count = 0
+    used_moving_count = 0
+    used_joint_count = 0
+    for y in range(height):
+        ref_y = reference_row_start + y
+        mov_y = moving_row_start + y
+        for x in range(width):
+            used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                int(reference_bins[ref_y, reference_col_start + x]),
+                int(moving_bins[mov_y, moving_col_start + x]),
+                ref_hist,
+                moving_hist,
+                joint_hist,
+                used_ref_bins,
+                used_moving_bins,
+                used_joint_bins,
+                used_ref_count,
+                used_moving_count,
+                used_joint_count,
+            )
+
+    return _finish_mutual_information_histograms_numba(
+        ref_hist,
+        moving_hist,
+        joint_hist,
+        used_ref_bins,
+        used_moving_bins,
+        used_joint_bins,
+        used_ref_count,
+        used_moving_count,
+        used_joint_count,
+        count,
+    )
+
+@njit(cache=True)
+def _global_min_max_pair_numba(
+    reference_pixels: np.ndarray,
+    moving_pixels: np.ndarray,
+) -> tuple[float, float, float, float]:
+    rows, cols = reference_pixels.shape
+    reference_min = reference_pixels[0, 0]
+    reference_max = reference_min
+    moving_min = moving_pixels[0, 0]
+    moving_max = moving_min
+    for y in range(rows):
+        for x in range(cols):
+            reference_value = reference_pixels[y, x]
+            moving_value = moving_pixels[y, x]
+            if reference_value < reference_min:
+                reference_min = reference_value
+            if reference_value > reference_max:
+                reference_max = reference_value
+            if moving_value < moving_min:
+                moving_min = moving_value
+            if moving_value > moving_max:
+                moving_max = moving_value
+    return reference_min, reference_max, moving_min, moving_max
+
+@njit(cache=True)
+def _global_uint8_bins_numba(
+    pixels: np.ndarray,
+    pixel_min: float,
+    pixel_max: float,
+) -> np.ndarray:
+    rows, cols = pixels.shape
+    bins = np.empty((rows, cols), dtype=np.uint8)
+    span = pixel_max - pixel_min
+    for y in range(rows):
+        for x in range(cols):
+            bins[y, x] = _quantize_byte_bin_numba(pixels[y, x], pixel_min, span)
+    return bins
+
+@njit(cache=True)
+def mutual_information_offset_numba(
+    reference_pixels: np.ndarray,
+    moving_pixels: np.ndarray,
+    reference_mask: np.ndarray,
+    moving_mask: np.ndarray,
+) -> tuple[int, int]:
+    ref_hist = np.zeros(256, dtype=np.int64)
+    moving_hist = np.zeros(256, dtype=np.int64)
+    joint_hist = np.zeros(65536, dtype=np.int64)
+    used_ref_bins = np.empty(256, dtype=np.int64)
+    used_moving_bins = np.empty(256, dtype=np.int64)
+    used_joint_bins = np.empty(65536, dtype=np.int64)
+    best = _mutual_information_for_offset_numba(
+        MutualInformationOffsetWorkspace(
+            reference_pixels,
+            moving_pixels,
+            0,
+            0,
+            ref_hist,
+            moving_hist,
+            joint_hist,
+            used_ref_bins,
+            used_moving_bins,
+            used_joint_bins,
+        ),
+        reference_mask,
+        moving_mask,
+    )
+    row_offset = 0
+    column_offset = 0
+    while True:
+        previous_row_offset = row_offset
+        previous_column_offset = column_offset
+        for candidate_row in range(previous_row_offset - 1, previous_row_offset + 2):
+            for candidate_column in range(
+                previous_column_offset - 1,
+                previous_column_offset + 2,
+            ):
+                if candidate_row == 0 and candidate_column == 0:
+                    continue
+                information = _mutual_information_for_offset_numba(
+                    MutualInformationOffsetWorkspace(
+                        reference_pixels,
+                        moving_pixels,
+                        candidate_row,
+                        candidate_column,
+                        ref_hist,
+                        moving_hist,
+                        joint_hist,
+                        used_ref_bins,
+                        used_moving_bins,
+                        used_joint_bins,
+                    ),
+                    reference_mask,
+                    moving_mask,
+                )
+                if information > best:
+                    best = information
+                    row_offset = candidate_row
+                    column_offset = candidate_column
+        if (
+            row_offset == previous_row_offset
+            and column_offset == previous_column_offset
+        ):
+            return int(column_offset), int(row_offset)
+
+@njit(cache=True)
+def _mutual_information_for_offset_numba(
+    workspace: MutualInformationOffsetWorkspace,
+    reference_mask: np.ndarray,
+    moving_mask: np.ndarray,
+) -> float:
+    (
+        reference_row_start,
+        reference_col_start,
+        moving_row_start,
+        moving_col_start,
+        height,
+        width,
+    ) = _mutual_information_overlap_bounds_numba(
+        workspace.reference_pixels.shape[0],
+        workspace.reference_pixels.shape[1],
+        workspace.row_offset,
+        workspace.column_offset,
+    )
+    if height <= 0 or width <= 0:
+        return 0.0
+
+    count = 0
+    ref_min = 0.0
+    ref_max = 0.0
+    moving_min = 0.0
+    moving_max = 0.0
+    first = True
+    for y in range(height):
+        ref_y = reference_row_start + y
+        mov_y = moving_row_start + y
+        for x in range(width):
+            ref_x = reference_col_start + x
+            mov_x = moving_col_start + x
+            if reference_mask[ref_y, ref_x] and moving_mask[mov_y, mov_x]:
+                ref_value = workspace.reference_pixels[ref_y, ref_x]
+                moving_value = workspace.moving_pixels[mov_y, mov_x]
+                if first:
+                    ref_min = ref_value
+                    ref_max = ref_value
+                    moving_min = moving_value
+                    moving_max = moving_value
+                    first = False
+                else:
+                    if ref_value < ref_min:
+                        ref_min = ref_value
+                    if ref_value > ref_max:
+                        ref_max = ref_value
+                    if moving_value < moving_min:
+                        moving_min = moving_value
+                    if moving_value > moving_max:
+                        moving_max = moving_value
+                count += 1
+    if count <= 0:
+        return 0.0
+
+    used_ref_count = 0
+    used_moving_count = 0
+    used_joint_count = 0
+    ref_span = ref_max - ref_min
+    moving_span = moving_max - moving_min
+    for y in range(height):
+        ref_y = reference_row_start + y
+        mov_y = moving_row_start + y
+        for x in range(width):
+            ref_x = reference_col_start + x
+            mov_x = moving_col_start + x
+            if reference_mask[ref_y, ref_x] and moving_mask[mov_y, mov_x]:
+                ref_bin = _quantize_byte_bin_numba(
+                    workspace.reference_pixels[ref_y, ref_x], ref_min, ref_span
+                )
+                moving_bin = _quantize_byte_bin_numba(
+                    workspace.moving_pixels[mov_y, mov_x], moving_min, moving_span
+                )
+                used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                    ref_bin,
+                    moving_bin,
+                    workspace.ref_hist,
+                    workspace.moving_hist,
+                    workspace.joint_hist,
+                    workspace.used_ref_bins,
+                    workspace.used_moving_bins,
+                    workspace.used_joint_bins,
+                    used_ref_count,
+                    used_moving_count,
+                    used_joint_count,
+                )
+
+    return _finish_mutual_information_histograms_numba(
+        workspace.ref_hist,
+        workspace.moving_hist,
+        workspace.joint_hist,
+        workspace.used_ref_bins,
+        workspace.used_moving_bins,
+        workspace.used_joint_bins,
+        used_ref_count,
+        used_moving_count,
+        used_joint_count,
+        count,
+    )
+
+@njit(cache=True)
+def _used_histogram_entropy_numba(
+    histogram: np.ndarray,
+    used_bins: np.ndarray,
+    used_count: int,
+    count: int,
+) -> float:
+    if count <= 0:
+        return 0.0
+    weighted = 0.0
+    for index in range(used_count):
+        value = histogram[used_bins[index]]
+        if value > 0:
+            weighted += value * np.log2(value)
+    return float(np.log2(count) - weighted / count)
+
+@njit(cache=True)
+def _clear_used_histogram_bins_numba(
+    histogram: np.ndarray,
+    used_bins: np.ndarray,
+    used_count: int,
+) -> None:
+    for index in range(used_count):
+        histogram[used_bins[index]] = 0
+
+class AlignmentBackendStrategy(
+    NumbaNumpyDefaultBackend,
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
+):
+    """Numba-accelerated NumPy alignment operations keyed by memory type/provider."""
+
+    def prepare_backend(self) -> None:
+        pixels = np.arange(16, dtype=np.float64).reshape((4, 4))
+        mask = np.ones(pixels.shape, dtype=np.bool_)
+        self.mutual_information_offset(pixels, pixels, mask, mask)
+        partial_mask = mask.copy()
+        partial_mask[0, 0] = False
+        self.mutual_information_offset(pixels, pixels, partial_mask, mask)
+
+    def mutual_information_offset(
+        self,
+        reference_pixels: np.ndarray,
+        moving_pixels: np.ndarray,
+        reference_mask: np.ndarray,
+        moving_mask: np.ndarray,
+    ) -> tuple[int, int]:
+        """Return column/row offset maximizing mutual information."""
+        max_shape = np.maximum(reference_pixels.shape, moving_pixels.shape)
+        reshaped_reference_pixels = _reshape_image(reference_pixels, max_shape)
+        reshaped_moving_pixels = _reshape_image(moving_pixels, max_shape)
+        reshaped_reference_mask = _reshape_image(reference_mask, max_shape)
+        reshaped_moving_mask = _reshape_image(moving_mask, max_shape)
+        if bool(np.all(reshaped_reference_mask)) and bool(np.all(reshaped_moving_mask)):
+            return mutual_information_offset_unmasked_numba(
+                np.asarray(reshaped_reference_pixels, dtype=np.float64),
+                np.asarray(reshaped_moving_pixels, dtype=np.float64),
+            )
+        return mutual_information_offset_numba(
+            np.asarray(reshaped_reference_pixels, dtype=np.float64),
+            np.asarray(reshaped_moving_pixels, dtype=np.float64),
+            np.asarray(reshaped_reference_mask, dtype=np.bool_),
+            np.asarray(reshaped_moving_mask, dtype=np.bool_),
+        )
+
+def align_output_payload(
+    *,
+    image: np.ndarray,
+    mask: np.ndarray,
+    metadata: ImagePayloadMetadata,
+    offset: tuple[int, int],
+    shape: tuple[int, int],
+) -> np.ndarray | MaskedImagePayload:
+    """Apply one Align output geometry to an image and 2-D mask."""
+    image_array = np.asarray(image)
+    output_shape = tuple(shape) + tuple(image_array.shape[2:])
+    output = np.zeros(output_shape, dtype=image_array.dtype)
+    source_view, output_view = offset_slice(image_array, output, *offset)
+    output_view[...] = source_view
+    source_mask = np.asarray(mask, dtype=bool)
+    output_mask = np.zeros(tuple(shape), dtype=bool)
+    source_mask_view, output_mask_view = offset_slice(source_mask, output_mask, *offset)
+    output_mask_view[...] = source_mask_view
+    return metadata.payload_with(output, None if np.all(output_mask) else output_mask)
+
+def cross_correlation_offset(
+    reference_pixels: np.ndarray, moving_pixels: np.ndarray
+) -> tuple[int, int]:
+    shape = np.maximum(reference_pixels.shape, moving_pixels.shape)
+    fft_shape = shape * 2
+    row_grid, column_grid = np.mgrid[-shape[0] : shape[0], -shape[1] : shape[1]]
+    overlap_count = np.abs(row_grid * column_grid).astype(float)
+    overlap_count[overlap_count < 1] = 1
+    reference_pixels = reference_pixels - np.mean(reference_pixels)
+    moving_pixels = moving_pixels - np.mean(moving_pixels)
+    reference_fft = fft2(reference_pixels, fft_shape.tolist())
+    moving_fft = fft2(moving_pixels, fft_shape.tolist())
+    correlation = ifft2(reference_fft * moving_fft.conj()).real
+    ref_rows, ref_columns = reference_pixels.shape
+    ref_sum = np.zeros(fft_shape)
+    ref_sum[:ref_rows, :ref_columns] = cumsum_quadrant(
+        reference_pixels, row_forwards=False, column_forwards=False
+    )
+    ref_sum[:ref_rows, -ref_columns:] = cumsum_quadrant(
+        reference_pixels, row_forwards=False, column_forwards=True
+    )
+    ref_sum[-ref_rows:, :ref_columns] = cumsum_quadrant(
+        reference_pixels, row_forwards=True, column_forwards=False
+    )
+    ref_sum[-ref_rows:, -ref_columns:] = cumsum_quadrant(
+        reference_pixels, row_forwards=True, column_forwards=True
+    )
+    ref_mean = ref_sum / overlap_count
+    moving_rows, moving_columns = moving_pixels.shape
+    moving_sum = np.zeros(fft_shape)
+    moving_sum[:moving_rows, :moving_columns] = cumsum_quadrant(
+        moving_pixels, row_forwards=False, column_forwards=False
+    )
+    moving_sum[:moving_rows, -moving_columns:] = cumsum_quadrant(
+        moving_pixels, row_forwards=False, column_forwards=True
+    )
+    moving_sum[-moving_rows:, :moving_columns] = cumsum_quadrant(
+        moving_pixels, row_forwards=True, column_forwards=False
+    )
+    moving_sum[-moving_rows:, -moving_columns:] = cumsum_quadrant(
+        moving_pixels, row_forwards=True, column_forwards=True
+    )
+    moving_mean = np.fliplr(np.flipud(moving_sum)) / overlap_count
+    ref_sd = np.sum(reference_pixels**2) - ref_mean**2 * np.prod(shape)
+    moving_sd = np.sum(moving_pixels**2) - moving_mean**2 * np.prod(shape)
+    sd = np.sqrt(np.maximum(ref_sd * moving_sd, 0))
+    normalized = np.divide(
+        correlation, sd, out=np.zeros_like(correlation), where=sd != 0
+    )
+    normalized[(overlap_count < np.prod(shape) / 2) & (sd < np.mean(sd) / 100)] = 0
+    row_offset, column_offset = np.unravel_index(np.argmax(normalized), fft_shape)
+    if row_offset > reference_pixels.shape[0]:
+        row_offset -= int(fft_shape[0])
+    if column_offset > reference_pixels.shape[1]:
+        column_offset -= int(fft_shape[1])
+    return (int(column_offset), int(row_offset))
+
+def cumsum_quadrant(
+    values: np.ndarray, *, row_forwards: bool, column_forwards: bool
+) -> np.ndarray:
+    if row_forwards:
+        values = values.cumsum(0)
+    else:
+        values = np.flipud(np.flipud(values).cumsum(0))
+    if column_forwards:
+        return values.cumsum(1)
+    return np.fliplr(np.fliplr(values).cumsum(1))
+
+def offset_slice(
+    source: np.ndarray, target: np.ndarray, row_offset: int, column_offset: int
+) -> tuple[np.ndarray, np.ndarray]:
+    if row_offset < 0:
+        height = min(source.shape[0] + row_offset, target.shape[0])
+        source_row_start = -row_offset
+        target_row_start = 0
+    else:
+        height = min(source.shape[0], target.shape[0] - row_offset)
+        source_row_start = 0
+        target_row_start = row_offset
+    if column_offset < 0:
+        width = min(source.shape[1] + column_offset, target.shape[1])
+        source_column_start = -column_offset
+        target_column_start = 0
+    else:
+        width = min(source.shape[1], target.shape[1] - column_offset)
+        source_column_start = 0
+        target_column_start = column_offset
+    if height <= 0 or width <= 0:
+        empty = (slice(0, 0), slice(0, 0))
+        return (source[empty], target[empty])
+    source_slices = (
+        slice(source_row_start, source_row_start + height),
+        slice(source_column_start, source_column_start + width),
+        *(slice(None),) * max(0, source.ndim - 2),
+    )
+    target_slices = (
+        slice(target_row_start, target_row_start + height),
+        slice(target_column_start, target_column_start + width),
+        *(slice(None),) * max(0, target.ndim - 2),
+    )
+    return (source[source_slices], target[target_slices])
+
+def _reshape_image(source: np.ndarray, new_shape: tuple[int, int]) -> np.ndarray:
+    if tuple(source.shape) == tuple(new_shape):
+        return source
+    result = np.zeros(new_shape, source.dtype)
+    result[: source.shape[0], : source.shape[1]] = source
+    return result
+
 
 
 AlignImageGeometry = tuple[tuple[int, int], tuple[int, int]]

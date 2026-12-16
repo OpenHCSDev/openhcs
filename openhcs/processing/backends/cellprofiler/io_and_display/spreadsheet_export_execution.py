@@ -44,11 +44,6 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_option_
     SpreadsheetNanRepresentation,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import SpreadsheetFileSelection
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables import (
-    _cellprofiler_rows,
-    _measurement_subject_name,
-    _record_measurement_tables,
-)
 
 import re
 from collections.abc import Mapping
@@ -67,10 +62,373 @@ from numbers import Real
 from arraypipe.measurements.measurement_row_values import (
     is_structural_missing_measurement_cell,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables import (
-    _measurement_tables,
-    _relationship_rows,
+
+from collections.abc import Sequence
+from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
+from arraypipe.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+    measurement_axis_integer_value,
 )
+from arraypipe.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
+from arraypipe.source.source_image_identity import source_component_metadata_consensus
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
+from openhcs.interop.cellprofiler.measurement_dialect import (
+    CELLPROFILER_MEASUREMENT_DIALECT,
+)
+
+def _record_measurement_tables(artifact_batch: RuntimeArtifactBatch):
+    """Yield exact declared record/table order, shared by numbering and export."""
+    for spec in artifact_batch.input_specs:
+        yield from spec.artifact_type.handle_record_measurement_tables(artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT)
+
+def _measurement_tables(
+    artifact_batch: RuntimeArtifactBatch,
+    image_numbers: CellProfilerImageSetNumbering,
+    *,
+    add_image_metadata: bool,
+    add_image_file_names: bool,
+    experiment_tables: tuple[MeasurementTable, ...] | None = None,
+    required_subjects: frozenset[str] | None = None,
+) -> tuple[
+    OrderedDict[str, ColumnarRows],
+    tuple[str, ...],
+]:
+    accumulator = WideMeasurementRowAccumulator(
+        CELLPROFILER_MEASUREMENT_DIALECT.row_identity_contract,
+        required_subjects=required_subjects,
+    )
+    projected_tables: list[
+        tuple[StoredRuntimeValue, MeasurementTable, ColumnarRows | None]
+    ] = []
+    source_metadata_by_image_number: OrderedDict[
+        int,
+        list[tuple[Mapping[str, object], Mapping[str, object]]],
+    ] = OrderedDict()
+    all_tables: list[MeasurementTable] = []
+    slice_axis = MeasurementRowAxisField.SLICE_INDEX
+    for _spec, record_tables in _record_measurement_tables(artifact_batch):
+        all_tables.extend(table for _record, table in record_tables)
+        for record, table in record_tables:
+            projection = MeasurementRowsAxisProjection.from_rows(table.rows)
+            image_numbers_by_slice = image_numbers.for_source_slices(
+                scope=record.key.scope,
+                provenance=table.source_provenance,
+                slice_indices=image_numbers.source_slices_for_measurement_table(
+                    table, projection=projection
+                ),
+                owner=table.name,
+            )
+            default_subject = _measurement_subject_name(table)
+            if accumulator.admits_declared_rows(
+                table.rows,
+                default_subject=default_subject,
+                default_scope=table.subject.scope,
+            ):
+                projected_rows = image_numbers.project_measurement_rows(
+                    scope=record.key.scope,
+                    table=table,
+                    projection=projection,
+                )
+                accumulator.add_declared_rows(
+                    projected_rows,
+                    CELLPROFILER_MEASUREMENT_DIALECT,
+                    default_subject=default_subject,
+                    default_scope=table.subject.scope,
+                    object_id_field=table.subject.object_id_field,
+                    qualifier_field_names=CELLPROFILER_MEASUREMENT_DIALECT.row_qualifier_field_names(),
+                )
+            else:
+                image_numbers.admit_measurement_references(
+                    scope=record.key.scope,
+                    table=table,
+                    projection=projection,
+                )
+                projected_rows = None
+            if required_subjects is not None:
+                projected_tables.append((record, table, projected_rows))
+            for (
+                image_number,
+                original_metadata,
+                acquisition,
+                file_values,
+            ) in _source_metadata_measurement_rows(
+                table,
+                image_numbers_by_slice,
+                add_image_metadata=add_image_metadata,
+                add_image_file_names=add_image_file_names,
+            ):
+                source_metadata_by_image_number.setdefault(
+                    image_number,
+                    [],
+                ).append((original_metadata, acquisition))
+                if file_values:
+                    accumulator.add_declared_rows(
+                        MeasurementSparseColumnarRows.from_rows(
+                            ({slice_axis.value: image_number, **file_values},),
+                            fields=(
+                                FieldSpec(slice_axis.value, int),
+                                *(
+                                    FieldSpec(name, str, required=False)
+                                    for name in file_values
+                                ),
+                            ),
+                        ),
+                        CELLPROFILER_MEASUREMENT_DIALECT,
+                        default_subject="Image",
+                        default_scope=MeasurementScope.SAMPLE,
+                    )
+    if experiment_tables is None:
+        experiment_tables = CellProfilerModule.derive_experiment_measurement_tables(
+            all_tables
+        )
+    for table in experiment_tables:
+        accumulator.add_declared_rows(
+            table.rows,
+            CELLPROFILER_MEASUREMENT_DIALECT,
+            default_subject=_measurement_subject_name(table),
+            default_scope=table.subject.scope,
+            object_id_field=table.subject.object_id_field,
+            qualifier_field_names=CELLPROFILER_MEASUREMENT_DIALECT.row_qualifier_field_names(),
+        )
+    source_metadata_rows = tuple(
+        {
+            MeasurementRowAxisField.SLICE_INDEX.value: image_number,
+            **{
+                f"Metadata_{field_name}": value
+                for field_name, value in consensus.items()
+            },
+        }
+        for image_number, metadata_rows in source_metadata_by_image_number.items()
+        for consensus in (_source_metadata_consensus(metadata_rows),)
+        if consensus is not None
+    )
+    if source_metadata_rows:
+        metadata_field_names = tuple(
+            dict.fromkeys(
+                field_name
+                for row in source_metadata_rows
+                for field_name in row
+                if field_name != MeasurementRowAxisField.SLICE_INDEX.value
+            )
+        )
+        accumulator.add_declared_rows(
+            MeasurementSparseColumnarRows.from_rows(
+                source_metadata_rows,
+                fields=(
+                    FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),
+                    *(
+                        FieldSpec(field_name, str, required=False)
+                        for field_name in metadata_field_names
+                    ),
+                ),
+            ),
+            CELLPROFILER_MEASUREMENT_DIALECT,
+            default_subject="Image",
+            default_scope=MeasurementScope.SAMPLE,
+        )
+    tables = OrderedDict(
+        (subject, _cellprofiler_rows(rows))
+        for subject, rows in accumulator.columnar_rows_by_subject().items()
+    )
+    object_subjects = accumulator.object_subjects()
+    if required_subjects is not None:
+        image_rows = tables.get("Image")
+        additional_subjects = (
+            frozenset()
+            if image_rows is None
+            else SpreadsheetFileSelection.reference_mean_subjects(
+                image_rows, object_subjects
+            ).difference(required_subjects)
+        )
+        if additional_subjects:
+            accumulator.required_subjects = frozenset(additional_subjects)
+            for record, table, projected_rows in projected_tables:
+                default_subject = _measurement_subject_name(table)
+                if not accumulator.admits_declared_rows(
+                    table.rows,
+                    default_subject=default_subject,
+                    default_scope=table.subject.scope,
+                ):
+                    continue
+                if projected_rows is None:
+                    projected_rows = image_numbers.project_measurement_rows(
+                        scope=record.key.scope,
+                        table=table,
+                    )
+                accumulator.add_declared_rows(
+                    projected_rows,
+                    CELLPROFILER_MEASUREMENT_DIALECT,
+                    default_subject=default_subject,
+                    default_scope=table.subject.scope,
+                    object_id_field=table.subject.object_id_field,
+                    qualifier_field_names=CELLPROFILER_MEASUREMENT_DIALECT.row_qualifier_field_names(),
+                )
+            tables.update(
+                (subject, _cellprofiler_rows(rows))
+                for subject, rows in accumulator.columnar_rows_by_subject(
+                    subjects=frozenset(additional_subjects)
+                ).items()
+            )
+    return tables, object_subjects
+
+def _source_metadata_consensus(
+    rows: Sequence[tuple[Mapping[str, object], Mapping[str, object]]],
+) -> Mapping[str, object] | None:
+    """Fold each existing source role without treating absent extraction as data.
+
+    Original fields previously participated only when extraction existed.
+    Preserve that rule while independently folding requested acquisition facts;
+    original spelling/values remain authoritative when namespaces overlap.
+    """
+    original = source_component_metadata_consensus(
+        tuple(row[0] for row in rows if row[0])
+    )
+    acquisition = source_component_metadata_consensus(tuple(row[1] for row in rows))
+    if original is None and acquisition is None:
+        return None
+    return {**(acquisition or {}), **(original or {})}
+
+def _source_metadata_measurement_rows(
+    table: MeasurementTable,
+    image_numbers_by_slice: Mapping[int, int],
+    *,
+    add_image_metadata: bool,
+    add_image_file_names: bool,
+) -> tuple[
+    tuple[int, Mapping[str, object], Mapping[str, object], Mapping[str, str]], ...
+]:
+    """Project producer-owned source metadata into CellProfiler Image rows."""
+
+    rows: list[
+        tuple[int, Mapping[str, object], Mapping[str, object], Mapping[str, str]]
+    ] = []
+    dialect = CellProfilerDatabaseColumnDialect()
+    image_subject = MeasurementSubject(
+        MeasurementScope.SAMPLE, CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE)
+    )
+    for slice_index in image_numbers_by_slice:
+        provenance = table.source_provenance.for_source_plane(slice_index)
+        component_metadata = provenance.source_component_metadata
+        metadata = (
+            {}
+            if component_metadata is None
+            else dialect.source_metadata_items(component_metadata)
+        )
+        acquisition: dict[str, object] = {}
+        if add_image_metadata:
+            if component_metadata is not None:
+                acquisition.update(
+                    dialect.source_acquisition_values(component_metadata)
+                )
+            source_path = provenance.for_provenance_source_metadata_measurement_rows()
+            if source_path is not None:
+                acquisition.update(dialect.source_file_location_values(source_path))
+        file_values: dict[str, str] = {}
+        for name in (
+            provenance.represented_source_image_names if add_image_file_names else ()
+        ):
+            named_source = provenance.for_source_image(name)
+            named_source.for_named_source_source_metadata_measurement_rows(file_values, image_subject, dialect, name)
+        if metadata or acquisition or file_values:
+            rows.append(
+                (image_numbers_by_slice[slice_index], metadata, acquisition, file_values)
+            )
+    return tuple(rows)
+
+def _relationship_rows(
+    artifact_batch: RuntimeArtifactBatch,
+    image_numbers: CellProfilerImageSetNumbering,
+) -> ColumnarRows:
+    rows: list[Mapping[str, object]] = []
+    for record in _records_in_contract_order(
+        artifact_batch,
+        RelationshipsArtifactType,
+    ):
+        relationship = cast(ObjectRelationship, record.data)
+        image_numbers_by_slice = image_numbers.for_source_slices(
+            scope=record.key.scope,
+            provenance=relationship.source_provenance,
+            slice_indices=relationship.payload.slice_indices,
+            owner=relationship.name,
+        )
+        rows.extend(
+            MeasurementRowsAxisProjection.from_rows(
+                relationship.row_mappings()
+            ).remap_runtime_slice_indices(image_numbers_by_slice)
+        )
+    names = tuple(dict.fromkeys(name for row in rows for name in row))
+    # Relationship rows are separate edges, not sparse fragments to coalesce.
+    return _cellprofiler_rows(
+        MeasurementSparseColumnarRows(
+            {
+                name: tuple(row.get(name, MEASUREMENT_SPARSE_CELL) for row in rows)
+                for name in names
+            },
+            fields=tuple(FieldSpec(name, required=False) for name in names),
+        )
+    )
+
+def _cellprofiler_rows(rows: ColumnarRows) -> ColumnarRows:
+    """Project declared image coordinates once while retaining sparse columns."""
+    slice_field = MeasurementRowAxisField.SLICE_INDEX.value
+    image_field = CellProfilerMeasurementDialect.row_identity_contract.sample_number_field
+    if slice_field not in rows.columns:
+        return rows
+    source_values = rows.column_values(slice_field)
+    values = np.empty(len(source_values), dtype=object)
+    for index, value in enumerate(source_values):
+        if is_structural_missing_measurement_cell(value):
+            values[index] = value
+            continue
+        number = measurement_axis_integer_value(
+            value, MeasurementRowAxisField.SLICE_INDEX
+        )
+        if number is None:
+            raise ValueError(
+                "CellProfiler spreadsheet export requires an integer "
+                f"{slice_field!r}, got {value!r}."
+            )
+        values[index] = number
+    return MeasurementSparseColumnarRows(
+        {
+            image_field if name == slice_field else name: (
+                values if name == slice_field else rows.column_values(name)
+            )
+            for name in rows.columns
+        },
+        fields=tuple(
+            replace(field, name=image_field) if field.name == slice_field else field
+            for field in rows.fields
+        ),
+        object_row_identity=rows.object_row_identity,
+    )
+
+def _records_in_contract_order(
+    artifact_batch: RuntimeArtifactBatch,
+    artifact_type: type[ArtifactType],
+) -> tuple[StoredRuntimeValue, ...]:
+    return tuple(
+        record
+        for spec in artifact_batch.specs_of_type(artifact_type)
+        for records in artifact_batch.records(spec.ref()).values()
+        for record in records
+    )
+
+def _measurement_subject_name(table: MeasurementTable) -> str:
+    subject = table.subject
+    if subject is None:
+        return table.name
+    if subject.scope.is_sample:
+        return CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE)
+    if subject.scope.is_run:
+        return SpreadsheetFileSelection.experiment_subject_name
+    if subject.scope.is_object:
+        return subject.for_subject_measurement_subject_name(table)
+    return subject.name or table.name
+
 
 def _with_requested_aggregates(
     tables: OrderedDict[str, ColumnarRows],
