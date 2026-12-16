@@ -15,7 +15,6 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     MeasurementObjectRowIdentityProjectionStrategy,
     ObjectMeasurementRowCompletionSchema,
-    ObjectMeasurementRowPolicyContract,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ObjectMeasurementProjectedRowKey,
@@ -39,7 +38,7 @@ class LabelIdMeasurementObjectRowIdentityProjectionStrategy(
         self,
         rows: ColumnarRows,
         schema: ObjectMeasurementRowCompletionSchema,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         row_mappings = rows.row_mappings()
         row_keys: list[ObjectMeasurementProjectedRowKey] = []
@@ -89,7 +88,7 @@ class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
         self,
         rows: ColumnarRows,
         schema: ObjectMeasurementRowCompletionSchema,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         projected_rows: list[Mapping[str, RuntimeCallableArgument]] = []
         projected_row_keys: ObjectMeasurementSliceRowKeys = []
@@ -147,7 +146,7 @@ class RowSequenceMeasurementObjectRowIdentityProjectionStrategy(
         self,
         rows: ColumnarRows,
         schema: ObjectMeasurementRowCompletionSchema,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         ordinal_by_axis: dict[tuple[RuntimeCallableArgument, ...], int] = {}
         selected_indices: list[int] = []

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Hashable, Sequence
-from dataclasses import dataclass
+from collections.abc import Hashable
 
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
@@ -19,7 +18,6 @@ from openhcs.interop.cellprofiler.runtime.profile_fields import (
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileEvent,
-    log_module_profile,
     runtime_profile_enabled,
 )
 
@@ -181,29 +179,3 @@ def dense_label_stage_event(
             value,
         ),
     )
-
-
-@dataclass(frozen=True, slots=True)
-class CellProfilerRuntimeProfiler:
-    """Module/function-scoped profile event writer."""
-
-    module_name: str
-    function_name: str
-
-    def record(
-        self, event: str, elapsed: float, **fields: RuntimeCallableArgument
-    ) -> None:
-        log_module_profile(
-            event,
-            elapsed,
-            module=self.module_name,
-            function=self.function_name,
-            **fields,
-        )
-
-    def record_events(
-        self,
-        events: Sequence[CellProfilerRuntimeProfileEvent],
-    ) -> None:
-        for event in events:
-            self.record(event.name, event.elapsed, **dict(event.fields))

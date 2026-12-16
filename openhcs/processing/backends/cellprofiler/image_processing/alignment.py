@@ -444,14 +444,16 @@ class AlignModule(
 
         def rows(self) -> MeasurementSparseColumnarRows:
             records: list[dict[str, object]] = []
-            row_schema = self.producer_row_schema(AlignShiftMeasurement)
-            slice_field = row_schema.field_annotated_by(
+            slice_field = self.producer_field_annotated_by(
+                AlignShiftMeasurement,
                 MeasurementRowAxisField.SLICE_INDEX,
             )
-            output_index_field = row_schema.field_annotated_by(
+            output_index_field = self.producer_field_annotated_by(
+                AlignShiftMeasurement,
                 _AlignShiftFieldRole.IMAGE_OUTPUT_INDEX,
             )
-            shift_fields = row_schema.fields_annotated_with(
+            shift_fields = self.producer_fields_annotated_with(
+                AlignShiftMeasurement,
                 RuntimeMeasurementFeature,
             )
             if not shift_fields:

@@ -60,8 +60,9 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerMeasurementImage,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
-from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileEvent
-from openhcs.interop.cellprofiler.runtime.object_measurement_inputs import CellProfilerRuntimeProfiler
+from openhcs.interop.cellprofiler.runtime.runtime_profile import (
+    CellProfilerRuntimeProfileEvent,
+)
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceCollection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -607,10 +608,7 @@ class CellProfilerModuleExecutor:
         cellprofiler_runtime = adapter
         kwargs = dict(kwargs)
         function_name = self.callable_contract.function_name
-        profiler = CellProfilerRuntimeProfiler(
-            module_type.require_module_name(),
-            function_name,
-        )
+        module_name = module_type.require_module_name()
         object_inputs = ArtifactSpecCollection(active_input_specs).of_artifact_type(
             ObjectLabelsArtifactType
         )
@@ -919,7 +917,14 @@ class CellProfilerModuleExecutor:
                     ),
                 )
             )
-            profiler.record_events(tuple(profile_events))
+            for event in profile_events:
+                log_module_profile(
+                    event.name,
+                    event.elapsed,
+                    module=module_name,
+                    function=function_name,
+                    **dict(event.fields),
+                )
         return input_image
 
     def _run_per_image_measurement(
@@ -939,10 +944,6 @@ class CellProfilerModuleExecutor:
         kwargs = dict(kwargs)
         function_name = self.callable_contract.function_name
         module_name = module_type.require_module_name()
-        profiler = CellProfilerRuntimeProfiler(
-            module_name,
-            function_name,
-        )
         measurement_output_plan = self.measurement_output_plan(active_output_plans)
         combined_rows: list[ColumnarRows] = []
         measurement_images_started_at = time.perf_counter()
@@ -951,9 +952,11 @@ class CellProfilerModuleExecutor:
             current_image,
             module_type=module_type,
         )
-        profiler.record(
+        log_module_profile(
             "cp_per_image_measurement_images",
             time.perf_counter() - measurement_images_started_at,
+            module=module_name,
+            function=function_name,
             images=len(measurement_images),
         )
         kwargs_started_at = time.perf_counter()
@@ -967,9 +970,11 @@ class CellProfilerModuleExecutor:
             ),
         }
         invocation_kwargs = runtime_kwargs
-        profiler.record(
+        log_module_profile(
             "cp_per_image_prepare_kwargs",
             time.perf_counter() - kwargs_started_at,
+            module=module_name,
+            function=function_name,
         )
         contract_execute_seconds = 0.0
         split_rows_seconds = 0.0
@@ -1027,10 +1032,17 @@ class CellProfilerModuleExecutor:
                 )
             )
             split_rows_seconds += time.perf_counter() - split_rows_started_at
-        profiler.record("cp_per_image_contract_execute", contract_execute_seconds)
-        profiler.record(
+        log_module_profile(
+            "cp_per_image_contract_execute",
+            contract_execute_seconds,
+            module=module_name,
+            function=function_name,
+        )
+        log_module_profile(
             "cp_per_image_split_rows",
             split_rows_seconds,
+            module=module_name,
+            function=function_name,
             rows=sum(rows.row_count() for rows in combined_rows),
         )
         if not combined_rows:
@@ -1074,9 +1086,11 @@ class CellProfilerModuleExecutor:
                 source_metadata=source_metadata,
             )
         )
-        profiler.record(
+        log_module_profile(
             "cp_per_image_record_measurements",
             time.perf_counter() - record_started_at,
+            module=module_name,
+            function=function_name,
             rows=rows.row_count(),
         )
         return input_image

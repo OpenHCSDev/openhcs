@@ -20,7 +20,7 @@ from arraypipe.steps.function_runtime import (
 from enum import Enum
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
-from typing import ClassVar, Protocol
+from typing import ClassVar
 
 import numpy as np
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -113,16 +113,6 @@ class SplineBgMode(Enum):
     BRIGHT = "bright"
     GRAY = "gray"
 
-class IlluminationAveragingRequest(Protocol):
-    """Averaging request surface consumed by ``CalculationScope``."""
-
-    @property
-    def image_data(self) -> np.ndarray: ...
-
-    def preprocess_for_averaging(self) -> np.ndarray: ...
-
-    def for_stack_slice(self, slice_index: int) -> IlluminationAveragingRequest: ...
-
 
 class CalculationScope(Enum):
     """CellProfiler CorrectIlluminationCalculate image aggregation scope."""
@@ -154,7 +144,7 @@ class CalculationScope(Enum):
         return mask
 
     def compute_average_image(
-        self, request: IlluminationAveragingRequest
+        self, request: object
     ) -> np.ndarray:
         if self is CalculationScope.EACH:
             return request.preprocess_for_averaging()

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar
@@ -42,51 +42,6 @@ class CellProfilerModuleAuthority:
     """Nominal semantic capability inherited by CellProfiler module declarations."""
 
 
-class ObjectMeasurementRowPolicyContract(ABC):
-    """The contract completion.py needs from the row policy — 4 methods + 1 ClassVar."""
-
-    missing_value_policy: ClassVar[MissingObjectMeasurementValuePolicy]
-
-    def missing_measurement_values(
-        self,
-        *,
-        object_ids: Sequence[int],
-        label_payload: RuntimeCallableArgument,
-        field_name: str,
-        positive_label_extents: Sequence[int | None],
-    ) -> tuple[float, ...]: ...
-
-    def missing_measurement_value(
-        self,
-        *,
-        object_id: int,
-        label_payload: RuntimeCallableArgument,
-        field_name: str,
-        positive_label_extent: int | None = None,
-    ) -> float: ...
-
-    def row_has_measured_object(
-        self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
-        *,
-        metadata_fields: Collection[str],
-    ) -> bool:
-        """Return whether this source row should consume an object row identity."""
-        return self.measurement_values_have_result_payload(
-            value
-            for field_name, value in row_mapping.items()
-            if field_name not in metadata_fields
-        )
-
-    def retains_unmeasured_compact_row_for_schema(
-        self,
-        schema: ObjectMeasurementRowCompletionSchema,
-    ) -> bool: ...
-
-    def measurement_values_have_result_payload(
-        self,
-        values: object,
-    ) -> bool: ...
 ObjectMeasurementIdsByAxisView = Mapping[
     ObjectMeasurementAxisKey,
     ObjectMeasurementIdSet,
@@ -374,7 +329,7 @@ class ObjectMeasurementRowCompletionSchema:
         *,
         label_payload: ObjectLabelValue,
         axis_key: tuple[RuntimeCallableArgument, ...],
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
     ) -> int | None:
         policy = MissingObjectMeasurementValuePolicy(
             type(row_policy).missing_value_policy
@@ -396,7 +351,7 @@ class ObjectMeasurementRowCompletionSchema:
         self,
         *,
         label_payload: ObjectLabelValue,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
         row_keys: Sequence[tuple[int, tuple[RuntimeCallableArgument, ...]]],
     ) -> dict[tuple[RuntimeCallableArgument, ...], int | None]:
         unique_axis_keys = tuple(
@@ -416,7 +371,7 @@ class ObjectMeasurementRowCompletionSchema:
         *,
         missing_row_keys: Sequence[tuple[int, tuple[RuntimeCallableArgument, ...]]],
         label_payload: ObjectLabelValue,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
         object_row_identity: MeasurementObjectRowIdentity,
     ) -> MeasurementSparseColumnarRows:
         """Return missing object rows directly in the declared column schema."""
@@ -485,7 +440,7 @@ class MeasurementObjectRowIdentityProjectionStrategy(
         self,
         rows: ColumnarRows,
         schema: ObjectMeasurementRowCompletionSchema,
-        row_policy: ObjectMeasurementRowPolicyContract,
+        row_policy: object,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Return rows with the requested object-row identity."""
 

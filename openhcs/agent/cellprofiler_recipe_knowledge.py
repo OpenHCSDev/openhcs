@@ -294,7 +294,7 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
         title = CellProfilerRecipeProjection._source_title(case_name)
         try:
             cppipe_path = manifest.native_source_path(case)
-            dataset_path = manifest.path_resolver.resolve(case, "dataset_path")
+            dataset_path = manifest.resolve_case_path(case, "dataset_path")
         except (KeyError, OSError, TypeError, ValueError) as exc:
             return (), AgentError(
                 code=CellProfilerRecipeIssueCode.SOURCE_MISSING.value,
