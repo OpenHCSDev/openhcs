@@ -9,8 +9,7 @@ import networkx as nx
 import numpy as np
 import skimage
 from skimage.feature import blob_dog as local_max, canny
-from skimage.filters import median, threshold_li
-from skimage.morphology import skeletonize
+from skimage.filters import median
 
 from openhcs.processing.backends.analysis.hmm_axon_visualizations import VisualizationMode
 
@@ -105,17 +104,6 @@ def boundary_masking_canny(image):
     bool_im_axon_edit[:2, :] = False
     bool_im_axon_edit[-2:, :] = False
     return np.array(bool_im_axon_edit, dtype=np.int64)
-
-
-def boundary_masking_threshold(image, threshold=threshold_li, min_size=2):
-    threshed = threshold(image)
-    bool_image = image > threshed
-    bool_image[:, :2] = False
-    bool_image[:, -2:] = False
-    bool_image[:2, :] = False
-    bool_image[-2:, :] = False
-    cleaned_bool_im_axon_edit = skeletonize(bool_image)
-    return np.array(bool_image, dtype=np.int64)
 
 
 def boundary_masking_blob(image, min_sigma=1, max_sigma=2, threshold=0.02):

@@ -2,29 +2,13 @@ from __future__ import annotations
 
 import csv
 import logging
-from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
 
-from openhcs.processing.backends.analysis.consolidate_analysis_sources import metaxpress_summary_csv
 
 
 logger = logging.getLogger(__name__)
-
-
-def save_with_metaxpress_header(
-    summary_df: pd.DataFrame,
-    output_path: str,
-    plate_metadata: Mapping[str, str] | None = None,
-) -> None:
-    """
-    Save DataFrame with MetaXpress-style header structure.
-    """
-    Path(output_path).write_text(
-        metaxpress_summary_csv(summary_df, plate_metadata),
-        encoding="utf-8",
-    )
 
 
 def read_consolidated_analysis_summary(path: str | Path) -> pd.DataFrame:

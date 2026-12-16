@@ -38,8 +38,6 @@ from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
     AnalysisTableSource,
     AnalysisWellResolver,
     FilenameParserWellResolver,
-    MaterializedAnalysisTableFile,
-    MaterializedCsvAnalysisTableSource,
     RuntimeAnalysisTableOutput,
     RuntimeCsvAnalysisTableSource,
     analysis_file_path_is_included,
@@ -334,32 +332,6 @@ def consolidate_analysis_file_groups(
                 analysis_consolidation_config=analysis_consolidation_config,
             )
             for results_dir, file_paths in analysis_files_by_directory.items()
-        },
-        plate_path=plate_path,
-        analysis_consolidation_config=analysis_consolidation_config,
-        plate_metadata_config=plate_metadata_config,
-        summary_writer=FileSystemAnalysisSummaryWriter(),
-    )
-
-
-def consolidate_materialized_analysis_table_file_groups(
-    analysis_files_by_directory: Mapping[
-        Path,
-        tuple[MaterializedAnalysisTableFile, ...],
-    ],
-    plate_path: Path,
-    analysis_consolidation_config: AnalysisConsolidationConfig,
-    plate_metadata_config: PlateMetadataConfig,
-) -> tuple[list[str], list[tuple[str, str]]]:
-    """Consolidate runtime-ledger file groups through their typed identities."""
-
-    return consolidate_analysis_source_groups(
-        analysis_sources_by_directory={
-            results_dir: MaterializedCsvAnalysisTableSource(
-                files=files,
-                analysis_consolidation_config=analysis_consolidation_config,
-            )
-            for results_dir, files in analysis_files_by_directory.items()
         },
         plate_path=plate_path,
         analysis_consolidation_config=analysis_consolidation_config,

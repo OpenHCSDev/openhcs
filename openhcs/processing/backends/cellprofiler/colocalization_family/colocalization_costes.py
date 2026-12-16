@@ -57,13 +57,6 @@ def thresholded_colocalization_metrics(
     )
 
 
-def costes_above_threshold_mask(values: np.ndarray, threshold: float) -> np.ndarray:
-    """Return CellProfiler Costes inclusion mask for a scalar threshold."""
-    if threshold <= 0:
-        return values >= threshold
-    return values > threshold
-
-
 @njit(cache=True)
 def object_colocalization_base_reductions(
     first_pixels: np.ndarray,

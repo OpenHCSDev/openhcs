@@ -116,20 +116,6 @@ class OperaPhenixXmlParser:
             raise OperaPhenixXmlParseError(f"XML not parsed, cannot {action}")
         return self.root
 
-    def _require_element_text(
-        self,
-        parent_elem: ET.Element,
-        tag_name: str,
-        *,
-        context: str,
-    ) -> str:
-        text = self._get_element_text(parent_elem, tag_name)
-        if text is None:
-            raise OperaPhenixXmlContentError(
-                f"{tag_name} element missing or empty {context}"
-            )
-        return text
-
     def get_grid_size(self) -> Tuple[int, int]:
         """
         Determine the grid size (number of fields per well) by analyzing image positions.
@@ -222,18 +208,6 @@ class OperaPhenixXmlParser:
         raise OperaPhenixXmlContentError(
             "Pixel size not found or could not be parsed in XML"
         )
-
-    def _well_position_entry(
-        self, well: ET.Element
-    ) -> Optional[Tuple[str, Tuple[int, int]]]:
-        well_id = self._get_element_text(well, "id")
-        if not well_id:
-            return None
-        row = self._get_element_text(well, "Row")
-        col = self._get_element_text(well, "Col")
-        if not (row and col):
-            return None
-        return well_id, (int(row), int(col))
 
     def _get_element_text(self, parent_elem, tag_name: str) -> Optional[str]:
         """Helper method to get element text with namespace."""

@@ -165,15 +165,6 @@ def restore_color_to_gray_shape(original: RuntimeArrayData, stack: np.ndarray) -
     )
 
 
-def normalized_color_to_gray_weights(
-    contributions: tuple[float, ...],
-) -> tuple[float, ...]:
-    total = sum(contributions)
-    if total == 0:
-        raise ValueError("Contributions cannot all be zero.")
-    return tuple((float(contribution) / total for contribution in contributions))
-
-
 def rgb_to_hsv_stack(rgb_stack: np.ndarray) -> np.ndarray:
     if rgb_stack.shape[-1] < 3:
         raise ValueError("HSV conversion requires at least three RGB channels.")
