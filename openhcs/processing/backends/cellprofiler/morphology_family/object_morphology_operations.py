@@ -39,7 +39,6 @@ from openhcs.processing.backends.analysis.region_properties import LabelRegionPr
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import HoleRemovalDiameterPolicy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
     ExpandShrinkMode,
-    ExpandShrinkOperationStrategy,
     FillMode,
     FillObjectsModeStrategy,
     FillObjectsRequest,
@@ -165,9 +164,7 @@ class ExpandOrShrinkObjectsModule(
             "Select the operation",
             "mode",
             lambda value: (
-                ExpandShrinkOperationStrategy.mode_for_cellprofiler_operation(
-                    value
-                ).value
+                ExpandShrinkMode.for_cellprofiler_operation(value).value
             ),
         ),
         SettingToKeywordBinding(
@@ -233,8 +230,7 @@ def expand_or_shrink_objects(
             or reduced to points according to ``mode``.
     """
     labels_int = object_label_dense_array(labels, dtype=np.int32)
-    operation = ExpandShrinkOperationStrategy.for_enum_member(mode)
-    result_labels = operation.apply(
+    result_labels = mode.apply(
         labels_int, iterations=iterations, fill_holes=fill_holes
     )
     return (

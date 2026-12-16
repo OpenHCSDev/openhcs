@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from dataclasses import dataclass, replace
 from enum import Enum
 from types import MappingProxyType
@@ -20,16 +20,13 @@ from arraypipe.payload.runtime_plane_projection import (
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import (
-    EnumKeyedStrategyMixin,
     enum_member_with_payload,
 )
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import (
     ImageMathOperation as MathOperation,
-    RegistryKeyEnumMemberAttrMixin,
 )
 
 # What the runtime binds to an operand: one image-level number, one vector of
@@ -60,6 +57,15 @@ class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     )
     FLOOR = ("floor", "Rounded down to the next-lowest integer")
     CEILING = ("ceiling", "Rounded up to the next-highest integer")
+
+    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
+        if self is CalculateMathRoundingMethod.NOT_ROUNDED:
+            return value
+        if self is CalculateMathRoundingMethod.DECIMAL_PLACES:
+            return np.around(value, request.rounding_digits)
+        if self is CalculateMathRoundingMethod.FLOOR:
+            return np.floor(value)
+        return np.ceil(value)
 
 
 RoundingMethod = CalculateMathRoundingMethod
@@ -179,103 +185,24 @@ class MathCalculationRequest:
         )
 
 
-class MathOperationStrategy(
-    RegistryKeyEnumMemberAttrMixin,
-    EnumKeyedStrategyMixin[MathOperation],
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Nominal strategy for the closed CalculateMath operation family."""
-
-    @abstractmethod
-    def apply(self, request: MathCalculationRequest) -> Any:
-        """Return the raw operation result before post-processing."""
-
-
-class NoneOperationStrategy(MathOperationStrategy):
-    operation = MathOperation.NONE
-
-    def apply(self, request: MathCalculationRequest) -> Any:
+def _apply_math_operation(request: MathCalculationRequest) -> Any:
+    op = request.operation
+    if op is MathOperation.NONE:
         return request.operand1.transformed
-
-
-class AddOperationStrategy(MathOperationStrategy):
-    operation = MathOperation.ADD
-
-    def apply(self, request: MathCalculationRequest) -> Any:
+    if op is MathOperation.ADD:
         return request.operand1.transformed + request.operand2.transformed
-
-
-class SubtractOperationStrategy(MathOperationStrategy):
-    operation = MathOperation.SUBTRACT
-
-    def apply(self, request: MathCalculationRequest) -> Any:
+    if op is MathOperation.SUBTRACT:
         return request.operand1.transformed - request.operand2.transformed
-
-
-class MultiplyOperationStrategy(MathOperationStrategy):
-    operation = MathOperation.MULTIPLY
-
-    def apply(self, request: MathCalculationRequest) -> Any:
+    if op is MathOperation.MULTIPLY:
         return request.operand1.transformed * request.operand2.transformed
-
-
-class DivideOperationStrategy(MathOperationStrategy):
-    operation = MathOperation.DIVIDE
-
-    def apply(self, request: MathCalculationRequest) -> Any:
+    if op is MathOperation.DIVIDE:
         denominator = request.operand2.transformed
         with np.errstate(divide="ignore", invalid="ignore"):
             result = request.operand1.transformed / denominator
         if np.isscalar(result) or np.asarray(result).ndim == 0:
             return np.nan if float(denominator) == 0.0 else result
         return np.where(denominator == 0, np.nan, result)
-
-
-class RoundingStrategy(
-    EnumKeyedStrategyMixin[RoundingMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal strategy for the closed CalculateMath rounding family."""
-
-    __registry_key__ = "rounding_label"
-    __enum_member_attr__ = "rounding"
-    rounding: ClassVar[RoundingMethod | None] = None
-    rounding_label: ClassVar[str | None] = None
-
-    @abstractmethod
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        """Return rounded value."""
-
-
-class NotRoundedStrategy(RoundingStrategy):
-    rounding = RoundingMethod.NOT_ROUNDED
-
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        del request
-        return value
-
-
-class DecimalPlacesRoundingStrategy(RoundingStrategy):
-    rounding = RoundingMethod.DECIMAL_PLACES
-
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        return np.around(value, request.rounding_digits)
-
-
-class FloorRoundingStrategy(RoundingStrategy):
-    rounding = RoundingMethod.FLOOR
-
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        del request
-        return np.floor(value)
-
-
-class CeilingRoundingStrategy(RoundingStrategy):
-    rounding = RoundingMethod.CEILING
-
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        del request
-        return np.ceil(value)
+    raise ValueError(f"Unsupported CalculateMath operation: {op!r}")
 
 
 def _aligned_math_operands(
@@ -354,14 +281,14 @@ def _math_result_rows(
 
 
 def _calculate_math_scalar_result(request: MathCalculationRequest) -> Any:
-    result = MathOperationStrategy.for_enum_member(request.operation).apply(request)
+    result = _apply_math_operation(request)
     if request.take_log10:
         result = np.where(result > 0, np.log10(result), np.nan)
     result = request.final.apply(
         result,
         apply_power=request.operation is not MathOperation.NONE,
     )
-    result = RoundingStrategy.for_enum_member(request.rounding).apply(result, request)
+    result = request.rounding.apply(result, request)
     return request.bounds.apply(result)
 
 

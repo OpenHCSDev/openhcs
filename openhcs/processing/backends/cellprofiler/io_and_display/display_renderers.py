@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar, Tuple
+from typing import Tuple
 
 import numpy as np
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
@@ -15,8 +14,6 @@ from arraypipe.measurements.runtime_measurements import (
     measurement_axis_integer_value,
 )
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
@@ -243,42 +240,6 @@ class PlatemapSummary(PlatemapIdentityFields):
     max_value: float
     mean_value: float
     well_count: int
-
-
-class PlateDimensionStrategy(
-    EnumKeyedStrategyMixin[PlateType],
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Nominal dimensions for one CellProfiler plate type."""
-
-    __registry_key__ = "plate_type_label"
-
-    plate_type: ClassVar[PlateType | None] = None
-    plate_type_label: ClassVar[str | None] = None
-    __enum_member_attr__ = "plate_type"
-
-    @abstractmethod
-    def dimensions(self) -> Tuple[int, int]:
-        """Return row and column count for this plate type."""
-
-
-class Plate96DimensionStrategy(PlateDimensionStrategy):
-    """96-well plate dimensions."""
-
-    plate_type = PlateType.PLATE_96
-
-    def dimensions(self) -> Tuple[int, int]:
-        return 8, 12
-
-
-class Plate384DimensionStrategy(PlateDimensionStrategy):
-    """384-well plate dimensions."""
-
-    plate_type = PlateType.PLATE_384
-
-    def dimensions(self) -> Tuple[int, int]:
-        return 16, 24
 
 
 def _parse_well_name(well: str) -> Tuple[str, str]:

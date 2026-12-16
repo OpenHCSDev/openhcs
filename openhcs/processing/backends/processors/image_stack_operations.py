@@ -12,15 +12,12 @@ by the NumPy-compatible libraries (NumPy, CuPy).
 from __future__ import annotations
 
 
-from abc import abstractmethod
 from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
 from arraybridge.libraries import ArrayLibrary
-from metaclass_registry import AutoRegisterMeta
 
-from arraypipe.registry import MethodKeyedStrategy
 from openhcs.processing.backends.processors.method_axes import (
     SpatialBinMethod,
     StackProjectionMethod,
@@ -126,84 +123,22 @@ def min_projection(ops: ArrayLibrary, stack: Any) -> Any:
     return ops.prepend_axis(ops.min(stack, 0))
 
 
-class StackProjection(
-    MethodKeyedStrategy[StackProjectionMethod], metaclass=AutoRegisterMeta
-):
-    """One leading-axis projection, keyed by its method value."""
-
-    @abstractmethod
-    def project(self, ops: ArrayLibrary, stack: Any) -> Any:
-        """Return the projection shaped ``(1, Y, X)``."""
-
-
-class MaxStackProjection(StackProjection):
-    method = StackProjectionMethod.MAX
-
-    def project(self, ops: ArrayLibrary, stack: Any) -> Any:
-        return max_projection(ops, stack)
-
-
-class MeanStackProjection(StackProjection):
-    method = StackProjectionMethod.MEAN
-
-    def project(self, ops: ArrayLibrary, stack: Any) -> Any:
-        return mean_projection(ops, stack)
-
-
-class MinStackProjection(StackProjection):
-    method = StackProjectionMethod.MIN
-
-    def project(self, ops: ArrayLibrary, stack: Any) -> Any:
-        return min_projection(ops, stack)
-
-
 def create_projection(ops: ArrayLibrary, stack: Any, method: Any) -> Any:
-    """Project a stack with the method's registered projection.
+    """Project a stack with the method's projection.
 
-    ``method`` is any enum whose values name ``StackProjection`` members.
+    ``method`` is any enum whose values name ``StackProjectionMethod`` members.
     """
 
     require_stack(ops, stack)
-    return StackProjection.for_enum_member(method).project(ops, stack)
+    resolved = (
+        method
+        if isinstance(method, StackProjectionMethod)
+        else StackProjectionMethod(method.value)
+    )
+    return ops.prepend_axis(resolved.reduce_axis0(ops, stack))
 
 
 # ----- spatial binning (NumPy-compatible libraries) -----
-
-
-class SpatialBin(MethodKeyedStrategy[SpatialBinMethod], metaclass=AutoRegisterMeta):
-    """Reduction applied within each spatial bin."""
-
-    @abstractmethod
-    def reduce(self, ops: ArrayLibrary, array: Any, axis: tuple[int, ...]) -> Any:
-        """Reduce the bin axes."""
-
-
-class MeanSpatialBin(SpatialBin):
-    method = SpatialBinMethod.MEAN
-
-    def reduce(self, ops: ArrayLibrary, array: Any, axis: tuple[int, ...]) -> Any:
-        return ops.mean(array, axis)
-
-
-class SumSpatialBin(SpatialBin):
-    method = SpatialBinMethod.SUM
-
-    def reduce(self, ops: ArrayLibrary, array: Any, axis: tuple[int, ...]) -> Any:
-        return ops.sum(array, axis)
-
-
-class MaxSpatialBin(SpatialBin):
-    method = SpatialBinMethod.MAX
-
-    def reduce(self, ops: ArrayLibrary, array: Any, axis: tuple[int, ...]) -> Any:
-        return ops.max(array, axis)
-
-
-class MinSpatialBin(SpatialBin):
-    method = SpatialBinMethod.MIN
-
-    def reduce(self, ops: ArrayLibrary, array: Any, axis: tuple[int, ...]) -> Any:
-        return ops.min(array, axis)
 
 
 def _require_bin_size(bin_size: int) -> None:
@@ -226,7 +161,7 @@ def spatial_bin_2d(
         )
     cropped = stack[:, : new_height * bin_size, : new_width * bin_size]
     blocks = cropped.reshape(planes, new_height, bin_size, new_width, bin_size)
-    binned = SpatialBin.for_enum_member(method).reduce(ops, blocks, (2, 4))
+    binned = SpatialBinMethod(method.value).reduce(ops, blocks, (2, 4))
     return ops.astype(binned, stack.dtype)
 
 
@@ -254,7 +189,7 @@ def spatial_bin_3d(
     blocks = cropped.reshape(
         new_depth, bin_size, new_height, bin_size, new_width, bin_size
     )
-    binned = SpatialBin.for_enum_member(method).reduce(ops, blocks, (1, 3, 5))
+    binned = SpatialBinMethod(method.value).reduce(ops, blocks, (1, 3, 5))
     return ops.astype(binned, stack.dtype)
 
 

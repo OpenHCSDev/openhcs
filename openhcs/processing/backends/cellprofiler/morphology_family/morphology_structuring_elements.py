@@ -12,7 +12,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats impo
     ObjectCountTransitionStats,
     PlaneObjectCountStats,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkMode
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_diameter_range_numba,
     filter_physical_border_objects_numba,
@@ -196,10 +196,9 @@ class ExpandOrShrinkObjectsKernelPreparation(
         points = np.zeros_like(labels)
         points[3, 5] = 1
         points[10, 12] = 2
-        for strategy_type in ExpandShrinkOperationStrategy.__registry__.values():
-            strategy = strategy_type()
+        for mode in ExpandShrinkMode:
             for fixture in (labels, points):
-                strategy.apply(fixture, iterations=2, fill_holes=False)
+                mode.apply(fixture, iterations=2, fill_holes=False)
 
 
 def filter_labels_by_diameter_range(

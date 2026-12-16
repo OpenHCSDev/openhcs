@@ -8,7 +8,7 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
+from metaclass_registry.strategies import enum_key_from_class
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
@@ -37,6 +37,31 @@ class CombineObjectsMethod(Enum):
     DISCARD = "discard"
     SEGMENT = "segment"
 
+    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
+        """Return combined labels for this policy."""
+        if self is CombineObjectsMethod.MERGE:
+            return _combine_objects_merge(labels_x, labels_y)
+        if self is CombineObjectsMethod.PRESERVE:
+            return _combine_objects_preserve(labels_x, labels_y)
+        if self is CombineObjectsMethod.DISCARD:
+            return _combine_objects_discard(labels_x, labels_y)
+        return _combine_objects_segment(labels_x, labels_y)
+
+    def result(
+        self, labels_x: np.ndarray, labels_y: np.ndarray
+    ) -> tuple[CombineObjectsStats, np.ndarray]:
+        combined_labels = self.combine(labels_x, labels_y)
+        return (
+            CombineObjectsStats(
+                slice_index=0,
+                method=self.value,
+                input_objects_x=positive_dense_label_count(labels_x),
+                input_objects_y=positive_dense_label_count(labels_y),
+                output_objects=positive_dense_label_count(combined_labels),
+            ),
+            combined_labels,
+        )
+
 
 @dataclass(frozen=True)
 class CombineObjectsStats:
@@ -49,146 +74,87 @@ class CombineObjectsStats:
     output_objects: int
 
 
-class CombineObjectsStrategy(
-    MethodKeyedStrategy[CombineObjectsMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal object-label combination strategy."""
-
-    __registry_key__ = "method_label"
-
-    @abstractmethod
-    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-        """Return combined labels for this policy."""
-
-    def result(
-        self, labels_x: np.ndarray, labels_y: np.ndarray
-    ) -> tuple[CombineObjectsStats, np.ndarray]:
-        combined_labels = self.combine(labels_x, labels_y)
-        method = type(self).method
-        if method is None:
-            raise TypeError(f"{type(self).__name__} must declare method.")
-        return (
-            CombineObjectsStats(
-                slice_index=0,
-                method=method.value,
-                input_objects_x=positive_dense_label_count(labels_x),
-                input_objects_y=positive_dense_label_count(labels_y),
-                output_objects=positive_dense_label_count(combined_labels),
-            ),
-            combined_labels,
+def _combine_objects_merge(labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
+    initial = np.asarray(labels_x, dtype=np.int32).copy()
+    incoming = np.asarray(labels_y, dtype=np.int32).copy()
+    if initial.shape != incoming.shape:
+        raise ValueError(
+            "CombineObjects label inputs must have the same shape; got "
+            f"{initial.shape!r} and {incoming.shape!r}."
+        )
+    if initial.ndim not in (2, 3):
+        raise NotImplementedError(
+            "CellProfiler CombineObjects merge supports 2-D and 3-D label "
+            f"arrays, got {initial.ndim}-D."
         )
 
+    incoming[incoming > 0] += int(initial.max())
+    output = np.zeros_like(initial, dtype=np.int32)
 
-class MergeCombineObjectsStrategy(CombineObjectsStrategy):
-    """Merge overlapping objects from two label images into single objects."""
+    undisputed = np.logical_xor(initial > 0, incoming > 0)
+    undisputed_initial = np.setdiff1d(
+        np.unique(initial[initial > 0]),
+        np.unique(initial[~undisputed]),
+    )
+    initial_mask = np.isin(initial, undisputed_initial)
+    output[initial_mask] = initial[initial_mask]
+    initial[initial_mask] = 0
 
-    method = CombineObjectsMethod.MERGE
+    undisputed_incoming = np.setdiff1d(
+        np.unique(incoming[incoming > 0]),
+        np.unique(incoming[~undisputed]),
+    )
+    incoming_mask = np.isin(incoming, undisputed_incoming)
+    output[incoming_mask] = incoming[incoming_mask]
+    incoming[incoming_mask] = 0
 
-    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-
-        initial = np.asarray(labels_x, dtype=np.int32).copy()
-        incoming = np.asarray(labels_y, dtype=np.int32).copy()
-        if initial.shape != incoming.shape:
-            raise ValueError(
-                "CombineObjects label inputs must have the same shape; got "
-                f"{initial.shape!r} and {incoming.shape!r}."
-            )
-        if initial.ndim not in (2, 3):
-            raise NotImplementedError(
-                "CellProfiler CombineObjects merge supports 2-D and 3-D label "
-                f"arrays, got {initial.ndim}-D."
-            )
-
-        incoming[incoming > 0] += int(initial.max())
-        output = np.zeros_like(initial, dtype=np.int32)
-
-        # Preserve objects that occur in only one set before resolving the
-        # disputed domain. CellProfiler's Merge policy does not collapse the
-        # binary union: pixels from an incoming object that overlaps multiple
-        # initial objects are assigned to the nearest initial object.
-        undisputed = np.logical_xor(initial > 0, incoming > 0)
-        undisputed_initial = np.setdiff1d(
-            np.unique(initial[initial > 0]),
-            np.unique(initial[~undisputed]),
+    disputed_domain = np.logical_or(initial > 0, incoming > 0)
+    if np.any(disputed_domain):
+        _distance, nearest_initial_indices = distance_transform_edt(
+            initial == 0,
+            return_indices=True,
         )
-        initial_mask = np.isin(initial, undisputed_initial)
-        output[initial_mask] = initial[initial_mask]
-        initial[initial_mask] = 0
+        nearest_initial_labels = initial[tuple(nearest_initial_indices)]
+        output[disputed_domain] = nearest_initial_labels[disputed_domain]
 
-        undisputed_incoming = np.setdiff1d(
-            np.unique(incoming[incoming > 0]),
-            np.unique(incoming[~undisputed]),
-        )
-        incoming_mask = np.isin(incoming, undisputed_incoming)
-        output[incoming_mask] = incoming[incoming_mask]
-        incoming[incoming_mask] = 0
-
-        disputed_domain = np.logical_or(initial > 0, incoming > 0)
-        if np.any(disputed_domain):
-            _distance, nearest_initial_indices = distance_transform_edt(
-                initial == 0,
-                return_indices=True,
-            )
-            nearest_initial_labels = initial[tuple(nearest_initial_indices)]
-            output[disputed_domain] = nearest_initial_labels[disputed_domain]
-
-        # CellProfiler re-labels the categorical result after applying the
-        # selected combination policy.
-        return skimage_label(output).astype(np.int32, copy=False)
+    return skimage_label(output).astype(np.int32, copy=False)
 
 
-class PreserveCombineObjectsStrategy(CombineObjectsStrategy):
-    """Preserve labels_x and add non-overlapping objects from labels_y."""
-
-    method = CombineObjectsMethod.PRESERVE
-
-    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-        result = labels_x.copy().astype(np.int32)
-        max_label = labels_x.max()
-        non_overlapping_mask = (labels_y > 0) & (labels_x == 0)
-        if non_overlapping_mask.any():
-            y_labels_in_mask = np.unique(labels_y[non_overlapping_mask])
-            y_labels_in_mask = y_labels_in_mask[y_labels_in_mask > 0]
-            for index, y_label in enumerate(y_labels_in_mask):
-                y_object_mask = (labels_y == y_label) & non_overlapping_mask
-                result[y_object_mask] = max_label + index + 1
-        return result
+def _combine_objects_preserve(labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
+    result = labels_x.copy().astype(np.int32)
+    max_label = labels_x.max()
+    non_overlapping_mask = (labels_y > 0) & (labels_x == 0)
+    if non_overlapping_mask.any():
+        y_labels_in_mask = np.unique(labels_y[non_overlapping_mask])
+        y_labels_in_mask = y_labels_in_mask[y_labels_in_mask > 0]
+        for index, y_label in enumerate(y_labels_in_mask):
+            y_object_mask = (labels_y == y_label) & non_overlapping_mask
+            result[y_object_mask] = max_label + index + 1
+    return result
 
 
-class DiscardCombineObjectsStrategy(CombineObjectsStrategy):
-    """Discard objects from labels_x that overlap labels_y."""
-
-    method = CombineObjectsMethod.DISCARD
-
-    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-
-        overlap_mask = (labels_x > 0) & (labels_y > 0)
-        overlapping_labels = np.unique(labels_x[overlap_mask])
-        result = labels_x.copy().astype(np.int32)
-        for label_id in overlapping_labels:
-            if label_id > 0:
-                result[labels_x == label_id] = 0
-        if result.max() > 0:
-            result, _ = scipy_label(result > 0)
-        return result.astype(np.int32)
+def _combine_objects_discard(labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
+    overlap_mask = (labels_x > 0) & (labels_y > 0)
+    overlapping_labels = np.unique(labels_x[overlap_mask])
+    result = labels_x.copy().astype(np.int32)
+    for label_id in overlapping_labels:
+        if label_id > 0:
+            result[labels_x == label_id] = 0
+    if result.max() > 0:
+        result, _ = scipy_label(result > 0)
+    return result.astype(np.int32)
 
 
-class SegmentCombineObjectsStrategy(CombineObjectsStrategy):
-    """Segment labels_x using labels_y as watershed markers."""
-
-    method = CombineObjectsMethod.SEGMENT
-
-    def combine(self, labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
-
-        binary_x = labels_x > 0
-        if not binary_x.any():
-            return np.zeros_like(labels_x, dtype=np.int32)
-        distance = distance_transform_edt(binary_x)
-        markers = labels_y.copy()
-        markers[~binary_x] = 0
-        if markers.max() == 0:
-            return labels_x.astype(np.int32)
-        return watershed(-distance, markers, mask=binary_x).astype(np.int32)
+def _combine_objects_segment(labels_x: np.ndarray, labels_y: np.ndarray) -> np.ndarray:
+    binary_x = labels_x > 0
+    if not binary_x.any():
+        return np.zeros_like(labels_x, dtype=np.int32)
+    distance = distance_transform_edt(binary_x)
+    markers = labels_y.copy()
+    markers[~binary_x] = 0
+    if markers.max() == 0:
+        return labels_x.astype(np.int32)
+    return watershed(-distance, markers, mask=binary_x).astype(np.int32)
 
 
 class SplitOrMergeOperation(Enum):
@@ -204,6 +170,17 @@ class SplitOrMergeOperation(Enum):
     @property
     def is_split(self) -> bool:
         return self is SplitOrMergeOperation.SPLIT
+
+    def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
+        """Return output labels for the operation."""
+        if self is SplitOrMergeOperation.SPLIT:
+            output_labels, _ = scipy_label(
+                request.labels > 0, structure=np.ones((3, 3), bool)
+            )
+            return output_labels
+        return SplitOrMergeMergeMethodStrategy.for_method(request.merge_method).merge(
+            request
+        )
 
 
 class SplitOrMergeMergeMethod(Enum):
@@ -259,43 +236,6 @@ class SplitOrMergeRequest(ImageLabelsFieldsMixin):
                 "parent_labels are required when merge_method is PER_PARENT"
             )
         return self.parent_labels
-
-
-class SplitOrMergeOperationStrategy(
-    EnumKeyedStrategyMixin[SplitOrMergeOperation], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal implementation for one SplitOrMergeObjects operation."""
-
-    __enum_member_attr__ = "operation"
-    operation: ClassVar[SplitOrMergeOperation]
-
-    @abstractmethod
-    def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
-        """Return output labels for the operation."""
-
-
-class SplitObjectsStrategy(SplitOrMergeOperationStrategy):
-    operation = SplitOrMergeOperation.SPLIT
-
-    def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
-
-        output_labels, _ = scipy_label(
-            request.labels > 0, structure=np.ones((3, 3), bool)
-        )
-        return output_labels
-
-
-class MergeObjectsStrategy(SplitOrMergeOperationStrategy):
-    operation = SplitOrMergeOperation.MERGE
-
-    def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
-        if not request.operation.is_merge:
-            raise ValueError(
-                f"MergeObjectsStrategy cannot execute {request.operation!r}."
-            )
-        return SplitOrMergeMergeMethodStrategy.for_method(request.merge_method).merge(
-            request
-        )
 
 
 class SplitOrMergeMergeMethodStrategy(

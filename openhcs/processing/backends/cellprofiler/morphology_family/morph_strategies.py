@@ -39,7 +39,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_str
     SplitOrMergeIntensityMethod,
     SplitOrMergeMergeMethod,
     SplitOrMergeOperation,
-    SplitOrMergeOperationStrategy,
     SplitOrMergeOutputObjectType,
     SplitOrMergeRequest,
     SplitOrMergeStats,
@@ -79,13 +78,77 @@ class CellProfilerExpandShrinkOperation(Enum):
 class ExpandShrinkMode(Enum):
     """Runtime mode literals consumed by ExpandOrShrinkObjects execution."""
 
-    EXPAND_DEFINED_PIXELS = "expand_defined_pixels"
-    EXPAND_INFINITE = "expand_infinite"
-    SHRINK_DEFINED_PIXELS = "shrink_defined_pixels"
-    SHRINK_TO_POINT = "shrink_to_point"
-    ADD_DIVIDING_LINES = "add_dividing_lines"
-    DESPUR = "despur"
-    SKELETONIZE = "skeletonize"
+    cellprofiler_operations: tuple[CellProfilerExpandShrinkOperation, ...]
+
+    def __new__(
+        cls,
+        value: str,
+        *cellprofiler_operations: CellProfilerExpandShrinkOperation,
+    ) -> ExpandShrinkMode:
+        member = object.__new__(cls)
+        member._value_ = value
+        member.cellprofiler_operations = cellprofiler_operations
+        return member
+
+    EXPAND_DEFINED_PIXELS = (
+        "expand_defined_pixels",
+        CellProfilerExpandShrinkOperation.EXPAND_DEFINED_PIXELS,
+        CellProfilerExpandShrinkOperation.EXPAND_BY_MEASUREMENT,
+    )
+    EXPAND_INFINITE = (
+        "expand_infinite",
+        CellProfilerExpandShrinkOperation.EXPAND_UNTIL_TOUCHING,
+    )
+    SHRINK_DEFINED_PIXELS = (
+        "shrink_defined_pixels",
+        CellProfilerExpandShrinkOperation.SHRINK_DEFINED_PIXELS,
+        CellProfilerExpandShrinkOperation.SHRINK_BY_MEASUREMENT,
+    )
+    SHRINK_TO_POINT = (
+        "shrink_to_point",
+        CellProfilerExpandShrinkOperation.SHRINK_TO_POINT,
+    )
+    ADD_DIVIDING_LINES = (
+        "add_dividing_lines",
+        CellProfilerExpandShrinkOperation.ADD_DIVIDING_LINES,
+    )
+    DESPUR = ("despur", CellProfilerExpandShrinkOperation.DESPUR)
+    SKELETONIZE = ("skeletonize", CellProfilerExpandShrinkOperation.SKELETONIZE)
+
+    @classmethod
+    def for_cellprofiler_operation(
+        cls, operation: CellProfilerExpandShrinkOperation | str
+    ) -> ExpandShrinkMode:
+        """Return the runtime mode declared for one CellProfiler operation."""
+        resolved = coerce_cellprofiler_enum(
+            CellProfilerExpandShrinkOperation, operation
+        )
+        matches = tuple(
+            mode for mode in cls if resolved in mode.cellprofiler_operations
+        )
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one ExpandOrShrinkObjects mode for operation {resolved.value!r}; found {len(matches)}."
+            )
+        return matches[0]
+
+    def apply(
+        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
+    ) -> np.ndarray:
+        """Return transformed labels for this operation mode."""
+        if self is ExpandShrinkMode.EXPAND_DEFINED_PIXELS:
+            return _expand_defined_pixels(labels, iterations)
+        if self is ExpandShrinkMode.EXPAND_INFINITE:
+            return _expand_until_touching(labels)
+        if self is ExpandShrinkMode.SHRINK_DEFINED_PIXELS:
+            return _shrink_defined_pixels(labels, iterations, fill_holes)
+        if self is ExpandShrinkMode.SHRINK_TO_POINT:
+            return _shrink_to_point(labels, fill_holes)
+        if self is ExpandShrinkMode.ADD_DIVIDING_LINES:
+            return _add_dividing_lines(labels)
+        if self is ExpandShrinkMode.DESPUR:
+            return _despur(labels, iterations)
+        return _skeletonize_labels(labels)
 
 
 class ResizeObjectsMethod(CellProfilerLiteralEnumMixin, Enum):
@@ -180,135 +243,6 @@ def resize_objects_request_zoom_factors(
         factor_y=factor_y,
         factor_x=factor_x,
     )
-
-
-class ExpandShrinkOperationStrategy(
-    EnumKeyedStrategyMixin[ExpandShrinkMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal CellProfiler ExpandOrShrinkObjects operation strategy."""
-
-    __enum_member_attr__ = "mode"
-    mode: ClassVar[ExpandShrinkMode | None] = None
-    cellprofiler_operations: ClassVar[
-        tuple[CellProfilerExpandShrinkOperation, ...]
-    ] = ()
-
-    @classmethod
-    def mode_for_cellprofiler_operation(
-        cls, operation: CellProfilerExpandShrinkOperation | str
-    ) -> ExpandShrinkMode:
-        """Return the runtime mode declared for one CellProfiler operation."""
-        resolved = coerce_cellprofiler_enum(
-            CellProfilerExpandShrinkOperation, operation
-        )
-        matches = tuple(
-            (
-                strategy_type.mode
-                for strategy_type in cls.registered_strategy_types()
-                if resolved in strategy_type.cellprofiler_operations
-            )
-        )
-        if len(matches) != 1 or not isinstance(matches[0], ExpandShrinkMode):
-            raise ValueError(
-                f"Expected exactly one ExpandOrShrinkObjects mode for operation {resolved.value!r}; found {len(matches)}."
-            )
-        return matches[0]
-
-    @abstractmethod
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        """Return transformed labels for this operation mode."""
-
-
-class ExpandDefinedPixelsStrategy(ExpandShrinkOperationStrategy):
-    """Expand labeled objects by a fixed pixel radius."""
-
-    mode = ExpandShrinkMode.EXPAND_DEFINED_PIXELS
-    cellprofiler_operations = (
-        CellProfilerExpandShrinkOperation.EXPAND_DEFINED_PIXELS,
-        CellProfilerExpandShrinkOperation.EXPAND_BY_MEASUREMENT,
-    )
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _expand_defined_pixels(labels, iterations)
-
-
-class ExpandInfiniteStrategy(ExpandShrinkOperationStrategy):
-    """Expand labeled objects until all background is assigned."""
-
-    mode = ExpandShrinkMode.EXPAND_INFINITE
-    cellprofiler_operations = (CellProfilerExpandShrinkOperation.EXPAND_UNTIL_TOUCHING,)
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _expand_until_touching(labels)
-
-
-class ShrinkDefinedPixelsStrategy(ExpandShrinkOperationStrategy):
-    """Shrink labeled objects by a fixed pixel radius."""
-
-    mode = ExpandShrinkMode.SHRINK_DEFINED_PIXELS
-    cellprofiler_operations = (
-        CellProfilerExpandShrinkOperation.SHRINK_DEFINED_PIXELS,
-        CellProfilerExpandShrinkOperation.SHRINK_BY_MEASUREMENT,
-    )
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _shrink_defined_pixels(labels, iterations, fill_holes)
-
-
-class ShrinkToPointStrategy(ExpandShrinkOperationStrategy):
-    """Shrink each object to its center point."""
-
-    mode = ExpandShrinkMode.SHRINK_TO_POINT
-    cellprofiler_operations = (CellProfilerExpandShrinkOperation.SHRINK_TO_POINT,)
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _shrink_to_point(labels, fill_holes)
-
-
-class AddDividingLinesStrategy(ExpandShrinkOperationStrategy):
-    """Remove touching object boundary pixels."""
-
-    mode = ExpandShrinkMode.ADD_DIVIDING_LINES
-    cellprofiler_operations = (CellProfilerExpandShrinkOperation.ADD_DIVIDING_LINES,)
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _add_dividing_lines(labels)
-
-
-class DespurStrategy(ExpandShrinkOperationStrategy):
-    """Remove object spurs by repeated opening."""
-
-    mode = ExpandShrinkMode.DESPUR
-    cellprofiler_operations = (CellProfilerExpandShrinkOperation.DESPUR,)
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _despur(labels, iterations)
-
-
-class SkeletonizeStrategy(ExpandShrinkOperationStrategy):
-    """Reduce each object to a skeleton."""
-
-    mode = ExpandShrinkMode.SKELETONIZE
-    cellprofiler_operations = (CellProfilerExpandShrinkOperation.SKELETONIZE,)
-
-    def apply(
-        self, labels: np.ndarray, *, iterations: int, fill_holes: bool
-    ) -> np.ndarray:
-        return _skeletonize_labels(labels)
 
 
 def _apply_label_planes(
@@ -459,9 +393,7 @@ def _execute_split_or_merge_objects(
         parent_labels=parent_array,
         morphology_backend_provider=morphology_backend_provider,
     )
-    output_labels = SplitOrMergeOperationStrategy.for_enum_member(
-        request.operation
-    ).execute(request)
+    output_labels = request.operation.execute(request)
     stats = SplitOrMergeStats(
         slice_index=0,
         input_object_count=int(request.input_object_count),

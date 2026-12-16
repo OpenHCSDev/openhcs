@@ -13,13 +13,19 @@ class SpatialBinMethod(Enum):
     MAX = "max"
     MIN = "min"
 
+    def reduce(self, ops, array, axis: tuple[int, ...]):
+        return getattr(ops, self.value)(array, axis)
+
 
 class StackProjectionMethod(Enum):
-    """Leading-axis projections served by ``image_stack_operations.StackProjection``."""
+    """Leading-axis projections served by ``image_stack_operations``."""
 
     MAX = "max_projection"
     MEAN = "mean_projection"
     MIN = "min_projection"
+
+    def reduce_axis0(self, ops, stack):
+        return getattr(ops, self.name.lower())(stack, 0)
 
 
 class EdgeMagnitudeMethod(Enum):
