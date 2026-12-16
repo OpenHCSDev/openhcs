@@ -118,6 +118,15 @@ def _sorted_percentiles(
     return sorted_vals[low_idx], sorted_vals[high_idx]
 
 
+def _stretch_tf_percentile_range(
+    tensor: Any, p_low: Any, p_high: Any, target_min: float, target_max: float
+) -> Any:
+    if p_high == p_low:
+        return tf.ones_like(tensor, dtype=tf.float32) * target_min
+    clipped = tf.clip_by_value(tf.cast(tensor, tf.float32), p_low, p_high)
+    return (clipped - p_low) * (target_max - target_min) / (p_high - p_low) + target_min
+
+
 @tensorflow_func
 def percentile_normalize(
     image: tf.Tensor,
@@ -142,19 +151,15 @@ def percentile_normalize(
         Normalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-    result_list = []
-
-    for z in range(image.shape[0]):
-        p_low, p_high = _sorted_percentiles(image[z], low_percentile, high_percentile)
-        if p_high == p_low:
-            result_list.append(tf.ones_like(image[z], dtype=tf.float32) * target_min)
-            continue
-        clipped = tf.clip_by_value(tf.cast(image[z], tf.float32), p_low, p_high)
-        result_list.append(
-            (clipped - p_low) * (target_max - target_min) / (p_high - p_low)
-            + target_min
+    result_list = [
+        _stretch_tf_percentile_range(
+            image[z],
+            *_sorted_percentiles(image[z], low_percentile, high_percentile),
+            target_min,
+            target_max,
         )
-
+        for z in range(image.shape[0])
+    ]
     result = tf.stack(result_list, axis=0)
     return tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
 
@@ -194,13 +199,10 @@ def stack_percentile_normalize(
         p_low = tf.cast(raw_low, tf.float32)
         p_high = tf.cast(raw_high, tf.float32)
 
-    if p_high == p_low:
-        return tf.ones_like(stack) * target_min
-    clipped = tf.clip_by_value(stack, p_low, p_high)
-    normalized = (clipped - p_low) * (target_max - target_min) / (
-        p_high - p_low
-    ) + target_min
-    return tf.cast(normalized, tf.uint16)
+    return tf.cast(
+        _stretch_tf_percentile_range(stack, p_low, p_high, target_min, target_max),
+        tf.uint16,
+    )
 
 
 @tensorflow_func
@@ -217,15 +219,10 @@ def create_composite(
     Returns:
         Composite 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    # Ensure images is a list
     if not isinstance(images, list):
         raise TypeError("images must be a list of TensorFlow tensors")
-
-    # Check for empty list early
     if not images:
         raise ValueError("images list cannot be empty")
-
-    # Validate all images are 3D TensorFlow tensors with the same shape
     for i, img in enumerate(images):
         operations.require_stack(OPERATIONS, img, f"images[{i}]")
         if img.shape != images[0].shape:
@@ -234,49 +231,23 @@ def create_composite(
                 f"images[0] has shape {images[0].shape}, "
                 f"images[{i}] has shape {img.shape}"
             )
-
-    # Default weights if none provided
     if weights is None:
-        # Equal weights for all images
-        weights = [1.0 / len(images)] * len(images)
-    elif not isinstance(weights, list):
-        raise TypeError("weights must be a list of values")
-
-    # Make sure weights list is at least as long as images list
-    if len(weights) < len(images):
-        weights = weights + [0.0] * (len(images) - len(weights))
-    # Truncate weights if longer than images
-    weights = weights[: len(images)]
-
-    first_image = images[0]
-    shape = first_image.shape
-    dtype = first_image.dtype
-
-    # Create empty composite
-    composite = tf.zeros(shape, dtype=tf.float32)
-    total_weight = 0.0
-
-    # Add each image with its weight
-    for i, image in enumerate(images):
-        weight = weights[i]
-        if weight <= 0.0:
-            continue
-
-        # Add to composite
-        composite += tf.cast(image, tf.float32) * weight
-        total_weight += weight
-
-    # Normalize by total weight
-    if total_weight > 0:
-        composite /= total_weight
-
-    # Convert back to original dtype (usually uint16)
-    if OPERATIONS.dtype_name(dtype) in operations.CLAMPED_INTEGER_DTYPES:
-        composite = tf.cast(tf.clip_by_value(composite, 0, dtype.max), dtype)
+        normalized_weights = operations.equal_composite_weights(len(images))
     else:
-        composite = tf.cast(composite, dtype)
+        if not isinstance(weights, list):
+            raise TypeError("weights must be a list of values")
+        padded = (weights + [0.0] * len(images))[: len(images)]
+        normalized_weights = operations.normalize_composite_weights(padded, len(images))
 
-    return composite
+    dtype = images[0].dtype
+    composite = tf.zeros(images[0].shape, dtype=tf.float32)
+    for image, weight in zip(images, normalized_weights):
+        if weight > 0.0:
+            composite += tf.cast(image, tf.float32) * weight
+
+    if OPERATIONS.dtype_name(dtype) in operations.CLAMPED_INTEGER_DTYPES:
+        return tf.cast(tf.clip_by_value(composite, 0, dtype.max), dtype)
+    return tf.cast(composite, dtype)
 
 
 @artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))
@@ -365,54 +336,36 @@ def stack_equalize_histogram(
     Returns:
         Equalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, stack)
+    def _normalize_cdf(cdf: Any, input_dtype: Any) -> Any:
+        if tf.reduce_max(cdf) <= 0:
+            return cdf
+        scale = (
+            float(input_dtype.max)
+            if OPERATIONS.dtype_name(input_dtype) in operations.CLAMPED_INTEGER_DTYPES
+            else 1.0
+        )
+        return scale * cdf / tf.cast(cdf[-1], tf.float32)
 
-    # Remember input dtype to preserve it
-    input_dtype = stack.dtype
-
-    # TensorFlow doesn't have a direct histogram equalization function
-    # We'll implement it manually
-
-    # Flatten the entire stack to compute the global histogram
-    flat_stack = tf.reshape(tf.cast(stack, tf.float32), [-1])
-
-    # Calculate the histogram
-    # TensorFlow doesn't have a direct equivalent to numpy's histogram
-    # We'll use tf.histogram_fixed_width
-    hist = tf.histogram_fixed_width(flat_stack, [range_min, range_max], nbins=bins)
-
-    # Calculate cumulative distribution function (CDF)
-    cdf = tf.cumsum(hist)
-
-    # Normalize the CDF to the input dtype range
-    # Avoid division by zero
-    if tf.reduce_max(cdf) > 0:
-        if OPERATIONS.dtype_name(input_dtype) in operations.CLAMPED_INTEGER_DTYPES:
-            cdf = float(input_dtype.max) * cdf / tf.cast(cdf[-1], tf.float32)
-        else:
-            # For float dtypes, normalize to [0, 1]
-            cdf = cdf / tf.cast(cdf[-1], tf.float32)
-
-    # We don't need bin width for the lookup table approach
-
-    # Scale input values to bin indices
-    indices = tf.cast(
-        tf.clip_by_value(
-            tf.math.floor((flat_stack - range_min) / (range_max - range_min) * bins),
-            0,
-            bins - 1,
+    return operations.equalize_histogram_lut(
+        OPERATIONS,
+        stack,
+        bins,
+        range_min,
+        range_max,
+        flatten=lambda s: tf.reshape(tf.cast(s, tf.float32), [-1]),
+        histogram=lambda flat: tf.histogram_fixed_width(
+            flat, [range_min, range_max], nbins=bins
         ),
-        tf.int32,
+        cumsum=tf.cumsum,
+        normalize_cdf=_normalize_cdf,
+        bin_indices=lambda flat, lo, hi, n: tf.cast(
+            tf.clip_by_value(tf.math.floor((flat - lo) / (hi - lo) * n), 0, n - 1),
+            tf.int32,
+        ),
+        gather=tf.gather,
+        reshape=tf.reshape,
+        finalize=tf.cast,
     )
-
-    # Look up CDF values
-    equalized_flat = tf.gather(cdf, indices)
-
-    # Reshape back to original shape
-    equalized_stack = tf.reshape(equalized_flat, stack.shape)
-
-    # Convert back to input dtype
-    return tf.cast(equalized_stack, input_dtype)
 
 
 @tensorflow_func

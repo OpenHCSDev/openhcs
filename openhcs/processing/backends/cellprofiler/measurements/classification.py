@@ -491,13 +491,8 @@ class _SingleMeasurementClassificationMethodBehavior(_ClassificationMethodBehavi
             retained_image_name = normalized_symbol_name(
                 str(invocation.kwargs_dict.get("retained_image_name") or "")
             )
-            if retained_image_name is None:
-                return tuple(
-                    module_type._block_with_scalar_classification_output(block)
-                    for block in blocks
-                )
             return tuple(
-                module_type._block_with_retained_scalar_classification_output(
+                module_type._block_with_scalar_classification_output(
                     block, retained_image_name=retained_image_name
                 )
                 for block in blocks

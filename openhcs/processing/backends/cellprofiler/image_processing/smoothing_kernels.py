@@ -12,22 +12,16 @@ import cv2
 
 
 
-@dataclass(frozen=True, slots=True)
-class GaussianKernel1D:
-    """One-dimensional constant-boundary Gaussian kernel authority."""
-
-    sigma: float
-
-    @property
-    def array(self) -> np.ndarray:
-        sigma = float(self.sigma)
-        if sigma <= 0:
-            return np.ones((1,), dtype=np.float64)
-        radius = max(1, int(round(4.0 * sigma)))
-        coordinates = np.arange(-radius, radius + 1, dtype=np.float64)
-        kernel = np.exp(-0.5 * (coordinates / sigma) ** 2)
-        kernel /= np.sum(kernel)
-        return kernel.astype(np.float64, copy=False)
+def gaussian_kernel_1d(sigma: float) -> np.ndarray:
+    """Return a 1D constant-boundary Gaussian kernel."""
+    sigma = float(sigma)
+    if sigma <= 0:
+        return np.ones((1,), dtype=np.float64)
+    radius = max(1, int(round(4.0 * sigma)))
+    coordinates = np.arange(-radius, radius + 1, dtype=np.float64)
+    kernel = np.exp(-0.5 * (coordinates / sigma) ** 2)
+    kernel /= np.sum(kernel)
+    return kernel.astype(np.float64, copy=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +79,7 @@ class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
 
         image_array = self.image_array
         mask_array = None if self.mask is None else self.mask_array
-        kernel = GaussianKernel1D(self.sigma).array.astype(np.float32, copy=False)
+        kernel = gaussian_kernel_1d(self.sigma).astype(np.float32, copy=False)
         if mask_array is None:
             filtered = cv2.sepFilter2D(
                 image_array, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT

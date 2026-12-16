@@ -38,28 +38,23 @@ class StatisticsFeatureSeries:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class LocShrinkMeanStd:
+def _loc_shrink_mean_std(
+    raw_labels: np.ndarray, values: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Grouped mean/std summary for CellProfiler statistics calculations."""
+    ncols = values.shape[1]
+    labels, labnum, xs = _loc_vector_labels(raw_labels)
+    avers = np.zeros((labnum, ncols))
+    stds = avers.copy()
 
-    labels: np.ndarray
-    values: np.ndarray
-
-    def compute(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        ncols = self.values.shape[1]
-        labels, labnum, xs = _loc_vector_labels(self.labels)
-        avers = np.zeros((labnum, ncols))
-        stds = avers.copy()
-
-        for ilab in range(labnum):
-            labinds = labels == ilab
-            labmatr = self.values[labinds, :]
-            if labmatr.shape[0] == 1:
-                avers[ilab, :] = labmatr[0, :]
-            else:
-                avers[ilab, :] = np.mean(labmatr, 0)
-                stds[ilab, :] = np.std(labmatr, 0)
-        return xs, avers, stds
+    for ilab in range(labnum):
+        labmatr = values[labels == ilab, :]
+        if labmatr.shape[0] == 1:
+            avers[ilab, :] = labmatr[0, :]
+        else:
+            avers[ilab, :] = np.mean(labmatr, 0)
+            stds[ilab, :] = np.std(labmatr, 0)
+    return xs, avers, stds
 
 
 def _loc_vector_labels(x: np.ndarray) -> Tuple[np.ndarray, int, np.ndarray]:
@@ -100,7 +95,7 @@ def _z_factors(
         xs: Ordered unique doses
         avers: Ordered average values
     """
-    xs, avers, stds = LocShrinkMeanStd(xcol, ymatr).compute()
+    xs, avers, stds = _loc_shrink_mean_std(xcol, ymatr)
 
     # Z' factor from positive and negative controls (extremes by dose)
     zrange = np.abs(avers[0, :] - avers[-1, :])
@@ -148,7 +143,7 @@ def _v_factors(xcol: np.ndarray, ymatr: np.ndarray) -> np.ndarray:
     Returns:
         v: V factors for each measurement
     """
-    xs, avers, stds = LocShrinkMeanStd(xcol, ymatr).compute()
+    xs, avers, stds = _loc_shrink_mean_std(xcol, ymatr)
     vrange = np.max(avers, 0) - np.min(avers, 0)
 
     vstd = np.zeros(len(vrange))

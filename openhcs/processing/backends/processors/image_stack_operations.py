@@ -320,6 +320,32 @@ def stack_equalize_histogram(
     return equalized.astype(input_dtype)
 
 
+def equalize_histogram_lut(
+    ops: ArrayLibrary,
+    stack: Any,
+    bins: int,
+    range_min: float,
+    range_max: float,
+    *,
+    flatten: Callable[[Any], Any],
+    histogram: Callable[[Any], Any],
+    cumsum: Callable[[Any], Any],
+    normalize_cdf: Callable[[Any, Any], Any],
+    bin_indices: Callable[[Any, float, float, int], Any],
+    gather: Callable[[Any, Any], Any],
+    reshape: Callable[[Any, Any], Any],
+    finalize: Callable[[Any, Any], Any],
+) -> Any:
+    """Equalize a 3D stack via a normalized global CDF lookup table."""
+
+    require_stack(ops, stack)
+    input_dtype = stack.dtype
+    flat_stack = flatten(stack)
+    cdf = normalize_cdf(cumsum(histogram(flat_stack)), input_dtype)
+    indices = bin_indices(flat_stack, range_min, range_max, bins)
+    return finalize(reshape(gather(cdf, indices), stack.shape), input_dtype)
+
+
 def dtype_target_range(dtype: Any) -> tuple[float, float]:
     """The natural intensity range of ``dtype``: integer limits, or [0, 1]."""
 

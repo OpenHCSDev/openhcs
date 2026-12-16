@@ -278,98 +278,79 @@ class CeilingRoundingStrategy(RoundingStrategy):
         return np.ceil(value)
 
 
-@dataclass(frozen=True)
-class MathOperandSliceAlignment:
+def _aligned_math_operands(
+    request: MathCalculationRequest,
+) -> tuple[tuple[int, MathOperandSliceValue, MathOperandSliceValue], ...] | None:
     """Slice alignment policy for CalculateMath runtime operands."""
-
-    request: MathCalculationRequest
-
-    @property
-    def aligned_operands(
-        self,
-    ) -> tuple[tuple[int, MathOperandSliceValue, MathOperandSliceValue], ...] | None:
-        operand1 = self.request.operand1.value
-        operand2 = self.request.operand2.value
-        aligned_values = tuple(
-            (
-                value
-                for value in (operand1, operand2)
-                if isinstance(value, RuntimeSliceAlignedValueSet)
-            )
+    operand1 = request.operand1.value
+    operand2 = request.operand2.value
+    aligned_values = tuple(
+        value
+        for value in (operand1, operand2)
+        if isinstance(value, RuntimeSliceAlignedValueSet)
+    )
+    if not aligned_values:
+        return None
+    slice_count = aligned_values[0].slice_count
+    if any(value.slice_count != slice_count for value in aligned_values[1:]):
+        counts = tuple(value.slice_count for value in aligned_values)
+        raise ValueError(
+            "CalculateMath aligned operand cardinalities must match exactly; "
+            f"got {counts!r}."
         )
-        if not aligned_values:
-            return None
-        slice_count = aligned_values[0].slice_count
-        if any(value.slice_count != slice_count for value in aligned_values[1:]):
-            counts = tuple(value.slice_count for value in aligned_values)
-            raise ValueError(
-                "CalculateMath aligned operand cardinalities must match exactly; "
-                f"got {counts!r}."
-            )
-        return tuple(
-            (
-                slice_index,
-                RuntimeSliceProjection.value_for_slice(operand1, projection),
-                RuntimeSliceProjection.value_for_slice(operand2, projection),
-            )
-            for slice_index in range(slice_count)
-            for projection in (
-                RuntimePlaneAxisValueProjection.from_selected_plane(
-                    axis=RuntimeSlicePlaneAxis,
-                    plane_index=slice_index,
-                    axis_size=slice_count,
-                ),
-            )
+    return tuple(
+        (
+            slice_index,
+            RuntimeSliceProjection.value_for_slice(operand1, projection),
+            RuntimeSliceProjection.value_for_slice(operand2, projection),
         )
+        for slice_index in range(slice_count)
+        for projection in (
+            RuntimePlaneAxisValueProjection.from_selected_plane(
+                axis=RuntimeSlicePlaneAxis,
+                plane_index=slice_index,
+                axis_size=slice_count,
+            ),
+        )
+    )
 
 
-@dataclass(frozen=True)
-class MathResultRows:
+def _math_result_rows(
+    result: Any,
+    request: MathCalculationRequest,
+    slice_index: int = 0,
+) -> MathResultColumnarRows:
     """Project CalculateMath scalar/vector outputs into exact measurement rows."""
-
-    result: Any
-    request: MathCalculationRequest
-    slice_index: int = 0
-
-    @property
-    def rows(self) -> MathResultColumnarRows:
-        result_values = np.asarray(self.result, dtype=float)
-        feature_name = f"Math_{self.request.output_name}"
-        flat_results = result_values.reshape(-1)
-        object_names = self.request.object_names if result_values.ndim > 0 else (None,)
-        object_count = len(flat_results)
-        row_count = object_count * len(object_names)
-        object_labels = (
-            np.tile(np.arange(1, object_count + 1), len(object_names))
-            if result_values.ndim > 0
-            else (None,)
+    result_values = np.asarray(result, dtype=float)
+    feature_name = f"Math_{request.output_name}"
+    flat_results = result_values.reshape(-1)
+    object_names = request.object_names if result_values.ndim > 0 else (None,)
+    object_count = len(flat_results)
+    row_count = object_count * len(object_names)
+    object_labels = (
+        np.tile(np.arange(1, object_count + 1), len(object_names))
+        if result_values.ndim > 0
+        else (None,)
+    )
+    return MathResultColumnarRows(
+        MappingProxyType(
+            {
+                "slice_index": np.full(row_count, slice_index, dtype=np.int64),
+                "object_name": tuple(
+                    object_name
+                    for object_name in object_names
+                    for _index in range(object_count)
+                ),
+                MeasurementRowAxisField.OBJECT_LABEL.value: object_labels,
+                "output_name": (request.output_name,) * row_count,
+                MeasurementRowAxisField.FEATURE_NAME.value: (feature_name,) * row_count,
+                MeasurementRowValueField.RESULT_VALUE.value: np.tile(
+                    flat_results,
+                    len(object_names),
+                ),
+            }
         )
-        return MathResultColumnarRows(
-            MappingProxyType(
-                {
-                    "slice_index": np.full(
-                        row_count,
-                        self.slice_index,
-                        dtype=np.int64,
-                    ),
-                    "object_name": tuple(
-                        (
-                            object_name
-                            for object_name in object_names
-                            for _index in range(object_count)
-                        )
-                    ),
-                    MeasurementRowAxisField.OBJECT_LABEL.value: object_labels,
-                    "output_name": (self.request.output_name,) * row_count,
-                    MeasurementRowAxisField.FEATURE_NAME.value: (feature_name,)
-                    * row_count,
-                    MeasurementRowValueField.RESULT_VALUE.value: np.tile(
-                        flat_results,
-                        len(object_names),
-                    ),
-                }
-            )
-        )
+    )
 
 
 @dataclass(frozen=True)
@@ -380,20 +361,20 @@ class CalculateMathExecution:
 
     @property
     def result_rows(self) -> ColumnarRows:
-        aligned_operands = MathOperandSliceAlignment(self.request).aligned_operands
+        aligned_operands = _aligned_math_operands(self.request)
         if aligned_operands is None:
-            return MathResultRows(self.scalar_result(self.request), self.request).rows
+            return _math_result_rows(self.scalar_result(self.request), self.request)
         row_batches: list[ColumnarRows] = []
         for slice_index, operand1_value, operand2_value in aligned_operands:
             slice_request = self.request.for_operand_values(
                 operand1_value=operand1_value, operand2_value=operand2_value
             )
             row_batches.append(
-                MathResultRows(
+                _math_result_rows(
                     self.scalar_result(slice_request),
                     slice_request,
                     slice_index,
-                ).rows
+                )
             )
         return ConcatenatedColumnarRows(tuple(row_batches))
 
