@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Self, TypedDict
@@ -9,36 +10,166 @@ from typing import Self, TypedDict
 import numpy as np
 
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
+    ThresholdPrimitiveBackendStrategy,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE,
+    CELLPROFILER_LOG_MULTI_OTSU_BIN_CENTER_OFFSET,
     CELLPROFILER_LOG_MULTI_OTSU_BINS,
     CELLPROFILER_MULTI_OTSU_BINS,
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
     CellProfilerVarianceMethod,
+    threshold_histogram_bin_width,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
+
+
+@dataclass(frozen=True)
+class GlobalThresholdRequest:
+    """Context needed by one CellProfiler global threshold method."""
+
+    primitives: ThresholdPrimitiveBackendStrategy
+    threshold_image: np.ndarray
+    threshold_mask: np.ndarray | None
+    values: np.ndarray
+    assignment: CellProfilerThresholdAssignment
+    log_transform: bool
+    proven_unit_interval_scale: int | None
+    method_parameters: GlobalThresholdMethodParameters
+
+
+def _global_otsu_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.primitives.otsu_threshold(request.values)
+
+
+def _global_minimum_cross_entropy_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.primitives.minimum_cross_entropy_threshold(
+        request.threshold_image,
+        request.threshold_mask,
+        proven_unit_interval_scale=request.proven_unit_interval_scale,
+    )
+
+
+def _global_robust_background_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.method_parameters.robust_background.threshold(request.values)
+
+
+def _global_multi_otsu_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    bin_wanted = (
+        0 if request.assignment is CellProfilerThresholdAssignment.FOREGROUND else 1
+    )
+    nbins = request.method_parameters.multiotsu_nbins
+    thresholds = request.primitives.multiotsu_thresholds(request.values, nbins=nbins)
+    threshold = float(thresholds[bin_wanted])
+    if request.log_transform:
+        threshold += (
+            threshold_histogram_bin_width(request.values, nbins)
+            * CELLPROFILER_LOG_MULTI_OTSU_BIN_CENTER_OFFSET
+        )
+    return threshold
+
+
+def _global_sauvola_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return float(
+        np.mean(
+            request.primitives.sauvola_threshold_image(
+                request.values.reshape(1, -1),
+                window_size=request.method_parameters.sauvola_window_size,
+            )
+        )
+    )
+
+
+def _global_max_intensity_percentage_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return float(
+        np.max(request.values) * request.method_parameters.max_intensity_fraction
+    )
+
+
+def _global_li_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.primitives.li_threshold(request.values)
+
+
+def _global_triangle_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.primitives.triangle_threshold(request.values)
+
+
+def _global_isodata_threshold(
+    _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    return request.primitives.isodata_threshold(request.values)
+
+
+def _unsupported_global_threshold(
+    method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
+) -> float:
+    del request
+    raise NotImplementedError(f"Threshold method {method} not supported.")
 
 
 class CellProfilerThresholdMethod(CellProfilerEnumAttributeMixin, Enum):
     """Closed CP threshold methods with global-threshold source semantics."""
 
+    _uses_raw_global_threshold_source: bool
+    _uses_raw_global_threshold_source_when_log_transformed: bool
+    _global_threshold_fn: Callable[
+        [CellProfilerThresholdMethod, GlobalThresholdRequest], float
+    ]
+
     __cellprofiler_attribute_names__ = (
         "_uses_raw_global_threshold_source",
         "_uses_raw_global_threshold_source_when_log_transformed",
+        "_global_threshold_fn",
     )
-    OTSU = ("Otsu", True, False)
-    MINIMUM_CROSS_ENTROPY = ("Minimum Cross-Entropy", True, False)
-    ROBUST_BACKGROUND = ("Robust Background", False, False)
-    MULTI_OTSU = ("Multi-Otsu", False, True)
-    SAUVOLA = ("Sauvola", False, False)
-    MAX_INTENSITY_PERCENTAGE = ("Max Intensity Percentage", False, False)
-    MANUAL = ("Manual", False, False)
-    MEASUREMENT = ("Measurement", False, False)
-    LI = ("Li", True, False)
-    TRIANGLE = ("Triangle", False, False)
-    ISODATA = ("Isodata", False, False)
+    OTSU = ("Otsu", True, False, _global_otsu_threshold)
+    MINIMUM_CROSS_ENTROPY = (
+        "Minimum Cross-Entropy",
+        True,
+        False,
+        _global_minimum_cross_entropy_threshold,
+    )
+    ROBUST_BACKGROUND = (
+        "Robust Background",
+        False,
+        False,
+        _global_robust_background_threshold,
+    )
+    MULTI_OTSU = ("Multi-Otsu", False, True, _global_multi_otsu_threshold)
+    SAUVOLA = ("Sauvola", False, False, _global_sauvola_threshold)
+    MAX_INTENSITY_PERCENTAGE = (
+        "Max Intensity Percentage",
+        False,
+        False,
+        _global_max_intensity_percentage_threshold,
+    )
+    MANUAL = ("Manual", False, False, _unsupported_global_threshold)
+    MEASUREMENT = ("Measurement", False, False, _unsupported_global_threshold)
+    LI = ("Li", True, False, _global_li_threshold)
+    TRIANGLE = ("Triangle", False, False, _global_triangle_threshold)
+    ISODATA = ("Isodata", False, False, _global_isodata_threshold)
+
+    def compute_global_threshold(self, request: GlobalThresholdRequest) -> float:
+        """Compute the unclipped global threshold for this method."""
+        return self._global_threshold_fn(self, request)
 
     @property
     def is_manual(self) -> bool:

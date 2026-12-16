@@ -1,185 +1,26 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import ClassVar, Unpack
+from typing import Unpack
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
 
-from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
-    ThresholdPrimitiveBackendStrategy,
     threshold_primitives,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
-    CELLPROFILER_LOG_MULTI_OTSU_BIN_CENTER_OFFSET,
     CellProfilerThresholdAssignment,
-    threshold_histogram_bin_width,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
     GlobalThresholdKeywordArguments,
     GlobalThresholdMethodParameters,
+    GlobalThresholdRequest,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     clip_threshold,
     threshold_mask_for_image_domain,
 )
 import scipy.interpolate
-
-
-@dataclass(frozen=True)
-class GlobalThresholdRequest:
-    """Context needed by one CellProfiler global threshold method."""
-
-    primitives: ThresholdPrimitiveBackendStrategy
-    threshold_image: np.ndarray
-    threshold_mask: np.ndarray | None
-    values: np.ndarray
-    assignment: CellProfilerThresholdAssignment
-    log_transform: bool
-    proven_unit_interval_scale: int | None
-    method_parameters: GlobalThresholdMethodParameters
-
-
-class GlobalThresholdMethodStrategy(
-    MethodKeyedStrategy[CellProfilerThresholdMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal implementation for one CellProfiler global threshold method."""
-
-    __registry_key__ = "method_label"
-    method: ClassVar[CellProfilerThresholdMethod]
-
-    @classmethod
-    def for_method(
-        cls, method: CellProfilerThresholdMethod
-    ) -> GlobalThresholdMethodStrategy:
-        try:
-            return cls.for_enum_member(method)
-        except KeyError as exc:
-            raise NotImplementedError(
-                f"Threshold method {method} not supported."
-            ) from exc
-
-    @abstractmethod
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        """Compute the unclipped global threshold."""
-
-
-class HelperBackedGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    """Global-threshold strategy whose behavior is declared as a request helper."""
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return float(type(self)._threshold_helper(request))
-
-    @staticmethod
-    @abstractmethod
-    def _threshold_helper(request: GlobalThresholdRequest) -> float:
-        """Compute the method-specific raw threshold."""
-
-
-class MinimumCrossEntropyGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.MINIMUM_CROSS_ENTROPY
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return request.primitives.minimum_cross_entropy_threshold(
-            request.threshold_image,
-            request.threshold_mask,
-            proven_unit_interval_scale=request.proven_unit_interval_scale,
-        )
-
-
-class LiGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.LI
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return request.primitives.li_threshold(request.values)
-
-
-class RobustBackgroundGlobalThresholdStrategy(HelperBackedGlobalThresholdStrategy):
-    method = CellProfilerThresholdMethod.ROBUST_BACKGROUND
-    method_label = method.value
-
-    @staticmethod
-    def _threshold_helper(request: GlobalThresholdRequest) -> float:
-        return request.method_parameters.robust_background.threshold(request.values)
-
-
-class OtsuGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.OTSU
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return request.primitives.otsu_threshold(request.values)
-
-
-class MultiOtsuGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.MULTI_OTSU
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        bin_wanted = (
-            0 if request.assignment is CellProfilerThresholdAssignment.FOREGROUND else 1
-        )
-        nbins = request.method_parameters.multiotsu_nbins
-        thresholds = request.primitives.multiotsu_thresholds(
-            request.values, nbins=nbins
-        )
-        threshold = float(thresholds[bin_wanted])
-        if request.log_transform:
-            threshold += (
-                threshold_histogram_bin_width(request.values, nbins)
-                * CELLPROFILER_LOG_MULTI_OTSU_BIN_CENTER_OFFSET
-            )
-        return threshold
-
-
-class SauvolaGlobalThresholdStrategy(HelperBackedGlobalThresholdStrategy):
-    method = CellProfilerThresholdMethod.SAUVOLA
-    method_label = method.value
-
-    @staticmethod
-    def _threshold_helper(request: GlobalThresholdRequest) -> float:
-        return float(
-            np.mean(
-                request.primitives.sauvola_threshold_image(
-                    request.values.reshape(1, -1),
-                    window_size=request.method_parameters.sauvola_window_size,
-                )
-            )
-        )
-
-
-class TriangleGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.TRIANGLE
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return request.primitives.triangle_threshold(request.values)
-
-
-class IsodataGlobalThresholdStrategy(GlobalThresholdMethodStrategy):
-    method = CellProfilerThresholdMethod.ISODATA
-    method_label = method.value
-
-    def compute(self, request: GlobalThresholdRequest) -> float:
-        return request.primitives.isodata_threshold(request.values)
-
-
-class MaxIntensityPercentageGlobalThresholdStrategy(
-    HelperBackedGlobalThresholdStrategy
-):
-    method = CellProfilerThresholdMethod.MAX_INTENSITY_PERCENTAGE
-    method_label = method.value
-
-    @staticmethod
-    def _threshold_helper(request: GlobalThresholdRequest) -> float:
-        return float(
-            np.max(request.values) * request.method_parameters.max_intensity_fraction
-        )
 
 
 def cellprofiler_get_global_threshold(
@@ -234,7 +75,7 @@ def cellprofiler_get_global_threshold(
     elif np.all(values == values.ravel()[0]):
         threshold = float(values.ravel()[0])
     else:
-        threshold = GlobalThresholdMethodStrategy.for_method(method).compute(
+        threshold = method.compute_global_threshold(
             GlobalThresholdRequest(
                 primitives=primitives,
                 threshold_image=threshold_image,

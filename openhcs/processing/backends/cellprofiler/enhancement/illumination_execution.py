@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -42,7 +42,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     BackendProviderSelectionInput,
     CellProfilerBackendStrategyMixin,
-    MethodKeyedStrategy,
 )
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RectBivariateSpline
@@ -150,9 +149,11 @@ class IlluminationCalculationRequest:
 
     def filter_size(self) -> float:
         phase_started_at = time.perf_counter()
-        filter_size = SmoothingFilterSizeStrategy.for_enum_member(
-            self.filter_size_method
-        ).calculate(self)
+        filter_size = self.filter_size_method.calculate(
+            manual_filter_size=self.manual_filter_size,
+            object_width=self.object_width,
+            spatial_image_shape=self.spatial_image_shape,
+        )
         runtime_profiler.log(
             "cic_filter_size",
             time.perf_counter() - phase_started_at,
@@ -218,9 +219,16 @@ class IlluminationCalculationRequest:
 
     def smooth(self, pixel_data: np.ndarray, filter_size: float) -> np.ndarray:
         phase_started_at = time.perf_counter()
-        smoothed_image = SmoothingPlaneStrategy.for_enum_member(
-            self.smoothing_method
-        ).smooth(self, pixel_data, filter_size)
+        smoothed_image = self.smoothing_method.smooth(
+            pixel_data,
+            filter_size,
+            fit_polynomial=self.fit_polynomial_surface,
+            gaussian_plane=self.gaussian_filter_plane,
+            median_plane=self.smooth_median_plane,
+            average_plane=self.smooth_average_plane,
+            convex_hull_plane=self.smooth_convex_hull_plane,
+            splines_plane=self.smooth_splines_plane,
+        )
         runtime_profiler.log(
             "cic_smoothing",
             time.perf_counter() - phase_started_at,
@@ -283,16 +291,58 @@ class IlluminationCalculationRequest:
     ) -> RuntimeArrayData:
         return metadata.payload_with(image, self.mask_for_output(image))
 
-    def for_request_smooth(self, pixel_data: np.ndarray):
-        """Handle request presence for AverageSmoothingPlaneStrategy.smooth."""
-        if self.mask is not None:
-            mean_val = np.mean(pixel_data[self.mask])
-        else:
-            mean_val = np.mean(pixel_data)
-        return mean_val
+    def smooth_median_plane(
+        self, pixel_data: np.ndarray, filter_size: float
+    ) -> np.ndarray:
+        filter_sigma = max(1, int(filter_size / 2.35 + 0.5))
+        return RankMedianSmoothingBackendStrategy.for_memory_type(
+            backend_provider=self.rank_median_backend_provider
+        ).smooth_background_plane(
+            pixel_data,
+            mask=self.mask,
+            radius=filter_sigma,
+            morphology=self.morphology,
+        )
 
-    def subtract_masked_mean(self, result):
-        """Handle request presence for SplinesSmoothingPlaneStrategy.smooth."""
+    def smooth_convex_hull_plane(
+        self, pixel_data: np.ndarray, filter_size: float
+    ) -> np.ndarray:
+        return ConvexHullSmoothingBackendStrategy.for_memory_type(
+            backend_provider=self.convex_hull_backend_provider
+        ).smooth_background_plane(
+            pixel_data,
+            mask=self.resolved_mask(pixel_data),
+            filter_size=filter_size,
+            morphology=self.morphology,
+        )
+
+    def smooth_average_plane(self, pixel_data: np.ndarray) -> np.ndarray:
+        mean_val = (
+            np.mean(pixel_data[self.mask])
+            if self.mask is not None
+            else np.mean(pixel_data)
+        )
+        return np.full(pixel_data.shape, mean_val, dtype=pixel_data.dtype)
+
+    def smooth_splines_plane(self, pixel_data: np.ndarray) -> np.ndarray:
+        h, w = pixel_data.shape
+        if self.automatic_splines:
+            shortest_side = min(h, w)
+            scale = max(1, shortest_side // 200)
+            n_points = 5
+        else:
+            scale = int(self.spline_rescale)
+            n_points = self.spline_points
+        downsampled = pixel_data[::scale, ::scale]
+        dh, dw = downsampled.shape
+        y_points = np.linspace(0, dh - 1, n_points)
+        x_points = np.linspace(0, dw - 1, n_points)
+        yi = np.clip(np.round(y_points).astype(int), 0, dh - 1)
+        xi = np.clip(np.round(x_points).astype(int), 0, dw - 1)
+        spline = RectBivariateSpline(
+            y_points, x_points, downsampled[np.ix_(yi, xi)], kx=3, ky=3
+        )
+        result = spline(np.linspace(0, dh - 1, h), np.linspace(0, dw - 1, w))
         if self.mask is not None:
             result[self.mask] -= np.mean(result[self.mask])
         else:
@@ -432,176 +482,6 @@ def _prepare_correct_illumination_calculate() -> None:
         manual_filter_size=96,
         rescale_option=RescaleOption.NO,
     )
-
-
-class SmoothingFilterSizeStrategy(
-    MethodKeyedStrategy[FilterSizeMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal filter-size derivation for one closed CellProfiler mode."""
-
-    @abstractmethod
-    def calculate(self, request: IlluminationCalculationRequest) -> float:
-        """Return the smoothing filter size."""
-
-
-class ManualSmoothingFilterSizeStrategy(SmoothingFilterSizeStrategy):
-    method = FilterSizeMethod.MANUALLY
-
-    def calculate(self, request: IlluminationCalculationRequest) -> float:
-        return float(request.manual_filter_size)
-
-
-class ObjectWidthSmoothingFilterSizeStrategy(SmoothingFilterSizeStrategy):
-    method = FilterSizeMethod.OBJECT_SIZE
-
-    def calculate(self, request: IlluminationCalculationRequest) -> float:
-        return request.object_width * 2.35 / 3.5
-
-
-class AutomaticSmoothingFilterSizeStrategy(SmoothingFilterSizeStrategy):
-    method = FilterSizeMethod.AUTOMATIC
-
-    def calculate(self, request: IlluminationCalculationRequest) -> float:
-        return min(30.0, float(np.max(request.spatial_image_shape)) / 40.0)
-
-
-class SmoothingPlaneStrategy(
-    MethodKeyedStrategy[SmoothingMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal smoothing implementation for one closed CellProfiler mode."""
-
-    @abstractmethod
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        """Return the smoothed illumination plane."""
-
-
-class NoSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.NONE
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        del request, filter_size
-        return pixel_data
-
-
-class FitPolynomialSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.FIT_POLYNOMIAL
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        del filter_size
-        return request.fit_polynomial_surface(pixel_data)
-
-
-class GaussianFilterSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.GAUSSIAN_FILTER
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        return request.gaussian_filter_plane(pixel_data, filter_size / 2.35)
-
-
-class MedianFilterSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.MEDIAN_FILTER
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        filter_sigma = max(1, int(filter_size / 2.35 + 0.5))
-        return RankMedianSmoothingBackendStrategy.for_memory_type(
-            backend_provider=request.rank_median_backend_provider
-        ).smooth_background_plane(
-            pixel_data,
-            mask=request.mask,
-            radius=filter_sigma,
-            morphology=request.morphology,
-        )
-
-
-class AverageSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.TO_AVERAGE
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        del filter_size
-        mean_val = request.for_request_smooth(pixel_data)
-        return np.full(pixel_data.shape, mean_val, dtype=pixel_data.dtype)
-
-
-class ConvexHullSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.CONVEX_HULL
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        return ConvexHullSmoothingBackendStrategy.for_memory_type(
-            backend_provider=request.convex_hull_backend_provider
-        ).smooth_background_plane(
-            pixel_data,
-            mask=request.resolved_mask(pixel_data),
-            filter_size=filter_size,
-            morphology=request.morphology,
-        )
-
-
-class SplinesSmoothingPlaneStrategy(SmoothingPlaneStrategy):
-    method = SmoothingMethod.SPLINES
-
-    def smooth(
-        self,
-        request: IlluminationCalculationRequest,
-        pixel_data: np.ndarray,
-        filter_size: float,
-    ) -> np.ndarray:
-        del filter_size
-
-        h, w = pixel_data.shape
-        if request.automatic_splines:
-            shortest_side = min(h, w)
-            scale = max(1, shortest_side // 200)
-            n_points = 5
-        else:
-            scale = int(request.spline_rescale)
-            n_points = request.spline_points
-        downsampled = pixel_data[::scale, ::scale]
-        dh, dw = downsampled.shape
-        y_points = np.linspace(0, dh - 1, n_points)
-        x_points = np.linspace(0, dw - 1, n_points)
-        yi = np.clip(np.round(y_points).astype(int), 0, dh - 1)
-        xi = np.clip(np.round(x_points).astype(int), 0, dw - 1)
-        spline = RectBivariateSpline(
-            y_points, x_points, downsampled[np.ix_(yi, xi)], kx=3, ky=3
-        )
-        result = spline(np.linspace(0, dh - 1, h), np.linspace(0, dw - 1, w))
-        result = request.subtract_masked_mean(result)
-        return result
 
 
 class RankMedianSmoothingBackendStrategy(

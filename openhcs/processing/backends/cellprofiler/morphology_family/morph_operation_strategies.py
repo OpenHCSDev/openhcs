@@ -11,7 +11,6 @@ from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
@@ -54,27 +53,209 @@ EIGHT_NEIGHBOR_KERNEL = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], dtype=np.uin
 FOUR_CONNECTED_KERNEL = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], dtype=np.uint8)
 
 
-class MorphOperation(Enum):
-    """CellProfiler Morph operation names."""
+def _ensure_binary(image: np.ndarray) -> np.ndarray:
+    if image.dtype != bool:
+        return image != 0
+    return image
 
-    BRANCHPOINTS = "branchpoints"
-    BRIDGE = "bridge"
-    CLEAN = "clean"
-    CONVEX_HULL = MORPH_CONVEX_HULL_OPERATION
-    DIAG = "diag"
-    DISTANCE = "distance"
-    ENDPOINTS = "endpoints"
-    FILL = "fill"
-    HBREAK = "hbreak"
-    MAJORITY = "majority"
-    OPENLINES = "openlines"
-    REMOVE = "remove"
-    SHRINK = "shrink"
-    SKELPE = "skelpe"
-    SPUR = "spur"
-    THICKEN = "thicken"
-    THIN = "thin"
-    VBREAK = "vbreak"
+
+def _iterative_convolution_morph(
+    kernels: tuple[np.ndarray, ...],
+    transition: NeighborConvolutionTransition,
+) -> Callable[[MorphOperationRequest], np.ndarray]:
+    def _apply(request: MorphOperationRequest) -> np.ndarray:
+        result = _ensure_binary(request.image).astype(np.float32)
+        for _ in range(request.iterations):
+            for kernel in kernels:
+                neighbor_count = convolve(
+                    result, kernel, mode=MORPH_CONVOLUTION_MODE, cval=0
+                )
+                result = transition(result, neighbor_count)
+        return result
+
+    return _apply
+
+
+def _break_transition(result: np.ndarray, neighbor_count: np.ndarray) -> np.ndarray:
+    return np.where((neighbor_count >= 6) & (result > 0), 0.0, result)
+
+
+def _thinning_morph(request: MorphOperationRequest) -> np.ndarray:
+    binary = _ensure_binary(request.image)
+    return thin(binary, max_num_iter=request.iterations).astype(np.float32)
+
+
+def _convex_hull(
+    image: np.ndarray, morphology: MorphologyBackendStrategy
+) -> np.ndarray:
+    binary = _ensure_binary(image)
+    if not np.any(binary):
+        return np.zeros_like(image, dtype=np.float32)
+    return morphology.convex_hull_image(binary).astype(np.float32)
+
+
+def _diag(image: np.ndarray, iterations: int = 1) -> np.ndarray:
+    result = _ensure_binary(image).astype(np.float32)
+    struct = np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]], dtype=bool)
+    for _ in range(iterations):
+        dilated = binary_dilation(result > 0, structure=struct)
+        result = np.maximum(result, dilated.astype(np.float32))
+    return result
+
+
+def _distance(image: np.ndarray, rescale: bool = True) -> np.ndarray:
+    binary = _ensure_binary(image)
+    dist = distance_transform_edt(binary)
+    if rescale and dist.max() > 0:
+        dist = dist / dist.max()
+    return dist.astype(np.float32)
+
+
+class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
+    """Registered structuring-element authority for Morph OPENLINES angles."""
+
+    __registry_config__ = RegistryConfig(
+        registry_dict=LazyDiscoveryDict(enable_cache=False),
+        key_attribute="angle",
+        skip_if_no_key=True,
+        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+    )
+    angle: ClassVar[int | None] = None
+
+    @classmethod
+    def registered_elements(cls) -> tuple[OpenLineStructuringElement, ...]:
+        return tuple((strategy_type() for strategy_type in cls.__registry__.values()))
+
+    @abstractmethod
+    def structure(self, line_length: int) -> np.ndarray:
+        """Return this angle's line structuring element."""
+
+
+def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
+    binary = _ensure_binary(image)
+    result = np.zeros_like(binary)
+    for element in OpenLineStructuringElement.registered_elements():
+        struct = element.structure(line_length)
+        eroded = binary_erosion(binary, structure=struct)
+        dilated = binary_dilation(eroded, structure=struct)
+        result = result | dilated
+    return result.astype(np.float32)
+
+
+def _skelpe(image: np.ndarray) -> np.ndarray:
+    binary = _ensure_binary(image)
+    return skeletonize(binary).astype(np.float32)
+
+
+def _thicken(image: np.ndarray, iterations: int = 1) -> np.ndarray:
+    result = _ensure_binary(image)
+    for _ in range(iterations):
+        result = binary_dilation(result)
+    return result.astype(np.float32)
+
+
+def convex_hull_morph_operation(request: MorphOperationRequest) -> np.ndarray:
+    """Run Morph CONVEX_HULL through the configured morphology backend."""
+    morphology = MorphologyBackendStrategy.for_memory_type(
+        request.memory_type, backend_provider=request.backend_provider
+    )
+    return _convex_hull(request.image, morphology)
+
+
+NeighborConvolutionTransition = Callable[[np.ndarray, np.ndarray], np.ndarray]
+
+_BRIDGE_KERNELS = (
+    np.array([[1, 0, 0], [0, 0, 0], [0, 0, 1]]),
+    np.array([[0, 0, 1], [0, 0, 0], [1, 0, 0]]),
+    np.array([[0, 1, 0], [0, 0, 0], [0, 1, 0]]),
+    np.array([[0, 0, 0], [1, 0, 1], [0, 0, 0]]),
+)
+_HBREAK_KERNEL = np.array([[1, 1, 1], [0, 1, 0], [1, 1, 1]], dtype=np.float32)
+_MAJORITY_KERNEL = np.ones((3, 3), dtype=np.float32)
+_VBREAK_KERNEL = np.array([[1, 0, 1], [1, 1, 1], [1, 0, 1]], dtype=np.float32)
+
+
+class MorphOperation(Enum):
+    """CellProfiler Morph operation names and implementations."""
+
+    _apply_fn: Callable[[MorphOperationRequest], np.ndarray]
+
+    def __new__(
+        cls,
+        value: str,
+        apply_fn: Callable[[MorphOperationRequest], np.ndarray],
+    ) -> MorphOperation:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._apply_fn = apply_fn
+        return member
+
+    BRANCHPOINTS = ("branchpoints", lambda req: _branchpoints(req.image))
+    BRIDGE = (
+        "bridge",
+        _iterative_convolution_morph(
+            _BRIDGE_KERNELS,
+            lambda result, neighbor_count: np.where(neighbor_count == 2, 1.0, result),
+        ),
+    )
+    CLEAN = (
+        "clean",
+        _iterative_convolution_morph(
+            (EIGHT_NEIGHBOR_KERNEL,),
+            lambda result, neighbor_count: np.where(neighbor_count == 0, 0.0, result),
+        ),
+    )
+    CONVEX_HULL = (MORPH_CONVEX_HULL_OPERATION, convex_hull_morph_operation)
+    DIAG = ("diag", lambda req: _diag(req.image, req.iterations))
+    DISTANCE = ("distance", lambda req: _distance(req.image, req.rescale_values))
+    ENDPOINTS = ("endpoints", lambda req: _endpoints(req.image))
+    FILL = (
+        "fill",
+        _iterative_convolution_morph(
+            (EIGHT_NEIGHBOR_KERNEL,),
+            lambda result, neighbor_count: np.where(neighbor_count == 8, 1.0, result),
+        ),
+    )
+    HBREAK = (
+        "hbreak",
+        _iterative_convolution_morph((_HBREAK_KERNEL,), _break_transition),
+    )
+    MAJORITY = (
+        "majority",
+        _iterative_convolution_morph(
+            (_MAJORITY_KERNEL,),
+            lambda _result, neighbor_count: (neighbor_count >= 5).astype(np.float32),
+        ),
+    )
+    OPENLINES = ("openlines", lambda req: _openlines(req.image, req.line_length))
+    REMOVE = (
+        "remove",
+        _iterative_convolution_morph(
+            (FOUR_CONNECTED_KERNEL,),
+            lambda result, neighbor_count: np.where(neighbor_count == 4, 0.0, result),
+        ),
+    )
+    SHRINK = ("shrink", _thinning_morph)
+    SKELPE = ("skelpe", lambda req: _skelpe(req.image))
+    SPUR = (
+        "spur",
+        _iterative_convolution_morph(
+            (EIGHT_NEIGHBOR_KERNEL,),
+            lambda result, neighbor_count: np.where(
+                (neighbor_count == 1) & (result > 0), 0.0, result
+            ),
+        ),
+    )
+    THICKEN = ("thicken", lambda req: _thicken(req.image, req.iterations))
+    THIN = ("thin", _thinning_morph)
+    VBREAK = (
+        "vbreak",
+        _iterative_convolution_morph((_VBREAK_KERNEL,), _break_transition),
+    )
+
+    def apply(self, request: MorphOperationRequest) -> np.ndarray:
+        """Apply this Morph operation to the runtime request."""
+        return self._apply_fn(request)
 
 
 def _repeat_once(_custom_repeats: int) -> int:
@@ -115,7 +296,7 @@ class RepeatMode(Enum):
 
 @dataclass(frozen=True)
 class MorphOperationRequest:
-    """Execution context shared by registered Morph operation strategies."""
+    """Execution context shared by Morph operations."""
 
     image: np.ndarray
     iterations: int
@@ -123,303 +304,6 @@ class MorphOperationRequest:
     line_length: int
     backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION
     memory_type: MemoryType = MemoryType.NUMPY
-
-
-NeighborConvolutionTransition = Callable[[np.ndarray, np.ndarray], np.ndarray]
-
-
-class MorphOperationStrategy(
-    EnumKeyedStrategyMixin[MorphOperation], ABC, metaclass=AutoRegisterMeta
-):
-    """Registered implementation authority for CellProfiler Morph operations."""
-
-    __enum_member_attr__ = "operation"
-    operation: ClassVar[MorphOperation | None] = None
-
-    @abstractmethod
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        """Apply this operation to the runtime request."""
-
-
-def _ensure_binary(image: np.ndarray) -> np.ndarray:
-    if image.dtype != bool:
-        return image != 0
-    return image
-
-
-class IterativeConvolutionMorphOperationStrategy(MorphOperationStrategy):
-    """Template strategy for Morph operations driven by neighbor convolution."""
-
-    kernel: ClassVar[np.ndarray | None] = None
-    kernels: ClassVar[tuple[np.ndarray, ...]] = ()
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.kernel is not None and not cls.kernels:
-            cls.kernels = (cls.kernel,)
-        if cls.operation is not None and not cls.kernels:
-            raise TypeError(
-                f"{cls.__name__} must declare kernel(s) for Morph"
-            )
-
-    @abstractmethod
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        """Update binary float32 pixels from one convolution pass."""
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-
-        kernels = type(self).kernels
-        if not kernels:
-            raise TypeError(f"{type(self).__name__} cannot run convolutional Morph")
-        result = _ensure_binary(request.image).astype(np.float32)
-        for _ in range(request.iterations):
-            for kernel in kernels:
-                neighbor_count = convolve(
-                    result, kernel, mode=MORPH_CONVOLUTION_MODE, cval=0
-                )
-                result = self.transition(result, neighbor_count)
-        return result
-
-
-class _BreakMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    """Shared iterative convolution transition for HBREAK and VBREAK."""
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where((neighbor_count >= 6) & (result > 0), 0.0, result)
-
-
-class ThinningMorphOperationStrategy(MorphOperationStrategy):
-    """Shared iterative morphological thinning base for SHRINK and THIN."""
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-
-        binary = _ensure_binary(request.image)
-        return thin(binary, max_num_iter=request.iterations).astype(np.float32)
-
-
-def _convex_hull(
-    image: np.ndarray, morphology: MorphologyBackendStrategy
-) -> np.ndarray:
-    binary = _ensure_binary(image)
-    if not np.any(binary):
-        return np.zeros_like(image, dtype=np.float32)
-    return morphology.convex_hull_image(binary).astype(np.float32)
-
-
-def _diag(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-
-    result = _ensure_binary(image).astype(np.float32)
-    struct = np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]], dtype=bool)
-    for _ in range(iterations):
-        dilated = binary_dilation(result > 0, structure=struct)
-        result = np.maximum(result, dilated.astype(np.float32))
-    return result
-
-
-def _distance(image: np.ndarray, rescale: bool = True) -> np.ndarray:
-
-    binary = _ensure_binary(image)
-    dist = distance_transform_edt(binary)
-    if rescale and dist.max() > 0:
-        dist = dist / dist.max()
-    return dist.astype(np.float32)
-
-
-class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
-    """Registered structuring-element authority for Morph OPENLINES angles."""
-
-    __registry_config__ = RegistryConfig(
-        registry_dict=LazyDiscoveryDict(enable_cache=False),
-        key_attribute="angle",
-        skip_if_no_key=True,
-        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
-    )
-    angle: ClassVar[int | None] = None
-
-    @classmethod
-    def registered_elements(cls) -> tuple[OpenLineStructuringElement, ...]:
-        return tuple((strategy_type() for strategy_type in cls.__registry__.values()))
-
-    @abstractmethod
-    def structure(self, line_length: int) -> np.ndarray:
-        """Return this angle's line structuring element."""
-
-
-def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
-
-    binary = _ensure_binary(image)
-    result = np.zeros_like(binary)
-    for element in OpenLineStructuringElement.registered_elements():
-        struct = element.structure(line_length)
-        eroded = binary_erosion(binary, structure=struct)
-        dilated = binary_dilation(eroded, structure=struct)
-        result = result | dilated
-    return result.astype(np.float32)
-
-
-def _skelpe(image: np.ndarray) -> np.ndarray:
-
-    binary = _ensure_binary(image)
-    return skeletonize(binary).astype(np.float32)
-
-
-def _thicken(image: np.ndarray, iterations: int = 1) -> np.ndarray:
-
-    result = _ensure_binary(image)
-    for _ in range(iterations):
-        result = binary_dilation(result)
-    return result.astype(np.float32)
-
-
-def convex_hull_morph_operation(request: MorphOperationRequest) -> np.ndarray:
-    """Run Morph CONVEX_HULL through the configured morphology backend."""
-    morphology = MorphologyBackendStrategy.for_memory_type(
-        request.memory_type, backend_provider=request.backend_provider
-    )
-    return _convex_hull(request.image, morphology)
-
-
-class BranchpointsMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.BRANCHPOINTS
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _branchpoints(request.image)
-
-
-class BridgeMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.BRIDGE
-    kernels = (
-        np.array([[1, 0, 0], [0, 0, 0], [0, 0, 1]]),
-        np.array([[0, 0, 1], [0, 0, 0], [1, 0, 0]]),
-        np.array([[0, 1, 0], [0, 0, 0], [0, 1, 0]]),
-        np.array([[0, 0, 0], [1, 0, 1], [0, 0, 0]]),
-    )
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where(neighbor_count == 2, 1.0, result)
-
-
-class CleanMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.CLEAN
-    kernel = EIGHT_NEIGHBOR_KERNEL
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where(neighbor_count == 0, 0.0, result)
-
-
-class ConvexHullMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.CONVEX_HULL
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return convex_hull_morph_operation(request)
-
-
-class DiagMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.DIAG
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _diag(request.image, request.iterations)
-
-
-class DistanceMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.DISTANCE
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _distance(request.image, request.rescale_values)
-
-
-class EndpointsMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.ENDPOINTS
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _endpoints(request.image)
-
-
-class FillMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.FILL
-    kernel = EIGHT_NEIGHBOR_KERNEL
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where(neighbor_count == 8, 1.0, result)
-
-
-class HBreakMorphOperationStrategy(_BreakMorphOperationStrategy):
-    operation = MorphOperation.HBREAK
-    kernel = np.array([[1, 1, 1], [0, 1, 0], [1, 1, 1]], dtype=np.float32)
-
-
-class MajorityMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.MAJORITY
-    kernel = np.ones((3, 3), dtype=np.float32)
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return (neighbor_count >= 5).astype(np.float32)
-
-
-class OpenLinesMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.OPENLINES
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _openlines(request.image, request.line_length)
-
-
-class RemoveMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.REMOVE
-    kernel = FOUR_CONNECTED_KERNEL
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where(neighbor_count == 4, 0.0, result)
-
-
-class ShrinkMorphOperationStrategy(ThinningMorphOperationStrategy):
-    operation = MorphOperation.SHRINK
-
-
-class SkelpeMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.SKELPE
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _skelpe(request.image)
-
-
-class SpurMorphOperationStrategy(IterativeConvolutionMorphOperationStrategy):
-    operation = MorphOperation.SPUR
-    kernel = EIGHT_NEIGHBOR_KERNEL
-
-    def transition(
-        self, result: np.ndarray, neighbor_count: np.ndarray
-    ) -> np.ndarray:
-        return np.where((neighbor_count == 1) & (result > 0), 0.0, result)
-
-
-class ThickenMorphOperationStrategy(MorphOperationStrategy):
-    operation = MorphOperation.THICKEN
-
-    def apply(self, request: MorphOperationRequest) -> np.ndarray:
-        return _thicken(request.image, request.iterations)
-
-
-class ThinMorphOperationStrategy(ThinningMorphOperationStrategy):
-    operation = MorphOperation.THIN
-
-
-class VBreakMorphOperationStrategy(_BreakMorphOperationStrategy):
-    operation = MorphOperation.VBREAK
-    kernel = np.array([[1, 0, 1], [1, 1, 1], [1, 0, 1]], dtype=np.float32)
 
 
 def _morph_image_pixels(

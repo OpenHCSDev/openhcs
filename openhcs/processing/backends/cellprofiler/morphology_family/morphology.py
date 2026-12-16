@@ -55,7 +55,6 @@ runtime_profiler = RuntimeProfiler(logger)
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import (
     MorphOperation,
     MorphOperationRequest,
-    MorphOperationStrategy,
     RepeatMode,
     _morph_image_payload,
     _morph_image_pixels,
@@ -169,7 +168,7 @@ def apply_morph_operation(
 ) -> np.ndarray:
     """Apply one CellProfiler Morph operation through registered backend policies."""
     iterations = repeat_mode.repeat_count(custom_repeats)
-    return MorphOperationStrategy.for_enum_member(operation).apply(
+    return operation.apply(
         MorphOperationRequest(
             image=image,
             iterations=iterations,
