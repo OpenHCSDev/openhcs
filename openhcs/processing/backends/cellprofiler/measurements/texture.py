@@ -565,23 +565,13 @@ class TextureMeasurementAxis:
         )
 
 
-@dataclass(frozen=True)
-class HaralickFeatureVector:
-    """Cleaned Haralick feature row in declared feature-member order."""
-
-    values: np.ndarray
-
-    @classmethod
-    def from_matrix(
-        cls, feature_matrix: np.ndarray, direction: int
-    ) -> HaralickFeatureVector:
-        if direction >= feature_matrix.shape[0]:
-            return cls.zeros()
-        return cls(_clean_feature_vector(feature_matrix[direction, :]))
-
-    @classmethod
-    def zeros(cls) -> HaralickFeatureVector:
-        return cls(np.zeros((len(F_HARALICK),), dtype=float))
+def _haralick_feature_vector(
+    feature_matrix: np.ndarray, direction: int
+) -> np.ndarray:
+    """Return one cleaned Haralick feature vector in declared feature-member order."""
+    if direction >= feature_matrix.shape[0]:
+        return np.zeros((len(F_HARALICK),), dtype=float)
+    return _clean_feature_vector(feature_matrix[direction, :])
 
 
 def _texture_measurement_fields(*, object_scope: bool) -> tuple[FieldSpec, ...]:
@@ -604,7 +594,7 @@ def _texture_measurement_fields(*, object_scope: bool) -> tuple[FieldSpec, ...]:
 
 def _texture_measurement_rows(
     axes: Sequence[TextureMeasurementAxis],
-    feature_vectors: Sequence[HaralickFeatureVector],
+    feature_vectors: Sequence[np.ndarray],
     *,
     object_labels: Sequence[int] | None = None,
 ) -> MeasurementProjectedColumnarRows:
@@ -636,7 +626,7 @@ def _texture_measurement_rows(
     columns.update(
         {
             field_spec.name: tuple(
-                float(feature_vector.values[feature_index])
+                float(feature_vector[feature_index])
                 for feature_vector in feature_vectors
             )
             for feature_index, field_spec in enumerate(feature_fields)
@@ -681,7 +671,7 @@ def _image_texture_measurements(
 ) -> MeasurementProjectedColumnarRows:
     """Return image-scoped texture rows from already-quantized pixels."""
     axes: list[TextureMeasurementAxis] = []
-    feature_vectors: list[HaralickFeatureVector] = []
+    feature_vectors: list[np.ndarray] = []
     for texture_scale in _texture_scales(scale):
         feature_matrix = haralick_feature_matrix(
             pixel_data,
@@ -699,7 +689,7 @@ def _image_texture_measurements(
                 )
             )
             feature_vectors.append(
-                HaralickFeatureVector.from_matrix(feature_matrix, direction)
+                _haralick_feature_vector(feature_matrix, direction)
             )
     return _texture_measurement_rows(axes, feature_vectors)
 
@@ -758,7 +748,7 @@ def measure_texture_objects(
         measure_texture_objects, backend_provider=texture_crop_backend_provider
     )
     axes: list[TextureMeasurementAxis] = []
-    feature_vectors: list[HaralickFeatureVector] = []
+    feature_vectors: list[np.ndarray] = []
     measured_object_labels: list[int] = []
     object_labels, intensity_crops = crop_backend.object_intensity_crops(
         pixel_data, label_array
@@ -785,7 +775,7 @@ def measure_texture_objects(
                     )
                 )
                 feature_vectors.append(
-                    HaralickFeatureVector.from_matrix(feature_matrix, direction)
+                    _haralick_feature_vector(feature_matrix, direction)
                 )
                 measured_object_labels.append(int(object_label))
     object_measurements = _texture_measurement_rows(

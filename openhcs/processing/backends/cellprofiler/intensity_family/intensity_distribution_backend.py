@@ -377,8 +377,8 @@ def propagate_radial_center_fields(
             seed_labels[row_start:row_stop, column_start:column_stop],
             0,
         ).astype(np.int32, copy=False)
-        propagation = propagation_backend.propagate_zero_image_result(
-            local_seeds, mask, 1
+        propagated_labels, propagated_distances = (
+            propagation_backend.propagate_zero_image_result(local_seeds, mask, 1)
         )
         local_distances = d_from_center[
             row_start:row_stop, column_start:column_stop
@@ -386,8 +386,8 @@ def propagate_radial_center_fields(
         local_propagated = propagated_center_labels[
             row_start:row_stop, column_start:column_stop
         ]
-        local_distances[mask] = propagation.distances[mask]
-        local_propagated[mask] = propagation.labels[mask]
+        local_distances[mask] = propagated_distances[mask]
+        local_propagated[mask] = propagated_labels[mask]
     return (d_from_center, propagated_center_labels)
 
 @njit(cache=True)

@@ -285,22 +285,25 @@ class OverlapMeasurements:
     rand_index: float
     adjusted_rand_index: float
 
+    def with_emd(self, earth_movers_distance: float) -> OverlapMeasurementsWithEmd:
+        return OverlapMeasurementsWithEmd(
+            slice_index=self.slice_index,
+            true_positive_rate=self.true_positive_rate,
+            false_positive_rate=self.false_positive_rate,
+            false_negative_rate=self.false_negative_rate,
+            true_negative_rate=self.true_negative_rate,
+            precision=self.precision,
+            recall=self.recall,
+            ffactor=self.ffactor,
+            rand_index=self.rand_index,
+            adjusted_rand_index=self.adjusted_rand_index,
+            earth_movers_distance=earth_movers_distance,
+        )
+
 
 @dataclass
 class OverlapMeasurementsWithEmd(OverlapMeasurements):
-    """Object-overlap measurements including optional EMD."""
-
-    earth_movers_distance: float
-
-
-@dataclass
-class ImageOverlapMeasurement(OverlapMeasurements):
-    """Measurements from image overlap analysis."""
-
-
-@dataclass
-class ImageOverlapMeasurementWithEmd(ImageOverlapMeasurement):
-    """Image-overlap measurements including optional EMD."""
+    """Overlap measurements including optional EMD."""
 
     earth_movers_distance: float
 
@@ -401,7 +404,7 @@ def _measure_image_overlap(
     max_index = (sum_ni_choose_2 + sum_nj_choose_2) / 2
     adjusted_rand_index = (a - expected_index) / (max_index - expected_index + eps)
     adjusted_rand_index = max(0.0, min(1.0, adjusted_rand_index))
-    common = dict(
+    measurement: OverlapMeasurements = OverlapMeasurements(
         slice_index=0,
         true_positive_rate=float(true_positive_rate),
         false_positive_rate=float(false_positive_rate),
@@ -414,9 +417,8 @@ def _measure_image_overlap(
         adjusted_rand_index=float(adjusted_rand_index),
     )
     if calculate_emd:
-        measurement = ImageOverlapMeasurementWithEmd(
-            **common,
-            earth_movers_distance=float(
+        measurement = measurement.with_emd(
+            float(
                 compute_image_earth_movers_distance(
                     ground_truth_image,
                     test_image,
@@ -425,13 +427,9 @@ def _measure_image_overlap(
                     decimation_method=decimation_method,
                     max_points=max_points,
                 )
-            ),
+            )
         )
-        row_type = ImageOverlapMeasurementWithEmd
-    else:
-        measurement = ImageOverlapMeasurement(**common)
-        row_type = ImageOverlapMeasurement
-    rows = DataclassMeasurementColumnarRows((measurement,), row_type=row_type)
+    rows = DataclassMeasurementColumnarRows((measurement,), row_type=type(measurement))
     return (ground_truth_image.astype(np.float32)[np.newaxis, ...], rows)
 
 
@@ -519,7 +517,7 @@ def _measure_object_overlap(
     false_negative_rate = _nan_divide(FN, FN + TP)
     true_negative_rate = _nan_divide(TN, FP + TN)
     rand_index, adjusted_rand_index = _compute_rand_index_ijv(gt_ijv, test_ijv, shape)
-    common = dict(
+    measurement: OverlapMeasurements = OverlapMeasurements(
         slice_index=0,
         ffactor=float(f_factor) if not np.isnan(f_factor) else 0.0,
         precision=float(precision) if not np.isnan(precision) else 0.0,
@@ -542,9 +540,8 @@ def _measure_object_overlap(
         ),
     )
     if calculate_emd:
-        measurement = OverlapMeasurementsWithEmd(
-            **common,
-            earth_movers_distance=float(
+        measurement = measurement.with_emd(
+            float(
                 _compute_emd_simple(
                     labels_ground_truth,
                     labels_test,
@@ -552,15 +549,11 @@ def _measure_object_overlap(
                     max_distance,
                     penalize_missing,
                 )
-            ),
+            )
         )
-        row_type = OverlapMeasurementsWithEmd
-    else:
-        measurement = OverlapMeasurements(**common)
-        row_type = OverlapMeasurements
     return (
         output_image,
-        DataclassMeasurementColumnarRows((measurement,), row_type=row_type),
+        DataclassMeasurementColumnarRows((measurement,), row_type=type(measurement)),
     )
 
 
@@ -834,8 +827,6 @@ class MeasureObjectOverlapModule(
 
 
 __all__ = public_names_from_objects(
-    ImageOverlapMeasurement,
-    ImageOverlapMeasurementWithEmd,
     OverlapMeasurements,
     OverlapMeasurementsWithEmd,
     measureimageoverlap,

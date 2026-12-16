@@ -1438,9 +1438,9 @@ class CellProfilerNeuriteEngineProfile(CellProfilerNeuriteEngineProfileBase):
                 cell_body,
                 coordinate_scale,
                 bright_objects=bright_objects,
-                maximum_shaft_width_px=outgrowth.at_scale(
+                maximum_shaft_width_px=outgrowth.maximum_width_px(
                     coordinate_scale
-                ).maximum_width_px,
+                ),
             )
             keep_signal_body = (
                 np.bincount(
@@ -1484,7 +1484,7 @@ class CellProfilerNeuriteEngineProfile(CellProfilerNeuriteEngineProfileBase):
             bright_objects=bright_objects,
         )
         outgrowth_binary = admission.mask
-        outgrowth_width_px = outgrowth.at_scale(coordinate_scale).maximum_width_px
+        outgrowth_width_px = outgrowth.maximum_width_px(coordinate_scale)
         nuclear_seed_mode = use_nuclear_stain and body_detection_channel_index == int(
             nuclear_stain.channel_index
         )
@@ -1492,7 +1492,7 @@ class CellProfilerNeuriteEngineProfile(CellProfilerNeuriteEngineProfileBase):
             body_growth_regions = _identify_cell_body_growth_regions_cellprofiler(
                 neurite_image,
                 cell_body_payload,
-                body_width_px=cell_body.at_scale(coordinate_scale).maximum_width_px,
+                body_width_px=cell_body.maximum_width_px(coordinate_scale),
                 bright_objects=bright_objects,
             )
             cell_body_payload = _qualify_nuclear_cell_bodies(

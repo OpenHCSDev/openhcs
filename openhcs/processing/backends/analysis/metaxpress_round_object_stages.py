@@ -26,37 +26,9 @@ class MetaXpressWidthBoundedSettings(ABC):
     @abstractmethod
     def maximum_width_um(self) -> float: ...
 
-    def at_scale(self, coordinate_scale: float) -> MetaXpressPixelWidths:
-        """Bind this width-bounded declaration to one pixel coordinate scale."""
-        return MetaXpressPixelWidths(
-            width_settings=self,
-            pixel_coordinate_scale=coordinate_scale,
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class MetaXpressPixelWidths:
-    """MetaXpress width-bounded settings bound to one pixel coordinate scale."""
-
-    width_settings: MetaXpressWidthBoundedSettings
-    pixel_coordinate_scale: float
-
-    @property
-    def maximum_width_px(self) -> float:
+    def maximum_width_px(self, coordinate_scale: float) -> float:
         """Project this declaration's maximum width into image pixels."""
-        return self.width_settings.maximum_width_um / self.pixel_coordinate_scale
-
-
-@dataclass(frozen=True, slots=True)
-class MetaXpressWavelengthPixelWidths(MetaXpressPixelWidths):
-    """Wavelength detection settings bound to one pixel coordinate scale."""
-
-    width_settings: MetaXpressWavelengthSettings
-
-    @property
-    def minimum_width_px(self) -> float:
-        """Project this wavelength's lower width into image pixels."""
-        return self.width_settings.approx_min_width / self.pixel_coordinate_scale
+        return self.maximum_width_um / coordinate_scale
 
 
 @dataclass(frozen=True)
@@ -79,12 +51,9 @@ class MetaXpressWavelengthSettings(MetaXpressWidthBoundedSettings):
     def maximum_width_um(self) -> float:
         return self.approx_max_width
 
-    def at_scale(self, coordinate_scale: float) -> MetaXpressWavelengthPixelWidths:
-        """Bind this wavelength declaration to one pixel coordinate scale."""
-        return MetaXpressWavelengthPixelWidths(
-            width_settings=self,
-            pixel_coordinate_scale=coordinate_scale,
-        )
+    def minimum_width_px(self, coordinate_scale: float) -> float:
+        """Project this wavelength's lower width into image pixels."""
+        return self.approx_min_width / coordinate_scale
 
     def validate(self, name: str) -> None:
         """Validate one wavelength's complete public settings block."""
@@ -157,9 +126,8 @@ def round_object_segmentation_stages(
 ) -> RoundObjectSegmentationStages:
     """Run the shared detector once and retain its exact acceptance evidence."""
 
-    scaled = settings.at_scale(coordinate_scale)
-    min_width_px = scaled.minimum_width_px
-    max_width_px = scaled.maximum_width_px
+    min_width_px = settings.minimum_width_px(coordinate_scale)
+    max_width_px = settings.maximum_width_px(coordinate_scale)
     intensity_above_background = local_background_response(
         slice_data,
         object_width_px=max_width_px,

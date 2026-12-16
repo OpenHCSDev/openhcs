@@ -50,11 +50,12 @@ class AnalysisTableRecord(WellAnalysisIdentityFields):
             )
 
 
-@dataclass(frozen=True, kw_only=True)
-class PathWellIdMixin(WellAnalysisIdentityFields):
-    """Shared path, well_id, analysis_type declarations."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RuntimeAnalysisTableOutput(WellAnalysisIdentityFields):
+    """One runtime-owned CSV output with biological identity and content."""
 
     path: Path
+    csv_content: str
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "path", Path(self.path))
@@ -67,18 +68,6 @@ class PathWellIdMixin(WellAnalysisIdentityFields):
             table=table,
             source_name=str(self.path),
         )
-
-
-@dataclass(frozen=True, slots=True)
-class MaterializedAnalysisTableFile(PathWellIdMixin):
-    """One materialized table with execution-owned biological identity."""
-
-
-@dataclass(frozen=True, slots=True)
-class RuntimeAnalysisTableOutput(PathWellIdMixin):
-    """One runtime-owned CSV output with biological identity and content."""
-
-    csv_content: str
 
 
 class AnalysisTableSource(ABC):
@@ -163,27 +152,6 @@ class ConfiguredWellListResolver(AnalysisWellResolver):
             if candidate_well.lower() in filename_lower:
                 return candidate_well
         return None
-
-
-@dataclass(frozen=True, slots=True)
-class MaterializedCsvAnalysisTableSource(AnalysisTableSource):
-    """CSV source whose identity comes from the runtime materialization ledger."""
-
-    files: tuple[MaterializedAnalysisTableFile, ...]
-    analysis_consolidation_config: AnalysisConsolidationConfig
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "files", tuple(self.files))
-
-    def records(self) -> tuple[AnalysisTableRecord, ...]:
-        return tuple(
-            materialized_file.to_record(pd.read_csv(materialized_file.path))
-            for materialized_file in self.files
-            if analysis_file_path_is_included(
-                materialized_file.path,
-                self.analysis_consolidation_config,
-            )
-        )
 
 
 @dataclass(frozen=True, slots=True)

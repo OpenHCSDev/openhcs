@@ -22,15 +22,6 @@ from scipy import ndimage as ndi
 from scipy.ndimage import zoom
 
 
-class MaskChoice(Enum):
-    """MaskObjects mask source kind."""
-
-    OBJECTS = "objects"
-    IMAGE = "image"
-
-
-
-
 @dataclass(frozen=True, kw_only=True)
 class ResizeObjectsStats(PlaneObjectCountStats):
     original_height: int

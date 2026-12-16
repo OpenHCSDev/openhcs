@@ -28,7 +28,6 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from arraypipe.payload.runtime_profile import RuntimePhaseProfiler
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
@@ -288,22 +287,13 @@ def _radial_cv_missing_values(
     }
 
 
-@dataclass(frozen=True)
-class IntensityDistributionProfiler(RuntimePhaseProfiler):
-    """Bound profiler for object intensity-distribution measurement phases."""
-
-    function_name: str
-
-    def record(self, label: str, started_at: float, **fields: object) -> None:
-        runtime_profiler.log(
-            label,
-            time.perf_counter() - started_at,
-            function=self.function_name,
-            **fields,
-        )
-
-    def record_rows(self, label: str, started_at: float, row_count: int) -> None:
-        self.record(label, started_at, rows=row_count)
+def _record_idist_profile(label: str, started_at: float, **fields: object) -> None:
+    runtime_profiler.log(
+        label,
+        time.perf_counter() - started_at,
+        function="measure_object_intensity_distribution",
+        **fields,
+    )
 
 
 def _measure_intensity_distribution_rows(
@@ -317,7 +307,6 @@ def _measure_intensity_distribution_rows(
     zernike_degree: int,
     radial_backend: RadialDistributionBackendStrategy,
     zernike_backend_provider: BackendProviderInput,
-    profiler: IntensityDistributionProfiler,
 ) -> ColumnarRows:
     labels_2d = slice_input.radial_labels
     object_ids = slice_input.object_domain
@@ -334,7 +323,7 @@ def _measure_intensity_distribution_rows(
         wants_scaled=wants_scaled,
         maximum_radius=maximum_radius,
     )
-    profiler.record(
+    _record_idist_profile(
         "idist_radial_backend",
         phase_started_at,
         nobjects=len(object_ids),
@@ -348,7 +337,7 @@ def _measure_intensity_distribution_rows(
         bin_count=bin_count,
         slice_index=slice_input.slice_index,
     )
-    profiler.record_rows("idist_radial_rows", phase_started_at, len(measurements))
+    _record_idist_profile("idist_radial_rows", phase_started_at, rows=len(measurements))
     if wants_zernikes != ZernikeMode.NONE:
         phase_started_at = time.perf_counter()
         zernike_measurements = intensity_zernike_measurement_rows(
@@ -373,8 +362,8 @@ def _measure_intensity_distribution_rows(
             declared_object_measurement_domain_covered=True,
             object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
         )
-        profiler.record_rows(
-            "idist_zernike_rows", phase_started_at, len(measurements)
+        _record_idist_profile(
+            "idist_zernike_rows", phase_started_at, rows=len(measurements)
         )
     return measurements
 
@@ -413,9 +402,6 @@ def measure_object_intensity_distribution(
             each retained heatmap.
     """
     total_started_at = time.perf_counter()
-    profiler = IntensityDistributionProfiler(
-        function_name="measure_object_intensity_distribution"
-    )
     del center_choice
     source_image_names = image.metadata.source_image_names
     if len(source_image_names) != 1:
@@ -454,9 +440,8 @@ def measure_object_intensity_distribution(
         zernike_degree=zernike_degree,
         radial_backend=radial_backend,
         zernike_backend_provider=zernike_backend_provider,
-        profiler=profiler,
     )
-    profiler.record_rows("idist_total", total_started_at, len(measurements))
+    _record_idist_profile("idist_total", total_started_at, rows=len(measurements))
     active_heatmap_groups = tuple(
         group for group in heatmap_groups if group.save_display
     )
