@@ -490,11 +490,11 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         return self._distance_rows_from_label_planes(
             parent_spec=parent_spec,
             child_spec=child_spec,
-            parent_labels=self.endpoint(parent_spec).object_labels(
-                slice_index=slice_index, slice_count=slice_count
+            parent_labels=self.object_labels(
+                parent_spec, slice_index=slice_index, slice_count=slice_count
             ),
-            child_labels=self.endpoint(child_spec).object_labels(
-                slice_index=slice_index, slice_count=slice_count
+            child_labels=self.object_labels(
+                child_spec, slice_index=slice_index, slice_count=slice_count
             ),
             pairs=pairs,
             slice_axis_fields=((MeasurementRowAxisField.SLICE_INDEX.value, slice_index),),
@@ -516,11 +516,11 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         return self._distance_rows_from_label_planes(
             parent_spec=parent_spec,
             child_spec=child_spec,
-            parent_labels=self.endpoint(parent_spec).object_labels(
-                slice_index=None, slice_count=None
+            parent_labels=self.object_labels(
+                parent_spec, slice_index=None, slice_count=None
             ),
-            child_labels=self.endpoint(child_spec).object_labels(
-                slice_index=None, slice_count=None
+            child_labels=self.object_labels(
+                child_spec, slice_index=None, slice_count=None
             ),
             pairs=pairs,
             slice_axis_fields=(),

@@ -41,7 +41,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_operand_vectors impo
 from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
     CellProfilerMeasurementVector,
-    CellProfilerObjectMeasurementVectorBatchBinding,
+    resolve_object_measurement_vector_batch,
     CellProfilerObjectMeasurementVectorBinding,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
@@ -156,9 +156,7 @@ class CalculateMathModule(
             operand_object_specs=operand_object_specs,
         )
         if operand_bindings is not None:
-            vectors = CellProfilerObjectMeasurementVectorBatchBinding(
-                operand_bindings
-            ).vectors()
+            vectors = resolve_object_measurement_vector_batch(operand_bindings)
             CellProfilerRuntimeProfileLogger.log_module_profile(
                 "calculate_math_bind_total", time.perf_counter() - started_at
             )

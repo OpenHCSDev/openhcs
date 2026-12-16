@@ -29,8 +29,6 @@ from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
 from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation
 from openhcs.runtime.napari.napari_dimension_labels import (
     NapariDimensionLabelOverlayController,
-    NapariDimensionLabelRouteResolver,
-    NapariDimensionLabelStore,
 )
 from openhcs.runtime.napari.napari_layer_kinds import (
     NapariLayerKind,
@@ -128,7 +126,7 @@ class NapariLayerDisplayRequest:
             self.items,
             self.presentation.aggregate_axis_bindings,
         )
-        self.pipeline.dimension_label_store.apply(
+        self.pipeline.dimension_label_overlay.store_labels(
             self.presentation,
             display_config=self.display_config,
         )
@@ -274,12 +272,7 @@ class NapariLayerDisplayPipeline:
     def __init__(self, server: NapariViewerServerHost) -> None:
         self.server = server
         self.axis_projector = ViewerLayerAxisProjector()
-        route_resolver = NapariDimensionLabelRouteResolver(server)
-        self.dimension_label_store = NapariDimensionLabelStore(server)
-        self.dimension_label_overlay = NapariDimensionLabelOverlayController(
-            server,
-            route_resolver,
-        )
+        self.dimension_label_overlay = NapariDimensionLabelOverlayController(server)
         self._display_work_by_route: dict[
             str,
             tuple[NapariPendingLayerUpdate, NapariLayerDisplayWork],
@@ -401,7 +394,7 @@ class NapariLayerDisplayPipeline:
             return
         # Capture once, before any peer changes native rank or component domain.
         # The original label/selection resolver owns the current source frame.
-        current_route = self.dimension_label_overlay.route_resolver.resolve().route_key
+        current_route = self.dimension_label_overlay.resolve_route().route_key
         basis = next(
             (request for request in requests if request.presentation.route_key == current_route),
             requests[0],
