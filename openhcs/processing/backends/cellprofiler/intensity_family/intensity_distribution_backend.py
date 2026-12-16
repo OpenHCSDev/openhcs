@@ -347,7 +347,7 @@ class NativeNumpyRadialDistributionBackendStrategy(NativeNumpyBackend, RadialDis
             radial_cv = np.std(radial_means, 1) / np.mean(radial_means, 1)
             radial_cv[np.sum(~mask, 1) == 0] = 0
             radial_cv_by_bin[bin_index] = np.asarray(radial_cv.filled(0), dtype=float)
-        return RadialDistributionArrays.from_components(
+        return RadialDistributionArrays(
             fraction_at_distance=fraction_at_distance,
             mean_pixel_fraction=mean_pixel_fraction,
             radial_cv_by_bin=radial_cv_by_bin,
@@ -396,7 +396,7 @@ class NumbaNumpyRadialDistributionBackendStrategy(NumbaNumpyDefaultBackend, Radi
         ) = _radial_distribution_arrays_from_bin_totals_numba(
             histogram, number_at_distance, radial_values, radial_counts
         )
-        return RadialDistributionArrays.from_components(
+        return RadialDistributionArrays(
             fraction_at_distance=fraction_at_distance,
             mean_pixel_fraction=mean_pixel_fraction,
             radial_cv_by_bin=radial_cv_by_bin,

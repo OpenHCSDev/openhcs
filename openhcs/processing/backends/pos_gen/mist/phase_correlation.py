@@ -9,7 +9,10 @@ from __future__ import annotations
 from typing import Tuple
 
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
-from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import cp
+from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import (
+    cp,
+    normalized_cross_correlation_gpu,
+)
 
 
 def phase_correlation_gpu_only(
@@ -43,37 +46,13 @@ def phase_correlation_gpu_only(
             f"Images must have the same shape, got {image1.shape} and {image2.shape}"
         )
 
-    # Ensure float32 and remove DC component (all GPU operations)
-    img1 = image1.astype(cp.float32)
-    img2 = image2.astype(cp.float32)
-
-    img1 = img1 - cp.mean(img1)
-    img2 = img2 - cp.mean(img2)
-
-    # Apply Hann window (all GPU)
-    if window:
-        h, w = img1.shape
-        win_y = cp.hanning(h).reshape(-1, 1)
-        win_x = cp.hanning(w).reshape(1, -1)
-        window_2d = win_y * win_x
-        img1 = img1 * window_2d
-        img2 = img2 * window_2d
-
-    # FFT operations (GPU)
-    fft1 = cp.fft.fft2(img1)
-    fft2 = cp.fft.fft2(img2)
-
-    # Cross-power spectrum with configurable regularization (GPU)
-    cross_power = fft1 * cp.conj(fft2)
-    magnitude = cp.abs(cross_power)
-
-    # More robust regularization - use relative threshold
-    eps = cp.finfo(cp.float32).eps * regularization_eps_multiplier
-    magnitude_threshold = cp.maximum(eps, cp.mean(magnitude) * 1e-6)
-    cross_power_norm = cross_power / (magnitude + magnitude_threshold)
-
-    # Inverse FFT (GPU)
-    correlation = cp.real(cp.fft.ifft2(cross_power_norm))
+    _img1, _img2, correlation = normalized_cross_correlation_gpu(
+        image1,
+        image2,
+        window=window,
+        use_nist_normalization=False,
+        regularization_eps_multiplier=regularization_eps_multiplier,
+    )
 
     # Find peak (GPU)
     peak_idx = cp.unravel_index(cp.argmax(correlation), correlation.shape)

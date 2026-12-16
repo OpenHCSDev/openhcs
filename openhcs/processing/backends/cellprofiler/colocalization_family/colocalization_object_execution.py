@@ -117,7 +117,7 @@ def _prepare_object_colocalization_context(
 ) -> ObjectColocalizationRequestContext:
     image = ImagePayload.of(image)
     image_data = image_pair_context.image_data
-    options = ColocalizationMeasurementOptions.from_options(
+    options = ColocalizationMeasurementOptions(
         threshold_percent=threshold_percent,
         do_correlation=do_correlation,
         do_manders=do_manders,

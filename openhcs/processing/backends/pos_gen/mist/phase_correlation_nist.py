@@ -50,22 +50,47 @@ class TileDirection(Enum):
     def directional_interpretations(
         self, peak_y: float, peak_x: float, h: int, w: int,
     ) -> list[Tuple[float, float]]:
-        interpretations: list[Tuple[float, float]] = []
-        if self is TileDirection.HORIZONTAL:
-            for y_sign in [1, -1]:
-                for x_offset in [0, w]:
-                    for y_offset in [0, h]:
-                        interp_x = (peak_x + x_offset) % w
-                        interp_y = (peak_y * y_sign + y_offset) % h
-                        interpretations.append((interp_y, interp_x))
-        else:
-            for x_sign in [1, -1]:
-                for x_offset in [0, w]:
-                    for y_offset in [0, h]:
-                        interp_x = (peak_x * x_sign + x_offset) % w
-                        interp_y = (peak_y + y_offset) % h
-                        interpretations.append((interp_y, interp_x))
-        return interpretations
+        is_horizontal = self is TileDirection.HORIZONTAL
+        return [
+            (
+                (peak_y * (sign if is_horizontal else 1) + y_offset) % h,
+                (peak_x * (1 if is_horizontal else sign) + x_offset) % w,
+            )
+            for sign in (1, -1)
+            for x_offset in (0, w)
+            for y_offset in (0, h)
+        ]
+
+
+def normalized_cross_correlation_gpu(
+    image1: cp.ndarray,
+    image2: cp.ndarray,
+    *,
+    window: bool = False,
+    use_nist_normalization: bool = False,
+    regularization_eps_multiplier: float = 1000.0,
+) -> tuple[cp.ndarray, cp.ndarray, cp.ndarray]:
+    """Compute zero-mean GPU images and normalized phase-correlation surface."""
+    img1 = image1.astype(cp.float32)
+    img2 = image2.astype(cp.float32)
+    img1 = img1 - cp.mean(img1)
+    img2 = img2 - cp.mean(img2)
+    if window:
+        h, w = img1.shape
+        window_2d = cp.hanning(h).reshape(-1, 1) * cp.hanning(w).reshape(1, -1)
+        img1 = img1 * window_2d
+        img2 = img2 * window_2d
+
+    cross_power = cp.fft.fft2(img1) * cp.conj(cp.fft.fft2(img2))
+    magnitude = cp.abs(cross_power)
+    eps = cp.finfo(cp.float32).eps * regularization_eps_multiplier
+    denom = (
+        magnitude + eps
+        if use_nist_normalization
+        else magnitude + cp.maximum(eps, cp.mean(magnitude) * 1e-6)
+    )
+    correlation = cp.real(cp.fft.ifft2(cross_power / denom))
+    return img1, img2, correlation
 
 
 def phase_correlation_nist_gpu(
@@ -87,35 +112,12 @@ def phase_correlation_nist_gpu(
     Returns:
         (dy, dx, quality): Best displacement and correlation quality
     """
-    # Ensure float32 and remove DC component
-    img1 = image1.astype(cp.float32)
-    img2 = image2.astype(cp.float32)
-
-    img1 = img1 - cp.mean(img1)
-    img2 = img2 - cp.mean(img2)
-
-    # FFT operations
-    fft1 = cp.fft.fft2(img1)
-    fft2 = cp.fft.fft2(img2)
-
-    # Cross-power spectrum
-    cross_power = fft1 * cp.conj(fft2)
-
-    if use_nist_normalization:
-        # NIST normalization: fc / abs(fc)
-        magnitude = cp.abs(cross_power)
-        # Prevent division by zero with small epsilon
-        eps = cp.finfo(cp.float32).eps * 1000
-        cross_power_norm = cross_power / (magnitude + eps)
-    else:
-        # Current OpenHCS approach with regularization
-        magnitude = cp.abs(cross_power)
-        eps = cp.finfo(cp.float32).eps * 1000.0
-        magnitude_threshold = cp.maximum(eps, cp.mean(magnitude) * 1e-6)
-        cross_power_norm = cross_power / (magnitude + magnitude_threshold)
-
-    # Inverse FFT to get correlation matrix
-    correlation = cp.real(cp.fft.ifft2(cross_power_norm))
+    img1, img2, correlation = normalized_cross_correlation_gpu(
+        image1,
+        image2,
+        window=False,
+        use_nist_normalization=use_nist_normalization,
+    )
 
     # Find multiple peaks
     peaks = _find_multiple_peaks_gpu(correlation, n_peaks)

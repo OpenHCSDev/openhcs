@@ -217,7 +217,7 @@ class WatershedModule(MeasurementArtifactOutputModule, ObjectArtifactOutputModul
         )
         if module is None:
             return bindings
-        topology = WatershedInputTopology.from_values(
+        topology = WatershedInputTopology(
             coerce_cellprofiler_enum(
                 WatershedMethod,
                 cls._setting_row_value(module, cls.watershed_method_setting)

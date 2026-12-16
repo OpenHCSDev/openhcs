@@ -234,24 +234,6 @@ class AreaOccupiedMeasurement(MeasurementFeatureRecord):
         MeasurementRowAxisField.SOURCE_IMAGE_NAME,
     ] = None
 
-    @classmethod
-    def from_area(
-        cls,
-        *,
-        area_occupied: float,
-        perimeter: float,
-        total_area: float,
-        slice_index: int = 0,
-        source_image_name: str | None = None,
-    ) -> AreaOccupiedMeasurement:
-        return cls(
-            slice_index=slice_index,
-            area_occupied=area_occupied,
-            perimeter=perimeter,
-            total_area=total_area,
-            source_image_name=source_image_name,
-        )
-
 
 @dataclass(frozen=True, kw_only=True)
 class AreaOccupiedSliceRequestFields:
@@ -271,7 +253,7 @@ class BinaryAreaOccupiedRequest(AreaOccupiedSliceRequestFields):
     def measure(self) -> AreaOccupiedMeasurement:
         binary_mask = self.image > 0
         area_occupied, perimeter_value = binary_area_and_perimeter_2d(binary_mask)
-        return AreaOccupiedMeasurement.from_area(
+        return AreaOccupiedMeasurement(
             area_occupied=area_occupied,
             perimeter=perimeter_value,
             total_area=float(np.prod(self.image.shape)),
@@ -294,7 +276,7 @@ class ObjectLabelsAreaOccupiedRequest(AreaOccupiedSliceRequestFields):
                 f"to one 2-D plane, got shape {label_array.shape!r}."
             )
         area_occupied, perimeter_value = label_area_and_perimeter(label_array)
-        return AreaOccupiedMeasurement.from_area(
+        return AreaOccupiedMeasurement(
             area_occupied=area_occupied,
             perimeter=perimeter_value,
             total_area=float(np.prod(label_array.shape)),

@@ -318,23 +318,6 @@ class TextureMeasurementAxis:
     direction: int
     gray_levels: int
 
-    @classmethod
-    def for_slice(
-        cls,
-        *,
-        slice_index: int = 0,
-        scale: int,
-        direction: int,
-        gray_levels: int,
-    ) -> TextureMeasurementAxis:
-        """Build one Haralick row axis coordinate."""
-        return cls(
-            slice_index=slice_index,
-            scale=scale,
-            direction=direction,
-            gray_levels=gray_levels,
-        )
-
     def object_key(self, object_label: int) -> tuple[int, int, int, int, int]:
         return (
             object_label,
@@ -473,7 +456,7 @@ def _image_texture_measurements(
         )
         for direction in range(N_DIRECTIONS_2D):
             axes.append(
-                TextureMeasurementAxis.for_slice(
+                TextureMeasurementAxis(
                     slice_index=0,
                     scale=texture_scale,
                     direction=direction,
@@ -561,7 +544,7 @@ def measure_texture_objects(
             )
             for direction in range(N_DIRECTIONS_2D):
                 axes.append(
-                    TextureMeasurementAxis.for_slice(
+                    TextureMeasurementAxis(
                         slice_index=slice_index,
                         scale=texture_scale,
                         direction=direction,

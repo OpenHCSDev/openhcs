@@ -2,61 +2,9 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import List
 
 import networkx as nx
 import numpy as np
-
-from polystore.constants import Backend
-
-
-def materialize_trace_visualizations(
-    data: List[np.ndarray],
-    path: str,
-    filemanager,
-    backend: str = Backend.DISK.value,
-) -> str:
-    """Materialize trace visualizations as individual TIFF files."""
-
-    if not data:
-        # Create empty summary file to indicate no visualizations were generated
-        summary_path = path.replace(".pkl", "_trace_summary.txt")
-        summary_content = (
-            "No trace visualizations generated (return_trace_visualizations=False)\n"
-        )
-        filemanager.save(summary_content, summary_path, backend)
-        return summary_path
-
-    # Generate output file paths based on the input path
-    base_path = path.replace(".pkl", "")
-
-    # Save each visualization as a separate TIFF file
-    for i, visualization in enumerate(data):
-        viz_filename = f"{base_path}_slice_{i:03d}.tif"
-
-        # Convert visualization to uint8 for tracing visualizations (standard format)
-        if visualization.dtype != np.uint8:
-            # Normalize to uint8 range if needed
-            if visualization.max() <= 1.0:
-                viz_uint8 = (visualization * 255).astype(np.uint8)
-            else:
-                viz_uint8 = visualization.astype(np.uint8)
-        else:
-            viz_uint8 = visualization
-
-        # Save using filemanager
-        filemanager.save(viz_uint8, viz_filename, Backend.DISK.value)
-
-    # Return summary path
-    summary_path = f"{base_path}_trace_summary.txt"
-    summary_content = f"Trace visualizations saved: {len(data)} files\n"
-    summary_content += f"Base filename pattern: {base_path}_slice_XXX.tif\n"
-    summary_content += f"Visualization dtype: {data[0].dtype}\n"
-    summary_content += f"Visualization shape: {data[0].shape}\n"
-
-    filemanager.save(summary_content, summary_path, Backend.DISK.value)
-
-    return summary_path
 
 
 def _render_none_visualization(
@@ -125,13 +73,6 @@ def extract_graph(root_tree_xx, root_tree_yy):
                 (path_x[i], path_y[i]), (path_x[i + 1], path_y[i + 1]), weight=distance
             )
     return graph
-
-
-def graph_to_length(graph):
-    total_distance = 0
-    for u, v, data in graph.edges(data=True):
-        total_distance += data["weight"]
-    return total_distance
 
 
 def create_overlay_from_graph(

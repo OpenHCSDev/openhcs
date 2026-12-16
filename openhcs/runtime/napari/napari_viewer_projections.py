@@ -182,6 +182,42 @@ class NapariViewerPayloadProjection(
             ),
         }
 
+    @classmethod
+    def projected_item_slices(
+        cls,
+        item: NapariStreamLayerItem,
+        dimension_state: NapariDimensionLayerState,
+        *,
+        context: str,
+        predicate,
+    ) -> tuple[tuple[NapariStreamLayerItem, LayerData, dict[str, ComponentValue], tuple[int, ...], tuple[int, ...]], ...]:
+        """Yield matched (item, data_slice, components, axis_indices, aggregate_indices) tuples."""
+        presentation = dimension_state.presentation
+        if presentation is None:
+            if not predicate(()):
+                return ()
+            return ((item, item.data, dict(item.address.components), (), ()),)
+        aggregate_bindings = presentation.aggregate_axis_bindings
+        item_bindings = aggregate_bindings.for_item(item)
+        records = []
+        for aggregate_indices in cls.aggregate_index_tuples(aggregate_bindings):
+            components = item_bindings.component_values(aggregate_indices)
+            axis_indices = presentation.projection.coordinate_index(
+                components, context=context
+            )
+            if not predicate(axis_indices):
+                continue
+            records.append(
+                (
+                    item,
+                    cls.aggregate_data_slice(item.data, aggregate_indices),
+                    dict(components),
+                    axis_indices,
+                    aggregate_indices,
+                )
+            )
+        return tuple(records)
+
     def records_for_item(
         self,
         item: NapariStreamLayerItem,
@@ -189,48 +225,23 @@ class NapariViewerPayloadProjection(
         dimension_state: NapariDimensionLayerState,
         payload_budget: _NapariShapePayloadBudget,
     ) -> tuple[dict[str, NapariWireValue], ...]:
-        records: list[dict[str, NapariWireValue]] = []
-        presentation = dimension_state.presentation
-        if presentation is not None:
-            aggregate_axis_bindings = presentation.aggregate_axis_bindings
-            item_bindings = aggregate_axis_bindings.for_item(item)
-            aggregate_index_tuples = self.aggregate_index_tuples(aggregate_axis_bindings)
-            for aggregate_indices in aggregate_index_tuples:
-                components = item_bindings.component_values(
-                    aggregate_indices,
-                )
-                axis_indices = presentation.projection.coordinate_index(
-                    components,
-                    context="Napari payload inspection",
-                )
-                if not self.axis_indices_match(axis_indices, dimension_state):
-                    continue
-                records.append(
-                    self.record_for_item(
-                        item,
-                        route_key,
-                        aggregate_indices,
-                        axis_indices,
-                        components=dict(components),
-                        data=self.aggregate_data_slice(item.data, aggregate_indices),
-                        payload_budget=payload_budget,
-                    )
-                )
-            return tuple(records)
-
-        if self.axis_indices_match((), dimension_state):
-            records.append(
-                self.record_for_item(
-                    item,
-                    route_key,
-                    (),
-                    (),
-                    components=dict(item.address.components),
-                    data=item.data,
-                    payload_budget=payload_budget,
-                )
+        return tuple(
+            self.record_for_item(
+                matched_item,
+                route_key,
+                aggregate_indices,
+                axis_indices,
+                components=components,
+                data=data,
+                payload_budget=payload_budget,
             )
-        return tuple(records)
+            for matched_item, data, components, axis_indices, aggregate_indices in self.projected_item_slices(
+                item,
+                dimension_state,
+                context="Napari payload inspection",
+                predicate=lambda idx: self.axis_indices_match(idx, dimension_state),
+            )
+        )
 
     def axis_indices_match(
         self,

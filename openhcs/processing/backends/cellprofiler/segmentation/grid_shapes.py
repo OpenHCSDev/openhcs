@@ -58,33 +58,7 @@ class GridRuntimeDefinitionRequest(SpatialGridSpacingFields):
     grid_columns: int
     x_origin: float
     y_origin: float
-
-    @classmethod
-    def from_options(
-        cls,
-        *,
-        image_shape: tuple[int, int],
-        grid: SpatialGrid | None,
-        grid_rows: int,
-        grid_columns: int,
-        x_spacing: float,
-        y_spacing: float,
-        x_origin: float,
-        y_origin: float,
-        ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS,
-    ) -> GridRuntimeDefinitionRequest:
-        """Build a runtime grid-definition request from explicit spacing and origin."""
-        return cls(
-            image_shape=image_shape,
-            grid=grid,
-            grid_rows=grid_rows,
-            grid_columns=grid_columns,
-            x_spacing=x_spacing,
-            y_spacing=y_spacing,
-            x_origin=x_origin,
-            y_origin=y_origin,
-            ordering=ordering,
-        )
+    ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS
 
     def spatial_grid(self) -> SpatialGrid:
         if self.grid is not None:
@@ -132,7 +106,7 @@ class GridDefinition(SpatialGridSpacingFields):
     ) -> GridDefinition:
         """Build executable grid geometry from a runtime grid or direct kwargs."""
         return cls.from_runtime_request(
-            GridRuntimeDefinitionRequest.from_options(
+            GridRuntimeDefinitionRequest(
                 image_shape=image_shape,
                 grid=grid,
                 grid_rows=grid_rows,

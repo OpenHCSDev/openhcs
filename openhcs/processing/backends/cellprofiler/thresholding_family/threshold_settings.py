@@ -214,7 +214,7 @@ class OtsuThresholdAssignmentFields:
 class CellProfilerThresholdSettings(OtsuThresholdAssignmentFields):
     """CellProfiler threshold settings independent of image provenance."""
 
-    use_advanced_settings: bool
+    use_advanced_settings: bool = True
     threshold_scope: CellProfilerThresholdScope
     threshold_method: CellProfilerThresholdMethod
     threshold_correction_factor: float
@@ -228,53 +228,8 @@ class CellProfilerThresholdSettings(OtsuThresholdAssignmentFields):
     averaging_method: CellProfilerAveragingMethod
     variance_method: CellProfilerVarianceMethod
     number_of_deviations: float
-    manual_threshold: float
+    manual_threshold: float = 0.0
     smooth_threshold_application: bool = True
-
-    @classmethod
-    def from_options(
-        cls,
-        *,
-        threshold_scope: CellProfilerThresholdScope,
-        threshold_method: CellProfilerThresholdMethod,
-        threshold_correction_factor: float,
-        threshold_min: float,
-        threshold_max: float,
-        threshold_smoothing_scale: float,
-        otsu_class_count: CellProfilerOtsuMethod,
-        assign_middle_to_foreground: CellProfilerThresholdAssignment,
-        log_transform: bool,
-        adaptive_window_size: int,
-        lower_outlier_fraction: float,
-        upper_outlier_fraction: float,
-        averaging_method: CellProfilerAveragingMethod,
-        variance_method: CellProfilerVarianceMethod,
-        number_of_deviations: float,
-        use_advanced_settings: bool = True,
-        manual_threshold: float = 0.0,
-        smooth_threshold_application: bool = True,
-    ) -> CellProfilerThresholdSettings:
-        """Build threshold settings from CP module/callable options."""
-        return cls(
-            use_advanced_settings=use_advanced_settings,
-            threshold_scope=threshold_scope,
-            threshold_method=threshold_method,
-            threshold_correction_factor=threshold_correction_factor,
-            threshold_min=threshold_min,
-            threshold_max=threshold_max,
-            threshold_smoothing_scale=threshold_smoothing_scale,
-            otsu_class_count=otsu_class_count,
-            assign_middle_to_foreground=assign_middle_to_foreground,
-            log_transform=log_transform,
-            adaptive_window_size=adaptive_window_size,
-            lower_outlier_fraction=lower_outlier_fraction,
-            upper_outlier_fraction=upper_outlier_fraction,
-            averaging_method=averaging_method,
-            variance_method=variance_method,
-            number_of_deviations=number_of_deviations,
-            manual_threshold=manual_threshold,
-            smooth_threshold_application=smooth_threshold_application,
-        )
 
     def normalized(self) -> Self:
         """Return settings with CellProfiler basic-mode defaults applied."""

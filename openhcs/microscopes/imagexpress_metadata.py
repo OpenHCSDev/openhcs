@@ -55,67 +55,24 @@ class ImageXpressFilenameParser(MicroscopyFilenameParser):
         self.filemanager = filemanager
         self.pattern_format = pattern_format
 
-    @classmethod
-    def can_parse(cls, filename: str) -> bool:
-        """
-        Check if this parser can parse the given filename.
-
-        Args:
-            filename: Filename to check (str or VirtualPath)
-
-        Returns:
-            bool: True if this parser can parse the filename, False otherwise
-        """
-        # For strings and other objects, convert to string and get basename
-        # Use Path.name instead of os.path.basename for string operations
-        basename = Path(str(filename)).name
-
-        # Check if the filename matches the ImageXpress pattern
-        return bool(cls._pattern.match(basename))
-
     # This is a string operation that doesn't perform actual file I/O
     # but is needed for filename parsing during runtime.
     def parse_filename(self, filename: str) -> Optional[FilenameParseResult]:
-        """
-        Parse an ImageXpress filename to extract all components, including extension.
-
-        Args:
-            filename: Filename to parse (str or VirtualPath)
-
-        Returns:
-            dict or None: Dictionary with extracted components or None if parsing fails
-        """
-
-        basename = Path(str(filename)).name
-
-        match = self._pattern.match(basename)
-
-        if match:
-            well, site_str, channel_str, z_str, t_str, ext = match.groups()
-
-            # Missing MetaXpress site/z/timepoint tokens represent scalar axes.
-            parse_comp = lambda s: None if not s or "{" in s else int(s)
-            site = 1 if site_str is None else parse_comp(site_str)
-            channel = parse_comp(channel_str)
-            z_index = 1 if z_str is None else parse_comp(z_str)
-            timepoint = 1 if t_str is None else parse_comp(t_str)
-
-            # Use the parsed components in the result
-            result = FilenameParseResult(
-                (
-                    (Microscopy.Well, well),
-                    (Microscopy.Site, site),
-                    (Microscopy.Channel, channel),
-                    (Microscopy.ZIndex, z_index),
-                    (Microscopy.Timepoint, timepoint),
-                ),
-                extension=ext if ext else ".tif",
-            )
-
-            return result
-        else:
+        """Parse an ImageXpress filename to extract all components, including extension."""
+        match = self._pattern.match(Path(str(filename)).name)
+        if not match:
             logger.debug("Could not parse ImageXpress filename: %s", filename)
             return None
+        well, site_str, channel_str, z_str, t_str, ext = match.groups()
+        # Missing MetaXpress site/z/timepoint tokens represent scalar axes.
+        return self._build_parse_result(
+            well=well,
+            site=1 if site_str is None else self._parse_optional_int_component(site_str),
+            channel=self._parse_optional_int_component(channel_str),
+            z_index=1 if z_str is None else self._parse_optional_int_component(z_str),
+            timepoint=1 if t_str is None else self._parse_optional_int_component(t_str),
+            extension=ext,
+        )
 
     def extract_component_coordinates(self, component_value: str) -> Tuple[str, str]:
         """

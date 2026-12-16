@@ -42,6 +42,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     DetectionMethod,
     MultiChannelResult,
     ThresholdMethod,
+    draw_circular_cell_markers,
     run_multi_channel_colocalization,
     run_single_channel_slices,
 )
@@ -382,43 +383,14 @@ def _create_segmentation_visualization(
     cell_areas: List[float] = None,
     binary_mask: np.ndarray = None,
 ) -> np.ndarray:
-    """Create labeled segmentation mask from binary mask or positions.
-
-    Returns a labeled mask where each connected region has a unique integer ID.
-    This is required for ROI extraction in materialization.
-    """
-
-    # If we have a labeled mask from detection (watershed/threshold), use it directly
-    # After the fix, binary_mask is actually a labeled mask for these methods
+    """Create labeled segmentation mask from binary mask or positions."""
     if binary_mask is not None:
-        # The mask is already labeled with unique IDs for each cell
-        # Just ensure it's uint16 to support up to 65535 labels
         return binary_mask.astype(np.uint16)
-
-    # Fallback to original circular marker approach for blob methods
-    visualization = np.zeros(image.shape, dtype=np.int32)
-
-    # Mark detected cells with their actual sizes
-    for position_index, (x, y) in enumerate(positions):
-        label_id = position_index + 1
-        # Use actual cell area if available, otherwise fall back to max_sigma
-        if cell_areas and position_index < len(cell_areas):
-            # Convert area to radius (assuming circular cells)
-            radius = np.sqrt(cell_areas[position_index] / np.pi)
-        else:
-            # Fallback to max_sigma for backward compatibility
-            radius = max_sigma * 2
-
-        # Create circular markers with actual cell size
-        rr, cc = np.ogrid[: image.shape[0], : image.shape[1]]
-        mask = (rr - y) ** 2 + (cc - x) ** 2 <= radius**2
-
-        # Ensure indices are within bounds
-        valid_mask = (
-            (rr >= 0) & (rr < image.shape[0]) & (cc >= 0) & (cc < image.shape[1])
-        )
-        mask = mask & valid_mask
-
-        visualization[mask] = label_id
-
-    return visualization
+    return draw_circular_cell_markers(
+        np.zeros(image.shape, dtype=np.int32),
+        positions,
+        max_sigma,
+        cell_areas,
+        xp=np,
+        label_value=lambda idx: idx + 1,
+    )

@@ -50,76 +50,22 @@ class OperaPhenixFilenameParser(MicroscopyFilenameParser):
         self.filemanager = filemanager
         self.pattern_format = pattern_format
 
-    @classmethod
-    def can_parse(cls, filename: str) -> bool:
-        """
-        Check if this parser can parse the given filename.
-
-        Args:
-            filename (str): Filename to check
-
-        Returns:
-            bool: True if this parser can parse the filename, False otherwise
-        """
-        # This is a string operation that doesn't perform actual file I/O
-        # Extract just the basename
-        basename = os.path.basename(filename)
-        # Check if the filename matches the Opera Phenix pattern
-        return bool(cls._pattern.match(basename))
-
     def parse_filename(self, filename: str) -> Optional[FilenameParseResult]:
-        """
-        Parse an Opera Phenix filename to extract all components.
-        Supports placeholders like {iii} which will return None for that field.
-
-        Args:
-            filename (str): Filename to parse
-
-        Returns:
-            dict or None: Dictionary with extracted components or None if parsing fails.
-        """
-        # This is a string operation that doesn't perform actual file I/O
+        """Parse an Opera Phenix filename to extract all components, including placeholders."""
         basename = os.path.basename(filename)
-        logger.debug(
-            "OperaPhenixFilenameParser attempting to parse basename: '%s'", basename
-        )
-
-        # Try parsing using the Opera Phenix pattern
         match = self._pattern.match(basename)
-        if match:
-            logger.debug("Regex match successful for '%s'", basename)
-            row, col, site_str, z_str, channel_str, sk_str, ext = match.groups()
-
-            # Helper function to parse component strings
-            def parse_comp(s):
-                """Parse component string to int or None if it's a placeholder."""
-                if not s or "{" in s:
-                    return None
-                return int(s)
-
-            # Create well ID from row and column
-            well = f"R{int(row):02d}C{int(col):02d}"
-
-            # Parse components
-            site = parse_comp(site_str)
-            channel = parse_comp(channel_str)
-            z_index = parse_comp(z_str)
-            timepoint = parse_comp(sk_str)  # sk = stack/timepoint
-
-            result = FilenameParseResult(
-                (
-                    (Microscopy.Well, well),
-                    (Microscopy.Site, site),
-                    (Microscopy.Channel, channel),
-                    (Microscopy.ZIndex, z_index),
-                    (Microscopy.Timepoint, timepoint),
-                ),
-                extension=ext if ext else ".tif",
-            )
-            return result
-
-        logger.warning("Regex match failed for basename: '%s'", basename)
-        return None
+        if not match:
+            logger.warning("Regex match failed for basename: '%s'", basename)
+            return None
+        row, col, site_str, z_str, channel_str, sk_str, ext = match.groups()
+        return self._build_parse_result(
+            well=f"R{int(row):02d}C{int(col):02d}",
+            site=self._parse_optional_int_component(site_str),
+            channel=self._parse_optional_int_component(channel_str),
+            z_index=self._parse_optional_int_component(z_str),
+            timepoint=self._parse_optional_int_component(sk_str),
+            extension=ext,
+        )
 
     def construct_filename(
         self,
