@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.relations import (
     ArtifactSpecRelation,
@@ -41,6 +44,33 @@ class CellProfilerModuleArtifactContracts(CellProfilerModuleSettings):
     """Output synthesis, lineage relations, and callable-contract resolution."""
 
     @classmethod
+    def _collect_leading_derived_identity_settings(
+        cls,
+        records: list[ModuleSetting],
+        *,
+        invocation: NormalizedFunctionItem,
+        existing_records: tuple[ModuleSetting, ...],
+        existing_names: frozenset[str],
+    ) -> None:
+        """Append module-specific leading setting records before output derivation."""
+        del records, invocation, existing_records, existing_names
+
+    @classmethod
+    def _append_missing_setting_record(
+        cls,
+        records: list[ModuleSetting],
+        setting_name: str,
+        value: str | Callable[[], str],
+        *,
+        existing_names: frozenset[str],
+    ) -> None:
+        """Append one ModuleSetting when setting_name is absent from existing_names."""
+        if cls.normalize_setting_name(setting_name) not in existing_names:
+            records.append(
+                ModuleSetting(setting_name, value() if callable(value) else value)
+            )
+
+    @classmethod
     def _derived_identity_setting_records(
         cls,
         *,
@@ -51,7 +81,16 @@ class CellProfilerModuleArtifactContracts(CellProfilerModuleSettings):
     ) -> tuple[ModuleSetting, ...]:
         """Derive missing output identities from canonical output bindings."""
 
-        module = cls._module_block_from_setting_records(existing_records)
+        leading_records: list[ModuleSetting] = []
+        cls._collect_leading_derived_identity_settings(
+            leading_records,
+            invocation=invocation,
+            existing_records=existing_records,
+            existing_names=cls._normalized_record_setting_names(existing_records),
+        )
+        leading = tuple(leading_records)
+        effective_records = (*existing_records, *leading)
+        module = cls._module_block_from_setting_records(effective_records)
         bindings = cls.artifact_bindings_for(
             module,
             invocation_key=invocation.key,
@@ -69,11 +108,11 @@ class CellProfilerModuleArtifactContracts(CellProfilerModuleSettings):
                 ),
                 artifact_type=artifact_type,
                 block_position=block_position,
-                existing_records=(*existing_records, *derived),
+                existing_records=(*effective_records, *derived),
                 step_context=step_context,
             )
             derived = (*derived, *own)
-        return derived
+        return (*leading, *derived)
 
     @classmethod
     def _derived_identity_setting_records_for_output_bindings(
@@ -273,6 +312,44 @@ class CellProfilerModuleArtifactContracts(CellProfilerModuleSettings):
         return tuple(spec for spec in inherited if spec.ref() not in owned)
 
     @classmethod
+    def _output_objects_lineage_bindings(
+        cls,
+    ) -> tuple[SettingToKeywordBinding, SettingToKeywordBinding] | None:
+        """Return ``(output_binding, source_binding)`` anchoring single-object lineage."""
+
+        return None
+
+    @classmethod
+    def _output_objects_lineage_relation_type(
+        cls,
+        module: ModuleBlock,
+    ) -> type[ArtifactSpecRelation]:
+        """Return the lineage relation attached to the anchored output binding."""
+
+        del module
+        return SourceStackLineageSourceRelation
+
+    @classmethod
+    def _require_single_object_input_spec(
+        cls,
+        module: ModuleBlock,
+        source_binding: SettingToKeywordBinding,
+        artifact_inputs: ArtifactSpecCollection,
+    ) -> ArtifactSpec:
+        """Resolve the sole input object-label artifact referenced by ``source_binding``."""
+
+        source_names = cls.artifact_names_for_binding(module, source_binding)
+        if len(source_names) != 1:
+            raise ValueError(
+                f"{cls.__name__} requires exactly one source object artifact, "
+                f"got {source_names!r}."
+            )
+        return artifact_inputs.require_by_name_and_artifact_type(
+            source_names[0],
+            ObjectLabelsArtifactType,
+        )
+
+    @classmethod
     def artifact_output_relations(
         cls,
         module: ModuleBlock,
@@ -286,7 +363,18 @@ class CellProfilerModuleArtifactContracts(CellProfilerModuleSettings):
     ) -> tuple[ArtifactSpecRelation, ...]:
         """Return ordinary source-stack lineage for one declared output."""
 
-        del module, binding, name, step_context, output_position
+        lineage_bindings = cls._output_objects_lineage_bindings()
+        if lineage_bindings is not None:
+            output_binding, source_binding = lineage_bindings
+            if binding is output_binding:
+                source = cls._require_single_object_input_spec(
+                    module,
+                    source_binding,
+                    artifact_inputs,
+                )
+                relation_type = cls._output_objects_lineage_relation_type(module)
+                return (relation_type(source=source.ref()),)
+        del name, step_context, output_position
         primary_images = cls.primary_image_inputs(
             CallableProjection.from_callable(
                 cls.require_callable(invocation_key.function_name)

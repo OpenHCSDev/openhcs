@@ -17,13 +17,10 @@ from arraypipe.object_labels.object_label_storage import (
     object_label_sparse_ijv_rows,
 )
 from arraypipe.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
     dense_object_label_measurement_row_domain,
 )
 from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
     ObjectLabelValue,
-    ObjectLabelVariantData,
 )
 from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from arraypipe.payload.field_spec import FieldSpec
@@ -50,7 +47,11 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
-from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    CellProfilerCallableKernelPreparation,
+    warmup_image_and_labels,
+    warmup_label_payload,
+)
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepare_arccos_kernels
 
 logger = logging.getLogger(__name__)
@@ -241,28 +242,21 @@ class ObjectSizeShapeKernelPreparation(
     def execute(self) -> None:
         """Compile AreaShape paths before benchmark execution."""
         prepare_arccos_kernels()
-        image = np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape((32, 32))
-        labels = np.zeros((32, 32), dtype=np.int32)
-        labels[8:24, 8:24] = 1
+        image, labels = warmup_image_and_labels((32, 32), ((slice(8, 24), slice(8, 24)),))
         measure_object_size_shape.__wrapped__(
             image,
-            ObjectLabelPayload(
-                variant_data=ObjectLabelVariantData(labels=labels),
-                domain=ObjectLabelDomain(declared_object_ids=(1,)),
+            warmup_label_payload(labels, declared_object_ids=(1,)),
+        )
+        image_3d, labels_3d = warmup_image_and_labels(
+            (8, 16, 16),
+            (
+                (slice(1, 4), slice(3, 9), slice(3, 9)),
+                (slice(4, 7), slice(7, 14), slice(7, 14)),
             ),
         )
-        image_3d = np.linspace(0.0, 1.0, 8 * 16 * 16, dtype=np.float32).reshape(
-            (8, 16, 16)
-        )
-        labels_3d = np.zeros(image_3d.shape, dtype=np.int32)
-        labels_3d[1:4, 3:9, 3:9] = 1
-        labels_3d[4:7, 7:14, 7:14] = 2
         measure_object_size_shape.__wrapped__(
             image_3d,
-            ObjectLabelPayload(
-                variant_data=ObjectLabelVariantData(labels=labels_3d),
-                domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
-            ),
+            warmup_label_payload(labels_3d, declared_object_ids=(1, 2)),
         )
 
 

@@ -10,10 +10,10 @@ from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParamete
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    warmup_image_and_labels,
+    warmup_label_payload,
 )
 from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
@@ -430,12 +430,14 @@ def measure_object_neighbors(
 
 def _prepare_measure_object_neighbors() -> None:
     """Compile neighbor topology kernels before benchmark execution."""
-    labels = np.zeros((16, 16), dtype=np.int32)
-    labels[4:8, 4:8] = 1
-    labels[4:8, 10:14] = 2
+    image, labels = warmup_image_and_labels(
+        (16, 16),
+        ((slice(4, 8), slice(4, 8)), (slice(4, 8), slice(10, 14))),
+        zero_image=True,
+    )
     measure_object_neighbors.__wrapped__(
-        np.zeros_like(labels, dtype=np.float32),
-        ObjectLabelPayload(variant_data=ObjectLabelVariantData(labels=labels)),
+        image,
+        warmup_label_payload(labels),
         distance_method=DistanceMethod.WITHIN,
         neighbor_distance=3,
     )

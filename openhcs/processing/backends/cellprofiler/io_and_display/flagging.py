@@ -16,7 +16,6 @@ from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_declarations import PlannedCellProfilerModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
-from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria import (
@@ -183,40 +182,27 @@ class FlagImageModule(
         )
 
     @classmethod
-    def _derived_identity_setting_records(
+    def _collect_leading_derived_identity_settings(
         cls,
+        records,
         *,
         invocation,
-        block_position,
         existing_records,
-        step_context,
+        existing_names,
     ):
         """Add the hidden repeated-group count for public FunctionSteps."""
-        own = (
-            ()
-            if cls.normalize_setting_name(cls.flag_count_setting)
-            in cls._normalized_record_setting_names(existing_records)
-            else (
-                ModuleSetting(
-                    cls.flag_count_setting,
-                    str(
-                        len(
-                            FlagDefinition.from_module(
-                                cls._module_block_from_setting_records(existing_records)
-                            )
-                        )
-                    ),
-                ),
-            )
-        )
-        return (
-            *own,
-            *super()._derived_identity_setting_records(
-                invocation=invocation,
-                block_position=block_position,
-                existing_records=(*existing_records, *own),
-                step_context=step_context,
+        del invocation
+        cls._append_missing_setting_record(
+            records,
+            cls.flag_count_setting,
+            lambda: str(
+                len(
+                    FlagDefinition.from_module(
+                        cls._module_block_from_setting_records(existing_records)
+                    )
+                )
             ),
+            existing_names=existing_names,
         )
 
 

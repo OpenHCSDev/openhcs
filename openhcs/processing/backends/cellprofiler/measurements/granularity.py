@@ -33,6 +33,7 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_descripto
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import GranularityImageSeriesRequest
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import GranularityReconstructionBackendStrategy
+from openhcs.processing.backends.cellprofiler.shared._preparation import warmup_image_and_labels
 import numpy as np
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -320,10 +321,11 @@ def _prepare_granularity_backend() -> None:
     """Compile Numba kernels used by the granularity backend before execution."""
     GranularityReconstructionBackendStrategy.prepare_registered_family()
     for dtype in NUMBA_FLOAT_DTYPES:
-        image = np.linspace(0.0, 1.0, 64 * 64, dtype=dtype).reshape((64, 64))
-        labels = np.zeros((64, 64), dtype=np.int32)
-        labels[8:24, 8:24] = 1
-        labels[32:56, 32:56] = 2
+        image, labels = warmup_image_and_labels(
+            (64, 64),
+            ((slice(8, 24), slice(8, 24)), (slice(32, 56), slice(32, 56))),
+            dtype=dtype,
+        )
         measure_granularity.__wrapped__(
             image,
             subsample_size=1.0,

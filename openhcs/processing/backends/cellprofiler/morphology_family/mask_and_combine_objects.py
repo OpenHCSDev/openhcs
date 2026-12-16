@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
-from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
 from arraypipe.callable.processing_contracts import FlexibleContract, Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -106,39 +104,12 @@ class CombineobjectsModule(
     )
 
     @classmethod
-    def artifact_output_relations(
+    def _output_objects_lineage_bindings(
         cls,
-        module,
-        *,
-        binding,
-        name,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
-        output_position,
-    ):
+    ) -> tuple[SettingToKeywordBinding, SettingToKeywordBinding]:
         """Use the declared initial object set as the combined-label domain."""
 
-        if binding is not cls.output_objects_binding:
-            return super().artifact_output_relations(
-                module,
-                binding=binding,
-                name=name,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-                output_position=output_position,
-            )
-        del name, invocation_key, step_context, output_position
-        (source_name,) = cls.artifact_names_for_binding(
-            module,
-            cls.first_objects_binding,
-        )
-        source = artifact_inputs.require_by_name_and_artifact_type(
-            source_name,
-            ObjectLabelsArtifactType,
-        )
-        return (SourceStackLineageSourceRelation(source=source.ref()),)
+        return (cls.output_objects_binding, cls.first_objects_binding)
 
 
 class MaskObjectsModule(

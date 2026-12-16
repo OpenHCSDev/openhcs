@@ -11,7 +11,11 @@ import skimage
 from skimage.feature import blob_dog as local_max, canny
 from skimage.filters import median
 
-from openhcs.processing.backends.analysis.hmm_axon_visualizations import VisualizationMode
+from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
+    VisualizationMode,
+    extract_graph,
+    normalize,
+)
 
 
 def _seed_random(
@@ -258,3 +262,68 @@ def _compile_hmm_analysis_results(
         "graphml": graphml,
         "edges": edges,
     }
+
+
+def run_hmm_trace_stack(
+    image_stack: Any,
+    *,
+    ndim_label: str,
+    extract_slice,
+    trace_slice,
+    seeding_method: SeedingMethod,
+    return_trace_visualizations: bool,
+    trace_visualization_mode: VisualizationMode,
+    chain_level: float,
+    node_r: Optional[int],
+    total_node: Optional[int],
+    line_length_min: int,
+    num_seeds: int,
+    min_sigma: float,
+    max_sigma: float,
+    threshold: float,
+    normalize_image: bool,
+    percentile: float,
+    algorithm: str,
+    gpu_accelerated: bool,
+) -> Tuple[Any, Dict[str, Any], List[np.ndarray]]:
+    """Shared Z-slice HMM neurite tracing loop for CPU and Torbi backends."""
+    if image_stack.ndim != 3:
+        raise ValueError(f"Expected 3D {ndim_label}, got {image_stack.ndim}D")
+
+    all_graphs: List[nx.Graph] = []
+    trace_visualizations: List[np.ndarray] = []
+
+    for z in range(image_stack.shape[0]):
+        im_axon = extract_slice(image_stack[z])
+        if normalize_image:
+            im_axon = normalize(im_axon, percentile=percentile)
+        seed_xx, seed_yy = seeding_method.generate_seeds(
+            im_axon,
+            num_seeds=num_seeds,
+            min_sigma=min_sigma,
+            max_sigma=max_sigma,
+            threshold=threshold,
+        )
+        root_tree_yy, root_tree_xx, _root_tip_yy, _root_tip_xx = trace_slice(
+            im_axon, seed_xx, seed_yy
+        )
+        graph = extract_graph(root_tree_xx, root_tree_yy)
+        all_graphs.append(graph)
+        if return_trace_visualizations:
+            trace_visualizations.append(trace_visualization_mode.render(im_axon, graph))
+
+    combined_graph = all_graphs[0] if all_graphs else nx.Graph()
+    analysis_results = _compile_hmm_analysis_results(
+        combined_graph,
+        all_graphs,
+        image_stack.shape,
+        seeding_method,
+        trace_visualization_mode,
+        chain_level,
+        node_r,
+        total_node,
+        line_length_min,
+        algorithm=algorithm,
+        gpu_accelerated=gpu_accelerated,
+    )
+    return image_stack, analysis_results, trace_visualizations

@@ -2,10 +2,53 @@
 
 from __future__ import annotations
 
+import math
+
+import numpy as np
 from arraypipe.callable.callable_preparation import RegisteredNumbaKernelPreparation
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
+from arraypipe.object_labels.runtime_object_label_domains import ObjectLabelDomain
+from arraypipe.object_labels.runtime_object_labels import (
+    ObjectLabelPayload,
+    ObjectLabelVariantData,
+)
 
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_enabled
+
+
+def warmup_label_payload(
+    labels: np.ndarray,
+    *,
+    declared_object_ids: tuple[int, ...] | None = None,
+) -> ObjectLabelPayload:
+    """Wrap a dense warmup label array into an ``ObjectLabelPayload``."""
+    return ObjectLabelPayload(
+        variant_data=ObjectLabelVariantData(labels=labels),
+        domain=(
+            ObjectLabelDomain(declared_object_ids=declared_object_ids)
+            if declared_object_ids is not None
+            else None
+        ),
+    )
+
+
+def warmup_image_and_labels(
+    shape: tuple[int, ...],
+    regions: tuple[tuple[slice, ...], ...],
+    *,
+    dtype: type[np.floating] | np.dtype = np.float32,
+    zero_image: bool = False,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build a synthetic warmup image and labeled box mask for Numba preparation."""
+    image = (
+        np.zeros(shape, dtype=dtype)
+        if zero_image
+        else np.linspace(0.0, 1.0, math.prod(shape), dtype=dtype).reshape(shape)
+    )
+    labels = np.zeros(shape, dtype=np.int32)
+    for label_id, region in enumerate(regions, start=1):
+        labels[region] = label_id
+    return image, labels
 
 
 class CellProfilerCallableKernelPreparation(RegisteredNumbaKernelPreparation):

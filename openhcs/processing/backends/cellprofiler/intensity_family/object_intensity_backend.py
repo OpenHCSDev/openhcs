@@ -10,13 +10,10 @@ import numpy as np
 from arraypipe.object_labels.object_label_domain_strategies import ConsecutiveObjectLabelIdProjection
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
     dense_object_label_measurement_row_domain,
 )
 from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
     ObjectLabelValue,
-    ObjectLabelVariantData,
 )
 from arraypipe.payload.runtime_image_values import (
     ImageMetadataPayload,
@@ -28,6 +25,10 @@ from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentit
 from metaclass_registry import AutoRegisterMeta
 
 from arraybridge.types import MemoryType
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    warmup_image_and_labels,
+    warmup_label_payload,
+)
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     _object_intensity_quantiles,
@@ -460,30 +461,26 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
 
     def prepare_backend(self) -> None:
         """Compile object-intensity kernels outside measured execution."""
-        image = np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape((32, 32))
-        labels = np.zeros(image.shape, dtype=np.int32)
-        labels[4:16, 4:16] = 1
-        labels[16:28, 16:28] = 2
-        label_payload = ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=labels),
-            domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
+        image, labels = warmup_image_and_labels(
+            (32, 32),
+            ((slice(4, 16), slice(4, 16)), (slice(16, 28), slice(16, 28))),
         )
         self.measure_prepared(
             image,
-            ObjectIntensityPreparedLabels.from_source(label_payload, labels),
+            ObjectIntensityPreparedLabels.from_source(
+                warmup_label_payload(labels, declared_object_ids=(1, 2)),
+                labels,
+            ),
         )
-        image_3d = np.linspace(0.0, 1.0, 8 * 16 * 16, dtype=np.float32).reshape(
-            (8, 16, 16)
-        )
-        labels_3d = np.zeros(image_3d.shape, dtype=np.int32)
-        labels_3d[1:4, 3:9, 3:9] = 1
-        labels_3d[4:7, 7:14, 7:14] = 2
-        label_payload_3d = ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=labels_3d),
-            domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
+        image_3d, labels_3d = warmup_image_and_labels(
+            (8, 16, 16),
+            (
+                (slice(1, 4), slice(3, 9), slice(3, 9)),
+                (slice(4, 7), slice(7, 14), slice(7, 14)),
+            ),
         )
         prepared_3d = ObjectIntensityPreparedLabels.from_source(
-            label_payload_3d,
+            warmup_label_payload(labels_3d, declared_object_ids=(1, 2)),
             labels_3d,
         )
         self.measure_prepared(image_3d, prepared_3d)
@@ -493,14 +490,10 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
         # Labels filling most of the volume take the dense scan, not the sparse one.
         dense_labels_3d = np.ones(image_3d.shape, dtype=np.int32)
         dense_labels_3d[4:] = 2
-        dense_payload_3d = ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=dense_labels_3d),
-            domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
-        )
         self.measure_prepared(
             image_3d,
             ObjectIntensityPreparedLabels.from_source(
-                dense_payload_3d,
+                warmup_label_payload(dense_labels_3d, declared_object_ids=(1, 2)),
                 dense_labels_3d,
             ),
         )

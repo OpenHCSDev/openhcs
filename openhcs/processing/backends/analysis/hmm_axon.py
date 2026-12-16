@@ -7,7 +7,6 @@ following OpenHCS patterns.
 
 from typing import Any, Dict, List, Optional, Tuple
 
-import networkx as nx
 import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import (
@@ -22,12 +21,10 @@ from arraypipe.pipeline.function_contracts import artifact_outputs
 from polystore.constants import Backend
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
-    _compile_hmm_analysis_results,
+    run_hmm_trace_stack,
 )
 from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
     VisualizationMode,
-    extract_graph,
-    normalize,
 )
 from arraypipe.util.import_utils import optional_import_placeholder
 
@@ -54,16 +51,11 @@ def selected_seeding(
         node_r=node_r,
         node_angle_max=None,
     )
-    chain_HMM_1st, pair_chain_HMM, pair_seed_xx, pair_seed_yy = alva_HMM.pair_HMM_chain(
+    chain_HMM_1st, pair_chain_HMM, _pair_seed_xx, _pair_seed_yy = alva_HMM.pair_HMM_chain(
         seed_xx=seed_xx,
         seed_yy=seed_yy,
         chain_level=chain_level,
     )
-    for chain_i in [0, 1]:
-        chain_HMM = [chain_HMM_1st, pair_chain_HMM][chain_i]
-        real_chain_ii, real_chain_aa, real_chain_xx, real_chain_yy = chain_HMM[0:4]
-        seed_node_xx, seed_node_yy = chain_HMM[4:6]
-
     chain_im_fine = alva_HMM.chain_image(
         chain_HMM_1st,
         pair_chain_HMM,
@@ -141,33 +133,11 @@ def trace_neurites_rrs_alva(
         analysis_results: HMM analysis data structure with graph and metrics
         trace_visualizations: (Special output) List of visualization arrays if return_trace_visualizations=True
     """
-    # Validate input is 3D
-    if image_stack.ndim != 3:
-        raise ValueError(f"Expected 3D array, got {image_stack.ndim}D")
-
-    # Process each slice individually
-    Z, Y, X = image_stack.shape
-    all_graphs = []
-    trace_visualizations = []
-
-    for z in range(Z):
-        im_axon = image_stack[z].astype(np.float64)
-
-        # Optional normalization (removed from default, paper doesn't use)
-        if normalize_image:
-            im_axon = normalize(im_axon, percentile=percentile)
-
-        # Generate seeds using selected method
-        seed_xx, seed_yy = seeding_method.generate_seeds(
-            im_axon,
-            num_seeds=num_seeds,
-            min_sigma=min_sigma,
-            max_sigma=max_sigma,
-            threshold=threshold,
-        )
-
-        # Perform RRS tracing with bidirectional HMM chains
-        root_tree_yy, root_tree_xx, root_tip_yy, root_tip_xx = selected_seeding(
+    return run_hmm_trace_stack(
+        image_stack,
+        ndim_label="array",
+        extract_slice=lambda slc: slc.astype(np.float64),
+        trace_slice=lambda im_axon, seed_xx, seed_yy: selected_seeding(
             im_axon,
             seed_xx,
             seed_yy,
@@ -175,34 +145,20 @@ def trace_neurites_rrs_alva(
             node_r=node_r,
             total_node=total_node,
             line_length_min=line_length_min,
-        )
-
-        # Extract graph representation for this slice
-        graph = extract_graph(root_tree_xx, root_tree_yy)
-        all_graphs.append(graph)
-
-        # Create visualization for this slice if requested
-        if return_trace_visualizations:
-            visualization = trace_visualization_mode.render(im_axon, graph)
-            trace_visualizations.append(visualization)
-
-    # Combine all graphs (for compatibility, return the first one)
-    combined_graph = all_graphs[0] if all_graphs else nx.Graph()
-
-    # Compile analysis results
-    analysis_results = _compile_hmm_analysis_results(
-        combined_graph,
-        all_graphs,
-        image_stack.shape,
-        seeding_method,
-        trace_visualization_mode,
-        chain_level,
-        node_r,
-        total_node,
-        line_length_min,
+        ),
+        seeding_method=seeding_method,
+        return_trace_visualizations=return_trace_visualizations,
+        trace_visualization_mode=trace_visualization_mode,
+        chain_level=chain_level,
+        node_r=node_r,
+        total_node=total_node,
+        line_length_min=line_length_min,
+        num_seeds=num_seeds,
+        min_sigma=min_sigma,
+        max_sigma=max_sigma,
+        threshold=threshold,
+        normalize_image=normalize_image,
+        percentile=percentile,
         algorithm="alvahmm_rrs",
         gpu_accelerated=False,
     )
-
-    # Always return original image, analysis results, and trace visualizations
-    return image_stack, analysis_results, trace_visualizations

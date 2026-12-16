@@ -12,11 +12,10 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_label_domains import ObjectLabelDomain
-from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    warmup_image_and_labels,
+    warmup_label_payload,
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
@@ -592,15 +591,10 @@ def _prepare_measure_texture() -> None:
 
 
 def _prepare_measure_texture_objects() -> None:
-    image = np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape((32, 32))
-    labels = np.zeros((32, 32), dtype=np.int32)
-    labels[8:24, 8:24] = 1
+    image, labels = warmup_image_and_labels((32, 32), ((slice(8, 24), slice(8, 24)),))
     measure_texture_objects.__wrapped__(
         image,
-        ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=labels),
-            domain=ObjectLabelDomain(declared_object_ids=(1,)),
-        ),
+        warmup_label_payload(labels, declared_object_ids=(1,)),
     )
 
 

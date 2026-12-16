@@ -399,19 +399,10 @@ class SplitOrMergeObjectsModule(
                 artifact_inputs=artifact_inputs,
                 output_position=output_position,
             )
-        del name, invocation_key, step_context, output_position
-        source_names = cls.artifact_names_for_binding(
+        source = cls._require_single_object_input_spec(
             module,
             cls.input_objects_binding,
-        )
-        if len(source_names) != 1:
-            raise ValueError(
-                f"SplitOrMergeObjects requires exactly one source object artifact, "
-                f"got {source_names!r}."
-            )
-        source = artifact_inputs.require_by_name_and_artifact_type(
-            source_names[0],
-            ObjectLabelsArtifactType,
+            artifact_inputs,
         )
         return (SourceStackLineageSourceRelation(source=source.ref()),)
 

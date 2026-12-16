@@ -12,7 +12,6 @@ from arraypipe.util.lazy_gpu_imports import torch
 class OriginalNdimProjectionFields:
     """Shared original rank and layout restoration for Torch tensor projections."""
 
-    __slots__ = ()
     spatial_ndim: ClassVar[int]
 
     original_ndim: int
@@ -58,7 +57,6 @@ class OriginalNdimProjectionFields:
 class TorchImageProjectionFields(OriginalNdimProjectionFields):
     """Shared fields for 2D/3D/4D Torch image layout projections."""
 
-    __slots__ = ()
     spatial_ndim: ClassVar[int] = 2
 
     image: torch.Tensor
@@ -72,7 +70,6 @@ class TorchImageProjectionFields(OriginalNdimProjectionFields):
 class TorchVolumeProjectionFields(OriginalNdimProjectionFields):
     """Shared fields for 3D/4D/5D Torch volume layout projections."""
 
-    __slots__ = ()
     spatial_ndim: ClassVar[int] = 3
 
     volume: torch.Tensor

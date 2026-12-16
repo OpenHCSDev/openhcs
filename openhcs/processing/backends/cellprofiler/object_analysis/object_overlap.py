@@ -44,6 +44,9 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler_setting_normalization import (
+    normalize_cellprofiler_setting_name,
+)
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
@@ -548,37 +551,22 @@ class _OverlapMeasurementModule(CellProfilerModuleCallableABI):
         return cls.require_callable(function_name)
 
     @classmethod
-    def _derived_identity_setting_records(
+    def _collect_leading_derived_identity_settings(
         cls,
+        records,
         *,
         invocation,
-        block_position,
         existing_records,
-        step_context,
+        existing_names,
     ):
         """Reconstruct the EMD condition from the public callable variant."""
-        setting_key = cls.normalize_setting_name(cls.calculate_emd_setting)
-        own = (
-            (
-                ModuleSetting(
-                    cls.calculate_emd_setting,
-                    "Yes",
-                ),
-            )
-            if invocation.contract.function_name == cls.function_variants[0]
-            and setting_key
-            not in cls._normalized_record_setting_names(existing_records)
-            else ()
-        )
-        return (
-            *own,
-            *super()._derived_identity_setting_records(
-                invocation=invocation,
-                block_position=block_position,
-                existing_records=(*existing_records, *own),
-                step_context=step_context,
-            ),
-        )
+        del existing_records
+        if (
+            invocation.contract.function_name == cls.function_variants[0]
+            and normalize_cellprofiler_setting_name(cls.calculate_emd_setting)
+            not in existing_names
+        ):
+            records.append(ModuleSetting(cls.calculate_emd_setting, "Yes"))
 
 
 class MeasureImageOverlapModule(

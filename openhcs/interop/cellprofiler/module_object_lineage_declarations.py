@@ -236,43 +236,12 @@ class ObjectLineageTransformContractModule(
     """Parent for one-object-input modules that emit object lineage."""
 
     @classmethod
-    def artifact_output_relations(
+    def _output_objects_lineage_bindings(
         cls,
-        module: ModuleBlock,
-        *,
-        binding: SettingToKeywordBinding,
-        name: str,
-        invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
-        artifact_inputs: ArtifactSpecCollection,
-        output_position: int,
-    ) -> tuple[ArtifactSpecRelation, ...]:
+    ) -> tuple[SettingToKeywordBinding, SettingToKeywordBinding]:
         """Anchor transformed labels to their exact parent object artifact."""
 
-        if binding is not cls.output_objects_binding:
-            return super().artifact_output_relations(
-                module,
-                binding=binding,
-                name=name,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-                output_position=output_position,
-            )
-        parent_names = cls.artifact_names_for_binding(
-            module,
-            cls.input_objects_binding,
-        )
-        if len(parent_names) != 1:
-            raise ValueError(
-                f"{cls.__name__} requires exactly one parent object artifact, "
-                f"got {parent_names!r}."
-            )
-        parent = artifact_inputs.require_by_name_and_artifact_type(
-            parent_names[0],
-            ObjectLabelsArtifactType,
-        )
-        return (SourceStackLineageSourceRelation(source=parent.ref()),)
+        return (cls.output_objects_binding, cls.input_objects_binding)
 
     @classmethod
     def artifact_contract_outputs(
@@ -293,18 +262,10 @@ class ObjectLineageTransformContractModule(
                 )
             ).unique(conflict_context=f"{cls.__name__} lineage outputs")
         )
-        parent_names = cls.artifact_names_for_binding(
+        lineage_source = cls._require_single_object_input_spec(
             module,
             cls.input_objects_binding,
-        )
-        if len(parent_names) != 1:
-            raise ValueError(
-                f"{cls.__name__} requires exactly one parent object artifact, "
-                f"got {parent_names!r}."
-            )
-        lineage_source = artifact_inputs.require_by_name_and_artifact_type(
-            parent_names[0],
-            ObjectLabelsArtifactType,
+            artifact_inputs,
         )
         object_outputs = outputs.of_artifact_type(ObjectLabelsArtifactType)
         if len(object_outputs) != 1:
