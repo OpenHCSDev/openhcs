@@ -44,8 +44,11 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_s
     PerObjectAssignment,
     PerObjectAssignmentRequest,
 )
+from dataclasses import dataclass
+from arraypipe.callable.processing_contracts import Pure2DContract
 
 
+@dataclass(frozen=True, slots=True)
 class FilterObjectsStats:
     """FilterObjects object-count output row."""
 
@@ -65,6 +68,7 @@ class FilterObjectsStats:
             objects_removed=objects_pre_filter - objects_post_filter,
         )
 
+@dataclass(frozen=True, slots=True)
 class FilterObjectsRelabeledPlane:
     """Relabeled object plane plus the direct input-to-output relationship."""
 
@@ -157,6 +161,8 @@ def _filter_dense_labels(
         filtered_object_payload(labels, label_mapping[label_array]),
     )
 
+@numpy(contract=Pure2DContract)
+@special_inputs("labels")
 def filter_objects_by_size(
     image: np.ndarray,
     labels: ObjectLabelValue,
@@ -182,6 +188,8 @@ def filter_objects_by_size(
 
     return _filter_dense_labels(image, labels, _select)
 
+@numpy(contract=Pure2DContract)
+@special_inputs("labels")
 def filter_border_objects(
     image: np.ndarray, labels: ObjectLabelValue
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:

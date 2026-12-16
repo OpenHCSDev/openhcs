@@ -58,6 +58,8 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RectBivariateSpline
+from functools import lru_cache
+from arraypipe.util.numba_runtime import njit
 
 
 class ConvexHullSmoothingBackendStrategy(
@@ -198,6 +200,7 @@ def _cellprofiler_convex_hull_transform(
     output_levels = _incremental_quantized_hulls_numba(scaled)
     return scale[output_levels]
 
+@njit(cache=True, inline="always")
 def _next_unpainted_column_row_numba(
     successor: np.ndarray, row: int, column: int
 ) -> int:
@@ -208,6 +211,7 @@ def _next_unpainted_column_row_numba(
         row = following
     return row
 
+@njit(cache=True)
 def _paint_column_envelope_level_numba(
     vertices: np.ndarray,
     vertex_count: int,
@@ -248,6 +252,7 @@ def _paint_column_envelope_level_numba(
             )
             row = successor[row, column]
 
+@njit(cache=True)
 def _incremental_quantized_hulls_numba(scaled: np.ndarray) -> np.ndarray:
     """Reuse cumulative column extrema for descending quantized level sets."""
     height, width = scaled.shape
@@ -388,9 +393,11 @@ def fit_polynomial_surface_masked(
     gram, rhs = _fit_polynomial_normal_equations_numba(image, mask_array, True)
     return _solve_and_evaluate_polynomial_surface(image, gram, rhs)
 
+@lru_cache(maxsize=16)
 def fit_polynomial_unmasked_gram(height: int, width: int) -> np.ndarray:
     return _fit_polynomial_unmasked_gram_numba(int(height), int(width))
 
+@njit(cache=True)
 def _fit_polynomial_unmasked_gram_numba(height: int, width: int) -> np.ndarray:
     gram = np.zeros((6, 6), dtype=np.float64)
     features = np.empty(6, dtype=np.float64)
@@ -410,6 +417,7 @@ def _fit_polynomial_unmasked_gram_numba(height: int, width: int) -> np.ndarray:
                     gram[i, j] += features[i] * features[j]
     return gram
 
+@njit(cache=True)
 def _fit_polynomial_unmasked_rhs_numba(pixel_data: np.ndarray) -> np.ndarray:
     height, width = pixel_data.shape
     rhs = np.zeros(6, dtype=np.float64)
@@ -427,6 +435,7 @@ def _fit_polynomial_unmasked_rhs_numba(pixel_data: np.ndarray) -> np.ndarray:
             rhs[5] += value
     return rhs
 
+@njit(cache=True)
 def _fit_polynomial_normal_equations_numba(
     pixel_data: np.ndarray, mask: np.ndarray, has_mask: bool
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -454,6 +463,7 @@ def _fit_polynomial_normal_equations_numba(
                     gram[i, j] += features[i] * features[j]
     return (gram, rhs)
 
+@njit(cache=True)
 def _evaluate_polynomial_surface_numba(
     height: int, width: int, coeffs: np.ndarray
 ) -> np.ndarray:

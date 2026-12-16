@@ -55,8 +55,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_ordered_label_maximum_indices
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _object_intensity_std_3d_sparse_batch_numba(
     images: np.ndarray,
     z_indices: np.ndarray,
@@ -88,6 +90,7 @@ def _object_intensity_std_3d_sparse_batch_numba(
         )
     return _finalize_3d_batch_stds_numba(var_accum)
 
+@njit(cache=True)
 def _object_intensity_scan_3d_sparse_batch_numba(
     images: np.ndarray,
     z_indices: np.ndarray,

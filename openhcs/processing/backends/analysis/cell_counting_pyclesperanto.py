@@ -39,6 +39,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     run_multi_channel_colocalization,
     run_single_channel_slices,
 )
+from dataclasses import dataclass
 
 
 REQUIRED_DISTRIBUTIONS = ("pyclesperanto",)
@@ -50,6 +51,7 @@ def _detect_cells_single_method(
         image, slice_idx, method, params, methods=_DETECTION_METHODS,
     )
 
+@dataclass(frozen=True)
 class _LabelledPixelStats:
     label: Sequence[int] = ()
     centroid_x: Sequence[float] | None = None

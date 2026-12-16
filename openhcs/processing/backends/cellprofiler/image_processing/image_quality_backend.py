@@ -19,8 +19,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from scipy.fftpack import fft2
 from scipy.fft import rfft2
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _radial_real_spectrum_bins_numba(
     spectrum: np.ndarray, width: int, maximum_radius: int
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -59,6 +61,7 @@ def _radial_real_spectrum_bins_numba(
             power[radius] += value * value
     return magnitude, power
 
+@njit(cache=True)
 def _focus_score_numba(pixel_data: np.ndarray) -> float:
     flat = pixel_data.ravel()
     count = flat.size
@@ -76,6 +79,7 @@ def _focus_score_numba(pixel_data: np.ndarray) -> float:
         squared_sum += diff * diff
     return squared_sum / (float(count) * mean_value)
 
+@njit(cache=True)
 def _local_focus_score_numba(pixel_data: np.ndarray, scale: int) -> float:
     height, width = pixel_data.shape
     if height == 0 or width == 0 or scale <= 0:
@@ -148,6 +152,7 @@ def _local_focus_score_numba(pixel_data: np.ndarray, scale: int) -> float:
     variance /= output_index
     return variance / median_value
 
+@njit(cache=True)
 def _least_squares_log_log_slope_numba(radii: np.ndarray, power: np.ndarray) -> float:
     count = 0
     sum_x = 0.0
@@ -175,6 +180,7 @@ def _least_squares_log_log_slope_numba(radii: np.ndarray, power: np.ndarray) -> 
         return 0.0
     return (float(count) * sum_xy - sum_x * sum_y) / denominator
 
+@njit(cache=True)
 def _has_multiple_unique_values_numba(pixel_data: np.ndarray) -> bool:
     flat_size = pixel_data.size
     if flat_size <= 1:
@@ -192,6 +198,7 @@ def _has_multiple_unique_values_numba(pixel_data: np.ndarray) -> bool:
             return True
     return False
 
+@njit(cache=True)
 def _haralick_h3_numba(image: np.ndarray, scale: int) -> float:
     height, width = image.shape
     if height == 0 or width == 0 or scale < 1 or (width <= scale):

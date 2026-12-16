@@ -88,8 +88,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+from dataclasses import dataclass
 
 
+@dataclass(frozen=True)
 class ObjectColocalizationRequestContext(ImageImageDataMixin):
     """Resolved object-colocalization request state shared by all metric stages."""
 
@@ -144,6 +146,7 @@ class ObjectColocalizationRequestContext(ImageImageDataMixin):
         metrics.costes_threshold_2.fill(resolved.second)
         return resolved
 
+@dataclass(frozen=True, kw_only=True)
 class ObjectColocalizationBaseStage(
     ColocalizationFullPairPixelsMixin,
     ColocalizationObjectLabelArraysMixin,
@@ -205,6 +208,7 @@ class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue):
             proven_unit_interval_scale=context.options.unit_interval_intensity_scale,
         )
 
+@dataclass(slots=True)
 class CachedObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
     """Share RWC ranks across source-pair calls in one measurement-image batch."""
 
@@ -232,6 +236,7 @@ class CachedObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
             self.ranks_by_key[key] = ranks
         return ranks
 
+@dataclass
 class ObjectColocalizationMetricArrays:
     """Mutable metric arrays populated by object-colocalization stages."""
 
@@ -293,6 +298,7 @@ class ObjectColocalizationMetricArrays:
             }
         )
 
+@dataclass(frozen=True, kw_only=True)
 class ObjectColocalizationColumnarMeasurements(
     SliceIndexColumnsMixin,
     ObjectMeasurementColumnarRows,
@@ -329,6 +335,7 @@ class ObjectColocalizationColumnarMeasurements(
                 }
             )
 
+@dataclass(frozen=True)
 class ObjectColocalizationThresholdStage:
     """Threshold masks and reductions for object Manders/RWC/overlap metrics."""
 

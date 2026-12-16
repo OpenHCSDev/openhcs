@@ -44,6 +44,7 @@ from arraypipe.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     MeasurementTablesRuntimeParameter,
 )
+from dataclasses import dataclass
 
 
 class CombinationChoice(Enum):
@@ -55,6 +56,7 @@ class MeasurementSource(Enum):
     AVERAGE_OBJECT = "Average measurement for all objects in each image"
     ALL_OBJECTS = "Measurements for all objects in each image"
 
+@dataclass(frozen=True, slots=True)
 class FlagImageSettingField:
     """One repeated setting column owned by its nominal row field."""
 
@@ -169,6 +171,7 @@ class FlagImageSettingRow:
             )
         }
 
+@dataclass(frozen=True, slots=True)
 class FlagCriterion(FlagImageSettingRow):
     """One exact measurement criterion within a repeated flag group."""
 
@@ -279,6 +282,7 @@ class FlagCriterion(FlagImageSettingRow):
             or (self.check_maximum and maximum > self.maximum_value)
         )
 
+@dataclass(frozen=True, slots=True)
 class FlagDefinition(FlagImageSettingRow):
     """One repeated FlagImage output and its ordered criteria."""
 
@@ -369,6 +373,7 @@ class FlagDefinition(FlagImageSettingRow):
 
 
 
+@dataclass
 class FlagResult:
     """Result of flag evaluation for an image."""
 
@@ -386,6 +391,7 @@ class _FlagImageMeasurementTablesRuntimeParameter(
 ):
     """Measurement artifacts selected from repeated FlagImage criteria."""
 
+@dataclass(frozen=True, slots=True)
 class FlagImagePlan:
     """Typed repeated FlagImage topology shared by parsing and execution."""
 

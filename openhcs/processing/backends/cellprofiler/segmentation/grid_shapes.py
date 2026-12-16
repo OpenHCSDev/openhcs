@@ -21,8 +21,10 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _fill_grid_numba(
     image_height: int,
     image_width: int,
@@ -68,6 +70,7 @@ def centers_of_labels(labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     )
     return (centers_i, centers_j)
 
+@njit(cache=True)
 def _centers_of_labels_numba(
     labels: np.ndarray, max_label: int
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -94,6 +97,7 @@ def _centers_of_labels_numba(
             centers_j[label_id - 1] = sums_j[label_id] / count
     return (centers_i, centers_j)
 
+@njit(cache=True)
 def _spot_center_lookup_numba(
     spot_table: np.ndarray,
     spot_center_i: np.ndarray,
@@ -115,6 +119,7 @@ def _spot_center_lookup_numba(
             center_j_by_label[label_id] = float(spot_center_j[row, col])
     return (center_i_by_label, center_j_by_label)
 
+@njit(cache=True)
 def _apply_circle_mask_numba(
     labels: np.ndarray,
     center_i_by_label: np.ndarray,
@@ -141,6 +146,7 @@ def _apply_circle_mask_numba(
                 labels[row, col] = 0
     return labels
 
+@njit(cache=True)
 def _filter_labels_by_grid_numba(
     guide_labels: np.ndarray, label_center_grid_ids: np.ndarray, grid_labels: np.ndarray
 ) -> np.ndarray:
@@ -159,6 +165,7 @@ def _filter_labels_by_grid_numba(
                 filtered[row, col] = guide_id
     return filtered
 
+@njit(cache=True)
 def _mask_grid_labels_by_filtered_guides_numba(
     grid_labels: np.ndarray, filtered_guides: np.ndarray
 ) -> np.ndarray:

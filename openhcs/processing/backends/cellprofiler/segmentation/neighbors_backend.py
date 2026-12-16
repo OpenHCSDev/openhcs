@@ -15,6 +15,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
+from arraypipe.util.numba_runtime import njit
 
 
 def _footprint_offsets(footprint: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -32,6 +33,7 @@ def _footprint_offsets(footprint: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     )
     return (offsets[:, 0], offsets[:, 1])
 
+@njit(cache=True)
 def _measure_neighbor_topology_numba(
     working_labels: np.ndarray,
     neighbor_working_labels: np.ndarray,
@@ -137,6 +139,7 @@ def _measure_neighbor_topology_numba(
         target_variant_numbers,
     )
 
+@njit(cache=True)
 def _variant_numbers_for_final_labels_numba(
     final_labels_flat: np.ndarray,
     variant_labels_flat: np.ndarray,
@@ -168,6 +171,7 @@ def _variant_numbers_for_final_labels_numba(
         numbers[final_number - 1] = best_variant
     return numbers
 
+@njit(cache=True)
 def _perimeter_counts_numba(
     perimeter_outlines_flat: np.ndarray, variant_object_count: int
 ) -> np.ndarray:
@@ -178,6 +182,7 @@ def _perimeter_counts_numba(
             counts[object_number - 1] += 1.0
     return counts
 
+@njit(cache=True)
 def _closest_neighbors_numba(
     object_centers: np.ndarray,
     neighbor_centers: np.ndarray,

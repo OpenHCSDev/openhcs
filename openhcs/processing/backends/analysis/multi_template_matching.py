@@ -33,6 +33,8 @@ from openhcs.processing.backends.analysis.multi_template_matching_ops import (
 
 logger = logging.getLogger(__name__)
 
+@numpy_func
+@artifact_outputs(*_TEMPLATE_MATCH_OUTPUTS)
 def multi_template_crop(
     image_stack: np.ndarray,
     template_path: DatasetInputFile,

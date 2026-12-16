@@ -33,8 +33,11 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+from dataclasses import dataclass
+from arraypipe.util.numba_runtime import njit
 
 
+@dataclass(frozen=True)
 class RadialDistributionGeometryIndex:
     """Per-label radial bin/wedge index reusable across intensity images."""
 
@@ -49,6 +52,7 @@ class RadialDistributionGeometryIndex:
     bin_count: int
     n_bins: int
 
+@njit(cache=True)
 def _numpy_divide_scalar(numerator: float, denominator: float) -> float:
     if denominator != 0.0:
         return numerator / denominator
@@ -58,6 +62,7 @@ def _numpy_divide_scalar(numerator: float, denominator: float) -> float:
         return np.inf
     return -np.inf
 
+@njit(cache=True)
 def _radial_distribution_geometry_index_numba(
     labels: np.ndarray,
     d_to_edge: np.ndarray,
@@ -162,6 +167,7 @@ def _radial_distribution_geometry_index_numba(
         n_bins,
     )
 
+@njit(cache=True)
 def _accumulate_radial_distribution_from_geometry_index_numba(
     image: np.ndarray,
     pixel_rows: np.ndarray,
@@ -187,6 +193,7 @@ def _accumulate_radial_distribution_from_geometry_index_numba(
             radial_values[bin_index, object_index, radial_index] += pixel_value
     return histogram, number_at_distance, radial_values, radial_counts
 
+@njit(cache=True)
 def _accumulate_radial_distribution_numba(
     image: np.ndarray,
     labels: np.ndarray,
@@ -237,6 +244,7 @@ def _accumulate_radial_distribution_numba(
                 radial_counts[bin_index, object_index, radial_index] += 1.0
     return histogram, number_at_distance, radial_values, radial_counts
 
+@njit(cache=True)
 def _radial_distribution_arrays_from_bin_totals_numba(
     histogram: np.ndarray,
     number_at_distance: np.ndarray,
@@ -306,6 +314,7 @@ def _radial_distribution_arrays_from_bin_totals_numba(
 
 
 
+@dataclass
 class RadialLabelGeometryCache(
     ProcessLocalBoundedCache[
         "RadialLabelGeometryCacheKey", "RadialLabelGeometry"
@@ -315,6 +324,7 @@ class RadialLabelGeometryCache(
 
     max_entries: int = 16
 
+@dataclass(frozen=True, kw_only=True)
 class CenterLabelsCentersIMixin:
     """Shared center_labels, centers_i, centers_j declarations."""
 
@@ -322,6 +332,7 @@ class CenterLabelsCentersIMixin:
     centers_i: np.ndarray
     centers_j: np.ndarray
 
+@dataclass(frozen=True, kw_only=True)
 class RadialCenterDistanceFields(CenterLabelsCentersIMixin):
     """CellProfiler center-propagation fields for radial measurements."""
 
@@ -379,6 +390,7 @@ def propagate_radial_center_fields(
         local_propagated[mask] = propagation.labels[mask]
     return (d_from_center, propagated_center_labels)
 
+@njit(cache=True)
 def _radial_unobstructed_center_fields(
     labels: np.ndarray,
     centers_i: np.ndarray,
@@ -470,15 +482,18 @@ def _radial_unobstructed_center_fields(
         max_columns,
     )
 
+@dataclass(frozen=True)
 class RadialLabelGeometryCacheKey(ArrayContentIdentity):
     """Content identity for radial geometry derived only from object labels."""
 
+@dataclass(frozen=True)
 class RadialLabelGeometry:
     """Label-only radial geometry shared by all intensity images for a label plane."""
 
     d_to_edge: np.ndarray
     center_fields: RadialCenterDistanceFields
 
+@dataclass(frozen=True, kw_only=True)
 class RadialDistributionMeasureRequest(
     ImageLabelsFieldsMixin,
     BinCountWantsScaledMixin,

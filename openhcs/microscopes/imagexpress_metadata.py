@@ -30,10 +30,12 @@ from arraypipe.source.source_metadata import (
 from polystore.source_tile_geometry import SourceTileGeometry
 from polystore.tiff_header import TiffImageHeader
 from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
+from dataclasses import dataclass
 
 
 _MICROMETER_UNITS: Final[tuple[str, ...]] = ("um", "µm", "μm")
 
+@dataclass(frozen=True)
 class ImageXpressTiffPlaneInfo:
     """Typed MetaMorph ``<MetaData><PlaneInfo>`` properties parsed from an ImageXpress TIFF."""
 

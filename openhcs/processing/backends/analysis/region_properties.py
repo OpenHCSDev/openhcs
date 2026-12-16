@@ -24,6 +24,7 @@ _NUMPY_124_SVML_POW_AVAILABLE = (
     and numpy_avx512_skx_svml_symbol_available("__svml_pow8")
 )
 
+@njit(cache=True, inline="always")
 def _native_power_two(value: float) -> float:
     """Return the portable one-operation square used without NumPy SVML."""
     return value * value
@@ -86,6 +87,7 @@ else:
     _numpy_124_svml_power_two = None
     _numpy_124_power_two = _native_power_two
 
+@njit(cache=True)
 def _label_border_pixels_4(labels: np.ndarray) -> np.ndarray:
     """Return a padded label-aware map of 4-neighborhood border pixels."""
     height, width = labels.shape
@@ -112,6 +114,7 @@ def _label_border_pixels_4(labels: np.ndarray) -> np.ndarray:
                 border_labels[row + 1, col + 1] = label_id
     return border_labels
 
+@njit(cache=True)
 def _label_perimeter_from_border_pixels_2d(
     border_labels: np.ndarray,
     label_id: int,
@@ -146,6 +149,7 @@ def _label_perimeter_from_border_pixels_2d(
             total += _perimeter_weight_for_config_numba(config)
     return total
 
+@njit(cache=True)
 def _label_euler_number_2d(
     labels: np.ndarray,
     label_id: int,
@@ -174,6 +178,7 @@ def _label_euler_number_2d(
             total += coefs[config]
     return int(total)
 
+@njit(cache=True)
 def _label_second_central_moments_2d(
     labels: np.ndarray,
     label_id: int,
@@ -221,6 +226,7 @@ def _label_second_central_moments_2d(
     moments = np.dot(reduced_y.T, powers_x)
     return moments[2, 0], moments[0, 2], moments[1, 1]
 
+@njit(cache=True)
 def _orientation_from_second_central_moments_2d(
     mu20: float,
     mu02: float,
@@ -238,6 +244,7 @@ def _orientation_from_second_central_moments_2d(
         orientation_c - orientation_a,
     )
 
+@njit(cache=True)
 def _label_pixel_at(
     labels: np.ndarray,
     label_id: int,
@@ -252,6 +259,7 @@ def _label_pixel_at(
         and int(labels[row, col]) == int(label_id)
     )
 
+@njit(cache=True)
 def _binary_area_perimeter_2d_numba(mask: np.ndarray) -> tuple[float, float]:
     height, width = mask.shape
     area = 0.0
@@ -307,6 +315,7 @@ def _binary_area_perimeter_2d_numba(mask: np.ndarray) -> tuple[float, float]:
             perimeter += _perimeter_weight_for_config_numba(int(configs[row, col]))
     return area, perimeter
 
+@njit(cache=True)
 def _perimeter_weight_for_config_numba(config: int) -> float:
     if (
         config == 5
@@ -323,6 +332,7 @@ def _perimeter_weight_for_config_numba(config: int) -> float:
         return (1.0 + np.sqrt(2.0)) / 2.0
     return 0.0
 
+@njit(cache=True)
 def _binary_border_pixel_4(mask: np.ndarray, row: int, col: int) -> bool:
     if not _binary_pixel_at(mask, row, col):
         return False
@@ -333,6 +343,7 @@ def _binary_border_pixel_4(mask: np.ndarray, row: int, col: int) -> bool:
         and _binary_pixel_at(mask, row, col + 1)
     )
 
+@njit(cache=True)
 def _binary_pixel_at(mask: np.ndarray, row: int, col: int) -> bool:
     return (
         row >= 0
@@ -344,6 +355,7 @@ def _binary_pixel_at(mask: np.ndarray, row: int, col: int) -> bool:
 
 
 
+@njit(cache=True)
 def _dense_label_region_properties_2d_numba(
     labels: np.ndarray,
     include_advanced: bool,
@@ -592,6 +604,7 @@ def _dense_label_region_properties_2d_numba(
         inertia_tensor_eigvals,
     )
 
+@njit(cache=True)
 def _label_orientations_2d(
     labels: np.ndarray,
     label_ids: np.ndarray,
@@ -622,6 +635,7 @@ def _label_orientations_2d(
         )
     return orientations
 
+@njit(cache=True)
 def _label_area_rounded_perimeter_2d_numba(
     labels: np.ndarray,
 ) -> tuple[float, float]:
