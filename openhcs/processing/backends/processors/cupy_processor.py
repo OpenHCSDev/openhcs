@@ -492,49 +492,20 @@ def tophat(
     """
     from cupyx.scipy import ndimage
 
-    operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently - IMPROVED MATCH TO NUMPY
-    # NOTE: For loop is ALGORITHMICALLY NECESSARY here due to complex multi-step
-    # processing (downsample, morphology, upsample, subtract) with slice-specific
-    # intermediate results. Vectorization would require significant algorithm restructuring.
-    result = cp.zeros_like(image)
-
-    for z in range(image.shape[0]):
-        # Store original data type - MATCH NUMPY EXACTLY
-        input_dtype = image[z].dtype
-
-        # 1) Downsample - IMPROVED MATCH TO NUMPY
-        target_shape = (
-            image[z].shape[0] // downsample_factor,
-            image[z].shape[1] // downsample_factor,
-        )
-        image_small = _resize_cupy_better_match(
-            image[z],
-            target_shape,
+    return operations.tophat_planes(
+        OPERATIONS,
+        image,
+        selem_radius,
+        downsample_factor,
+        downsample=lambda plane, shape: _resize_cupy_better_match(
+            plane,
+            shape,
             anti_aliasing=downsample_anti_aliasing,
             preserve_range=True,
-        )
-
-        # 2) Build structuring element for the smaller image - MATCH NUMPY EXACTLY
-        selem_small = _create_disk_cupy(selem_radius // downsample_factor)
-
-        # 3) White top-hat on the smaller image - MATCH NUMPY EXACTLY
-        tophat_small = ndimage.white_tophat(image_small, structure=selem_small)
-
-        # 4) Upscale background to original size - IMPROVED MATCH TO NUMPY
-        background_small = image_small - tophat_small
-        background_large = _resize_cupy_better_match(
-            background_small,
-            image[z].shape,
-            anti_aliasing=upsample_anti_aliasing,
-            preserve_range=True,
-        )
-
-        # 5) Subtract background and clip negative values - MATCH NUMPY EXACTLY
-        slice_result = cp.maximum(image[z] - background_large, 0)
-
-        # 6) Convert back to original data type - MATCH NUMPY EXACTLY
-        result[z] = slice_result.astype(input_dtype)
-
-    return result
+        ),
+        build_selem=_create_disk_cupy,
+        white_tophat=lambda small, selem: ndimage.white_tophat(small, structure=selem),
+        upsample=lambda bg, shape: _resize_cupy_better_match(
+            bg, shape, anti_aliasing=upsample_anti_aliasing, preserve_range=True
+        ),
+    )

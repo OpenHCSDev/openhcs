@@ -94,6 +94,14 @@ def _detect_cells_single_method(
     )
 
 
+def _clean_binary_mask(binary: Any, params: CellDetectionParams) -> Any:
+    """Remove small and optional border components from a CuPy binary foreground mask."""
+    cleaned = remove_small_objects(binary, min_size=params.min_cell_area)
+    if params.remove_border_cells:
+        cleaned = clear_border(cleaned)
+    return cleaned
+
+
 def _detect_cells_watershed(
     image: cp.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
@@ -105,14 +113,7 @@ def _detect_cells_watershed(
         image,
         params.watershed_threshold_method,
     )
-
-    # Create binary mask
-    binary = image > threshold_val
-
-    # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=params.min_cell_area)
-    if params.remove_border_cells:
-        binary = clear_border(binary)
+    binary = _clean_binary_mask(image > threshold_val, params)
 
     # Find local maxima as seeds
     distance = ndimage.distance_transform_edt(binary)
@@ -192,15 +193,7 @@ def _detect_cells_threshold(
     image: cp.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
     """Detect cells using simple thresholding and connected components."""
-    # Apply threshold
-    binary = image > params.threshold * image.max()
-
-    # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=params.min_cell_area)
-    if params.remove_border_cells:
-        binary = clear_border(binary)
-
-    # Label connected components
+    binary = _clean_binary_mask(image > params.threshold * image.max(), params)
     labels = label(binary)
     return _finalize_cupy_region_detections(
         labels,

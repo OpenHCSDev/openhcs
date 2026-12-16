@@ -350,3 +350,51 @@ def _stack_with_padding(
 
     # Stack into 3D array
     return np.stack(padded_slices, axis=0)
+
+
+def _load_rotated_templates(
+    template_path: Any,
+    rotation_range: float,
+    rotation_step: float,
+) -> List[Tuple[str, np.ndarray]]:
+    """Load a grayscale template image and expand it into rotated variants when requested."""
+    template = cv2.imread(template_path, cv2.IMREAD_GRAYSCALE)
+    if template is None:
+        raise ValueError(f"Could not load template image from {template_path}")
+    if rotation_range > 0:
+        return _create_rotated_templates(template, rotation_range, rotation_step)
+    return [("template_0", template)]
+
+
+def _apply_reference_crop_to_channels(
+    image_stack: np.ndarray,
+    reference_result: TemplateMatchResult,
+    reference_channel: int,
+    target_channels: List[int],
+    *,
+    crop_enabled: bool,
+    rotate_result: bool,
+    pad_mode: TemplatePaddingMode,
+) -> Tuple[np.ndarray, List[TemplateMatchResult]]:
+    """Apply a reference channel's match crop across ``target_channels`` and stack."""
+    cropped_slices = []
+    match_results = []
+    for ch in target_channels:
+        match_results.append(
+            reference_result
+            if ch == reference_channel
+            else reference_result.applied_from_reference(
+                slice_index=ch,
+                reference_channel=reference_channel,
+            )
+        )
+        cropped_slices.append(
+            reference_result.apply_crop(
+                image_stack[ch],
+                crop_enabled=crop_enabled,
+                rotate_result=rotate_result,
+            )
+        )
+    if crop_enabled and cropped_slices:
+        return _stack_with_padding(cropped_slices, pad_mode), match_results
+    return image_stack[target_channels], match_results

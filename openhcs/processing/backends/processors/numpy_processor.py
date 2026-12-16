@@ -612,42 +612,20 @@ def tophat(
     Returns:
         Background-subtracted 3D NumPy array of shape (N, Y, X).
     """
-    operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently
-    result = np.zeros_like(image)
-
-    for z in range(image.shape[0]):
-        # Store original data type
-        input_dtype = image[z].dtype
-
-        # 1) Downsample
-        image_small = trans.resize(
-            image[z],
-            (
-                image[z].shape[0] // downsample_factor,
-                image[z].shape[1] // downsample_factor,
-            ),
+    return operations.tophat_planes(
+        OPERATIONS,
+        image,
+        selem_radius,
+        downsample_factor,
+        downsample=lambda plane, shape: trans.resize(
+            plane,
+            shape,
             anti_aliasing=downsample_anti_aliasing,
             preserve_range=True,
-        )
-
-        # 2) Build structuring element for the smaller image
-        selem_small = morph.disk(selem_radius // downsample_factor)
-
-        # 3) White top-hat on the smaller image
-        tophat_small = morph.white_tophat(image_small, selem_small)
-
-        # 4) Upscale background to original size
-        background_small = image_small - tophat_small
-        background_large = trans.resize(
-            background_small, image[z].shape, order=upsample_order, preserve_range=True
-        )
-
-        # 5) Subtract background and clip negative values
-        slice_result = np.maximum(image[z] - background_large, 0)
-
-        # 6) Convert back to original data type
-        result[z] = slice_result.astype(input_dtype)
-
-    return result
+        ),
+        build_selem=morph.disk,
+        white_tophat=morph.white_tophat,
+        upsample=lambda bg, shape: trans.resize(
+            bg, shape, order=upsample_order, preserve_range=True
+        ),
+    )
