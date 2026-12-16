@@ -10,8 +10,8 @@ from arraypipe.payload.array_shapes import trailing_spatial_factors
 
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedDeclumpMethod,
+    WatershedInvocationRequest,
     WatershedMethod,
-    WatershedParameters,
 )
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageMaskFieldsMixin
 from skimage.transform import downscale_local_mean
@@ -187,11 +187,11 @@ class WatershedInputs(ImageMaskFieldsMixin):
             markers=working_markers,
         )
 
-    def for_inputs_markers(self, parameters: WatershedParameters) -> np.ndarray:
+    def for_inputs_markers(self, parameters: WatershedInvocationRequest) -> np.ndarray:
         """Handle inputs presence for MarkerWatershedMethodStrategy.markers."""
         if self.markers is None:
             raise ValueError('Watershed marker mode requires marker labels.')
         markers = object_label_dense_array(self.markers, dtype=np.int32)
         if markers.shape != self.image.shape:
             raise ValueError(f'Watershed marker shape must match the input image shape; got markers={markers.shape!r}, image={self.image.shape!r}.')
-        return dilation(markers, footprint=parameters.structuring_element).astype(np.int32, copy=False)
+        return dilation(markers, footprint=parameters.structuring_element_for(markers.ndim)).astype(np.int32, copy=False)

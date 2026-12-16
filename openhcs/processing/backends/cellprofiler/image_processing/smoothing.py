@@ -323,7 +323,19 @@ class SmoothingStrategy(KeyedAutoRegistry, registry_key="strategy_label"):
     """Nominal dispatch for CellProfiler smoothing algorithms."""
 
     strategy_key: ClassVar[SmoothingStrategyKey | None] = None
+    backend_provider: ClassVar[type[BackendProvider] | None] = None
+    method: ClassVar[SmoothingMethod | None] = None
     supports_stack_batch: ClassVar[bool] = False
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.backend_provider is None or cls.method is None:
+            return
+        cls.strategy_key = SmoothingStrategyKey(
+            backend_provider=cls.backend_provider,
+            method=cls.method,
+        )
+        cls.strategy_label = cls.strategy_key.label
 
     def __init__(self, request: SmoothingRequest) -> None:
         self.request = request
@@ -359,24 +371,7 @@ class SmoothingStrategy(KeyedAutoRegistry, registry_key="strategy_label"):
         return request.execute_each()
 
 
-class SmoothingStrategyLeaf(SmoothingStrategy):
-    """Declarative base for concrete smoothing leaves."""
-
-    backend_provider: ClassVar[type[BackendProvider] | None] = None
-    method: ClassVar[SmoothingMethod | None] = None
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.backend_provider is None or cls.method is None:
-            return
-        cls.strategy_key = SmoothingStrategyKey(
-            backend_provider=cls.backend_provider,
-            method=cls.method,
-        )
-        cls.strategy_label = cls.strategy_key.label
-
-
-class NumbaGaussianSmoothingStrategy(SmoothingStrategyLeaf):
+class NumbaGaussianSmoothingStrategy(SmoothingStrategy):
     backend_provider = NumbaBackendProvider
     method = SmoothingMethod.GAUSSIAN_FILTER
 
@@ -384,7 +379,7 @@ class NumbaGaussianSmoothingStrategy(SmoothingStrategyLeaf):
         return self.request.apply_gaussian_numba()
 
 
-class StackBatchedGaussianSmoothingStrategy(SmoothingStrategyLeaf):
+class StackBatchedGaussianSmoothingStrategy(SmoothingStrategy):
     """Gaussian smoothing strategies supporting batched 3D stack execution."""
 
     method = SmoothingMethod.GAUSSIAN_FILTER
@@ -451,7 +446,7 @@ class OpenCVGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
         return opencv_masked_gaussian_filter_stack(pixel_stack, masks, sigma)
 
 
-class MedianSmoothingStrategy(SmoothingStrategyLeaf):
+class MedianSmoothingStrategy(SmoothingStrategy):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.MEDIAN_FILTER
 
@@ -462,7 +457,7 @@ class MedianSmoothingStrategy(SmoothingStrategyLeaf):
         )
 
 
-class EdgePreservingSmoothingStrategy(SmoothingStrategyLeaf):
+class EdgePreservingSmoothingStrategy(SmoothingStrategy):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.SMOOTH_KEEPING_EDGES
 
@@ -476,7 +471,7 @@ class EdgePreservingSmoothingStrategy(SmoothingStrategyLeaf):
         )
 
 
-class PolynomialSmoothingStrategy(SmoothingStrategyLeaf):
+class PolynomialSmoothingStrategy(SmoothingStrategy):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.FIT_POLYNOMIAL
 
@@ -487,7 +482,7 @@ class PolynomialSmoothingStrategy(SmoothingStrategyLeaf):
         )
 
 
-class CircularAverageSmoothingStrategy(SmoothingStrategyLeaf):
+class CircularAverageSmoothingStrategy(SmoothingStrategy):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.CIRCULAR_AVERAGE_FILTER
 
@@ -498,7 +493,7 @@ class CircularAverageSmoothingStrategy(SmoothingStrategyLeaf):
         )
 
 
-class SmoothToAverageStrategy(SmoothingStrategyLeaf):
+class SmoothToAverageStrategy(SmoothingStrategy):
     backend_provider = NativeBackendProvider
     method = SmoothingMethod.SMOOTH_TO_AVERAGE
 

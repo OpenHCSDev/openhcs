@@ -18,8 +18,8 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs impo
     watershed_xy_downsample_factors,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
+    WatershedInvocationRequest,
     WatershedMethod,
-    WatershedParameters,
 )
 from skimage.transform import resize
 from skimage.segmentation import watershed
@@ -142,7 +142,7 @@ class CellProfiler4InitialWatershedStrategy(
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return the initial labels and the image-domain mask source."""
 
@@ -155,7 +155,7 @@ class CellProfiler4DistanceInitialWatershedStrategy(
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> tuple[np.ndarray, np.ndarray]:
         image = inputs.image
         import mahotas
@@ -221,7 +221,7 @@ class CellProfiler4MarkerInitialWatershedStrategy(
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> tuple[np.ndarray, np.ndarray]:
         markers_array = inputs.required_markers(
             "CellProfiler 4 marker watershed requires markers."

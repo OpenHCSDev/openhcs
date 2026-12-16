@@ -59,26 +59,6 @@ class _CalculateStatisticsMeasurementTablesRuntimeParameter(
     """Measurement artifacts selected by the compiled module contract."""
 
 
-class CalculateStatisticsInputPolicy(CellProfilerObjectInputPolicyMixin):
-    """Bind only declaration-selected measurement artifacts at runtime."""
-
-    binds_without_declared_inputs = True
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        tables = request.declared_measurement_tables()
-        if not tables:
-            raise ValueError(
-                "CalculateStatistics requires declared prior measurement artifacts."
-            )
-        bound[
-            _CalculateStatisticsMeasurementTablesRuntimeParameter.require_parameter_name()
-        ] = tables
-        return bound
 
 
 def _statistics_rows(
@@ -182,9 +162,10 @@ def calculate_statistics(
 
 
 class CalculateStatisticsModule(
-    CalculateStatisticsInputPolicy,
+    CellProfilerObjectInputPolicyMixin,
     MeasurementArtifactOutputModule,
 ):
+    binds_without_declared_inputs = True
     module_name = "CalculateStatistics"
     function_name = "calculate_statistics"
     measurement_category_prefixes = (
@@ -295,3 +276,19 @@ class CalculateStatisticsModule(
             subject=MeasurementSubject(MeasurementScope.RUN),
             measurement_feature_owner=cls,
         )
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        bound = super().bind_runtime_inputs(request)
+        tables = request.declared_measurement_tables()
+        if not tables:
+            raise ValueError(
+                "CalculateStatistics requires declared prior measurement artifacts."
+            )
+        bound[
+            _CalculateStatisticsMeasurementTablesRuntimeParameter.require_parameter_name()
+        ] = tables
+        return bound

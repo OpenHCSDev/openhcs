@@ -28,7 +28,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
-    LegacyCellProfilerThresholdVersionAuthority,
+    is_legacy_v10_or_older_threshold_module,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdScope,
@@ -208,9 +208,7 @@ class ThresholdSettingsModule(CellProfilerModule):
     def upgrade_legacy_threshold_kwargs(
         cls, module: ModuleBlock, kwargs: dict[str, Any]
     ) -> None:
-        if not LegacyCellProfilerThresholdVersionAuthority.is_legacy_v10_or_older(
-            module
-        ):
+        if not is_legacy_v10_or_older_threshold_module(module):
             return
         threshold_method = kwargs.get("threshold_method")
         if threshold_method is not None:
@@ -227,9 +225,7 @@ class ThresholdSettingsModule(CellProfilerModule):
     def legacy_log_transform_default(
         cls, module: ModuleBlock, kwargs: Mapping[str, Any]
     ) -> bool | None:
-        if not LegacyCellProfilerThresholdVersionAuthority.is_legacy_v10_or_older(
-            module
-        ):
+        if not is_legacy_v10_or_older_threshold_module(module):
             return None
         threshold_method = _threshold_setting_token(kwargs.get("threshold_method", ""))
         otsu_class_count = _threshold_setting_token(kwargs.get("otsu_class_count", ""))

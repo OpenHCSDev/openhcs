@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
@@ -30,16 +29,11 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_surfaces im
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedComputationImages,
     WatershedDeclumpMethod,
+    WatershedInvocationRequest,
     WatershedMethod,
-    WatershedParameters,
     WatershedSeedMethod,
     WatershedStats,
     watershed_regionprops_stats,
-)
-from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
-    StructuringElement,
-    StructuringElementInput,
-    StructuringElementSize,
 )
 from skimage.feature import peak_local_max
 from scipy.ndimage import label as ndi_label
@@ -65,7 +59,7 @@ class WatershedSeedStrategy(
         self,
         seed_image: np.ndarray,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         """Return marker labels for the supplied seed image."""
 
@@ -77,7 +71,7 @@ class LocalWatershedSeedStrategy(WatershedSeedStrategy):
         self,
         seed_image: np.ndarray,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
 
         coords = peak_local_max(
@@ -90,7 +84,9 @@ class LocalWatershedSeedStrategy(WatershedSeedStrategy):
         )
         seeds = np.zeros(seed_image.shape, dtype=bool)
         seeds[tuple(coords.T)] = True
-        seeds = binary_dilation(seeds, parameters.structuring_element)
+        seeds = binary_dilation(
+            seeds, parameters.structuring_element_for(seed_image.ndim)
+        )
         markers, _count = ndi_label(seeds)
         return markers.astype(np.int32, copy=False)
 
@@ -102,14 +98,16 @@ class RegionalWatershedSeedStrategy(WatershedSeedStrategy):
         self,
         seed_image: np.ndarray,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         del inputs
         import mahotas
 
         maxima_footprint = np.ones((parameters.footprint,) * seed_image.ndim)
         seeds = mahotas.regmax(seed_image, maxima_footprint)
-        seeds = binary_dilation(seeds, parameters.structuring_element)
+        seeds = binary_dilation(
+            seeds, parameters.structuring_element_for(seed_image.ndim)
+        )
         markers, _count = ndi_label(seeds)
         return markers.astype(np.int32, copy=False)
 
@@ -121,7 +119,7 @@ class ConnectedComponentsWatershedSeedStrategy(WatershedSeedStrategy):
         self,
         seed_image: np.ndarray,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         del seed_image, parameters
 
@@ -189,7 +187,7 @@ class WatershedMethodStrategy(
         inputs: WatershedInputs,
         computation: WatershedComputationImages,
         seed_strategy: WatershedSeedStrategy,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         seed_image = self.seed_image(inputs, computation)
         if seed_image is None:
@@ -202,74 +200,6 @@ logger = logging.getLogger(__name__)
 WATERSHED_STRATEGY_REGISTRY_KEY = "strategy_label"
 
 
-@dataclass(frozen=True, slots=True)
-class WatershedInvocationRequest:
-    """Single typed owner for the public Watershed behavior surface."""
-
-    image: np.ndarray
-    watershed_method: WatershedMethod = WatershedMethod.DISTANCE
-    declump_method: WatershedDeclumpMethod = WatershedDeclumpMethod.SHAPE
-    seed_method: WatershedSeedMethod = WatershedSeedMethod.LOCAL
-    use_advanced_settings: bool = True
-    max_seeds: int = -1
-    downsample: int = 1
-    min_distance: int = 1
-    min_intensity: float = 0.0
-    footprint: int = 8
-    connectivity: int = 1
-    compactness: float = 0.0
-    exclude_border: bool = False
-    watershed_line: bool = False
-    gaussian_sigma: float = 0.0
-    structuring_element: StructuringElementInput = StructuringElement.DISK
-    structuring_element_size: StructuringElementSize = 1
-
-    @property
-    def topology(self) -> WatershedInputTopology:
-        """Return the input topology selected by public behavior settings."""
-
-        return WatershedInputTopology(
-            self.watershed_method,
-            self.declump_method,
-        )
-
-    def execute(
-        self,
-        runtime: type[WatershedRuntimeStrategy],
-        special_inputs: tuple[object, ...] = (),
-    ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
-        """Apply this request through its declaration-owned runtime family."""
-
-        image_array = watershed_image_array(self.image, parameter_name="image")
-        if not np.array_equal(image_array, image_array.astype(bool)):
-            raise ValueError("Watershed expects a thresholded image as input.")
-        watershed_inputs = self.topology.watershed_inputs(image_array, special_inputs)
-        parameters = WatershedParameters.from_request(
-            self,
-            image_ndim=image_array.ndim,
-        )
-        labels = runtime().labels(
-            watershed_inputs,
-            parameters,
-        )
-        object_count, mean_area = watershed_regionprops_stats(labels)
-        stats = WatershedStats(
-            slice_index=0,
-            object_count=object_count,
-            mean_area=mean_area,
-        )
-        return (
-            self.image,
-            DataclassMeasurementColumnarRows((stats,), row_type=WatershedStats),
-            SourceImageObjectLabelBuildRequest(
-                image=self.image,
-                labels=labels.astype(np.int32, copy=False),
-                declared_object_count=object_count,
-                declared_object_ids=tuple(range(1, object_count + 1)),
-            ).payload(),
-        )
-
-
 class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
     """One CellProfiler Watershed implementation family, selected by module revision.
 
@@ -280,22 +210,56 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
     __skip_if_no_key__ = True
     strategy_label: ClassVar[str | None] = None
 
+    def execute(
+        self,
+        request: WatershedInvocationRequest,
+        special_inputs: tuple[object, ...] = (),
+    ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
+        """Apply a Watershed request through this declaration-owned runtime family."""
+
+        image_array = watershed_image_array(request.image, parameter_name="image")
+        if not np.array_equal(image_array, image_array.astype(bool)):
+            raise ValueError("Watershed expects a thresholded image as input.")
+        topology = WatershedInputTopology(
+            request.watershed_method,
+            request.declump_method,
+        )
+        watershed_inputs = topology.watershed_inputs(image_array, special_inputs)
+        parameters = request.normalized_for(image_array.ndim)
+        labels = self.labels(watershed_inputs, parameters)
+        object_count, mean_area = watershed_regionprops_stats(labels)
+        stats = WatershedStats(
+            slice_index=0,
+            object_count=object_count,
+            mean_area=mean_area,
+        )
+        return (
+            request.image,
+            DataclassMeasurementColumnarRows((stats,), row_type=WatershedStats),
+            SourceImageObjectLabelBuildRequest(
+                image=request.image,
+                labels=labels.astype(np.int32, copy=False),
+                declared_object_count=object_count,
+                declared_object_ids=tuple(range(1, object_count + 1)),
+            ).payload(),
+        )
+
     @abstractmethod
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         """Return object labels using one CellProfiler runtime family."""
 
     def segmentation_surface(
-        self, inputs: WatershedInputs, parameters: WatershedParameters
+        self, inputs: WatershedInputs, parameters: WatershedInvocationRequest
     ) -> WatershedSegmentationSurface:
         """Build the CellProfiler watershed priority image and marker labels."""
 
         needs_distance = (
             parameters.declump_method.uses_shape
-            or parameters.method is WatershedMethod.DISTANCE
+            or parameters.watershed_method is WatershedMethod.DISTANCE
         )
         distance = (
             distance_transform_edt(
@@ -310,7 +274,7 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
             markers=inputs.markers,
             distance=distance,
         )
-        method_strategy = WatershedMethodStrategy.for_enum_member(parameters.method)
+        method_strategy = WatershedMethodStrategy.for_enum_member(parameters.watershed_method)
         seed_image = method_strategy.seed_image(inputs, computation)
         markers = method_strategy.markers(
             inputs,
@@ -336,7 +300,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
 
         image = inputs.image
@@ -344,20 +308,17 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
         profiler = WatershedProfiler()
         phase_started_at = time.perf_counter()
         y_data, x_data = CellProfiler4InitialWatershedStrategy.for_enum_member(
-            parameters.method
+            parameters.watershed_method
         ).labels(inputs, parameters)
         profiler.record_method(
-            "watershed_cp4_initial", phase_started_at, parameters.method
+            "watershed_cp4_initial", phase_started_at, parameters.watershed_method
         )
         if parameters.use_advanced_settings:
-            if parameters.structuring_element.ndim != image.ndim:
-                raise ValueError(
-                    f"Watershed structuring element dimensionality must match the image; got structuring element ndim={parameters.structuring_element.ndim} for image ndim={image.ndim}."
-                )
+            structuring_element = parameters.structuring_element_for(image.ndim)
             phase_started_at = time.perf_counter()
             peak_image = scipy.ndimage.distance_transform_edt(y_data > 0)
             profiler.record_method(
-                "watershed_cp4_peak_distance", phase_started_at, parameters.method
+                "watershed_cp4_peak_distance", phase_started_at, parameters.watershed_method
             )
             if parameters.declump_method.uses_shape:
                 watershed_image = -peak_image
@@ -372,7 +333,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
                 watershed_image, sigma=parameters.gaussian_sigma
             )
             profiler.record_method(
-                "watershed_cp4_gaussian", phase_started_at, parameters.method
+                "watershed_cp4_gaussian", phase_started_at, parameters.watershed_method
             )
             phase_started_at = time.perf_counter()
             seed_coords = skimage.feature.peak_local_max(
@@ -387,14 +348,14 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             profiler.record_method(
                 "watershed_cp4_peak_local_max",
                 phase_started_at,
-                parameters.method,
+                parameters.watershed_method,
                 seeds=len(seed_coords),
             )
             phase_started_at = time.perf_counter()
             seeds = np.zeros_like(peak_image, dtype=bool)
             seeds[tuple(seed_coords.T)] = True
             seeds = skimage.morphology.binary_dilation(
-                seeds, parameters.structuring_element
+                seeds, structuring_element
             )
             number_objects = int(np.max(morphology.label_equal_values(y_data)))
             seeds_dtype = (
@@ -406,7 +367,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             profiler.record_method(
                 "watershed_cp4_markers",
                 phase_started_at,
-                parameters.method,
+                parameters.watershed_method,
                 objects=number_objects,
             )
             phase_started_at = time.perf_counter()
@@ -417,7 +378,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
                 connectivity=parameters.connectivity,
             )
             profiler.record_method(
-                "watershed_cp4_segmentation", phase_started_at, parameters.method
+                "watershed_cp4_segmentation", phase_started_at, parameters.watershed_method
             )
             phase_started_at = time.perf_counter()
             y_data = watershed_boundaries.copy()
@@ -425,12 +386,12 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             y_data += np.abs(np.min(y_data)) + 1
             y_data[zeros] = 0
             profiler.record_method(
-                "watershed_cp4_relabel_prepare", phase_started_at, parameters.method
+                "watershed_cp4_relabel_prepare", phase_started_at, parameters.watershed_method
             )
         phase_started_at = time.perf_counter()
         labels = morphology.label_equal_values(y_data)
         profiler.record_method(
-            "watershed_cp4_final_label", phase_started_at, parameters.method
+            "watershed_cp4_final_label", phase_started_at, parameters.watershed_method
         )
         return labels
 
@@ -443,7 +404,7 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
     def labels(
         self,
         inputs: WatershedInputs,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
 
         input_shape = inputs.binary.shape
@@ -504,7 +465,7 @@ class MarkerWatershedMethodStrategy(WatershedMethodStrategy):
         inputs: WatershedInputs,
         computation: WatershedComputationImages,
         seed_strategy: WatershedSeedStrategy,
-        parameters: WatershedParameters,
+        parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         del computation, seed_strategy
         return inputs.for_inputs_markers(parameters)

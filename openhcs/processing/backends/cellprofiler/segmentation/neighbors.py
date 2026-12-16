@@ -18,7 +18,6 @@ from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentit
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 import logging
-from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
@@ -60,33 +59,12 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 logger = logging.getLogger(__name__)
 
 
-class MeasureObjectNeighborsInputPolicy(CellProfilerModuleCallableABI):
-    """Bind MeasureObjectNeighbors object-label inputs."""
-
-    @classmethod
-    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
-        """Use measured objects, not neighboring objects, as the image domain."""
-
-        return cls.measured_objects_binding
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        same_objects = len(ArtifactSpecCollection(request.object_inputs).ref_set()) == 1
-        bound = super().bind_runtime_inputs(request)
-        bound[_NeighborsAreSameObjectsRuntimeParameter.require_parameter_name()] = (
-            same_objects
-        )
-        return bound
 
 
 
 
 class MeasureObjectNeighborsModule(
     ObjectLabelDrivenPrimaryImageInputPolicy,
-    MeasureObjectNeighborsInputPolicy,
     FieldDerivedMeasurementFeatureModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
@@ -510,5 +488,23 @@ class MeasureObjectNeighborsModule(
                 declared_object_measurement_domain_covered=True,
                 object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
             )
+
+    @classmethod
+    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
+        """Use measured objects, not neighboring objects, as the image domain."""
+
+        return cls.measured_objects_binding
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        same_objects = len(ArtifactSpecCollection(request.object_inputs).ref_set()) == 1
+        bound = super().bind_runtime_inputs(request)
+        bound[_NeighborsAreSameObjectsRuntimeParameter.require_parameter_name()] = (
+            same_objects
+        )
+        return bound
 
 

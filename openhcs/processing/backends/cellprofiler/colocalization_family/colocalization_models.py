@@ -38,10 +38,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     BackendProviderSelectionInput,
 )
-from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
-    ObjectLabelRangeFieldsMixin,
-    SourceOutputImageNamesFieldsMixin,
-)
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import SourceOutputImageNamesFieldsMixin
 
 
 @dataclass(frozen=True)
@@ -465,12 +462,11 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class ColocalizationObjectLabelContext(
-    ObjectLabelRangeFieldsMixin,
-    ColocalizationObjectLabelArraysMixin,
-):
+class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin):
     """Resolved object-label reductions shared by batched image-pair calls."""
 
+    labels: np.ndarray
+    label_range: np.ndarray
     max_label: int
     object_mask: np.ndarray
     slice_index: int = 0

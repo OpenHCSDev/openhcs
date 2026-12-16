@@ -323,19 +323,11 @@ def _numpy_threshold_sum_of_entropies(
     return float(np.sum(hfg * np.log2(hfg)) + np.sum(hbg * np.log2(hbg)))
 
 
-class LegacyCellProfilerThresholdVersionAuthority(ABC):
-    """Nominal authority for CellProfiler threshold-setting schema versions."""
-
-    setting_name: ClassVar[str] = "Threshold setting version"
-
-    @classmethod
-    def version_for(cls, module: ModuleBlock) -> int | None:
-        value = CellProfilerModuleSettings.setting_value(module, cls.setting_name)
-        if value is None:
-            return None
-        return MeasurementScalarLiteral(value).integer_value
-
-    @classmethod
-    def is_legacy_v10_or_older(cls, module: ModuleBlock) -> bool:
-        version = cls.version_for(module)
-        return version is not None and version <= 10
+def is_legacy_v10_or_older_threshold_module(module: ModuleBlock) -> bool:
+    """Return whether ``module`` declares CellProfiler threshold setting version <= 10."""
+    value = CellProfilerModuleSettings.setting_value(
+        module, "Threshold setting version"
+    )
+    if value is None:
+        return False
+    return MeasurementScalarLiteral(value).integer_value <= 10

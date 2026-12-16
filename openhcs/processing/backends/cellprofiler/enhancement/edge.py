@@ -88,6 +88,16 @@ class EdgeEnhancementStrategy(
     """Nominal dispatch point for one backend/method/direction edge algorithm."""
 
     strategy_key: ClassVar[EdgeEnhancementStrategyKey | None] = None
+    backend_provider: ClassVar[type[BackendProvider] | None] = None
+    method: ClassVar[EdgeMethod | None] = None
+    direction: ClassVar[EdgeDirection | None] = None
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.backend_provider is None or cls.method is None or cls.direction is None:
+            return
+        cls.strategy_key = EdgeEnhancementStrategyKey.from_owner(cls)
+        cls.strategy_label = cls.strategy_key.label
 
     @classmethod
     def prepare_registered_family(cls) -> None:
@@ -114,22 +124,7 @@ class EdgeEnhancementStrategy(
         """Return edge-enhanced pixels for this strategy."""
 
 
-class EdgeEnhancementStrategyLeaf(EdgeEnhancementStrategy):
-    """Declarative base for concrete edge enhancement leaves."""
-
-    backend_provider: ClassVar[type[BackendProvider] | None] = None
-    method: ClassVar[EdgeMethod | None] = None
-    direction: ClassVar[EdgeDirection | None] = None
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.backend_provider is None or cls.method is None or cls.direction is None:
-            return
-        cls.strategy_key = EdgeEnhancementStrategyKey.from_owner(cls)
-        cls.strategy_label = cls.strategy_key.label
-
-
-class NumbaSobelStrategy(EdgeEnhancementStrategyLeaf):
+class NumbaSobelStrategy(EdgeEnhancementStrategy):
     """Shared Numba Sobel implementation for direction-specific leaves."""
 
     backend_provider = NumbaBackendProvider
@@ -164,7 +159,7 @@ class NumbaSobelStrategy(EdgeEnhancementStrategyLeaf):
 
 
 
-class NativeEdgeStrategy(EdgeEnhancementStrategyLeaf):
+class NativeEdgeStrategy(EdgeEnhancementStrategy):
     """Native NumPy/scikit-image edge-enhancement strategy."""
 
     backend_provider = NativeBackendProvider

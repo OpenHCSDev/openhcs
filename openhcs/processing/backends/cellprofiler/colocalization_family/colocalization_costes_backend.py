@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -27,29 +27,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
-class ColocalizationCostesPixelPair(ABC):
-    """Costes thresholding and correlation operations bound to one pixel pair."""
-
-    @abstractmethod
-    def linear_costes(
-        self,
-        scale_max: int,
-        fast_mode: bool,
-    ) -> tuple[float, float]:
-        """Return CellProfiler linear Costes thresholds."""
-
-    @abstractmethod
-    def scaled_second_channel_costes(
-        self,
-        scale_max: int,
-    ) -> tuple[float, float]:
-        """Return CellProfiler scaled-bin second-channel Costes thresholds."""
-
-    @abstractmethod
-    def correlation_slopes(self) -> tuple[float, float, float]:
-        """Return Pearson correlation plus forward/reverse regression slopes."""
-
-
 class ColocalizationCostesBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
@@ -61,12 +38,12 @@ class ColocalizationCostesBackendStrategy(
         self,
         first_pixels: np.ndarray,
         second_pixels: np.ndarray,
-    ) -> ColocalizationCostesPixelPair:
+    ) -> NumbaNumpyColocalizationCostesPixelPair:
         """Bind one pair of channel pixel arrays to this Costes backend."""
 
 
 @dataclass(frozen=True)
-class NumbaNumpyColocalizationCostesPixelPair(ColocalizationCostesPixelPair):
+class NumbaNumpyColocalizationCostesPixelPair:
     """Numba implementation of Costes threshold searches bound to one pixel pair."""
 
     first_channel_pixels: np.ndarray
