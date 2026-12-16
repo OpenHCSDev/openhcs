@@ -4,7 +4,6 @@ import logging
 import time
 from abc import abstractmethod
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse
@@ -52,65 +51,6 @@ logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 
 
-@dataclass(frozen=True, slots=True)
-class RadialImageMeasurement:
-    """Radial-distribution measurement bound to one backend and image plane."""
-
-    backend: RadialDistributionBackendStrategy
-    image: np.ndarray
-
-    def measure_self_centered(
-        self,
-        labels: np.ndarray,
-        *,
-        bin_count: int,
-        wants_scaled: bool,
-        maximum_radius: int,
-    ) -> RadialDistributionArrays:
-        """Return radial-distribution arrays using each object's own center."""
-        labels_array = np.asarray(labels, dtype=np.int32)
-        object_count = int(labels_array.max()) if labels_array.size else 0
-        if object_count <= 0:
-            return RadialDistributionArrays.empty(
-                bin_count=bin_count, wants_scaled=wants_scaled
-            )
-        geometry = self.backend.label_geometry(labels_array)
-        return self.measure_self_centered_with_geometry(
-            labels_array,
-            geometry,
-            bin_count=bin_count,
-            wants_scaled=wants_scaled,
-            maximum_radius=maximum_radius,
-        )
-
-    def measure_self_centered_with_geometry(
-        self,
-        labels: np.ndarray,
-        geometry: RadialLabelGeometry,
-        *,
-        bin_count: int,
-        wants_scaled: bool,
-        maximum_radius: int,
-    ) -> RadialDistributionArrays:
-        """Return radial-distribution arrays using precomputed label geometry."""
-        labels_array = np.asarray(labels, dtype=np.int32)
-        object_count = int(labels_array.max()) if labels_array.size else 0
-        if object_count <= 0:
-            return RadialDistributionArrays.empty(
-                bin_count=bin_count, wants_scaled=wants_scaled
-            )
-        return self.backend.measure(
-            RadialDistributionMeasureRequest.from_geometry(
-                self.image,
-                labels_array,
-                geometry,
-                bin_count=bin_count,
-                wants_scaled=wants_scaled,
-                maximum_radius=maximum_radius,
-            )
-        )
-
-
 class RadialDistributionBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
@@ -140,9 +80,56 @@ class RadialDistributionBackendStrategy(
     ) -> RadialDistributionArrays:
         """Return radial-distribution arrays for a normalized request."""
 
-    def for_image(self, image: np.ndarray) -> RadialImageMeasurement:
-        """Bind one image plane to this radial-distribution backend."""
-        return RadialImageMeasurement(self, image)
+    def measure_self_centered(
+        self,
+        image: np.ndarray,
+        labels: np.ndarray,
+        *,
+        bin_count: int,
+        wants_scaled: bool,
+        maximum_radius: int,
+    ) -> RadialDistributionArrays:
+        """Return radial-distribution arrays using each object's own center."""
+        labels_array = np.asarray(labels, dtype=np.int32)
+        if not labels_array.size or int(labels_array.max()) <= 0:
+            return RadialDistributionArrays.empty(
+                bin_count=bin_count, wants_scaled=wants_scaled
+            )
+        return self.measure_self_centered_with_geometry(
+            image,
+            labels_array,
+            self.label_geometry(labels_array),
+            bin_count=bin_count,
+            wants_scaled=wants_scaled,
+            maximum_radius=maximum_radius,
+        )
+
+    def measure_self_centered_with_geometry(
+        self,
+        image: np.ndarray,
+        labels: np.ndarray,
+        geometry: RadialLabelGeometry,
+        *,
+        bin_count: int,
+        wants_scaled: bool,
+        maximum_radius: int,
+    ) -> RadialDistributionArrays:
+        """Return radial-distribution arrays using precomputed label geometry."""
+        labels_array = np.asarray(labels, dtype=np.int32)
+        if not labels_array.size or int(labels_array.max()) <= 0:
+            return RadialDistributionArrays.empty(
+                bin_count=bin_count, wants_scaled=wants_scaled
+            )
+        return self.measure(
+            RadialDistributionMeasureRequest.from_geometry(
+                image,
+                labels_array,
+                geometry,
+                bin_count=bin_count,
+                wants_scaled=wants_scaled,
+                maximum_radius=maximum_radius,
+            )
+        )
 
     def measure_batch_self_centered_with_geometry(
         self,
@@ -156,16 +143,15 @@ class RadialDistributionBackendStrategy(
     ) -> tuple[RadialDistributionArrays, ...]:
         """Return radial arrays for same-label images using shared geometry."""
         return tuple(
-            (
-                self.for_image(image).measure_self_centered_with_geometry(
-                    labels,
-                    geometry,
-                    bin_count=bin_count,
-                    wants_scaled=wants_scaled,
-                    maximum_radius=maximum_radius,
-                )
-                for image in images
+            self.measure_self_centered_with_geometry(
+                image,
+                labels,
+                geometry,
+                bin_count=bin_count,
+                wants_scaled=wants_scaled,
+                maximum_radius=maximum_radius,
             )
+            for image in images
         )
 
     def center_distance_fields(
@@ -364,7 +350,8 @@ class NumbaNumpyRadialDistributionBackendStrategy(NumbaNumpyDefaultBackend, Radi
         geometry = self.label_geometry(labels)
         for dtype in NUMBA_FLOAT_DTYPES:
             image = np.zeros(labels.shape, dtype=dtype)
-            self.for_image(image).measure_self_centered_with_geometry(
+            self.measure_self_centered_with_geometry(
+                image,
                 labels,
                 geometry,
                 bin_count=4,

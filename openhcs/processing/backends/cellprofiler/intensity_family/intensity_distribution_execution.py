@@ -260,36 +260,16 @@ class ObjectIntensityDistributionMeasurementColumnarRows(
         self.validate_fields()
 
 
-@dataclass(frozen=True)
-class DeclaredRadialDistributionObjectRow:
-    """Array row for a declared object ID, including absent measured objects."""
-
-    object_label: int
-    measured_object_count: int
-
-    @property
-    def array_index(self) -> int | None:
-        index = int(self.object_label) - 1
-        if index < 0 or index >= int(self.measured_object_count):
-            return None
-        return index
-
-
 def _radial_cv_missing_values(
     object_ids: np.ndarray,
     object_has_pixels_by_index: np.ndarray,
 ) -> Mapping[int, float]:
     """Compute CellProfiler missing-row values for RadialCV over a dense object domain."""
+    measured_count = object_has_pixels_by_index.size
     measured_ids = [
         int(object_id)
         for object_id in object_ids
-        if (
-            obj_idx := DeclaredRadialDistributionObjectRow(
-                int(object_id),
-                object_has_pixels_by_index.size,
-            ).array_index
-        )
-        is not None
+        if 0 <= (obj_idx := int(object_id) - 1) < measured_count
         and bool(object_has_pixels_by_index[obj_idx])
     ]
     measured_positive_extent = max(measured_ids) if measured_ids else 0
@@ -348,9 +328,8 @@ class IntensityDistributionMeasurementRequest(BinCountWantsScaledMixin):
                 slice_index=self.slice_input.slice_index,
             )
         phase_started_at = time.perf_counter()
-        radial_arrays = self.radial_backend.for_image(
-            self.slice_input.image
-        ).measure_self_centered(
+        radial_arrays = self.radial_backend.measure_self_centered(
+            self.slice_input.image,
             labels_2d,
             bin_count=self.bin_count,
             wants_scaled=self.wants_scaled,

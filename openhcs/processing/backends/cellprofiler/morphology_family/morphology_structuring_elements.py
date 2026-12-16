@@ -4,10 +4,6 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_value_with_dense_labels,
-)
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from metaclass_registry import AutoRegisterMeta
 
@@ -213,24 +209,6 @@ class ExpandOrShrinkObjectsKernelPreparation(
             strategy = strategy_type()
             for fixture in (labels, points):
                 strategy.apply(fixture, iterations=2, fill_holes=False)
-
-
-@dataclass(frozen=True)
-class MaskObjectsOutputLabels:
-    """Typed MaskObjects label output preserving input object-label semantics."""
-
-    source: ObjectLabelValue
-    labels: np.ndarray
-
-    def value(self) -> ObjectLabelValue:
-        source_domain = self.source.object_label_domain()
-        return object_label_value_with_dense_labels(
-            self.source,
-            self.labels,
-            domain_declaration=source_domain.scope.present_ids_domain_declaration(
-                self.source
-            ),
-        )
 
 
 def filter_labels_by_diameter_range(

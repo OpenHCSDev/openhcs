@@ -98,120 +98,113 @@ class CellProfilerThresholdProfiler(RuntimePhaseProfiler):
         self.record("threshold_apply", phase_started_at, smoothing=float(smoothing))
 
 
-@dataclass(frozen=True)
-class ThresholdApplicationSmoothing:
-    """CellProfiler threshold-application smoothing policy."""
+@lru_cache(maxsize=32)
+def _full_threshold_mask_weight(shape: tuple[int, ...], sigma: float) -> np.ndarray:
+    weight = ndi.gaussian_filter(
+        np.ones(shape, dtype=np.float64),
+        sigma=sigma,
+        mode=SCIPY_CONSTANT_BOUNDARY_MODE,
+        cval=0,
+        truncate=4.0,
+    )
+    weight.setflags(write=False)
+    return weight
 
-    smoothing: float
 
-    @property
-    def sigma(self) -> float:
-        return float(self.smoothing) / CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE
+def _threshold_gaussian_filter(array: np.ndarray, sigma: float) -> np.ndarray:
+    array_data = np.asarray(array)
+    return ndi.gaussian_filter(
+        array_data,
+        sigma=sigma,
+        mode=SCIPY_CONSTANT_BOUNDARY_MODE,
+        cval=0,
+        truncate=4.0,
+        output=np.empty(array_data.shape, dtype=np.float64),
+    )
 
-    @property
-    def enabled(self) -> bool:
-        return self.sigma > 0.0
 
-    def gaussian_filter(self, array: np.ndarray) -> np.ndarray:
-        array_data = np.asarray(array)
-
-        output = np.empty(array_data.shape, dtype=np.float64)
-        return ndi.gaussian_filter(
-            array_data,
-            sigma=self.sigma,
-            mode=SCIPY_CONSTANT_BOUNDARY_MODE,
-            cval=0,
-            truncate=4.0,
-            output=output,
+def smooth_threshold_application_image(
+    image: np.ndarray,
+    mask: np.ndarray,
+    smoothing: float,
+) -> tuple[np.ndarray, float]:
+    """Return the masked image CellProfiler thresholds against after estimation."""
+    sigma = float(smoothing) / CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE
+    image_array = np.asarray(image)
+    if sigma <= 0.0:
+        return (image_array, 0.0)
+    mask_array = threshold_mask_for_image_domain(
+        mask, image_array.shape, context="Threshold application"
+    )
+    if mask_array is None:
+        return _smooth_threshold_application_image_unmasked(image_array, smoothing)
+    if capture_enabled():
+        capture_array_fixture(
+            "threshold_application",
+            image=image_array,
+            mask=mask_array,
+            smoothing=np.asarray(smoothing, dtype=np.float64),
         )
+    masked_image = np.where(mask_array, image_array, 0.0)
+    smoothed_image = _threshold_gaussian_filter(masked_image, sigma)
+    mask_weight = _threshold_gaussian_filter(mask_array.astype(np.float64), sigma)
+    denominator = mask_weight + np.finfo(float).eps
+    output = np.zeros(image_array.shape, dtype=np.float64)
+    valid = mask_weight != 0
+    output[valid] = smoothed_image[valid] / denominator[valid]
+    return (output, sigma)
 
-    @staticmethod
-    @lru_cache(maxsize=32)
-    def full_mask_weight(shape: tuple[int, ...], sigma: float) -> np.ndarray:
-        mask = np.ones(shape, dtype=np.float64)
 
-        weight = ndi.gaussian_filter(
-            mask, sigma=sigma, mode=SCIPY_CONSTANT_BOUNDARY_MODE, cval=0, truncate=4.0
+def _smooth_threshold_application_image_unmasked(
+    image_array: np.ndarray,
+    smoothing: float,
+) -> tuple[np.ndarray, float]:
+    """Return the unmasked image CellProfiler thresholds against after estimation."""
+    sigma = float(smoothing) / CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE
+    if sigma <= 0.0:
+        return (image_array, 0.0)
+    if capture_enabled():
+        capture_array_fixture(
+            "threshold_application",
+            image=image_array,
+            mask=np.ones(image_array.shape, dtype=bool),
+            smoothing=np.asarray(smoothing, dtype=np.float64),
         )
-        weight.setflags(write=False)
-        return weight
+    smoothed_image = _threshold_gaussian_filter(image_array, sigma)
+    denominator = _full_threshold_mask_weight(image_array.shape, sigma) + np.finfo(float).eps
+    smoothed_image /= denominator
+    return (smoothed_image, sigma)
 
-    def smooth(
-        self, image: np.ndarray, mask: np.ndarray | None = None
-    ) -> tuple[np.ndarray, float]:
-        """Return the image CellProfiler thresholds against after estimation."""
-        if not self.enabled:
-            return (np.asarray(image), 0.0)
-        image_array = np.asarray(image)
-        mask_array = (
-            None
-            if mask is None
-            else threshold_mask_for_image_domain(
-                mask, image_array.shape, context="Threshold application"
+
+def _apply_threshold_to_image(
+    image: np.ndarray,
+    threshold: float | np.ndarray,
+    mask: np.ndarray | None = None,
+    smoothing: float = 0.0,
+) -> tuple[np.ndarray, float]:
+    image_array = np.asarray(image)
+    normalized_mask = (
+        None
+        if mask is None
+        else threshold_mask_for_image_domain(
+            mask, image_array.shape, context="Threshold application"
+        )
+    )
+    if normalized_mask is None:
+        if smoothing == 0:
+            blurred_image, sigma = image_array, 0.0
+        else:
+            blurred_image, sigma = _smooth_threshold_application_image_unmasked(
+                image_array, smoothing
             )
+        return (blurred_image >= threshold, sigma)
+    if smoothing == 0:
+        blurred_image, sigma = image_array, 0.0
+    else:
+        blurred_image, sigma = smooth_threshold_application_image(
+            image_array, normalized_mask, smoothing
         )
-        full_mask = mask_array is None
-        if capture_enabled():
-            capture_array_fixture(
-                "threshold_application",
-                image=image_array,
-                mask=(
-                    np.ones(image_array.shape, dtype=bool)
-                    if mask_array is None
-                    else mask_array
-                ),
-                smoothing=np.asarray(self.smoothing, dtype=np.float64),
-            )
-        masked_image = (
-            image_array if full_mask else np.where(mask_array, image_array, 0.0)
-        )
-        smoothed_image = self.gaussian_filter(masked_image)
-        mask_weight = (
-            self.full_mask_weight(image_array.shape, self.sigma)
-            if full_mask
-            else self.gaussian_filter(mask_array.astype(np.float64))
-        )
-        denominator = mask_weight + np.finfo(float).eps
-        if full_mask:
-            smoothed_image /= denominator
-            return (smoothed_image, self.sigma)
-        output = np.zeros(image_array.shape, dtype=np.float64)
-        valid = mask_weight != 0
-        output[valid] = smoothed_image[valid] / denominator[valid]
-        return (output, self.sigma)
-
-
-@dataclass(frozen=True)
-class ThresholdApplicationRequest:
-    """Executable CellProfiler threshold application request."""
-
-    image: np.ndarray
-    threshold: float | np.ndarray
-    mask: np.ndarray | None = None
-    smoothing: float = 0.0
-
-    @property
-    def normalized_mask(self) -> np.ndarray | None:
-        if self.mask is None:
-            return None
-        return threshold_mask_for_image_domain(
-            self.mask, np.asarray(self.image).shape, context="Threshold application"
-        )
-
-    def apply(self) -> tuple[np.ndarray, float]:
-        mask = self.normalized_mask
-        if self.smoothing == 0:
-            thresholded = np.asarray(self.image) >= self.threshold
-            if mask is None:
-                return (thresholded, 0.0)
-            return (thresholded & mask, 0.0)
-        blurred_image, sigma = ThresholdApplicationSmoothing(self.smoothing).smooth(
-            self.image, mask
-        )
-        thresholded = blurred_image >= self.threshold
-        if mask is None:
-            return (thresholded, sigma)
-        return (thresholded & mask, sigma)
+    return ((blurred_image >= threshold) & normalized_mask, sigma)
 
 
 class ThresholdSmoothingBackendStrategy(
@@ -353,12 +346,12 @@ class CellProfilerThresholdRequest:
             )
         application_smoothing = settings.application_smoothing()
         phase_started_at = time.perf_counter()
-        binary, _sigma = ThresholdApplicationRequest(
+        binary, _sigma = _apply_threshold_to_image(
             image=self.image,
             threshold=final_threshold,
             mask=threshold_mask,
             smoothing=application_smoothing,
-        ).apply()
+        )
         profiler.record_apply(phase_started_at, application_smoothing)
         phase_started_at = time.perf_counter()
         if threshold_mask is not None:

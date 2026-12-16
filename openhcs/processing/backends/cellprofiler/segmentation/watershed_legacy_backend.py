@@ -136,19 +136,20 @@ class LegacyWatershedRequest(ImageMaskFieldsMixin):
             pad_width,
             mode=NDIMAGE_CONSTANT_MODE,
         )
-        state = LegacyWatershedRaveledState(
-            image_flat=padded_image.ravel(),
-            mask_flat=padded_mask,
-            output_flat=output.ravel(),
-            neighbor_offsets=_offsets_to_raveled_neighbors(
+        raveled_runner = (
+            _legacy_watershed_raveled_numba
+            if self.prefer_fast
+            else _legacy_watershed_raveled_python
+        )
+        raveled_runner(
+            padded_image.ravel(),
+            padded_mask,
+            output.ravel(),
+            _offsets_to_raveled_neighbors(
                 padded_image.shape, connectivity_array, center=offset
             ).astype(np.int64, copy=False),
-            marker_locations=np.flatnonzero(output).astype(np.int64, copy=False),
+            np.flatnonzero(output).astype(np.int64, copy=False),
         )
-        if self.prefer_fast:
-            state.execute_numba()
-        else:
-            state.execute_python()
         return crop(output, pad_width, copy=True)
 
     @property
@@ -167,132 +168,80 @@ class LegacyWatershedRequest(ImageMaskFieldsMixin):
         return output
 
 
-@dataclass(frozen=True, slots=True)
-class LegacyWatershedRaveledState:
-    """Raveled legacy watershed buffers and neighborhood provenance."""
+def _legacy_watershed_raveled_python(
+    image_flat: np.ndarray,
+    mask_flat: np.ndarray,
+    output_flat: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    marker_locations: np.ndarray,
+) -> None:
+    """Pure-Python reference legacy watershed matching _legacy_watershed_raveled_numba."""
+    values: list[float] = []
+    ages: list[int] = []
+    indexes: list[int] = []
 
-    image_flat: np.ndarray
-    mask_flat: np.ndarray
-    output_flat: np.ndarray
-    neighbor_offsets: np.ndarray
-    marker_locations: np.ndarray
+    def _less(left: int, right: int) -> bool:
+        if values[left] != values[right]:
+            return values[left] < values[right]
+        return ages[left] < ages[right]
 
-    def execute_python(self) -> None:
-        heap = LegacyWatershedPythonHeap()
-        for marker_location in self.marker_locations:
-            location = int(marker_location)
-            heap.push(float(self.image_flat[location]), 0, location)
-        age = 1
-        while heap:
-            _value, _entry_age, index = heap.pop()
-            label = int(self.output_flat[index])
-            if label == 0:
-                raise RuntimeError("Legacy watershed heap entry lost its label.")
-            for offset_value in self.neighbor_offsets:
-                neighbor_index = int(index + offset_value)
-                if (
-                    not self.mask_flat[neighbor_index]
-                    or self.output_flat[neighbor_index] != 0
-                ):
-                    continue
-                self.output_flat[neighbor_index] = label
-                age += 1
-                heap.push(float(self.image_flat[neighbor_index]), age, neighbor_index)
+    def _swap(left: int, right: int) -> None:
+        values[left], values[right] = values[right], values[left]
+        ages[left], ages[right] = ages[right], ages[left]
+        indexes[left], indexes[right] = indexes[right], indexes[left]
 
-    def execute_numba(self) -> None:
-        _legacy_watershed_raveled_numba(
-            self.image_flat,
-            self.mask_flat,
-            self.output_flat,
-            self.neighbor_offsets,
-            self.marker_locations,
-        )
-
-
-@dataclass(slots=True)
-class LegacyWatershedPythonHeap:
-    """Priority heap for the Python legacy watershed reference path."""
-
-    values: list[float]
-    ages: list[int]
-    indexes: list[int]
-
-    def __init__(self) -> None:
-        self.values = []
-        self.ages = []
-        self.indexes = []
-
-    def __bool__(self) -> bool:
-        return bool(self.values)
-
-    @staticmethod
-    def item_less(
-        left_value: float, left_age: int, right_value: float, right_age: int
-    ) -> bool:
-        if left_value != right_value:
-            return left_value < right_value
-        return left_age < right_age
-
-    def swap(self, left: int, right: int) -> None:
-        self.values[left], self.values[right] = (self.values[right], self.values[left])
-        self.ages[left], self.ages[right] = (self.ages[right], self.ages[left])
-        self.indexes[left], self.indexes[right] = (
-            self.indexes[right],
-            self.indexes[left],
-        )
-
-    def push(self, value: float, age: int, index: int) -> None:
-        self.values.append(value)
-        self.ages.append(age)
-        self.indexes.append(index)
-        position = len(self.values) - 1
+    def _push(value: float, entry_age: int, index: int) -> None:
+        values.append(value)
+        ages.append(entry_age)
+        indexes.append(index)
+        position = len(values) - 1
         while position > 0:
             parent = (position - 1) // 2
-            if not self.item_less(
-                self.values[position],
-                self.ages[position],
-                self.values[parent],
-                self.ages[parent],
-            ):
+            if not _less(position, parent):
                 break
-            self.swap(position, parent)
+            _swap(position, parent)
             position = parent
 
-    def pop(self) -> tuple[float, int, int]:
-        value = self.values[0]
-        age = self.ages[0]
-        index = self.indexes[0]
-        last = len(self.values) - 1
-        if last == 0:
-            self.values.pop()
-            self.ages.pop()
-            self.indexes.pop()
-            return (value, age, index)
-        self.values[0] = self.values.pop()
-        self.ages[0] = self.ages.pop()
-        self.indexes[0] = self.indexes.pop()
-        size = len(self.values)
+    def _pop() -> int:
+        index = indexes[0]
+        if len(values) == 1:
+            values.pop()
+            ages.pop()
+            indexes.pop()
+            return index
+        values[0] = values.pop()
+        ages[0] = ages.pop()
+        indexes[0] = indexes.pop()
+        size = len(values)
         position = 0
         while True:
             left = position * 2 + 1
-            right = left + 1
             if left >= size:
                 break
-            smallest = left
-            if right < size and self.item_less(
-                self.values[right], self.ages[right], self.values[left], self.ages[left]
-            ):
-                smallest = right
-            if not self.item_less(
-                self.values[smallest],
-                self.ages[smallest],
-                self.values[position],
-                self.ages[position],
-            ):
+            right = left + 1
+            smallest = right if right < size and _less(right, left) else left
+            if not _less(smallest, position):
                 break
-            self.swap(position, smallest)
+            _swap(position, smallest)
             position = smallest
-        return (value, age, index)
+        return index
+
+    for marker_location in marker_locations:
+        location = int(marker_location)
+        _push(float(image_flat[location]), 0, location)
+    age = 1
+    while values:
+        index = _pop()
+        label = int(output_flat[index])
+        if label == 0:
+            raise RuntimeError("Legacy watershed heap entry lost its label.")
+        for offset_value in neighbor_offsets:
+            neighbor_index = int(index + offset_value)
+            if not mask_flat[neighbor_index] or output_flat[neighbor_index] != 0:
+                continue
+            output_flat[neighbor_index] = label
+            age += 1
+            _push(float(image_flat[neighbor_index]), age, neighbor_index)
 
 
 @njit(cache=True)

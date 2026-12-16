@@ -227,9 +227,33 @@ class GridDefinition(SpatialGridSpacingFields):
             masked_labels[:, :-x_border][xmask] = 0
         return masked_labels
 
-    def guide_filter(self, guide_labels: np.ndarray) -> GridGuideFilter:
-        """Bind CP guide-edge filtering operations to one guide-label plane."""
-        return GridGuideFilter(grid=self, guide_labels=guide_labels)
+    def filtered_guides(self, guide_labels: np.ndarray) -> np.ndarray:
+        """Return accepted guide-label pixels after CP grid-edge filtering."""
+        grid_labels = self.filled_labels()
+        masked_grid = self.boundary_masked_grid_labels(grid_labels)
+        guide_array = np.asarray(guide_labels, dtype=np.int32)
+        max_guide = int(np.max(guide_array))
+        if max_guide == 0:
+            center_grid_ids = np.zeros(1, dtype=np.int32)
+        else:
+            centers = np.zeros((2, max_guide + 1), dtype=np.float64)
+            centers[0, 1:], centers[1, 1:] = _centers_of_labels_numba(
+                guide_array, max_guide
+            )
+            bad_centers = (
+                ~np.isfinite(centers[0, :])
+                | ~np.isfinite(centers[1, :])
+                | (centers[0, :] >= masked_grid.shape[0])
+                | (centers[1, :] >= masked_grid.shape[1])
+            )
+            rounded = np.zeros_like(centers, dtype=int)
+            valid = ~bad_centers
+            rounded[:, valid] = np.round(centers[:, valid]).astype(int)
+            center_grid_ids = np.asarray(
+                masked_grid[rounded[0, :], rounded[1, :]], dtype=np.int32
+            )
+            center_grid_ids[bad_centers] = 0
+        return _filter_labels_by_grid_numba(guide_array, center_grid_ids, grid_labels)
 
     def labels_from_filtered_guides(self, filtered_guides: np.ndarray) -> np.ndarray:
         """Return grid-object IDs masked by accepted guide-object pixels."""
@@ -243,60 +267,6 @@ class GridDefinition(SpatialGridSpacingFields):
         label_array = np.asarray(labels, dtype=np.int32)
         grid_labels = self.labels_for_shape(label_array.shape)
         return _mask_grid_labels_by_filtered_guides_numba(grid_labels, label_array)
-
-
-@dataclass(frozen=True, slots=True)
-class GridGuideFilter:
-    """Grid-edge guide-label filtering bound to one guide-label plane."""
-
-    grid: GridDefinition
-    guide_labels: np.ndarray
-
-    def center_grid_ids(
-        self, *, grid_labels: np.ndarray | None = None
-    ) -> np.ndarray:
-        """Map each guide label ID to the grid object ID containing its center."""
-        labels = self.grid.filled_labels() if grid_labels is None else grid_labels
-        return self._grid_ids_for_labels(
-            grid_labels=self.grid.boundary_masked_grid_labels(labels)
-        )
-
-    def _grid_ids_for_labels(self, *, grid_labels: np.ndarray) -> np.ndarray:
-        """Map each guide label center into the supplied grid-label plane."""
-        labels = grid_labels
-        max_guide = int(np.max(self.guide_labels))
-        label_center_grid_ids = np.zeros(max_guide + 1, dtype=np.int32)
-        if max_guide == 0:
-            return label_center_grid_ids
-        centers = np.zeros((2, max_guide + 1), dtype=np.float64)
-        centers_i, centers_j = _centers_of_labels_numba(
-            np.asarray(self.guide_labels, dtype=np.int32), max_guide
-        )
-        centers[0, 1:] = centers_i
-        centers[1, 1:] = centers_j
-        bad_centers = (
-            ~np.isfinite(centers[0, :])
-            | ~np.isfinite(centers[1, :])
-            | (centers[0, :] >= labels.shape[0])
-            | (centers[1, :] >= labels.shape[1])
-        )
-        rounded_centers = np.zeros_like(centers, dtype=int)
-        valid_centers = ~bad_centers
-        rounded_centers[:, valid_centers] = np.round(centers[:, valid_centers]).astype(
-            int
-        )
-        label_center_grid_ids = labels[rounded_centers[0, :], rounded_centers[1, :]]
-        label_center_grid_ids[bad_centers] = 0
-        return np.asarray(label_center_grid_ids, dtype=np.int32)
-
-    def filtered_guides(self) -> np.ndarray:
-        """Return accepted guide-label pixels after CP grid-edge filtering."""
-        grid_labels = self.grid.filled_labels()
-        return _filter_labels_by_grid_numba(
-            np.asarray(self.guide_labels, dtype=np.int32),
-            self.center_grid_ids(grid_labels=grid_labels),
-            grid_labels,
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,7 +359,7 @@ class IdentifyObjectsInGridRequest(GridShapeContext):
     def filtered_guides(self) -> np.ndarray | None:
         if self.guiding_labels is None:
             return None
-        return self.grid.guide_filter(self.guiding_labels).filtered_guides()
+        return self.grid.filtered_guides(self.guiding_labels)
 
     def stats(self) -> GridObjectStats:
         return GridObjectStats(

@@ -8,7 +8,7 @@ import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, ClassVar
+from typing import Any, Callable, ClassVar, Self
 
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, JsonOptions
@@ -79,7 +79,8 @@ class CellDetectionParams:
         min_cell_area: int,
         max_cell_area: int,
         remove_border_cells: bool,
-    ) -> CellDetectionParams:
+        **extra: Any,
+    ) -> Self:
         """Build typed detection parameters from backend enum options."""
         return cls(
             detection_method=detection_method.value,
@@ -96,6 +97,7 @@ class CellDetectionParams:
             min_cell_area=min_cell_area,
             max_cell_area=max_cell_area,
             remove_border_cells=remove_border_cells,
+            **extra,
         )
 
 
@@ -104,44 +106,6 @@ class CpuCellDetectionParams(CellDetectionParams):
     """Typed CPU single-channel cell detection parameters with eccentricity control."""
 
     watershed_max_eccentricity: float = 0.95
-
-    @classmethod
-    def from_cpu_options(
-        cls,
-        *,
-        detection_method: DetectionMethod,
-        min_sigma: float,
-        max_sigma: float,
-        num_sigma: int,
-        threshold: float,
-        overlap: float,
-        watershed_footprint_size: int,
-        watershed_min_distance: int | None,
-        watershed_threshold_method: ThresholdMethod,
-        watershed_max_eccentricity: float,
-        gaussian_sigma: float,
-        median_disk_size: int,
-        min_cell_area: int,
-        max_cell_area: int,
-        remove_border_cells: bool,
-    ) -> CpuCellDetectionParams:
-        return cls(
-            detection_method=detection_method.value,
-            min_sigma=min_sigma,
-            max_sigma=max_sigma,
-            num_sigma=num_sigma,
-            threshold=threshold,
-            overlap=overlap,
-            watershed_footprint_size=watershed_footprint_size,
-            watershed_min_distance=watershed_min_distance,
-            watershed_threshold_method=watershed_threshold_method.value,
-            watershed_max_eccentricity=watershed_max_eccentricity,
-            gaussian_sigma=gaussian_sigma,
-            median_disk_size=median_disk_size,
-            min_cell_area=min_cell_area,
-            max_cell_area=max_cell_area,
-            remove_border_cells=remove_border_cells,
-        )
 
 
 def detect_cells_single_method(
@@ -338,63 +302,29 @@ class MultiChannelResult:
 DetectionMethodHandler = Callable[..., CellCountResult]
 
 
-@dataclass(frozen=True)
-class PositionsAreasMixin:
-    """Shared positions, areas, intensities declarations."""
-
-    __slots__ = ()
-
-    positions: list[tuple[float, float]]
-    areas: list[float]
-    intensities: list[float]
-    confidences: list[float]
-
-
-@dataclass(frozen=True, slots=True)
-class AreaFilterRequest(PositionsAreasMixin):
-    """Parallel per-object measurements filtered by cell area bounds."""
-
-    min_area: float
-    max_area: float
-
-
-@dataclass(frozen=True, slots=True)
-class AreaFilterResult(PositionsAreasMixin):
-    """Area-filtered measurement vectors for detected cell candidates."""
-
-    def as_measurement_args(
-        self,
-    ) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
-        return self.positions, self.areas, self.intensities, self.confidences
-
-
-class AreaFilter:
-    """Authoritative area gate shared by cell-counting detector backends."""
-
-    def apply(self, request: AreaFilterRequest) -> AreaFilterResult:
-        filtered_positions: list[tuple[float, float]] = []
-        filtered_areas: list[float] = []
-        filtered_intensities: list[float] = []
-        filtered_confidences: list[float] = []
-
-        for position, area, intensity, confidence in zip(
-            request.positions,
-            request.areas,
-            request.intensities,
-            request.confidences,
-        ):
-            if request.min_area <= area <= request.max_area:
-                filtered_positions.append(position)
-                filtered_areas.append(area)
-                filtered_intensities.append(intensity)
-                filtered_confidences.append(confidence)
-
-        return AreaFilterResult(
-            positions=filtered_positions,
-            areas=filtered_areas,
-            intensities=filtered_intensities,
-            confidences=filtered_confidences,
-        )
+def filter_detections_by_area(
+    positions: list[tuple[float, float]],
+    areas: list[float],
+    intensities: list[float],
+    confidences: list[float],
+    *,
+    min_area: float,
+    max_area: float,
+) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
+    """Filter parallel per-object detection vectors by cell area bounds."""
+    filtered_positions: list[tuple[float, float]] = []
+    filtered_areas: list[float] = []
+    filtered_intensities: list[float] = []
+    filtered_confidences: list[float] = []
+    for position, area, intensity, confidence in zip(
+        positions, areas, intensities, confidences
+    ):
+        if min_area <= area <= max_area:
+            filtered_positions.append(position)
+            filtered_areas.append(area)
+            filtered_intensities.append(intensity)
+            filtered_confidences.append(confidence)
+    return filtered_positions, filtered_areas, filtered_intensities, filtered_confidences
 
 
 @dataclass(frozen=True)
@@ -499,19 +429,13 @@ def finalize_blob_detections(
         intensities.append(float(image[int(y), int(x)]))
         confidences.append(float(sigma / params.max_sigma))
 
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest(
-                positions=positions,
-                areas=areas,
-                intensities=intensities,
-                confidences=confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
+    filtered_data = filter_detections_by_area(
+        positions,
+        areas,
+        intensities,
+        confidences,
+        min_area=params.min_cell_area,
+        max_area=params.max_cell_area,
     )
 
     return CellCountResult.from_measurements(

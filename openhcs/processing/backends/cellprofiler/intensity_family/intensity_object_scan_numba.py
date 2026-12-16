@@ -269,127 +269,122 @@ def _object_intensity_std_2d_numba(
 
 
 @njit(cache=True)
-def _object_intensity_scan_3d_batch_numba(
+def _init_3d_batch_accumulators_numba(image_count: int, object_count: int):
+    shape = (image_count, object_count)
+    return (
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.full(shape, np.inf, dtype=np.float64),
+        np.full(shape, -np.inf, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.full(shape, np.inf, dtype=np.float64),
+        np.full(shape, -np.inf, dtype=np.float64),
+    )
+
+
+@njit(cache=True)
+def _accumulate_3d_batch_voxel_numba(
     images: np.ndarray,
-    labels: np.ndarray,
-    object_labels: np.ndarray,
-    label_to_index: np.ndarray,
-) -> ObjectIntensity3DScanResult:
-    image_count, z_size, y_size, x_size = images.shape
-    object_count = object_labels.size
-    counts = np.zeros((image_count, object_count), dtype=np.float64)
-    sums = np.zeros((image_count, object_count), dtype=np.float64)
-    min_values = np.full((image_count, object_count), np.inf, dtype=np.float64)
-    max_values = np.full((image_count, object_count), -np.inf, dtype=np.float64)
-    sum_x = np.zeros((image_count, object_count), dtype=np.float64)
-    sum_y = np.zeros((image_count, object_count), dtype=np.float64)
-    sum_z = np.zeros((image_count, object_count), dtype=np.float64)
-    weighted_x = np.zeros((image_count, object_count), dtype=np.float64)
-    weighted_y = np.zeros((image_count, object_count), dtype=np.float64)
-    weighted_z = np.zeros((image_count, object_count), dtype=np.float64)
+    z_index: int,
+    y_index: int,
+    x_index: int,
+    object_index: int,
+    is_edge: bool,
+    accum,
+) -> None:
+    (
+        counts,
+        sums,
+        min_values,
+        max_values,
+        sum_x,
+        sum_y,
+        sum_z,
+        weighted_x,
+        weighted_y,
+        weighted_z,
+        edge_counts,
+        edge_sums,
+        edge_min_values,
+        edge_max_values,
+    ) = accum
+    for image_index in range(images.shape[0]):
+        value = images[image_index, z_index, y_index, x_index]
+        if not np.isfinite(value):
+            continue
+        counts[image_index, object_index] += 1.0
+        sums[image_index, object_index] += value
+        sum_x[image_index, object_index] += x_index
+        sum_y[image_index, object_index] += y_index
+        sum_z[image_index, object_index] += z_index
+        weighted_x[image_index, object_index] += x_index * value
+        weighted_y[image_index, object_index] += y_index * value
+        weighted_z[image_index, object_index] += z_index * value
+        if value < min_values[image_index, object_index]:
+            min_values[image_index, object_index] = value
+        if value > max_values[image_index, object_index]:
+            max_values[image_index, object_index] = value
+        if is_edge:
+            edge_counts[image_index, object_index] += 1.0
+            edge_sums[image_index, object_index] += value
+            if value < edge_min_values[image_index, object_index]:
+                edge_min_values[image_index, object_index] = value
+            if value > edge_max_values[image_index, object_index]:
+                edge_max_values[image_index, object_index] = value
 
-    edge_counts = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_sums = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_min_values = np.full(
-        (image_count, object_count),
-        np.inf,
-        dtype=np.float64,
-    )
-    edge_max_values = np.full(
-        (image_count, object_count),
-        -np.inf,
-        dtype=np.float64,
-    )
 
-    for z_index in range(z_size):
-        for y_index in range(y_size):
-            for x_index in range(x_size):
-                label = labels[z_index, y_index, x_index]
-                if label <= 0 or label >= label_to_index.size:
-                    continue
-                object_index = label_to_index[label]
-                if object_index < 0:
-                    continue
-                is_edge = _is_inner_boundary_voxel(
-                    labels,
-                    z_index,
-                    y_index,
-                    x_index,
-                    label,
-                )
-                for image_index in range(image_count):
-                    value = images[image_index, z_index, y_index, x_index]
-                    if not np.isfinite(value):
-                        continue
-
-                    counts[image_index, object_index] += 1.0
-                    sums[image_index, object_index] += value
-                    sum_x[image_index, object_index] += x_index
-                    sum_y[image_index, object_index] += y_index
-                    sum_z[image_index, object_index] += z_index
-                    weighted_x[image_index, object_index] += x_index * value
-                    weighted_y[image_index, object_index] += y_index * value
-                    weighted_z[image_index, object_index] += z_index * value
-                    if value < min_values[image_index, object_index]:
-                        min_values[image_index, object_index] = value
-                    if value > max_values[image_index, object_index]:
-                        max_values[image_index, object_index] = value
-
-                    if is_edge:
-                        edge_counts[image_index, object_index] += 1.0
-                        edge_sums[image_index, object_index] += value
-                        if value < edge_min_values[image_index, object_index]:
-                            edge_min_values[image_index, object_index] = value
-                        if value > edge_max_values[image_index, object_index]:
-                            edge_max_values[image_index, object_index] = value
-
+@njit(cache=True)
+def _finalize_3d_batch_means_numba(
+    accum,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    (
+        counts,
+        sums,
+        min_values,
+        max_values,
+        sum_x,
+        sum_y,
+        sum_z,
+        weighted_x,
+        weighted_y,
+        weighted_z,
+        edge_counts,
+        edge_sums,
+        edge_min_values,
+        edge_max_values,
+    ) = accum
+    image_count, object_count = counts.shape
     means = np.zeros((image_count, object_count), dtype=np.float64)
-    stds = np.zeros((image_count, object_count), dtype=np.float64)
     edge_means = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_stds = np.zeros((image_count, object_count), dtype=np.float64)
     mass_displacement = np.zeros((image_count, object_count), dtype=np.float64)
     center_mass_x = np.zeros((image_count, object_count), dtype=np.float64)
     center_mass_y = np.zeros((image_count, object_count), dtype=np.float64)
     center_mass_z = np.zeros((image_count, object_count), dtype=np.float64)
     for image_index in range(image_count):
         for object_index in range(object_count):
-            if counts[image_index, object_index] > 0.0:
-                means[image_index, object_index] = (
-                    sums[image_index, object_index] / counts[image_index, object_index]
-                )
-                center_x = (
-                    sum_x[image_index, object_index]
-                    / counts[
-                        image_index,
-                        object_index,
-                    ]
-                )
-                center_y = (
-                    sum_y[image_index, object_index]
-                    / counts[
-                        image_index,
-                        object_index,
-                    ]
-                )
-                center_z = (
-                    sum_z[image_index, object_index]
-                    / counts[
-                        image_index,
-                        object_index,
-                    ]
-                )
-                if sums[image_index, object_index] != 0.0:
+            count = counts[image_index, object_index]
+            if count > 0.0:
+                total = sums[image_index, object_index]
+                means[image_index, object_index] = total / count
+                center_x = sum_x[image_index, object_index] / count
+                center_y = sum_y[image_index, object_index] / count
+                center_z = sum_z[image_index, object_index] / count
+                if total != 0.0:
                     center_mass_x[image_index, object_index] = (
-                        weighted_x[image_index, object_index]
-                        / sums[image_index, object_index]
+                        weighted_x[image_index, object_index] / total
                     )
                     center_mass_y[image_index, object_index] = (
-                        weighted_y[image_index, object_index]
-                        / sums[image_index, object_index]
+                        weighted_y[image_index, object_index] / total
                     )
                     center_mass_z[image_index, object_index] = (
-                        weighted_z[image_index, object_index]
-                        / sums[image_index, object_index]
+                        weighted_z[image_index, object_index] / total
                     )
                 diff_x = center_x - center_mass_x[image_index, object_index]
                 diff_y = center_y - center_mass_y[image_index, object_index]
@@ -409,27 +404,105 @@ def _object_intensity_scan_3d_batch_numba(
             else:
                 edge_min_values[image_index, object_index] = 0.0
                 edge_max_values[image_index, object_index] = 0.0
-
-    stds, edge_stds = _object_intensity_std_3d_batch_numba(
-        images,
-        labels,
-        label_to_index,
+    return (
         means,
         edge_means,
+        mass_displacement,
+        center_mass_x,
+        center_mass_y,
+        center_mass_z,
     )
 
+
+@njit(cache=True)
+def _accumulate_3d_batch_variance_voxel_numba(
+    images: np.ndarray,
+    z_index: int,
+    y_index: int,
+    x_index: int,
+    object_index: int,
+    is_edge: bool,
+    means: np.ndarray,
+    edge_means: np.ndarray,
+    var_accum,
+) -> None:
+    variance_sums, counts, edge_variance_sums, edge_counts = var_accum
+    for image_index in range(images.shape[0]):
+        value = images[image_index, z_index, y_index, x_index]
+        if not np.isfinite(value):
+            continue
+        diff = value - means[image_index, object_index]
+        variance_sums[image_index, object_index] += diff * diff
+        counts[image_index, object_index] += 1.0
+        if is_edge:
+            edge_diff = value - edge_means[image_index, object_index]
+            edge_variance_sums[image_index, object_index] += edge_diff * edge_diff
+            edge_counts[image_index, object_index] += 1.0
+
+
+@njit(cache=True)
+def _finalize_3d_batch_stds_numba(var_accum) -> tuple[np.ndarray, np.ndarray]:
+    variance_sums, counts, edge_variance_sums, edge_counts = var_accum
+    image_count, object_count = counts.shape
+    stds = np.zeros((image_count, object_count), dtype=np.float64)
+    edge_stds = np.zeros((image_count, object_count), dtype=np.float64)
+    for image_index in range(image_count):
+        for object_index in range(object_count):
+            if counts[image_index, object_index] > 0.0:
+                stds[image_index, object_index] = np.sqrt(
+                    variance_sums[image_index, object_index]
+                    / counts[image_index, object_index]
+                )
+            if edge_counts[image_index, object_index] > 0.0:
+                edge_stds[image_index, object_index] = np.sqrt(
+                    edge_variance_sums[image_index, object_index]
+                    / edge_counts[image_index, object_index]
+                )
+    return stds, edge_stds
+
+
+@njit(cache=True)
+def _object_intensity_scan_3d_batch_numba(
+    images: np.ndarray,
+    labels: np.ndarray,
+    object_labels: np.ndarray,
+    label_to_index: np.ndarray,
+) -> ObjectIntensity3DScanResult:
+    image_count, z_size, y_size, x_size = images.shape
+    accum = _init_3d_batch_accumulators_numba(image_count, object_labels.size)
+    for z_index in range(z_size):
+        for y_index in range(y_size):
+            for x_index in range(x_size):
+                label = labels[z_index, y_index, x_index]
+                if label <= 0 or label >= label_to_index.size:
+                    continue
+                object_index = label_to_index[label]
+                if object_index < 0:
+                    continue
+                is_edge = _is_inner_boundary_voxel(
+                    labels, z_index, y_index, x_index, label
+                )
+                _accumulate_3d_batch_voxel_numba(
+                    images, z_index, y_index, x_index, object_index, is_edge, accum
+                )
+    means, edge_means, mass_displacement, center_mass_x, center_mass_y, center_mass_z = (
+        _finalize_3d_batch_means_numba(accum)
+    )
+    stds, edge_stds = _object_intensity_std_3d_batch_numba(
+        images, labels, label_to_index, means, edge_means
+    )
     return (
-        counts,
-        sums,
+        accum[0],
+        accum[1],
         means,
         stds,
-        min_values,
-        max_values,
-        edge_sums,
+        accum[2],
+        accum[3],
+        accum[11],
         edge_means,
         edge_stds,
-        edge_min_values,
-        edge_max_values,
+        accum[12],
+        accum[13],
         mass_displacement,
         center_mass_x,
         center_mass_y,
@@ -470,11 +543,13 @@ def _object_intensity_std_3d_batch_numba(
     edge_means: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     image_count, z_size, y_size, x_size = images.shape
-    object_count = means.shape[1]
-    variance_sums = np.zeros((image_count, object_count), dtype=np.float64)
-    counts = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_variance_sums = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_counts = np.zeros((image_count, object_count), dtype=np.float64)
+    shape = (image_count, means.shape[1])
+    var_accum = (
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+        np.zeros(shape, dtype=np.float64),
+    )
     for z_index in range(z_size):
         for y_index in range(y_size):
             for x_index in range(x_size):
@@ -485,44 +560,20 @@ def _object_intensity_std_3d_batch_numba(
                 if object_index < 0:
                     continue
                 is_edge = _is_inner_boundary_voxel(
-                    labels,
+                    labels, z_index, y_index, x_index, label
+                )
+                _accumulate_3d_batch_variance_voxel_numba(
+                    images,
                     z_index,
                     y_index,
                     x_index,
-                    label,
+                    object_index,
+                    is_edge,
+                    means,
+                    edge_means,
+                    var_accum,
                 )
-                for image_index in range(image_count):
-                    value = images[image_index, z_index, y_index, x_index]
-                    if not np.isfinite(value):
-                        continue
-                    diff = value - means[image_index, object_index]
-                    variance_sums[image_index, object_index] += diff * diff
-                    counts[image_index, object_index] += 1.0
-                    if is_edge:
-                        edge_diff = value - edge_means[image_index, object_index]
-                        edge_variance_sums[
-                            image_index,
-                            object_index,
-                        ] += (
-                            edge_diff * edge_diff
-                        )
-                        edge_counts[image_index, object_index] += 1.0
-
-    stds = np.zeros((image_count, object_count), dtype=np.float64)
-    edge_stds = np.zeros((image_count, object_count), dtype=np.float64)
-    for image_index in range(image_count):
-        for object_index in range(object_count):
-            if counts[image_index, object_index] > 0.0:
-                stds[image_index, object_index] = np.sqrt(
-                    variance_sums[image_index, object_index]
-                    / counts[image_index, object_index]
-                )
-            if edge_counts[image_index, object_index] > 0.0:
-                edge_stds[image_index, object_index] = np.sqrt(
-                    edge_variance_sums[image_index, object_index]
-                    / edge_counts[image_index, object_index]
-                )
-    return stds, edge_stds
+    return _finalize_3d_batch_stds_numba(var_accum)
 
 
 @njit(cache=True)

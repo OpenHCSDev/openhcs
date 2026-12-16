@@ -138,7 +138,7 @@ def count_cells_single_channel(
         cell_count_results: List of CellCountResult objects for each slice
         segmentation_masks: Aligned segmentation labels for each slice
     """
-    parameters = CpuCellDetectionParams.from_cpu_options(
+    parameters = CpuCellDetectionParams.from_options(
         detection_method=detection_method,
         min_sigma=min_sigma,
         max_sigma=max_sigma,
@@ -287,7 +287,7 @@ def count_cells_multi_channel(
         output_stack: Original images or colocalization maps
         multi_channel_results: List of MultiChannelResult objects
     """
-    chan_1_params = CpuCellDetectionParams.from_cpu_options(
+    chan_1_params = CpuCellDetectionParams.from_options(
         detection_method=chan_1_method,
         min_sigma=chan_1_min_sigma,
         max_sigma=chan_1_max_sigma,
@@ -304,7 +304,7 @@ def count_cells_multi_channel(
         max_cell_area=chan_1_max_area,
         remove_border_cells=chan_1_remove_border_cells,
     )
-    chan_2_params = CpuCellDetectionParams.from_cpu_options(
+    chan_2_params = CpuCellDetectionParams.from_options(
         detection_method=chan_2_method,
         min_sigma=chan_2_min_sigma,
         max_sigma=chan_2_max_sigma,

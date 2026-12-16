@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
@@ -24,75 +23,53 @@ SCIPY_CONSTANT_BOUNDARY_MODE = "constant"
 SPARSE_CUBIC_BOOLEAN_RESAMPLE_RADIUS = 2.0
 
 
-@dataclass(frozen=True)
-class SparseBooleanCubicMapCoordinatesThreshold:
-    """Sparse evaluator for thresholded cubic boolean coordinate resampling."""
-
-    source: np.ndarray
-    target_shape: tuple[int, int]
-    divisor: float
-    threshold: float = 0.5
-
-    def execute(self) -> np.ndarray:
-        """Return the thresholded cubic-resampled boolean image."""
-
-        source_array = np.asarray(self.source, dtype=bool)
-        points = np.argwhere(source_array)
-        if points.size == 0:
-            return np.zeros(self.target_shape, dtype=bool)
-        radius = SPARSE_CUBIC_BOOLEAN_RESAMPLE_RADIUS
-        window_diameter = int(np.ceil(radius * 2.0 * float(self.divisor))) + 3
-        dense_area = int(self.target_shape[0]) * int(self.target_shape[1])
-        sparse_area = int(points.shape[0]) * window_diameter * window_diameter
-        if sparse_area >= dense_area:
-            coordinates = _declumping_resize_coordinates(
-                self.target_shape, self.divisor
-            )
-            return (
-                ndi.map_coordinates(source_array.astype(float), coordinates)
-                > self.threshold
-            )
-        coefficients = ndi.spline_filter(source_array.astype(float), order=3)
-        output = np.zeros(self.target_shape, dtype=bool)
-        for source_y, source_x in points:
-            self._evaluate_source_window(
-                output, coefficients, int(source_y), int(source_x), radius
-            )
-        return output
-
-    def _evaluate_source_window(
-        self,
-        output: np.ndarray,
-        coefficients: np.ndarray,
-        source_y: int,
-        source_x: int,
-        radius: float,
-    ) -> None:
-        """Evaluate one sparse source point's affected target window."""
-
-        y_start = max(0, int(np.floor((float(source_y) - radius) * self.divisor)))
+def _sparse_boolean_cubic_map_coordinates_threshold(
+    source: np.ndarray,
+    target_shape: tuple[int, int],
+    divisor: float,
+    threshold: float = 0.5,
+) -> np.ndarray:
+    """Return the thresholded cubic-resampled boolean image."""
+    source_array = np.asarray(source, dtype=bool)
+    points = np.argwhere(source_array)
+    if points.size == 0:
+        return np.zeros(target_shape, dtype=bool)
+    radius = SPARSE_CUBIC_BOOLEAN_RESAMPLE_RADIUS
+    window_diameter = int(np.ceil(radius * 2.0 * float(divisor))) + 3
+    dense_area = int(target_shape[0]) * int(target_shape[1])
+    if int(points.shape[0]) * window_diameter * window_diameter >= dense_area:
+        coordinates = _declumping_resize_coordinates(target_shape, divisor)
+        return ndi.map_coordinates(source_array.astype(float), coordinates) > threshold
+    coefficients = ndi.spline_filter(source_array.astype(float), order=3)
+    output = np.zeros(target_shape, dtype=bool)
+    for source_y, source_x in points:
+        y_start = max(0, int(np.floor((float(source_y) - radius) * divisor)))
         y_stop = min(
-            self.target_shape[0],
-            int(np.ceil((float(source_y) + radius) * self.divisor)) + 1,
+            target_shape[0],
+            int(np.ceil((float(source_y) + radius) * divisor)) + 1,
         )
-        x_start = max(0, int(np.floor((float(source_x) - radius) * self.divisor)))
+        x_start = max(0, int(np.floor((float(source_x) - radius) * divisor)))
         x_stop = min(
-            self.target_shape[1],
-            int(np.ceil((float(source_x) + radius) * self.divisor)) + 1,
+            target_shape[1],
+            int(np.ceil((float(source_x) + radius) * divisor)) + 1,
         )
         if y_start >= y_stop or x_start >= x_stop:
-            return
+            continue
         coordinates = _declumping_resize_coordinates(
-            (y_stop - y_start, x_stop - x_start), self.divisor
+            (y_stop - y_start, x_stop - x_start), divisor
         )
-        y_coordinates = coordinates[0] + float(y_start) / self.divisor
-        x_coordinates = coordinates[1] + float(x_start) / self.divisor
         output[y_start:y_stop, x_start:x_stop] |= (
             ndi.map_coordinates(
-                coefficients, (y_coordinates, x_coordinates), prefilter=False
+                coefficients,
+                (
+                    coordinates[0] + float(y_start) / divisor,
+                    coordinates[1] + float(x_start) / divisor,
+                ),
+                prefilter=False,
             )
-            > self.threshold
+            > threshold
         )
+    return output
 
 
 def _scipy_disk_footprint(radius: float) -> np.ndarray:
@@ -331,15 +308,11 @@ def _scipy_declumping_seed_points(
     maxima[resized_image <= 0] = 0
     if image_resize_factor < 1.0:
         inverse_resize_factor = float(image_array.shape[0]) / float(maxima.shape[0])
-        coordinates = _declumping_resize_coordinates(
-            (int(image_array.shape[0]), int(image_array.shape[1])),
-            inverse_resize_factor,
-        )
-        maxima = SparseBooleanCubicMapCoordinatesThreshold(
+        maxima = _sparse_boolean_cubic_map_coordinates_threshold(
             maxima,
             (int(image_array.shape[0]), int(image_array.shape[1])),
             inverse_resize_factor,
-        ).execute()
+        )
     return morphology.shrink_components_to_seed_points(maxima)
 
 

@@ -344,52 +344,35 @@ class ObjectSizeShapeFeatureMeasurement(ObjectSizeShapeFeatureArrayOwner):
         return features, measured_labels
 
 
-@dataclass(frozen=True)
-class ShapeCoordinateFeatureFields:
-    """AreaShape feature fields whose values live in object-label XY coordinates."""
-
-    @staticmethod
-    def x_fields() -> tuple[str, ...]:
-        return (
-            _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_X),
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_X
+def apply_local_patch_offset(
+    feature_values: dict[str, np.ndarray],
+    *,
+    local_offset_yx: tuple[int, int],
+) -> None:
+    """Restore AreaShape XY coordinates removed by sparse per-object patch extraction."""
+    offset_y, offset_x = (int(value) for value in local_offset_yx)
+    feat = MeasureObjectSizeShapeModule.MeasurementFeature
+    coord_axes: tuple[tuple[int, tuple[str, ...]], ...] = (
+        (
+            offset_x,
+            (
+                _shape_feature(feat.CENTER_X),
+                _shape_feature(feat.BOUNDING_BOX_MINIMUM_X),
+                _shape_feature(feat.BOUNDING_BOX_MAXIMUM_X),
             ),
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_X
+        ),
+        (
+            offset_y,
+            (
+                _shape_feature(feat.CENTER_Y),
+                _shape_feature(feat.BOUNDING_BOX_MINIMUM_Y),
+                _shape_feature(feat.BOUNDING_BOX_MAXIMUM_Y),
             ),
-        )
-
-    @staticmethod
-    def y_fields() -> tuple[str, ...]:
-        return (
-            _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_Y),
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_Y
-            ),
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Y
-            ),
-        )
-
-    @classmethod
-    def apply_local_patch_offset(
-        cls,
-        feature_values: dict[str, np.ndarray],
-        *,
-        local_offset_yx: tuple[int, int],
-    ) -> None:
-        """Restore coordinates removed by sparse per-object patch extraction."""
-        offset_y, offset_x = (int(value) for value in local_offset_yx)
-        if offset_x:
-            for field in cls.x_fields():
-                if field in feature_values:
-                    feature_values[field] = (
-                        np.asarray(feature_values[field], dtype=float) + offset_x
-                    )
-        if offset_y:
-            for field in cls.y_fields():
-                if field in feature_values:
-                    feature_values[field] = (
-                        np.asarray(feature_values[field], dtype=float) + offset_y
-                    )
+        ),
+    )
+    for offset, fields in coord_axes:
+        if not offset:
+            continue
+        for field in fields:
+            if field in feature_values:
+                feature_values[field] = np.asarray(feature_values[field], dtype=float) + offset

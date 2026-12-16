@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
 from enum import Enum
-from math import floor, isfinite
+from math import floor
 from typing import Any, TypeVar
 
 from arraybridge import MemoryType, detect_memory_type
@@ -27,56 +26,6 @@ def to_numpy(tensor: Any) -> Any:
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Unsupported tensor type: {type(tensor)}") from exc
     return memory_type.library.to_numpy(tensor)
-
-
-@dataclass(frozen=True, slots=True)
-class DynamicBlendEdgeOverlaps:
-    """Pixel overlap extents for one tile's four blendable edges."""
-
-    top: float | None = None
-    bottom: float | None = None
-    left: float | None = None
-    right: float | None = None
-
-    def apply_to_weights(self, y_weight, x_weight, overlap_fraction: float) -> None:
-        """Populate 1D edge fade weights using endpoint=False ramps on the weight's array backend."""
-        array_module = MemoryType(detect_memory_type(y_weight)).library.module
-        if self.top is not None:
-            overlap_pixels = int(self.top * overlap_fraction)
-            if overlap_pixels > 0:
-                y_weight[:overlap_pixels] = array_module.linspace(
-                    0, 1, overlap_pixels, endpoint=False
-                )
-        if self.bottom is not None:
-            overlap_pixels = int(self.bottom * overlap_fraction)
-            if overlap_pixels > 0:
-                y_weight[-overlap_pixels:] = array_module.linspace(
-                    1, 0, overlap_pixels, endpoint=False
-                )
-        if self.left is not None:
-            overlap_pixels = int(self.left * overlap_fraction)
-            if overlap_pixels > 0:
-                x_weight[:overlap_pixels] = array_module.linspace(
-                    0, 1, overlap_pixels, endpoint=False
-                )
-        if self.right is not None:
-            overlap_pixels = int(self.right * overlap_fraction)
-            if overlap_pixels > 0:
-                x_weight[-overlap_pixels:] = array_module.linspace(
-                    1, 0, overlap_pixels, endpoint=False
-                )
-
-
-def decode_dynamic_blend_edge_overlaps(
-    edge_overlaps: Mapping[str, float],
-) -> DynamicBlendEdgeOverlaps:
-    """Decode an edge-direction overlap mapping into a typed overlap record."""
-    return DynamicBlendEdgeOverlaps(
-        top=edge_overlaps.get("top"),
-        bottom=edge_overlaps.get("bottom"),
-        left=edge_overlaps.get("left"),
-        right=edge_overlaps.get("right"),
-    )
 
 
 def max_tile_overlaps(
@@ -115,59 +64,6 @@ class TileBlendMethod(Enum):
         if self is TileBlendMethod.FIXED:
             return build_fixed(tile_overlaps)
         return build_dynamic(tile_overlaps)
-
-
-@dataclass(frozen=True, slots=True)
-class SubpixelTilePlacement:
-    """One positive fractional translation on an acquisition-relative canvas.
-
-    Pixels and their blending coverage are resampled together. The extra row or
-    column retains the fractional boundary instead of cropping shifted pixels.
-    The framework's affine sampler is the only backend-specific behavior hook.
-    """
-
-    target_xy: tuple[float, float]
-    source_shape_yx: tuple[int, int]
-
-    def __post_init__(self) -> None:
-        if any(not isfinite(value) for value in self.target_xy):
-            raise ValueError("Tile target coordinates must be finite.")
-
-    @property
-    def origin_yx(self) -> tuple[int, int]:
-        x, y = self.target_xy
-        return floor(y), floor(x)
-
-    @property
-    def fractional_yx(self) -> tuple[float, float]:
-        x, y = self.target_xy
-        iy, ix = self.origin_yx
-        return y - iy, x - ix
-
-    @property
-    def output_shape_yx(self) -> tuple[int, int]:
-        fy, fx = self.fractional_yx
-        height, width = self.source_shape_yx
-        return height + int(fy > 0), width + int(fx > 0)
-
-    def weighted_samples(self, tile, mask, affine_sampler: Callable) -> tuple:
-        """Translate preweighted pixels and coverage using identical coordinates."""
-        fy, fx = self.fractional_yx
-        if fy == 0 and fx == 0:
-            return tile * mask, mask
-        array_module = MemoryType(detect_memory_type(tile)).library.module
-        identity_matrix = array_module.ones(2, dtype=array_module.float64)
-        kwargs = {
-            "offset": (-fy, -fx),
-            "output_shape": self.output_shape_yx,
-            "order": 1,
-            "mode": "grid-constant",
-            "cval": 0.0,
-            "prefilter": False,
-        }
-        return affine_sampler(tile * mask, identity_matrix, **kwargs), affine_sampler(
-            mask, identity_matrix, **kwargs
-        )
 
 
 def overlapping_tile_pairs(
@@ -280,9 +176,22 @@ def _dynamic_blend_masks(
     y_weights = xp.ones((num_tiles, height), dtype=xp.float32)
     x_weights = xp.ones((num_tiles, width), dtype=xp.float32)
     for i, edge_overlaps in enumerate(all_edge_overlaps):
-        decode_dynamic_blend_edge_overlaps(edge_overlaps).apply_to_weights(
-            y_weights[i], x_weights[i], overlap_fraction
-        )
+        for edge, weights, start_val, end_val, from_end in (
+            ("top", y_weights[i], 0, 1, False),
+            ("bottom", y_weights[i], 1, 0, True),
+            ("left", x_weights[i], 0, 1, False),
+            ("right", x_weights[i], 1, 0, True),
+        ):
+            overlap = edge_overlaps.get(edge)
+            if overlap is None:
+                continue
+            overlap_pixels = int(overlap * overlap_fraction)
+            if overlap_pixels > 0:
+                ramp = xp.linspace(start_val, end_val, overlap_pixels, endpoint=False)
+                if from_end:
+                    weights[-overlap_pixels:] = ramp
+                else:
+                    weights[:overlap_pixels] = ramp
     return (y_weights[:, :, xp.newaxis] * x_weights[:, xp.newaxis, :]).astype(xp.float32)
 
 
@@ -374,16 +283,28 @@ def assemble_tile_stack(
 
     image_tiles_float = image_tiles.astype(xp.float32)
     positions_cpu = as_cpu(positions_array)
+    identity_matrix = xp.ones(2, dtype=xp.float64)
     for i in range(num_tiles):
-        placement = SubpixelTilePlacement(
-            (float(positions_cpu[i, 0]) - min_x, float(positions_cpu[i, 1]) - min_y),
-            tile_shape,
-        )
-        y_start, x_start = placement.origin_yx
-        placed_h, placed_w = placement.output_shape_yx
-        blended_tile, placed_mask = placement.weighted_samples(
-            image_tiles_float[i], blend_masks[i], affine_sampler
-        )
+        target_x = float(positions_cpu[i, 0]) - min_x
+        target_y = float(positions_cpu[i, 1]) - min_y
+        y_start, x_start = floor(target_y), floor(target_x)
+        fy, fx = target_y - y_start, target_x - x_start
+        placed_h, placed_w = tile_h + int(fy > 0), tile_w + int(fx > 0)
+        tile = image_tiles_float[i]
+        mask = blend_masks[i]
+        if fy == 0 and fx == 0:
+            blended_tile, placed_mask = tile * mask, mask
+        else:
+            sample_kwargs = {
+                "offset": (-fy, -fx),
+                "output_shape": (placed_h, placed_w),
+                "order": 1,
+                "mode": "grid-constant",
+                "cval": 0.0,
+                "prefilter": False,
+            }
+            blended_tile = affine_sampler(tile * mask, identity_matrix, **sample_kwargs)
+            placed_mask = affine_sampler(mask, identity_matrix, **sample_kwargs)
 
         y_end = y_start + placed_h
         x_end = x_start + placed_w

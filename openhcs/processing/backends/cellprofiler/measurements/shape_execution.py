@@ -39,7 +39,7 @@ from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureO
 from openhcs.processing.backends.cellprofiler.measurements.shape_feature_measurements import (
     ObjectSizeShapeFeatureArrayOwner,
     RegionpropsBackendProviderInput,
-    ShapeCoordinateFeatureFields,
+    apply_local_patch_offset,
     ShapeObjectFeatureValueTable,
     runtime_profiler,
 )
@@ -299,46 +299,6 @@ class DenseObjectSizeShapeMeasurement(
         return rows
 
 
-@dataclass(frozen=True, slots=True)
-class _SparseIJVPlaneMeasurement:
-    """AreaShape measurement bound to one sparse IJV plane array."""
-
-    measurement: SparseIJVObjectSizeShapeMeasurement
-    ijv: np.ndarray
-
-    def object_ids(self) -> np.ndarray:
-        return np.unique(self.ijv[:, 2]).astype(np.int32, copy=False)
-
-    def object_row(self, object_id: int) -> dict[str, object]:
-        object_pixels = self.ijv[self.ijv[:, 2] == object_id]
-        pixel_y = object_pixels[:, 0]
-        pixel_x = object_pixels[:, 1]
-        min_y = int(pixel_y.min())
-        min_x = int(pixel_x.min())
-        max_y = int(pixel_y.max()) + 1
-        max_x = int(pixel_x.max()) + 1
-        local = np.zeros((max_y - min_y, max_x - min_x), dtype=np.int32)
-        local[pixel_y - min_y, pixel_x - min_x] = object_id
-        feature_values, measured_labels, object_domain = (
-            self.measurement.feature_arrays_for_labels(
-                local,
-                object_domain=(object_id,),
-            )
-        )
-        ShapeCoordinateFeatureFields.apply_local_patch_offset(
-            feature_values,
-            local_offset_yx=(min_y, min_x),
-        )
-        return ShapeObjectFeatureValueTable.from_feature_arrays(
-            feature_values,
-            np.asarray([object_id], dtype=np.int32),
-            object_domain=object_domain,
-        ).rows()[0]
-
-    def rows(self) -> list[dict[str, object]]:
-        return [self.object_row(int(object_id)) for object_id in self.object_ids()]
-
-
 @dataclass(frozen=True)
 class SparseIJVObjectSizeShapeMeasurement(
     ObjectSizeShapeFeatureArrayOwner,
@@ -348,27 +308,53 @@ class SparseIJVObjectSizeShapeMeasurement(
     owner_key = "sparse_ijv"
     labels: ObjectLabelValue
 
+    def _plane_rows(self, ijv: np.ndarray) -> list[dict[str, object]]:
+        rows: list[dict[str, object]] = []
+        for object_id in np.unique(ijv[:, 2]).astype(np.int32, copy=False):
+            oid = int(object_id)
+            object_pixels = ijv[ijv[:, 2] == oid]
+            pixel_y = object_pixels[:, 0]
+            pixel_x = object_pixels[:, 1]
+            min_y, min_x = int(pixel_y.min()), int(pixel_x.min())
+            local = np.zeros(
+                (int(pixel_y.max()) + 1 - min_y, int(pixel_x.max()) + 1 - min_x),
+                dtype=np.int32,
+            )
+            local[pixel_y - min_y, pixel_x - min_x] = oid
+            feature_values, _measured_labels, object_domain = (
+                self.feature_arrays_for_labels(local, object_domain=(oid,))
+            )
+            apply_local_patch_offset(
+                feature_values, local_offset_yx=(min_y, min_x)
+            )
+            rows.append(
+                ShapeObjectFeatureValueTable.from_feature_arrays(
+                    feature_values,
+                    np.asarray([oid], dtype=np.int32),
+                    object_domain=object_domain,
+                ).rows()[0]
+            )
+        return rows
+
     def rows(self) -> list[dict[str, object]]:
         sparse_rows = object_label_sparse_ijv_rows(self.labels)
         if sparse_rows.as_array().size == 0:
             return []
         if sparse_rows.has_slice_index:
             return self.slice_stack_rows(sparse_rows)
-        return _SparseIJVPlaneMeasurement(
-            self,
-            np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32),
-        ).rows()
+        return self._plane_rows(
+            np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32)
+        )
 
     def slice_stack_rows(
         self, sparse_rows: SparseIJVLabelRows
     ) -> list[dict[str, object]]:
         rows: list[dict[str, object]] = []
-        slice_indices = sparse_rows.slice_indices()
-        for slice_index in slice_indices:
+        for slice_index in sparse_rows.slice_indices():
             slice_ijv = np.asarray(
                 sparse_rows.slice(slice_index).as_array(), dtype=np.int32
             )
-            for row in _SparseIJVPlaneMeasurement(self, slice_ijv).rows():
+            for row in self._plane_rows(slice_ijv):
                 row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
                 rows.append(row)
         return rows

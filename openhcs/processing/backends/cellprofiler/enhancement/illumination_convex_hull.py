@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.util.numba_runtime import njit
@@ -125,10 +124,14 @@ def _native_exact_level_set_convex_hull_smoothing(
         )
     if not np.any(valid_mask):
         return np.zeros(image.shape, dtype=np.float32)
-    grey_morphology = CellProfilerMaskedGreyMorphology.for_convex_hull(morphology)
-    eroded = grey_morphology.erode(image, valid_mask)
+    footprint = np.asarray(morphology.disk_footprint(2), dtype=bool)
+    eroded = _masked_grey_morphology(
+        image, valid_mask, footprint, ndi.grey_erosion, fill_value=1
+    )
     output = _cellprofiler_convex_hull_transform(eroded, valid_mask)
-    return grey_morphology.dilate(output, valid_mask).astype(image.dtype, copy=False)
+    return _masked_grey_morphology(
+        output, valid_mask, footprint, ndi.grey_dilation, fill_value=0
+    ).astype(image.dtype, copy=False)
 
 
 def _cellprofiler_convex_hull_transform(
@@ -306,54 +309,22 @@ def _incremental_quantized_hulls_numba(scaled: np.ndarray) -> np.ndarray:
     return output
 
 
-@dataclass(frozen=True, slots=True)
-class CellProfilerMaskedGreyMorphology:
-    """CellProfiler masked grey morphology semantics for convex-hull smoothing."""
-
-    footprint: np.ndarray
-
-    @classmethod
-    def for_convex_hull(
-        cls, morphology: MorphologyBackendStrategy
-    ) -> CellProfilerMaskedGreyMorphology:
-        """Build CP's radius-2 disk morphology for convex-hull smoothing."""
-        return cls(np.asarray(morphology.disk_footprint(2), dtype=bool))
-
-    def erode(self, image: np.ndarray, mask: np.ndarray) -> np.ndarray:
-        """Match centrosome.cpmorphology.grey_erosion masking semantics."""
-
-        radius = self._padding_radius()
-        padded = np.ones(np.asarray(image.shape) + radius * 2, dtype=image.dtype)
-        core = self._core_slice(image, radius)
-        padded[core] = image
-        padded_core = padded[core]
-        padded_core[~mask] = 1
-        eroded = ndi.grey_erosion(padded, footprint=self.footprint)[core]
-        return self._restore_masked_pixels(eroded, image, mask)
-
-    def dilate(self, image: np.ndarray, mask: np.ndarray) -> np.ndarray:
-        """Match centrosome.cpmorphology.grey_dilation masking semantics."""
-
-        radius = self._padding_radius()
-        padded = np.zeros(np.asarray(image.shape) + radius * 2, dtype=image.dtype)
-        core = self._core_slice(image, radius)
-        padded[core] = image
-        padded_core = padded[core]
-        padded_core[~mask] = 0
-        dilated = ndi.grey_dilation(padded, footprint=self.footprint)[core]
-        return self._restore_masked_pixels(dilated, image, mask)
-
-    def _padding_radius(self) -> int:
-        return max(1, int(np.ceil(np.max(np.asarray(self.footprint.shape)) / 2 - 0.5)))
-
-    @staticmethod
-    def _core_slice(image: np.ndarray, radius: int) -> tuple[slice, ...]:
-        return tuple((slice(radius, -radius) for _axis in image.shape))
-
-    @staticmethod
-    def _restore_masked_pixels(
-        morphed: np.ndarray, image: np.ndarray, mask: np.ndarray
-    ) -> np.ndarray:
-        result = np.asarray(morphed, dtype=np.float64)
-        result[~mask] = image[~mask]
-        return result
+def _masked_grey_morphology(
+    image: np.ndarray,
+    mask: np.ndarray,
+    footprint: np.ndarray,
+    morph_fn,
+    *,
+    fill_value: int,
+) -> np.ndarray:
+    """Match centrosome.cpmorphology masked grey erosion/dilation semantics."""
+    radius = max(1, int(np.ceil(np.max(np.asarray(footprint.shape)) / 2 - 0.5)))
+    padded = np.full(
+        np.asarray(image.shape) + radius * 2, fill_value, dtype=image.dtype
+    )
+    core = tuple(slice(radius, -radius) for _ in image.shape)
+    padded[core] = image
+    padded[core][~mask] = fill_value
+    result = np.asarray(morph_fn(padded, footprint=footprint)[core], dtype=np.float64)
+    result[~mask] = image[~mask]
+    return result
