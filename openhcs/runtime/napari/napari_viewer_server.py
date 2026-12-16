@@ -14,7 +14,6 @@ from arraypipe.axes.viewer_component_coordinates import ComponentMap
 from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from arraypipe.runtime.viewer.viewer_control_actions import (
-    MessageTypeRegistryMixin,
     ViewerServerPort,
 )
 from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
@@ -37,7 +36,6 @@ from functools import partial
 
 import numpy as np
 import zmq
-from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.identity import (
     FixedStreamProducerIdentityKind,
     StreamProducerIdentity,
@@ -1016,29 +1014,6 @@ class NapariAcceptedStreamBatch:
                 server._process_loaded_image(payload, data)
 
 
-class NapariStreamMessageHandler(MessageTypeRegistryMixin, metaclass=AutoRegisterMeta):
-    """Registered handler for one Napari stream message type."""
-
-    @classmethod
-    def for_message_type(
-        cls,
-        message_type: ViewerBatchMessageType,
-    ) -> NapariStreamMessageHandler:
-        if message_type not in cls.__registry__:
-            raise ValueError(
-                f"Napari stream messages must be registered message types, got {message_type!r}."
-            )
-        return cls.__registry__[message_type]()
-
-    @abstractmethod
-    def accept(
-        self,
-        server: NapariViewerServer,
-        data: Mapping[str, NapariWireValue],
-    ) -> NapariAcceptedStreamBatch:
-        """Copy one decoded stream message into receiver-owned memory."""
-
-
 class NapariViewerServer(
     ViewerServerPort,
     ApplicationViewerServerABC,
@@ -1366,9 +1341,22 @@ class NapariViewerServer(
                     )
                 )
             )
-            accepted_batch = NapariStreamMessageHandler.for_message_type(
-                msg_type
-            ).accept(self, data)
+            if msg_type is not ViewerBatchMessageType.BATCH:
+                raise ValueError(
+                    f"Napari stream messages must be batch messages, got {msg_type!r}."
+                )
+            batch_payload = NapariBatchPayload.from_json_payload(data)
+            accepted_batch = NapariAcceptedStreamBatch(
+                payload=batch_payload,
+                items=tuple(
+                    self._accept_single_image(
+                        image_info,
+                        batch_payload,
+                        batch_payload.viewer_display_config,
+                    )
+                    for image_info in batch_payload.images
+                ),
+            )
             # Record certifies ownership, not display completion. Invalidate a
             # prior terminal settlement before acknowledging this new work.
             with self.layer_route_state.mutation_boundary():

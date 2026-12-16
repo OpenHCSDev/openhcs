@@ -451,7 +451,7 @@ class SettingToKeywordBinding(RepeatedRuntimeParameterBindingFields):
         return self.require_parameter_name()
 
     def for_binding_artifact_inputs_for_binding(self, names, step_context: ArtifactDeclarationStepContext, owner, module: ModuleBlock, invocation_key: FunctionInvocationKey) -> tuple[ArtifactSpec, ...]:
-        """Handle binding presence for CellProfilerModuleArtifactContracts.artifact_inputs_for_binding."""
+        """Handle binding presence for CellProfilerModule.artifact_inputs_for_binding."""
         if self.sidecar_role is not None:
             resolved_sidecars = []
             for name in names:
@@ -464,7 +464,7 @@ class SettingToKeywordBinding(RepeatedRuntimeParameterBindingFields):
         return tuple((owner.require_available_artifact_input(module, binding=self, name=name, invocation_key=invocation_key, step_context=step_context) for name in names))
 
     def for_binding_available_artifact_input_specs(self, producer_specs, main_flow_specs, step_context: ArtifactDeclarationStepContext, artifact_type) -> tuple[ArtifactSpec, ...]:
-        """Handle binding presence for CellProfilerModuleArtifactContracts._available_artifact_input_specs."""
+        """Handle binding presence for CellProfilerModule._available_artifact_input_specs."""
         if self.sidecar_role is None:
             candidates = producer_specs if self.runtime_parameter_name is not None else main_flow_specs
             return tuple(spec for spec in candidates if not spec.declares_sidecar())
