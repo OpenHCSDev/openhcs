@@ -41,31 +41,6 @@ class FijiImageItemCollection:
         return {coordinates.key(item.metadata): item.data for item in self.items}
 
 
-@dataclass(frozen=True)
-class FijiImagePlaneLookup:
-    """Image planes keyed by their shared OpenHCS C/Z/T coordinate tuple."""
-
-    planes: dict[FijiCoordinateKey, np.ndarray]
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-        coordinates: FijiHyperstackCoordinates,
-    ) -> FijiImagePlaneLookup:
-        return cls(
-            FijiImageItemCollection.from_images(images).coordinate_data_lookup(
-                coordinates
-            )
-        )
-
-    def contains(self, key: FijiCoordinateKey) -> bool:
-        return key in self.planes
-
-    def data_for(self, key: FijiCoordinateKey) -> np.ndarray:
-        return self.planes[key]
-
-
 def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
     """Extract a 2D plane from a 2D or 3D Fiji image array."""
     if np_data.ndim == 3:
@@ -106,29 +81,12 @@ def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, 
 
 
 @dataclass(frozen=True)
-class FijiStackSliceLabelBuilder:
-    """Build ImageJ slice labels from Fiji hyperstack coordinates."""
-
-    coordinates: FijiHyperstackCoordinates
-
-    def label_for(self, key: FijiCoordinateKey) -> str:
-        label_parts = [
-            f"{axis.name.upper()}{'_'.join(str(value) for value in axis_key)}"
-            for axis_key, axis in zip(key, self.coordinates.axes(), strict=True)
-            if axis.components
-        ]
-        if label_parts:
-            return "_".join(label_parts)
-        return "slice"
-
-
-@dataclass(frozen=True)
 class FijiImageStackBuilder(SpatialExtentYXFields):
     """Create an ImageJ ImageStack from typed Fiji image planes."""
 
     PLANES_PER_WORK_UNIT: ClassVar[int] = 32
 
-    image_lookup: FijiImagePlaneLookup
+    image_planes: dict[FijiCoordinateKey, np.ndarray]
     coordinates: FijiHyperstackCoordinates
 
     @classmethod
@@ -142,11 +100,21 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
     ) -> FijiImageStackBuilder:
         """Build a stack builder directly from raw image items and hyperstack coordinates."""
         return cls(
-            image_lookup=FijiImagePlaneLookup.from_images(images, coordinates),
+            image_planes=FijiImageItemCollection.from_images(
+                images
+            ).coordinate_data_lookup(coordinates),
             coordinates=coordinates,
             width=width,
             height=height,
         )
+
+    def _slice_label(self, key: FijiCoordinateKey) -> str:
+        label_parts = [
+            f"{axis.name.upper()}{'_'.join(str(value) for value in axis_key)}"
+            for axis_key, axis in zip(key, self.coordinates.axes(), strict=True)
+            if axis.components
+        ]
+        return "_".join(label_parts) if label_parts else "slice"
 
     def build(
         self,
@@ -156,16 +124,15 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
 
         ImageStack = sj.jimport("ij.ImageStack")
         stack = ImageStack(self.width, self.height)
-        label_builder = FijiStackSliceLabelBuilder(self.coordinates)
         pending_plane_count = 0
 
         for t_key in self.coordinates.t.values:
             for z_key in self.coordinates.z.values:
                 for c_key in self.coordinates.c.values:
                     key = (c_key, z_key, t_key)
-                    if self.image_lookup.contains(key):
+                    if key in self.image_planes:
                         processor = self._processor_for_key(key)
-                        stack.addSlice(label_builder.label_for(key), processor)
+                        stack.addSlice(self._slice_label(key), processor)
                     else:
                         stack.addSlice("BLANK", self._blank_processor(sj))
                     pending_plane_count += 1
@@ -178,7 +145,7 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
         return stack
 
     def _processor_for_key(self, key: FijiCoordinateKey):
-        plane = extract_2d_plane(self.image_lookup.data_for(key))
+        plane = extract_2d_plane(self.image_planes[key])
         plane = pad_plane_to_shape(plane, self.height, self.width)
         return self.processor_for_padded_plane(plane)
 

@@ -86,32 +86,6 @@ class AppleDoubleResourceForkFilename:
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerPipelineFile:
-    """Visible `.cppipe` file with ordering semantics for one source folder."""
-
-    path: Path
-    stage: type[CellProfilerPipelineStage]
-
-    @classmethod
-    def from_path(cls, cppipe_path: Path) -> CellProfilerPipelineFile:
-        return cls(
-            path=cppipe_path,
-            stage=CellProfilerPipelineStage.of(cppipe_path),
-        )
-
-    @property
-    def sort_key(self) -> tuple[int, str]:
-        return (self.stage.rank(), self.path.name.casefold())
-
-    @staticmethod
-    def is_visible_cppipe(cppipe_path: Path) -> bool:
-        """A ``.cppipe`` file that is not a macOS AppleDouble sidecar."""
-        return cppipe_path.suffix == CppipeImporter.suffix and not (
-            AppleDoubleResourceForkFilename.matches(cppipe_path.name)
-        )
-
-
-@dataclass(frozen=True, slots=True)
 class CellProfilerPlateWorkspacePreparer:
     """Prepare direct `.cppipe` folders for OpenHCS plate initialization."""
 
@@ -177,13 +151,20 @@ class CellProfilerPlateWorkspacePreparer:
         )
 
     def cppipe_paths(self) -> tuple[Path, ...]:
-        pipeline_files = tuple(
-            CellProfilerPipelineFile.from_path(path)
+        visible = (
+            path
             for path in self.plate_root.glob("*.cppipe")
-            if CellProfilerPipelineFile.is_visible_cppipe(path)
+            if path.suffix == CppipeImporter.suffix
+            and not AppleDoubleResourceForkFilename.matches(path.name)
         )
         return tuple(
-            file.path for file in sorted(pipeline_files, key=lambda file: file.sort_key)
+            sorted(
+                visible,
+                key=lambda path: (
+                    CellProfilerPipelineStage.of(path).rank(),
+                    path.name.casefold(),
+                ),
+            )
         )
 
     def default_cppipe_path(self) -> Path | None:

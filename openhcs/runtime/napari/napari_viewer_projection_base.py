@@ -67,7 +67,7 @@ class NapariDimensionLayerProjection(Generic[NapariViewerProjectionRequestT]):
             self.dimension_state.for_dimension_state_component_values_for()
         )
         return tuple(
-            aggregate_axis_bindings.for_item(item).scalar_components()
+            aggregate_axis_bindings.scalar_components_for_item(item)
             for item in self.projection._bounded_items(
                 items,
                 controls.max_component_values_per_layer,
@@ -87,7 +87,7 @@ class NapariDimensionLayerProjection(Generic[NapariViewerProjectionRequestT]):
         return tuple(
             self.projection.payload_summary(
                 item,
-                aggregate_axis_bindings.for_item(item).scalar_components(),
+                aggregate_axis_bindings.scalar_components_for_item(item),
                 item.data,
                 aggregate_axis_bindings,
             ).to_wire_mapping()

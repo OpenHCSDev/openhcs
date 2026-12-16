@@ -37,7 +37,7 @@ from openhcs.agent.authoring_contexts import (
     ViewerReviewAuthoringContext,
     ViewerReviewContext,
 )
-from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
+from openhcs.agent.image_analysis_qa import image_analysis_qa_repair_guidance
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import (
     CellProfilerTranslationArchitectureTopic,
@@ -194,7 +194,7 @@ class ImageAnalysisWorkflowSection(
 - Inspect raw mosaics under several percentile windows including full range; keep placement coordinates, crop, scale, and result overlays identical and record each pair/bounds. Compare channel histograms, clipped fractions and segmentation coverage across interiors, joins, quadrants, and complete fields; record per-region object or traced-signal density.
 - Display normalisation changes presentation only; compiled analytical FunctionSteps retain parameters, source/group identity, assembled SITE axis, shared positions and artifact provenance.
 - Check representative dim structures, bright structures, background, saturation and strong unassigned residuals. Masks: supported/unsupported foreground, missed-signal components, false-negative residual coverage, unsupported-mask coverage, splits/merges and reference-boundary agreement. Traces: intensity along each path/background band, discontinuities, gaps, endpoints, branches, crossings and ownership continuity. Colour/nonzero masks are not support.
-- {ImageAnalysisQaPolicy.repair_guidance()}
+- {image_analysis_qa_repair_guidance()}
 - Freeze a blinded, spatially distributed representative set across dim/bright, sparse/dense, joins and controls. Tune only on the declared development subset; perturb one parameter with sources/coordinates/preprocessing/display fixed. Report sensitivity of counts, coverage, length, branches, endpoints and control ordering against the claim, not absolute invariance. Score held-out fields once after freezing.
 - Record failure, one explicit hypothesis, one semantic change, pipeline identity, compile result, time/peak memory and same-coordinate evidence; multiple simultaneous changes make repair quality unscoreable. Retain rejected attempts.
 - Do not preprocess scientific inputs in an external script, use X11/desktop automation, or manipulate viewers behind the MCP surface.

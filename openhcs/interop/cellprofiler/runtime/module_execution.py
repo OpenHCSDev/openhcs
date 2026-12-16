@@ -66,7 +66,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBi
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.measurements.measurement_image_alignment import SourceImageReference
-from openhcs.interop.cellprofiler.runtime.module_invocation_requests import _execution_mode_semantic_control_kwargs
 from typing import cast
 from arraypipe.measurements.measurement_table_joins import joined_measurement_source_provenance
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import measurement_source_name_for_specs
@@ -183,10 +182,9 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
         module_name = module_type.require_module_name()
         run_profile = RuntimeProfileTimer.start()
         phase_profile = RuntimeProfileTimer.start()
-        adapter_execution = self.for_adapter(cellprofiler_runtime)
-        active_inputs = adapter_execution.active_input_specs()
+        active_inputs = self.active_input_specs(cellprofiler_runtime)
         object_inputs = active_inputs.of_artifact_type(ObjectLabelsArtifactType)
-        active_outputs = adapter_execution.active_output_plans()
+        active_outputs = self.active_output_plans(cellprofiler_runtime)
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "cp_runs_per_image_check",
             phase_profile.elapsed(),
@@ -775,9 +773,8 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
                             kwargs={
                                 **invocation_kwargs,
                                 **shared_runtime_kwargs,
-                                **_execution_mode_semantic_control_kwargs(
-                                    processing_contract,
-                                    execution_mode,
+                                **execution_mode.semantic_control_kwargs(
+                                    processing_contract
                                 ),
                                 "labels": executable_labels,
                             },
@@ -935,7 +932,8 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
         kwargs_started_at = time.perf_counter()
         runtime_kwargs = {
             **kwargs,
-            **self.for_adapter(cellprofiler_runtime).runtime_input_kwargs(
+            **self.runtime_input_kwargs(
+                cellprofiler_runtime,
                 current_image,
                 kwargs,
                 module_type=module_type,

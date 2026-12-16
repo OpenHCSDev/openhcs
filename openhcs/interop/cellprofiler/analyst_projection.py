@@ -133,31 +133,153 @@ class CPADialectRenderer:
 
 
 @dataclass(frozen=True, slots=True)
-class _CPAPropertiesScopeRenderer:
-    """Bound per-object-scope CPA properties renderer."""
+class CPAPropertiesRenderer(CPADialectRenderer):
+    """Render CPA properties text from a bound projection and export request."""
 
-    renderer: CPAPropertiesRenderer
-    dialect: CellProfilerDatabaseColumnDialect
-    scope: _CPAObjectScope
+    image_channels: Sequence[CPAImageChannelSpec] | None = None
 
-    def render(self) -> CPAPropertiesFile:
-        properties = self.properties()
-        return CPAPropertiesFile(
-            object_name=self.scope.object_name,
-            file_name=self.scope.file_name(self.renderer.settings),
-            properties=properties,
-            text="\n".join(f"{key} = {value}" for key, value in properties.items())
-            + "\n",
+    def _resolved_image_channels(self) -> Sequence[CPAImageChannelSpec]:
+        if self.image_channels is not None:
+            return self.image_channels
+        return self.projection.image_channels
+
+    @staticmethod
+    def _matching_fields(
+        table: CellProfilerProjectedTable,
+        field_name: str,
+    ) -> tuple[FieldSpec, ...]:
+        return tuple(
+            field_spec
+            for field_spec in table.columns
+            if field_spec.name == field_name
         )
 
-    def properties(self) -> Mapping[str, str]:
-        settings = self.renderer.settings
-        projection = self.renderer.projection
-        image_channels = self.renderer._resolved_image_channels()
-        property_fields = self.property_fields()
+    def _scopes(
+        self,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> tuple[_CPAObjectScope, ...]:
+        selected_object_tables = tuple(
+            table
+            for table in self.projection.object_tables
+            if self.settings.exports_object(
+                _required_table_subject_name(table, MeasurementScope.OBJECT)
+            )
+        )
+        if self.settings.object_table_mode.uses_combined_objects:
+            combined_name = dialect.combined_object_table_name()
+            return (
+                _CPAObjectScope(
+                    object_name=None,
+                    object_table_name=combined_name,
+                    projected_object_table=CPASQLiteTableWriter._combined_object_table(
+                        selected_object_tables,
+                        combined_name,
+                        dialect,
+                    ),
+                    location_subject=self.settings.for_settings_property_fields_for_table(),
+                    object_id_name=dialect.combined_object_id_field().name,
+                ),
+            )
+        if self.settings.object_table_mode.is_per_object and selected_object_tables:
+            return tuple(
+                _CPAObjectScope(
+                    object_name=_required_table_subject_name(
+                        table, MeasurementScope.OBJECT
+                    ),
+                    object_table_name=table.table_name,
+                    projected_object_table=table,
+                    location_subject=subject,
+                    object_id_name=dialect.for_subject(subject).object_id_field().name,
+                )
+                for table in selected_object_tables
+                for subject in (
+                    _required_table_subject(table, MeasurementScope.OBJECT),
+                )
+            )
+        return (
+            _CPAObjectScope(
+                object_name=None,
+                object_table_name="",
+                projected_object_table=None,
+                location_subject=None,
+                object_id_name=None,
+            ),
+        )
+
+    def _scope_property_fields(
+        self,
+        dialect: CellProfilerDatabaseColumnDialect,
+        scope: _CPAObjectScope,
+    ) -> Mapping[CPAPropertyName, tuple[FieldSpec, ...]]:
+        settings = self.settings
+        image_channels = self._resolved_image_channels()
+        locations = scope.location_fields(dialect)
+        image_table = self.projection.image_table
+        return {
+            CPAPropertyName.IMAGE_ID: self._matching_fields(
+                image_table,
+                dialect.image_id_field().name,
+            ),
+            CPAPropertyName.OBJECT_ID: scope.object_id_fields(),
+            CPAPropertyName.PLATE_ID: self._matching_fields(
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.plate_metadata)).name,
+            ),
+            CPAPropertyName.WELL_ID: self._matching_fields(
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.well_metadata)).name,
+            ),
+            CPAPropertyName.SERIES_ID: self._matching_fields(
+                image_table,
+                dialect.group_field("Number").name,
+            ),
+            CPAPropertyName.GROUP_ID: self._matching_fields(
+                image_table,
+                dialect.group_field("Number").name,
+            ),
+            CPAPropertyName.TIMEPOINT_ID: self._matching_fields(
+                image_table,
+                dialect.group_field("Index").name,
+            ),
+            **locations,
+            CPAPropertyName.IMAGE_PATH_COLUMNS: tuple(
+                field_spec
+                for channel in image_channels
+                for field_spec in self._matching_fields(
+                    image_table,
+                    dialect.for_source_image(channel.alias).path_field().name,
+                )
+            ),
+            CPAPropertyName.IMAGE_FILE_COLUMNS: tuple(
+                field_spec
+                for channel in image_channels
+                for field_spec in self._matching_fields(
+                    image_table,
+                    dialect.for_source_image(channel.alias).file_field().name,
+                )
+            ),
+            CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS: tuple(
+                field_spec
+                for image_name in settings.thumbnail_image_names
+                for field_spec in self._matching_fields(
+                    image_table,
+                    dialect.for_source_image(image_name).thumbnail_field().name,
+                )
+            ),
+        }
+
+    def _scope_properties(
+        self,
+        dialect: CellProfilerDatabaseColumnDialect,
+        scope: _CPAObjectScope,
+    ) -> Mapping[str, str]:
+        settings = self.settings
+        projection = self.projection
+        image_channels = self._resolved_image_channels()
+        property_fields = self._scope_property_fields(dialect, scope)
         rendered_columns = {
             property_name: ",".join(
-                self.dialect.render_name(field_spec.name) for field_spec in fields
+                dialect.render_name(field_spec.name) for field_spec in fields
             )
             for property_name, fields in property_fields.items()
         }
@@ -165,7 +287,7 @@ class _CPAPropertiesScopeRenderer:
             CPAPropertyName.DATABASE_TYPE.value: "sqlite",
             CPAPropertyName.SQLITE_FILE.value: settings.sqlite_file,
             CPAPropertyName.IMAGE_TABLE.value: projection.image_table.table_name,
-            CPAPropertyName.OBJECT_TABLE.value: self.scope.object_table_name,
+            CPAPropertyName.OBJECT_TABLE.value: scope.object_table_name,
             CPAPropertyName.IMAGE_ID.value: rendered_columns[CPAPropertyName.IMAGE_ID],
             CPAPropertyName.OBJECT_ID.value: rendered_columns[
                 CPAPropertyName.OBJECT_ID
@@ -241,146 +363,18 @@ class _CPAPropertiesScopeRenderer:
         )
         return properties
 
-    def property_fields(self) -> Mapping[CPAPropertyName, tuple[FieldSpec, ...]]:
-        settings = self.renderer.settings
-        image_channels = self.renderer._resolved_image_channels()
-        locations = self.scope.location_fields(self.dialect)
-        image_table = self.renderer.projection.image_table
-        return {
-            CPAPropertyName.IMAGE_ID: self._matching_fields(
-                image_table,
-                self.dialect.image_id_field().name,
-            ),
-            CPAPropertyName.OBJECT_ID: self.scope.object_id_fields(),
-            CPAPropertyName.PLATE_ID: self._matching_fields(
-                image_table,
-                self.dialect.metadata_field(FieldSpec(settings.plate_metadata)).name,
-            ),
-            CPAPropertyName.WELL_ID: self._matching_fields(
-                image_table,
-                self.dialect.metadata_field(FieldSpec(settings.well_metadata)).name,
-            ),
-            CPAPropertyName.SERIES_ID: self._matching_fields(
-                image_table,
-                self.dialect.group_field("Number").name,
-            ),
-            CPAPropertyName.GROUP_ID: self._matching_fields(
-                image_table,
-                self.dialect.group_field("Number").name,
-            ),
-            CPAPropertyName.TIMEPOINT_ID: self._matching_fields(
-                image_table,
-                self.dialect.group_field("Index").name,
-            ),
-            **locations,
-            CPAPropertyName.IMAGE_PATH_COLUMNS: tuple(
-                field_spec
-                for channel in image_channels
-                for field_spec in self._matching_fields(
-                    image_table,
-                    self.dialect.for_source_image(channel.alias).path_field().name,
-                )
-            ),
-            CPAPropertyName.IMAGE_FILE_COLUMNS: tuple(
-                field_spec
-                for channel in image_channels
-                for field_spec in self._matching_fields(
-                    image_table,
-                    self.dialect.for_source_image(channel.alias).file_field().name,
-                )
-            ),
-            CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS: tuple(
-                field_spec
-                for image_name in settings.thumbnail_image_names
-                for field_spec in self._matching_fields(
-                    image_table,
-                    self.dialect.for_source_image(image_name).thumbnail_field().name,
-                )
-            ),
-        }
-
-    @staticmethod
-    def _matching_fields(
-        table: CellProfilerProjectedTable,
-        field_name: str,
-    ) -> tuple[FieldSpec, ...]:
-        return tuple(
-            field_spec
-            for field_spec in table.columns
-            if field_spec.name == field_name
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class CPAPropertiesRenderer(CPADialectRenderer):
-    """Render CPA properties text from a bound projection and export request."""
-
-    image_channels: Sequence[CPAImageChannelSpec] | None = None
-
-    def _resolved_image_channels(self) -> Sequence[CPAImageChannelSpec]:
-        if self.image_channels is not None:
-            return self.image_channels
-        return self.projection.image_channels
-
-    def _scope_renderers(
+    def _render_scope(
         self,
         dialect: CellProfilerDatabaseColumnDialect,
-    ) -> tuple[_CPAPropertiesScopeRenderer, ...]:
-        selected_object_tables = tuple(
-            table
-            for table in self.projection.object_tables
-            if self.settings.exports_object(
-                _required_table_subject_name(table, MeasurementScope.OBJECT)
-            )
-        )
-        if self.settings.object_table_mode.uses_combined_objects:
-            combined_name = dialect.combined_object_table_name()
-            scopes: tuple[_CPAObjectScope, ...] = (
-                _CPAObjectScope(
-                    object_name=None,
-                    object_table_name=combined_name,
-                    projected_object_table=CPASQLiteTableWriter._combined_object_table(
-                        selected_object_tables,
-                        combined_name,
-                        dialect,
-                    ),
-                    location_subject=self.settings.for_settings_property_fields_for_table(),
-                    object_id_name=dialect.combined_object_id_field().name,
-                ),
-            )
-        elif self.settings.object_table_mode.is_per_object and selected_object_tables:
-            scopes = tuple(
-                _CPAObjectScope(
-                    object_name=_required_table_subject_name(
-                        table, MeasurementScope.OBJECT
-                    ),
-                    object_table_name=table.table_name,
-                    projected_object_table=table,
-                    location_subject=subject,
-                    object_id_name=dialect.for_subject(subject).object_id_field().name,
-                )
-                for table in selected_object_tables
-                for subject in (
-                    _required_table_subject(table, MeasurementScope.OBJECT),
-                )
-            )
-        else:
-            scopes = (
-                _CPAObjectScope(
-                    object_name=None,
-                    object_table_name="",
-                    projected_object_table=None,
-                    location_subject=None,
-                    object_id_name=None,
-                ),
-            )
-        return tuple(
-            _CPAPropertiesScopeRenderer(
-                renderer=self,
-                dialect=dialect,
-                scope=scope,
-            )
-            for scope in scopes
+        scope: _CPAObjectScope,
+    ) -> CPAPropertiesFile:
+        properties = self._scope_properties(dialect, scope)
+        return CPAPropertiesFile(
+            object_name=scope.object_name,
+            file_name=scope.file_name(self.settings),
+            properties=properties,
+            text="\n".join(f"{key} = {value}" for key, value in properties.items())
+            + "\n",
         )
 
     def render(self) -> tuple[CPAPropertiesFile, ...]:
@@ -388,8 +382,8 @@ class CPAPropertiesRenderer(CPADialectRenderer):
             return ()
         dialect = self._dialect()
         return tuple(
-            scope_renderer.render()
-            for scope_renderer in self._scope_renderers(dialect)
+            self._render_scope(dialect, scope)
+            for scope in self._scopes(dialect)
         )
 
     def property_fields(self) -> tuple[FieldSpec, ...]:
@@ -399,8 +393,8 @@ class CPAPropertiesRenderer(CPADialectRenderer):
         return tuple(
             dict.fromkeys(
                 field_spec
-                for scope_renderer in self._scope_renderers(dialect)
-                for fields in scope_renderer.property_fields().values()
+                for scope in self._scopes(dialect)
+                for fields in self._scope_property_fields(dialect, scope).values()
                 for field_spec in fields
             )
         )

@@ -108,56 +108,35 @@ MeasurementImageOperandRowsBySlice = Mapping[
 ]
 
 
-@dataclass(frozen=True, slots=True)
-class _RuntimeImageMeasurementTables:
-    """Resolve visible image-measurement tables from one runtime adapter."""
-
-    adapter: CellProfilerRuntimeAdapter
-
-    def axis_scope_tables(
-        self,
-        feature_name: str,
-        *,
-        group_key: str | None = None,
-    ) -> tuple[MeasurementTable, ...]:
-        """Return declared image-measurement inputs that carry the feature."""
-        query = MeasurementFeatureQuery(
-            feature_name,
-            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
+def _axis_scope_measurement_tables(
+    adapter: CellProfilerRuntimeAdapter,
+    feature_name: str,
+    *,
+    group_key: str | None = None,
+) -> tuple[MeasurementTable, ...]:
+    """Return declared image-measurement inputs that carry the feature."""
+    query = MeasurementFeatureQuery(
+        feature_name,
+        dialect=CELLPROFILER_MEASUREMENT_DIALECT,
+    )
+    source_records = adapter.declared_measurement_input_records(
+        group_key=group_key,
+        match_group=False,
+    )
+    if not source_records:
+        raise ValueError(
+            f"Image feature {query.feature_name!r} requires a declared "
+            "MeasurementsArtifactType runtime input."
         )
-        return self.feature_tables(
-            query,
-            group_key=group_key,
-            match_group=False,
+    return tuple(
+        table
+        for record in source_records
+        for table in (cast(MeasurementTable, record.data),)
+        if (
+            query.table_may_carry_feature(table)
+            or query.optional_value_index((table,)) is not None
         )
-
-    def feature_tables(
-        self,
-        query: MeasurementFeatureQuery,
-        *,
-        group_key: str | None,
-        match_group: bool,
-    ) -> tuple[MeasurementTable, ...]:
-        """Return visible image-measurement tables that may carry one feature."""
-        source_records = self.adapter.declared_measurement_input_records(
-            group_key=group_key,
-            match_group=match_group,
-        )
-        if not source_records:
-            raise ValueError(
-                f"Image feature {query.feature_name!r} requires a declared "
-                "MeasurementsArtifactType runtime input."
-            )
-        table_records = []
-        for record in source_records:
-            table = cast(MeasurementTable, record.data)
-            if (
-                query.table_may_carry_feature(table)
-                or query.optional_value_index((table,)) is not None
-            ):
-                table_records.append((record, table))
-
-        return tuple(table for _record, table in table_records)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,9 +156,8 @@ class MeasurementImageOperandVectorResolution:
     ) -> MeasurementImageOperandVectorResolution:
         """Build an image-operand resolver from runtime measurement tables."""
         return cls(
-            measurement_tables=_RuntimeImageMeasurementTables(
-                adapter
-            ).axis_scope_tables(
+            measurement_tables=_axis_scope_measurement_tables(
+                adapter,
                 feature_name,
                 group_key=group_key,
             ),

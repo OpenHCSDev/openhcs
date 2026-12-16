@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
-from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from arraypipe.measurements.measurement_rows_axis_projections import ColumnarRowColumnOverlay
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.payload.runtime_tabular_values import (
@@ -55,7 +54,8 @@ class LabelIdMeasurementObjectRowIdentityProjectionStrategy(
             row_keys.append(row_key)
             if row_key[0] is None:
                 continue
-            if row_policy.for_row(row_mapping).has_measured_object(
+            if row_policy.row_has_measured_object(
+                row_mapping,
                 metadata_fields=metadata_fields,
             ):
                 measured_row_keys.append(row_key)
@@ -107,12 +107,12 @@ class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
                 )
             axis_key = bound_row.axis_key()
             axis_keys.append(axis_key)
-            policy_row = row_policy.for_row(row_mapping)
-            measured = policy_row.has_measured_object(
+            measured = row_policy.row_has_measured_object(
+                row_mapping,
                 metadata_fields=metadata_fields,
             )
-            if not measured and not policy_row.retains_unmeasured_compact_row(
-                schema=schema,
+            if not measured and not row_policy.retains_unmeasured_compact_row_for_schema(
+                schema
             ):
                 continue
             projected_rows.append(row_mapping)
@@ -174,17 +174,10 @@ class RowSequenceMeasurementObjectRowIdentityProjectionStrategy(
             measured = row_policy.measurement_values_have_result_payload(
                 values[row_index] for values in measurement_columns
             )
-            if not measured:
-                row_mapping = {
-                    field_name: value
-                    for field_name, values in field_columns.items()
-                    for value in (values[row_index],)
-                    if not is_structural_missing_measurement_cell(value)
-                }
-                if not row_policy.for_row(row_mapping).retains_unmeasured_compact_row(
-                    schema=schema,
-                ):
-                    continue
+            if not measured and not row_policy.retains_unmeasured_compact_row_for_schema(
+                schema
+            ):
+                continue
             ordinal = (
                 ordinal_by_axis[axis_key] if axis_key in ordinal_by_axis else 0
             ) + 1

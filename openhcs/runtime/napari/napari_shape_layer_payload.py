@@ -4,7 +4,7 @@ import colorsys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import numpy as np
 from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
@@ -31,13 +31,17 @@ class VisualMetadataField(str, Enum):
     COMPONENT = "component"
 
 
-class NapariShapeLabels:
-    """Own validation and allocation of streamed ROI object identities."""
+@dataclass(slots=True)
+class NapariShapeLabelAllocator:
+    """Validate declared ROI object identities and allocate non-colliding fallbacks."""
 
     MAX_LABEL: ClassVar[int] = int(np.iinfo(np.uint32).max)
 
-    @staticmethod
-    def declared_label(shape_dict: ShapePayloadMap) -> int | None:
+    reserved_labels: set[int]
+    next_fallback_label: int = 1
+
+    @classmethod
+    def declared_label(cls, shape_dict: ShapePayloadMap) -> int | None:
         metadata = shape_dict.get(ViewerWireField.METADATA.value)
         if not isinstance(metadata, Mapping):
             return None
@@ -51,7 +55,7 @@ class NapariShapeLabels:
                 "Napari ROI shape metadata label must be a positive integer, "
                 f"got {label!r}."
             )
-        if label > NapariShapeLabels.MAX_LABEL:
+        if label > cls.MAX_LABEL:
             raise ValueError(
                 "Napari ROI shape metadata label exceeds the uint32 ROI-label "
                 f"domain: {label!r}."
@@ -59,34 +63,21 @@ class NapariShapeLabels:
         return label
 
     @classmethod
-    def declared_labels(
-        cls,
-        layer_items: Sequence[NapariStreamLayerItem],
-    ) -> set[int]:
-        return {
-            label_id
-            for item in layer_items
-            for shape_dict in item.data
-            if (label_id := cls.declared_label(shape_dict)) is not None
-        }
-
-
-@dataclass(slots=True)
-class NapariShapeLabelAllocator:
-    """Allocate stable fallback identities without colliding with declared labels."""
-
-    reserved_labels: set[int]
-    next_fallback_label: int = 1
-
-    @classmethod
     def for_items(
         cls,
         layer_items: Sequence[NapariStreamLayerItem],
     ) -> NapariShapeLabelAllocator:
-        return cls(NapariShapeLabels.declared_labels(layer_items))
+        return cls(
+            {
+                label_id
+                for item in layer_items
+                for shape_dict in cast(Sequence[ShapePayloadMap], item.data)
+                if (label_id := cls.declared_label(shape_dict)) is not None
+            }
+        )
 
     def label_for(self, shape_dict: ShapePayloadMap) -> int:
-        declared_label = NapariShapeLabels.declared_label(shape_dict)
+        declared_label = self.declared_label(shape_dict)
         if declared_label is not None:
             return declared_label
         while self.next_fallback_label in self.reserved_labels:
@@ -294,9 +285,8 @@ class NapariShapeLayerPayload:
                         "Napari streamed ROI coordinates must be an Nx2 YX array, "
                         f"got shape {coordinates.shape!r}."
                     )
-                components = aggregate_axis_bindings.for_item(
-                    item
-                ).shape_component_values(
+                components = aggregate_axis_bindings.shape_component_values_for_item(
+                    item,
                     shape_dict,
                 )
                 indices = axis_projection.coordinate_index(

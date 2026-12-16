@@ -21,7 +21,7 @@ from arraypipe.agent.authoring_contexts import (
 )
 from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 
-from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
+from openhcs.agent.image_analysis_qa import IMAGE_ANALYSIS_QA_CLAIM_SCOPE_TARGET
 
 
 class CellProfilerTranslationContext(AuthoringContextDeclaration):
@@ -140,7 +140,7 @@ class ImageAnalysisWorkflowAuthoringContext(ImageAnalysisWorkflowContext):
             "mosaic quality control, segmentation review, or image-result provenance"
         ),
         knowledge_targets=(
-            ImageAnalysisQaPolicy.claim_scope_target,
+            IMAGE_ANALYSIS_QA_CLAIM_SCOPE_TARGET,
             KnowledgeBaseDocumentTarget("openhcs_example_corpus_map"),
             KnowledgeBaseDocumentTarget("openhcs_data_dimensions"),
             KnowledgeBaseDocumentTarget("openhcs_function_patterns"),
@@ -203,7 +203,7 @@ class ViewerReviewAuthoringContext(ViewerReviewContext):
             KnowledgeBaseDocumentTarget("openhcs_viewer_management"),
             KnowledgeBaseDocumentTarget("openhcs_biological_image_analysis_evidence"),
             KnowledgeBaseDocumentTarget("openhcs_viewer_qa"),
-            ImageAnalysisQaPolicy.claim_scope_target,
+            IMAGE_ANALYSIS_QA_CLAIM_SCOPE_TARGET,
         ),
     )
 
