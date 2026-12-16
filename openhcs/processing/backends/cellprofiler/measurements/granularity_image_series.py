@@ -113,94 +113,63 @@ class GranularityImageSeries:
     reconstructions: tuple[np.ndarray, ...]
 
 
-@dataclass(frozen=True, kw_only=True)
-class SubsampleSizeBackgroundSubsampleSizeMixin:
-    """Shared subsample_size, background_subsample_size, element_radius declarations."""
-
-    __slots__ = ()
-
-    subsample_size: float
-    background_subsample_size: float
-    element_radius: int
-    spectrum_length: int
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class GranularityImageSeriesRequest(SubsampleSizeBackgroundSubsampleSizeMixin):
-    """Request for reusable background-corrected granularity reconstructions."""
-
-    image: np.ndarray
-    profile_function: str
-
-    @classmethod
-    def compute(
-        cls,
-        image: np.ndarray,
-        *,
-        subsample_size: float,
-        background_subsample_size: float,
-        element_radius: int,
-        spectrum_length: int,
-        profile_function: str,
-    ) -> GranularityImageSeries:
-        return cls(
-            image=image,
-            subsample_size=subsample_size,
-            background_subsample_size=background_subsample_size,
-            element_radius=element_radius,
-            spectrum_length=spectrum_length,
-            profile_function=profile_function,
-        ).series()
-
-    def log_profile(self, label: str, seconds: float, **fields: object) -> None:
-        log_profile(label, seconds, function=self.profile_function, **fields)
-
-    def series(self) -> GranularityImageSeries:
-        image_array = np.asarray(self.image)
-        phase_started_at = time.perf_counter()
-        dtype, shape, digest = granularity_image_content_key(image_array)
-        self.log_profile(
-            "granularity_series_key", time.perf_counter() - phase_started_at
-        )
-        key = (
-            dtype,
-            shape,
-            digest,
-            float(self.subsample_size),
-            float(self.background_subsample_size),
-            int(self.element_radius),
-            int(self.spectrum_length),
-        )
-        cache = GranularityImageSeriesCache.process_cache()
-        entry = cache.cached_value(key)
-        if entry is not None:
-            self.log_profile("granularity_series_cache_hit", 0.0)
-            return entry
-        phase_started_at = time.perf_counter()
-        pixels, grid = background_corrected_pixels(
-            image_array,
-            self.subsample_size,
-            self.background_subsample_size,
-            self.element_radius,
-        )
-        self.log_profile(
-            "granularity_background_correct",
-            time.perf_counter() - phase_started_at,
-            shape=tuple((int(value) for value in pixels.shape)),
-        )
-        phase_started_at = time.perf_counter()
-        reconstructions = granularity_reconstruction_series(
-            pixels, self.spectrum_length
-        )
-        self.log_profile(
-            "granularity_reconstruction_series",
-            time.perf_counter() - phase_started_at,
-            reconstructions=len(reconstructions),
-        )
-        series = GranularityImageSeries(
-            pixels=pixels, grid=grid, reconstructions=reconstructions
-        )
-        return cache.store_value(key, series)
+def granularity_image_series(
+    image: np.ndarray,
+    *,
+    subsample_size: float,
+    background_subsample_size: float,
+    element_radius: int,
+    spectrum_length: int,
+    profile_function: str,
+) -> GranularityImageSeries:
+    """Compute or return cached background-corrected granularity reconstructions."""
+    image_array = np.asarray(image)
+    phase_started_at = time.perf_counter()
+    dtype, shape, digest = granularity_image_content_key(image_array)
+    log_profile(
+        "granularity_series_key",
+        time.perf_counter() - phase_started_at,
+        function=profile_function,
+    )
+    key = (
+        dtype,
+        shape,
+        digest,
+        float(subsample_size),
+        float(background_subsample_size),
+        int(element_radius),
+        int(spectrum_length),
+    )
+    cache = GranularityImageSeriesCache.process_cache()
+    entry = cache.cached_value(key)
+    if entry is not None:
+        log_profile("granularity_series_cache_hit", 0.0, function=profile_function)
+        return entry
+    phase_started_at = time.perf_counter()
+    pixels, grid = background_corrected_pixels(
+        image_array,
+        subsample_size,
+        background_subsample_size,
+        element_radius,
+    )
+    log_profile(
+        "granularity_background_correct",
+        time.perf_counter() - phase_started_at,
+        function=profile_function,
+        shape=tuple(int(value) for value in pixels.shape),
+    )
+    phase_started_at = time.perf_counter()
+    reconstructions = granularity_reconstruction_series(pixels, spectrum_length)
+    log_profile(
+        "granularity_reconstruction_series",
+        time.perf_counter() - phase_started_at,
+        function=profile_function,
+        reconstructions=len(reconstructions),
+    )
+    series = GranularityImageSeries(
+        pixels=pixels, grid=grid, reconstructions=reconstructions
+    )
+    return cache.store_value(key, series)
 
 
 @dataclass

@@ -43,7 +43,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_str
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import (
     MORPH_CONVEX_HULL_OPERATION,
-    ImageDiameterFields,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import positive_dense_label_count
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
@@ -205,9 +204,11 @@ class FillMode(Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class FillObjectsRequest(ImageDiameterFields):
+class FillObjectsRequest:
     """Complete request for one FillObjects mode implementation."""
 
+    image: np.ndarray
+    diameter: float
     label_array: np.ndarray
     morphology_backend_provider: BackendProviderInput
 

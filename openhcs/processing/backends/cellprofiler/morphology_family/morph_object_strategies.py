@@ -317,70 +317,42 @@ def split_or_merge_convex_hull_labels(
     return output
 
 
-class MidpointPreservationPolicy:
-    """CellProfiler midpoint preservation for labels lost during erosion."""
-
-    def preserve_missing_labels(
-        self, labels: np.ndarray, eroded: np.ndarray, missing_labels: np.ndarray
-    ) -> np.ndarray:
-        for label_id in missing_labels:
-            label_positions = np.argwhere(labels == label_id)
-            if label_positions.size == 0:
-                continue
-            lower = label_positions.min(axis=0)
-            upper = label_positions.max(axis=0) + 1
-            expanded_lower = np.maximum(lower - 1, 0)
-            expanded_upper = np.minimum(upper + 1, labels.shape)
-            expanded_slices = tuple(
-                (
-                    slice(int(start), int(stop))
-                    for start, stop in zip(expanded_lower, expanded_upper, strict=True)
-                )
-            )
-            inner_slices = tuple(
-                (
-                    slice(int(start - expanded_start), int(stop - expanded_start))
-                    for start, stop, expanded_start in zip(
-                        lower, upper, expanded_lower, strict=True
-                    )
-                )
-            )
-            output_slices = tuple(
-                (
-                    slice(int(start), int(stop))
-                    for start, stop in zip(lower, upper, strict=True)
-                )
-            )
-            binary = labels[expanded_slices] == label_id
-            midpoint = self.midpoint_distance(binary)[inner_slices]
-            eroded_region = eroded[output_slices]
-            eroded_region[midpoint == np.max(midpoint)] = label_id
-        return eroded
-
-    def midpoint_distance(self, binary: np.ndarray) -> np.ndarray:
-
-        return scipy.ndimage.distance_transform_edt(binary)
-
-    @classmethod
-    def for_footprint(cls, footprint: np.ndarray) -> MidpointPreservationPolicy:
-        if SimpleDiskMidpointPreservationPolicy.matches(footprint):
-            return SimpleDiskMidpointPreservationPolicy()
-        return cls()
-
-
-class SimpleDiskMidpointPreservationPolicy(MidpointPreservationPolicy):
-    """CellProfiler's optimized disk-1 behavior restores entire missing labels."""
-
-    @classmethod
-    def matches(cls, footprint: np.ndarray) -> bool:
-
-        return (
-            footprint.ndim == 2
-            and footprint.shape == (3, 3)
-            and np.array_equal(footprint, skimage.morphology.disk(1))
-        )
-
-    def preserve_missing_labels(
-        self, labels: np.ndarray, eroded: np.ndarray, missing_labels: np.ndarray
-    ) -> np.ndarray:
+def preserve_missing_labels(
+    labels: np.ndarray,
+    eroded: np.ndarray,
+    missing_labels: np.ndarray,
+    *,
+    footprint: np.ndarray,
+) -> np.ndarray:
+    """Preserve CellProfiler midpoints (or full labels for disk-1) lost during erosion."""
+    if footprint.shape == (3, 3) and np.array_equal(
+        footprint, skimage.morphology.disk(1)
+    ):
         return eroded + labels * np.isin(labels, missing_labels)
+    for label_id in missing_labels:
+        label_positions = np.argwhere(labels == label_id)
+        if label_positions.size == 0:
+            continue
+        lower = label_positions.min(axis=0)
+        upper = label_positions.max(axis=0) + 1
+        expanded_lower = np.maximum(lower - 1, 0)
+        expanded_upper = np.minimum(upper + 1, labels.shape)
+        expanded_slices = tuple(
+            slice(int(start), int(stop))
+            for start, stop in zip(expanded_lower, expanded_upper, strict=True)
+        )
+        inner_slices = tuple(
+            slice(int(start - expanded_start), int(stop - expanded_start))
+            for start, stop, expanded_start in zip(
+                lower, upper, expanded_lower, strict=True
+            )
+        )
+        output_slices = tuple(
+            slice(int(start), int(stop))
+            for start, stop in zip(lower, upper, strict=True)
+        )
+        binary = labels[expanded_slices] == label_id
+        midpoint = scipy.ndimage.distance_transform_edt(binary)[inner_slices]
+        eroded_region = eroded[output_slices]
+        eroded_region[midpoint == np.max(midpoint)] = label_id
+    return eroded

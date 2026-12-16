@@ -31,7 +31,7 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_descripto
     ObjectGranularityMeasurementRows,
     object_granularity_values,
 )
-from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import GranularityImageSeriesRequest
+from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import granularity_image_series
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import GranularityReconstructionBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._preparation import warmup_image_and_labels
 import numpy as np
@@ -186,7 +186,7 @@ def measure_granularity(
     spectrum_length: int = 16,
 ) -> tuple[np.ndarray, ImageGranularityMeasurementRows]:
     """Measure granularity spectrum of an image."""
-    series = GranularityImageSeriesRequest.compute(
+    series = granularity_image_series(
         image,
         subsample_size=subsample_size,
         background_subsample_size=background_subsample_size,
@@ -235,7 +235,7 @@ def measure_granularity_objects(
                 gs_values=np.empty((0, spectrum_length), dtype=np.float64),
             ),
         )
-    series = GranularityImageSeriesRequest.compute(
+    series = granularity_image_series(
         image,
         subsample_size=subsample_size,
         background_subsample_size=background_subsample_size,
@@ -293,7 +293,7 @@ def measure_granularity_objects_batch(
         group: list[GranularityBatchInvocation],
     ) -> list[tuple[int, object]]:
         first = group[0]
-        series = GranularityImageSeriesRequest.compute(
+        series = granularity_image_series(
             first.image,
             subsample_size=first.settings.subsample_size,
             background_subsample_size=first.settings.background_subsample_size,

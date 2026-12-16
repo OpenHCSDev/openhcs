@@ -21,9 +21,9 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_descripto
 from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import (
     GRANULARITY_SPECTRUM_LENGTH,
     GranularityImageSeriesCache,
-    GranularityImageSeriesRequest,
     GranularitySamplingGrid,
     background_corrected_pixels,
+    granularity_image_series,
 )
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (
     CppGranularityReconstructionBackendStrategy,
@@ -350,22 +350,22 @@ def test_granularity_series_cache_reuses_equal_image_values():
     cache = GranularityImageSeriesCache.process_cache()
     cache.clear()
 
-    first = GranularityImageSeriesRequest(
-        image=image,
+    first = granularity_image_series(
+        image,
         subsample_size=1.0,
         background_subsample_size=1.0,
         element_radius=1,
         spectrum_length=2,
         profile_function="test",
-    ).series()
-    second = GranularityImageSeriesRequest(
-        image=image_copy,
+    )
+    second = granularity_image_series(
+        image_copy,
         subsample_size=1.0,
         background_subsample_size=1.0,
         element_radius=1,
         spectrum_length=2,
         profile_function="test",
-    ).series()
+    )
 
     assert second is first
     assert len(cache.entries) == 1
@@ -395,14 +395,14 @@ def test_measure_granularity_objects_uses_order_one_coordinate_sampling_after_su
         dtype_config=DtypeConfig(),
     )
 
-    series = GranularityImageSeriesRequest(
-        image=image,
+    series = granularity_image_series(
+        image,
         subsample_size=0.8,
         background_subsample_size=1.0,
         element_radius=1,
         spectrum_length=1,
         profile_function="test",
-    ).series()
+    )
     object_ids = np.array(measurements.column_values("object_id").tolist())
     current_means = scipy.ndimage.mean(image, labels, object_ids)
     start_means = np.maximum(current_means, np.finfo(float).eps)

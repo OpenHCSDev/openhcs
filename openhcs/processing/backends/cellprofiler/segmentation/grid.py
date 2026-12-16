@@ -21,7 +21,7 @@ from arraypipe.payload.aligned_image_execution_modes import (
 from arraypipe.registry import KeyedAutoRegistry
 
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, ClassVar
@@ -43,7 +43,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
-    ModuleSettingsBinder,
     SettingsBinder,
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
@@ -124,7 +123,24 @@ class ManualGrid(DefineGridVariant):
     ) -> None:
         first_x, first_y = _coordinate_pair(_setting_value(self.module, DefineGridManualModule.first_coordinates_setting, default='100,100'))
         second_x, second_y = _coordinate_pair(_setting_value(self.module, DefineGridManualModule.second_coordinates_setting, default='200,200'))
-        kwargs.update({'first_spot_x': first_x, 'first_spot_y': first_y, 'first_spot_row': TypedGridSetting(self.module, binder, DefineGridManualModule.first_row_setting, default='1').value, 'first_spot_col': TypedGridSetting(self.module, binder, DefineGridManualModule.first_column_setting, default='1').value, 'second_spot_x': second_x, 'second_spot_y': second_y, 'second_spot_row': TypedGridSetting(self.module, binder, DefineGridManualModule.second_row_setting, default='8').value, 'second_spot_col': TypedGridSetting(self.module, binder, DefineGridManualModule.second_column_setting, default='12').value})
+        kwargs.update({
+            "first_spot_x": first_x,
+            "first_spot_y": first_y,
+            "first_spot_row": _typed_grid_setting(
+                self.module, binder, DefineGridManualModule.first_row_setting, default="1"
+            ),
+            "first_spot_col": _typed_grid_setting(
+                self.module, binder, DefineGridManualModule.first_column_setting, default="1"
+            ),
+            "second_spot_x": second_x,
+            "second_spot_y": second_y,
+            "second_spot_row": _typed_grid_setting(
+                self.module, binder, DefineGridManualModule.second_row_setting, default="8"
+            ),
+            "second_spot_col": _typed_grid_setting(
+                self.module, binder, DefineGridManualModule.second_column_setting, default="12"
+            ),
+        })
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,12 +156,12 @@ def define_grid_bound_kwargs(
 ) -> dict[str, Any]:
     """Return kwargs for the absorbed DefineGrid variant."""
     kwargs = {
-        "grid_rows": TypedGridSetting(
+        "grid_rows": _typed_grid_setting(
             module, binder, DefineGridManualModule.rows_setting, default="8"
-        ).value,
-        "grid_columns": TypedGridSetting(
+        ),
+        "grid_columns": _typed_grid_setting(
             module, binder, DefineGridManualModule.columns_setting, default="12"
-        ).value,
+        ),
         "origin": _grid_origin(
             _setting_value(
                 module,
@@ -172,46 +188,29 @@ def define_grid_bound_kwargs(
     return kwargs
 
 
-@dataclass(frozen=True, slots=True)
-class TypedGridSetting(ModuleSettingsBinder):
-    """Nominal parser request for one typed grid setting."""
-
-    setting_name: str
-    default: str
-
-    @property
-    def value(self) -> Any:
-        return self.binder.parse_value(
-            self.setting_name,
-            _setting_value(self.module, self.setting_name, default=self.default),
-        )
+def _typed_grid_setting(
+    module: ModuleBlock,
+    binder: SettingsBinder,
+    setting_name: str,
+    *,
+    default: str,
+) -> Any:
+    return binder.parse_value(
+        setting_name,
+        _setting_value(module, setting_name, default=default),
+    )
 
 
-@dataclass(frozen=True, slots=True)
-class FragmentMatchedLiteral:
-    """Nominal owner for CP grid literal matching by normalized word fragments."""
-
-    value: str
-    fragments_to_literal: dict[tuple[str, ...], str]
-
-    @classmethod
-    def match(
-        cls,
-        value: str,
-        fragments_to_literal: dict[tuple[str, ...], str],
-    ) -> str:
-        return cls(
-            value=value,
-            fragments_to_literal=fragments_to_literal,
-        ).literal
-
-    @property
-    def literal(self) -> str:
-        normalized = self.value.strip().lower()
-        for fragments, literal in self.fragments_to_literal.items():
-            if all((fragment in normalized for fragment in fragments)):
-                return literal
-        raise ValueError(f"Unsupported grid setting value: {self.value!r}.")
+def match_fragment_literal(
+    value: str,
+    fragments_to_literal: Mapping[tuple[str, ...], str],
+) -> str:
+    """Match a CP grid literal by normalized word fragments."""
+    normalized = value.strip().lower()
+    for fragments, literal in fragments_to_literal.items():
+        if all(fragment in normalized for fragment in fragments):
+            return literal
+    raise ValueError(f"Unsupported grid setting value: {value!r}.")
 
 
 def _setting_value(
@@ -231,7 +230,7 @@ def _coordinate_pair(value: str) -> tuple[int, int]:
 
 
 def _grid_origin(value: str) -> str:
-    return FragmentMatchedLiteral.match(
+    return match_fragment_literal(
         value,
         {
             ("top", "left"): "top_left",
@@ -243,7 +242,7 @@ def _grid_origin(value: str) -> str:
 
 
 def _grid_ordering(value: str) -> str:
-    return FragmentMatchedLiteral.match(
+    return match_fragment_literal(
         value,
         {("row",): "rows", ("column",): "columns"},
     )
@@ -251,7 +250,7 @@ def _grid_ordering(value: str) -> str:
 
 def _grid_cycle_scope(value: str) -> DefineGridCycleScope:
     return DefineGridCycleScope(
-        FragmentMatchedLiteral.match(
+        match_fragment_literal(
             value,
             {("once",): "once", ("each",): "each_cycle"},
         )

@@ -318,41 +318,27 @@ def _morph_image_payload(
         metadata=image.metadata.without_unit_interval_intensity_scale(),)
 
 
-@dataclass(frozen=True, kw_only=True)
-class ImageDiameterFields:
-    """Shared image + diameter fields for hole-filling morphology requests."""
-
-    image: np.ndarray
-    diameter: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class HoleRemovalDiameterPolicy(ImageDiameterFields):
-    """CellProfiler RemoveHoles diameter threshold semantics bound to one image."""
-
-    volumetric: bool = False
-
-    @property
-    def threshold(self) -> int:
-        radius = self.diameter / 2.0
-        if self.volumetric:
-            threshold = 4.0 / 3.0 * np.pi * radius**3
-        else:
-            threshold = np.pi * radius**2
-        return max(1, int(threshold))
-
-    def binary_image(self) -> np.ndarray:
-        if np.issubdtype(self.image.dtype, np.floating):
-            return img_as_bool(self.image)
-        if np.issubdtype(self.image.dtype, np.integer):
-            return self.image > 0
-        return self.image.astype(bool)
-
-    def apply(self) -> np.ndarray:
-        result = skimage.morphology.remove_small_holes(
-            self.binary_image(), area_threshold=self.threshold
-        )
-        return result.astype(np.float32)
+def remove_holes_by_diameter(
+    image: np.ndarray,
+    diameter: float,
+    *,
+    volumetric: bool = False,
+) -> np.ndarray:
+    """Fill binary holes smaller than the CellProfiler diameter threshold."""
+    radius = diameter / 2.0
+    threshold = max(
+        1,
+        int(4.0 / 3.0 * np.pi * radius**3 if volumetric else np.pi * radius**2),
+    )
+    if np.issubdtype(image.dtype, np.floating):
+        binary = img_as_bool(image)
+    elif np.issubdtype(image.dtype, np.integer):
+        binary = image > 0
+    else:
+        binary = image.astype(bool)
+    return skimage.morphology.remove_small_holes(
+        binary, area_threshold=threshold
+    ).astype(np.float32)
 
 
 class CentrosomeNumpyMorphologyBackendStrategy(CentrosomeNumpyBackend, NumpyMorphologyBackendStrategy):

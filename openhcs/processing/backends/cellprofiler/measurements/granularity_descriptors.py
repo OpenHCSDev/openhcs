@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import dataclasses
 import re
 from abc import abstractmethod
 from collections.abc import Mapping
@@ -25,7 +24,6 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLa
 from openhcs.processing.backends.cellprofiler.measurements.granularity_image_series import (
     GranularityImageSeries,
     GranularitySamplingGrid,
-    SubsampleSizeBackgroundSubsampleSizeMixin,
     granularity_image_content_key,
 )
 
@@ -191,17 +189,26 @@ class ObjectGranularityMeasurementRows(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GranularityBatchSettings(SubsampleSizeBackgroundSubsampleSizeMixin):
+class GranularityBatchSettings:
     """Granularity settings that determine the reusable reconstruction series."""
+
+    subsample_size: float
+    background_subsample_size: float
+    element_radius: int
+    spectrum_length: int
 
     @classmethod
     def from_request(
         cls, request: RuntimeBatchInvocationRequest
     ) -> GranularityBatchSettings:
-        return cls(**{
-            f.name: f.type(request.kwargs[f.name])
-            for f in dataclasses.fields(cls)
-        })
+        return cls(
+            subsample_size=float(request.kwargs["subsample_size"]),
+            background_subsample_size=float(
+                request.kwargs["background_subsample_size"]
+            ),
+            element_radius=int(request.kwargs["element_radius"]),
+            spectrum_length=int(request.kwargs["spectrum_length"]),
+        )
 
 
 @dataclass(frozen=True, slots=True)

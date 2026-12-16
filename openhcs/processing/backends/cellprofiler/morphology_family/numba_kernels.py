@@ -11,8 +11,6 @@ from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import 
     _monotone_label_hull_numba,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (
-    FOOTPRINT_OFFSET_2D_OR_3D_POLICY,
-    FOOTPRINT_OFFSET_2D_POLICY,
     FootprintOffsetTable,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
@@ -353,9 +351,7 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
             raise NotImplementedError(
                 "Numba morphology backend currently supports 2-D grayscale morphology."
             )
-        footprint_offsets = FootprintOffsetTable.from_footprint(
-            footprint_array, dimension_policy=FOOTPRINT_OFFSET_2D_POLICY
-        )
+        footprint_offsets = FootprintOffsetTable.from_footprint(footprint_array)
         return _grayscale_morphology_2d_numba(
             np.ascontiguousarray(image_array),
             footprint_offsets.y_offsets,
@@ -402,7 +398,7 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         if labels_array.ndim not in (2, 3) or footprint_array.ndim != labels_array.ndim:
             return super().erode_labeled_objects(labels_array, footprint_array)
         offsets = FootprintOffsetTable.from_footprint(
-            footprint_array, dimension_policy=FOOTPRINT_OFFSET_2D_OR_3D_POLICY
+            footprint_array, supported_dimensions=(2, 3)
         ).offsets
         return _erode_labeled_objects_numba(
             np.ascontiguousarray(labels_array), offsets
@@ -413,9 +409,7 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
     ) -> np.ndarray:
         image_array = np.ascontiguousarray(image)
         labels_array = np.ascontiguousarray(labels)
-        footprint_offsets = FootprintOffsetTable.from_footprint(
-            footprint, dimension_policy=FOOTPRINT_OFFSET_2D_POLICY
-        )
+        footprint_offsets = FootprintOffsetTable.from_footprint(footprint)
         offset_distances = np.sum(
             footprint_offsets.offsets * footprint_offsets.offsets, axis=1
         )
