@@ -189,10 +189,6 @@ def _radial_unobstructed_center_fields(
 class RadialLabelGeometryCacheKey(ArrayContentIdentity):
     """Content identity for radial geometry derived only from object labels."""
 
-    @classmethod
-    def from_labels(cls, labels: np.ndarray) -> RadialLabelGeometryCacheKey:
-        return cls.from_array(labels, dtype=np.int32)
-
 
 @dataclass(frozen=True)
 class RadialLabelGeometry:

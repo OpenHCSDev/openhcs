@@ -137,7 +137,7 @@ class WatershedSpecialInputs:
             raise ValueError(
                 f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image_array.shape!r}."
             )
-        return WatershedInputs.from_arrays(
+        return WatershedInputs(
             image=image_array,
             intensity_image=intensity_image_array,
             binary=binary,
@@ -161,25 +161,6 @@ class WatershedInputs(ImageMaskFieldsMixin):
     intensity_image: np.ndarray | None
     binary: np.ndarray
     markers: np.ndarray | None
-
-    @classmethod
-    def from_arrays(
-        cls,
-        *,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        binary: np.ndarray,
-        mask: np.ndarray,
-        markers: np.ndarray | None,
-    ) -> WatershedInputs:
-        """Build normalized Watershed input arrays."""
-        return cls(
-            image=image,
-            intensity_image=intensity_image,
-            binary=binary,
-            mask=mask,
-            markers=markers,
-        )
 
     def required_intensity_image(
         self,
@@ -225,7 +206,7 @@ class WatershedInputs(ImageMaskFieldsMixin):
                 working_markers = downscale_local_mean(
                     working_markers.astype(np.float32), factors
                 )
-        return WatershedInputs.from_arrays(
+        return WatershedInputs(
             image=working_image,
             intensity_image=working_intensity_image,
             binary=working_image,

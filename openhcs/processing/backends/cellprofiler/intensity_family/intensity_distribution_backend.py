@@ -216,7 +216,7 @@ class RadialDistributionBackendStrategy(
     def label_geometry(self, labels: np.ndarray) -> RadialLabelGeometry:
         """Return CP-compatible radial geometry derived only from object labels."""
         labels_array = np.ascontiguousarray(labels, dtype=np.int32)
-        cache_key = RadialLabelGeometryCacheKey.from_labels(labels_array)
+        cache_key = RadialLabelGeometryCacheKey.from_array(labels_array, dtype=np.int32)
         cached = RadialLabelGeometryCache.process_cache().cached_value(cache_key)
         if cached is not None:
             runtime_profiler.log(

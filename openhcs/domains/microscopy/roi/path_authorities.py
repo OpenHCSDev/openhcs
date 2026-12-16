@@ -58,12 +58,6 @@ class ROIPathAuthority:
         return path
 
 
-@dataclass(frozen=True)
-class ROIRequestBase(ROIPathAuthority):
-    """Shared ROI materialization request facts."""
-
-    paths: PathHelper
-    options: ROIOptions
 
 
 class ROICandidatePathAuthority:
