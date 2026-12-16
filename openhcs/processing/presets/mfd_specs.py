@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,48 +45,26 @@ MFD_COMPARTMENT_HEIGHT = 3694
 MFD_AXON_START_X = 5253
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PresetStepBinding:
-    """Shared declaration fields for MFD preset step rows."""
-
-    name: str
-    variable_components: tuple[Any, ...] = ()
-    input_source: type[InputSource] | None = None
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PresetStepSpec:
-    """Declarative FunctionStep materialization spec."""
-
-    binding: PresetStepBinding
-    func_factory: Callable[[], Any]
-
-    def materialize(self) -> FunctionStep:
-        kwargs: dict[str, Any] = {
-            "func": self.func_factory(),
-            "name": self.binding.name,
-        }
-        if self.binding.variable_components or self.binding.input_source is not None:
-            kwargs["processing_config"] = LazyProcessingConfig(
+def _mfd_step(
+    name: str,
+    func: Any,
+    *,
+    variable_components: tuple[Any, ...] = (),
+    input_source: type[InputSource] | None = None,
+) -> FunctionStep:
+    """Build one MFD FunctionStep with optional processing configuration."""
+    if variable_components or input_source is not None:
+        return FunctionStep(
+            func=func,
+            name=name,
+            processing_config=LazyProcessingConfig(
                 variable_components=(
-                    list(self.binding.variable_components)
-                    if self.binding.variable_components
-                    else None
+                    list(variable_components) if variable_components else None
                 ),
-                input_source=self.binding.input_source,
-            )
-        return FunctionStep(**kwargs)
-
-
-@dataclass(frozen=True, slots=True)
-class PresetPipelineSpec:
-    """Declarative preset pipeline spec with fresh step materialization."""
-
-    name: str
-    steps: tuple[PresetStepSpec, ...]
-
-    def materialize(self) -> list[FunctionStep]:
-        return [step.materialize() for step in self.steps]
+                input_source=input_source,
+            ),
+        )
+    return FunctionStep(func=func, name=name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,8 +73,8 @@ class MfdPresetDefinition:
 
     name: str
     """The preset's pipeline name."""
-    materializer: type[MfdPresetMaterializer]
-    """The template family that builds this preset's steps."""
+    build_steps: Callable[[MfdPresetDefinition], list[FunctionStep]]
+    """The builder function that constructs this preset's steps."""
     include_cy5_cell_count: bool = False
     stitch_func: Callable[..., Any] | None = None
 
@@ -215,125 +192,64 @@ def _channel_preprocess_func(include_channel_4: bool) -> dict[str, Any]:
     return channel_preprocess
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PresetStepTemplate:
-    """Template row for repeated MFD step declarations."""
-
-    binding: PresetStepBinding
-    func_factory_factory: Callable[[MfdPresetDefinition], Callable[[], Any]]
-
-    def materialize_spec(self, definition: MfdPresetDefinition) -> PresetStepSpec:
-        return PresetStepSpec(
-            binding=self.binding,
-            func_factory=self.func_factory_factory(definition),
-        )
-
-
-STITCH_STEP_TEMPLATES: tuple[PresetStepTemplate, ...] = (
-    PresetStepTemplate(
-        binding=PresetStepBinding(name="process"),
-        func_factory_factory=lambda definition: (
-            lambda: _channel_preprocess_func(include_channel_4=False)
-        ),
-    ),
-    PresetStepTemplate(
-        binding=PresetStepBinding(
-            name="composite",
+def _build_crop_analyze_steps(definition: MfdPresetDefinition) -> list[FunctionStep]:
+    """Materialize MFD crop/analyze preset variants."""
+    return [
+        _mfd_step(
+            "crop_device",
+            _template_crop_func(),
             variable_components=(Microscopy.Channel,),
         ),
-        func_factory_factory=lambda definition: lambda: create_composite,
-    ),
-    PresetStepTemplate(
-        binding=PresetStepBinding(name="gpu_stitch"),
-        func_factory_factory=lambda definition: (
-            lambda: (definition.required_stitch_func(), {"stitch_alpha": 0.2})
+        _mfd_step("crop_compartments", _crop_compartments_func()),
+        _mfd_step(
+            "analysis",
+            _analysis_func(include_cy5_cell_count=definition.include_cy5_cell_count),
         ),
-    ),
-    PresetStepTemplate(
-        binding=PresetStepBinding(
-            name="process_2",
+    ]
+
+
+def _build_stitch_steps(definition: MfdPresetDefinition) -> list[FunctionStep]:
+    """Materialize MFD stitch preset variants."""
+    return [
+        _mfd_step("process", _channel_preprocess_func(include_channel_4=False)),
+        _mfd_step(
+            "composite",
+            create_composite,
+            variable_components=(Microscopy.Channel,),
+        ),
+        _mfd_step(
+            "gpu_stitch",
+            (definition.required_stitch_func(), {"stitch_alpha": 0.2}),
+        ),
+        _mfd_step(
+            "process_2",
+            _channel_preprocess_func(include_channel_4=True),
             input_source=ReadPipelineStart,
         ),
-        func_factory_factory=lambda definition: (
-            lambda: _channel_preprocess_func(include_channel_4=True)
-        ),
-    ),
-    PresetStepTemplate(
-        binding=PresetStepBinding(name="assemble"),
-        func_factory_factory=lambda definition: lambda: assemble_stack_cupy,
-    ),
-)
-
-
-class MfdPresetMaterializer(ABC):
-    """One MFD preset template family; it builds a preset's steps."""
-
-    @abstractmethod
-    def materialize(self, definition: MfdPresetDefinition) -> list[FunctionStep]:
-        """Materialize the preset definition into FunctionStep objects."""
-
-
-class CropAnalyzeMfdPresetMaterializer(MfdPresetMaterializer):
-    """Materialize MFD crop/analyze preset variants."""
-
-    def materialize(self, definition: MfdPresetDefinition) -> list[FunctionStep]:
-        return PresetPipelineSpec(
-            name=definition.name,
-            steps=(
-                PresetStepSpec(
-                    binding=PresetStepBinding(
-                        name="crop_device",
-                        variable_components=(Microscopy.Channel,),
-                    ),
-                    func_factory=_template_crop_func,
-                ),
-                PresetStepSpec(
-                    binding=PresetStepBinding(name="crop_compartments"),
-                    func_factory=_crop_compartments_func,
-                ),
-                PresetStepSpec(
-                    binding=PresetStepBinding(name="analysis"),
-                    func_factory=lambda: _analysis_func(
-                        include_cy5_cell_count=definition.include_cy5_cell_count
-                    ),
-                ),
-            ),
-        ).materialize()
-
-
-class StitchMfdPresetMaterializer(MfdPresetMaterializer):
-    """Materialize MFD stitch preset variants."""
-
-    def materialize(self, definition: MfdPresetDefinition) -> list[FunctionStep]:
-        return PresetPipelineSpec(
-            name=definition.name,
-            steps=tuple(
-                template.materialize_spec(definition)
-                for template in STITCH_STEP_TEMPLATES
-            ),
-        ).materialize()
+        _mfd_step("assemble", assemble_stack_cupy),
+    ]
 
 
 MFD_CROP_ANALYZE = MfdPresetDefinition(
-    "10x_mfd_crop_analyze", CropAnalyzeMfdPresetMaterializer
+    "10x_mfd_crop_analyze", _build_crop_analyze_steps
 )
 MFD_CROP_ANALYZE_DAPI_FITC_CY5 = MfdPresetDefinition(
     "10x_mfd_crop_analyze_dapi_fitc_cy5",
-    CropAnalyzeMfdPresetMaterializer,
+    _build_crop_analyze_steps,
     include_cy5_cell_count=True,
 )
 MFD_STITCH_ASHLAR_CPU = MfdPresetDefinition(
     "10x_mfd_stitch_ashlar_cpu",
-    StitchMfdPresetMaterializer,
+    _build_stitch_steps,
     stitch_func=ashlar_compute_tile_positions_cpu,
 )
 MFD_STITCH_GPU = MfdPresetDefinition(
     "10x_mfd_stitch_gpu",
-    StitchMfdPresetMaterializer,
+    _build_stitch_steps,
     stitch_func=ashlar_compute_tile_positions_gpu,
 )
 
 
 def build_mfd_preset(preset: MfdPresetDefinition) -> list[FunctionStep]:
     """Materialize one MFD preset into its steps."""
-    return preset.materializer().materialize(preset)
+    return preset.build_steps(preset)

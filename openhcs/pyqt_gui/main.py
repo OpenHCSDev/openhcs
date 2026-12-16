@@ -45,14 +45,16 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
     consolidate_multi_plate_summaries,
 )
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
+from arraypipe.qt.windows.about_window import AboutApplicationWindow
+from arraypipe.qt.windows.managed_windows import (
+    DatasetBrowserWindow,
+    DatasetManagerWindow,
+    ZMQServerManagerWindow,
+)
+from openhcs.pyqt_gui.branding import openhcs_brand_pixmap
 from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
-from openhcs.pyqt_gui.windows.managed_windows import (
-    ImageBrowserWindow,
-    OpenHCSZMQServerManagerWindow,
-    PlateManagerWindow,
-)
+from openhcs.resources.brand import BrandAsset
 
 import tempfile
 from typing import Optional
@@ -65,8 +67,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QWidget,
 )
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QFont
+from PySide6.QtCore import QSize, Signal
+from PySide6.QtGui import QFont, QPixmap
 from pyqt_reactive.forms.parameter_form_manager import (
     FormManagerConfig,
     ParameterFormManager,
@@ -82,6 +84,55 @@ from openhcs.demo.synthetic_data import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class PlateManagerWindow(DatasetManagerWindow):
+    """Floating OpenHCS plate list rendering the main window's session."""
+
+    manager_widget_class = PlateManagerWidget
+
+
+class OpenHCSZMQServerManagerWindow(ZMQServerManagerWindow):
+    """Floating ZMQ server manager with OpenHCS Napari/Fiji title."""
+
+    window_widget_title = "ZMQ Servers (Execution + UI Bridge + Napari + Fiji)"
+
+
+class ImageBrowserWindow(DatasetBrowserWindow):
+    """Floating microscopy image browser synchronized with the plate manager."""
+
+    window_identity = ImageBrowserWindowIdentity
+
+
+class AboutOpenHCSWindow(AboutApplicationWindow):
+    """Present OpenHCS-owned identity, links, and runtime version details."""
+
+    object_name_prefix = "about_openhcs"
+
+    def resolve_window_title(self) -> str:
+        return AboutOpenHCSWindowIdentity.require_title()
+
+    def brand_pixmap(self, size: QSize) -> QPixmap | None:
+        return openhcs_brand_pixmap(BrandAsset.MARK, size)
+
+    def application_description(self) -> str:
+        return (
+            "Open High-Content Screening\n"
+            "Composable image-analysis pipelines for microscopy experiments."
+        )
+
+    def application_links_html(self) -> str:
+        return (
+            '<a href="https://openhcs.readthedocs.io/">Documentation</a>'
+            " &nbsp;·&nbsp; "
+            '<a href="https://github.com/OpenHCSDev/OpenHCS">Source code</a>'
+            " &nbsp;·&nbsp; "
+            '<a href="https://github.com/OpenHCSDev/OpenHCS/issues">Report an issue</a>'
+        )
+
+    def license_line(self) -> str:
+        return "MIT License · Copyright © 2026 Tristan Simas"
+
 
 class SyntheticPlateGeneratorWindow(QDialog):
     """
