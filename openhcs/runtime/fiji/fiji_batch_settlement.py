@@ -160,62 +160,57 @@ class FijiActiveSettlementRoute:
             )
 
 
-@dataclass(frozen=True)
-class FijiRoiManagerProvider:
-    """Create or retrieve the ImageJ ROI manager on the correct thread."""
+def _invoke_fiji_on_edt(action: Callable[[], None]) -> None:
+    """Run one bounded ImageJ UI mutation on Swing's event thread."""
+    import scyjava as sj
 
-    def manager(self):
-        import scyjava as sj
-
-        RoiManager = sj.jimport("ij.plugin.frame.RoiManager")
-        roi_manager = RoiManager.getInstance()
-        if roi_manager is not None:
-            return roi_manager
-
-        roi_manager_holder = [None]
-        self.invoke_on_event_dispatch_thread(
-            lambda: roi_manager_holder.__setitem__(0, RoiManager())
+    try:
+        from jpype import JImplements, JOverride
+    except ImportError:
+        logger.warning(
+            "JPype not available; running Fiji UI work without EDT dispatch."
         )
-        return roi_manager_holder[0]
+        action()
+        return
 
-    def add_rois(self, roi_manager, java_rois: Sequence[object]) -> None:
-        """Apply one bounded ROI-manager mutation on Swing's event thread."""
+    SwingUtilities = sj.jimport("javax.swing.SwingUtilities")
+    if SwingUtilities.isEventDispatchThread():
+        action()
+        return
 
-        def add_work_unit() -> None:
-            for java_roi in java_rois:
-                roi_manager.addRoi(java_roi)
-
-        self.invoke_on_event_dispatch_thread(add_work_unit)
-
-    def show(self, roi_manager) -> None:
-        """Show the ROI manager on Swing's event thread."""
-
-        self.invoke_on_event_dispatch_thread(lambda: roi_manager.setVisible(True))
-
-    @staticmethod
-    def invoke_on_event_dispatch_thread(action: Callable[[], None]) -> None:
-        """Run one bounded ImageJ UI mutation on Swing's event thread."""
-
-        import scyjava as sj
-
-        try:
-            from jpype import JImplements, JOverride
-        except ImportError:
-            logger.warning(
-                "JPype not available; running Fiji UI work without EDT dispatch."
-            )
+    @JImplements("java.lang.Runnable")
+    class FijiUiWorkUnit:
+        @JOverride
+        def run(self):
             action()
-            return
 
-        SwingUtilities = sj.jimport("javax.swing.SwingUtilities")
-        if SwingUtilities.isEventDispatchThread():
-            action()
-            return
+    SwingUtilities.invokeAndWait(FijiUiWorkUnit())
 
-        @JImplements("java.lang.Runnable")
-        class FijiUiWorkUnit:
-            @JOverride
-            def run(self):
-                action()
 
-        SwingUtilities.invokeAndWait(FijiUiWorkUnit())
+def get_fiji_roi_manager():
+    """Create or retrieve the ImageJ ROI manager on the correct thread."""
+    import scyjava as sj
+
+    RoiManager = sj.jimport("ij.plugin.frame.RoiManager")
+    roi_manager = RoiManager.getInstance()
+    if roi_manager is not None:
+        return roi_manager
+
+    roi_manager_holder = [None]
+    _invoke_fiji_on_edt(lambda: roi_manager_holder.__setitem__(0, RoiManager()))
+    return roi_manager_holder[0]
+
+
+def add_fiji_rois(roi_manager, java_rois: Sequence[object]) -> None:
+    """Apply one bounded ROI-manager mutation on Swing's event thread."""
+
+    def add_work_unit() -> None:
+        for java_roi in java_rois:
+            roi_manager.addRoi(java_roi)
+
+    _invoke_fiji_on_edt(add_work_unit)
+
+
+def show_fiji_roi_manager(roi_manager) -> None:
+    """Show the ROI manager on Swing's event thread."""
+    _invoke_fiji_on_edt(lambda: roi_manager.setVisible(True))

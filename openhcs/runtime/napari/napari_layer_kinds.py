@@ -257,72 +257,66 @@ class NapariLayerSelection:
         self.viewer.layers.selection.active = layer
 
 
-class NapariLayerUpdates:
-    """Owns create-or-replace mechanics for Napari streaming layers."""
-
-    def create_or_update(
-        self,
-        *,
-        layer_kind: type[NapariLayerKind],
-        viewer: NapariViewerLayerCreator,
-        layers: dict[str, NapariLayerHandle],
-        route_key: str,
-        layer_name: str,
-        data: LayerData,
-        layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
-        selection = NapariLayerSelection(viewer).capture(
-            self._existing_layer(viewer=viewer, layers=layers, route_key=route_key),
-        )
-        new_layer = layer_kind.create(viewer, data, layer_name, layer_kwargs)
-        self.mount(
-            viewer=viewer,
-            layers=layers,
-            route_key=route_key,
-            layer=new_layer,
-            selection=selection,
-        )
-        return new_layer
-
-    def mount(
-        self,
-        *,
-        viewer: NapariViewerLayerCreator,
-        layers: dict[str, NapariLayerHandle],
-        route_key: str,
-        layer: NapariLayerHandle,
-        selection: NapariLayerSelectionSnapshot | None = None,
-    ) -> None:
-        """Replace a mounted route only with a fully materialized native layer."""
-        existing_layer = self._existing_layer(
-            viewer=viewer,
-            layers=layers,
-            route_key=route_key,
-        )
-        layer_selection = NapariLayerSelection(viewer)
-        if selection is None:
-            selection = layer_selection.capture(existing_layer)
-        if existing_layer is not None:
-            viewer.layers.remove(existing_layer)
-            layers.pop(route_key, None)
-        layers[route_key] = layer
-        if layer not in viewer.layers:
-            viewer.add_layer(layer)
-        layer_selection.restore(
-            selection,
-            layer,
-        )
-
-    @staticmethod
-    def _existing_layer(
-        *,
-        viewer: NapariViewerLayerCreator,
-        layers: dict[str, NapariLayerHandle],
-        route_key: str,
-    ) -> NapariLayerHandle | None:
-        if route_key not in layers:
-            return None
-        layer = layers[route_key]
-        if layer in viewer.layers:
-            return layer
+def _existing_napari_layer(
+    *,
+    viewer: NapariViewerLayerCreator,
+    layers: dict[str, NapariLayerHandle],
+    route_key: str,
+) -> NapariLayerHandle | None:
+    if route_key not in layers:
         return None
+    layer = layers[route_key]
+    if layer in viewer.layers:
+        return layer
+    return None
+
+
+def create_or_update_napari_layer(
+    *,
+    layer_kind: type[NapariLayerKind],
+    viewer: NapariViewerLayerCreator,
+    layers: dict[str, NapariLayerHandle],
+    route_key: str,
+    layer_name: str,
+    data: LayerData,
+    layer_kwargs: Mapping[str, LayerKwargValue],
+) -> NapariLayerHandle:
+    """Create or replace a Napari streaming layer while preserving selection."""
+    selection = NapariLayerSelection(viewer).capture(
+        _existing_napari_layer(viewer=viewer, layers=layers, route_key=route_key),
+    )
+    new_layer = layer_kind.create(viewer, data, layer_name, layer_kwargs)
+    mount_napari_layer(
+        viewer=viewer,
+        layers=layers,
+        route_key=route_key,
+        layer=new_layer,
+        selection=selection,
+    )
+    return new_layer
+
+
+def mount_napari_layer(
+    *,
+    viewer: NapariViewerLayerCreator,
+    layers: dict[str, NapariLayerHandle],
+    route_key: str,
+    layer: NapariLayerHandle,
+    selection: NapariLayerSelectionSnapshot | None = None,
+) -> None:
+    """Replace a mounted route only with a fully materialized native layer."""
+    existing_layer = _existing_napari_layer(
+        viewer=viewer,
+        layers=layers,
+        route_key=route_key,
+    )
+    layer_selection = NapariLayerSelection(viewer)
+    if selection is None:
+        selection = layer_selection.capture(existing_layer)
+    if existing_layer is not None:
+        viewer.layers.remove(existing_layer)
+        layers.pop(route_key, None)
+    layers[route_key] = layer
+    if layer not in viewer.layers:
+        viewer.add_layer(layer)
+    layer_selection.restore(selection, layer)

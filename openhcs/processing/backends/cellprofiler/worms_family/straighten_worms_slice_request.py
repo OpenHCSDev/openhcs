@@ -14,7 +14,6 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 )
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
-    control_points_for_label_image,
 )
 
 
@@ -78,36 +77,29 @@ class StraightenedWormPlacement:
     source_x: np.ndarray
 
 
-@dataclass(frozen=True, slots=True)
-class StraightenWormControlPoints:
-    """Control-point normalization policy for StraightenWorms."""
-
-    points: np.ndarray | None
-    labels: np.ndarray
-    num_control_points: int
-
-    @property
-    def normalized(self) -> np.ndarray:
-        if self.points is None:
-            return control_points_for_label_image(self.labels, self.num_control_points)
-        points = np.asarray(self.points, dtype=float)
-        if points.ndim != 3:
-            raise ValueError(
-                "StraightenWorms control_points must have shape (objects, 2, control_points) or (2, control_points, objects)."
-            )
-        if points.shape[1] == 2:
-            normalized = points
-        elif points.shape[0] == 2:
-            normalized = points.transpose(2, 0, 1)
-        else:
-            raise ValueError(
-                "StraightenWorms control_points must include one coordinate axis of length 2."
-            )
-        if normalized.shape[2] != self.num_control_points:
-            raise ValueError(
-                f"StraightenWorms expected {self.num_control_points} control points; got {normalized.shape[2]}."
-            )
-        return normalized
+def normalize_straighten_worm_control_points(
+    points: np.ndarray,
+    num_control_points: int,
+) -> np.ndarray:
+    """Normalize StraightenWorms control points to (objects, 2, control_points)."""
+    points_array = np.asarray(points, dtype=float)
+    if points_array.ndim != 3:
+        raise ValueError(
+            "StraightenWorms control_points must have shape (objects, 2, control_points) or (2, control_points, objects)."
+        )
+    if points_array.shape[1] == 2:
+        normalized = points_array
+    elif points_array.shape[0] == 2:
+        normalized = points_array.transpose(2, 0, 1)
+    else:
+        raise ValueError(
+            "StraightenWorms control_points must include one coordinate axis of length 2."
+        )
+    if normalized.shape[2] != num_control_points:
+        raise ValueError(
+            f"StraightenWorms expected {num_control_points} control points; got {normalized.shape[2]}."
+        )
+    return normalized
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

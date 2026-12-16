@@ -72,9 +72,12 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
+    control_points_for_label_image,
+)
 from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slice_request import (
     FlipMode,
-    StraightenWormControlPoints,
+    normalize_straighten_worm_control_points,
     StraightenWormsSliceRequest,
     WormTrainingFileSettingsMixin,
 )
@@ -562,11 +565,11 @@ def straighten_worms(
             "StraightenWorms alignment_image_index must address the input image "
             f"stack, got {alignment_image_index} for {image_stack.shape[0]} images."
         )
-    normalized_control_points = StraightenWormControlPoints(
-        points=control_points,
-        labels=label_plane,
-        num_control_points=num_control_points,
-    ).normalized
+    normalized_control_points = (
+        control_points_for_label_image(label_plane, num_control_points)
+        if control_points is None
+        else normalize_straighten_worm_control_points(control_points, num_control_points)
+    )
     alignment_request = StraightenWormsSliceRequest(
         image=image_stack[alignment_image_index],
         labels=label_plane,
