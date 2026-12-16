@@ -26,7 +26,6 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerControlResponseField,
 )
 from polystore.streaming.receivers.core import WindowProjectionPayloadProvider
-from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import ZMQConfig
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
@@ -296,20 +295,6 @@ class FijiBatchMessage(FijiDisplayItemContext):
 
 
 @dataclass(frozen=True)
-class FijiPayloadKindItemGroup:
-    """Items for one registered Fiji streaming handler type."""
-
-    payload_stream_data_type: StreamingDataType
-    items: list[FijiWireItem] = field(default_factory=list)
-
-    def accepts(self, payload_kind: FijiPayloadKind) -> bool:
-        return self.payload_stream_data_type is payload_kind.streaming_data_type
-
-    def add(self, item: FijiWireItem) -> None:
-        self.items.append(item)
-
-
-@dataclass(frozen=True)
 class FijiViewerServerLaunchConfig(ViewerServerLaunchRequest):
     """Nominal launch configuration for a Fiji viewer server process."""
 
@@ -323,18 +308,3 @@ class FijiViewerServerLaunchConfig(ViewerServerLaunchRequest):
         if self.zmq_config is not None:
             return self.zmq_config
         return OPENHCS_ZMQ_CONFIG
-
-
-@dataclass(frozen=True)
-class FijiInteractiveModeFailure:
-    """Classify PyImageJ interactive-mode startup failures at the boundary."""
-
-    error: OSError
-
-    CANNOT_ENABLE_INTERACTIVE_MODE: ClassVar[str] = "Cannot enable interactive mode"
-
-    def is_supported_headless_fallback(self) -> bool:
-        return any(
-            str(argument) == self.CANNOT_ENABLE_INTERACTIVE_MODE
-            for argument in self.error.args
-        )

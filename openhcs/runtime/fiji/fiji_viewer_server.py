@@ -31,7 +31,6 @@ from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiControlAction,
     FijiImagePayload,
-    FijiInteractiveModeFailure,
     FijiViewerServerLaunchConfig,
     FijiWireValue,
 )
@@ -139,7 +138,9 @@ class FijiViewerServer(
                             "🔬 FIJI SERVER: Swing UI may not be fully initialized, proceeding anyway"
                         )
                 except OSError as e:
-                    if FijiInteractiveModeFailure(e).is_supported_headless_fallback():
+                    if any(
+                        str(arg) == "Cannot enable interactive mode" for arg in e.args
+                    ):
                         logger.warning(
                             "🔬 FIJI SERVER: Interactive mode failed (likely macOS), using headless mode"
                         )
