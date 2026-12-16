@@ -55,34 +55,22 @@ class GranularitySamplingGrid:
             (source_cols - 1.0) / (target_cols - 1.0) if target_cols > 1.0 else 0.0,
         )
 
-    def for_image(self, image: np.ndarray) -> GranularityImageSampler:
-        """Bind one 2-D source image to this sampling grid."""
-        return GranularityImageSampler(sampling_grid=self, source_image=image)
-
-
-@dataclass(frozen=True, slots=True)
-class GranularityImageSampler:
-    """Granularity sampling grid bound to one source image."""
-
-    sampling_grid: GranularitySamplingGrid
-    source_image: np.ndarray
-
     def sample_pixels(
-        self, *, coordinate_scales: tuple[float, float]
+        self, source_image: np.ndarray, *, coordinate_scales: tuple[float, float]
     ) -> np.ndarray:
         """Sample origin-scaled coordinates without materializing coordinate planes."""
-        image_array = np.asarray(self.source_image)
+        image_array = np.asarray(source_image)
         if image_array.ndim != 2:
             raise ValueError("Granularity sampling requires a 2-D image.")
         dtype = image_array.dtype.newbyteorder("=")
-        output = np.empty(self.sampling_grid.array_shape, dtype=dtype)
+        output = np.empty(self.array_shape, dtype=dtype)
         if np.iscomplexobj(image_array):
-            output.real = self.sampling_grid.for_image(
-                image_array.real
-            ).sample_pixels(coordinate_scales=coordinate_scales)
-            output.imag = self.sampling_grid.for_image(
-                image_array.imag
-            ).sample_pixels(coordinate_scales=coordinate_scales)
+            output.real = self.sample_pixels(
+                image_array.real, coordinate_scales=coordinate_scales
+            )
+            output.imag = self.sample_pixels(
+                image_array.imag, coordinate_scales=coordinate_scales
+            )
         else:
             _sample_order_one_grid(
                 np.ascontiguousarray(image_array, dtype=dtype),
@@ -94,24 +82,25 @@ class GranularityImageSampler:
 
     def sample_positions(
         self,
+        source_image: np.ndarray,
         source: GranularitySamplingGrid,
         rows: np.ndarray,
         columns: np.ndarray,
     ) -> np.ndarray:
         """Sample supplied physical positions through the same logical grid policy."""
-        scales = self.sampling_grid.coordinate_scales_from(source)
+        scales = self.coordinate_scales_from(source)
         coordinates = (
             np.asarray(rows, dtype=np.float64) * scales[0],
             np.asarray(columns, dtype=np.float64) * scales[1],
         )
-        return ndi.map_coordinates(self.source_image, coordinates, order=1)
+        return ndi.map_coordinates(source_image, coordinates, order=1)
 
     def sample_grid(
-        self, source: GranularitySamplingGrid
+        self, source_image: np.ndarray, source: GranularitySamplingGrid
     ) -> np.ndarray:
         """Sample another logical grid with CP endpoint coordinate scales."""
         return self.sample_pixels(
-            coordinate_scales=self.sampling_grid.coordinate_scales_from(source)
+            source_image, coordinate_scales=self.coordinate_scales_from(source)
         )
 
 
@@ -262,15 +251,15 @@ def background_corrected_pixels(
     if subsample_size < 1:
         grid = original_grid.subsampled(subsample_size)
         scale = 1.0 / float(subsample_size)
-        pixels = grid.for_image(image).sample_pixels(coordinate_scales=(scale, scale))
+        pixels = grid.sample_pixels(image, coordinate_scales=(scale, scale))
     else:
         pixels = image.copy()
         grid = original_grid
     if background_subsample_size < 1:
         background_grid = grid.subsampled(background_subsample_size)
         scale = 1.0 / float(background_subsample_size)
-        back_pixels = background_grid.for_image(pixels).sample_pixels(
-            coordinate_scales=(scale, scale)
+        back_pixels = background_grid.sample_pixels(
+            pixels, coordinate_scales=(scale, scale)
         )
     else:
         back_pixels = pixels.copy()
@@ -279,7 +268,7 @@ def background_corrected_pixels(
     back_pixels = granularity_grey_erosion(back_pixels, footprint)
     back_pixels = granularity_grey_dilation(back_pixels, footprint)
     if background_subsample_size < 1:
-        back_pixels = grid.for_image(back_pixels).sample_grid(background_grid)
+        back_pixels = grid.sample_grid(back_pixels, background_grid)
     pixels = pixels - back_pixels
     pixels[pixels < 0] = 0
     return pixels, grid

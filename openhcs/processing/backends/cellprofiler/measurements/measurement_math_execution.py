@@ -353,39 +353,34 @@ def _math_result_rows(
     )
 
 
-@dataclass(frozen=True)
-class CalculateMathExecution:
+def _calculate_math_scalar_result(request: MathCalculationRequest) -> Any:
+    result = MathOperationStrategy.for_enum_member(request.operation).apply(request)
+    if request.take_log10:
+        result = np.where(result > 0, np.log10(result), np.nan)
+    result = request.final.apply(
+        result,
+        apply_power=request.operation is not MathOperation.NONE,
+    )
+    result = RoundingStrategy.for_enum_member(request.rounding).apply(result, request)
+    return request.bounds.apply(result)
+
+
+def execute_calculate_math_rows(request: MathCalculationRequest) -> ColumnarRows:
     """Execute CellProfiler CalculateMath semantics for one runtime request."""
-
-    request: MathCalculationRequest
-
-    @property
-    def result_rows(self) -> ColumnarRows:
-        aligned_operands = _aligned_math_operands(self.request)
-        if aligned_operands is None:
-            return _math_result_rows(self.scalar_result(self.request), self.request)
-        row_batches: list[ColumnarRows] = []
-        for slice_index, operand1_value, operand2_value in aligned_operands:
-            slice_request = self.request.for_operand_values(
-                operand1_value=operand1_value, operand2_value=operand2_value
-            )
-            row_batches.append(
-                _math_result_rows(
-                    self.scalar_result(slice_request),
-                    slice_request,
-                    slice_index,
-                )
-            )
-        return ConcatenatedColumnarRows(tuple(row_batches))
-
-    @staticmethod
-    def scalar_result(request: MathCalculationRequest) -> Any:
-        result = MathOperationStrategy.for_enum_member(request.operation).apply(request)
-        if request.take_log10:
-            result = np.where(result > 0, np.log10(result), np.nan)
-        result = request.final.apply(
-            result,
-            apply_power=request.operation is not MathOperation.NONE,
+    aligned_operands = _aligned_math_operands(request)
+    if aligned_operands is None:
+        return _math_result_rows(_calculate_math_scalar_result(request), request)
+    row_batches = [
+        _math_result_rows(
+            _calculate_math_scalar_result(slice_request),
+            slice_request,
+            slice_index,
         )
-        result = RoundingStrategy.for_enum_member(request.rounding).apply(result, request)
-        return request.bounds.apply(result)
+        for slice_index, operand1_value, operand2_value in aligned_operands
+        for slice_request in (
+            request.for_operand_values(
+                operand1_value=operand1_value, operand2_value=operand2_value
+            ),
+        )
+    ]
+    return ConcatenatedColumnarRows(tuple(row_batches))

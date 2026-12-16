@@ -163,80 +163,59 @@ class WithinNeighborDistancePlanner(NeighborDistancePlanner):
         return int(neighbor_distance)
 
 
-@dataclass(frozen=True, slots=True)
-class NeighborRetainedImageRequest:
-    """Own sidecar image materialization and return ordering for neighbor metrics."""
+def _colored_metric_image(
+    labels: np.ndarray, metric_image: np.ndarray, colormap_name: str
+) -> np.ndarray:
+    """Color one object metric image using CellProfiler-style masked RGB output."""
+    cmap_name = str(colormap_name).strip() or "Default"
+    if cmap_name.lower() == "default":
+        cmap_name = "viridis"
+    rgb = ScalarMappable(cmap=matplotlib.colormaps[cmap_name]).to_rgba(metric_image)[
+        :, :, :3
+    ]
+    rgb[labels <= 0] = 0
+    return rgb
 
-    labels: np.ndarray
-    retain_neighbor_count_image: bool
-    neighbor_count_colormap: str
-    retain_percent_touching_image: bool
-    percent_touching_colormap: str
 
-    def empty_metric_image(self) -> np.ndarray:
-        return np.zeros_like(self.labels, dtype=float)
-
-    def output(
-        self,
-        image: np.ndarray,
-        relationship: DirectedObjectRelationshipPayload,
-        measurements: list[NeighborMeasurements],
-        *,
-        neighbor_count_image: np.ndarray,
-        percent_touching_image: np.ndarray,
-    ) -> tuple:
-        retained = self.retained_images(
-            image=image,
-            neighbor_count_image=neighbor_count_image,
-            percent_touching_image=percent_touching_image,
-        )
-        measurement_rows = DataclassMeasurementColumnarRows(
-            tuple(measurements),
-            row_type=NeighborMeasurements,
-        )
-        if len(retained) == 1:
-            return (retained[0], relationship, measurement_rows)
-        if len(retained) > 1:
-            return (AlignedImageStack(retained), relationship, measurement_rows)
-        return (image, relationship, measurement_rows)
-
-    def retained_images(
-        self,
-        *,
-        image: np.ndarray,
-        neighbor_count_image: np.ndarray,
-        percent_touching_image: np.ndarray,
-    ) -> tuple[RuntimeArrayData, ...]:
-        retained: list[RuntimeArrayData] = []
-        # The neighbor callable receives bare pixels; its retained images
-        # declare only their RGB colour samples.
+def build_neighbor_output(
+    image: np.ndarray,
+    labels: np.ndarray,
+    relationship: DirectedObjectRelationshipPayload,
+    measurements: list[NeighborMeasurements],
+    *,
+    neighbor_count_image: np.ndarray,
+    percent_touching_image: np.ndarray,
+    retain_neighbor_count_image: bool,
+    neighbor_count_colormap: str,
+    retain_percent_touching_image: bool,
+    percent_touching_colormap: str,
+) -> tuple:
+    """Materialize requested colored neighbor metric sidecars and ordered output tuple."""
+    retained: list[RuntimeArrayData] = []
+    if retain_neighbor_count_image or retain_percent_touching_image:
         bare_image = PlainImagePayload(image)
         output_metadata = bare_image.metadata.with_axis(ColourSampleAxisSpec(), -1)
-        if self.retain_neighbor_count_image:
-            retained.append(
-                bare_image.with_pixels(self.colored_metric_image(
-                        neighbor_count_image, self.neighbor_count_colormap
-                    ),
-                    metadata=output_metadata,)
-            )
-        if self.retain_percent_touching_image:
-            retained.append(
-                bare_image.with_pixels(self.colored_metric_image(
-                        percent_touching_image, self.percent_touching_colormap
-                    ),
-                    metadata=output_metadata,)
-            )
-        return tuple(retained)
-
-    def colored_metric_image(
-        self, metric_image: np.ndarray, colormap_name: str
-    ) -> np.ndarray:
-        """Color one object metric image using CellProfiler-style masked RGB output."""
-
-        cmap_name = str(colormap_name).strip() or "Default"
-        if cmap_name.lower() == "default":
-            cmap_name = "viridis"
-        scalar_mappable = ScalarMappable(cmap=matplotlib.colormaps[cmap_name])
-        rgb = scalar_mappable.to_rgba(metric_image)[:, :, :3]
-        rgb[self.labels <= 0] = 0
-        return rgb
+        for keep, metric_image, colormap in (
+            (retain_neighbor_count_image, neighbor_count_image, neighbor_count_colormap),
+            (
+                retain_percent_touching_image,
+                percent_touching_image,
+                percent_touching_colormap,
+            ),
+        ):
+            if keep:
+                retained.append(
+                    bare_image.with_pixels(
+                        _colored_metric_image(labels, metric_image, colormap),
+                        metadata=output_metadata,
+                    )
+                )
+    measurement_rows = DataclassMeasurementColumnarRows(
+        tuple(measurements),
+        row_type=NeighborMeasurements,
+    )
+    if len(retained) == 1:
+        return (retained[0], relationship, measurement_rows)
+    if len(retained) > 1:
+        return (AlignedImageStack(retained), relationship, measurement_rows)
+    return (image, relationship, measurement_rows)

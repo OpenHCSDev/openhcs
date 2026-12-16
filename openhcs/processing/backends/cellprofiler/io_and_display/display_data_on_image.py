@@ -20,7 +20,6 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
-from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -41,7 +40,6 @@ from openhcs.interop.cellprofiler_setting_normalization import normalize_cellpro
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import (
     ColorMapScale,
-    DisplayDataOnImageRenderer,
     DisplayDataOnImageRequest,
     DisplayMode,
     ObjectsOrImage,
@@ -124,13 +122,20 @@ def display_data_on_image(
         image_measurement_value=image_measurement_value,
     )
 
-    output = DisplayDataOnImageRenderer(request).render_slice()
+    output = request.render_slice()
     return image.with_pixels(output,
         metadata=image.metadata.with_axis(ColourSampleAxisSpec(), -1),)
 
 
-class DisplayDataOnImageSpecialInputPolicy(CellProfilerModuleCallableABI):
+class DisplayDataOnImageModule(
+    PriorMeasurementArtifactInputModule,
+    ObjectArtifactInputModule,
+    DisplayModule,
+):
     """Resolve display annotations from object labels and measurement tables."""
+
+    module_name = "DisplayDataOnImage"
+    function_name = "display_data_on_image"
 
     @classmethod
     def bind_runtime_inputs(
@@ -158,16 +163,6 @@ class DisplayDataOnImageSpecialInputPolicy(CellProfilerModuleCallableABI):
             .vector()
             .runtime_value,
         }
-
-
-class DisplayDataOnImageModule(
-    DisplayDataOnImageSpecialInputPolicy,
-    PriorMeasurementArtifactInputModule,
-    ObjectArtifactInputModule,
-    DisplayModule,
-):
-    module_name = "DisplayDataOnImage"
-    function_name = "display_data_on_image"
     image_input_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
         "Select the image on which to display the measurements"
     )

@@ -61,75 +61,6 @@ class OverlayOutlineRuntimeRow:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class OverlayOutlineExecutionContext:
-    """Runtime OverlayOutlines plan shared by plane and single-slice execution."""
-
-    rows: tuple[OverlayOutlineRuntimeRow, ...]
-    object_labels: tuple[ObjectLabelValue, ...]
-    blank_image: bool
-    display_mode: OutlineDisplayMode
-    line_mode: LineMode
-    max_type: MaxType
-
-    def __post_init__(self) -> None:
-        if len(self.object_labels) != self.object_row_count:
-            raise ValueError(
-                "OverlayOutlines object_labels count must match object rows."
-            )
-        if not all(
-            True for labels in self.object_labels
-        ):
-            raise TypeError(
-                "OverlayOutlines requires runtime-projected ObjectLabelValue inputs."
-            )
-
-    @property
-    def image_row_count(self) -> int:
-        return sum((row.source_kind.is_image for row in self.rows))
-
-    @property
-    def object_row_count(self) -> int:
-        return sum((row.source_kind.is_objects for row in self.rows))
-
-    @property
-    def first_outline_image_index(self) -> int:
-        return 0 if self.blank_image else 1
-
-    def render_single_plane(self, image_sources: tuple[np.ndarray, ...]) -> np.ndarray:
-        output = self.display_mode.base_image(
-            image_sources=image_sources,
-            object_labels=self.object_labels,
-            blank_image=self.blank_image,
-        )
-        outline_intensity = self.max_type.outline_intensity(
-            output, blank_image=self.blank_image
-        )
-        image_index = self.first_outline_image_index
-        object_index = 0
-        for row in self.rows:
-            if row.source_kind.is_image:
-                output = _draw_outline_image(
-                    output,
-                    image_sources[image_index],
-                    row.color,
-                    outline_intensity=outline_intensity,
-                    display_mode=self.display_mode,
-                )
-                image_index += 1
-                continue
-            output = _draw_object_labels(
-                output,
-                self.object_labels[object_index],
-                row.color,
-                outline_intensity=outline_intensity,
-                display_mode=self.display_mode,
-                line_mode=self.line_mode,
-            )
-            object_index += 1
-        return self.display_mode.finalize_output(output)
-
-
 @numpy(contract=FlexibleContract)
 @object_label_input_execution_mode(MatchImageStackLabels)
 @special_inputs("object_labels")
@@ -150,25 +81,53 @@ def overlay_outlines(
         object_labels: Object-label inputs consumed by ``objects`` rows in
             ``outline_source_kinds``, in matching row order.
     """
-    context = OverlayOutlineExecutionContext(
-        rows=_runtime_rows(outline_source_kinds, outline_colors),
-        object_labels=tuple(object_labels),
-        blank_image=blank_image,
-        display_mode=display_mode,
-        line_mode=line_mode,
-        max_type=max_type,
-    )
+    rows = _runtime_rows(outline_source_kinds, outline_colors)
+    object_label_tuple = tuple(object_labels)
+    object_row_count = sum(row.source_kind.is_objects for row in rows)
+    if len(object_label_tuple) != object_row_count:
+        raise ValueError(
+            "OverlayOutlines object_labels count must match object rows."
+        )
+    image_row_count = sum(row.source_kind.is_image for row in rows)
     image_sources = _image_sources_from_payload(
-        image, blank_image=context.blank_image, image_row_count=context.image_row_count
+        image, blank_image=blank_image, image_row_count=image_row_count
     )
-    output = context.render_single_plane(image_sources)
-    return image.with_pixels(output,
+    output = display_mode.base_image(
+        image_sources=image_sources,
+        object_labels=object_label_tuple,
+        blank_image=blank_image,
+    )
+    outline_intensity = max_type.outline_intensity(output, blank_image=blank_image)
+    image_index = 0 if blank_image else 1
+    object_index = 0
+    for row in rows:
+        if row.source_kind.is_image:
+            output = _draw_outline_image(
+                output,
+                image_sources[image_index],
+                row.color,
+                outline_intensity=outline_intensity,
+                display_mode=display_mode,
+            )
+            image_index += 1
+            continue
+        output = _draw_object_labels(
+            output,
+            object_label_tuple[object_index],
+            row.color,
+            outline_intensity=outline_intensity,
+            display_mode=display_mode,
+            line_mode=line_mode,
+        )
+        object_index += 1
+    output = display_mode.finalize_output(output)
+    return image.with_pixels(
+        output,
         metadata=replace(
             image.metadata,
-            axes=PayloadAxes.colour_samples(
-                context.display_mode.colour_sample_position()
-            ),
-        ),)
+            axes=PayloadAxes.colour_samples(display_mode.colour_sample_position()),
+        ),
+    )
 
 
 def _runtime_rows(
@@ -212,7 +171,6 @@ def _indexed_value(values: Sequence[Any], index: int, *, default: Any) -> Any:
 
 __all__ = public_names_from_objects(
     OutlineSourceKind,
-    OverlayOutlineExecutionContext,
     OverlayOutlineRuntimeRow,
     overlay_outlines,
 )

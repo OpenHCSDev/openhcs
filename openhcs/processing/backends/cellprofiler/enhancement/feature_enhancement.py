@@ -91,12 +91,10 @@ def enhance_or_suppress_features(
     image_data = np.asarray(image.data)
     if image_data.dtype != np.float32 and image_data.dtype != np.float64:
         image_data = image_data.astype(np.float32)
-    mask_context = FeatureEnhancementMaskContext(
-        original=image_data, mask=_enhancement_mask(image, image_data)
-    )
     result = FeatureOperationStrategy.for_method(method).apply(
         FeatureEnhancementRequest(
-            mask_context=mask_context,
+            original=image_data,
+            mask=_enhancement_mask(image, image_data),
             enhance_method=enhance_method,
             radius=radius,
             speckle_accuracy=speckle_accuracy,
@@ -180,26 +178,11 @@ def match_template(
     ).astype(np.float32)
 
 @dataclass(frozen=True, slots=True)
-class FeatureEnhancementMaskContext:
-    """Image/mask authority for CP feature enhancement background semantics."""
+class FeatureEnhancementRequest:
+    """All CP feature enhancement settings and background mask authority."""
 
     original: np.ndarray
     mask: np.ndarray
-
-    @property
-    def masked_original(self) -> np.ndarray:
-        return np.where(self.mask, self.original, 0)
-
-    def restore_background(self, result: np.ndarray) -> np.ndarray:
-        output = np.asarray(result, dtype=np.float32).copy()
-        output[~self.mask] = self.original[~self.mask]
-        return output
-
-@dataclass(frozen=True, slots=True)
-class FeatureEnhancementRequest:
-    """All CP feature enhancement settings after enum coercion."""
-
-    mask_context: FeatureEnhancementMaskContext
     enhance_method: EnhanceMethod
     radius: float
     speckle_accuracy: SpeckleAccuracy
@@ -210,6 +193,15 @@ class FeatureEnhancementRequest:
     smoothing_value: float
     dic_angle: float
     dic_decay: float
+
+    @property
+    def masked_original(self) -> np.ndarray:
+        return np.where(self.mask, self.original, 0)
+
+    def restore_background(self, result: np.ndarray) -> np.ndarray:
+        output = np.asarray(result, dtype=np.float32).copy()
+        output[~self.mask] = self.original[~self.mask]
+        return output
 
 _FeatureMethodT = TypeVar("_FeatureMethodT", bound=Enum)
 
@@ -244,9 +236,9 @@ class SuppressFeatureOperationStrategy(FeatureOperationStrategy):
 
         footprint = _structuring_element(request.radius)
         opened = morphology.opening(
-            request.mask_context.masked_original, footprint=footprint
+            request.masked_original, footprint=footprint
         )
-        return request.mask_context.restore_background(opened)
+        return request.restore_background(opened)
 
 class FeatureEnhanceMethodStrategy(
     FeatureEnhancementStrategyMixin[EnhanceMethod], metaclass=AutoRegisterMeta
@@ -269,7 +261,7 @@ class SpecklesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
         footprint = _structuring_element(request.radius)
-        masked = request.mask_context.masked_original
+        masked = request.masked_original
         if request.speckle_accuracy is SpeckleAccuracy.FAST and request.radius > 3:
 
             opened = MorphologyBackendStrategy.for_callable(
@@ -281,14 +273,14 @@ class SpecklesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
             result = masked - opened
         else:
             result = morphology.white_tophat(masked, footprint=footprint)
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 class NeuritesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.NEURITES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
-        masked = request.mask_context.masked_original
+        masked = request.masked_original
         if request.neurite_method is NeuriteMethod.TUBENESS:
             smoothed = ndimage.gaussian_filter(masked, request.smoothing_value)
             result = _tubeness_response_2d_numba(
@@ -305,7 +297,7 @@ class NeuritesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
             result = np.clip(result, 0, None)
         if request.neurite_rescale:
             result = exposure.rescale_intensity(result, out_range=(0.0, 1.0))
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 @njit(cache=True)
 def _tubeness_response_2d_numba(
@@ -350,7 +342,7 @@ class DarkHolesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
-        masked = request.mask_context.masked_original
+        masked = request.masked_original
         radii = range(
             max(1, request.dark_hole_radius_min),
             max(request.dark_hole_radius_min, request.dark_hole_radius_max) + 1,
@@ -360,28 +352,28 @@ class DarkHolesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
             for radius in radii
         ]
         result = np.maximum.reduce(responses) if responses else np.zeros_like(masked)
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 class CirclesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.CIRCLES
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
-        masked = request.mask_context.masked_original
+        masked = request.masked_original
         radius_i = max(1, int(round(request.radius)))
         result = transform.hough_circle(masked, [radius_i])[0]
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 class TextureFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.TEXTURE
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
-        masked = request.mask_context.masked_original.astype(float)
+        masked = request.masked_original.astype(float)
         mean = ndimage.gaussian_filter(masked, request.smoothing_value)
         mean_squared = ndimage.gaussian_filter(masked * masked, request.smoothing_value)
         result = np.maximum(mean_squared - mean * mean, 0)
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 class DicFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     method = EnhanceMethod.DIC
@@ -389,7 +381,7 @@ class DicFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
 
         smoothed = ndimage.gaussian_filter(
-            request.mask_context.masked_original, request.smoothing_value
+            request.masked_original, request.smoothing_value
         )
         radians = np.deg2rad(request.dic_angle)
         shift = np.array((np.sin(radians), np.cos(radians))) * max(request.dic_decay, 0)
@@ -401,7 +393,7 @@ class DicFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
             smoothed, coords - shift.reshape(2, 1, 1), order=1, mode="nearest"
         )
         result = np.maximum(forward - backward, 0)
-        return request.mask_context.restore_background(result)
+        return request.restore_background(result)
 
 @processing_prepare(enhance_or_suppress_features)
 def _prepare_enhance_or_suppress_features() -> None:

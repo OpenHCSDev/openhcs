@@ -46,15 +46,14 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.cellprofiler.morphology_family.mask_objects_strategies import (
     MaskObjectsNumberingChoice,
     MaskObjectsOverlapHandling,
-    MaskObjectsPlaneOperation,
     MaskObjectsStats,
+    apply_mask_objects_plane,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
     CombineObjectsMethod,
     CombineObjectsStats,
     CombineObjectsStrategy,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import MaskObjectsOutputLabels
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -229,13 +228,23 @@ def mask_objects(
     relationship_backend = ObjectRelationshipBackendStrategy.for_memory_type(
         backend_provider=relationship_backend_provider
     )
-    operation = MaskObjectsPlaneOperation(
-        overlap_handling=overlap_handling,
-        overlap_fraction=overlap_fraction,
-        numbering=numbering,
-        invert_mask=invert_mask,
-        relationship_backend=relationship_backend,
-    )
+    def _apply_plane(
+        plane_labels: ObjectLabelValue,
+        plane_mask: np.ndarray,
+        *,
+        slice_index: int = 0,
+    ):
+        return apply_mask_objects_plane(
+            plane_labels,
+            plane_mask,
+            overlap_handling=overlap_handling,
+            overlap_fraction=overlap_fraction,
+            numbering=numbering,
+            invert_mask=invert_mask,
+            relationship_backend=relationship_backend,
+            slice_index=slice_index,
+        )
+
     stack_slice_count = ImagePayload.of(labels).object_label_runtime_slice_plane_count()
     if stack_slice_count is not None:
         (label_stack, mask_stack), stack_adapters = (
@@ -247,7 +256,7 @@ def mask_objects(
             context="Plane-scoped object-label mask alignment",
         )
         plane_results = tuple(
-            operation.apply(
+            _apply_plane(
                 label_stack[slice_index],
                 mask_stack[slice_index],
                 slice_index=slice_index,
@@ -298,10 +307,15 @@ def mask_objects(
             masked_payload,
             relationships,
         )
-    result = operation.apply(labels, mask)
+    result = _apply_plane(labels, mask)
     if not isinstance(labels, ObjectLabelValue):
         raise TypeError("MaskObjects labels require an ObjectLabelValue.")
-    masked_labels = MaskObjectsOutputLabels(labels, result.labels).value()
+    source_domain = labels.object_label_domain()
+    masked_labels = object_label_value_with_dense_labels(
+        labels,
+        result.labels,
+        domain_declaration=source_domain.scope.present_ids_domain_declaration(labels),
+    )
     return (
         image,
         DataclassMeasurementColumnarRows(

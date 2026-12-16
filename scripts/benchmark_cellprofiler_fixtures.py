@@ -24,15 +24,15 @@ def _time_call(call: Callable[[], object], repeats: int) -> tuple[float, float]:
 
 def _benchmark_threshold_application(path: Path, repeats: int) -> tuple[float, float]:
     from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_application import (
-        ThresholdApplicationSmoothing,
+        smooth_threshold_application_image,
     )
 
     fixture = np.load(path)
     smoothing = float(np.asarray(fixture["smoothing"]).reshape(-1)[0])
 
     def call() -> object:
-        return ThresholdApplicationSmoothing(smoothing).smooth(
-            fixture["image"], fixture["mask"]
+        return smooth_threshold_application_image(
+            fixture["image"], fixture["mask"], smoothing
         )
 
     return _print_result(path, *_time_call(call, repeats))

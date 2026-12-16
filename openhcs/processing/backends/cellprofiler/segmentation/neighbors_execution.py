@@ -30,7 +30,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.neighbor_measurements
     DistanceMethod,
     NeighborDistancePlanner,
     NeighborMeasurements,
-    NeighborRetainedImageRequest,
+    build_neighbor_output,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.neighbors_backend import (
     neighbor_topology_backend,
@@ -138,13 +138,24 @@ def measure_object_neighbors(
             f"shape; got image {image_array.shape!r} and labels "
             f"{final_labels.shape!r}."
         )
-    retained_image_request = NeighborRetainedImageRequest(
-        labels=final_labels,
-        retain_neighbor_count_image=retain_neighbor_count_image,
-        neighbor_count_colormap=neighbor_count_colormap,
-        retain_percent_touching_image=retain_percent_touching_image,
-        percent_touching_colormap=percent_touching_colormap,
-    )
+    def _emit_output(
+        rel: DirectedObjectRelationshipPayload,
+        rows: list[NeighborMeasurements],
+        count_img: np.ndarray,
+        touching_img: np.ndarray,
+    ) -> tuple:
+        return build_neighbor_output(
+            image,
+            final_labels,
+            rel,
+            rows,
+            neighbor_count_image=count_img,
+            percent_touching_image=touching_img,
+            retain_neighbor_count_image=retain_neighbor_count_image,
+            neighbor_count_colormap=neighbor_count_colormap,
+            retain_percent_touching_image=retain_percent_touching_image,
+            percent_touching_colormap=percent_touching_colormap,
+        )
     neighbor_final_labels = (
         final_labels
         if neighbor_labels is None
@@ -180,14 +191,8 @@ def measure_object_neighbors(
     )
     final_object_count = int(final_labels.max()) if final_labels.size else 0
     if final_object_count == 0:
-        empty_metric_image = retained_image_request.empty_metric_image()
-        return retained_image_request.output(
-            image,
-            relationship,
-            [],
-            neighbor_count_image=empty_metric_image,
-            percent_touching_image=empty_metric_image,
-        )
+        empty_metric_image = np.zeros_like(final_labels, dtype=float)
+        return _emit_output(relationship, [], empty_metric_image, empty_metric_image)
     measured_topology_labels = measured_variant_labels
     neighbor_topology_labels = neighbor_variant_labels
     if not consider_discarded_objects:
@@ -245,13 +250,9 @@ def measure_object_neighbors(
             )
             for i in range(final_object_count)
         ]
-        empty_metric_image = retained_image_request.empty_metric_image()
-        return retained_image_request.output(
-            image,
-            relationship,
-            measurements,
-            neighbor_count_image=empty_metric_image,
-            percent_touching_image=empty_metric_image,
+        empty_metric_image = np.zeros_like(final_labels, dtype=float)
+        return _emit_output(
+            relationship, measurements, empty_metric_image, empty_metric_image
         )
     neighbor_count = np.zeros(variant_object_count)
     first_x_vector = np.zeros(variant_object_count)
@@ -419,12 +420,8 @@ def measure_object_neighbors(
         variant_object_count=variant_object_count,
         variant_neighbor_count=variant_neighbor_count,
     )
-    return retained_image_request.output(
-        image,
-        relationship,
-        measurements,
-        neighbor_count_image=neighbor_count_image,
-        percent_touching_image=percent_touching_image,
+    return _emit_output(
+        relationship, measurements, neighbor_count_image, percent_touching_image
     )
 
 

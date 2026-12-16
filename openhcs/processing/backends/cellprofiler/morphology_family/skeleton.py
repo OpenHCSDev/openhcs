@@ -44,11 +44,11 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.skeleton_measurements import (
     ObjectSkeletonMeasurement,
-    ObjectSkeletonSliceMeasurement,
     ObjectSkeletonSliceResult,
     SeedObjectLabelsInput,
     SkeletonMeasurement,
-    SkeletonNeighborhood,
+    analyze_object_skeleton_slice,
+    measure_skeleton_neighborhood,
 )
 
 
@@ -61,7 +61,7 @@ def measure_image_skeleton(
     return (
         image,
         DataclassMeasurementColumnarRows(
-            (SkeletonNeighborhood(image).measurement(),),
+            (measure_skeleton_neighborhood(image),),
             row_type=SkeletonMeasurement,
         ),
     )
@@ -75,7 +75,7 @@ def measure_image_skeleton_3d(
     return (
         image,
         DataclassMeasurementColumnarRows(
-            (SkeletonNeighborhood(image).measurement(),),
+            (measure_skeleton_neighborhood(image),),
             row_type=SkeletonMeasurement,
         ),
     )
@@ -164,13 +164,13 @@ def _object_skeleton_slice_analysis(
         raise ValueError(
             "MeasureObjectSkeleton requires runtime-projected 2-D image and label planes."
         )
-    return ObjectSkeletonSliceMeasurement(
+    return analyze_object_skeleton_slice(
         skeleton=image_plane,
         seed_labels=label_plane,
         slice_index=0,
         fill_small_holes=fill_small_holes,
         maximum_hole_size=maximum_hole_size,
-    ).analyze()
+    )
 
 
 class MeasureImageSkeletonModule(

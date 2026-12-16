@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
@@ -59,143 +58,19 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_p
 )
 
 
-@dataclass(frozen=True, slots=True)
-class FilterObjectsRuntimeInputPlan:
-    """Runtime object-label partition for one FilterObjects invocation."""
+class FilterObjectsModule(
+    ObjectLabelsInputBindingMixin,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
+    FilterObjectsPlanMixin,
+):
+    """Bind ordered primary/additional object rows for FilterObjects."""
 
-    request: RuntimeInputBindingRequest
-    object_specs: tuple[ArtifactSpec, ...]
-    enclosing_spec: ArtifactSpec | None
-    measurement_features: tuple[str, ...]
-    measurement_relationship_specs: tuple[ArtifactSpec, ...] = ()
-
-    @classmethod
-    def from_request(
-        cls, request: RuntimeInputBindingRequest
-    ) -> FilterObjectsRuntimeInputPlan:
-        declared_inputs = request.declared_inputs
-        object_inputs = declared_inputs.of_artifact_type(ObjectLabelsArtifactType)
-        raw_measurement_features = request.kwargs.get(
-            FilterObjectsModule.measurement_feature_binding.require_parameter_name()
-        )
-        measurement_features = (
-            ()
-            if raw_measurement_features is None
-            else tuple(str(value) for value in raw_measurement_features)
-        )
-        output_specs = (
-            request.adapter.request.require_callable_contract().artifact_outputs
-        )
-        output_objects = output_specs.of_artifact_type(ObjectLabelsArtifactType)
-        removed_output_relations = tuple(
-            (spec, relation)
-            for spec, relation in output_specs.relation_refs(
-                FilterObjectsRemovedObjectSourceRelation
-            )
-            if spec.artifact_type is ObjectLabelsArtifactType
-        )
-        if len(removed_output_relations) > 1:
-            raise ValueError(
-                "FilterObjects declares multiple removed-object outputs: "
-                f"{tuple(spec.name for spec, _relation in removed_output_relations)!r}."
-            )
-        removed_refs = {spec.ref() for spec, _relation in removed_output_relations}
-        object_specs = cls._object_specs_from_output_lineage(
-            object_inputs,
-            tuple(spec for spec in output_objects if spec.ref() not in removed_refs),
-            module_name=request.adapter.request.require_callable_contract().module_name,
-        )
-        if (
-            removed_output_relations
-            and removed_output_relations[0][1].source != object_specs[0].ref()
-        ):
-            removed_spec, removed_relation = removed_output_relations[0]
-            raise ValueError(
-                f"FilterObjects removed output {removed_spec.name!r} derives from "
-                f"{removed_relation.source.name!r}, but the primary filtered input "
-                f"is {object_specs[0].name!r}."
-            )
-        filtered_refs = {spec.ref() for spec in object_specs}
-        remaining_object_specs = tuple(
-            spec for spec in object_inputs if spec.ref() not in filtered_refs
-        )
-        enclosing_spec = cls._enclosing_object_spec(
-            remaining_object_specs,
-            module_name=request.adapter.request.require_callable_contract().module_name,
-        )
-        measurement_relationship_specs: list[ArtifactSpec] = []
-        relationship_declarations = declared_inputs.relation_refs(
-            ObjectRelationshipDeclaration
-        )
-        if object_specs:
-            for (
-                child_object_name
-            ) in CellProfilerMeasurementFeature.child_count_object_names(
-                measurement_features
-            ):
-                child_spec = declared_inputs.by_name_and_artifact_type(
-                    child_object_name,
-                    ObjectLabelsArtifactType,
-                )
-                relationship = None
-                if child_spec is not None:
-                    matches = tuple(
-                        spec
-                        for spec, declaration in relationship_declarations
-                        if declaration.source == object_specs[0].ref()
-                        and declaration.target == child_spec.ref()
-                    )
-                    if len(matches) > 1:
-                        raise ValueError(
-                            "FilterObjects child-count endpoints select multiple "
-                            "relationship inputs: "
-                            f"{tuple(spec.name for spec in matches)!r}."
-                        )
-                    relationship = matches[0] if matches else None
-                if relationship is not None:
-                    measurement_relationship_specs.append(relationship)
-        return cls(
-            request=request,
-            object_specs=object_specs,
-            enclosing_spec=enclosing_spec,
-            measurement_features=measurement_features,
-            measurement_relationship_specs=ArtifactSpecCollection(
-                measurement_relationship_specs
-            ).unique(conflict_context="CellProfiler input spec"),
-        )
+    module_name = "FilterObjects"
+    function_name = "filter_objects"
 
     @classmethod
-    def _object_specs_from_output_lineage(
-        cls,
-        object_inputs: tuple[ArtifactSpec, ...],
-        output_specs: tuple[ArtifactSpec, ...],
-        *,
-        module_name: str,
-    ) -> tuple[ArtifactSpec, ...]:
-        output_objects = ArtifactSpecCollection(output_specs).of_artifact_type(
-            ObjectLabelsArtifactType
-        )
-        if not output_objects:
-            raise ValueError(
-                f"{module_name} requires declared object output lineage to bind object inputs."
-            )
-        object_specs: list[ArtifactSpec] = []
-        for output_spec in output_objects:
-            source = cls._single_object_input_lineage_source(output_spec)
-            if source is None:
-                raise ValueError(
-                    f"{module_name} object output {output_spec.name!r} has no "
-                    "GroupLineageSourceRelation to an input object artifact."
-                )
-            source_spec = ArtifactSpecCollection(object_inputs).by_ref(source)
-            if source_spec is None:
-                raise ValueError(
-                    f"{module_name} object output {output_spec.name!r} references "
-                    f"input object {source.name!r}, but the runtime contract declares "
-                    f"object inputs={[spec.name for spec in object_inputs]!r}."
-                )
-            object_specs.append(source_spec)
-        return tuple(object_specs)
+    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
+        return cls.input_binding
 
     @staticmethod
     def _single_object_input_lineage_source(
@@ -213,126 +88,186 @@ class FilterObjectsRuntimeInputPlan:
             )
         return sources[0] if sources else None
 
-    @staticmethod
-    def _enclosing_object_spec(
-        remaining_object_specs: tuple[ArtifactSpec, ...],
+    @classmethod
+    def _object_specs_from_output_lineage(
+        cls,
+        object_inputs: tuple[ArtifactSpec, ...],
+        output_specs: tuple[ArtifactSpec, ...],
         *,
         module_name: str,
-    ) -> ArtifactSpec | None:
-        match remaining_object_specs:
-            case ():
-                return None
-            case (enclosing_spec,):
-                return enclosing_spec
-            case _:
+    ) -> tuple[ArtifactSpec, ...]:
+        output_objects = ArtifactSpecCollection(output_specs).of_artifact_type(
+            ObjectLabelsArtifactType
+        )
+        if not output_objects:
+            raise ValueError(
+                f"{module_name} requires declared object output lineage to bind object inputs."
+            )
+        object_specs: list[ArtifactSpec] = []
+        input_collection = ArtifactSpecCollection(object_inputs)
+        for output_spec in output_objects:
+            source = cls._single_object_input_lineage_source(output_spec)
+            if source is None:
                 raise ValueError(
-                    f"{module_name} cannot infer a unique enclosing object input "
-                    f"from extra object inputs={[spec.name for spec in remaining_object_specs]!r}."
+                    f"{module_name} object output {output_spec.name!r} has no "
+                    "GroupLineageSourceRelation to an input object artifact."
                 )
+            source_spec = input_collection.by_ref(source)
+            if source_spec is None:
+                raise ValueError(
+                    f"{module_name} object output {output_spec.name!r} references "
+                    f"input object {source.name!r}, but the runtime contract declares "
+                    f"object inputs={[spec.name for spec in object_inputs]!r}."
+                )
+            object_specs.append(source_spec)
+        return tuple(object_specs)
 
-    @property
-    def primary_object_spec(self) -> ArtifactSpec | None:
-        if not self.object_specs:
-            return None
-        return self.object_specs[0]
-
-    @property
-    def scoped_request(self) -> RuntimeInputBindingRequest:
-        return self.request.with_object_inputs(self.object_specs)
-
-    def bind_measurement_inputs(self) -> dict[str, RuntimeCallableArgument]:
-        """Return FilterObjects measurement bindings owned by this runtime plan."""
-        measurement_values = self.measurement_vector()
-        if measurement_values is not None:
+    @staticmethod
+    def _bind_measurement_inputs(
+        scoped_request: RuntimeInputBindingRequest,
+        object_specs: tuple[ArtifactSpec, ...],
+        measurement_features: tuple[str, ...],
+    ) -> dict[str, RuntimeCallableArgument]:
+        if not object_specs or not measurement_features:
+            return {}
+        object_spec = object_specs[0]
+        labels = scoped_request.label_payload_for(object_spec)
+        if len(measurement_features) == 1:
+            measurement_values = (
+                CellProfilerObjectMeasurementVectorBinding.for_object(
+                    scoped_request,
+                    object_ref=object_spec,
+                    feature_name=str(measurement_features[0]),
+                    labels=labels,
+                )
+                .vector()
+                .runtime_value
+            )
             return {
                 _FilterMeasurementValuesRuntimeParameter.require_parameter_name(): measurement_values
             }
-        measurement_tables = self.measurement_tables()
-        if measurement_tables is None:
-            return {}
-        return {
-            MeasurementTablesRuntimeParameter.require_parameter_name(): measurement_tables
-        }
-
-    def measurement_vector(self) -> RuntimeCallableArgument | None:
-        object_spec = self.primary_object_spec
-        if object_spec is None:
-            return None
-        feature_names = self.measurement_features
-        if len(feature_names) != 1:
-            return None
-        feature_name = str(feature_names[0])
-        scoped_request = self.scoped_request
-        labels = scoped_request.label_payload_for(object_spec)
-        return (
-            CellProfilerObjectMeasurementVectorBinding.for_object(
-                scoped_request,
-                object_ref=object_spec,
-                feature_name=feature_name,
-                labels=labels,
-            )
-            .vector()
-            .runtime_value
-        )
-
-    def measurement_tables(self) -> tuple[MeasurementTable, ...] | None:
-        object_spec = self.primary_object_spec
-        if object_spec is None:
-            return None
-        feature_names = self.measurement_features
-        if not feature_names:
-            return None
-        scoped_request = self.scoped_request
-        labels = scoped_request.label_payload_for(object_spec)
         tables_by_identity: dict[int, MeasurementTable] = {}
-        for feature_name in feature_names:
+        for feature_name in measurement_features:
             binding = CellProfilerObjectMeasurementVectorBinding.for_object(
                 scoped_request,
                 object_ref=object_spec,
                 feature_name=str(feature_name),
                 labels=labels,
             )
-            tables = binding.measurement_tables(match_group=False)
-            for table in tables:
-                table_identity = id(table)
-                if table_identity not in tables_by_identity:
-                    tables_by_identity[table_identity] = table
+            for table in binding.measurement_tables(match_group=False):
+                tables_by_identity.setdefault(id(table), table)
         if not tables_by_identity:
             raise ValueError(
                 f"{scoped_request.adapter.request.require_callable_contract().module_name} declared measurement inputs do not "
-                f"provide features {feature_names!r} for object {object_spec.name!r}."
+                f"provide features {measurement_features!r} for object {object_spec.name!r}."
             )
-        return tuple(tables_by_identity.values())
-
-    def for_plan_bind_runtime_inputs(self, bound) -> None:
-        """Handle plan presence for FilterObjectsInputPolicy.bind_runtime_inputs."""
-        if self.enclosing_spec is not None:
-            parameter_name = (
-                _FilterEnclosingLabelsRuntimeParameter.require_parameter_name()
+        return {
+            MeasurementTablesRuntimeParameter.require_parameter_name(): tuple(
+                tables_by_identity.values()
             )
-            bound[parameter_name] = self.request.label_argument_for(
-                self.enclosing_spec, parameter_name
-            )
-
-
-class FilterObjectsInputPolicy(
-    ObjectLabelsInputBindingMixin,
-    ObjectLabelDrivenPrimaryImageInputPolicy,
-):
-    """Bind ordered primary/additional object rows for FilterObjects."""
-
-    @classmethod
-    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
-        return cls.input_binding
+        }
 
     @classmethod
     def bind_runtime_inputs(
         cls,
         request: RuntimeInputBindingRequest,
     ) -> dict[str, RuntimeCallableArgument]:
-        plan = FilterObjectsRuntimeInputPlan.from_request(request)
-        bound = super().bind_runtime_inputs(plan.scoped_request)
-        bound.update(plan.bind_measurement_inputs())
+        declared_inputs = request.declared_inputs
+        object_inputs = declared_inputs.of_artifact_type(ObjectLabelsArtifactType)
+        raw_measurement_features = request.kwargs.get(
+            FilterObjectsModule.measurement_feature_binding.require_parameter_name()
+        )
+        measurement_features = (
+            ()
+            if raw_measurement_features is None
+            else tuple(str(value) for value in raw_measurement_features)
+        )
+        contract = request.adapter.request.require_callable_contract()
+        output_specs = contract.artifact_outputs
+        output_objects = output_specs.of_artifact_type(ObjectLabelsArtifactType)
+        removed_output_relations = tuple(
+            (spec, relation)
+            for spec, relation in output_specs.relation_refs(
+                FilterObjectsRemovedObjectSourceRelation
+            )
+            if spec.artifact_type is ObjectLabelsArtifactType
+        )
+        if len(removed_output_relations) > 1:
+            raise ValueError(
+                "FilterObjects declares multiple removed-object outputs: "
+                f"{tuple(spec.name for spec, _relation in removed_output_relations)!r}."
+            )
+        removed_refs = {spec.ref() for spec, _relation in removed_output_relations}
+        object_specs = cls._object_specs_from_output_lineage(
+            object_inputs,
+            tuple(spec for spec in output_objects if spec.ref() not in removed_refs),
+            module_name=contract.module_name,
+        )
+        if (
+            removed_output_relations
+            and removed_output_relations[0][1].source != object_specs[0].ref()
+        ):
+            removed_spec, removed_relation = removed_output_relations[0]
+            raise ValueError(
+                f"FilterObjects removed output {removed_spec.name!r} derives from "
+                f"{removed_relation.source.name!r}, but the primary filtered input "
+                f"is {object_specs[0].name!r}."
+            )
+        filtered_refs = {spec.ref() for spec in object_specs}
+        remaining_object_specs = tuple(
+            spec for spec in object_inputs if spec.ref() not in filtered_refs
+        )
+        match remaining_object_specs:
+            case ():
+                enclosing_spec = None
+            case (enclosing_spec,):
+                pass
+            case _:
+                raise ValueError(
+                    f"{contract.module_name} cannot infer a unique enclosing object input "
+                    f"from extra object inputs={[spec.name for spec in remaining_object_specs]!r}."
+                )
+        measurement_relationship_specs: list[ArtifactSpec] = []
+        relationship_declarations = declared_inputs.relation_refs(
+            ObjectRelationshipDeclaration
+        )
+        if object_specs:
+            for (
+                child_object_name
+            ) in CellProfilerMeasurementFeature.child_count_object_names(
+                measurement_features
+            ):
+                child_spec = declared_inputs.by_name_and_artifact_type(
+                    child_object_name,
+                    ObjectLabelsArtifactType,
+                )
+                if child_spec is None:
+                    continue
+                matches = tuple(
+                    spec
+                    for spec, declaration in relationship_declarations
+                    if declaration.source == object_specs[0].ref()
+                    and declaration.target == child_spec.ref()
+                )
+                if len(matches) > 1:
+                    raise ValueError(
+                        "FilterObjects child-count endpoints select multiple "
+                        "relationship inputs: "
+                        f"{tuple(spec.name for spec in matches)!r}."
+                    )
+                if matches:
+                    measurement_relationship_specs.append(matches[0])
+        unique_relationship_specs = ArtifactSpecCollection(
+            measurement_relationship_specs
+        ).unique(conflict_context="CellProfiler input spec")
+
+        scoped_request = request.with_object_inputs(object_specs)
+        bound = super().bind_runtime_inputs(scoped_request)
+        bound.update(
+            cls._bind_measurement_inputs(
+                scoped_request, object_specs, measurement_features
+            )
+        )
         measurement_tables = tuple(
             bound.get(MeasurementTablesRuntimeParameter.require_parameter_name())
             or ()
@@ -343,7 +278,7 @@ class FilterObjectsInputPolicy(
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "filterobjects_bound_measurements",
             0.0,
-            module=request.adapter.request.require_callable_contract().module_name,
+            module=contract.module_name,
             table_count=len(measurement_tables),
             has_measurement_values=measurement_values is not None,
             measurement_values_type=(
@@ -351,27 +286,23 @@ class FilterObjectsInputPolicy(
                 if measurement_values is None
                 else type(measurement_values).__name__
             ),
-            measurement_features=len(plan.measurement_features),
+            measurement_features=len(measurement_features),
         )
-        plan.for_plan_bind_runtime_inputs(bound)
-        if plan.measurement_relationship_specs:
+        if enclosing_spec is not None:
+            parameter_name = (
+                _FilterEnclosingLabelsRuntimeParameter.require_parameter_name()
+            )
+            bound[parameter_name] = request.label_argument_for(
+                enclosing_spec, parameter_name
+            )
+        if unique_relationship_specs:
             bound[
                 _FilterParentChildRelationshipsRuntimeParameter.require_parameter_name()
             ] = tuple(
-                (
-                    request.current_plane_relationship_for(relationship_spec)
-                    for relationship_spec in plan.measurement_relationship_specs
-                )
+                request.current_plane_relationship_for(relationship_spec)
+                for relationship_spec in unique_relationship_specs
             )
         return bound
-
-
-class FilterObjectsModule(
-    FilterObjectsInputPolicy,
-    FilterObjectsPlanMixin,
-):
-    module_name = "FilterObjects"
-    function_name = "filter_objects"
 
     @classmethod
     def active_artifact_bindings(cls, module=None, *, invocation_key=None):
