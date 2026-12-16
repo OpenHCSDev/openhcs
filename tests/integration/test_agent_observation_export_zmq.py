@@ -51,7 +51,7 @@ from benchmark.well_throughput_scaling import (
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
-from openhcs.mcp.context import OpenHCSAgentContext
+from openhcs.mcp.binder import OpenHCSAgentContext
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
 

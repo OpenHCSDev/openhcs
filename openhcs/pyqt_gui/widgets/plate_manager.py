@@ -21,7 +21,22 @@ from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from openhcs.processing.backends.analysis.consolidate_analysis_results import (
     consolidate_results_directories,
 )
-from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
+from enum import Enum
+from typing import Self
+from formbridge.services.tab_identity import TabLabelDeclarationMixin
+
+class PlateViewerTab(TabLabelDeclarationMixin, str, Enum):
+    """Plate-viewer tabs with declaration-owned public labels."""
+
+    def __new__(cls, value: str, label: str) -> Self:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member.label = label
+        return member
+
+    IMAGE_BROWSER = ("image_browser", "Image Browser")
+    METADATA = ("metadata", "Metadata")
+
 
 logger = logging.getLogger(__name__)
 
