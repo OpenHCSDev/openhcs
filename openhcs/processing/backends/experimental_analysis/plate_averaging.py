@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import string
-
 import pandas as pd
 
 from openhcs.processing.backends.experimental_analysis.result_formats import ExperimentalResultFormatStrategy
@@ -15,78 +13,6 @@ def result_format_strategy(scope: object) -> type[ExperimentalResultFormatStrate
 def get_features(raw_df, scope=None):
     """Return features through the strategy owned by the workbook scope."""
     return result_format_strategy(scope)(raw_df).features()
-
-
-def plate_well_ids(row_indices=range(8), columns=range(1, 13)) -> list[str]:
-    return [
-        f"{string.ascii_uppercase[row_index]}{column:02d}"
-        for row_index in row_indices
-        for column in columns
-    ]
-
-
-def create_well_dict(raw_df, wells=None, scope=None):
-    if wells is None:
-        wells = plate_well_ids()
-    features = get_features(raw_df, scope=scope)
-    return {well: {feature: None for feature in features} for well in wells}
-
-
-def add_well_to_well_dict(wells, well_dict, raw_df):
-    features = get_features(raw_df).columns
-    for well in wells:
-        well_dict[well] = {feature: None for feature in features}
-    return well_dict
-
-
-def average_rows(plate_dict, average_plate, well, features, num_rows_average=2):
-    original_well = well
-    wells_to_average = []
-    wells_to_average.append(well)
-    for i in range(num_rows_average - 1):
-        well_next_row = get_well_next_row(well)
-        wells_to_average.append(well_next_row)
-        well_next_row = well
-    for feature in features:
-        average_value = 0
-        for well in wells_to_average:
-            average_value += plate_dict[well][feature]
-        average_value = average_value / num_rows_average
-        average_plate[original_well][feature] = average_value
-    return average_plate
-
-
-def get_well_next_row(well):
-    return chr(ord(well[0]) + 1) + well[1:]
-
-
-def average_plates(plates, raw_df, scope=None):
-    average_plate = create_well_dict(raw_df, scope=scope)
-    features = get_features(raw_df)
-    for well in average_plate.keys():
-        for feature in features:
-            average_value = 0
-            for plate in plates:
-                average_value += plate[well][feature]
-            average_value = average_value / len(plates)
-            average_plate[well][feature] = average_value
-    return average_plate
-
-
-def average_plates_one_replicate(averaged_plates_names_dict, plates_dict, raw_df):
-    averaged_plates_dict = {
-        plate_average_name: None
-        for plate_average_name in averaged_plates_names_dict.keys()
-    }
-    for plate_average_name in averaged_plates_dict.keys():
-        plates_to_average = averaged_plates_names_dict[plate_average_name]
-        plates_to_average = [
-            plates_dict[plate_name] for plate_name in plates_to_average
-        ]
-        averaged_plates_dict[plate_average_name] = average_plates(
-            plates_to_average, raw_df
-        )
-    return averaged_plates_dict
 
 
 def create_table_for_feature(feature, experiment_dict_values):

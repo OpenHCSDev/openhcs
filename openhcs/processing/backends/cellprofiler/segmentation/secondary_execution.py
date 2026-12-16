@@ -136,9 +136,9 @@ def _execute_identify_secondary_objects(
         method=method.value,
     )
     phase_started_at = time.perf_counter()
-    threshold = CellProfilerThresholdRequest.for_image(
+    threshold = CellProfilerThresholdRequest(
         img,
-        CellProfilerThresholdSettings.from_options(
+        CellProfilerThresholdSettings(
             use_advanced_settings=True,
             threshold_scope=threshold_scope,
             threshold_method=threshold_method,

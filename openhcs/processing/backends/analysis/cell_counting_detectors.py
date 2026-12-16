@@ -22,6 +22,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     DetectionMethod,
     WatershedThresholdBackend,
     WatershedThresholdMethodStrategy,
+    build_region_detections,
     detect_cells_single_method,
     detection_method_catalog,
 )
@@ -194,28 +195,12 @@ def _finalize_region_table_detections(
     label_col, y_col, x_col, area_col, intensity_col = (
         props[key] for key in _REGIONPROPS_TABLE_COLUMNS
     )
-    positions: list[tuple[float, float]] = []
-    areas: list[float] = []
-    intensities: list[float] = []
-    confidences: list[float] = []
-    valid_labels = []
-    image_max = float(image.max()) if use_intensity_confidence else 1.0
-
-    for lbl, y_val, x_val, area, mean_int in zip(
-        label_col, y_col, x_col, area_col, intensity_col, strict=True
-    ):
-        if params.min_cell_area <= area <= params.max_cell_area:
-            positions.append((float(x_val), float(y_val)))
-            areas.append(float(area))
-            mean_intensity = float(mean_int)
-            intensities.append(mean_intensity)
-            confidences.append(
-                float(mean_intensity / image_max)
-                if use_intensity_confidence
-                else min(1.0, area / params.max_cell_area)
-            )
-            valid_labels.append(lbl)
-
+    positions, areas, intensities, confidences, valid_labels = build_region_detections(
+        zip(label_col, y_col, x_col, area_col, intensity_col, strict=True),
+        image_max=float(image.max()) if use_intensity_confidence else 1.0,
+        params=params,
+        use_intensity_confidence=use_intensity_confidence,
+    )
     filtered_labeled_mask = np.where(np.isin(labels, valid_labels), labels, 0)
     return CellCountResult.from_measurements(
         slice_idx,

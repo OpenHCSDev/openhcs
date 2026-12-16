@@ -85,7 +85,7 @@ class DeadWormDiamondTemplate:
         pts_x0 = np.array([x0, x1, x2, x3]) + xmax
         pts_y1 = np.array([y1, y2, y3, y0]) + ymax
         pts_x1 = np.array([x1, x2, x3, x0]) + xmax
-        i_pts, j_pts = LineSegments.from_endpoints(
+        i_pts, j_pts = LineSegments(
             pts_y0, pts_x0, pts_y1, pts_x1
         ).points()
         valid = (
@@ -106,12 +106,6 @@ class LineSegments:
     x0: np.ndarray
     y1: np.ndarray
     x1: np.ndarray
-
-    @classmethod
-    def from_endpoints(
-        cls, y0: np.ndarray, x0: np.ndarray, y1: np.ndarray, x1: np.ndarray
-    ) -> LineSegments:
-        return cls(y0=y0, x0=x0, y1=y1, x1=x1)
 
     def points(self) -> tuple[np.ndarray, np.ndarray]:
         all_i: list[int] = []

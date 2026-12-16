@@ -228,7 +228,7 @@ class WatershedInvocationRequest:
     def topology(self) -> WatershedInputTopology:
         """Return the input topology selected by public behavior settings."""
 
-        return WatershedInputTopology.from_values(
+        return WatershedInputTopology(
             self.watershed_method,
             self.declump_method,
         )
@@ -240,11 +240,10 @@ class WatershedInvocationRequest:
     ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
         """Apply this request through its declaration-owned runtime family."""
 
-        resolved_inputs = self.topology.special_inputs(special_inputs)
         image_array = watershed_image_array(self.image, parameter_name="image")
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")
-        watershed_inputs = resolved_inputs.watershed_inputs(image_array)
+        watershed_inputs = self.topology.watershed_inputs(image_array, special_inputs)
         parameters = WatershedParameters.from_request(
             self,
             image_ndim=image_array.ndim,

@@ -295,24 +295,6 @@ class RadialDistributionArrays:
             n_bins=n_bins,
         )
 
-    @classmethod
-    def from_components(
-        cls,
-        *,
-        fraction_at_distance: np.ndarray,
-        mean_pixel_fraction: np.ndarray,
-        radial_cv_by_bin: np.ndarray,
-        object_has_pixels: np.ndarray,
-        n_bins: int,
-    ) -> RadialDistributionArrays:
-        return cls(
-            fraction_at_distance=fraction_at_distance,
-            mean_pixel_fraction=mean_pixel_fraction,
-            radial_cv_by_bin=radial_cv_by_bin,
-            object_has_pixels=object_has_pixels,
-            n_bins=n_bins,
-        )
-
 
 
 

@@ -17,22 +17,15 @@ from __future__ import annotations
 
 import copy
 from statistics import fmean, pstdev
-import numpy as np
 import pandas as pd
 from dataclasses import dataclass
 from typing import Optional
 
 from openhcs.domains.microscopy.config import NormalizationMethod
-from openhcs.processing.backends.experimental_analysis.layout_rows import (
-    ExperimentalLayoutRowRole,
-)
 from openhcs.processing.backends.experimental_analysis.plate_averaging import (
-    add_well_to_well_dict,
     average_wells,
-    create_well_dict,
     get_features,
     location_values,
-    plate_well_ids,
     result_format_strategy,
 )
 from openhcs.processing.backends.experimental_analysis.plate_layout_readers import PlateLayoutBuilder
@@ -41,10 +34,6 @@ from openhcs.processing.backends.experimental_analysis.plate_layout_readers impo
 def read_results(results_path: str, scope: Optional[str] = None) -> pd.DataFrame:
     """Read results through the strategy owned by the workbook scope."""
     return result_format_strategy(scope).read_results(results_path)
-
-
-def is_well_specific_replicate_row(row_name):
-    return ExperimentalLayoutRowRole(row_name).is_well_specific_replicate
 
 
 def read_plate_layout(config_path, sheet_name: str = "drug_curve_map"):
@@ -79,27 +68,6 @@ def load_plate_groups(config_path, sheet_name: str = "plate_groups"):
             # well_replicates = df.filter(like=group).loc[replicate].tolist()[0]
             plate_groups[replicate][group] = df.loc[replicate][int(group)]
     return plate_groups
-
-
-def normalize_plate(plate, reference_wells, raw_df, ctrl_avg_name):
-    features = get_features(raw_df)
-    normalized_plate = create_well_dict(raw_df)
-    normalized_plate = add_well_to_well_dict([ctrl_avg_name], normalized_plate, raw_df)
-    for feature in features:
-        control_values = [plate[well][feature] for well in reference_wells]
-        control_avg = np.mean(np.array(control_values))
-        normalized_plate[ctrl_avg_name][feature] = control_avg
-        for well in normalized_plate.keys():
-            if well not in ctrl_avg_name:
-                try:
-                    normalized_plate[well][feature] = plate[well][feature] / control_avg
-                except (KeyError, TypeError, ZeroDivisionError):
-                    normalized_plate[well][feature] = plate[well][feature]
-    return normalized_plate
-
-
-def create_duplicate_wells():
-    return plate_well_ids(row_indices=range(0, 8, 2))
 
 
 def make_experiment_dict_locations(plate_groups, plate_layout, conditions):

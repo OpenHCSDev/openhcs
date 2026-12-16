@@ -11,6 +11,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     DetectionMethod,
     WatershedThresholdBackend,
     WatershedThresholdMethodStrategy,
+    build_region_detections,
     detect_cells_single_method,
     detection_method_catalog,
 )
@@ -156,26 +157,15 @@ def _finalize_cupy_region_detections(
     use_intensity_confidence: bool,
 ) -> CellCountResult:
     regions = regionprops(labels, intensity_image=image)
-    positions: list[tuple[float, float]] = []
-    areas: list[float] = []
-    intensities: list[float] = []
-    confidences: list[float] = []
-    valid_labels = []
-    image_max = float(image.max()) if use_intensity_confidence else 1.0
-
-    for region in regions:
-        if params.min_cell_area <= region.area <= params.max_cell_area:
-            y, x = region.centroid
-            positions.append((float(x), float(y)))
-            areas.append(float(region.area))
-            intensities.append(float(region.mean_intensity))
-            confidences.append(
-                float(region.mean_intensity / image_max)
-                if use_intensity_confidence
-                else min(1.0, region.area / params.max_cell_area)
-            )
-            valid_labels.append(region.label)
-
+    positions, areas, intensities, confidences, valid_labels = build_region_detections(
+        (
+            (r.label, r.centroid[0], r.centroid[1], r.area, r.mean_intensity)
+            for r in regions
+        ),
+        image_max=float(image.max()) if use_intensity_confidence else 1.0,
+        params=params,
+        use_intensity_confidence=use_intensity_confidence,
+    )
     filtered_binary_mask = cp.isin(labels, cp.array(valid_labels))
     return CellCountResult.from_measurements(
         slice_idx,

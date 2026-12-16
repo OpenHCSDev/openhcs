@@ -25,12 +25,8 @@ from types import MappingProxyType
 
 from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
-    RuntimeCallableKwargs,
 )
 
-from openhcs.interop.cellprofiler.runtime.adapter import (
-    CellProfilerRuntimeAdapter,
-)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
@@ -54,35 +50,6 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         ArtifactSpecRef,
         RuntimeCallableArgument,
     ] = field(default_factory=lambda: MappingProxyType({}))
-
-    @classmethod
-    def for_output(
-        cls,
-        *,
-        callable_contract: CallableContract,
-        active_input_edges: tuple[InvocationArtifactInputEdgePlan, ...],
-        adapter: CellProfilerRuntimeAdapter,
-        spec: ArtifactSpec,
-        output_plan: ArtifactOutputPlan,
-        output_value: RuntimeCallableArgument,
-        source: CellProfilerImageRequest | CellProfilerMeasurementImage,
-        kwargs: RuntimeCallableKwargs,
-        current_image: RuntimeCallableArgument,
-        declared_only_outputs: Mapping[ArtifactSpecRef, RuntimeCallableArgument],
-    ) -> CellProfilerOutputRecordRequest:
-        """Build one output-recording request from its active runtime authorities."""
-        return cls(
-            callable_contract=callable_contract,
-            active_input_edges=active_input_edges,
-            adapter=adapter,
-            spec=spec,
-            output_plan=output_plan,
-            output_value=output_value,
-            source=source,
-            kwargs=kwargs,
-            current_image=current_image,
-            declared_only_outputs=declared_only_outputs,
-        )
 
     def __post_init__(self) -> None:
         if self.output_plan.ref() != self.spec.ref():

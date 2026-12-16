@@ -222,7 +222,7 @@ class CellProfilerOutputRecorder(
             if profile_enabled:
                 record_started_at = time.perf_counter()
             CellProfilerOutputRecorder.for_artifact_type(spec.artifact_type).record(
-                CellProfilerOutputRecordRequest.for_output(
+                CellProfilerOutputRecordRequest(
                     callable_contract=callable_contract,
                     active_input_edges=invocation.input_edges,
                     adapter=adapter,

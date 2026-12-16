@@ -5,15 +5,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from arraypipe.config.config_cache import ConfigCacheSpec
 from arraypipe.qt.config import (
     ArrayPipeUiBridgeServerConfig,
     BaseShortcutConfig,
     BaseUIConfig,
     load_cached_ui_config_sync_for,
     load_cached_ui_execution_endpoint_sync_for,
-    save_ui_config_sync_for,
-    ui_config_cache_spec_for,
 )
 from arraypipe.util.stated_types import require_stated_field_types
 from pyqt_reactive.qt_types import QtKeySequenceText
@@ -55,11 +52,6 @@ def get_default_ui_config() -> UIConfig:
     return UIConfig(agent_bridge=ArrayPipeUiBridgeServerConfig.from_environment())
 
 
-def ui_config_cache_spec() -> ConfigCacheSpec[UIConfig]:
-    """Return the typed persistence identity for the process UI config."""
-    return ui_config_cache_spec_for(UIConfig)
-
-
 def load_cached_ui_config_sync() -> UIConfig:
     """Load persisted UI settings and apply authoritative environment overrides."""
     return load_cached_ui_config_sync_for(
@@ -71,8 +63,3 @@ def load_cached_ui_config_sync() -> UIConfig:
 def load_cached_ui_execution_endpoint_sync() -> OpenHCSZMQConfig:
     """Project the execution endpoint directly from the canonical UI document."""
     return load_cached_ui_execution_endpoint_sync_for(UIConfig, OpenHCSZMQConfig)
-
-
-def save_ui_config_sync(config: UIConfig) -> bool:
-    """Persist the exact process UI configuration."""
-    return save_ui_config_sync_for(config, UIConfig)

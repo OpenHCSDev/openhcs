@@ -120,10 +120,6 @@ def watershed_resize_labels(
     return resized.astype(np.uint16, copy=False)
 
 
-def watershed_profile_enabled() -> bool:
-    return RuntimeProfileLogger.enabled()
-
-
 def log_watershed_profile(label: str, seconds: float, **fields: object) -> None:
     RuntimeProfileLogger.log(logger, label, seconds, **fields)
 

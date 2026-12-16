@@ -60,14 +60,6 @@ class LabelPropagationResult:
             distances=np.zeros(label_array.shape, dtype=np.float64),
         )
 
-    @classmethod
-    def from_arrays(
-        cls,
-        labels: np.ndarray,
-        distances: np.ndarray,
-    ) -> LabelPropagationResult:
-        return cls(labels=labels, distances=distances)
-
 
 class SecondaryDistanceTransformBackendStrategy(
     CellProfilerBackendStrategyMixin,
@@ -257,7 +249,7 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
         )
-        return LabelPropagationResult.from_arrays(propagated, distances)
+        return LabelPropagationResult(propagated, distances)
 
     def propagate_zero_image_result(
         self,
@@ -282,7 +274,7 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
         )
-        return LabelPropagationResult.from_arrays(propagated, distances)
+        return LabelPropagationResult(propagated, distances)
 
 
 class NumbaSecondaryPropagationBackendStrategy(NumbaNumpyDefaultBackend, NumpySecondaryPropagation):

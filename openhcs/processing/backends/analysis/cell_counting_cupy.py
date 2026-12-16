@@ -26,6 +26,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     DetectionMethod,
     MultiChannelResult,
     ThresholdMethod,
+    draw_circular_cell_markers,
     run_multi_channel_colocalization,
     run_single_channel_slices,
 )
@@ -339,37 +340,16 @@ def _create_segmentation_visualization(
     binary_mask: cp.ndarray = None,
 ) -> cp.ndarray:
     """Create segmentation visualization using actual binary mask if available."""
-
-    # If we have the actual binary mask from detection, use it directly
     if binary_mask is not None:
-        # Convert boolean mask to uint16 to match input image dtype
-        # Use max intensity for detected cells, 0 for background
         max_intensity = image.max() if image.max() > 0 else 65535
         return (binary_mask * max_intensity).astype(image.dtype)
-
-    # Fallback to original circular marker approach for blob methods
     visualization = image.copy()
-
-    # Mark detected cells with their actual sizes
-    for i, (x, y) in enumerate(positions):
-        # Use actual cell area if available, otherwise fall back to max_sigma
-        if cell_areas and i < len(cell_areas):
-            # Convert area to radius (assuming circular cells)
-            radius = cp.sqrt(cell_areas[i] / cp.pi)
-        else:
-            # Fallback to max_sigma for backward compatibility
-            radius = max_sigma * 2
-
-        # Create circular markers with actual cell size
-        rr, cc = cp.ogrid[: image.shape[0], : image.shape[1]]
-        mask = (rr - y) ** 2 + (cc - x) ** 2 <= radius**2
-
-        # Ensure indices are within bounds
-        valid_mask = (
-            (rr >= 0) & (rr < image.shape[0]) & (cc >= 0) & (cc < image.shape[1])
-        )
-        mask = mask & valid_mask
-
-        visualization[mask] = visualization.max()  # Bright markers
-
-    return visualization
+    bright_marker = visualization.max()
+    return draw_circular_cell_markers(
+        visualization,
+        positions,
+        max_sigma,
+        cell_areas,
+        xp=cp,
+        label_value=lambda _idx: bright_marker,
+    )

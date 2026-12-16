@@ -345,26 +345,6 @@ class AreaFilterRequest(PositionsAreasMixin):
     min_area: float
     max_area: float
 
-    @classmethod
-    def from_measurements(
-        cls,
-        positions: list[tuple[float, float]],
-        areas: list[float],
-        intensities: list[float],
-        confidences: list[float],
-        *,
-        min_area: float,
-        max_area: float,
-    ) -> AreaFilterRequest:
-        return cls(
-            positions=positions,
-            areas=areas,
-            intensities=intensities,
-            confidences=confidences,
-            min_area=min_area,
-            max_area=max_area,
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class AreaFilterResult(PositionsAreasMixin):
@@ -510,11 +490,11 @@ def finalize_blob_detections(
     filtered_data = (
         AreaFilter()
         .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
+            AreaFilterRequest(
+                positions=positions,
+                areas=areas,
+                intensities=intensities,
+                confidences=confidences,
                 min_area=params.min_cell_area,
                 max_area=params.max_cell_area,
             )
@@ -613,3 +593,58 @@ def run_multi_channel_colocalization(
         output_stack = stack_fn([image_stack[chan_1], image_stack[chan_2], coloc_map])
 
     return output_stack, [coloc_result]
+
+
+def build_region_detections(
+    region_rows,
+    *,
+    image_max: float,
+    params: CellDetectionParams,
+    use_intensity_confidence: bool,
+) -> tuple[
+    list[tuple[float, float]],
+    list[float],
+    list[float],
+    list[float],
+    list[Any],
+]:
+    """Filter (label, y, x, area, mean_intensity) tuples by cell area bounds."""
+    positions: list[tuple[float, float]] = []
+    areas: list[float] = []
+    intensities: list[float] = []
+    confidences: list[float] = []
+    valid_labels: list[Any] = []
+    for lbl, y_val, x_val, area, mean_int in region_rows:
+        if params.min_cell_area <= area <= params.max_cell_area:
+            mean_intensity = float(mean_int)
+            positions.append((float(x_val), float(y_val)))
+            areas.append(float(area))
+            intensities.append(mean_intensity)
+            confidences.append(
+                float(mean_intensity / image_max)
+                if use_intensity_confidence
+                else min(1.0, float(area) / params.max_cell_area)
+            )
+            valid_labels.append(lbl)
+    return positions, areas, intensities, confidences, valid_labels
+
+
+def draw_circular_cell_markers(
+    canvas,
+    positions: list[tuple[float, float]],
+    max_sigma: float,
+    cell_areas: list[float] | None,
+    *,
+    xp,
+    label_value: Callable[[int], Any],
+):
+    """Paint circular cell markers onto ``canvas`` using NumPy or CuPy ``xp``."""
+    rr, cc = xp.ogrid[: canvas.shape[0], : canvas.shape[1]]
+    for idx, (x, y) in enumerate(positions):
+        radius = (
+            xp.sqrt(cell_areas[idx] / xp.pi)
+            if cell_areas and idx < len(cell_areas)
+            else max_sigma * 2
+        )
+        canvas[(rr - y) ** 2 + (cc - x) ** 2 <= radius**2] = label_value(idx)
+    return canvas

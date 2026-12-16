@@ -253,9 +253,9 @@ def identify_primary_objects(
         function="identify_primary_objects",
     )
     phase_started_at = time.perf_counter()
-    threshold = CellProfilerThresholdRequest.for_image(
+    threshold = CellProfilerThresholdRequest(
         img,
-        CellProfilerThresholdSettings.from_options(
+        CellProfilerThresholdSettings(
             use_advanced_settings=use_advanced_settings,
             threshold_scope=threshold_scope,
             threshold_method=threshold_method,

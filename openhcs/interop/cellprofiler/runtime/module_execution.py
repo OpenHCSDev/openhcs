@@ -971,7 +971,7 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
                 if matched_output[0] is measurement_output_plan
             )
             matched_plan, matched_spec, matched_value = measurement_output
-            measurement_record_request = CellProfilerOutputRecordRequest.for_output(
+            measurement_record_request = CellProfilerOutputRecordRequest(
                 callable_contract=self.callable_contract,
                 active_input_edges=tuple(
                     cellprofiler_runtime.request.artifact_inputs.values()

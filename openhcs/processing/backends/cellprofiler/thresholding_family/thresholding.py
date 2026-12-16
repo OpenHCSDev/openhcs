@@ -141,9 +141,9 @@ def cellprofiler_threshold(
     proven_unit_interval_scale: int | None = None,
 ) -> tuple[np.ndarray, float, float]:
     """Apply CellProfiler threshold semantics without a CP workspace."""
-    computed = CellProfilerThresholdRequest.for_image(
+    computed = CellProfilerThresholdRequest(
         image,
-        CellProfilerThresholdSettings.from_options(
+        CellProfilerThresholdSettings(
             use_advanced_settings=use_advanced_settings,
             threshold_scope=threshold_scope,
             threshold_method=threshold_method,
@@ -222,7 +222,7 @@ def threshold(
     proven_unit_interval_scale = unit_interval_scale_for_threshold_selection(
         image, metadata
     )
-    settings = CellProfilerThresholdSettings.from_options(
+    settings = CellProfilerThresholdSettings(
         use_advanced_settings=use_advanced_settings,
         threshold_scope=threshold_scope,
         threshold_method=threshold_method,
@@ -244,7 +244,7 @@ def threshold(
     ).with_threshold_module_controls(
         automatic=automatic, predefined_threshold=predefined_threshold
     )
-    threshold_result = CellProfilerThresholdRequest.for_image(
+    threshold_result = CellProfilerThresholdRequest(
         image,
         settings,
         image_mask=mask,

@@ -131,46 +131,31 @@ class NapariMountedRouteControlAction(NapariAppliedFrameControlAction):
     ]:
         """Select original image planes through the existing semantic axis owner."""
         presentation = dimension_state.presentation
-        if presentation is None:
-            if request.axis_indices:
-                raise ValueError(
-                    "Image axis_indices require a route with semantic axis projection."
-                )
-            return tuple(
-                (item, item.data, dict(item.address.components), (), ())
-                for item in items
+        if presentation is None and request.axis_indices:
+            raise ValueError(
+                "Image axis_indices require a route with semantic axis projection."
             )
-        aggregate_bindings = presentation.aggregate_axis_bindings
-        records = []
-        for item in items:
-            item_bindings = aggregate_bindings.for_item(item)
-            for (
-                aggregate_indices
-            ) in NapariViewerPayloadProjection.aggregate_index_tuples(
-                aggregate_bindings
-            ):
-                components = item_bindings.component_values(aggregate_indices)
-                axis_indices = presentation.projection.coordinate_index(
-                    components, context="Napari image payload selection"
-                )
-                if not presentation.route_local_component_indices_match(
+        predicate = (
+            (lambda _idx: True)
+            if presentation is None
+            else (
+                lambda axis_indices: presentation.route_local_component_indices_match(
                     axis_indices,
                     request.axis_indices,
                     context="Viewer image axis_indices",
-                ):
-                    continue
-                records.append(
-                    (
-                        item,
-                        NapariViewerPayloadProjection.aggregate_data_slice(
-                            item.data, aggregate_indices
-                        ),
-                        dict(components),
-                        axis_indices,
-                        aggregate_indices,
-                    )
                 )
-        return tuple(records)
+            )
+        )
+        return tuple(
+            record
+            for item in items
+            for record in NapariViewerPayloadProjection.projected_item_slices(
+                item,
+                dimension_state,
+                context="Napari image payload selection",
+                predicate=predicate,
+            )
+        )
 
 
 class NapariFeatureMeasurementControlAction(

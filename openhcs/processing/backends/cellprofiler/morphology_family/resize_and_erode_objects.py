@@ -272,6 +272,40 @@ def erode_objects(
     )
 
 
+def _finalize_resized_labels(
+    image: np.ndarray,
+    source_labels: ObjectLabelValue,
+    resized_labels: np.ndarray,
+    stats: ResizeObjectsStats | ResizeObjects3DStats,
+    domain_declaration: PresentObjectLabelIdsDomainDeclaration | ExplicitObjectLabelDomainDeclaration,
+) -> tuple[
+    np.ndarray,
+    DataclassMeasurementColumnarRows,
+    ObjectLabelValue,
+    DirectedObjectRelationshipPayload,
+]:
+    output_labels = object_label_value_with_dense_labels(
+        source_labels,
+        resized_labels,
+        domain_declaration=domain_declaration,
+        source_spatial_domain=(
+            source_labels.object_label_source_spatial_domain().with_spatial_resize(
+                resized_labels.shape[-2:]
+            )
+        ),
+    )
+    output_labels = output_labels.with_variants(
+        output_labels.variant_data,
+        parent_image_source_voxel_spacing=SourceVoxelSpacing(),
+    )
+    return (
+        image,
+        DataclassMeasurementColumnarRows((stats,), row_type=type(stats)),
+        output_labels,
+        object_label_identity_lineage_payload(source_labels, output_labels),
+    )
+
+
 @numpy_decorator(contract=Pure2DContract)
 @special_inputs("labels")
 def resize_objects(
@@ -297,10 +331,9 @@ def resize_objects(
             output width and height.
     """
     source_labels = labels
-    labels = object_label_dense_array(source_labels, dtype=np.int32)
-    original_shape = labels.shape
-    request = ResizeObjectsRequest.from_options(
-        labels,
+    dense = object_label_dense_array(source_labels, dtype=np.int32)
+    request = ResizeObjectsRequest(
+        labels=dense,
         method=method,
         factor_x=factor_x,
         factor_y=factor_y,
@@ -309,37 +342,22 @@ def resize_objects(
         height=height,
         planes=planes,
     )
-    resized_labels = resize_object_labels_nearest(labels, request.zoom_factors())
+    resized_labels = resize_object_labels_nearest(dense, request.zoom_factors())
     unique_labels = np.unique(resized_labels)
-    object_count = len(unique_labels[unique_labels > 0])
     stats = ResizeObjectsStats(
         slice_index=0,
-        original_height=original_shape[-2],
-        original_width=original_shape[-1],
+        original_height=dense.shape[-2],
+        original_width=dense.shape[-1],
         new_height=resized_labels.shape[-2],
         new_width=resized_labels.shape[-1],
-        object_count=object_count,
+        object_count=len(unique_labels[unique_labels > 0]),
     )
-    output_labels = object_label_value_with_dense_labels(
+    return _finalize_resized_labels(
+        image,
         source_labels,
         resized_labels,
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
-        source_spatial_domain=(
-            source_labels.object_label_source_spatial_domain().with_spatial_resize(
-                resized_labels.shape[-2:]
-            )
-        ),
-    )
-    output_labels = output_labels.with_variants(
-        output_labels.variant_data,
-        parent_image_source_voxel_spacing=SourceVoxelSpacing(),
-    )
-    relationship = object_label_identity_lineage_payload(source_labels, output_labels)
-    return (
-        image,
-        DataclassMeasurementColumnarRows((stats,), row_type=ResizeObjectsStats),
-        output_labels,
-        relationship,
+        stats,
+        PresentObjectLabelIdsDomainDeclaration(),
     )
 
 
@@ -369,10 +387,9 @@ def resize_objects_3d(
             explicit plane, height, and width shape.
     """
     source_labels = labels
-    labels = object_label_dense_array(source_labels, dtype=np.int32)
-    original_shape = labels.shape
-    request = ResizeObjectsRequest.from_options(
-        labels,
+    dense = object_label_dense_array(source_labels, dtype=np.int32)
+    request = ResizeObjectsRequest(
+        labels=dense,
         method=method,
         factor_x=factor_x,
         factor_y=factor_y,
@@ -381,41 +398,26 @@ def resize_objects_3d(
         height=height,
         planes=planes,
     )
-    resized_labels = resize_object_labels_nearest(labels, request.zoom_factors())
+    resized_labels = resize_object_labels_nearest(dense, request.zoom_factors())
     output_ids = ObjectLabelIdDomainStrategy.for_value(resized_labels).present_ids(
         resized_labels
     )
-    object_count = len(output_ids)
     stats = ResizeObjects3DStats(
         slice_index=0,
-        original_depth=original_shape[0],
-        original_height=original_shape[1],
-        original_width=original_shape[2],
+        original_depth=dense.shape[0],
+        original_height=dense.shape[1],
+        original_width=dense.shape[2],
         new_depth=resized_labels.shape[0],
         new_height=resized_labels.shape[1],
         new_width=resized_labels.shape[2],
-        object_count=object_count,
+        object_count=len(output_ids),
     )
-    output_labels = object_label_value_with_dense_labels(
+    return _finalize_resized_labels(
+        image,
         source_labels,
         resized_labels,
-        domain_declaration=ExplicitObjectLabelDomainDeclaration(
+        stats,
+        ExplicitObjectLabelDomainDeclaration(
             ObjectLabelDomain(declared_object_ids=output_ids)
         ),
-        source_spatial_domain=(
-            source_labels.object_label_source_spatial_domain().with_spatial_resize(
-                resized_labels.shape[-2:]
-            )
-        ),
-    )
-    output_labels = output_labels.with_variants(
-        output_labels.variant_data,
-        parent_image_source_voxel_spacing=SourceVoxelSpacing(),
-    )
-    relationship = object_label_identity_lineage_payload(source_labels, output_labels)
-    return (
-        image,
-        DataclassMeasurementColumnarRows((stats,), row_type=ResizeObjects3DStats),
-        output_labels,
-        relationship,
     )
