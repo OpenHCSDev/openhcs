@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 from arraypipe.payload.runtime_image_values import (
     ImagePayloadMetadata,
@@ -17,9 +15,6 @@ from openhcs.processing.backends.cellprofiler.image_processing.alignment_mutual_
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
-)
-from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
-    ImageOptionalMaskFieldsMixin,
 )
 
 
@@ -64,52 +59,25 @@ class AlignmentBackendStrategy(
         )
 
 
-@dataclass(frozen=True)
-class AlignOutputRequest(ImageOptionalMaskFieldsMixin):
-    """Nominal request for applying one Align output geometry."""
-
-    metadata: ImagePayloadMetadata
-    offset: tuple[int, int]
-    shape: tuple[int, int]
-
-    @classmethod
-    def payload_for(
-        cls,
-        *,
-        image: np.ndarray,
-        mask: np.ndarray | None,
-        metadata: ImagePayloadMetadata,
-        offset: tuple[int, int],
-        shape: tuple[int, int],
-    ) -> np.ndarray | MaskedImagePayload:
-        return cls(
-            image=image,
-            mask=mask,
-            metadata=metadata,
-            offset=offset,
-            shape=shape,
-        ).aligned_payload()
-
-    def aligned_payload(self) -> np.ndarray | MaskedImagePayload:
-        output_shape = tuple(self.shape) + tuple(np.asarray(self.image).shape[2:])
-        output = np.zeros(output_shape, dtype=np.asarray(self.image).dtype)
-        source_view, output_view = offset_slice(
-            np.asarray(self.image), output, *self.offset
-        )
-        output_view[...] = source_view
-        source_mask = (
-            np.ones(np.asarray(self.image).shape[:2], dtype=bool)
-            if self.mask is None
-            else np.asarray(self.mask, dtype=bool)
-        )
-        output_mask = np.zeros(tuple(self.shape), dtype=bool)
-        source_mask_view, output_mask_view = offset_slice(
-            source_mask, output_mask, *self.offset
-        )
-        output_mask_view[...] = source_mask_view
-        return self.metadata.payload_with(
-            output, None if np.all(output_mask) else output_mask
-        )
+def align_output_payload(
+    *,
+    image: np.ndarray,
+    mask: np.ndarray,
+    metadata: ImagePayloadMetadata,
+    offset: tuple[int, int],
+    shape: tuple[int, int],
+) -> np.ndarray | MaskedImagePayload:
+    """Apply one Align output geometry to an image and 2-D mask."""
+    image_array = np.asarray(image)
+    output_shape = tuple(shape) + tuple(image_array.shape[2:])
+    output = np.zeros(output_shape, dtype=image_array.dtype)
+    source_view, output_view = offset_slice(image_array, output, *offset)
+    output_view[...] = source_view
+    source_mask = np.asarray(mask, dtype=bool)
+    output_mask = np.zeros(tuple(shape), dtype=bool)
+    source_mask_view, output_mask_view = offset_slice(source_mask, output_mask, *offset)
+    output_mask_view[...] = source_mask_view
+    return metadata.payload_with(output, None if np.all(output_mask) else output_mask)
 
 
 def cross_correlation_offset(

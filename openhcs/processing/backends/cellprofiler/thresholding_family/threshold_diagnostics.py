@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 from abc import abstractmethod
 from dataclasses import dataclass
-from typing import ClassVar
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
@@ -12,9 +11,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
-)
-from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
-    ImageOptionalMaskFieldsMixin,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     _numpy_threshold_sum_of_entropies,
@@ -34,7 +30,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _histogram_entropy_numba,
     _threshold_weighted_variance_from_sums,
 )
-from arraypipe.registry import KeyedAutoRegistry
 
 
 class QuantizedThresholdDiagnosticContext(NamedTuple):
@@ -350,11 +345,11 @@ class NumpyThresholdDiagnosticsBackendStrategy(NativeNumpyBackend, ThresholdDiag
 
 
 @dataclass(frozen=True)
-class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
+class ThresholdDiagnosticRequest:
     """Typed inputs for one CellProfiler threshold diagnostic measurement."""
 
-    backend: NumbaNumpyThresholdDiagnosticsBackendStrategy
-    domain: type[ThresholdDiagnosticDomain]
+    image: np.ndarray
+    mask: np.ndarray | None
     binary_image: np.ndarray
     proven_unit_interval_scale: int | None
 
@@ -362,7 +357,6 @@ class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
     def from_inputs(
         cls,
         *,
-        backend: NumbaNumpyThresholdDiagnosticsBackendStrategy,
         image: np.ndarray,
         mask: np.ndarray | None = None,
         binary_image: np.ndarray,
@@ -385,8 +379,6 @@ class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
             )
         )
         return cls(
-            backend=backend,
-            domain=ThresholdDiagnosticDomain.of_rank(image_array.ndim),
             image=image_array,
             mask=mask_array,
             binary_image=binary_array,
@@ -409,47 +401,6 @@ class ThresholdDiagnosticRequest(ImageOptionalMaskFieldsMixin):
                 return (float(weighted_variance), float(sum_of_entropies))
         weighted_variance, sum_of_entropies = _threshold_diagnostics_unmasked_finite_numba(flat_image, flat_binary, noise)
         return (float(weighted_variance), float(sum_of_entropies))
-
-
-class ThresholdDiagnosticDomain(KeyedAutoRegistry, registry_key="name"):
-    """Image domain CellProfiler threshold diagnostics are measured in.
-
-    Each domain is a subclass that applies the diagnostics in that domain.
-    """
-
-    __registry__: ClassVar[dict[str, type[ThresholdDiagnosticDomain]]] = {}
-
-    name: ClassVar[str | None]
-
-    @staticmethod
-    def of_rank(ndim: int) -> type[ThresholdDiagnosticDomain]:
-        """Planar images use the 2-D path; every other rank is one image."""
-        return PlanarThresholdDiagnostics if ndim == 2 else WholeImageThresholdDiagnostics
-
-    @classmethod
-    @abstractmethod
-    def diagnostics(cls, request: ThresholdDiagnosticRequest) -> tuple[float, float]:
-        """Return weighted variance and sum of entropies for ``request``."""
-
-
-class PlanarThresholdDiagnostics(ThresholdDiagnosticDomain):
-    """Use the optimized 2-D backend path for planar CellProfiler images."""
-
-    name = "planar_image"
-
-    @classmethod
-    def diagnostics(cls, request: ThresholdDiagnosticRequest) -> tuple[float, float]:
-        return request.backend.diagnostics_planar(request)
-
-
-class WholeImageThresholdDiagnostics(ThresholdDiagnosticDomain):
-    """Measure ND images as one CellProfiler image domain."""
-
-    name = "nd_image"
-
-    @classmethod
-    def diagnostics(cls, request: ThresholdDiagnosticRequest) -> tuple[float, float]:
-        return request.backend.diagnostics_whole_image(request)
 
 
 class NumbaNumpyThresholdDiagnosticsBackendStrategy(
@@ -510,13 +461,14 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
         proven_unit_interval_scale: int | None = None,
     ) -> tuple[float, float]:
         request = ThresholdDiagnosticRequest.from_inputs(
-            backend=self,
             image=image,
             mask=mask,
             binary_image=binary_image,
             proven_unit_interval_scale=proven_unit_interval_scale,
         )
-        return request.domain.diagnostics(request)
+        if request.image.ndim == 2:
+            return self.diagnostics_planar(request)
+        return self.diagnostics_whole_image(request)
 
     def diagnostics_planar(
         self,

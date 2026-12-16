@@ -30,7 +30,6 @@ from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )
-from metaclass_registry.strategies import enum_member_with_payload
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
@@ -1042,123 +1041,147 @@ class ClassifyObjectsSingleMeasurementModule(
         )
 
 
-class _ClassificationMethodBehavior(ABC):
-    """Case-owned projections attached to the original parsed-mode member."""
-
-    @abstractmethod
-    def bind_settings(
-        self,
-        module_type: type[ClassifyObjectsSingleMeasurementModule],
-        module: ModuleBlock,
-        binder: SettingsBinder,
-    ) -> Mapping[str, object]:
-        """Bind this mode through the concrete module's existing setting hook."""
-
-    @abstractmethod
-    def classified_image_outputs(
-        self,
-        module_type: type[ClassifyObjectsSingleMeasurementModule],
-        module: ModuleBlock,
-    ) -> tuple[ClassifiedImageOutput, ...]:
-        """Project this mode's concrete module image-output hook."""
-
-    @abstractmethod
-    def finalize_mode_blocks(
-        self,
-        module_type: type[ClassifyObjectsSingleMeasurementModule],
-        blocks: tuple[ModuleBlock, ...],
-        invocation: NormalizedFunctionItem,
-    ) -> tuple[ModuleBlock, ...]:
-        """Complete this mode after the shared template emits its literal."""
+def _bind_single_measurement_settings(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    module: ModuleBlock,
+    binder: SettingsBinder,
+) -> Mapping[str, object]:
+    return module_type._single_measurement_kwargs(module, binder)
 
 
-class _SingleMeasurementClassificationMethodBehavior(_ClassificationMethodBehavior):
-    """Scalar or repeated-rule settings and the original scalar output tail."""
+def _bind_two_measurement_settings(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    module: ModuleBlock,
+    binder: SettingsBinder,
+) -> Mapping[str, object]:
+    return module_type._two_measurement_kwargs(module, binder)
 
-    def bind_settings(self, module_type, module, binder):
-        return module_type._single_measurement_kwargs(module, binder)
 
-    def classified_image_outputs(self, module_type, module):
-        return module_type._single_measurement_classified_image_outputs(module)
+def _single_measurement_classified_image_outputs(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    module: ModuleBlock,
+) -> tuple[ClassifiedImageOutput, ...]:
+    return module_type._single_measurement_classified_image_outputs(module)
 
-    def finalize_mode_blocks(self, module_type, blocks, invocation):
-        rules = SingleMeasurementClassificationRule.coerce_optional_tuple(
-            invocation.kwargs_dict.get("classification_rules")
+
+def _two_measurement_classified_image_outputs(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    module: ModuleBlock,
+) -> tuple[ClassifiedImageOutput, ...]:
+    return module_type._two_measurement_classified_image_outputs(module)
+
+
+def _finalize_single_measurement_blocks(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    blocks: tuple[ModuleBlock, ...],
+    invocation: NormalizedFunctionItem,
+) -> tuple[ModuleBlock, ...]:
+    rules = SingleMeasurementClassificationRule.coerce_optional_tuple(
+        invocation.kwargs_dict.get("classification_rules")
+    )
+    if not rules:
+        retained_image_name = normalized_symbol_name(
+            str(invocation.kwargs_dict.get("retained_image_name") or "")
         )
-        if not rules:
-            retained_image_name = normalized_symbol_name(
-                str(invocation.kwargs_dict.get("retained_image_name") or "")
-            )
-            return tuple(
-                module_type._block_with_scalar_classification_output(
-                    block, retained_image_name=retained_image_name
-                )
-                for block in blocks
-            )
         return tuple(
-            replace(
-                block,
-                setting_records=[
-                    *(
-                        record
-                        for record in block.iter_settings()
-                        if not module_type._single_group_setting_name(record.name)
-                        and not setting_name_matches(record.name, "Hidden")
-                    ),
-                    ModuleSetting("Hidden", str(len(rules))),
-                    *(
-                        record
-                        for rule in rules
-                        for record in module_type._single_rule_setting_records(rule)
-                    ),
-                ],
+            module_type._block_with_scalar_classification_output(
+                block, retained_image_name=retained_image_name
             )
             for block in blocks
         )
+    return tuple(
+        replace(
+            block,
+            setting_records=[
+                *(
+                    record
+                    for record in block.iter_settings()
+                    if not module_type._single_group_setting_name(record.name)
+                    and not setting_name_matches(record.name, "Hidden")
+                ),
+                ModuleSetting("Hidden", str(len(rules))),
+                *(
+                    record
+                    for rule in rules
+                    for record in module_type._single_rule_setting_records(rule)
+                ),
+            ],
+        )
+        for block in blocks
+    )
 
 
-class _TwoMeasurementClassificationMethodBehavior(_ClassificationMethodBehavior):
-    """Paired settings and outputs, with no scalar rule reconstruction tail."""
-
-    def bind_settings(self, module_type, module, binder):
-        return module_type._two_measurement_kwargs(module, binder)
-
-    def classified_image_outputs(self, module_type, module):
-        return module_type._two_measurement_classified_image_outputs(module)
-
-    def finalize_mode_blocks(self, module_type, blocks, invocation):
-        return blocks
+def _finalize_two_measurement_blocks(
+    module_type: type[ClassifyObjectsSingleMeasurementModule],
+    blocks: tuple[ModuleBlock, ...],
+    invocation: NormalizedFunctionItem,
+) -> tuple[ModuleBlock, ...]:
+    del module_type, invocation
+    return blocks
 
 
 class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ClassifyObjects measurement-count mode."""
 
-    _behavior: _ClassificationMethodBehavior
+    _bind_settings_fn: Callable[
+        [type[ClassifyObjectsSingleMeasurementModule], ModuleBlock, SettingsBinder],
+        Mapping[str, object],
+    ]
+    _classified_image_outputs_fn: Callable[
+        [type[ClassifyObjectsSingleMeasurementModule], ModuleBlock],
+        tuple[ClassifiedImageOutput, ...],
+    ]
+    _finalize_mode_blocks_fn: Callable[
+        [
+            type[ClassifyObjectsSingleMeasurementModule],
+            tuple[ModuleBlock, ...],
+            NormalizedFunctionItem,
+        ],
+        tuple[ModuleBlock, ...],
+    ]
     cellprofiler_literals: tuple[str, ...]
 
     def __new__(
         cls,
         absorbed_value: str,
-        behavior: _ClassificationMethodBehavior,
+        bind_settings_fn: Callable[
+            [type[ClassifyObjectsSingleMeasurementModule], ModuleBlock, SettingsBinder],
+            Mapping[str, object],
+        ],
+        classified_image_outputs_fn: Callable[
+            [type[ClassifyObjectsSingleMeasurementModule], ModuleBlock],
+            tuple[ClassifiedImageOutput, ...],
+        ],
+        finalize_mode_blocks_fn: Callable[
+            [
+                type[ClassifyObjectsSingleMeasurementModule],
+                tuple[ModuleBlock, ...],
+                NormalizedFunctionItem,
+            ],
+            tuple[ModuleBlock, ...],
+        ],
         *cellprofiler_literals: str,
     ) -> ClassificationMethod:
-        member = enum_member_with_payload(
-            cls,
-            absorbed_value,
-            payload_attribute="cellprofiler_literals",
-            payload=(absorbed_value, *cellprofiler_literals),
-        )
-        member._behavior = behavior
+        member = object.__new__(cls)
+        member._value_ = absorbed_value
+        member.cellprofiler_literals = (absorbed_value, *cellprofiler_literals)
+        member._bind_settings_fn = bind_settings_fn
+        member._classified_image_outputs_fn = classified_image_outputs_fn
+        member._finalize_mode_blocks_fn = finalize_mode_blocks_fn
         return member
 
     SINGLE_MEASUREMENT = (
         "single_measurement",
-        _SingleMeasurementClassificationMethodBehavior(),
+        _bind_single_measurement_settings,
+        _single_measurement_classified_image_outputs,
+        _finalize_single_measurement_blocks,
         "Single measurement",
     )
     TWO_MEASUREMENTS = (
         "two_measurements",
-        _TwoMeasurementClassificationMethodBehavior(),
+        _bind_two_measurement_settings,
+        _two_measurement_classified_image_outputs,
+        _finalize_two_measurement_blocks,
         "Pair of measurements",
         "Two measurements",
     )
@@ -1182,14 +1205,14 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
         module: ModuleBlock,
         binder: SettingsBinder,
     ) -> Mapping[str, object]:
-        return self._behavior.bind_settings(module_type, module, binder)
+        return self._bind_settings_fn(module_type, module, binder)
 
     def classified_image_outputs(
         self,
         module_type: type[ClassifyObjectsSingleMeasurementModule],
         module: ModuleBlock,
     ) -> tuple[ClassifiedImageOutput, ...]:
-        return self._behavior.classified_image_outputs(module_type, module)
+        return self._classified_image_outputs_fn(module_type, module)
 
     def require_callable(
         self,
@@ -1238,7 +1261,7 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
             )
             for block in blocks
         )
-        return self._behavior.finalize_mode_blocks(module_type, blocks, invocation)
+        return self._finalize_mode_blocks_fn(module_type, blocks, invocation)
 
 
 @dataclass(frozen=True, slots=True)

@@ -23,7 +23,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.grid import FragmentMatchedLiteral
+from openhcs.processing.backends.cellprofiler.segmentation.grid import match_fragment_literal
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     ShapeChoice,
@@ -32,7 +32,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
 
 def _shape_choice(value: str) -> ShapeChoice:
     return ShapeChoice(
-        FragmentMatchedLiteral.match(
+        match_fragment_literal(
             value,
             {
                 ("rectangle",): ShapeChoice.RECTANGLE.value,

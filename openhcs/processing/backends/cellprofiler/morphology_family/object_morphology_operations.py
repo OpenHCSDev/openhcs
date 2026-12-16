@@ -36,7 +36,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import HoleRemovalDiameterPolicy
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import remove_holes_by_diameter
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
     ExpandShrinkMode,
     FillMode,
@@ -167,13 +167,13 @@ class RemoveHolesModule(
 @numpy_decorator(contract=Pure2DContract)
 def remove_holes(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill binary holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy(image=image, diameter=diameter, volumetric=False).apply()
+    return remove_holes_by_diameter(image, diameter, volumetric=False)
 
 
 @numpy_decorator(contract=Pure3DContract)
 def remove_holes_3d(image: np.ndarray, diameter: float = 1.0) -> np.ndarray:
     """Fill volumetric holes smaller than the CellProfiler diameter threshold."""
-    return HoleRemovalDiameterPolicy(image=image, diameter=diameter, volumetric=True).apply()
+    return remove_holes_by_diameter(image, diameter, volumetric=True)
 
 
 def prepare_expand_or_shrink_objects() -> None:

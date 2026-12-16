@@ -60,7 +60,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import MidpointPreservationPolicy
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import preserve_missing_labels
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
     ResizeObjectsMethod,
     resize_objects_request_zoom_factors,
@@ -235,13 +235,13 @@ def erode_objects(
             np.asarray(eroded_labels, dtype=np.int64),
             assume_unique=True,
         )
-        preservation = MidpointPreservationPolicy.for_footprint(footprint)
-        eroded = preservation.preserve_missing_labels(labels, eroded, missing_labels)
+        eroded = preserve_missing_labels(
+            labels, eroded, missing_labels, footprint=footprint
+        )
         runtime_profiler.log(
             "erode_objects_preserve_midpoints",
             time.perf_counter() - phase_started_at,
             missing=len(missing_labels),
-            policy=type(preservation).__name__,
         )
         output_labels = input_labels
     else:

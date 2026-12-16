@@ -5,7 +5,6 @@ import numpy as np
 from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (
-    FOOTPRINT_OFFSET_2D_POLICY,
     FootprintOffsetTable,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
@@ -571,16 +570,14 @@ class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrate
         footprint_2d = pad_footprint(
             footprint_array.reshape(footprint_array.shape[-2:]), pad_end=False
         )
-        first_offsets = FootprintOffsetTable.from_footprint(
-            footprint_2d, dimension_policy=FOOTPRINT_OFFSET_2D_POLICY
-        )
+        first_offsets = FootprintOffsetTable.from_footprint(footprint_2d)
         # Singleton spans eliminate no horizontal neighbor visits. Rectangular
         # footprints above stay native as well; odd rectangles already use
         # SciPy's separable filters, while even ones are excluded conservatively.
         if all(first == last for _, first, last in first_offsets.horizontal_spans()):
             return native_operation(image_array, footprint_array)
         second_offsets = FootprintOffsetTable.from_footprint(
-            mirror_footprint(footprint_2d), dimension_policy=FOOTPRINT_OFFSET_2D_POLICY
+            mirror_footprint(footprint_2d)
         )
         intermediate = first_offsets.grayscale_extremum(
             image_array, maximum=first_pass_is_dilation

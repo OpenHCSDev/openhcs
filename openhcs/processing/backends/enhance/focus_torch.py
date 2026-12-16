@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
 # Import torch modules as optional dependencies
 from arraypipe.memory import torch as torch_decorator
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.processing.backends.torch_projections import TorchImageProjectionFields
 from arraypipe.util.import_utils import optional_import_placeholder
 
 F = optional_import_placeholder("torch.nn.functional") if torch else None
@@ -38,22 +36,6 @@ FOCUS_SHARPNESS_METHODS: dict[
 }
 
 
-@dataclass(frozen=True, slots=True)
-class LaplacianImageProjection(TorchImageProjectionFields):
-    """Project supported 2D/3D/4D inputs to conv2d image layout."""
-
-    @classmethod
-    def _prepare_tensor(cls, tensor: torch.Tensor) -> torch.Tensor:
-        return tensor
-
-    @classmethod
-    def _normalize_batched_tensor(cls, tensor: torch.Tensor) -> torch.Tensor:
-        return tensor
-
-    def _should_squeeze_channel(self) -> bool:
-        return self.image.shape[1] == 1
-
-
 def laplacian(image: torch.Tensor) -> torch.Tensor:
     """Applies a 2D Laplacian filter."""
     # Input image is expected to be [N, C, H, W] or [C, H, W] or [H, W]
@@ -63,13 +45,25 @@ def laplacian(image: torch.Tensor) -> torch.Tensor:
     )
     kernel = kernel.reshape(1, 1, 3, 3)  # For a single channel input/output
 
-    projection = LaplacianImageProjection.from_image(image)
+    orig_ndim = image.ndim
+    if orig_ndim == 2:
+        batched = image.unsqueeze(0).unsqueeze(0)
+    elif orig_ndim in (3, 4):
+        batched = image
+    else:
+        raise ValueError(
+            f"Unsupported laplacian input ndim: {orig_ndim} (expected 2, 3, or 4)."
+        )
 
     # Apply convolution. Assuming input channel is 1.
     # If input has multiple channels, need to apply laplacian to each or convert to grayscale.
     # The calling context passes [Z, 1, H, W], so in_channels is 1.
-    laplacian_img = F.conv2d(projection.image, kernel, padding=1)
-    return projection.restore(laplacian_img)
+    laplacian_img = F.conv2d(batched, kernel, padding=1)
+    if orig_ndim == 2:
+        return laplacian_img.squeeze(0).squeeze(0)
+    if orig_ndim == 3 and batched.shape[1] == 1:
+        return laplacian_img.squeeze(1)
+    return laplacian_img
 
 
 @torch_decorator

@@ -63,16 +63,6 @@ class AnnotatedSliceObjectCountStatsMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ImageOptionalMaskFieldsMixin:
-    """Shared image array and optional mask array fields."""
-
-    __slots__ = ()
-
-    image: np.ndarray
-    mask: np.ndarray | None
-
-
-@dataclass(frozen=True, kw_only=True)
 class SourceOutputImageNamesFieldsMixin:
     """Shared source and output image name fields."""
 

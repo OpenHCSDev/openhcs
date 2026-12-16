@@ -61,7 +61,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.processing.backends.cellprofiler.image_processing.alignment_backends import (
     AlignmentBackendStrategy,
-    AlignOutputRequest,
+    align_output_payload,
     cross_correlation_offset,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -686,11 +686,11 @@ def _align_spatial_mask(
     payload: ImagePayload,
     image: np.ndarray,
     metadata: ImagePayloadMetadata,
-) -> np.ndarray | None:
+) -> np.ndarray:
     """Return a 2-D mask using the image plane's declared channel axis."""
     mask = payload.mask
     if mask is None:
-        return None
+        return np.ones(image.shape[:2], dtype=bool)
     mask_array = metadata.mask_domain(image).broadcast_to_data(mask)
     channel_axis = metadata.axis_index(ColourAxis, image)
     if channel_axis is not None:
@@ -792,16 +792,8 @@ def align(
         registration_images[0],
         registration_images[1],
         method=method,
-        first_mask=(
-            np.ones(registration_images[0].shape, dtype=bool)
-            if masks[0] is None
-            else masks[0]
-        ),
-        second_mask=(
-            np.ones(registration_images[1].shape, dtype=bool)
-            if masks[1] is None
-            else masks[1]
-        ),
+        first_mask=masks[0],
+        second_mask=masks[1],
         alignment_backend_provider=alignment_backend_provider,
     )
     offsets, shapes = crop_mode.apply(
@@ -809,14 +801,14 @@ def align(
         (first_image.shape[:2], second_image.shape[:2]),
     )
     outputs = [
-        AlignOutputRequest.payload_for(
+        align_output_payload(
             image=first_image,
             mask=masks[0],
             metadata=metadata[0],
             offset=offsets[0],
             shape=shapes[0],
         ),
-        AlignOutputRequest.payload_for(
+        align_output_payload(
             image=second_image,
             mask=masks[1],
             metadata=metadata[1],
@@ -846,7 +838,7 @@ def align(
             crop_mode=crop_mode,
         )
         outputs.append(
-            AlignOutputRequest.payload_for(
+            align_output_payload(
                 image=additional_image,
                 mask=additional_mask,
                 metadata=additional_metadata,

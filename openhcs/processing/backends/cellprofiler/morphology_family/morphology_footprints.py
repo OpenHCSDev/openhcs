@@ -88,30 +88,6 @@ class BinaryShrinkPattern:
 
 
 @dataclass(frozen=True)
-class FootprintOffsetDimensionPolicy:
-    """Allowed footprint dimensionality and failure message for offset tables."""
-
-    supported_dimensions: tuple[int, ...]
-    message: str
-
-    def validate(self, footprint: np.ndarray) -> None:
-        if footprint.ndim not in self.supported_dimensions:
-            raise NotImplementedError(self.message)
-
-
-FOOTPRINT_OFFSET_2D_POLICY = FootprintOffsetDimensionPolicy(
-    supported_dimensions=(2,),
-    message="CellProfiler-compatible morphology currently supports 2-D footprints.",
-)
-
-
-FOOTPRINT_OFFSET_2D_OR_3D_POLICY = FootprintOffsetDimensionPolicy(
-    supported_dimensions=(2, 3),
-    message="CellProfiler-compatible morphology currently supports 2-D and 3-D footprints.",
-)
-
-
-@dataclass(frozen=True)
 class FootprintOffsetTable:
     """Centered footprint geometry for native and Numba morphology kernels."""
 
@@ -119,10 +95,17 @@ class FootprintOffsetTable:
 
     @classmethod
     def from_footprint(
-        cls, footprint: np.ndarray, *, dimension_policy: FootprintOffsetDimensionPolicy
+        cls,
+        footprint: np.ndarray,
+        *,
+        supported_dimensions: tuple[int, ...] = (2,),
     ) -> FootprintOffsetTable:
         footprint_array = np.asarray(footprint, dtype=bool)
-        dimension_policy.validate(footprint_array)
+        if footprint_array.ndim not in supported_dimensions:
+            dims = " and ".join(f"{dim}-D" for dim in supported_dimensions)
+            raise NotImplementedError(
+                f"CellProfiler-compatible morphology currently supports {dims} footprints."
+            )
         center = np.asarray(footprint_array.shape, dtype=np.int64) // 2
         coords = np.argwhere(footprint_array).astype(np.int64)
         return cls(np.ascontiguousarray(coords - center))
