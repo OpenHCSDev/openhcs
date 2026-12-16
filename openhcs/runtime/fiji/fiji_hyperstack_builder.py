@@ -9,19 +9,175 @@ from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
 from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
-from openhcs.runtime.fiji.fiji_image_stacks import (
-    FijiImageStackBuilder,
-    extract_2d_plane,
-    fiji_image_intensity_range,
-    fiji_target_spatial_shape,
-    pad_plane_to_shape,
-)
+from collections.abc import Sequence
+from dataclasses import field
+from typing import ClassVar
+import numpy as np
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.fiji.fiji_wire_models import (
-    FijiDisplayRanges,
+    FijiCoordinateKey,
     FijiHyperstackCoordinates,
 )
 from openhcs.runtime.fiji.fiji_wire_payloads import FijiImagePayload
+from openhcs.runtime.fiji.fiji_wire_models import (
+    FijiDisplayRanges,
+)
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
+
+
+def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
+    """Extract a 2D plane from a 2D or 3D Fiji image array."""
+    if np_data.ndim == 3:
+        return np_data[np_data.shape[0] // 2]
+    return np_data
+
+def pad_plane_to_shape(
+    np_data: np.ndarray,
+    target_height: int,
+    target_width: int,
+) -> np.ndarray:
+    """Zero-pad a 2D Fiji plane to the target spatial shape."""
+    current_height, current_width = np_data.shape[-2:]
+    if current_height == target_height and current_width == target_width:
+        return np_data
+
+    if current_height > target_height or current_width > target_width:
+        raise ValueError(
+            f"Cannot pad plane {(current_height, current_width)} "
+            f"to smaller target {(target_height, target_width)}"
+        )
+
+    padded = np.zeros((target_height, target_width), dtype=np_data.dtype)
+    padded[:current_height, :current_width] = np_data
+    return padded
+
+def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, int]:
+    """Compute the maximum (height, width) across Fiji image payloads."""
+    max_height = 0
+    max_width = 0
+    for image in images:
+        height, width = extract_2d_plane(image.data).shape[-2:]
+        max_height = max(max_height, height)
+        max_width = max(max_width, width)
+    return max_height, max_width
+
+class FijiImageStackBuilder:
+    """Create an ImageJ ImageStack from typed Fiji image planes."""
+
+    PLANES_PER_WORK_UNIT: ClassVar[int] = 32
+
+    image_planes: dict[FijiCoordinateKey, np.ndarray]
+    coordinates: FijiHyperstackCoordinates
+    height: int = field(kw_only=True)
+    width: int = field(kw_only=True)
+
+    @classmethod
+    def from_images(
+        cls,
+        images,
+        *,
+        coordinates: FijiHyperstackCoordinates,
+        width: int,
+        height: int,
+    ) -> FijiImageStackBuilder:
+        """Build a stack builder directly from raw image items and hyperstack coordinates."""
+        return cls(
+            image_planes={
+                coordinates.key(item.metadata): item.data for item in images
+            },
+            coordinates=coordinates,
+            width=width,
+            height=height,
+        )
+
+    def _slice_label(self, key: FijiCoordinateKey) -> str:
+        label_parts = [
+            f"{axis.name.upper()}{'_'.join(str(value) for value in axis_key)}"
+            for axis_key, axis in zip(key, self.coordinates.axes(), strict=True)
+            if axis.components
+        ]
+        return "_".join(label_parts) if label_parts else "slice"
+
+    def build(
+        self,
+        work_unit_completed: Callable[[], None] | None = None,
+    ):
+        import scyjava as sj
+
+        ImageStack = sj.jimport("ij.ImageStack")
+        stack = ImageStack(self.width, self.height)
+        pending_plane_count = 0
+
+        for t_key in self.coordinates.t.values:
+            for z_key in self.coordinates.z.values:
+                for c_key in self.coordinates.c.values:
+                    key = (c_key, z_key, t_key)
+                    if key in self.image_planes:
+                        processor = self._processor_for_key(key)
+                        stack.addSlice(self._slice_label(key), processor)
+                    else:
+                        stack.addSlice("BLANK", self._blank_processor(sj))
+                    pending_plane_count += 1
+                    if pending_plane_count == self.PLANES_PER_WORK_UNIT:
+                        if work_unit_completed is not None:
+                            work_unit_completed()
+                        pending_plane_count = 0
+        if pending_plane_count and work_unit_completed is not None:
+            work_unit_completed()
+        return stack
+
+    def _processor_for_key(self, key: FijiCoordinateKey):
+        plane = extract_2d_plane(self.image_planes[key])
+        plane = pad_plane_to_shape(plane, self.height, self.width)
+        return self.processor_for_padded_plane(plane)
+
+    def processor_for_padded_plane(self, plane: np.ndarray):
+        """Convert one exact-size NumPy plane through ImageJ's pixel owner."""
+        if plane.shape != (self.height, self.width):
+            raise ValueError(
+                f"Fiji padded plane has shape {plane.shape!r}, expected "
+                f"{(self.height, self.width)!r}."
+            )
+        import jpype
+        import scyjava as sj
+
+        flattened = np.ascontiguousarray(plane).flatten()
+        return self._processor_for_flattened_plane(flattened, jpype, sj)
+
+    def _processor_for_flattened_plane(self, flattened: np.ndarray, jpype, sj):
+        ByteProcessor = sj.jimport("ij.process.ByteProcessor")
+        ShortProcessor = sj.jimport("ij.process.ShortProcessor")
+        FloatProcessor = sj.jimport("ij.process.FloatProcessor")
+
+        if flattened.dtype == np.uint8:
+            java_array = jpype.JArray(jpype.JByte)(flattened.astype(np.int8))
+            return ByteProcessor(self.width, self.height, java_array, None)
+        if flattened.dtype in (np.uint16, np.int16):
+            java_array = jpype.JArray(jpype.JShort)(flattened.astype(np.int16))
+            return ShortProcessor(self.width, self.height, java_array, None)
+        if flattened.dtype in NUMBA_FLOAT_DTYPES:
+            java_array = jpype.JArray(jpype.JFloat)(flattened.astype(np.float32))
+            return FloatProcessor(self.width, self.height, java_array)
+
+        java_array = jpype.JArray(jpype.JShort)(flattened.astype(np.int16))
+        return ShortProcessor(self.width, self.height, java_array, None)
+
+    def _blank_processor(self, sj):
+        ShortProcessor = sj.jimport("ij.process.ShortProcessor")
+        return ShortProcessor(self.width, self.height)
+
+def fiji_image_intensity_range(
+    images: Sequence[FijiImagePayload],
+) -> tuple[float, float]:
+    """Compute global (min, max) display range across typed Fiji image payloads."""
+    minimum = float("inf")
+    maximum = float("-inf")
+    for image in images:
+        plane = extract_2d_plane(image.data)
+        minimum = min(minimum, float(np.min(plane)))
+        maximum = max(maximum, float(np.max(plane)))
+    return minimum, maximum
+
 
 logger = logging.getLogger(__name__)
 _ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
