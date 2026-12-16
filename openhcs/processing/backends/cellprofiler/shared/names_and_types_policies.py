@@ -82,48 +82,6 @@ class _NamesAndTypesChannelAllocator:
         return replace(binding, component_identity=(self._allocate_next_channel(),))
 
 
-class _NamesAndTypesChannelPolicy:
-    """Whether a CellProfiler source image type claims a colour-axis channel slot."""
-
-    @classmethod
-    def attach_matched(
-        cls,
-        binding: NamedSourceBinding,
-        allocator: _NamesAndTypesChannelAllocator,
-        selector: SourceSelector,
-    ) -> NamedSourceBinding:
-        del allocator, selector
-        return binding
-
-    @classmethod
-    def attach_single(
-        cls,
-        binding: NamedSourceBinding,
-        allocator: _NamesAndTypesChannelAllocator,
-    ) -> NamedSourceBinding:
-        del allocator
-        return binding
-
-
-class _PrimaryPlaneChannelPolicy(_NamesAndTypesChannelPolicy):
-    @classmethod
-    def attach_matched(
-        cls,
-        binding: NamedSourceBinding,
-        allocator: _NamesAndTypesChannelAllocator,
-        selector: SourceSelector,
-    ) -> NamedSourceBinding:
-        return allocator.attach_matched(binding, selector)
-
-    @classmethod
-    def attach_single(
-        cls,
-        binding: NamedSourceBinding,
-        allocator: _NamesAndTypesChannelAllocator,
-    ) -> NamedSourceBinding:
-        return allocator.attach_single(binding)
-
-
 class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler source image type lowered to generic binding behavior."""
 
@@ -135,7 +93,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
     source_channel_counts: frozenset[int] | None
     assignment_alias_settings: SettingNameFamily
     single_image_alias_settings: SettingNameFamily
-    channel_policy: type[_NamesAndTypesChannelPolicy]
 
     def __new__(
         cls,
@@ -148,7 +105,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         source_channel_counts: frozenset[int] | None,
         assignment_alias_settings: SettingNameFamily,
         single_image_alias_settings: SettingNameFamily,
-        channel_policy: type[_NamesAndTypesChannelPolicy],
     ):
         member = object.__new__(cls)
         member._value_ = literal
@@ -160,7 +116,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         member.source_channel_counts = source_channel_counts
         member.assignment_alias_settings = assignment_alias_settings
         member.single_image_alias_settings = single_image_alias_settings
-        member.channel_policy = channel_policy
         return member
 
     GRAYSCALE = (
@@ -173,7 +128,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _PrimaryPlaneChannelPolicy,
     )
     COLOR = (
         "color image",
@@ -185,7 +139,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _PrimaryPlaneChannelPolicy,
     )
     BINARY_IMAGE = (
         "binary image",
@@ -197,7 +150,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _PrimaryPlaneChannelPolicy,
     )
     BINARY_MASK = (
         "binary mask",
@@ -209,7 +161,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _PrimaryPlaneChannelPolicy,
     )
     MASK = (
         "mask",
@@ -221,7 +172,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _PrimaryPlaneChannelPolicy,
     )
     ILLUMINATION_FUNCTION = (
         "illumination function",
@@ -233,7 +183,6 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
-        _NamesAndTypesChannelPolicy,
     )
     OBJECTS = (
         "objects",
@@ -245,8 +194,26 @@ class CellProfilerSourceImageType(CellProfilerLiteralEnumMixin, Enum):
         None,
         _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS,
         _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS,
-        _NamesAndTypesChannelPolicy,
     )
+
+    def attach_matched(
+        self,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+        selector: SourceSelector,
+    ) -> NamedSourceBinding:
+        if self.projection_role is PrimaryPlaneRole:
+            return allocator.attach_matched(binding, selector)
+        return binding
+
+    def attach_single(
+        self,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+    ) -> NamedSourceBinding:
+        if self.projection_role is PrimaryPlaneRole:
+            return allocator.attach_single(binding)
+        return binding
 
     def binding(
         self,

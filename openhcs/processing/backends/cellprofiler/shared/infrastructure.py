@@ -544,7 +544,7 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 source_set_role=MatchedSource,
             )
             bindings.append(
-                source_type.channel_policy.attach_matched(
+                source_type.attach_matched(
                     binding, channel_allocator, selector
                 )
             )
@@ -575,7 +575,7 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 explicit_source=explicit_source,
             )
             bindings.append(
-                source_type.channel_policy.attach_single(binding, channel_allocator)
+                source_type.attach_single(binding, channel_allocator)
             )
             explicit_sources.append(explicit_source)
 

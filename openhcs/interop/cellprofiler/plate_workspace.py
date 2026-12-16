@@ -22,8 +22,20 @@ from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
-from openhcs.interop.cellprofiler.pipeline_importer import CppipeImporter
+from arraypipe.io.pipeline_document import PipelineDocument
+from arraypipe.io.pipeline_import import PipelineImporter
 from arraypipe.registry import KeyedAutoRegistry
+
+
+class CppipeImporter(PipelineImporter):
+    suffix = ".cppipe"
+    title = "CellProfiler Pipelines"
+
+    @classmethod
+    def read(cls, path: Path) -> PipelineDocument:
+        steps, config = import_cellprofiler_pipeline(path)
+        return PipelineDocument(pipeline_config=config, pipeline_steps=list(steps))
+
 
 
 class CellProfilerPipelineStage(KeyedAutoRegistry, registry_key="name"):

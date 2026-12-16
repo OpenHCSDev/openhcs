@@ -33,7 +33,8 @@ from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.runtime.main_flow import cellprofiler_main_flow_output
+from arraypipe.payload.runtime_array_values import array_geometry
+from arraypipe.payload.runtime_plane_projection import owned_runtime_value
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import single_source_name
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
 from openhcs.interop.cellprofiler.runtime.output_recording import (
@@ -45,6 +46,23 @@ from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     log_object_label_artifact_profile,
     runtime_profile_enabled,
 )
+
+
+def cellprofiler_main_flow_output(
+    input_image: RuntimeCallableArgument,
+    output_image: RuntimeCallableArgument,
+    plane_projection: RuntimePlaneAxisValueProjection | None = None,
+) -> RuntimeCallableArgument:
+    """Preserve the declared OpenHCS plane axis on a CP output image."""
+    output_image = owned_runtime_value(output_image)
+    return output_image.metadata.plane_axis.project_main_flow_output(
+        output_image,
+        input_image,
+        output_shape=array_geometry(output_image).shape,
+        input_shape=array_geometry(input_image).shape,
+        plane_projection=plane_projection,
+    )
+
 
 
 class ImageArtifactInputBinding(CellProfilerArtifactInputBinding):

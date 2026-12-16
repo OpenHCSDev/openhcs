@@ -26,9 +26,13 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureDeclaration,
 )
 
-from openhcs.interop.cellprofiler import (
-    measurement_semantic_profiles as _measurement_semantic_profiles,  # noqa: F401
+from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
+from arraypipe.equivalence.measurement_feature_semantics import (
+    RuntimeMeasurementDescriptorSemantics,
+    RuntimeMeasurementFeatureSemanticContext,
+    RuntimeMeasurementIndexedDescriptorEquivalence,
 )
+from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -41,6 +45,90 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
+
+
+class CellProfilerDescriptorSemanticProfile(RuntimeMeasurementDescriptorSemantics):
+    """Registered profile backed by feature-member descriptor declarations."""
+
+    strategy_key = "cellprofiler_descriptors"
+
+    @staticmethod
+    def _single_descriptor_declaration(
+        key: RuntimeMeasurementFeatureKey,
+    ) -> tuple[type[RuntimeMeasurementIndexedDescriptorDeclaration], object]:
+        matches = RuntimeMeasurementIndexedDescriptorDeclaration.matching_declarations(
+            key.feature_name
+        )
+        if len(matches) != 1:
+            raise ValueError(
+                "CellProfilerDescriptorSemanticProfile expected exactly one "
+                f"descriptor declaration for {key!r}, got {matches!r}."
+            )
+        return matches[0]
+
+    @staticmethod
+    def _equivalence_declaration(
+        key: RuntimeMeasurementFeatureKey,
+    ) -> tuple[type[RuntimeMeasurementIndexedDescriptorEquivalence], object]:
+        declaration_type, descriptor = (
+            CellProfilerDescriptorSemanticProfile._single_descriptor_declaration(key)
+        )
+        if not issubclass(
+            declaration_type,
+            RuntimeMeasurementIndexedDescriptorEquivalence,
+        ):
+            raise TypeError(
+                f"{declaration_type.__name__} must inherit "
+                "RuntimeMeasurementIndexedDescriptorEquivalence."
+            )
+        return declaration_type, descriptor
+
+    def matches(self, context: RuntimeMeasurementFeatureSemanticContext) -> bool:
+        return bool(
+            RuntimeMeasurementIndexedDescriptorDeclaration.matching_declarations(
+                context.key.feature_name
+            )
+        )
+
+    def descriptor_identity(
+        self,
+        dialect: object,
+    ) -> object:
+        del dialect
+        _declaration_type, descriptor = self._single_descriptor_declaration(self.key)
+        return descriptor
+
+    def values_equivalent(
+        self,
+        left: object,
+        right: object,
+        policy: RuntimeEquivalencePolicy,
+    ) -> bool:
+        declaration_type, descriptor = self._equivalence_declaration(self.key)
+        return declaration_type.descriptor_values_equivalent(
+            descriptor,
+            self.key,
+            left,
+            right,
+            policy,
+        )
+
+    def descriptor_snapshots_comparable(
+        self,
+        reference: object,
+        candidate: object,
+        policy: RuntimeEquivalencePolicy,
+    ) -> bool:
+        """Return whether the owning descriptor declaration can compare snapshots."""
+        declaration_type, descriptor = self._equivalence_declaration(self.key)
+        return declaration_type.descriptor_snapshots_comparable(
+            descriptor,
+            self.key,
+            reference,
+            candidate,
+            policy,
+        )
+
 
 
 class CellProfilerSpatialGridMeasurementFeature(Enum):

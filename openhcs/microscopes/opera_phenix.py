@@ -14,14 +14,117 @@ from arraypipe.dataset_sources.source import ImagesRootDatasetSource
 
 from polystore.constants import Backend
 from openhcs.microscopes.opera_phenix_metadata import OperaPhenixMetadataHandler
-from openhcs.microscopes.opera_phenix_parser import OperaPhenixFilenameParser
+import re
+from typing import Tuple
+from arraypipe.components.parser_metaprogramming import (
+    FilenameParseResult,
+    format_filename_component,
+)
+from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.microscopes.vendor_layout import VirtualMappingSource
-from openhcs.domains.microscopy.axes import Microscopy
 import numpy as np
 from itertools import product
+
+
+logger = logging.getLogger(__name__)
+
+class OperaPhenixFilenameParser(MicroscopyFilenameParser):
+    """Parser for Opera Phenix microscope filenames.
+
+    Handles Opera Phenix format filenames like:
+    - r01c01f001p01-ch1sk1fk1fl1.tiff
+    - r01c01f001p01-ch1.tiff
+    """
+
+    DEFAULT_EXTENSION = ".tiff"
+
+    # Regular expression pattern for Opera Phenix filenames
+    # Supports: row, column, site (field), z_index (plane), channel, timepoint (sk=stack)
+    # sk = stack/timepoint, fk = field stack, fl = focal level
+    # Also supports result files with suffixes like: r01c01f001p01-ch1_cell_counts_step7.json
+    _pattern = re.compile(
+        r"r(\d{1,2})c(\d{1,2})f(\d+|\{[^\}]*\})p(\d+|\{[^\}]*\})-ch(\d+|\{[^\}]*\})(?:sk(\d+|\{[^\}]*\}))?(?:fk\d+)?(?:fl\d+)?(?:_.*?)?(\.\w+)$",
+        re.I,
+    )
+
+    # Pattern for extracting row and column from Opera Phenix well format
+    _well_pattern = re.compile(r"R(\d{2})C(\d{2})", re.I)
+
+    def parse_filename(self, filename: str) -> Optional[FilenameParseResult]:
+        """Parse an Opera Phenix filename to extract all components, including placeholders."""
+        basename = os.path.basename(filename)
+        match = self._pattern.match(basename)
+        if not match:
+            logger.warning("Regex match failed for basename: '%s'", basename)
+            return None
+        row, col, site_str, z_str, channel_str, sk_str, ext = match.groups()
+        return self._build_parse_result(
+            well=f"R{int(row):02d}C{int(col):02d}",
+            site=self._parse_optional_int_component(site_str),
+            channel=self._parse_optional_int_component(channel_str),
+            z_index=self._parse_optional_int_component(z_str),
+            timepoint=self._parse_optional_int_component(sk_str),
+            extension=ext,
+        )
+
+    def construct_filename(
+        self,
+        components: FilenameParseResult,
+        site_padding: int = 3,
+        z_padding: int = 3,
+    ) -> str:
+        """Construct an Opera Phenix filename from nominal component values."""
+
+        well = components.required_value(Microscopy.Well)
+        site = components.required_value(Microscopy.Site)
+        channel = components.required_value(Microscopy.Channel)
+        z_index = components.required_value(Microscopy.ZIndex)
+        timepoint = components.required_value(Microscopy.Timepoint)
+
+        row_name, column_name = self.extract_component_coordinates(well)
+        row = ord(row_name) - ord("A") + 1
+        col = int(column_name)
+
+        # Construct filename in Opera Phenix format
+        site_part = f"f{format_filename_component(site, site_padding)}"
+        z_part = f"p{format_filename_component(z_index, z_padding)}"
+        sk_part = f"sk{format_filename_component(timepoint)}"
+
+        return (
+            f"r{row:02d}c{col:02d}{site_part}{z_part}"
+            f"-ch{format_filename_component(channel)}{sk_part}fk1fl1{components.extension}"
+        )
+
+    def _acquisition_filename_arguments(
+        self,
+        components: FilenameParseResult,
+        *,
+        include_all_components: bool = False,
+        plate_name: str | None = None,
+        include_site: bool = True,
+        include_channel: bool = True,
+    ) -> tuple[FilenameParseResult, dict[str, object]]:
+        """Keep Harmony's physical field/plane spelling on the format owner."""
+        del include_all_components, plate_name, include_site, include_channel
+        return components, {"site_padding": 0, "z_padding": 2}
+
+    def extract_component_coordinates(self, component_value: str) -> Tuple[str, str]:
+        """Extract (row, column) coordinates from an Opera Phenix well identifier ('R03C04' or 'A01')."""
+        if not component_value:
+            raise ValueError(f"Invalid component format: {component_value}")
+
+        match = self._well_pattern.match(component_value)
+        if match:
+            row_num = int(match.group(1))
+            col_num = int(match.group(2))
+            return chr(ord("A") + row_num - 1), f"{col_num:02d}"
+
+        return super().extract_component_coordinates(component_value)
+
 
 logger = logging.getLogger(__name__)
 
