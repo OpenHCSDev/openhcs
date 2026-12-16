@@ -20,18 +20,6 @@ from arraypipe.util.numba_runtime import NUMBA_RUNTIME
 SkeletonSpacing = float | Sequence[float]
 
 
-class SkeletonGraphLike(ABC):
-    """Minimal nominal contract satisfied by ``skan.Skeleton``."""
-
-    n_paths: int
-
-    def path_coordinates(self, index: int) -> np.ndarray:
-        """Return ordered coordinates for branch ``index``."""
-
-    def path_label_image(self) -> np.ndarray:
-        """Return integer label array mapping pixels to branch ids."""
-
-
 class SkanRuntime(ABC):
     """Nominal owner for whether skan can construct and summarize skeletons."""
 
@@ -51,13 +39,13 @@ class SkanRuntime(ABC):
         skeleton: np.ndarray,
         *,
         spacing: SkeletonSpacing = 1,
-    ) -> SkeletonGraphLike:
+    ) -> object:
         """Construct a skan.Skeleton for ``skeleton``."""
 
     @abstractmethod
     def summarize_skeleton(
         self,
-        skeleton_graph: SkeletonGraphLike,
+        skeleton_graph: object,
         *,
         separator: str = "_",
     ) -> pd.DataFrame:
@@ -70,7 +58,7 @@ class AvailableSkanRuntime(SkanRuntime):
     def __init__(
         self,
         *,
-        skeleton_cls: Callable[..., SkeletonGraphLike],
+        skeleton_cls: Callable[..., object],
         summarize_fn: Callable[..., pd.DataFrame],
         version: str,
     ) -> None:
@@ -91,12 +79,12 @@ class AvailableSkanRuntime(SkanRuntime):
         skeleton: np.ndarray,
         *,
         spacing: SkeletonSpacing = 1,
-    ) -> SkeletonGraphLike:
+    ) -> object:
         return self._skeleton_cls(skeleton, spacing=spacing)
 
     def summarize_skeleton(
         self,
-        skeleton_graph: SkeletonGraphLike,
+        skeleton_graph: object,
         *,
         separator: str = "_",
     ) -> pd.DataFrame:
@@ -127,12 +115,12 @@ class UnavailableSkanRuntime(SkanRuntime):
         skeleton: np.ndarray,
         *,
         spacing: SkeletonSpacing = 1,
-    ) -> SkeletonGraphLike:
+    ) -> object:
         self._raise_unavailable()
 
     def summarize_skeleton(
         self,
-        skeleton_graph: SkeletonGraphLike,
+        skeleton_graph: object,
         *,
         separator: str = "_",
     ) -> pd.DataFrame:
@@ -167,7 +155,6 @@ __all__ = [
     "AvailableSkanRuntime",
     "SKAN_RUNTIME",
     "SkanRuntime",
-    "SkeletonGraphLike",
     "SkeletonSpacing",
     "UnavailableSkanRuntime",
 ]

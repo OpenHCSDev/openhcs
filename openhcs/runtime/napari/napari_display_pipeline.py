@@ -38,11 +38,9 @@ from openhcs.runtime.napari.napari_layer_kinds import (
 from openhcs.runtime.napari.napari_layer_route_state import (
     NapariPendingLayerUpdate,
 )
-from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,
-    NapariLayerHandle,
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_viewer_models import (
@@ -55,11 +53,9 @@ from openhcs.runtime.viewer.napari_display_settings import (
 )
 from openhcs.runtime.napari.napari_viewer_models import NAPARI_SETTLEMENT_UPDATE_YIELD_MS
 from openhcs.runtime.napari.napari_layer_route_state import NapariLayerSettlementState
-from openhcs.runtime.napari.napari_streaming_handlers import NapariTimerHandle
 from qtpy.QtCore import QTimer
 from polystore.streaming_constants import StreamingDataType
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
-from typing import cast
 from functools import partial
 
 
@@ -87,7 +83,7 @@ class NapariLayerDisplayRequest:
         layer_kind: type[NapariLayerKind],
         data: LayerData,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         """Create or replace the concrete Napari layer for this display request."""
         route_key = self.presentation.route_key
         layer_route_state = self.pipeline.server.layer_route_state
@@ -104,7 +100,7 @@ class NapariLayerDisplayRequest:
         self.publish()
         return layer
 
-    def mount_layer(self, layer: NapariLayerHandle) -> None:
+    def mount_layer(self, layer: object) -> None:
         """Publish only a complete native candidate through the route owner."""
         server = self.pipeline.server
         self.reconcile_peers()
@@ -262,14 +258,14 @@ class NapariLayerDisplayHandler(
 class NapariLayerDisplayPipeline:
     """Owns debounced Napari layer display and update routing."""
 
-    server: NapariViewerServerHost
+    server: object
     _display_work_by_route: dict[
         str,
         tuple[NapariPendingLayerUpdate, NapariLayerDisplayWork],
     ]
     _native_frame_waiters: dict[Future[None], Callable[[], None]]
     _native_frame_mutation_depth: int
-    def __init__(self, server: NapariViewerServerHost) -> None:
+    def __init__(self, server: object) -> None:
         self.server = server
         self.axis_projector = ViewerLayerAxisProjector()
         self.dimension_label_overlay = NapariDimensionLabelOverlayController(server)
@@ -627,7 +623,7 @@ class NapariLayerDisplayPipeline:
 
         timer = QTimer()
         timer.setSingleShot(True)
-        timer_handle = cast(NapariTimerHandle, timer)
+        timer_handle = timer
         update = NapariPendingLayerUpdate.from_semantics(
             timer=timer_handle,
             data_type=data_type,
@@ -877,9 +873,3 @@ class NapariLayerDisplayPipeline:
         except Exception as error:
             self._fail_applied_update(route_key, error, kind="settlement")
             settlement.fail_active(route_key)
-
-
-class NapariDisplayPipelineServerHost(NapariViewerServerHost):
-    """Nominal Napari viewer server host carrying an active display pipeline."""
-
-    display_pipeline: NapariLayerDisplayPipeline

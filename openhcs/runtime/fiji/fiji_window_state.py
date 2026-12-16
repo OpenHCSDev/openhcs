@@ -10,9 +10,9 @@ from polystore.streaming.receivers.core import GroupedWindowItems
 
 from openhcs.runtime.fiji.fiji_payload_plane_expander import expand_fiji_payload_items
 from openhcs.runtime.fiji.fiji_wire_models import (
-    FijiDimensionStorage,
+    FijiDimensionComponents,
+    FijiDimensionValues,
     FijiFixedLabels,
-    FijiHyperstackCoordinateComponents,
     FijiHyperstackCoordinates,
 )
 from openhcs.runtime.fiji.fiji_wire_payloads import (
@@ -38,7 +38,11 @@ class FijiWindowProcessingRequest(FijiDisplayItemContext):
         return self.projection.windows[self.window_key]
 
     @property
-    def coordinate_components(self) -> FijiHyperstackCoordinateComponents:
+    def coordinate_components(
+        self,
+    ) -> tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]:
         return self.projection.coordinate_components
 
     @property
@@ -50,7 +54,9 @@ class FijiWindowProcessingRequest(FijiDisplayItemContext):
 class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
     """Fiji-owned bridge from component layout to windowed item processing."""
 
-    coordinate_components: FijiHyperstackCoordinateComponents
+    coordinate_components: tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]
     component_value_counts: tuple[tuple[str, int], ...]
 
     @classmethod
@@ -70,10 +76,10 @@ class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
         )
         return cls(
             window_components=projection.window_components,
-            coordinate_components=FijiHyperstackCoordinateComponents(
-                c=layout.components_in(FijiSlots.HyperstackChannel),
-                z=layout.components_in(FijiSlots.HyperstackSlice),
-                t=layout.components_in(FijiSlots.HyperstackFrame),
+            coordinate_components=(
+                layout.components_in(FijiSlots.HyperstackChannel),
+                layout.components_in(FijiSlots.HyperstackSlice),
+                layout.components_in(FijiSlots.HyperstackFrame),
             ),
             windows=projection.windows,
             fixed_window_labels=projection.fixed_window_labels,
@@ -89,9 +95,10 @@ class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
         )
         logger.info("🗂️  FIJI SERVER: Dimension mapping:")
         logger.info("  WINDOW: %s", self.window_components)
-        logger.info("  CHANNEL: %s", self.coordinate_components.c)
-        logger.info("  SLICE: %s", self.coordinate_components.z)
-        logger.info("  FRAME: %s", self.coordinate_components.t)
+        c_components, z_components, t_components = self.coordinate_components
+        logger.info("  CHANNEL: %s", c_components)
+        logger.info("  SLICE: %s", z_components)
+        logger.info("  FRAME: %s", t_components)
 
 
 class FijiWindowState:
@@ -115,7 +122,9 @@ class FijiWindowState:
         self.window_key = window_key
         self.image_plus = image_plus
         self.images = list(images)
-        self.dimension_storage: FijiDimensionStorage | None = None
+        self.dimension_storage: (
+            tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues] | None
+        ) = None
         self.fixed_labels: FijiFixedLabels = ()
         self.roi_group_id: int | None = None
 

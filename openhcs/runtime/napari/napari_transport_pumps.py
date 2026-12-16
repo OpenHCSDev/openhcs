@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import pickle
-import queue
 import threading
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
@@ -18,48 +17,9 @@ from openhcs.runtime.napari.napari_control_action_base import (
     NapariAcceptedControlRequest,
     NapariControlAction,
 )
-from openhcs.runtime.napari.napari_viewer_models import NapariStreamMessageReply
 
 
 logger = logging.getLogger(__name__)
-
-
-class NapariTransportServerHost(ABC):
-    """Nominal host contract consumed by dedicated Napari ZMQ transport pumps."""
-
-    port: int
-    control_port: int
-    accepted_control_requests: queue.Queue[NapariAcceptedControlRequest]
-
-    @abstractmethod
-    def is_running(self) -> bool: ...
-
-    @abstractmethod
-    def record_transport_failure(self, error: Exception) -> None: ...
-
-    @abstractmethod
-    def bind_data_socket(self, context: zmq.Context) -> zmq.Socket: ...
-
-    @abstractmethod
-    def bind_control_socket(self, context: zmq.Context) -> zmq.Socket: ...
-
-    @abstractmethod
-    def data_transport_url(self) -> str: ...
-
-    @abstractmethod
-    def control_transport_url(self) -> str: ...
-
-    @abstractmethod
-    def accept_stream_message(self, message: bytes) -> NapariStreamMessageReply: ...
-
-    @abstractmethod
-    def serialize_control_response(self, response: object) -> bytes: ...
-
-    @abstractmethod
-    def control_error_response(self, error: Exception) -> object: ...
-
-    @abstractmethod
-    def control_response_payload(self, message: Mapping[str, object]) -> bytes: ...
 
 
 class _NapariTransportPump(ABC):
@@ -67,7 +27,7 @@ class _NapariTransportPump(ABC):
 
     _transport_role: ClassVar[str]
 
-    def __init__(self, server: NapariTransportServerHost) -> None:
+    def __init__(self, server: object) -> None:
         self.server = server
         self._stop_event = threading.Event()
         self._ready_event = threading.Event()

@@ -8,7 +8,6 @@ from openhcs.runtime.napari.napari_axis_presentation import (
     NapariAxisPresentation,
     NapariDimensionLayerState,
 )
-from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_viewer_models import (
     ActiveNonOpenHCSLayerRoute,
     ActiveStreamRoute,
@@ -27,7 +26,7 @@ logger = logging.getLogger(__name__)
 class NapariDimensionLabelOverlayController:
     """Store, resolve, and apply Napari dimension labels and overlay text."""
 
-    def __init__(self, server: NapariViewerServerHost) -> None:
+    def __init__(self, server: object) -> None:
         self.server = server
         self._dimension_label_handler_connected = False
         self._layer_selection_handler_connected = False

@@ -13,10 +13,6 @@ from arraypipe.runtime.viewer.viewer_controls import FeatureSelectionFields
 from qtpy.QtWidgets import QDockWidget
 
 from openhcs.napari_roi_manager import QRoiManager
-from openhcs.runtime.napari.napari_streaming_handlers import (
-    NapariLayerHandle,
-    NapariShapesLayerHandle,
-)
 
 try:
     import napari
@@ -106,14 +102,14 @@ class NapariResultSelectionGroupIndex:
 
 
 def layer_feature_values(
-    layer: NapariLayerHandle,
+    layer: object,
     feature_name: str,
 ) -> tuple[object, ...] | None:
     """Read one feature column from a mounted Napari layer's features or metadata."""
     try:
         values = cast(Mapping[str, Sequence[object]], layer.features)[feature_name]
     except (KeyError, TypeError):
-        metadata = cast(NapariShapesLayerHandle, layer).metadata
+        metadata = layer.metadata
         metadata_values = metadata.get(feature_name)
         if (
             metadata_values is None
@@ -128,10 +124,10 @@ def layer_feature_values(
 
 
 def declared_result_selection_group_binding(
-    layer: NapariLayerHandle,
+    layer: object,
 ) -> NapariResultSelectionGroupBinding | None:
     """Return the declared subject-group binding for one mounted Napari result layer."""
-    layer_metadata = cast(NapariShapesLayerHandle, layer).metadata
+    layer_metadata = layer.metadata
     metadata_subject = layer_metadata.get(
         ObjectArtifactSubjectBinding.SUBJECT_FEATURE
     )
@@ -156,7 +152,7 @@ def declared_result_selection_group_binding(
 
 
 def result_selection_group_index(
-    layer: NapariLayerHandle,
+    layer: object,
     binding: NapariResultSelectionGroupBinding,
 ) -> NapariResultSelectionGroupIndex:
     """Derive the immutable row-to-subject lookup when a layer is mounted."""
@@ -191,12 +187,12 @@ def result_selection_group_index(
 class NapariResultElementSelections:
     """Own native feature-row selection without layer-kind or assay dispatch."""
 
-    layer: NapariLayerHandle | None
+    layer: object | None
 
     def state(self) -> NapariResultElementSelectionState:
         if self.layer is None:
             return NapariResultElementSelectionState(supported=False)
-        selectable_layer = cast(NapariShapesLayerHandle, self.layer)
+        selectable_layer = self.layer
         try:
             feature_row_count = len(selectable_layer.features)
             native_selected_data = tuple(selectable_layer.selected_data)
@@ -244,7 +240,7 @@ class NapariResultElementSelections:
             if isinstance(data_index, bool) or not isinstance(data_index, Integral):
                 raise TypeError("Napari result selection indices must be integers.")
             self.require_data_index(int(data_index))
-        selectable_layer = cast(NapariShapesLayerHandle, self.layer)
+        selectable_layer = self.layer
         selectable_layer.selected_data = set(indices)
         observed = self.state()
         if observed.selected_data_indices != indices:

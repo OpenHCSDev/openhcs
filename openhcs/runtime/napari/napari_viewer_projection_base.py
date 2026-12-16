@@ -28,13 +28,10 @@ from zmqruntime.viewer_protocol import ViewerNativeLayerTransform, ViewerWireFie
 
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_result_selection import NapariResultElementSelections
-from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_shape_payloads import ShapeCoordinateBounds
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
-    NapariLayerHandle,
     NapariStreamLayerItem,
-    NapariViewerLayerCreator,
 )
 from openhcs.runtime.napari.napari_viewer_models import (
     _ACK_SUCCESS,
@@ -61,8 +58,8 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     payload_summary_type: ClassVar[type[ViewerPayloadSummary]] = ViewerPayloadSummary
     payload_record_type: ClassVar[type[ViewerPayloadRecord]] = ViewerPayloadRecord
 
-    server: NapariViewerServerHost
-    viewer: NapariViewerLayerCreator
+    server: object
+    viewer: object
     request: NapariViewerProjectionRequestT
 
     def wire_envelope(
@@ -250,7 +247,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             return None
         return self.server.layer_route_state.route(route_key).title()
 
-    def mounted_layer(self, route_key: str) -> NapariLayerHandle | None:
+    def mounted_layer(self, route_key: str) -> object | None:
         route_handle = self.server.layer_route_state.route(route_key)
         if not route_handle.has_layer():
             return None
@@ -260,7 +257,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         return layer
 
     @classmethod
-    def layer_data_shape(cls, layer: NapariLayerHandle) -> tuple[int, ...]:
+    def layer_data_shape(cls, layer: object) -> tuple[int, ...]:
         data = layer.data
         if isinstance(data, np.ndarray):
             return tuple(int(axis) for axis in data.shape)
@@ -274,7 +271,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     @classmethod
     def layer_native_transform(
         cls,
-        layer: NapariLayerHandle,
+        layer: object,
     ) -> ViewerNativeLayerTransform:
         return NapariNativeLayerTransformInspection(layer).snapshot()
 

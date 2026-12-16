@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from arraypipe.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from polystore.streaming.receivers.napari.viewport_presentation import NapariNativeViewportPresentation
 
-from openhcs.runtime.napari.napari_display_pipeline import NapariDisplayPipelineServerHost
 from openhcs.runtime.napari.napari_stream_payloads import (
     NapariLayerRoute,
     NapariStreamLayerContext,
@@ -24,7 +23,7 @@ logger = logging.getLogger(__name__)
 class NapariComponentAwareDisplayCoordinator:
     """Route loaded payload data into debounced Napari layer updates."""
 
-    server: NapariDisplayPipelineServerHost
+    server: object
 
     def display(
         self,

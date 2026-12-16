@@ -13,7 +13,6 @@ import numpy as np
 from arraypipe.runtime.viewer.viewer_protocol import ViewerNavigationControlOptions
 from qtpy.QtCore import Qt, QTimer
 
-from openhcs.runtime.napari.napari_display_pipeline import NapariDisplayPipelineServerHost
 from openhcs.runtime.napari.napari_navigation_actions import NapariNavigationControlAction
 from openhcs.runtime.napari.napari_result_selection import (
     _DEFAULT_RESULT_SELECTION_HIGHLIGHT_COLOR,
@@ -29,8 +28,6 @@ from openhcs.runtime.napari.napari_result_selection import (
     NapariResultSelectionSurface,
 )
 from openhcs.runtime.napari.napari_streaming_handlers import (
-    NapariLayerHandle,
-    NapariShapesLayerHandle,
     NapariStreamLayerItem,
 )
 
@@ -41,7 +38,7 @@ logger = logging.getLogger(__name__)
 class NapariResultSelectionController:
     """Turn native result selection into an unambiguous visible viewer state."""
 
-    def __init__(self, server: NapariDisplayPipelineServerHost) -> None:
+    def __init__(self, server: object) -> None:
         self.server = server
         self._callbacks: weakref.WeakKeyDictionary[
             object,
@@ -62,7 +59,7 @@ class NapariResultSelectionController:
         self.ensure_default_highlight_thickness()
         self.ensure_default_highlight_color()
 
-    def for_layer(self, layer: NapariLayerHandle) -> NapariResultLayerSelection:
+    def for_layer(self, layer: object) -> NapariResultLayerSelection:
         """Bind this controller to one native Napari result layer."""
         return NapariResultLayerSelection(
             selection_controller=self,
@@ -110,7 +107,7 @@ class NapariResultSelectionController:
                 )
             if bound:
                 if layer is not target:
-                    cast(NapariShapesLayerHandle, layer).events.highlight.disconnect(
+                    layer.events.highlight.disconnect(
                         self._callbacks.pop(layer)
                     )
                     self._observed_indices.pop(layer, None)
@@ -211,16 +208,16 @@ class NapariResultSelectionController:
         try:
             for layer in tuple(self._callbacks):
                 state = NapariResultElementSelections(
-                    cast(NapariLayerHandle, layer)
+                    layer
                 ).state()
                 if state.selected_data_indices:
-                    cast(NapariShapesLayerHandle, layer).events.highlight()
+                    layer.events.highlight()
         finally:
             self._refreshing_highlights = False
 
     def _apply_selection(
         self,
-        layer_reference: weakref.ReferenceType[NapariLayerHandle],
+        layer_reference: weakref.ReferenceType[object],
         data_index: int,
         generation: int,
     ) -> None:
@@ -248,12 +245,12 @@ class NapariResultSelectionController:
         layer = layer_reference()
         if layer is None or layer not in self.server.viewer.layers:
             return
-        native_layer = cast(NapariLayerHandle, layer)
+        native_layer = layer
         state = NapariResultElementSelections(native_layer).state()
         if data_index not in state.selected_data_indices:
             return
 
-        result_layer = cast(NapariShapesLayerHandle, layer)
+        result_layer = layer
         result_layer.visible = True
         layer_selection = self.server.viewer.layers.selection
         if layer not in layer_selection or len(layer_selection) <= 1:
@@ -307,7 +304,7 @@ class NapariResultLayerSelection:
     """Selection controller bound to one native Napari result layer."""
 
     selection_controller: NapariResultSelectionController
-    result_layer: NapariLayerHandle
+    result_layer: object
 
     def is_bound(self) -> bool:
         """Return whether this native layer owns OpenHCS result selection."""
@@ -346,7 +343,7 @@ class NapariResultLayerSelection:
         if not self.is_bound():
             raise ValueError("Target layer is not a bound OpenHCS result layer.")
         colors = np.asarray(
-            cast(NapariShapesLayerHandle, self.result_layer).edge_color,
+            self.result_layer.edge_color,
             dtype=float,
         )
         if colors.ndim == 1:
@@ -362,7 +359,7 @@ class NapariResultLayerSelection:
         if not self.is_bound():
             raise ValueError("Target layer is not a bound OpenHCS result layer.")
         rgba = self.selection_controller._normalize_rgba(color, context="result layer")
-        cast(NapariShapesLayerHandle, self.result_layer).edge_color = list(rgba)
+        self.result_layer.edge_color = list(rgba)
         self.selection_controller._notify_selection_observers()
 
     def require_selected_state(self) -> NapariResultElementSelectionState:
@@ -375,7 +372,7 @@ class NapariResultLayerSelection:
         """Return the native edge color for the selected object-owned ROI group."""
         state = self.require_selected_state()
         colors = np.asarray(
-            cast(NapariShapesLayerHandle, self.result_layer).edge_color,
+            self.result_layer.edge_color,
             dtype=float,
         )
         if colors.ndim == 1:
@@ -393,7 +390,7 @@ class NapariResultLayerSelection:
         linked = self._linked_group_members(state.selected_data_indices[0])
         for candidate, member_indices in linked:
             candidate_state = NapariResultElementSelections(candidate).state()
-            result_layer = cast(NapariShapesLayerHandle, candidate)
+            result_layer = candidate
             colors = np.asarray(result_layer.edge_color, dtype=float)
             if colors.ndim == 1:
                 colors = np.broadcast_to(
@@ -417,7 +414,7 @@ class NapariResultLayerSelection:
         """Refresh derived group lookup and bind native selection exactly once."""
         controller = self.selection_controller
         layer = self.result_layer
-        result_layer = cast(NapariShapesLayerHandle, layer)
+        result_layer = layer
         NapariResultElementSelections(layer).state()
         resolved_group_binding = (
             group_binding
@@ -439,7 +436,7 @@ class NapariResultLayerSelection:
             bound_layer = layer_reference()
             if bound_layer is None or controller._refreshing_highlights:
                 return
-            controller.for_layer(cast(NapariLayerHandle, bound_layer))._queue_selection()
+            controller.for_layer(bound_layer)._queue_selection()
 
         result_layer.events.highlight.connect(on_highlight)
         controller._callbacks[layer] = on_highlight
@@ -487,7 +484,7 @@ class NapariResultLayerSelection:
     def _linked_group_members(
         self,
         data_index: int,
-    ) -> tuple[tuple[NapariLayerHandle, tuple[int, ...]], ...]:
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
         controller = self.selection_controller
         layer = self.result_layer
         source_index = controller._group_indices.get(layer)
@@ -496,13 +493,13 @@ class NapariResultLayerSelection:
         subject_token, subject_id, source_member_indices = source_index.state(
             data_index
         )
-        linked: list[tuple[NapariLayerHandle, tuple[int, ...]]] = []
+        linked: list[tuple[object, tuple[int, ...]]] = []
         for candidate, candidate_index in tuple(controller._group_indices.items()):
             if candidate_index.binding.subject_token != subject_token:
                 continue
             member_indices = candidate_index.members_for(subject_id)
             if member_indices:
-                linked.append((cast(NapariLayerHandle, candidate), member_indices))
+                linked.append((candidate, member_indices))
         return tuple(linked) or ((layer, source_member_indices),)
 
     def displayed_result_indices(self, data_indices):
@@ -518,7 +515,7 @@ class NapariResultLayerSelection:
     def _synchronize_linked_group(
         self,
         data_index: int,
-    ) -> tuple[tuple[NapariLayerHandle, tuple[int, ...]], ...]:
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
         controller = self.selection_controller
         layer = self.result_layer
         linked = tuple(

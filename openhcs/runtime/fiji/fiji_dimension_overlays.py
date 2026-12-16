@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Protocol
 
 from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 
@@ -16,14 +15,6 @@ from openhcs.runtime.fiji.fiji_wire_models import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class _ImageJRunner(Protocol):
-    def run(self, imp: object, command: str, options: str) -> object: ...
-
-
-class _ImageJGateway(Protocol):
-    IJ: _ImageJRunner
 
 
 def _build_dimension_text_roi(sj, label_text: str):
@@ -48,7 +39,7 @@ class FijiDimensionOverlayController:
         *,
         windows: FijiWindowRegistry,
         hyperstack_lock: AbstractContextManager[object],
-        ij_gateway: Callable[[], _ImageJGateway | None],
+        ij_gateway: Callable[[], object | None],
     ) -> None:
         self._windows = windows
         self._hyperstack_lock = hyperstack_lock
