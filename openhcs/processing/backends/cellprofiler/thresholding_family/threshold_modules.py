@@ -32,7 +32,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdScope,
-    ThresholdMethodRowSelectionPolicy,
 )
 
 
@@ -171,9 +170,7 @@ class ThresholdSettingsModule(CellProfilerModule):
                         f"{module.name}({module.module_num}) has repeated "
                         f"{setting_name!r} rows but no supported threshold strategy."
                     )
-                value = ThresholdMethodRowSelectionPolicy.for_enum_member(
-                    scope
-                ).selected_value(tuple(values))
+                value = scope.selected_value(tuple(values))
             if value is not None:
                 kwargs[binding.require_parameter_name()] = (
                     binding.for_binding_bind_threshold_settings(setting_name, value, binder)

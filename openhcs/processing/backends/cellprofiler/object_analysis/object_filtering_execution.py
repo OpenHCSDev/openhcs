@@ -35,8 +35,6 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_s
     FilterMode,
     FilterObjectsParentChildRelationships,
     FilterObjectsSelectionRequest,
-    FilterSelectionStrategy,
-    ParentWithMostOverlapAssignmentStrategy,
     PerObjectAssignment,
     PerObjectAssignmentRequest,
 )
@@ -224,9 +222,8 @@ def filter_objects(
             object_ids, measurement_values
         )
     )
-    indexes_to_keep = FilterSelectionStrategy.for_mode_and_method(
-        mode, filter_method
-    ).indexes_to_keep(
+    indexes_to_keep = mode.indexes_to_keep(
+        filter_method,
         FilterObjectsSelectionRequest(
             labels=labels,
             object_ids=object_ids,
@@ -308,7 +305,7 @@ def filter_objects(
 @processing_prepare(filter_objects)
 def _prepare_filter_objects() -> None:
     """Compile the most-overlap parent assignment before timed execution."""
-    ParentWithMostOverlapAssignmentStrategy().indexes_to_keep(
+    PerObjectAssignment.PARENT_WITH_MOST_OVERLAP.indexes_to_keep(
         PerObjectAssignmentRequest(
             child_labels=np.array([[1, 1, 2], [0, 2, 2]], dtype=np.int32),
             enclosing_labels=np.array([[1, 1, 1], [0, 2, 2]], dtype=np.int32),

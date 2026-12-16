@@ -17,7 +17,7 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from scipy.ndimage import binary_dilation, binary_erosion, binary_opening, label
 
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
-from openhcs.processing.backends.cellprofiler.object_analysis.object_images import ColorImageModeRenderer
+from openhcs.processing.backends.cellprofiler.object_analysis.object_images import ImageMode
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import calculate_cumulative_lengths
 from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import (
     branchpoints,
@@ -143,7 +143,7 @@ def _overlapping_worm_outline(
     resolved_colormap = (
         "viridis" if colormap_name.strip().casefold() == "default" else colormap_name
     )
-    colors = ColorImageModeRenderer.palette(resolved_colormap, max_label)
+    colors = ImageMode.palette(resolved_colormap, max_label)
     output = np.zeros((*image_shape, 3), dtype=np.float32)
     label_ids = row_array[:, rows.label_column].astype(int, copy=False)
     for label_id in np.unique(label_ids[label_ids > 0]):

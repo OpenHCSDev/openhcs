@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -11,8 +10,6 @@ from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     MeasurementFeatureRecord,
 )
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -36,6 +33,29 @@ class CellProfilerThresholdScope(Enum):
         if value is None:
             return None
         return coerce_cellprofiler_enum(cls, value)
+
+    def selected_value(self, values: tuple[str, ...]) -> str:
+        """Return the CellProfiler threshold-method value active for this scope."""
+        return values[0] if self is CellProfilerThresholdScope.GLOBAL else values[-1]
+
+    def measurement_record(
+        self,
+        result: CellProfilerThresholdResult,
+        *,
+        slice_index: int,
+    ) -> ThresholdMeasurementFields:
+        """Project the shared result into this scope's exact row schema."""
+        values: dict[str, object] = {
+            "slice_index": slice_index,
+            "final_threshold": float(result.final_threshold),
+            "original_threshold": float(result.original_threshold),
+            "weighted_variance": float(result.weighted_variance),
+            "sum_of_entropies": float(result.sum_of_entropies),
+        }
+        if self is CellProfilerThresholdScope.ADAPTIVE:
+            values["guide_threshold"] = result.guide_threshold
+            return AdaptiveObjectThresholdResult(**values)
+        return ObjectThresholdResult(**values)
 
 
 
@@ -85,9 +105,7 @@ class CellProfilerThresholdResult(CellProfilerThresholdDiagnostics):
     ) -> ThresholdMeasurementFields:
         """Return the exact nominal measurement row for this threshold scope."""
 
-        return ThresholdMethodRowSelectionPolicy.for_enum_member(
-            self.threshold_scope
-        ).measurement_record(
+        return self.threshold_scope.measurement_record(
             self,
             slice_index=slice_index,
         )
@@ -134,67 +152,3 @@ class AdaptiveObjectThresholdResult(ThresholdMeasurementFields):
     """Threshold measurement row emitted only by adaptive thresholding."""
 
     guide_threshold: float = 0.0
-
-
-class ThresholdMethodRowSelectionPolicy(
-    EnumKeyedStrategyMixin[CellProfilerThresholdScope], ABC, metaclass=AutoRegisterMeta
-):
-    """Own setting and result-row semantics for one threshold scope."""
-
-    __registry_key__ = "scope_label"
-    __enum_member_attr__ = "scope"
-    scope: ClassVar[CellProfilerThresholdScope | None] = None
-    scope_label: ClassVar[str | None] = None
-    measurement_row_type: ClassVar[type[ThresholdMeasurementFields]]
-    include_guide_threshold: ClassVar[bool]
-
-    def measurement_record(
-        self,
-        result: CellProfilerThresholdResult,
-        *,
-        slice_index: int,
-    ) -> ThresholdMeasurementFields:
-        """Project the shared result into this scope's exact row schema."""
-
-        values: dict[str, object] = {
-            "slice_index": slice_index,
-            "final_threshold": float(result.final_threshold),
-            "original_threshold": float(result.original_threshold),
-            "weighted_variance": float(result.weighted_variance),
-            "sum_of_entropies": float(result.sum_of_entropies),
-        }
-        self.answer_include_guide_threshold(values, result)
-        return self.measurement_row_type(**values)
-
-    @abstractmethod
-    def selected_value(self, values: tuple[str, ...]) -> str:
-        """Return the CellProfiler threshold-method value active for this scope."""
-
-    def answer_include_guide_threshold(self, values: dict[str, object], result: CellProfilerThresholdResult) -> None:
-        """Answer include_guide_threshold branch on openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types.ThresholdMethodRowSelectionPolicy."""
-        values['guide_threshold'] = result.guide_threshold
-
-
-class GlobalThresholdMethodRowSelectionPolicy(ThresholdMethodRowSelectionPolicy):
-    """Global thresholding uses the first method row in upgraded CP settings."""
-
-    scope = CellProfilerThresholdScope.GLOBAL
-    measurement_row_type = ObjectThresholdResult
-    include_guide_threshold = False
-
-    def selected_value(self, values: tuple[str, ...]) -> str:
-        return values[0]
-
-    def answer_include_guide_threshold(self, values: dict[str, object], result: CellProfilerThresholdResult) -> None:
-        pass
-
-
-class AdaptiveThresholdMethodRowSelectionPolicy(ThresholdMethodRowSelectionPolicy):
-    """Adaptive thresholding uses the local-method row in upgraded CP settings."""
-
-    scope = CellProfilerThresholdScope.ADAPTIVE
-    measurement_row_type = AdaptiveObjectThresholdResult
-    include_guide_threshold = True
-
-    def selected_value(self, values: tuple[str, ...]) -> str:
-        return values[-1]

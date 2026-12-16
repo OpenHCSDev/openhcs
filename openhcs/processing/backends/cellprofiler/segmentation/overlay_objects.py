@@ -29,7 +29,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ImageMode,
-    ImageModeRenderer,
 )
 
 
@@ -104,11 +103,10 @@ def overlay_objects(
         if channel_axis is not None
         else image_data
     )
-    renderer = ImageModeRenderer.for_enum_member(ImageMode.COLOR)
     label_count = int(label_data.max()) if max_label is None else int(max_label)
     del seed
-    colors = renderer.blend_palette(colormap, label_count)
-    overlay = renderer.blend_image(
+    colors = ImageMode.blend_palette(colormap, label_count)
+    overlay = ImageMode.blend_image(
         grayscale,
         label_data,
         opacity=opacity,

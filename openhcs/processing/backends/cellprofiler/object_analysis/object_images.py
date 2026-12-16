@@ -26,19 +26,15 @@ from arraypipe.pipeline.function_contracts import (
 from arraypipe.util.numba_runtime import njit
 
 
-from abc import abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
-from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 import numpy as np
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 
 from python_introspect import public_names_from_objects
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
@@ -73,94 +69,38 @@ class ImageMode(Enum):
     COLOR = "color"
     UINT16 = "uint16"
 
-
-class ConvertObjectsToImageModule(
-    StandardObjectsInputSettingMixin,
-    StandardImageOutputSettingMixin,
-    ObjectLabelDrivenPrimaryImageInputPolicy,
-    LabelsObjectInputPolicy,
-    ObjectArtifactInputModule,
-):
-    module_name = "ConvertObjectsToImage"
-    function_name = "convert_objects_to_image"
-    setting_bindings = (
-        SettingToKeywordBinding(
-            "Select the color format",
-            "image_mode",
-            cellprofiler_enum_setting_parser(ImageMode),
-        ),
-        SettingToKeywordBinding("Select the colormap", "colormap_value"),
-    )
-
-
-@dataclass(frozen=True, slots=True)
-class ObjectConversionStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRecord):
-    """ConvertImageToObjects summary row."""
-
-    mean_area: float
-    total_area: int
-
-
-class ImageModeRenderer(
-    EnumKeyedStrategyMixin[ImageMode],
-    PersistentNumbaKernelPreparation,
-    metaclass=AutoRegisterMeta,
-):
-    """Render object labels for one closed ImageMode case."""
-
-    __enum_member_attr__ = "image_mode"
-    image_mode: ClassVar[ImageMode | None] = None
-
-    @classmethod
-    def prepare_registered_family(cls) -> None:
-        for renderer in cls.registered_strategy_types():
-            renderer.prepare_rendering()
-
-    @classmethod
-    def prepare_rendering(cls) -> None:
-        """Prepare computational kernels required by this rendering mode."""
-
-    @abstractmethod
     def render(self, labels: np.ndarray, *, colormap_value: str) -> np.ndarray:
-        """Return one rendered image payload for the requested ImageMode."""
-
-
-class BinaryImageModeRenderer(ImageModeRenderer):
-    image_mode = ImageMode.BINARY
-
-    def render(self, labels: np.ndarray, *, colormap_value: str) -> np.ndarray:
-        del colormap_value
-        return (labels > 0).astype(np.float32)
-
-
-class GrayscaleImageModeRenderer(ImageModeRenderer):
-    image_mode = ImageMode.GRAYSCALE
-
-    def render(self, labels: np.ndarray, *, colormap_value: str) -> np.ndarray:
-        del colormap_value
-        max_label = labels.max()
-        if max_label > 0:
-            return labels.astype(np.float32) / max_label
-        return np.zeros(labels.shape, dtype=np.float32)
-
-
-class ColorImageModeRenderer(ImageModeRenderer):
-    image_mode = ImageMode.COLOR
-
-    def render(self, labels: np.ndarray, *, colormap_value: str) -> np.ndarray:
-        max_label = labels.max()
-        colors = self.palette(colormap_value, max_label)
-        pixel_data = colors[labels]
-        return (
-            np.float32(0.299) * pixel_data[..., 0]
-            + np.float32(0.587) * pixel_data[..., 1]
-            + np.float32(0.114) * pixel_data[..., 2]
-        ).astype(np.float32, copy=False)
+        """Return one rendered image payload for this ImageMode."""
+        if self is ImageMode.BINARY:
+            return (labels > 0).astype(np.float32)
+        if self is ImageMode.GRAYSCALE:
+            max_label = labels.max()
+            if max_label > 0:
+                return labels.astype(np.float32) / max_label
+            return np.zeros(labels.shape, dtype=np.float32)
+        if self is ImageMode.COLOR:
+            max_label = labels.max()
+            colors = self.palette(colormap_value, max_label)
+            pixel_data = colors[labels]
+            return (
+                np.float32(0.299) * pixel_data[..., 0]
+                + np.float32(0.587) * pixel_data[..., 1]
+                + np.float32(0.114) * pixel_data[..., 2]
+            ).astype(np.float32, copy=False)
+        if self is ImageMode.UINT16:
+            minimum = int(labels.min(initial=0))
+            maximum = int(labels.max(initial=0))
+            if minimum < 0 or maximum > np.iinfo(np.uint16).max:
+                raise ValueError(
+                    "ConvertObjectsToImage uint16 labels must be in the inclusive "
+                    f"range 0..65535, got {minimum}..{maximum}."
+                )
+            return labels.astype(np.uint16, copy=False)
+        raise ValueError(f"Unsupported ImageMode: {self!r}")
 
     @staticmethod
     def palette(colormap_name: str, num_labels: int) -> np.ndarray:
         """Return label-indexed colors with an explicit black background row."""
-
         cmap = colormaps.get_cmap(colormap_name)
         colors = np.zeros((num_labels + 1, 3), dtype=np.float32)
         for index in range(1, num_labels + 1):
@@ -227,6 +167,38 @@ class ColorImageModeRenderer(ImageModeRenderer):
                 )
 
 
+class ConvertObjectsToImageModule(
+    StandardObjectsInputSettingMixin,
+    StandardImageOutputSettingMixin,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
+    LabelsObjectInputPolicy,
+    ObjectArtifactInputModule,
+    PersistentNumbaKernelPreparation,
+):
+    module_name = "ConvertObjectsToImage"
+    function_name = "convert_objects_to_image"
+    setting_bindings = (
+        SettingToKeywordBinding(
+            "Select the color format",
+            "image_mode",
+            cellprofiler_enum_setting_parser(ImageMode),
+        ),
+        SettingToKeywordBinding("Select the colormap", "colormap_value"),
+    )
+
+    @classmethod
+    def prepare_registered_family(cls) -> None:
+        ImageMode.prepare_rendering()
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectConversionStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRecord):
+    """ConvertImageToObjects summary row."""
+
+    mean_area: float
+    total_area: int
+
+
 @njit(cache=True)
 def _blend_label_colors(grayscale, labels, colors, background_weight, color_weight):
     """Write final RGB pixels without foreground gathers or blend temporaries."""
@@ -250,21 +222,6 @@ def _blend_label_colors(grayscale, labels, colors, background_weight, color_weig
                         value = 1.0
                     output[z, y, x, channel] = value
     return output
-
-
-class Uint16ImageModeRenderer(ImageModeRenderer):
-    image_mode = ImageMode.UINT16
-
-    def render(self, labels: np.ndarray, *, colormap_value: str) -> np.ndarray:
-        del colormap_value
-        minimum = int(labels.min(initial=0))
-        maximum = int(labels.max(initial=0))
-        if minimum < 0 or maximum > np.iinfo(np.uint16).max:
-            raise ValueError(
-                "ConvertObjectsToImage uint16 labels must be in the inclusive "
-                f"range 0..65535, got {minimum}..{maximum}."
-            )
-        return labels.astype(np.uint16, copy=False)
 
 
 @numpy_decorator(contract=Pure2DContract)
@@ -343,7 +300,7 @@ def convert_objects_to_image(
     """
     del image
     label_array = object_label_dense_array(labels, dtype=np.int32)
-    rendered = ImageModeRenderer.for_enum_member(image_mode).render(
+    rendered = image_mode.render(
         label_array, colormap_value=colormap_value
     )
     labels = ImagePayload.of(labels)
@@ -397,13 +354,8 @@ class ConvertImageToObjectsModule(
 
 
 __all__ = public_names_from_objects(
-    BinaryImageModeRenderer,
-    ColorImageModeRenderer,
-    GrayscaleImageModeRenderer,
     ImageMode,
-    ImageModeRenderer,
     ObjectConversionStats,
-    Uint16ImageModeRenderer,
     convert_image_to_objects,
     convert_objects_to_image,
 )

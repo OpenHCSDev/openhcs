@@ -12,7 +12,6 @@ from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLa
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
@@ -28,16 +27,12 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_surfaces im
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedComputationImages,
-    WatershedDeclumpMethod,
     WatershedInvocationRequest,
     WatershedMethod,
-    WatershedSeedMethod,
     WatershedStats,
     watershed_regionprops_stats,
 )
-from skimage.feature import peak_local_max
 from scipy.ndimage import label as ndi_label
-from skimage.morphology import binary_dilation
 from scipy.ndimage import distance_transform_edt
 from skimage.filters import gaussian
 import scipy.ndimage
@@ -47,152 +42,6 @@ import skimage.filters
 import skimage.morphology
 import skimage.segmentation
 
-
-class WatershedSeedStrategy(
-    EnumKeyedStrategyMixin[WatershedSeedMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Build seed labels for non-marker Watershed modes."""
-
-
-    @abstractmethod
-    def markers(
-        self,
-        seed_image: np.ndarray,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-        """Return marker labels for the supplied seed image."""
-
-
-class LocalWatershedSeedStrategy(WatershedSeedStrategy):
-    strategy_key = WatershedSeedMethod.LOCAL
-
-    def markers(
-        self,
-        seed_image: np.ndarray,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-
-        coords = peak_local_max(
-            seed_image,
-            min_distance=parameters.min_distance,
-            footprint=np.ones((parameters.footprint,) * inputs.image.ndim),
-            threshold_rel=parameters.min_intensity,
-            num_peaks=parameters.max_seeds if parameters.max_seeds != -1 else np.inf,
-            exclude_border=False,
-        )
-        seeds = np.zeros(seed_image.shape, dtype=bool)
-        seeds[tuple(coords.T)] = True
-        seeds = binary_dilation(
-            seeds, parameters.structuring_element_for(seed_image.ndim)
-        )
-        markers, _count = ndi_label(seeds)
-        return markers.astype(np.int32, copy=False)
-
-
-class RegionalWatershedSeedStrategy(WatershedSeedStrategy):
-    strategy_key = WatershedSeedMethod.REGIONAL
-
-    def markers(
-        self,
-        seed_image: np.ndarray,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-        del inputs
-        import mahotas
-
-        maxima_footprint = np.ones((parameters.footprint,) * seed_image.ndim)
-        seeds = mahotas.regmax(seed_image, maxima_footprint)
-        seeds = binary_dilation(
-            seeds, parameters.structuring_element_for(seed_image.ndim)
-        )
-        markers, _count = ndi_label(seeds)
-        return markers.astype(np.int32, copy=False)
-
-
-class ConnectedComponentsWatershedSeedStrategy(WatershedSeedStrategy):
-    strategy_key = WatershedSeedMethod.CONNECTED_COMPONENTS
-
-    def markers(
-        self,
-        seed_image: np.ndarray,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-        del seed_image, parameters
-
-        markers, _count = ndi_label(inputs.mask)
-        return markers.astype(np.int32, copy=False)
-
-
-class WatershedDeclumpStrategy(
-    EnumKeyedStrategyMixin[WatershedDeclumpMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Build the watershed priority surface for one declumping family."""
-
-
-    @abstractmethod
-    def priority_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        """Return the skimage watershed input image."""
-
-
-class ShapeWatershedDeclumpStrategy(WatershedDeclumpStrategy):
-    strategy_key = WatershedDeclumpMethod.SHAPE
-
-    def priority_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        del inputs
-        return computation.for_computation_priority_image()
-
-
-class IntensityWatershedDeclumpStrategy(WatershedDeclumpStrategy):
-    strategy_key = WatershedDeclumpMethod.INTENSITY
-
-    def priority_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        del computation
-        return 1.0 - inputs.required_intensity_image()
-
-
-class NoneWatershedDeclumpStrategy(WatershedDeclumpStrategy):
-    strategy_key = WatershedDeclumpMethod.NONE
-
-    def priority_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        del inputs, computation
-        raise ValueError("No-declump watershed should label the binary input directly.")
-
-
-class WatershedMethodStrategy(
-    EnumKeyedStrategyMixin[WatershedMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Build seed labels for one CellProfiler watershed seed source."""
-
-
-    @abstractmethod
-    def seed_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray | None:
-        """Return the image used to derive watershed seeds."""
-
-    def markers(
-        self,
-        inputs: WatershedInputs,
-        computation: WatershedComputationImages,
-        seed_strategy: WatershedSeedStrategy,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-        seed_image = self.seed_image(inputs, computation)
-        if seed_image is None:
-            raise ValueError(f"{type(self).__name__} did not provide a seed image.")
-        return seed_strategy.markers(seed_image, inputs, parameters)
 
 logger = logging.getLogger(__name__)
 
@@ -274,18 +123,17 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
             markers=inputs.markers,
             distance=distance,
         )
-        method_strategy = WatershedMethodStrategy.for_enum_member(parameters.watershed_method)
-        seed_image = method_strategy.seed_image(inputs, computation)
-        markers = method_strategy.markers(
+        seed_image = parameters.watershed_method.seed_image(inputs, computation)
+        markers = parameters.watershed_method.markers(
             inputs,
             computation,
-            WatershedSeedStrategy.for_enum_member(parameters.seed_method),
+            parameters.seed_method,
             parameters,
         )
         return WatershedSegmentationSurface(
-            watershed_input_image=WatershedDeclumpStrategy.for_enum_member(
-                parameters.declump_method
-            ).priority_image(inputs, computation),
+            watershed_input_image=parameters.declump_method.priority_image(
+                inputs, computation
+            ),
             seed_image=seed_image,
             distance_image=distance,
             markers=markers,
@@ -429,43 +277,3 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
         return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(labels).relabel(
             dtype=np.int32
         )
-
-
-class DistanceWatershedMethodStrategy(WatershedMethodStrategy):
-    strategy_key = WatershedMethod.DISTANCE
-
-    def seed_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        del inputs
-        return computation.for_computation_seed_image()
-
-
-class IntensityWatershedMethodStrategy(WatershedMethodStrategy):
-    strategy_key = WatershedMethod.INTENSITY
-
-    def seed_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray:
-        del computation
-        return inputs.required_intensity_image()
-
-
-class MarkerWatershedMethodStrategy(WatershedMethodStrategy):
-    strategy_key = WatershedMethod.MARKERS
-
-    def seed_image(
-        self, inputs: WatershedInputs, computation: WatershedComputationImages
-    ) -> np.ndarray | None:
-        del inputs, computation
-        return None
-
-    def markers(
-        self,
-        inputs: WatershedInputs,
-        computation: WatershedComputationImages,
-        seed_strategy: WatershedSeedStrategy,
-        parameters: WatershedInvocationRequest,
-    ) -> np.ndarray:
-        del computation, seed_strategy
-        return inputs.for_inputs_markers(parameters)

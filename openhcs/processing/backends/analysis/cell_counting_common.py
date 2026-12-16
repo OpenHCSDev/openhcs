@@ -5,17 +5,14 @@ from __future__ import annotations
 import dataclasses
 import logging
 import math
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, ClassVar, Self
+from typing import Any, Callable, Self
 
 import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, JsonOptions
-from metaclass_registry import AutoRegisterMeta
 
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 
 MULTI_CHANNEL_ARTIFACT_OUTPUT = (
@@ -422,6 +419,24 @@ class ThresholdMethod(Enum):
     LI = "li"
     MANUAL = "manual"
 
+    @classmethod
+    def resolve_threshold(
+        cls,
+        backend: WatershedThresholdBackend,
+        image: Any,
+        raw_method: str,
+    ) -> Any:
+        """Return the threshold value for one watershed method or numeric string."""
+        try:
+            member = cls(raw_method)
+        except ValueError:
+            member = cls.MANUAL
+        if member is cls.OTSU:
+            return backend.otsu(image)
+        if member is cls.LI:
+            return backend.li(image)
+        return float(raw_method)
+
 
 @dataclass(frozen=True, kw_only=True)
 class SliceCellCountFields:
@@ -554,78 +569,6 @@ class WatershedThresholdBackend:
 
     otsu: Callable[[Any], Any]
     li: Callable[[Any], Any]
-
-
-class WatershedThresholdMethodStrategy(
-    EnumKeyedStrategyMixin[ThresholdMethod],
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Nominal watershed threshold method dispatcher shared by backends."""
-
-    __registry_key__ = "method_value"
-    __enum_member_attr__ = "method"
-
-    method: ClassVar[ThresholdMethod]
-    method_value: ClassVar[str | None] = None
-
-    @classmethod
-    def for_method_value(
-        cls,
-        method: str,
-    ) -> WatershedThresholdMethodStrategy:
-        try:
-            return cls.for_enum_member(ThresholdMethod(method))
-        except ValueError:
-            return ManualWatershedThresholdMethodStrategy()
-
-    @abstractmethod
-    def threshold(
-        self,
-        backend: WatershedThresholdBackend,
-        image: Any,
-        raw_method: str,
-    ) -> Any:
-        """Return the threshold value for one watershed method."""
-
-
-class OtsuWatershedThresholdMethodStrategy(WatershedThresholdMethodStrategy):
-    method = ThresholdMethod.OTSU
-    method_value = method.value
-
-    def threshold(
-        self,
-        backend: WatershedThresholdBackend,
-        image: Any,
-        raw_method: str,
-    ) -> Any:
-        return backend.otsu(image)
-
-
-class LiWatershedThresholdMethodStrategy(WatershedThresholdMethodStrategy):
-    method = ThresholdMethod.LI
-    method_value = method.value
-
-    def threshold(
-        self,
-        backend: WatershedThresholdBackend,
-        image: Any,
-        raw_method: str,
-    ) -> Any:
-        return backend.li(image)
-
-
-class ManualWatershedThresholdMethodStrategy(WatershedThresholdMethodStrategy):
-    method = ThresholdMethod.MANUAL
-    method_value = method.value
-
-    def threshold(
-        self,
-        backend: WatershedThresholdBackend,
-        image: Any,
-        raw_method: str,
-    ) -> float:
-        return float(raw_method)
 
 
 def finalize_blob_detections(
