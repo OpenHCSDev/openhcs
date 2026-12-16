@@ -24,9 +24,7 @@ from polystore.streaming_constants import StreamingDataType
 
 from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
 from openhcs.runtime.napari.napari_streaming_handlers import (
-    NapariLayerHandle,
     NapariStreamLayerItem,
-    NapariTimerHandle,
 )
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
@@ -39,7 +37,7 @@ from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerRouteC
 class NapariPendingLayerUpdate(ViewerComponentAxisSemantics):
     """Queued debounced layer update with flush-local runtime residue."""
 
-    timer: NapariTimerHandle
+    timer: object
     data_type: StreamingDataType
     display_config: NapariDisplaySettings
     items: list[NapariStreamLayerItem] = field(default_factory=list)
@@ -48,7 +46,7 @@ class NapariPendingLayerUpdate(ViewerComponentAxisSemantics):
     def from_semantics(
         cls,
         *,
-        timer: NapariTimerHandle,
+        timer: object,
         data_type: StreamingDataType,
         semantics: ViewerComponentAxisSemantics,
         display_config: NapariDisplaySettings,
@@ -395,10 +393,10 @@ class NapariLayerRouteHandle:
     def has_layer(self) -> bool:
         return self.layer_key in self.store.layers
 
-    def layer(self) -> NapariLayerHandle:
+    def layer(self) -> object:
         return self.store.layers[self.layer_key]
 
-    def set_layer(self, layer: NapariLayerHandle) -> None:
+    def set_layer(self, layer: object) -> None:
         self.store.layers[self.layer_key] = layer
 
 
@@ -406,7 +404,7 @@ class NapariLayerRouteHandle:
 class NapariLayerRouteStateStore:
     """Own per-layer Napari runtime state that must stay keyed together."""
 
-    layers: dict[str, NapariLayerHandle]
+    layers: dict[str, object]
     layer_titles: dict[str, str]
     layer_dimension_states: dict[str, NapariDimensionLayerState]
     layer_pending_updates: dict[str, NapariPendingLayerUpdate]
@@ -607,7 +605,7 @@ class NapariLayerRouteStateStore:
                 for layer_key, message in self.layer_update_errors.items()
             )
 
-    def route_for_layer(self, layer: NapariLayerHandle) -> str | None:
+    def route_for_layer(self, layer: object) -> str | None:
         """Return the authoritative route owning ``layer``, if it is streamed."""
 
         return next(

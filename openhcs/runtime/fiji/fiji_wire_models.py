@@ -30,15 +30,6 @@ FijiFixedLabels: TypeAlias = tuple[tuple[str, ComponentValue], ...]
 
 
 @dataclass(frozen=True)
-class FijiDimensionStorage:
-    """Stored ImageJ C/Z/T domains for one Fiji window."""
-
-    c: FijiDimensionValues
-    z: FijiDimensionValues
-    t: FijiDimensionValues
-
-
-@dataclass(frozen=True)
 class FijiDimensionAxis:
     """One ImageJ hyperstack axis backed by one or more OpenHCS components."""
 
@@ -131,6 +122,28 @@ class FijiHyperstackCoordinates:
     z: FijiDimensionAxis
     t: FijiDimensionAxis
 
+    @classmethod
+    def collect(
+        cls,
+        components: tuple[
+            FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+        ],
+        items: Sequence[FijiWireItem | FijiImagePayload],
+    ) -> FijiHyperstackCoordinates:
+        c_components, z_components, t_components = components
+        return cls(
+            c=FijiDimensionAxis.collect(name="c", components=c_components, items=items),
+            z=FijiDimensionAxis.collect(name="z", components=z_components, items=items),
+            t=FijiDimensionAxis.collect(name="t", components=t_components, items=items),
+        )
+
+    def components(
+        self,
+    ) -> tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]:
+        return (self.c.components, self.z.components, self.t.components)
+
     def axes(self) -> tuple[FijiDimensionAxis, FijiDimensionAxis, FijiDimensionAxis]:
         """The hyperstack dimensions in ImageJ's C, Z, T order."""
 
@@ -138,20 +151,19 @@ class FijiHyperstackCoordinates:
 
     def merge_storage(
         self,
-        stored: FijiDimensionStorage,
+        stored: tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues],
     ) -> FijiHyperstackCoordinates:
+        c_vals, z_vals, t_vals = stored
         return FijiHyperstackCoordinates(
-            c=self.c.merge_values(stored.c),
-            z=self.z.merge_values(stored.z),
-            t=self.t.merge_values(stored.t),
+            c=self.c.merge_values(c_vals),
+            z=self.z.merge_values(z_vals),
+            t=self.t.merge_values(t_vals),
         )
 
-    def storage(self) -> FijiDimensionStorage:
-        return FijiDimensionStorage(
-            c=self.c.values,
-            z=self.z.values,
-            t=self.t.values,
-        )
+    def storage(
+        self,
+    ) -> tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues]:
+        return (self.c.values, self.z.values, self.t.values)
 
     def dimensions(self) -> tuple[int, int, int]:
         return tuple(len(axis.values) for axis in self.axes())
@@ -239,33 +251,3 @@ FijiDisplayRange: TypeAlias = tuple[float, float]
 
 
 FijiDisplayRanges: TypeAlias = list[FijiDisplayRange]
-
-
-@dataclass(frozen=True)
-class FijiHyperstackCoordinateComponents:
-    """OpenHCS components assigned to ImageJ C/Z/T dimensions."""
-
-    c: FijiDimensionComponents
-    z: FijiDimensionComponents
-    t: FijiDimensionComponents
-
-    def collect(
-        self, items: Sequence[FijiWireItem | FijiImagePayload]
-    ) -> FijiHyperstackCoordinates:
-        return FijiHyperstackCoordinates(
-            c=FijiDimensionAxis.collect(
-                name="c",
-                components=self.c,
-                items=items,
-            ),
-            z=FijiDimensionAxis.collect(
-                name="z",
-                components=self.z,
-                items=items,
-            ),
-            t=FijiDimensionAxis.collect(
-                name="t",
-                components=self.t,
-                items=items,
-            ),
-        )

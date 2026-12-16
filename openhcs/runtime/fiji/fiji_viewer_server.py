@@ -20,10 +20,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerSe
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 
 from openhcs.application import OpenHCS
-from openhcs.runtime.fiji.fiji_batch_dispatch import (
-    FijiBatchDispatcher,
-    FijiViewerServerHost,
-)
+from openhcs.runtime.fiji.fiji_batch_dispatch import FijiBatchDispatcher
 from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
 from openhcs.runtime.fiji.fiji_hyperstack_builder import build_single_hyperstack
 from openhcs.runtime.fiji.fiji_window_state import FijiWindowRegistry
@@ -40,9 +37,7 @@ from openhcs.runtime.viewer.viewer_families import FijiViewer
 logger = logging.getLogger(__name__)
 
 
-class FijiViewerServer(
-    ViewerServerPort, ApplicationViewerServerABC, FijiViewerServerHost
-):
+class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
     """
     ZMQ server for Fiji viewer that receives images from clients.
 

@@ -34,15 +34,11 @@ from openhcs.runtime.napari.napari_control_action_base import (
     NapariControlAction,
 )
 from openhcs.runtime.napari.napari_display_pipeline import (
-    NapariDisplayPipelineServerHost,
     NapariLayerDisplayHandler,
 )
 from openhcs.runtime.napari.napari_result_selection import NapariResultElementSelections
-from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
-    NapariLayerHandle,
-    NapariShapesLayerHandle,
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_viewer_projections import (
@@ -90,7 +86,7 @@ class NapariMountedRouteControlAction(NapariAppliedFrameControlAction):
 
     @staticmethod
     def _mounted_route_and_layer(
-        server: NapariViewerServerHost,
+        server: object,
         route_key: str,
     ):
         viewer = server.require_viewer()
@@ -108,9 +104,9 @@ class NapariMountedRouteControlAction(NapariAppliedFrameControlAction):
 
     def _mounted_layer(
         self,
-        server: NapariViewerServerHost,
+        server: object,
         route_key: str,
-    ) -> NapariLayerHandle:
+    ) -> object:
         _route_handle, layer = self._mounted_route_and_layer(server, route_key)
         return layer
 
@@ -166,7 +162,7 @@ class NapariFeatureMeasurementControlAction(
     request_type: ClassVar[type[ViewerFeatureMeasurementControlOptions]]
 
     def handle(
-        self, server: NapariViewerServerHost, message: Mapping[str, object]
+        self, server: object, message: Mapping[str, object]
     ) -> dict[str, object]:
         try:
             request = message.get(ViewerControlResponseField.PAYLOAD.value)
@@ -200,7 +196,7 @@ class NapariFeatureMeasurementControlAction(
 
     def _admitted_plane(
         self,
-        server: NapariViewerServerHost,
+        server: object,
         request: ViewerFeatureMeasurementControlOptions,
     ) -> tuple[NativeImageMeasurement, ViewerMeasurementCoordinates]:
         server.require_2d_native_yx_viewer()
@@ -295,12 +291,12 @@ class NapariFeatureMeasurementControlAction(
 class NapariPreparedNavigation:
     """Validated Napari navigation ready for mutation in one Qt turn."""
 
-    layer: NapariLayerHandle
+    layer: object
     request: ViewerNavigationControlOptions
     viewer_step: tuple[int, ...] | None
     viewer_order: tuple[int, ...] | None = None
 
-    def changes_viewer_state(self, server: NapariViewerServerHost) -> bool:
+    def changes_viewer_state(self, server: object) -> bool:
         viewer = server.require_viewer()
         return (
             (
@@ -372,7 +368,7 @@ class NapariNavigationControlAction(
 
     def handle(
         self,
-        server: NapariDisplayPipelineServerHost,
+        server: object,
         message: Mapping[str, object],
     ) -> dict[str, object]:
         try:
@@ -403,7 +399,7 @@ class NapariNavigationControlAction(
 
     def prepare(
         self,
-        server: NapariDisplayPipelineServerHost,
+        server: object,
         request: ViewerNavigationControlOptions,
     ) -> NapariPreparedNavigation:
         layer = self._mounted_layer(server, request.route_key)
@@ -449,8 +445,8 @@ class NapariNavigationControlAction(
 
     @staticmethod
     def _require_display_compatibility(
-        server: NapariDisplayPipelineServerHost,
-        target: NapariLayerHandle,
+        server: object,
+        target: object,
         request: ViewerNavigationControlOptions,
         displayed: tuple[int, ...],
     ) -> None:
@@ -505,7 +501,7 @@ class NapariNavigationControlAction(
 
     def apply(
         self,
-        server: NapariDisplayPipelineServerHost,
+        server: object,
         request: ViewerNavigationControlOptions,
         *,
         refresh_overlay: bool = True,
@@ -518,7 +514,7 @@ class NapariNavigationControlAction(
 
     def apply_prepared(
         self,
-        server: NapariDisplayPipelineServerHost,
+        server: object,
         prepared: NapariPreparedNavigation,
         *,
         refresh_overlay: bool = True,
@@ -536,8 +532,8 @@ class NapariNavigationControlAction(
 
     def result_element_axis_indices(
         self,
-        server: NapariDisplayPipelineServerHost,
-        layer: NapariLayerHandle,
+        server: object,
+        layer: object,
         route_key: str,
         data_index: int,
         *,
@@ -549,7 +545,7 @@ class NapariNavigationControlAction(
         dimension_state = server.layer_route_state.route(route_key).dimension_state()
         if not dimension_state.axis_labels:
             return {}
-        result_layer = cast(NapariShapesLayerHandle, layer)
+        result_layer = layer
         try:
             coordinates = result_layer.data[data_index]
         except IndexError as exc:
@@ -584,8 +580,8 @@ class NapariNavigationControlAction(
 
     def axis_step(
         self,
-        server: NapariDisplayPipelineServerHost,
-        layer: NapariLayerHandle,
+        server: object,
+        layer: object,
         request: ViewerNavigationControlOptions,
     ) -> tuple[int, ...]:
         dimension_state = server.layer_route_state.route(

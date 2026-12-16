@@ -56,7 +56,6 @@ from openhcs.runtime.napari.napari_display_coordinator import (
     NapariComponentAwareDisplayCoordinator,
 )
 from openhcs.runtime.napari.napari_display_pipeline import (
-    NapariDisplayPipelineServerHost,
     NapariLayerDisplayPipeline,
 )
 from openhcs.runtime.napari.napari_layer_route_state import (
@@ -77,7 +76,6 @@ from openhcs.runtime.napari.napari_stream_payloads import (
 from openhcs.runtime.napari.napari_transport_pumps import (
     NapariControlTransportPump,
     NapariDataTransportPump,
-    NapariTransportServerHost,
 )
 from openhcs.runtime.napari.napari_viewer_models import (
     _ACK_ERROR,
@@ -98,7 +96,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariComponentGroupStore,
     NapariNativeWindowPresentation,
     NapariLayerBatchDebouncePolicy,
-    NapariLayerHandle,
     NapariStreamLayerItem,
 )
 from openhcs.application import OpenHCS
@@ -168,8 +165,6 @@ class NapariStreamMessageHandler(MessageTypeRegistryMixin, metaclass=AutoRegiste
 class NapariViewerServer(
     ViewerServerPort,
     ApplicationViewerServerABC,
-    NapariDisplayPipelineServerHost,
-    NapariTransportServerHost,
 ):
     """
     ZMQ server for Napari viewer that receives images from clients.
@@ -269,7 +264,7 @@ class NapariViewerServer(
         surface.dock.raise_()
         NapariNativeWindowPresentation(surface.dock.window()).focus()
 
-    def bind_result_selection_layer(self, layer: NapariLayerHandle) -> None:
+    def bind_result_selection_layer(self, layer: object) -> None:
         """Bind native selection behavior to one authoritative streamed layer."""
 
         self.result_selection_controller.for_layer(layer).bind()

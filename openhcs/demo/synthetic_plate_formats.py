@@ -5,34 +5,6 @@ from typing import ClassVar
 import uuid
 
 from metaclass_registry import AutoRegisterMeta
-from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
-
-
-class SyntheticPlateGeneratorHost(ABC):
-    """Nominal generator contract consumed by synthetic plate output formats."""
-
-    output_dir: Path
-    timepoint_dir: Path
-    images_dir: Path
-    grid_size: tuple[int, int]
-    image_size: tuple[int, int]
-    wavelengths: int
-    z_stack_levels: int
-    z_step_size: float
-    wells: list[str]
-    parser: MicroscopyFilenameParser
-
-    @abstractmethod
-    def _site_position(self, row: int, col: int) -> tuple[int, int]: ...
-    @abstractmethod
-    def _plane_components(
-        self, well: str, site: int, channel: int, z_level: int
-    ) -> dict: ...
-    @staticmethod
-    @abstractmethod
-    def generate_opera_phenix_field_pattern(
-        grid_rows: int, grid_cols: int
-    ) -> dict[int, tuple[int, int]]: ...
 
 
 class SyntheticPlateFormat(ABC, metaclass=AutoRegisterMeta):
@@ -56,32 +28,32 @@ class SyntheticPlateFormat(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     @abstractmethod
-    def prepare_output_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_output_dirs(cls, generator: object) -> None:
         """Create format-specific plate directories on ``generator``."""
 
     @classmethod
     @abstractmethod
     def generate_metadata(
-        cls, generator: SyntheticPlateGeneratorHost, plate_name: str
+        cls, generator: object, plate_name: str
     ) -> Path:
         """Write format-specific plate metadata file."""
 
     @classmethod
     @abstractmethod
     def build_site_positions(
-        cls, generator: SyntheticPlateGeneratorHost
+        cls, generator: object
     ) -> dict[int, tuple[int, int]]:
         """Return tile pixel origin coordinates indexed by 1-based site number."""
 
     @classmethod
     @abstractmethod
-    def prepare_z_stack_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_z_stack_dirs(cls, generator: object) -> None:
         """Prepare per-Z-level directories when multiple Z levels are generated."""
 
     @classmethod
     @abstractmethod
     def z_level_target_dir(
-        cls, generator: SyntheticPlateGeneratorHost, z_level: int
+        cls, generator: object, z_level: int
     ) -> Path:
         """Return the directory where tiles for 1-based ``z_level`` are written."""
 
@@ -92,13 +64,13 @@ class ImageXpressSyntheticFormat(SyntheticPlateFormat):
     format_name = "ImageXpress"
 
     @classmethod
-    def prepare_output_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_output_dirs(cls, generator: object) -> None:
         generator.timepoint_dir = generator.output_dir / "TimePoint_1"
         generator.timepoint_dir.mkdir(parents=True, exist_ok=True)
 
     @classmethod
     def generate_metadata(
-        cls, generator: SyntheticPlateGeneratorHost, plate_name: str
+        cls, generator: object, plate_name: str
     ) -> Path:
         """Generate HTD file for ImageXpress plates."""
         htd_filename = f"{plate_name}.HTD"
@@ -152,7 +124,7 @@ class ImageXpressSyntheticFormat(SyntheticPlateFormat):
 
     @classmethod
     def build_site_positions(
-        cls, generator: SyntheticPlateGeneratorHost
+        cls, generator: object
     ) -> dict[int, tuple[int, int]]:
         site_positions: dict[int, tuple[int, int]] = {}
         site_index = 1
@@ -163,7 +135,7 @@ class ImageXpressSyntheticFormat(SyntheticPlateFormat):
         return site_positions
 
     @classmethod
-    def prepare_z_stack_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_z_stack_dirs(cls, generator: object) -> None:
         for z in range(generator.z_stack_levels):
             z_level = z + 1
             zstep_dir = generator.timepoint_dir / f"ZStep_{z_level}"
@@ -172,7 +144,7 @@ class ImageXpressSyntheticFormat(SyntheticPlateFormat):
 
     @classmethod
     def z_level_target_dir(
-        cls, generator: SyntheticPlateGeneratorHost, z_level: int
+        cls, generator: object, z_level: int
     ) -> Path:
         return generator.timepoint_dir / f"ZStep_{z_level}"
 
@@ -183,14 +155,14 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
     format_name = "OperaPhenix"
 
     @classmethod
-    def prepare_output_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_output_dirs(cls, generator: object) -> None:
         generator.images_dir = generator.output_dir / "Images"
         generator.images_dir.mkdir(parents=True, exist_ok=True)
         generator.timepoint_dir = generator.images_dir
 
     @classmethod
     def generate_metadata(
-        cls, generator: SyntheticPlateGeneratorHost, plate_name: str
+        cls, generator: object, plate_name: str
     ) -> Path:
         """Generate Index.xml file for Opera Phenix format."""
         index_xml_path = generator.images_dir / "Index.xml"
@@ -324,7 +296,7 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
 
     @classmethod
     def build_site_positions(
-        cls, generator: SyntheticPlateGeneratorHost
+        cls, generator: object
     ) -> dict[int, tuple[int, int]]:
         field_pattern = generator.generate_opera_phenix_field_pattern(
             generator.grid_size[0], generator.grid_size[1]
@@ -337,7 +309,7 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
         }
 
     @classmethod
-    def prepare_z_stack_dirs(cls, generator: SyntheticPlateGeneratorHost) -> None:
+    def prepare_z_stack_dirs(cls, generator: object) -> None:
         del generator
         print(
             "Opera Phenix format: all Z-stack images will be placed directly in the Images folder"
@@ -345,7 +317,7 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
 
     @classmethod
     def z_level_target_dir(
-        cls, generator: SyntheticPlateGeneratorHost, z_level: int
+        cls, generator: object, z_level: int
     ) -> Path:
         del z_level
         return generator.timepoint_dir

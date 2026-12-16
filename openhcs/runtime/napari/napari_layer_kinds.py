@@ -13,8 +13,6 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,
-    NapariLayerHandle,
-    NapariViewerLayerCreator,
 )
 
 
@@ -33,22 +31,22 @@ class NapariLayerKind(ABC):
     @abstractmethod
     def _add_layer(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         *,
         name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         raise NotImplementedError
 
     @classmethod
     def create(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         layer_name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         layer = cls._add_layer(viewer, data, name=layer_name, layer_kwargs=layer_kwargs)
         cls.answer_holds_items(layer_name, data)
         return layer
@@ -65,12 +63,12 @@ class NapariImageLayer(NapariLayerKind):
     @classmethod
     def _add_layer(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         *,
         name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         return viewer.add_image(data, name=name, **dict(layer_kwargs))
 
 
@@ -90,12 +88,12 @@ class NapariShapesLayer(AnswerHoldsItemsNapariLayerKind):
     @classmethod
     def _add_layer(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         *,
         name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         return viewer.add_shapes(data, name=name, **dict(layer_kwargs))
 
 
@@ -105,12 +103,12 @@ class NapariPointsLayer(AnswerHoldsItemsNapariLayerKind):
     @classmethod
     def _add_layer(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         *,
         name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         return viewer.add_points(data, name=name, **dict(layer_kwargs))
 
 
@@ -120,12 +118,12 @@ class NapariLabelsLayer(NapariLayerKind):
     @classmethod
     def _add_layer(
         cls,
-        viewer: NapariViewerLayerCreator,
+        viewer: object,
         data: LayerData,
         *,
         name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> NapariLayerHandle:
+    ) -> object:
         return viewer.add_labels(data, name=name, **dict(layer_kwargs))
 
 
@@ -205,19 +203,19 @@ class NapariRGBImageLayerPresentationPolicy(NapariImageLayerPresentationPolicy):
 
 
 def _capture_layer_selection(
-    viewer: NapariViewerLayerCreator,
-    replaced_layer: NapariLayerHandle | None,
-) -> tuple[NapariLayerHandle | None, bool]:
+    viewer: object,
+    replaced_layer: object | None,
+) -> tuple[object | None, bool]:
     active_layer = viewer.layers.selection.active
     return active_layer, active_layer is not None and active_layer is replaced_layer
 
 
 def _existing_napari_layer(
     *,
-    viewer: NapariViewerLayerCreator,
-    layers: dict[str, NapariLayerHandle],
+    viewer: object,
+    layers: dict[str, object],
     route_key: str,
-) -> NapariLayerHandle | None:
+) -> object | None:
     if route_key not in layers:
         return None
     layer = layers[route_key]
@@ -229,13 +227,13 @@ def _existing_napari_layer(
 def create_or_update_napari_layer(
     *,
     layer_kind: type[NapariLayerKind],
-    viewer: NapariViewerLayerCreator,
-    layers: dict[str, NapariLayerHandle],
+    viewer: object,
+    layers: dict[str, object],
     route_key: str,
     layer_name: str,
     data: LayerData,
     layer_kwargs: Mapping[str, LayerKwargValue],
-) -> NapariLayerHandle:
+) -> object:
     """Create or replace a Napari streaming layer while preserving selection."""
     selection = _capture_layer_selection(
         viewer,
@@ -254,11 +252,11 @@ def create_or_update_napari_layer(
 
 def mount_napari_layer(
     *,
-    viewer: NapariViewerLayerCreator,
-    layers: dict[str, NapariLayerHandle],
+    viewer: object,
+    layers: dict[str, object],
     route_key: str,
-    layer: NapariLayerHandle,
-    selection: tuple[NapariLayerHandle | None, bool] | None = None,
+    layer: object,
+    selection: tuple[object | None, bool] | None = None,
 ) -> None:
     """Replace a mounted route only with a fully materialized native layer."""
     existing_layer = _existing_napari_layer(

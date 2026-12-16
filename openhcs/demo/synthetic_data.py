@@ -45,7 +45,6 @@ from polystore.virtual_workspace import SourcePixelRef
 from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 from arraypipe.source.source_projection_set import SourceProjectionSet
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.demo.synthetic_plate_formats import SyntheticPlateGeneratorHost
 from arraypipe.io.virtual_workspace_metadata_schema import get_metadata_path
 from dataclasses import replace
 from arraypipe.source.source_metadata_records import source_metadata_dict
@@ -79,9 +78,11 @@ class _WavelengthCellParams:
         )
 
 
-class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
+class SyntheticMicroscopyGenerator:
     """Generate synthetic microscopy images for testing."""
 
+    timepoint_dir: Path
+    images_dir: Path
     wells: list[str]
     wavelengths: int
     z_step_size: float

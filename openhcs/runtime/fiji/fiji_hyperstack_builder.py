@@ -8,7 +8,6 @@ from collections.abc import Callable
 from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.fiji.fiji_batch_dispatch import FijiViewerServerHost
 from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
 from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageStackBuilder,
@@ -19,7 +18,6 @@ from openhcs.runtime.fiji.fiji_image_stacks import (
 )
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDisplayRanges,
-    FijiHyperstackCoordinateComponents,
     FijiHyperstackCoordinates,
 )
 from openhcs.runtime.fiji.fiji_wire_payloads import FijiImagePayload
@@ -30,7 +28,7 @@ _ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
 
 
 def build_single_hyperstack(
-    server: FijiViewerServerHost,
+    server: object,
     overlays: FijiDimensionOverlayController,
     window_key: str,
     images: list[FijiImagePayload],
@@ -75,7 +73,7 @@ def build_single_hyperstack(
 
 
 def _add_slices_to_existing_hyperstack(
-    server: FijiViewerServerHost,
+    server: object,
     overlays: FijiDimensionOverlayController,
     existing_imp,
     new_images: list[FijiImagePayload],
@@ -97,11 +95,9 @@ def _add_slices_to_existing_hyperstack(
     stack_height = stack.getHeight()
     old_nChannels = existing_imp.getNChannels()
 
-    existing_coordinates = FijiHyperstackCoordinateComponents(
-        c=coordinates.c.components,
-        z=coordinates.z.components,
-        t=coordinates.t.components,
-    ).collect(existing_images)
+    existing_coordinates = FijiHyperstackCoordinates.collect(
+        coordinates.components(), existing_images
+    )
 
     new_coords_added = []
     for item in new_images:
@@ -230,7 +226,7 @@ def _convert_to_hyperstack(
 
 
 def _build_new_hyperstack(
-    server: FijiViewerServerHost,
+    server: object,
     overlays: FijiDimensionOverlayController,
     all_images: list[FijiImagePayload],
     window_key: str,

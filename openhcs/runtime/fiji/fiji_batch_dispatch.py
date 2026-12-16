@@ -1,13 +1,11 @@
 from __future__ import annotations
 
+import json
 import logging
 import threading
-from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar
 
-from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from arraypipe.axes.viewer_component_system import (
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
@@ -23,18 +21,14 @@ from openhcs.runtime.fiji.fiji_payload_plane_expander import (
 from openhcs.runtime.fiji.fiji_window_state import (
     FijiWindowItemProjection,
     FijiWindowProcessingRequest,
-    FijiWindowRegistry,
 )
 from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiBatchProcessingContext,
     parse_fiji_batch_wire_message,
     FijiDisplayItemContext,
-    FijiImagePayload,
     FijiWireItem,
 )
-from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
-import json
 
 logger = logging.getLogger(__name__)
 
@@ -42,40 +36,11 @@ logger = logging.getLogger(__name__)
 _ACK_ERROR = ViewerProtocolStatus.ERROR.value
 
 
-class FijiViewerServerHost(ABC):
-    """Nominal Fiji viewer server contract consumed by batch dispatch and payload handlers."""
-
-    DEBOUNCE_DELAY_MS: ClassVar[int]
-    MAX_DEBOUNCE_WAIT_MS: ClassVar[int]
-    windows: FijiWindowRegistry
-
-    @abstractmethod
-    def send_ack(
-        self,
-        transfer: ImageTransferIdentity | None,
-        status: str = "success",
-        error: str | None = None,
-    ) -> bool:
-        """Return a bounded per-image ACK to its original producer incarnation."""
-
-    @abstractmethod
-    def _build_single_hyperstack(
-        self,
-        window_key: str,
-        images: list[FijiImagePayload],
-        display_config: FijiDisplaySettings,
-        coordinates: FijiHyperstackCoordinates,
-        component_names_metadata: ViewerComponentNameMetadata | None = None,
-        work_unit_completed: Callable[[], None] | None = None,
-    ) -> object:
-        """Build or update one ImageJ hyperstack from streamed image payloads."""
-
-
 @dataclass(frozen=True)
 class FijiPayloadHandlerRequest(FijiDisplayItemContext):
     """Typed execution request for one Fiji payload handler."""
 
-    server: FijiViewerServerHost
+    server: object
     window_key: str
     items: list[FijiWireItem]
     coordinates: FijiHyperstackCoordinates
@@ -98,7 +63,7 @@ class FijiPayloadHandler(
 class FijiBatchDispatcher:
     """Own Fiji batch ingestion, debouncing, and window dispatch."""
 
-    server: FijiViewerServerHost
+    server: object
     engine: DebouncedBatchEngine = field(init=False)
     settlement: FijiBatchSettlementState = field(
         default_factory=FijiBatchSettlementState
@@ -239,7 +204,9 @@ class FijiBatchDispatcher:
         """Process a Fiji window group while the hyperstack lock is held."""
         window = self.server.windows.state(request.window_key)
         coordinates = window.resolve_coordinates(
-            request.coordinate_components.collect(request.items),
+            FijiHyperstackCoordinates.collect(
+                request.coordinate_components, request.items
+            ),
             logger,
         )
 

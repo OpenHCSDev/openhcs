@@ -19,7 +19,6 @@ from arraypipe.runtime.viewer.viewer_protocol import (
 
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
-from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_shape_payloads import _NapariShapePayloadBudget
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
@@ -41,7 +40,7 @@ class NapariViewerStateProjection(NapariViewerProjectionABC[ViewerStateControlOp
     @classmethod
     def compact_for_server(
         cls,
-        server: NapariViewerServerHost,
+        server: object,
         *,
         route_key: str | None = None,
     ) -> NapariViewerStateProjection:

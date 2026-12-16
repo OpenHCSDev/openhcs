@@ -43,7 +43,6 @@ from openhcs.runtime.napari.napari_shape_layer_payload import (
 from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerKwargValue,
-    NapariShapesLayerHandle,
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
@@ -193,7 +192,7 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
     common_layer_kwargs: dict[str, LayerKwargValue]
     next_chunk_index: int = 0
     next_member_index: int = 0
-    layer: NapariShapesLayerHandle | None = None
+    layer: object | None = None
 
     def advance(self) -> bool:
         if self.next_chunk_index >= len(self.chunks):
@@ -217,7 +216,6 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
                 }
             )
             self.layer = cast(
-                NapariShapesLayerHandle,
                 Shapes(
                     chunk.data,
                     name=self.request.pipeline.server.layer_route_state.route(

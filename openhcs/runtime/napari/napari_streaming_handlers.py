@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence, Sized
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, TypeAlias
 
@@ -74,122 +73,6 @@ LayerKwargValue: TypeAlias = str | int | float | bool | tuple | list | dict | No
 LayerData: TypeAlias = np.ndarray | list | tuple | str | int | float | bool | None
 ShapePayloadValue: TypeAlias = LayerData | dict
 ShapePayloadMap: TypeAlias = Mapping[str, ShapePayloadValue]
-
-
-class NapariLayerHandle(ABC):
-    """Nominal marker for concrete layer objects returned by a Napari viewer."""
-
-    visible: bool
-    rgb: bool
-    multiscale: bool
-    ndim: int
-    units: Sequence[object]
-    opacity: float
-    blending: object
-    translate: Sequence[float]
-    data: object
-
-    @abstractmethod
-    def data_to_world(self, coordinates: Sequence[float]) -> Sequence[float]:
-        """Convert data-space coordinates to Napari world coordinates."""
-
-    @abstractmethod
-    def _slice_dims(self, dims: object) -> None:
-        """Synchronize native slice indices for an invisible layer."""
-
-    @abstractmethod
-    def _refresh_sync(self, *, data_displayed: bool = False, force: bool = False) -> None:
-        """Refresh displayed geometry synchronously on a native layer."""
-
-
-class NapariShapesLayerHandle(NapariLayerHandle):
-    """Public mutation surface used for incremental native Shapes updates."""
-
-    data: Sequence[object]
-    features: Sized
-    metadata: Mapping[str, object]
-    selected_data: set[int]
-    edge_color: object
-    face_color: str
-    edge_color_mode: str
-    face_color_mode: str
-    edge_color_cycle: Sequence[tuple[float, float, float, float]]
-    face_color_cycle: Sequence[tuple[float, float, float, float]]
-    events: object
-
-    @abstractmethod
-    def add(
-        self,
-        data: Sequence[np.ndarray],
-        *,
-        shape_type: Sequence[str],
-        edge_color: Sequence[tuple[float, float, float, float]],
-        face_color: Sequence[tuple[float, float, float, float]],
-    ) -> None:
-        """Append one bounded batch of Shapes data."""
-
-
-class NapariViewerLayerCreator(ABC):
-    """Explicit layer creation contract instead of reflective add_* lookup."""
-
-    layers: object
-    dims: object
-
-    @abstractmethod
-    def add_layer(self, layer: NapariLayerHandle) -> NapariLayerHandle:
-        """Mount an already materialized native layer."""
-
-    @abstractmethod
-    def add_image(
-        self,
-        data: LayerData,
-        *,
-        name: str,
-        **kwargs: LayerKwargValue,
-    ) -> NapariLayerHandle:
-        """Create an image layer."""
-
-    @abstractmethod
-    def add_shapes(
-        self,
-        data: LayerData,
-        *,
-        name: str,
-        **kwargs: LayerKwargValue,
-    ) -> NapariLayerHandle:
-        """Create a shapes layer."""
-
-    @abstractmethod
-    def add_points(
-        self,
-        data: LayerData,
-        *,
-        name: str,
-        **kwargs: LayerKwargValue,
-    ) -> NapariLayerHandle:
-        """Create a points layer."""
-
-    @abstractmethod
-    def add_labels(
-        self,
-        data: LayerData,
-        *,
-        name: str,
-        **kwargs: LayerKwargValue,
-    ) -> NapariLayerHandle:
-        """Create a labels layer."""
-
-
-class NapariTimerHandle(ABC):
-    """Timer contract stored by layer state."""
-
-    @abstractmethod
-    def start(self, msec: int) -> None:
-        """Start or restart the debounce timer for ``msec`` milliseconds."""
-
-    @abstractmethod
-    def stop(self) -> None:
-        """Stop the pending layer update."""
 
 
 @dataclass(frozen=True)
@@ -288,7 +171,7 @@ class NapariLayerBatchDebouncePolicy:
 
     delay_ms: int = 1000
 
-    def start_timer(self, timer: NapariTimerHandle) -> None:
+    def start_timer(self, timer: object) -> None:
         timer.start(self.delay_ms)
 
     def create_processor(
