@@ -27,7 +27,6 @@ from python_introspect import to_jsonable
 from zmqruntime.viewer_protocol import ViewerNativeLayerTransform, ViewerWireField
 
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
-from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
 from openhcs.runtime.napari.napari_result_selection import NapariResultElementSelections
 from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
 from openhcs.runtime.napari.napari_shape_payloads import ShapeCoordinateBounds
@@ -47,80 +46,6 @@ from openhcs.runtime.napari.napari_viewer_models import (
     napari_json_scalar,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer
-
-
-@dataclass(frozen=True, slots=True)
-class NapariDimensionLayerProjection(Generic[NapariViewerProjectionRequestT]):
-    """One Napari viewer projection bound to one layer's dimension state."""
-
-    projection: NapariViewerProjectionABC[NapariViewerProjectionRequestT]
-    dimension_state: NapariDimensionLayerState
-
-    def component_values_for(
-        self,
-        items: tuple[NapariStreamLayerItem, ...],
-    ) -> tuple[dict[str, ComponentValue], ...]:
-        controls = self.projection.state_controls()
-        if not controls.include_component_values:
-            return ()
-        aggregate_axis_bindings = (
-            self.dimension_state.for_dimension_state_component_values_for()
-        )
-        return tuple(
-            aggregate_axis_bindings.scalar_components_for_item(item)
-            for item in self.projection._bounded_items(
-                items,
-                controls.max_component_values_per_layer,
-            )
-        )
-
-    def payload_summaries_for(
-        self,
-        items: tuple[NapariStreamLayerItem, ...],
-    ) -> tuple[dict[str, NapariWireValue], ...]:
-        controls = self.projection.state_controls()
-        if not controls.include_payload_summaries:
-            return ()
-        aggregate_axis_bindings = (
-            self.dimension_state.for_dimension_state_payload_summaries_for()
-        )
-        return tuple(
-            self.projection.payload_summary(
-                item,
-                aggregate_axis_bindings.scalar_components_for_item(item),
-                item.data,
-                aggregate_axis_bindings,
-            ).to_wire_mapping()
-            for item in self.projection._bounded_items(
-                items,
-                controls.max_payload_summaries_per_layer,
-            )
-        )
-
-    def axis_component_values(self) -> dict[str, list[ComponentValue]]:
-        if self.dimension_state.presentation is None:
-            return {}
-        return {
-            component: list(values)
-            for component, values in (
-                self.dimension_state.presentation.projection.component_values.items()
-            )
-        }
-
-    def routed_component_values(self) -> dict[str, list[ComponentValue]]:
-        if self.dimension_state.presentation is None:
-            return {}
-        return {
-            component: list(values)
-            for component, values in (
-                self.dimension_state.presentation.projection.routed_component_values.items()
-            )
-        }
-
-    def routed_component_coordinates(self) -> tuple[tuple[ComponentValue, ...], ...]:
-        if self.dimension_state.presentation is None:
-            return ()
-        return self.dimension_state.presentation.projection.routed_component_coordinates
 
 
 @dataclass(frozen=True)
@@ -199,9 +124,37 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             data_shape = self.layer_data_shape(layer)
             native_transform = self.layer_native_transform(layer)
         result_selection = NapariResultElementSelections(layer).state()
-        dimension_projection = self.for_dimension_state(dimension_state)
-        component_values = dimension_projection.component_values_for(item_tuple)
-        payload_summaries = dimension_projection.payload_summaries_for(item_tuple)
+        controls = self.state_controls()
+        if controls.include_component_values:
+            cv_bindings = dimension_state.for_dimension_state_component_values_for()
+            component_values = tuple(
+                cv_bindings.scalar_components_for_item(item)
+                for item in self._bounded_items(
+                    item_tuple, controls.max_component_values_per_layer
+                )
+            )
+        else:
+            component_values = ()
+        if controls.include_payload_summaries:
+            ps_bindings = dimension_state.for_dimension_state_payload_summaries_for()
+            payload_summaries = tuple(
+                self.payload_summary(
+                    item,
+                    ps_bindings.scalar_components_for_item(item),
+                    item.data,
+                    ps_bindings,
+                ).to_wire_mapping()
+                for item in self._bounded_items(
+                    item_tuple, controls.max_payload_summaries_per_layer
+                )
+            )
+        else:
+            payload_summaries = ()
+        axis_projection = (
+            None
+            if dimension_state.presentation is None
+            else dimension_state.presentation.projection
+        )
         producer_identities = tuple(
             sorted(
                 self.server.component_groups.producer_identities(route_key),
@@ -237,13 +190,25 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ViewerLayerField.SCALAR_LABELS.value: dimension_state.scalar_labels,
             ViewerLayerField.LABELS.value: dimension_state.labels,
             ViewerLayerField.AXIS_COMPONENT_VALUES.value: (
-                dimension_projection.axis_component_values()
+                {}
+                if axis_projection is None
+                else {
+                    component: list(values)
+                    for component, values in axis_projection.component_values.items()
+                }
             ),
             ViewerLayerField.ROUTED_COMPONENT_VALUES.value: (
-                dimension_projection.routed_component_values()
+                {}
+                if axis_projection is None
+                else {
+                    component: list(values)
+                    for component, values in axis_projection.routed_component_values.items()
+                }
             ),
             ViewerLayerField.ROUTED_COMPONENT_COORDINATES.value: (
-                dimension_projection.routed_component_coordinates()
+                ()
+                if axis_projection is None
+                else axis_projection.routed_component_coordinates
             ),
             ViewerLayerField.DATA_SHAPE.value: data_shape,
             ViewerLayerField.NATIVE_TRANSFORM.value: native_transform.to_wire_mapping(),
@@ -264,16 +229,6 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
                 route_key in self.server.layer_route_state.layer_pending_updates
             ),
         }
-
-    def for_dimension_state(
-        self,
-        dimension_state: NapariDimensionLayerState,
-    ) -> NapariDimensionLayerProjection[NapariViewerProjectionRequestT]:
-        """Bind this viewer projection to one layer's dimension state."""
-        return NapariDimensionLayerProjection(
-            projection=self,
-            dimension_state=dimension_state,
-        )
 
     @staticmethod
     def _bounded_items(
