@@ -2,35 +2,52 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from enum import Enum
-from typing import Annotated, ClassVar, TypeAlias
+from typing import Annotated, TypeAlias
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
+from skimage.morphology import (
+    ball,
+    cube,
+    diamond,
+    disk,
+    octagon,
+    octahedron,
+    square,
+    star,
+)
 
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from skimage.morphology import disk
-from skimage.morphology import square
-from skimage.morphology import diamond
-from skimage.morphology import octagon
-from skimage.morphology import star
-from skimage.morphology import ball
-from skimage.morphology import cube
-from skimage.morphology import octahedron
+
+def _octagon(size: int) -> np.ndarray:
+    return octagon(size, size)
 
 
 class StructuringElement(str, Enum):
     """CellProfiler morphology structuring-element shapes."""
 
-    DISK = "disk"
-    SQUARE = "square"
-    DIAMOND = "diamond"
-    OCTAGON = "octagon"
-    STAR = "star"
-    BALL = "ball"
-    CUBE = "cube"
-    OCTAHEDRON = "octahedron"
+    _builder: Callable[[int], np.ndarray]
+
+    def __new__(
+        cls, value: str, builder: Callable[[int], np.ndarray]
+    ) -> StructuringElement:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._builder = builder
+        return member
+
+    DISK = ("disk", disk)
+    SQUARE = ("square", square)
+    DIAMOND = ("diamond", diamond)
+    OCTAGON = ("octagon", _octagon)
+    STAR = ("star", star)
+    BALL = ("ball", ball)
+    CUBE = ("cube", cube)
+    OCTAHEDRON = ("octahedron", octahedron)
+
+    def build(self, size: int) -> np.ndarray:
+        """Return the skimage structuring element for this shape."""
+        return self._builder(size)
 
 
 StructuringElementInput: TypeAlias = Annotated[
@@ -43,87 +60,6 @@ StructuringElementSize: TypeAlias = Annotated[
 ]
 
 
-class StructuringElementFactory(
-    EnumKeyedStrategyMixin[StructuringElement],
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Create one skimage structuring element for a closed enum case."""
-
-    __registry_key__ = "structuring_element_label"
-    __enum_member_attr__ = "structuring_element"
-    structuring_element_label: ClassVar[str | None] = None
-    structuring_element: ClassVar[StructuringElement | None] = None
-
-    @abstractmethod
-    def build(self, size: int) -> np.ndarray:
-        """Return the skimage structuring element for one closed case."""
-
-
-class DiskStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.DISK
-
-    def build(self, size: int) -> np.ndarray:
-
-        return disk(size)
-
-
-class SquareStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.SQUARE
-
-    def build(self, size: int) -> np.ndarray:
-
-        return square(size)
-
-
-class DiamondStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.DIAMOND
-
-    def build(self, size: int) -> np.ndarray:
-
-        return diamond(size)
-
-
-class OctagonStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.OCTAGON
-
-    def build(self, size: int) -> np.ndarray:
-
-        return octagon(size, size)
-
-
-class StarStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.STAR
-
-    def build(self, size: int) -> np.ndarray:
-
-        return star(size)
-
-
-class BallStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.BALL
-
-    def build(self, size: int) -> np.ndarray:
-
-        return ball(size)
-
-
-class CubeStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.CUBE
-
-    def build(self, size: int) -> np.ndarray:
-
-        return cube(size)
-
-
-class OctahedronStructuringElementFactory(StructuringElementFactory):
-    structuring_element = StructuringElement.OCTAHEDRON
-
-    def build(self, size: int) -> np.ndarray:
-
-        return octahedron(size)
-
-
 def build_structuring_element(
     structuring_element: StructuringElement,
     size: int,
@@ -133,9 +69,7 @@ def build_structuring_element(
         raise ValueError(f"Structuring element size must be positive: {size!r}")
     if not isinstance(structuring_element, StructuringElement):
         raise TypeError("Structuring element must be a StructuringElement member")
-    return StructuringElementFactory.for_enum_member(structuring_element).build(
-        size
-    )
+    return structuring_element.build(size)
 
 
 def adapt_structuring_element_rank(

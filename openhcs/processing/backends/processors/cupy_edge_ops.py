@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 
 from arraybridge import MemoryType
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import cupy as cupy_func
 from arraypipe.pipeline.function_contracts import artifact_inputs
-from arraypipe.registry import MethodKeyedStrategy
 from arraypipe.util.import_utils import optional_import_placeholder
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.cupy_processor import OPERATIONS
@@ -213,35 +210,6 @@ def sobel_components(
         return sobel_x, sobel_y
 
 
-class CupyEdgeMagnitudeStrategy(
-    MethodKeyedStrategy[EdgeMagnitudeMethod], metaclass=AutoRegisterMeta
-):
-
-    @abstractmethod
-    def apply(
-        self, image, *, mode: SobelKernelBoundaryMode, cval: float
-    ):
-        raise NotImplementedError
-
-
-class CupySlice2DEdgeMagnitudeStrategy(CupyEdgeMagnitudeStrategy):
-    method = EdgeMagnitudeMethod.SLICE_2D
-
-    def apply(
-        self, image, *, mode: SobelKernelBoundaryMode, cval: float
-    ):
-        return sobel_2d_vectorized(image, mode=mode, cval=cval)
-
-
-class CupyVolume3DEdgeMagnitudeStrategy(CupyEdgeMagnitudeStrategy):
-    method = EdgeMagnitudeMethod.VOLUME_3D
-
-    def apply(
-        self, image, *, mode: SobelKernelBoundaryMode, cval: float
-    ):
-        return _sobel_3d_voxel(image, mode=mode.value, cval=cval)
-
-
 @cupy_func
 def edge_magnitude(
     image,
@@ -268,9 +236,11 @@ def edge_magnitude(
     """
     operations.require_stack(OPERATIONS, image)
 
-    return CupyEdgeMagnitudeStrategy.for_enum_member(method).apply(
-        image, mode=mode, cval=cval
-    )
+    if method is EdgeMagnitudeMethod.SLICE_2D:
+        return sobel_2d_vectorized(image, mode=mode, cval=cval)
+    if method is EdgeMagnitudeMethod.VOLUME_3D:
+        return _sobel_3d_voxel(image, mode=mode.value, cval=cval)
+    raise ValueError(f"Unsupported edge magnitude method: {method!r}")
 
 
 @artifact_inputs(

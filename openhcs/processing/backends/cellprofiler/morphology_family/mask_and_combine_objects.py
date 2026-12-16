@@ -52,7 +52,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.mask_objects_str
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
     CombineObjectsMethod,
     CombineObjectsStats,
-    CombineObjectsStrategy,
 )
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -347,9 +346,7 @@ def combineobjects(
     labels_x, labels_y = (
         object_label_dense_array(value, dtype=np.int32) for value in object_labels
     )
-    stats, combined_labels = CombineObjectsStrategy.for_method(method).result(
-        labels_x, labels_y
-    )
+    stats, combined_labels = method.result(labels_x, labels_y)
     return (
         image,
         DataclassMeasurementColumnarRows((stats,), row_type=CombineObjectsStats),

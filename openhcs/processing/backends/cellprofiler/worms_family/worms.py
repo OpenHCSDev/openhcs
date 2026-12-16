@@ -55,52 +55,9 @@ from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slic
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worms_execution import (
     OverlapStyle,
-    WormLabelOutputStrategy,
-    WormOutput,
     _execute_untangle_worms,
     coerce_overlap_style,
 )
-
-
-class WithOverlapWormLabelOutputStrategy(WormLabelOutputStrategy):
-    overlap_style = OverlapStyle.WITH_OVERLAP
-    callable_name = "untangle_worms_with_overlap"
-
-    def select(
-        self,
-        *,
-        overlapping: WormOutput,
-        nonoverlapping: WormOutput,
-    ) -> tuple[WormOutput, ...]:
-        del nonoverlapping
-        return (overlapping,)
-
-
-class WithoutOverlapWormLabelOutputStrategy(WormLabelOutputStrategy):
-    overlap_style = OverlapStyle.WITHOUT_OVERLAP
-    callable_name = "untangle_worms"
-
-    def select(
-        self,
-        *,
-        overlapping: WormOutput,
-        nonoverlapping: WormOutput,
-    ) -> tuple[WormOutput, ...]:
-        del overlapping
-        return (nonoverlapping,)
-
-
-class BothOverlapWormLabelOutputStrategy(WormLabelOutputStrategy):
-    overlap_style = OverlapStyle.BOTH
-    callable_name = "untangle_worms_both"
-
-    def select(
-        self,
-        *,
-        overlapping: WormOutput,
-        nonoverlapping: WormOutput,
-    ) -> tuple[WormOutput, ...]:
-        return (overlapping, nonoverlapping)
 
 
 class UntangleWormsModule(
@@ -118,10 +75,7 @@ class UntangleWormsModule(
             dict.fromkeys(
                 (
                     cls.function_name,
-                    *(
-                        strategy.callable_name
-                        for strategy in WormLabelOutputStrategy.__registry__.values()
-                    ),
+                    *(style.callable_name for style in OverlapStyle),
                 )
             )
         )
@@ -261,13 +215,11 @@ class UntangleWormsModule(
     def overlap_output_strategy(
         cls,
         module: ModuleBlock,
-    ) -> WormLabelOutputStrategy:
+    ) -> OverlapStyle:
         """Return the nominal output topology selected by the module settings."""
 
-        return WormLabelOutputStrategy.for_enum_member(
-            coerce_overlap_style(
-                required_setting_value(module, cls.overlap_style_setting)
-            )
+        return coerce_overlap_style(
+            required_setting_value(module, cls.overlap_style_setting)
         )
 
     @classmethod
