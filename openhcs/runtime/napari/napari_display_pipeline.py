@@ -60,13 +60,8 @@ from openhcs.runtime.napari.napari_axis_presentation import (
     NapariDimensionLayerState,
 )
 from openhcs.runtime.napari.napari_viewer_models import (
-    ActiveNonOpenHCSLayerRoute,
-    ActiveStreamRoute,
-    CompatibleStreamRoute,
-    MissingRoute,
     NapariDimensionLabelRouteResolution,
-    SelectedOpenHCSLayerRoute,
-    UpdatedOpenHCSLayerRoute,
+    NapariDimensionLabelRouteSource,
 )
 
 logger = logging.getLogger(__name__)
@@ -162,27 +157,31 @@ class NapariDimensionLabelOverlayController:
                 None,
             )
             if selected_route_key is None:
-                return ActiveNonOpenHCSLayerRoute.resolution()
+                return NapariDimensionLabelRouteSource.ACTIVE_NON_OPENHCS_LAYER.resolution()
 
         if updated_route_key is not None and self._route_matches_viewer_context(
             updated_route_key,
             viewer_ndim,
             current_step,
         ):
-            return UpdatedOpenHCSLayerRoute.resolution(updated_route_key)
+            return NapariDimensionLabelRouteSource.UPDATED_OPENHCS_LAYER.resolution(
+                updated_route_key
+            )
 
         if selected_route_key is not None and self._route_matches_viewer_context(
             selected_route_key,
             viewer_ndim,
             current_step,
         ):
-            return SelectedOpenHCSLayerRoute.resolution(selected_route_key)
+            return NapariDimensionLabelRouteSource.SELECTED_OPENHCS_LAYER.resolution(
+                selected_route_key
+            )
 
         route_key = self.server.layer_route_state.active_dimension_label_route
         if route_key is not None and self._route_matches_viewer_context(
             route_key, viewer_ndim, current_step
         ):
-            return ActiveStreamRoute.resolution(route_key)
+            return NapariDimensionLabelRouteSource.ACTIVE_STREAM.resolution(route_key)
 
         for route_key in reversed(
             tuple(self.server.layer_route_state.layer_dimension_states)
@@ -192,9 +191,11 @@ class NapariDimensionLabelOverlayController:
                 viewer_ndim,
                 current_step,
             ):
-                return CompatibleStreamRoute.resolution(route_key)
+                return NapariDimensionLabelRouteSource.COMPATIBLE_STREAM.resolution(
+                    route_key
+                )
 
-        return MissingRoute.resolution()
+        return NapariDimensionLabelRouteSource.MISSING.resolution()
 
     def _route_matches_viewer_context(
         self,

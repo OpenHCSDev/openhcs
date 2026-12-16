@@ -3,7 +3,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import ClassVar, TypeAlias, TypeVar
+from enum import Enum
+from typing import TypeAlias, TypeVar
 
 import numpy as np
 from arraypipe.axes.viewer_batch_payloads import (
@@ -131,46 +132,38 @@ NAPARI_SETTLEMENT_UPDATE_YIELD_MS = 10
 ZMQ_CONNECTION_DELAY_MS = 100  # Brief delay for ZMQ connection to establish
 
 
-class NapariDimensionLabelRouteSource(ABC):
-    """Why a route owns Napari's dimension labels; each reason is a subclass."""
+class NapariDimensionLabelRouteSource(Enum):
+    """Why a route owns Napari's dimension labels."""
 
-    description: ClassVar[str]
+    description: str
     """The reason as logged."""
-    unresolved: ClassVar[bool] = False
+    unresolved: bool
     """No route could be chosen from the viewer's context."""
 
-    @classmethod
-    def resolution(
+    def __new__(
         cls,
+        description: str,
+        unresolved: bool = False,
+    ) -> NapariDimensionLabelRouteSource:
+        member = object.__new__(cls)
+        member._value_ = description
+        member.description = description
+        member.unresolved = unresolved
+        return member
+
+    SELECTED_OPENHCS_LAYER = ("selected OpenHCS layer",)
+    UPDATED_OPENHCS_LAYER = ("updated OpenHCS layer",)
+    ACTIVE_STREAM = ("active stream layer context",)
+    COMPATIBLE_STREAM = ("compatible stream layer context",)
+    ACTIVE_NON_OPENHCS_LAYER = ("active non-OpenHCS layer",)
+    MISSING = ("missing", True)
+
+    def resolution(
+        self,
         route_key: str | None = None,
     ) -> NapariDimensionLabelRouteResolution:
         """Return one resolved dimension-label route record carrying this source."""
-        return NapariDimensionLabelRouteResolution(route_key=route_key, source=cls)
-
-
-class SelectedOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "selected OpenHCS layer"
-
-
-class UpdatedOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "updated OpenHCS layer"
-
-
-class ActiveStreamRoute(NapariDimensionLabelRouteSource):
-    description = "active stream layer context"
-
-
-class CompatibleStreamRoute(NapariDimensionLabelRouteSource):
-    description = "compatible stream layer context"
-
-
-class ActiveNonOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "active non-OpenHCS layer"
-
-
-class MissingRoute(NapariDimensionLabelRouteSource):
-    description = "missing"
-    unresolved = True
+        return NapariDimensionLabelRouteResolution(route_key=route_key, source=self)
 
 
 @dataclass(frozen=True)
@@ -178,7 +171,7 @@ class NapariDimensionLabelRouteResolution:
     """Resolved dimension-label route plus the reason it was selected."""
 
     route_key: str | None
-    source: type[NapariDimensionLabelRouteSource]
+    source: NapariDimensionLabelRouteSource
 
 
 class NapariLayerDisplayWork(ABC):
