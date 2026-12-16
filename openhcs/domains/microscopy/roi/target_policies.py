@@ -52,7 +52,7 @@ class ComponentAddressedCombinedROIMaterializationTargetPolicy(
     strategy_key = "component_addressed_combined"
 
     def matches(self, request: ROIMaterializationTargetRequest) -> bool:
-        return request.source_identity_set.has_single_component_address
+        return request.has_single_component_address
 
     def targets(
         self,
@@ -90,7 +90,7 @@ class ProjectedROIMaterializationTargetPolicy(CombinedROIMaterializationTargetPo
         request: ROIMaterializationTargetRequest,
     ) -> ROIMaterializationTargets:
         items = request.materialization_input.items
-        request.source_identity_set.validate_projected_targeting()
+        request.validate_projected_targeting()
         path_context = ROIMaterializationPathContext(
             source_stems=tuple(
                 request.source_stem_authority.required_source_stem(

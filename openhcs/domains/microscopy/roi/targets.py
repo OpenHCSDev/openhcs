@@ -261,69 +261,51 @@ class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields):
         )
 
     @property
-    def source_identity_set(self) -> ROIPlaneSourceIdentitySet:
-        return ROIPlaneSourceIdentitySet(self.materialization_input)
-
-    @property
-    def requires_projected_targeting(self) -> bool:
-        return self.source_identity_set.requires_projected_targeting
-
-
-@dataclass(frozen=True)
-class ROIPlaneSourceIdentitySet:
-    """Source identities available for a runtime-slice-projected ROI plane set."""
-
-    materialization_input: MaterializationInput
-
-    @property
-    def items(self) -> tuple[MaterializationInputItem, ...]:
-        return self.materialization_input.items
-
-    @property
-    def identities(self) -> tuple:
+    def _plane_source_identities(self) -> tuple:
         return tuple(
             item.metadata.source_provenance.scalar_source_identity.identity
-            for item in self.items
+            for item in self.materialization_input.items
         )
 
     @property
-    def missing_indices(self) -> tuple[int, ...]:
-        return tuple(
-            index
-            for index, identity in enumerate(self.identities)
-            if identity == (None, None)
-        )
+    def _has_addressable_source_identity(self) -> bool:
+        return any(identity != (None, None) for identity in self._plane_source_identities)
 
     @property
-    def has_addressable_identity(self) -> bool:
-        return any(identity != (None, None) for identity in self.identities)
-
-    @property
-    def has_single_component_address(self) -> bool:
-        if len(self.items) != 1:
-            return False
-        metadata = self.items[0].metadata
-        return metadata.source_provenance.scalar_source_identity.has_component_metadata()
-
-    @property
-    def requires_source_identity(self) -> bool:
+    def _requires_plane_source_identity(self) -> bool:
         return (
             self.materialization_input.source_plane_projection.requires_source_identity
         )
 
     @property
+    def has_single_component_address(self) -> bool:
+        items = self.materialization_input.items
+        if len(items) != 1:
+            return False
+        return items[0].metadata.source_provenance.scalar_source_identity.has_component_metadata()
+
+    @property
     def requires_projected_targeting(self) -> bool:
-        return len(self.items) > 1 and (
-            self.has_addressable_identity or self.requires_source_identity
+        return len(self.materialization_input.items) > 1 and (
+            self._has_addressable_source_identity
+            or self._requires_plane_source_identity
         )
 
     def validate_projected_targeting(self) -> None:
-        if not self.missing_indices:
+        missing_indices = tuple(
+            index
+            for index, identity in enumerate(self._plane_source_identities)
+            if identity == (None, None)
+        )
+        if not missing_indices:
             return
-        if self.has_addressable_identity or self.requires_source_identity:
+        if (
+            self._has_addressable_source_identity
+            or self._requires_plane_source_identity
+        ):
             raise ValueError(
                 "Projected ROI planes require per-plane source identity; planes "
-                f"{self.missing_indices!r} have neither source_path nor "
+                f"{missing_indices!r} have neither source_path nor "
                 "source_component_metadata."
             )
 

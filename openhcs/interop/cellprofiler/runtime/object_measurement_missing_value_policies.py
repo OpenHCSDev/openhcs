@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Sequence
-from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
@@ -23,16 +22,6 @@ class MissingObjectMeasurementValuePolicy(str, Enum):
     ZERO_WITHIN_POSITIVE_EXTENT = "zero_within_positive_extent"
 
 
-@dataclass(frozen=True)
-class MissingObjectMeasurementValueRequest:
-    """Inputs needed to materialize one missing object-measurement cell."""
-
-    object_id: int
-    label_payload: ObjectLabelValue
-    field_name: str
-    positive_label_extent: int | None = None
-
-
 class MissingObjectMeasurementValueStrategy(
     EnumKeyedStrategyMixin,
     StrategyLabelRegistryMixin,
@@ -44,9 +33,6 @@ class MissingObjectMeasurementValueStrategy(
     value_policy: ClassVar[MissingObjectMeasurementValuePolicy]
 
     @abstractmethod
-    def missing_value(self, request: MissingObjectMeasurementValueRequest) -> float:
-        """Return the materialized value for one missing measurement cell."""
-
     def missing_value_for(
         self,
         *,
@@ -55,15 +41,7 @@ class MissingObjectMeasurementValueStrategy(
         field_name: str,
         positive_label_extent: int | None = None,
     ) -> float:
-        """Build a missing-value request once and evaluate it with this strategy."""
-        return self.missing_value(
-            MissingObjectMeasurementValueRequest(
-                object_id=int(object_id),
-                label_payload=label_payload,
-                field_name=field_name,
-                positive_label_extent=positive_label_extent,
-            )
-        )
+        """Return the materialized value for one missing measurement cell."""
 
     def missing_values(
         self,
@@ -98,8 +76,15 @@ class NanMissingObjectMeasurementValueStrategy(MissingObjectMeasurementValueStra
 
     value_policy = MissingObjectMeasurementValuePolicy.NAN
 
-    def missing_value(self, request: MissingObjectMeasurementValueRequest) -> float:
-        del request
+    def missing_value_for(
+        self,
+        *,
+        object_id: int,
+        label_payload: ObjectLabelValue,
+        field_name: str,
+        positive_label_extent: int | None = None,
+    ) -> float:
+        del object_id, label_payload, field_name, positive_label_extent
         return np.nan
 
     def missing_values(
@@ -125,11 +110,19 @@ class ZeroWithinPositiveExtentMissingObjectMeasurementValueStrategy(
 
     value_policy = MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
 
-    def missing_value(self, request: MissingObjectMeasurementValueRequest) -> float:
-        extent = request.positive_label_extent
+    def missing_value_for(
+        self,
+        *,
+        object_id: int,
+        label_payload: ObjectLabelValue,
+        field_name: str,
+        positive_label_extent: int | None = None,
+    ) -> float:
+        del field_name
+        extent = positive_label_extent
         if extent is None:
-            extent = self.positive_label_extent(request.label_payload)
-        if request.object_id <= extent:
+            extent = self.positive_label_extent(label_payload)
+        if int(object_id) <= extent:
             return 0.0
         return np.nan
 
