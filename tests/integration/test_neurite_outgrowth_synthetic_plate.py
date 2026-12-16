@@ -40,8 +40,8 @@ from objectstate import ObjectStateRegistry, set_global_config
 from polystore.napari_stream import NapariStreamingBackend
 from polystore.roi import PolylineShape, load_rois_from_zip
 from polystore.streaming import (
-    StreamingBatchMessageBuilder,
     StreamingBatchMessageRequest,
+    build_streaming_batch_message,
 )
 from polystore.streaming.identity import (
     FixedStreamProducerIdentityKind,
@@ -426,7 +426,7 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
                     assert request.source.item_fields["plane_component_values"] == {
                         "channel": ["1", "2"]
                     }
-                batch = StreamingBatchMessageBuilder.build(
+                batch = build_streaming_batch_message(
                     backend,
                     StreamingBatchMessageRequest(
                         data_list=[output.content for output in outputs],
