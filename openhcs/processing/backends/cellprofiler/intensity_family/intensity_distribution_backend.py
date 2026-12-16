@@ -13,27 +13,16 @@ from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import RadialDistributionArrays
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_requests import (
-    RadialCenterDistanceFields,
-    propagate_radial_center_fields,
-    RadialDistributionMeasureRequest,
-    RadialLabelGeometry,
-    RadialLabelGeometryCache,
-    RadialLabelGeometryCacheKey,
-)
-from openhcs.processing.backends.cellprofiler.intensity_family.radial_distribution_numba import (
-    RadialDistributionGeometryIndex,
-    _accumulate_radial_distribution_from_geometry_index_numba,
-    _accumulate_radial_distribution_numba,
-    _radial_distribution_arrays_from_bin_totals_numba,
-    _radial_distribution_geometry_index_numba,
-)
+from metaclass_registry.caches import ProcessLocalBoundedCache
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import BinCountWantsScaledMixin
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import SecondaryPropagationBackendStrategy
+from openhcs.processing.backends.cellprofiler.shared._backend import ArrayContentIdentity
+from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeMeasurementBackendStrategy,
     shape_measurement_backend,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import (
-    SecondaryPropagationBackendStrategy,
     secondary_propagation_backend,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -44,6 +33,539 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
+
+
+class RadialDistributionGeometryIndex:
+    """Per-label radial bin/wedge index reusable across intensity images."""
+
+    pixel_rows: np.ndarray
+    pixel_cols: np.ndarray
+    object_indices: np.ndarray
+    bin_indices: np.ndarray
+    radial_indices: np.ndarray
+    number_at_distance: np.ndarray
+    radial_counts: np.ndarray
+    object_count: int
+    bin_count: int
+    n_bins: int
+
+def _numpy_divide_scalar(numerator: float, denominator: float) -> float:
+    if denominator != 0.0:
+        return numerator / denominator
+    if numerator == 0.0:
+        return np.nan
+    if numerator > 0.0:
+        return np.inf
+    return -np.inf
+
+def _radial_distribution_geometry_index_numba(
+    labels: np.ndarray,
+    d_to_edge: np.ndarray,
+    d_from_center: np.ndarray,
+    center_labels: np.ndarray,
+    centers_i: np.ndarray,
+    centers_j: np.ndarray,
+    bin_count: int,
+    wants_scaled: bool,
+    maximum_radius: int,
+    object_count: int,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    int,
+    int,
+    int,
+]:
+    height, width = labels.shape
+    n_bins = bin_count if wants_scaled else bin_count + 1
+    valid_count = 0
+    number_at_distance = np.zeros((object_count, bin_count + 1), dtype=np.float64)
+    radial_counts = np.zeros((n_bins, object_count, 8), dtype=np.float64)
+    for y in range(height):
+        for x in range(width):
+            label_id = labels[y, x]
+            if label_id <= 0 or label_id > object_count or center_labels[y, x] <= 0:
+                continue
+            if wants_scaled:
+                denominator = d_from_center[y, x] + d_to_edge[y, x] + 0.001
+                normalized_distance = d_from_center[y, x] / denominator
+            else:
+                normalized_distance = d_from_center[y, x] / maximum_radius
+            bin_index = int(normalized_distance * bin_count)
+            if bin_index > bin_count:
+                bin_index = bin_count
+            if bin_index < 0:
+                bin_index = 0
+            object_index = label_id - 1
+            number_at_distance[object_index, bin_index] += 1.0
+            if bin_index < n_bins:
+                center_index = center_labels[y, x] - 1
+                center_i = centers_i[center_index]
+                center_j = centers_j[center_index]
+                imask = 1 if y > center_i else 0
+                jmask = 1 if x > center_j else 0
+                absmask = 1 if abs(y - center_i) > abs(x - center_j) else 0
+                radial_index = imask + jmask * 2 + absmask * 4
+                radial_counts[bin_index, object_index, radial_index] += 1.0
+            valid_count += 1
+    pixel_rows = np.empty(valid_count, dtype=np.int64)
+    pixel_cols = np.empty(valid_count, dtype=np.int64)
+    object_indices = np.empty(valid_count, dtype=np.int64)
+    bin_indices = np.empty(valid_count, dtype=np.int64)
+    radial_indices = np.empty(valid_count, dtype=np.int64)
+    out_index = 0
+    for y in range(height):
+        for x in range(width):
+            label_id = labels[y, x]
+            if label_id <= 0 or label_id > object_count or center_labels[y, x] <= 0:
+                continue
+            if wants_scaled:
+                denominator = d_from_center[y, x] + d_to_edge[y, x] + 0.001
+                normalized_distance = d_from_center[y, x] / denominator
+            else:
+                normalized_distance = d_from_center[y, x] / maximum_radius
+            bin_index = int(normalized_distance * bin_count)
+            if bin_index > bin_count:
+                bin_index = bin_count
+            if bin_index < 0:
+                bin_index = 0
+            radial_index = -1
+            if bin_index < n_bins:
+                center_index = center_labels[y, x] - 1
+                center_i = centers_i[center_index]
+                center_j = centers_j[center_index]
+                imask = 1 if y > center_i else 0
+                jmask = 1 if x > center_j else 0
+                absmask = 1 if abs(y - center_i) > abs(x - center_j) else 0
+                radial_index = imask + jmask * 2 + absmask * 4
+            pixel_rows[out_index] = y
+            pixel_cols[out_index] = x
+            object_indices[out_index] = label_id - 1
+            bin_indices[out_index] = bin_index
+            radial_indices[out_index] = radial_index
+            out_index += 1
+    return (
+        pixel_rows,
+        pixel_cols,
+        object_indices,
+        bin_indices,
+        radial_indices,
+        number_at_distance,
+        radial_counts,
+        object_count,
+        bin_count,
+        n_bins,
+    )
+
+def _accumulate_radial_distribution_from_geometry_index_numba(
+    image: np.ndarray,
+    pixel_rows: np.ndarray,
+    pixel_cols: np.ndarray,
+    object_indices: np.ndarray,
+    bin_indices: np.ndarray,
+    radial_indices: np.ndarray,
+    number_at_distance: np.ndarray,
+    radial_counts: np.ndarray,
+    object_count: int,
+    bin_count: int,
+    n_bins: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    histogram = np.zeros((object_count, bin_count + 1), dtype=image.dtype)
+    radial_values = np.zeros((n_bins, object_count, 8), dtype=image.dtype)
+    for pixel_index in range(pixel_rows.size):
+        object_index = object_indices[pixel_index]
+        bin_index = bin_indices[pixel_index]
+        pixel_value = image[pixel_rows[pixel_index], pixel_cols[pixel_index]]
+        histogram[object_index, bin_index] += pixel_value
+        radial_index = radial_indices[pixel_index]
+        if radial_index >= 0:
+            radial_values[bin_index, object_index, radial_index] += pixel_value
+    return histogram, number_at_distance, radial_values, radial_counts
+
+def _accumulate_radial_distribution_numba(
+    image: np.ndarray,
+    labels: np.ndarray,
+    d_to_edge: np.ndarray,
+    d_from_center: np.ndarray,
+    center_labels: np.ndarray,
+    centers_i: np.ndarray,
+    centers_j: np.ndarray,
+    bin_count: int,
+    wants_scaled: bool,
+    maximum_radius: int,
+    object_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    height, width = labels.shape
+    histogram = np.zeros((object_count, bin_count + 1), dtype=image.dtype)
+    number_at_distance = np.zeros((object_count, bin_count + 1), dtype=np.float64)
+    n_bins = bin_count if wants_scaled else bin_count + 1
+    radial_values = np.zeros((n_bins, object_count, 8), dtype=image.dtype)
+    radial_counts = np.zeros((n_bins, object_count, 8), dtype=np.float64)
+    for y in range(height):
+        for x in range(width):
+            label_id = labels[y, x]
+            if label_id <= 0 or label_id > object_count or center_labels[y, x] <= 0:
+                continue
+            object_index = label_id - 1
+            if wants_scaled:
+                denominator = d_from_center[y, x] + d_to_edge[y, x] + 0.001
+                normalized_distance = d_from_center[y, x] / denominator
+            else:
+                normalized_distance = d_from_center[y, x] / maximum_radius
+            bin_index = int(normalized_distance * bin_count)
+            if bin_index > bin_count:
+                bin_index = bin_count
+            if bin_index < 0:
+                bin_index = 0
+            pixel_value = image[y, x]
+            histogram[object_index, bin_index] += pixel_value
+            number_at_distance[object_index, bin_index] += 1.0
+            if bin_index < n_bins:
+                center_index = center_labels[y, x] - 1
+                center_i = centers_i[center_index]
+                center_j = centers_j[center_index]
+                imask = 1 if y > center_i else 0
+                jmask = 1 if x > center_j else 0
+                absmask = 1 if abs(y - center_i) > abs(x - center_j) else 0
+                radial_index = imask + jmask * 2 + absmask * 4
+                radial_values[bin_index, object_index, radial_index] += pixel_value
+                radial_counts[bin_index, object_index, radial_index] += 1.0
+    return histogram, number_at_distance, radial_values, radial_counts
+
+def _radial_distribution_arrays_from_bin_totals_numba(
+    histogram: np.ndarray,
+    number_at_distance: np.ndarray,
+    radial_values: np.ndarray,
+    radial_counts: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    object_count, distance_bins = histogram.shape
+    n_bins = radial_values.shape[0]
+    # Fractions are real-valued measurements even for integer input images.
+    fraction_at_distance = np.zeros(histogram.shape, dtype=np.float64)
+    mean_pixel_fraction = np.zeros(histogram.shape, dtype=np.float64)
+    object_has_pixels = np.zeros(object_count, dtype=np.bool_)
+    intensity_sums = np.sum(histogram, axis=1)
+    eps = np.finfo(np.float64).eps
+    for object_index in range(object_count):
+        pixel_count = 0.0
+        for bin_index in range(distance_bins):
+            pixel_count += number_at_distance[object_index, bin_index]
+        object_has_pixels[object_index] = pixel_count > 0.0
+        for bin_index in range(distance_bins):
+            fraction = _numpy_divide_scalar(
+                histogram[object_index, bin_index], intensity_sums[object_index]
+            )
+            fraction_at_distance[object_index, bin_index] = fraction
+            pixel_fraction = _numpy_divide_scalar(
+                number_at_distance[object_index, bin_index], pixel_count
+            )
+            mean_pixel_fraction[object_index, bin_index] = fraction / (
+                pixel_fraction + eps
+            )
+    radial_cv_by_bin = np.zeros((n_bins, object_count), dtype=np.float64)
+    for bin_index in range(n_bins):
+        for object_index in range(object_count):
+            populated_wedges = 0
+            wedge_sum = 0.0
+            for radial_index in range(8):
+                count = radial_counts[bin_index, object_index, radial_index]
+                if count > 0.0:
+                    populated_wedges += 1
+                    wedge_sum += (
+                        radial_values[bin_index, object_index, radial_index] / count
+                    )
+            if populated_wedges == 0:
+                continue
+            mean = wedge_sum / populated_wedges
+            squared_deviations = 0.0
+            for radial_index in range(8):
+                count = radial_counts[bin_index, object_index, radial_index]
+                if count > 0.0:
+                    deviation = (
+                        radial_values[bin_index, object_index, radial_index] / count
+                        - mean
+                    )
+                    squared_deviations += deviation * deviation
+            cv = _numpy_divide_scalar(
+                np.sqrt(squared_deviations / populated_wedges), mean
+            )
+            # Native masked-array division fills undefined coefficients with zero.
+            if np.isfinite(cv):
+                radial_cv_by_bin[bin_index, object_index] = cv
+    return (
+        fraction_at_distance,
+        mean_pixel_fraction,
+        radial_cv_by_bin,
+        object_has_pixels,
+    )
+
+
+
+class RadialLabelGeometryCache(
+    ProcessLocalBoundedCache[
+        "RadialLabelGeometryCacheKey", "RadialLabelGeometry"
+    ]
+):
+    """Process-local numerical geometry with shared bounded storage."""
+
+    max_entries: int = 16
+
+class CenterLabelsCentersIMixin:
+    """Shared center_labels, centers_i, centers_j declarations."""
+
+    center_labels: np.ndarray
+    centers_i: np.ndarray
+    centers_j: np.ndarray
+
+class RadialCenterDistanceFields(CenterLabelsCentersIMixin):
+    """CellProfiler center-propagation fields for radial measurements."""
+
+    d_from_center: np.ndarray
+
+def propagate_radial_center_fields(
+    object_labels: np.ndarray,
+    *,
+    center_labels: np.ndarray,
+    centers_i: np.ndarray,
+    centers_j: np.ndarray,
+    propagation_backend: SecondaryPropagationBackendStrategy,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Use exact octile paths where unobstructed; propagate obstructed labels."""
+    labels = np.ascontiguousarray(object_labels, dtype=np.int32)
+    (
+        d_from_center,
+        propagated_center_labels,
+        obstructed,
+        min_rows,
+        min_columns,
+        max_rows,
+        max_columns,
+    ) = _radial_unobstructed_center_fields(
+        labels,
+        np.asarray(centers_i, dtype=np.float64),
+        np.asarray(centers_j, dtype=np.float64),
+    )
+    seed_labels = np.asarray(center_labels, dtype=np.int32)
+    for label in np.flatnonzero(obstructed):
+        if min_rows[label] > max_rows[label]:
+            continue
+        row_start, row_stop = int(min_rows[label]), int(max_rows[label]) + 1
+        column_start, column_stop = (
+            int(min_columns[label]),
+            int(max_columns[label]) + 1,
+        )
+        local_labels = labels[row_start:row_stop, column_start:column_stop]
+        mask = np.ascontiguousarray(local_labels == label)
+        local_seeds = np.where(
+            mask,
+            seed_labels[row_start:row_stop, column_start:column_stop],
+            0,
+        ).astype(np.int32, copy=False)
+        propagation = propagation_backend.propagate_zero_image_result(
+            local_seeds, mask, 1
+        )
+        local_distances = d_from_center[
+            row_start:row_stop, column_start:column_stop
+        ]
+        local_propagated = propagated_center_labels[
+            row_start:row_stop, column_start:column_stop
+        ]
+        local_distances[mask] = propagation.distances[mask]
+        local_propagated[mask] = propagation.labels[mask]
+    return (d_from_center, propagated_center_labels)
+
+def _radial_unobstructed_center_fields(
+    labels: np.ndarray,
+    centers_i: np.ndarray,
+    centers_j: np.ndarray,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+]:
+    """Find labels with an octile shortest path from every pixel to its seed."""
+    height, width = labels.shape
+    object_count = centers_i.size
+    distances = np.zeros((height, width), dtype=np.float64)
+    propagated = np.zeros((height, width), dtype=np.int32)
+    obstructed = np.zeros(object_count + 1, dtype=np.bool_)
+    min_rows = np.full(object_count + 1, height, dtype=np.int32)
+    min_columns = np.full(object_count + 1, width, dtype=np.int32)
+    max_rows = np.zeros(object_count + 1, dtype=np.int32)
+    max_columns = np.zeros(object_count + 1, dtype=np.int32)
+    diagonal_extra = np.sqrt(2.0) - 1.0
+    for row in range(height):
+        for column in range(width):
+            label = labels[row, column]
+            if label <= 0 or label > object_count:
+                continue
+            if row < min_rows[label]:
+                min_rows[label] = row
+            if column < min_columns[label]:
+                min_columns[label] = column
+            if row > max_rows[label]:
+                max_rows[label] = row
+            if column > max_columns[label]:
+                max_columns[label] = column
+            if not np.isfinite(centers_i[label - 1]) or not np.isfinite(
+                centers_j[label - 1]
+            ):
+                obstructed[label] = True
+                continue
+            center_row = int(centers_i[label - 1])
+            center_column = int(centers_j[label - 1])
+            if (
+                not (0 <= center_row < height)
+                or not (0 <= center_column < width)
+                or labels[center_row, center_column] != label
+            ):
+                obstructed[label] = True
+                continue
+            row_delta = center_row - row
+            column_delta = center_column - column
+            row_distance = abs(row_delta)
+            column_distance = abs(column_delta)
+            row_step = 1 if row_delta > 0 else -1 if row_delta < 0 else 0
+            column_step = 1 if column_delta > 0 else -1 if column_delta < 0 else 0
+            has_predecessor = row_distance == 0 and column_distance == 0
+            if (
+                row_distance > 0
+                and column_distance > 0
+                and labels[row + row_step, column + column_step] == label
+            ):
+                has_predecessor = True
+            if (
+                row_distance > column_distance
+                and labels[row + row_step, column] == label
+            ):
+                has_predecessor = True
+            if (
+                column_distance > row_distance
+                and labels[row, column + column_step] == label
+            ):
+                has_predecessor = True
+            if not has_predecessor:
+                obstructed[label] = True
+            if row_distance > column_distance:
+                distances[row, column] = row_distance + diagonal_extra * column_distance
+            else:
+                distances[row, column] = column_distance + diagonal_extra * row_distance
+            propagated[row, column] = label
+    return (
+        distances,
+        propagated,
+        obstructed,
+        min_rows,
+        min_columns,
+        max_rows,
+        max_columns,
+    )
+
+class RadialLabelGeometryCacheKey(ArrayContentIdentity):
+    """Content identity for radial geometry derived only from object labels."""
+
+class RadialLabelGeometry:
+    """Label-only radial geometry shared by all intensity images for a label plane."""
+
+    d_to_edge: np.ndarray
+    center_fields: RadialCenterDistanceFields
+
+class RadialDistributionMeasureRequest(
+    ImageLabelsFieldsMixin,
+    BinCountWantsScaledMixin,
+    CenterLabelsCentersIMixin,
+):
+    """Complete per-plane radial-distribution measurement request."""
+
+    d_to_edge: np.ndarray
+    d_from_center: np.ndarray
+
+    @classmethod
+    def from_geometry(
+        cls,
+        image: np.ndarray,
+        labels: np.ndarray,
+        geometry: RadialLabelGeometry,
+        *,
+        bin_count: int,
+        wants_scaled: bool,
+        maximum_radius: int,
+    ) -> RadialDistributionMeasureRequest:
+        """Project a measurement request from the shared label geometry."""
+        return cls(
+            image=image,
+            labels=labels,
+            d_to_edge=geometry.d_to_edge,
+            d_from_center=geometry.center_fields.d_from_center,
+            center_labels=geometry.center_fields.center_labels,
+            centers_i=geometry.center_fields.centers_i,
+            centers_j=geometry.center_fields.centers_j,
+            bin_count=bin_count,
+            wants_scaled=wants_scaled,
+            maximum_radius=maximum_radius,
+        )
+
+    def arrays(
+        self,
+    ) -> tuple[
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+    ]:
+        """Return validated dense arrays for radial backend execution."""
+        image_array = np.ascontiguousarray(self.image)
+        labels_array = np.ascontiguousarray(self.labels, dtype=np.int32)
+        d_to_edge_array = np.ascontiguousarray(self.d_to_edge, dtype=np.float64)
+        d_from_center_array = np.ascontiguousarray(self.d_from_center, dtype=np.float64)
+        center_labels_array = np.ascontiguousarray(self.center_labels, dtype=np.int32)
+        centers_i_array = np.ascontiguousarray(self.centers_i, dtype=np.float64)
+        centers_j_array = np.ascontiguousarray(self.centers_j, dtype=np.float64)
+        if image_array.ndim != 2 or labels_array.ndim != 2:
+            raise NotImplementedError(
+                f"CellProfiler radial intensity distribution currently supports 2-D NumPy planes, got image {image_array.shape!r} and labels {labels_array.shape!r}."
+            )
+        if labels_array.shape != image_array.shape:
+            raise ValueError(
+                f"Radial distribution labels must match the image shape; got labels {labels_array.shape!r} for image {image_array.shape!r}."
+            )
+        if any(
+            array.shape != image_array.shape
+            for array in (d_to_edge_array, d_from_center_array, center_labels_array)
+        ):
+            raise ValueError("Radial distribution geometry must match the image shape.")
+        if centers_i_array.ndim != 1 or centers_i_array.shape != centers_j_array.shape:
+            raise ValueError(
+                "Radial distribution center coordinates must be equal-length vectors."
+            )
+        if int(center_labels_array.max(initial=0)) > centers_i_array.size:
+            raise ValueError(
+                "Radial distribution center labels exceed the declared center coordinates."
+            )
+        if self.bin_count <= 0:
+            raise ValueError(f"bin_count must be positive, got {self.bin_count!r}.")
+        return (
+            image_array,
+            labels_array,
+            d_to_edge_array,
+            d_from_center_array,
+            center_labels_array,
+            centers_i_array,
+            centers_j_array,
+        )
+
 
 logger = logging.getLogger(__name__)
 
