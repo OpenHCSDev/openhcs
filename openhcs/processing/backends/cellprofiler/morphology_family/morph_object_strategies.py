@@ -329,7 +329,7 @@ class DistanceSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
         output_labels, _ = scipy_label(mask, structure=np.ones((3, 3), bool))
         output_labels[request.labels == 0] = 0
         if request.use_guide_image:
-            output_labels = SplitOrMergeGuideImageFilter().filter(
+            output_labels = _filter_split_or_merge_guide_image(
                 request.labels,
                 output_labels,
                 request.image,
@@ -341,53 +341,48 @@ class DistanceSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
         ).relabel()
 
 
-class SplitOrMergeGuideImageFilter:
+def _filter_split_or_merge_guide_image(
+    original_labels: np.ndarray,
+    merged_labels: np.ndarray,
+    image: np.ndarray,
+    minimum_intensity_fraction: float,
+    intensity_method: SplitOrMergeIntensityMethod,
+) -> np.ndarray:
     """Guide-image filtering policy for distance-based object merging."""
+    if intensity_method is not SplitOrMergeIntensityMethod.CLOSEST_POINT:
+        return merged_labels.copy()
 
-    def filter(
-        self,
-        original_labels: np.ndarray,
-        merged_labels: np.ndarray,
-        image: np.ndarray,
-        minimum_intensity_fraction: float,
-        intensity_method: SplitOrMergeIntensityMethod,
-    ) -> np.ndarray:
-        if intensity_method is not SplitOrMergeIntensityMethod.CLOSEST_POINT:
-            return merged_labels.copy()
-
-        _, indices = distance_transform_edt(original_labels == 0, return_indices=True)
-        closest_i, closest_j = indices
-        object_intensity = image[closest_i, closest_j] * minimum_intensity_fraction
-        valid_mask = (original_labels > 0) | (image >= object_intensity)
-        output_labels, _ = scipy_label(
-            valid_mask & (merged_labels > 0), structure=np.ones((3, 3), bool)
-        )
-        output_labels[original_labels == 0] = 0
-        return output_labels
+    _, indices = distance_transform_edt(original_labels == 0, return_indices=True)
+    closest_i, closest_j = indices
+    object_intensity = image[closest_i, closest_j] * minimum_intensity_fraction
+    valid_mask = (original_labels > 0) | (image >= object_intensity)
+    output_labels, _ = scipy_label(
+        valid_mask & (merged_labels > 0), structure=np.ones((3, 3), bool)
+    )
+    output_labels[original_labels == 0] = 0
+    return output_labels
 
 
-class SplitOrMergeConvexHull:
+def split_or_merge_convex_hull_labels(
+    labels: np.ndarray, morphology: MorphologyBackendStrategy
+) -> np.ndarray:
     """Convex-hull fill policy for per-parent merged labels."""
-
-    def labels(
-        self, labels: np.ndarray, morphology: MorphologyBackendStrategy
-    ) -> np.ndarray:
-        output = np.zeros_like(labels)
-        unique_labels = np.unique(labels)
-        unique_labels = unique_labels[unique_labels > 0]
-        for label_id in unique_labels:
-            mask = labels == label_id
-            coords = np.argwhere(mask)
-            if len(coords) < 3:
-                output[mask] = label_id
-                continue
-            min_row = int(coords[:, 0].min())
-            max_row = int(coords[:, 0].max()) + 1
-            min_col = int(coords[:, 1].min())
-            max_col = int(coords[:, 1].max()) + 1
-            hull = morphology.convex_hull_image(mask[min_row:max_row, min_col:max_col])
-            output[min_row:max_row, min_col:max_col][hull] = label_id
-        return output
+    output = np.zeros_like(labels)
+    unique_labels = np.unique(labels)
+    unique_labels = unique_labels[unique_labels > 0]
+    for label_id in unique_labels:
+        mask = labels == label_id
+        coords = np.argwhere(mask)
+        if len(coords) < 3:
+            output[mask] = label_id
+            continue
+        min_row = int(coords[:, 0].min())
+        max_row = int(coords[:, 0].max()) + 1
+        min_col = int(coords[:, 1].min())
+        max_col = int(coords[:, 1].max()) + 1
+        hull = morphology.convex_hull_image(mask[min_row:max_row, min_col:max_col])
+        output[min_row:max_row, min_col:max_col][hull] = label_id
+    return output
 
 
 class MidpointPreservationPolicy:

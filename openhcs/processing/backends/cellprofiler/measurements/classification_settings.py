@@ -181,29 +181,11 @@ class ClassifyObjectsSettingsMixin(
         return values[-1]
 
     @classmethod
-    def _block_with_scalar_classification_output(cls, block: ModuleBlock) -> ModuleBlock:
-        records = tuple(
-            record
-            for record in block.iter_settings()
-            if not setting_name_matches(record.name, "Hidden")
-            and not setting_name_matches(record.name, cls.retain_image_setting)
-            and not setting_name_matches(record.name, cls.output_image_setting)
-        )
-        return replace(
-            block,
-            setting_records=[
-                *records,
-                ModuleSetting("Hidden", "1"),
-                ModuleSetting(cls.retain_image_setting.canonical, "No"),
-            ],
-        )
-
-    @classmethod
-    def _block_with_retained_scalar_classification_output(
+    def _block_with_scalar_classification_output(
         cls,
         block: ModuleBlock,
         *,
-        retained_image_name: str,
+        retained_image_name: str | None = None,
     ) -> ModuleBlock:
         records = tuple(
             record
@@ -212,15 +194,18 @@ class ClassifyObjectsSettingsMixin(
             and not setting_name_matches(record.name, cls.retain_image_setting)
             and not setting_name_matches(record.name, cls.output_image_setting)
         )
-        return replace(
-            block,
-            setting_records=[
-                *records,
-                ModuleSetting("Hidden", "1"),
-                ModuleSetting(cls.retain_image_setting.canonical, "Yes"),
-                ModuleSetting(cls.output_image_setting.canonical, retained_image_name),
-            ],
-        )
+        tail = [
+            ModuleSetting("Hidden", "1"),
+            ModuleSetting(
+                cls.retain_image_setting.canonical,
+                "Yes" if retained_image_name is not None else "No",
+            ),
+        ]
+        if retained_image_name is not None:
+            tail.append(
+                ModuleSetting(cls.output_image_setting.canonical, retained_image_name)
+            )
+        return replace(block, setting_records=[*records, *tail])
 
     @classmethod
     def _single_group_setting_name(cls, name: str) -> bool:
@@ -247,41 +232,31 @@ class ClassifyObjectsSettingsMixin(
         cls,
         rule: SingleMeasurementClassificationRule,
     ) -> tuple[ModuleSetting, ...]:
-        feature_name = rule.measurement_feature
-        bin_choice = rule.bin_choice
+        literal_fields = (
+            (cls.bin_count_setting, rule.bin_count),
+            (cls.low_threshold_setting, rule.low_threshold),
+            (cls.wants_low_bin_setting, rule.wants_low_bin),
+            (cls.high_threshold_setting, rule.high_threshold),
+            (cls.wants_high_bin_setting, rule.wants_high_bin),
+        )
         bin_names = rule.bin_names
         retained_image_name = rule.retained_image_name
-        return (
+        records: list[ModuleSetting] = [
             ModuleSetting(
-                cls.single_measurement_feature_setting.canonical, feature_name
+                cls.single_measurement_feature_setting.canonical,
+                rule.measurement_feature,
             ),
             ModuleSetting(
                 cls.bin_spacing_setting.canonical,
                 (
                     "Custom-defined bins"
-                    if bin_choice is ClassificationBinChoice.CUSTOM
+                    if rule.bin_choice is ClassificationBinChoice.CUSTOM
                     else "Evenly spaced bins"
                 ),
             ),
-            ModuleSetting(
-                cls.bin_count_setting.canonical,
-                cellprofiler_setting_literal(rule.bin_count),
-            ),
-            ModuleSetting(
-                cls.low_threshold_setting.canonical,
-                cellprofiler_setting_literal(rule.low_threshold),
-            ),
-            ModuleSetting(
-                cls.wants_low_bin_setting.canonical,
-                cellprofiler_setting_literal(rule.wants_low_bin),
-            ),
-            ModuleSetting(
-                cls.high_threshold_setting.canonical,
-                cellprofiler_setting_literal(rule.high_threshold),
-            ),
-            ModuleSetting(
-                cls.wants_high_bin_setting.canonical,
-                cellprofiler_setting_literal(rule.wants_high_bin),
+            *(
+                ModuleSetting(setting.canonical, cellprofiler_setting_literal(value))
+                for setting, value in literal_fields
             ),
             ModuleSetting(
                 cls.custom_thresholds_setting.canonical,
@@ -302,17 +277,15 @@ class ClassifyObjectsSettingsMixin(
                 cls.retain_image_setting.canonical,
                 "Yes" if retained_image_name is not None else "No",
             ),
-            *(
-                ()
-                if retained_image_name is None
-                else (
-                    ModuleSetting(
-                        cls.output_image_setting.canonical,
-                        retained_image_name,
-                    ),
+        ]
+        if retained_image_name is not None:
+            records.append(
+                ModuleSetting(
+                    cls.output_image_setting.canonical,
+                    retained_image_name,
                 )
-            ),
-        )
+            )
+        return tuple(records)
 
     @staticmethod
     def _canonical_setting_name(setting_name: str | SettingNameFamily) -> str:
@@ -383,28 +356,24 @@ class ClassifyObjectsSettingsMixin(
     def _single_measurement_rule(
         cls, module: ModuleBlock, binder: SettingsBinder, value_index: int
     ) -> SingleMeasurementClassificationRule:
-        bin_names = cls.indexed_setting_value(
-            module,
-            cls.bin_names_setting,
-            default=cls.bin_names_default,
-            value_index=value_index,
-        )
-        give_bin_names = bool(
-            cls._typed_setting_value(
-                module,
-                binder,
-                cls.give_bin_names_setting,
-                default="Yes" if bin_names else "No",
-                value_index=value_index,
+        def raw(setting: SettingNameFamily, default: str) -> str:
+            return cls.indexed_setting_value(
+                module, setting, default=default, value_index=value_index
             )
+
+        def typed(setting: SettingNameFamily, default: str) -> Any:
+            return cls._typed_setting_value(
+                module, binder, setting, default=default, value_index=value_index
+            )
+
+        bin_names = raw(cls.bin_names_setting, cls.bin_names_default)
+        give_bin_names = bool(
+            typed(cls.give_bin_names_setting, "Yes" if bin_names else "No")
         )
         custom_thresholds = tuple(
             float(value.strip())
-            for value in cls.indexed_setting_value(
-                module,
-                cls.custom_thresholds_setting,
-                default=cls.custom_thresholds_default,
-                value_index=value_index,
+            for value in raw(
+                cls.custom_thresholds_setting, cls.custom_thresholds_default
             ).split(",")
             if value.strip()
         )
@@ -421,48 +390,13 @@ class ClassifyObjectsSettingsMixin(
                 value_index=value_index,
             ),
             bin_choice=cls._bin_choice(
-                cls.indexed_setting_value(
-                    module,
-                    cls.bin_spacing_setting,
-                    default=cls.bin_spacing_default,
-                    value_index=value_index,
-                )
+                raw(cls.bin_spacing_setting, cls.bin_spacing_default)
             ),
-            bin_count=cls._typed_setting_value(
-                module,
-                binder,
-                cls.bin_count_setting,
-                default=cls.bin_count_default,
-                value_index=value_index,
-            ),
-            low_threshold=cls._typed_setting_value(
-                module,
-                binder,
-                cls.low_threshold_setting,
-                default=cls.low_threshold_default,
-                value_index=value_index,
-            ),
-            high_threshold=cls._typed_setting_value(
-                module,
-                binder,
-                cls.high_threshold_setting,
-                default=cls.high_threshold_default,
-                value_index=value_index,
-            ),
-            wants_low_bin=cls._typed_setting_value(
-                module,
-                binder,
-                cls.wants_low_bin_setting,
-                default=cls.wants_low_bin_default,
-                value_index=value_index,
-            ),
-            wants_high_bin=cls._typed_setting_value(
-                module,
-                binder,
-                cls.wants_high_bin_setting,
-                default=cls.wants_high_bin_default,
-                value_index=value_index,
-            ),
+            bin_count=typed(cls.bin_count_setting, cls.bin_count_default),
+            low_threshold=typed(cls.low_threshold_setting, cls.low_threshold_default),
+            high_threshold=typed(cls.high_threshold_setting, cls.high_threshold_default),
+            wants_low_bin=typed(cls.wants_low_bin_setting, cls.wants_low_bin_default),
+            wants_high_bin=typed(cls.wants_high_bin_setting, cls.wants_high_bin_default),
             custom_thresholds=custom_thresholds,
             bin_names=parsed_bin_names,
             retained_image_name=cls._single_measurement_retained_image_name(
@@ -500,6 +434,12 @@ class ClassifyObjectsSettingsMixin(
     def _two_measurement_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> Mapping[str, object]:
+        bin_name_specs = (
+            ("low_low_name", cls.low_low_bin_name_setting, cls.low_low_bin_name_default),
+            ("low_high_name", cls.low_high_bin_name_setting, cls.low_high_bin_name_default),
+            ("high_low_name", cls.high_low_bin_name_setting, cls.high_low_bin_name_default),
+            ("high_high_name", cls.high_high_bin_name_setting, cls.high_high_bin_name_default),
+        )
         return {
             "measurement1_feature": cls._required_indexed_setting_value(
                 module,
@@ -539,26 +479,10 @@ class ClassifyObjectsSettingsMixin(
                 default=cls.threshold_value_default,
                 value_index=-1,
             ),
-            "low_low_name": cls.indexed_setting_value(
-                module,
-                cls.low_low_bin_name_setting,
-                default=cls.low_low_bin_name_default,
-            ),
-            "low_high_name": cls.indexed_setting_value(
-                module,
-                cls.low_high_bin_name_setting,
-                default=cls.low_high_bin_name_default,
-            ),
-            "high_low_name": cls.indexed_setting_value(
-                module,
-                cls.high_low_bin_name_setting,
-                default=cls.high_low_bin_name_default,
-            ),
-            "high_high_name": cls.indexed_setting_value(
-                module,
-                cls.high_high_bin_name_setting,
-                default=cls.high_high_bin_name_default,
-            ),
+            **{
+                key: cls.indexed_setting_value(module, setting, default=default)
+                for key, setting, default in bin_name_specs
+            },
         }
 
     @classmethod

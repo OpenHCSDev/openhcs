@@ -72,6 +72,10 @@ def _log_colocalization_measurement_phase(
     )
 
 
+def _finite_or_zero(value: float) -> float:
+    return 0.0 if np.isnan(value) else float(value)
+
+
 def _colocalization_measurement(
     first_pixels: np.ndarray,
     second_pixels: np.ndarray,
@@ -81,41 +85,24 @@ def _colocalization_measurement(
 ) -> ColocalizationMeasurements:
     total_started_at = time.perf_counter()
     phase_started_at = time.perf_counter()
-    corr = np.nan
-    slope = np.nan
-    overlap = np.nan
-    k1 = np.nan
-    k2 = np.nan
-    m1 = np.nan
-    m2 = np.nan
-    rwc1 = np.nan
-    rwc2 = np.nan
-    c1 = np.nan
-    c2 = np.nan
-    thr_fi_c = np.nan
-    thr_si_c = np.nan
+    corr = slope = overlap = k1 = k2 = m1 = m2 = rwc1 = rwc2 = c1 = c2 = thr_fi_c = thr_si_c = np.nan
+    first_array = np.asarray(first_pixels)
+    second_array = np.asarray(second_pixels)
     if valid_mask is None:
-        first_array = np.asarray(first_pixels)
-        second_array = np.asarray(second_pixels)
         finite_mask = np.isfinite(first_array) & np.isfinite(second_array)
         if np.any(finite_mask):
             if bool(np.all(finite_mask)):
-                fi = np.ravel(first_array)
-                si = np.ravel(second_array)
+                fi, si = np.ravel(first_array), np.ravel(second_array)
             else:
-                fi = first_array[finite_mask]
-                si = second_array[finite_mask]
+                fi, si = first_array[finite_mask], second_array[finite_mask]
         else:
-            fi = np.empty(0, dtype=np.asarray(first_pixels).dtype)
-            si = np.empty(0, dtype=np.asarray(second_pixels).dtype)
+            fi, si = np.empty(0, dtype=first_array.dtype), np.empty(0, dtype=second_array.dtype)
     else:
         mask = np.asarray(valid_mask, dtype=bool)
         if np.any(mask):
-            fi = first_pixels[mask]
-            si = second_pixels[mask]
+            fi, si = first_pixels[mask], second_pixels[mask]
         else:
-            fi = np.empty(0, dtype=np.asarray(first_pixels).dtype)
-            si = np.empty(0, dtype=np.asarray(second_pixels).dtype)
+            fi, si = np.empty(0, dtype=first_array.dtype), np.empty(0, dtype=second_array.dtype)
     _log_colocalization_measurement_phase(
         "coloc_prepare_pixels", phase_started_at, pixels=fi.size
     )
@@ -174,19 +161,19 @@ def _colocalization_measurement(
             )
     result = ColocalizationMeasurements(
         slice_index=0,
-        correlation=float(corr) if not np.isnan(corr) else 0.0,
-        slope=float(slope) if not np.isnan(slope) else 0.0,
-        overlap=float(overlap) if not np.isnan(overlap) else 0.0,
-        k1=float(k1) if not np.isnan(k1) else 0.0,
-        k2=float(k2) if not np.isnan(k2) else 0.0,
-        manders_m1=float(m1) if not np.isnan(m1) else 0.0,
-        manders_m2=float(m2) if not np.isnan(m2) else 0.0,
-        rwc1=float(rwc1) if not np.isnan(rwc1) else 0.0,
-        rwc2=float(rwc2) if not np.isnan(rwc2) else 0.0,
-        costes_m1=float(c1) if not np.isnan(c1) else 0.0,
-        costes_m2=float(c2) if not np.isnan(c2) else 0.0,
-        costes_threshold_1=float(thr_fi_c) if not np.isnan(thr_fi_c) else 0.0,
-        costes_threshold_2=float(thr_si_c) if not np.isnan(thr_si_c) else 0.0,
+        correlation=_finite_or_zero(corr),
+        slope=_finite_or_zero(slope),
+        overlap=_finite_or_zero(overlap),
+        k1=_finite_or_zero(k1),
+        k2=_finite_or_zero(k2),
+        manders_m1=_finite_or_zero(m1),
+        manders_m2=_finite_or_zero(m2),
+        rwc1=_finite_or_zero(rwc1),
+        rwc2=_finite_or_zero(rwc2),
+        costes_m1=_finite_or_zero(c1),
+        costes_m2=_finite_or_zero(c2),
+        costes_threshold_1=_finite_or_zero(thr_fi_c),
+        costes_threshold_2=_finite_or_zero(thr_si_c),
     )
     _log_colocalization_measurement_phase("coloc_total", total_started_at)
     return result

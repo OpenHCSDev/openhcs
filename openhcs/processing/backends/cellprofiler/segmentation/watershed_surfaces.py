@@ -132,21 +132,6 @@ class WatershedProfiler(RuntimePhaseProfiler):
         log_watershed_profile(label, time.perf_counter() - started_at, **fields)
 
 
-@dataclass(frozen=True, slots=True)
-class WatershedFactorProfiler(RuntimePhaseProfiler):
-    """Profiler projection for a watershed phase family sharing one factor."""
-
-    profiler: WatershedProfiler
-    factor: int
-    ndim: int
-
-    def record(self, label: str, started_at: float, **fields: object) -> None:
-        self.profiler.record(label, started_at, factor=self.factor, **fields)
-
-    def record_downsample(self, label: str, started_at: float) -> None:
-        self.record(label, started_at, ndim=self.ndim)
-
-
 class CellProfiler4InitialWatershedStrategy(
     EnumKeyedStrategyMixin[WatershedMethod], ABC, metaclass=AutoRegisterMeta
 ):
@@ -176,9 +161,6 @@ class CellProfiler4DistanceInitialWatershedStrategy(
         import mahotas
 
         profiler = WatershedProfiler()
-        factor_profiler = WatershedFactorProfiler(
-            profiler=profiler, factor=parameters.downsample, ndim=image.ndim
-        )
         total_started_at = time.perf_counter()
         input_shape = image.shape
         factor = parameters.downsample
@@ -187,20 +169,23 @@ class CellProfiler4DistanceInitialWatershedStrategy(
             phase_started_at = time.perf_counter()
             factors = watershed_xy_downsample_factors(image.ndim, factor)
             x_data = skimage.transform.downscale_local_mean(x_data, factors)
-            factor_profiler.record_downsample(
-                "watershed_cp4_distance_downsample", phase_started_at
+            profiler.record(
+                "watershed_cp4_distance_downsample",
+                phase_started_at,
+                factor=factor,
+                ndim=image.ndim,
             )
         phase_started_at = time.perf_counter()
         threshold = skimage.filters.threshold_otsu(x_data)
         x_data = x_data > threshold
-        factor_profiler.record("watershed_cp4_distance_threshold", phase_started_at)
+        profiler.record("watershed_cp4_distance_threshold", phase_started_at, factor=factor)
         phase_started_at = time.perf_counter()
         distance = scipy.ndimage.distance_transform_edt(x_data)
-        factor_profiler.record("watershed_cp4_distance_edt", phase_started_at)
+        profiler.record("watershed_cp4_distance_edt", phase_started_at, factor=factor)
         phase_started_at = time.perf_counter()
         distance = mahotas.stretch(distance)
         surface = distance.max() - distance
-        factor_profiler.record("watershed_cp4_distance_surface", phase_started_at)
+        profiler.record("watershed_cp4_distance_surface", phase_started_at, factor=factor)
         phase_started_at = time.perf_counter()
         peak_footprint = np.ones((parameters.footprint,) * image.ndim)
         seed_connectivity = np.ones((16,) * image.ndim)
@@ -209,19 +194,22 @@ class CellProfiler4DistanceInitialWatershedStrategy(
                 MemoryType.NUMPY
             ).distance_markers(distance, peak_footprint, seed_connectivity)
         )
-        factor_profiler.record(
-            "watershed_cp4_distance_markers", phase_started_at, seeds=marker_count
+        profiler.record(
+            "watershed_cp4_distance_markers",
+            phase_started_at,
+            factor=factor,
+            seeds=marker_count,
         )
         phase_started_at = time.perf_counter()
         y_data = mahotas.cwatershed(surface, seed_markers)
         y_data *= x_data
-        factor_profiler.record("watershed_cp4_distance_cwatershed", phase_started_at)
+        profiler.record("watershed_cp4_distance_cwatershed", phase_started_at, factor=factor)
         if factor > 1:
             phase_started_at = time.perf_counter()
             y_data = watershed_resize_labels(y_data, input_shape)
             x_data = image > threshold
-            factor_profiler.record("watershed_cp4_distance_upsample", phase_started_at)
-        factor_profiler.record("watershed_cp4_distance_initial_total", total_started_at)
+            profiler.record("watershed_cp4_distance_upsample", phase_started_at, factor=factor)
+        profiler.record("watershed_cp4_distance_initial_total", total_started_at, factor=factor)
         return (y_data, x_data)
 
 

@@ -41,7 +41,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
-    SplitOrMergeConvexHull,
+    split_or_merge_convex_hull_labels,
     SplitOrMergeIntensityMethod,
     SplitOrMergeMergeMethod,
     SplitOrMergeMergeMethodStrategy,
@@ -74,7 +74,7 @@ class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
             else:
                 output_labels[child_mask] = prop.label
         if request.output_object_type == SplitOrMergeOutputObjectType.CONVEX_HULL:
-            output_labels = SplitOrMergeConvexHull().labels(
+            output_labels = split_or_merge_convex_hull_labels(
                 output_labels,
                 MorphologyBackendStrategy.for_callable(
                     split_or_merge_objects,

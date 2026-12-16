@@ -352,68 +352,50 @@ def stack_equalize_histogram(
     """
     operations.require_stack(OPERATIONS, stack)
 
-    # Remember input dtype to preserve it
-    input_dtype = stack.dtype
+    def _histogram(flat_stack):
+        max_elements = 50_000_000
+        if flat_stack.numel() > max_elements:
+            sample_indices = torch.randint(
+                0, flat_stack.numel(), (max_elements,), device=stack.device
+            )
+            logger.debug(
+                f"Used sampling ({max_elements:,} of {flat_stack.numel():,} elements) for histogram computation"
+            )
+            return torch.histc(
+                flat_stack[sample_indices], bins=bins, min=range_min, max=range_max
+            )
+        return torch.histc(flat_stack, bins=bins, min=range_min, max=range_max)
 
-    # PyTorch doesn't have a direct histogram equalization function
-    # We'll implement it manually using torch.histc for the histogram
+    def _normalize_cdf(cdf, input_dtype):
+        if cdf[-1] <= 0:
+            return cdf
+        limits = _integer_limits(input_dtype)
+        scale = limits.max if limits is not None else 1.0
+        return scale * cdf / cdf[-1]
 
-    # Flatten the entire stack to compute the global histogram
-    flat_stack = stack.float().flatten()
-
-    # For very large stacks, use sampling to avoid memory issues
-    max_elements_for_histogram = 50_000_000  # 50M elements limit
-    if flat_stack.numel() > max_elements_for_histogram:
-        # Use random sampling for histogram computation
-        sample_size = max_elements_for_histogram
-        indices = torch.randint(
-            0, flat_stack.numel(), (sample_size,), device=stack.device
-        )
-        sampled_stack = flat_stack[indices]
-        hist = torch.histc(sampled_stack, bins=bins, min=range_min, max=range_max)
-        logger.debug(
-            f"Used sampling ({sample_size:,} of {flat_stack.numel():,} elements) for histogram computation"
-        )
-    else:
-        # Use full stack for smaller stacks
-        hist = torch.histc(flat_stack, bins=bins, min=range_min, max=range_max)
-
-    # We don't need bin edges for the lookup table approach
-
-    # Calculate cumulative distribution function (CDF)
-    cdf = torch.cumsum(hist, dim=0)
-
-    # Normalize the CDF to the input dtype range
-    # Avoid division by zero
-    limits = _integer_limits(input_dtype)
-    if cdf[-1] > 0:
+    def _finalize(equalized, input_dtype):
+        limits = _integer_limits(input_dtype)
         if limits is not None:
-            cdf = limits.max * cdf / cdf[-1]
-        else:
-            # For float dtypes, normalize to [0, 1]
-            cdf = cdf / cdf[-1]
+            return torch.clamp(equalized, limits.min, limits.max).to(input_dtype)
+        return equalized.to(input_dtype)
 
-    # PyTorch doesn't have a direct equivalent to numpy's interp
-    # We'll use a lookup table approach
-
-    # Scale input values to bin indices
-    indices = torch.clamp(
-        ((flat_stack - range_min) / (range_max - range_min) * (bins - 1)).long(),
-        0,
-        bins - 1,
+    return operations.equalize_histogram_lut(
+        OPERATIONS,
+        stack,
+        bins,
+        range_min,
+        range_max,
+        flatten=lambda s: s.float().flatten(),
+        histogram=_histogram,
+        cumsum=lambda h: torch.cumsum(h, dim=0),
+        normalize_cdf=_normalize_cdf,
+        bin_indices=lambda flat, lo, hi, n: torch.clamp(
+            ((flat - lo) / (hi - lo) * (n - 1)).long(), 0, n - 1
+        ),
+        gather=lambda cdf, idx: torch.gather(cdf, 0, idx),
+        reshape=lambda flat, shape: flat.reshape(shape),
+        finalize=_finalize,
     )
-
-    # Look up CDF values
-    equalized_flat = torch.gather(cdf, 0, indices)
-
-    # Reshape back to original shape
-    equalized_stack = equalized_flat.reshape(stack.shape)
-
-    # Convert back to input dtype
-    if limits is not None:
-        return torch.clamp(equalized_stack, limits.min, limits.max).to(input_dtype)
-    else:
-        return equalized_stack.to(input_dtype)
 
 
 @torch_func

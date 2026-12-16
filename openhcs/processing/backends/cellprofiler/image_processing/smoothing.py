@@ -24,7 +24,7 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     RuntimeKwargsRecord,
 )
 from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import (
-    GaussianKernel1D,
+    gaussian_kernel_1d,
     MaskedLinearFilterRequest,
     OpenCVMaskedGaussianFilterRequest,
     _fit_polynomial,
@@ -184,7 +184,7 @@ class SmoothingRequest(SmoothingObjectSizeFields, SmoothingStrategyKeyFields):
             raise NotImplementedError(
                 "Numba smoothing backend currently supports 2-D Gaussian planes."
             )
-        kernel = GaussianKernel1D(self.sigma).array
+        kernel = gaussian_kernel_1d(self.sigma)
         contiguous_image = np.ascontiguousarray(image_array)
         if self.mask is None:
             return _separable_gaussian_normalized_constant_2d_numba(

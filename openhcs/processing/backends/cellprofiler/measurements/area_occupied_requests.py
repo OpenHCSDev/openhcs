@@ -338,34 +338,29 @@ class VolumeOccupiedMeasurement(VolumeOccupiedMetrics):
         )
 
 
-@dataclass(frozen=True, slots=True)
-class SurfaceAreaRequest:
+def _surface_area(
+    label_image: np.ndarray,
+    spacing: Optional[Tuple[float, ...]] = None,
+) -> float:
     """Compute rounded surface area for one 3D label image."""
-
-    label_image: np.ndarray
-    spacing: Optional[Tuple[float, ...]] = None
-
-    def surface_area(self) -> float:
-
-        spacing = self.spacing
-        label_image = np.asarray(self.label_image)
-        if spacing is None:
-            spacing = (1.0,) * label_image.ndim
-        unique_labels = np.unique(label_image)
-        unique_labels = unique_labels[unique_labels != 0]
-        if len(unique_labels) == 0:
-            return 0.0
-        total_surface = 0.0
-        for label in unique_labels:
-            binary_mask = (label_image == label).astype(np.float32)
-            try:
-                verts, faces, _, _ = marching_cubes(
-                    binary_mask, spacing=spacing, level=0.5, method="lorensen"
-                )
-                total_surface += mesh_surface_area(verts, faces)
-            except (ValueError, RuntimeError):
-                continue
-        return float(np.round(total_surface))
+    label_image = np.asarray(label_image)
+    if spacing is None:
+        spacing = (1.0,) * label_image.ndim
+    unique_labels = np.unique(label_image)
+    unique_labels = unique_labels[unique_labels != 0]
+    if len(unique_labels) == 0:
+        return 0.0
+    total_surface = 0.0
+    for label in unique_labels:
+        binary_mask = (label_image == label).astype(np.float32)
+        try:
+            verts, faces, _, _ = marching_cubes(
+                binary_mask, spacing=spacing, level=0.5, method="lorensen"
+            )
+            total_surface += mesh_surface_area(verts, faces)
+        except (ValueError, RuntimeError):
+            continue
+    return float(np.round(total_surface))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -382,7 +377,7 @@ class VolumeOccupiedRequest(VolumeOccupiedMetrics):
         label_array = np.asarray(label_image, dtype=np.int32)
         volume_occupied = float(np.count_nonzero(label_array))
         surface_area_value = (
-            SurfaceAreaRequest(label_array, spacing=spacing).surface_area()
+            _surface_area(label_array, spacing=spacing)
             if volume_occupied > 0
             else 0.0
         )

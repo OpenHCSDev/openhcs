@@ -333,54 +333,34 @@ def stack_equalize_histogram(
     Returns:
         Equalized 3D JAX array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, stack)
+    def _normalize_cdf(cdf: jnp.ndarray, input_dtype: Any) -> jnp.ndarray:
+        cdf_max = jnp.max(cdf)
+        scale = float(jnp.iinfo(input_dtype).max) if jnp.issubdtype(input_dtype, jnp.integer) else 1.0
+        return jax.lax.cond(cdf_max > 0, lambda x: scale * x / cdf_max, lambda x: x, cdf)
 
-    # Remember input dtype to preserve it
-    input_dtype = stack.dtype
+    def _finalize(equalized: jnp.ndarray, input_dtype: Any) -> jnp.ndarray:
+        if jnp.issubdtype(input_dtype, jnp.integer):
+            info = jnp.iinfo(input_dtype)
+            return jnp.clip(equalized, info.min, info.max).astype(input_dtype)
+        return equalized.astype(input_dtype)
 
-    # Flatten the entire stack to compute the global histogram
-    flat_stack = stack.flatten()
-
-    # Calculate the histogram
-    hist, _ = jnp.histogram(flat_stack, bins=bins, range=(range_min, range_max))
-
-    # Calculate cumulative distribution function (CDF)
-    cdf = jnp.cumsum(hist)
-
-    # Normalize the CDF to the input dtype range
-    # Avoid division by zero
-    cdf_max = jnp.max(cdf)
-    if jnp.issubdtype(input_dtype, jnp.integer):
-        dtype_info = jnp.iinfo(input_dtype)
-        cdf_normalized = jax.lax.cond(
-            cdf_max > 0, lambda x: float(dtype_info.max) * x / cdf_max, lambda x: x, cdf
-        )
-    else:
-        # For float dtypes, normalize to [0, 1]
-        cdf_normalized = jax.lax.cond(
-            cdf_max > 0, lambda x: x / cdf_max, lambda x: x, cdf
-        )
-
-    # Scale input values to bin indices
-    bin_width = (range_max - range_min) / bins
-    indices = jnp.clip(
-        jnp.floor((flat_stack - range_min) / bin_width).astype(jnp.int32), 0, bins - 1
+    return operations.equalize_histogram_lut(
+        OPERATIONS,
+        stack,
+        bins,
+        range_min,
+        range_max,
+        flatten=lambda s: s.flatten(),
+        histogram=lambda flat: jnp.histogram(flat, bins=bins, range=(range_min, range_max))[0],
+        cumsum=jnp.cumsum,
+        normalize_cdf=_normalize_cdf,
+        bin_indices=lambda flat, lo, hi, n: jnp.clip(
+            jnp.floor((flat - lo) / ((hi - lo) / n)).astype(jnp.int32), 0, n - 1
+        ),
+        gather=jnp.take,
+        reshape=lambda flat, shape: flat.reshape(shape),
+        finalize=_finalize,
     )
-
-    # Look up CDF values
-    equalized_flat = jnp.take(cdf_normalized, indices)
-
-    # Reshape back to original shape
-    equalized_stack = equalized_flat.reshape(stack.shape)
-
-    # Convert back to input dtype
-    if jnp.issubdtype(input_dtype, jnp.integer):
-        dtype_info = jnp.iinfo(input_dtype)
-        return jnp.clip(equalized_stack, dtype_info.min, dtype_info.max).astype(
-            input_dtype
-        )
-    else:
-        return equalized_stack.astype(input_dtype)
 
 
 @jax_func
