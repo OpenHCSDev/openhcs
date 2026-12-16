@@ -23,7 +23,9 @@ from openhcs.runtime.napari.napari_result_selection import (
     NapariResultElementSelectionState,
     NapariResultSelectionGroupBinding,
     NapariResultSelectionGroupIndex,
-    NapariResultSelectionGroups,
+    declared_result_selection_group_binding,
+    layer_feature_values,
+    result_selection_group_index,
     NapariResultSelectionSurface,
 )
 from openhcs.runtime.napari.napari_streaming_handlers import (
@@ -317,7 +319,8 @@ class NapariResultLayerSelection:
     ) -> tuple[object, ...]:
         if state.feature_row_count == 0:
             return ()
-        identities = NapariResultSelectionGroups(self.result_layer).feature_values(
+        identities = layer_feature_values(
+            self.result_layer,
             NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
         )
         if identities is None or len(identities) != state.feature_row_count:
@@ -416,16 +419,16 @@ class NapariResultLayerSelection:
         layer = self.result_layer
         result_layer = cast(NapariShapesLayerHandle, layer)
         NapariResultElementSelections(layer).state()
-        groups = NapariResultSelectionGroups(layer)
         resolved_group_binding = (
             group_binding
             if group_binding is not None
-            else groups.declared_binding()
+            else declared_result_selection_group_binding(layer)
         )
         if resolved_group_binding is None:
             controller._group_indices.pop(layer, None)
         else:
-            controller._group_indices[layer] = groups.index(
+            controller._group_indices[layer] = result_selection_group_index(
+                layer,
                 resolved_group_binding,
             )
         if layer in controller._callbacks:

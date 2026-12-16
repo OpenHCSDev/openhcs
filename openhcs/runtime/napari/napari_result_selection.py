@@ -105,89 +105,86 @@ class NapariResultSelectionGroupIndex:
         return self.member_indices_by_subject_id.get(subject_id, ())
 
 
-@dataclass(frozen=True, slots=True)
-class NapariResultSelectionGroups:
-    """Resolve object-owned ROI groups for one mounted Napari result layer."""
+def layer_feature_values(
+    layer: NapariLayerHandle,
+    feature_name: str,
+) -> tuple[object, ...] | None:
+    """Read one feature column from a mounted Napari layer's features or metadata."""
+    try:
+        values = cast(Mapping[str, Sequence[object]], layer.features)[feature_name]
+    except (KeyError, TypeError):
+        metadata = cast(NapariShapesLayerHandle, layer).metadata
+        metadata_values = metadata.get(feature_name)
+        if (
+            metadata_values is None
+            or isinstance(metadata_values, (str, bytes))
+            or not isinstance(metadata_values, Sequence)
+        ):
+            return None
+        values = metadata_values
+    return tuple(
+        value.item() if isinstance(value, np.generic) else value for value in values
+    )
 
-    layer: NapariLayerHandle
 
-    def feature_values(
-        self,
-        feature_name: str,
-    ) -> tuple[object, ...] | None:
-        try:
-            values = cast(Mapping[str, Sequence[object]], self.layer.features)[
-                feature_name
-            ]
-        except (KeyError, TypeError):
-            metadata = cast(NapariShapesLayerHandle, self.layer).metadata
-            metadata_values = metadata.get(feature_name)
-            if (
-                metadata_values is None
-                or isinstance(metadata_values, (str, bytes))
-                or not isinstance(metadata_values, Sequence)
-            ):
-                return None
-            values = metadata_values
-        return tuple(
-            value.item() if isinstance(value, np.generic) else value for value in values
-        )
-
-    def declared_binding(self) -> NapariResultSelectionGroupBinding | None:
-        layer_metadata = cast(NapariShapesLayerHandle, self.layer).metadata
-        metadata_subject = layer_metadata.get(
-            ObjectArtifactSubjectBinding.SUBJECT_FEATURE
-        )
-        metadata_ids = self.feature_values(
-            ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
-        )
-        if metadata_subject is not None or metadata_ids is not None:
-            if metadata_subject is None or metadata_ids is None:
-                raise ValueError(
-                    "OpenHCS result layer metadata requires both subject and ID values."
-                )
-            if len(metadata_ids) != len(self.layer.features):
-                raise ValueError(
-                    "OpenHCS result layer subject IDs do not align with feature rows."
-                )
-            return NapariResultSelectionGroupBinding(
-                subject_token=metadata_subject,
-                id_feature=ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
-            )
-
-        return None
-
-    def index(
-        self,
-        binding: NapariResultSelectionGroupBinding,
-    ) -> NapariResultSelectionGroupIndex:
-        """Derive the immutable row-to-subject lookup when a layer is mounted."""
-
-        values = self.feature_values(binding.id_feature)
-        if values is None:
+def declared_result_selection_group_binding(
+    layer: NapariLayerHandle,
+) -> NapariResultSelectionGroupBinding | None:
+    """Return the declared subject-group binding for one mounted Napari result layer."""
+    layer_metadata = cast(NapariShapesLayerHandle, layer).metadata
+    metadata_subject = layer_metadata.get(
+        ObjectArtifactSubjectBinding.SUBJECT_FEATURE
+    )
+    metadata_ids = layer_feature_values(
+        layer,
+        ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
+    )
+    if metadata_subject is not None or metadata_ids is not None:
+        if metadata_subject is None or metadata_ids is None:
             raise ValueError(
-                f"Bound result group feature {binding.id_feature!r} is absent."
+                "OpenHCS result layer metadata requires both subject and ID values."
             )
-        members_by_subject_id: dict[Hashable, list[int]] = {}
-        subject_ids: list[Hashable] = []
-        for data_index, subject_id in enumerate(values):
-            if not isinstance(subject_id, Hashable):
-                raise TypeError(
-                    "OpenHCS result group subject IDs must be hashable; "
-                    f"row {data_index} carried {type(subject_id).__name__}."
-                )
-            subject_ids.append(subject_id)
-            members_by_subject_id.setdefault(subject_id, []).append(data_index)
-        return NapariResultSelectionGroupIndex(
-            binding=binding,
-            subject_ids_by_index=tuple(subject_ids),
-            member_indices_by_subject_id=MappingProxyType(
-                {
-                    subject_id: tuple(indices)
-                    for subject_id, indices in members_by_subject_id.items()
-                }
-            ),
+        if len(metadata_ids) != len(layer.features):
+            raise ValueError(
+                "OpenHCS result layer subject IDs do not align with feature rows."
+            )
+        return NapariResultSelectionGroupBinding(
+            subject_token=metadata_subject,
+            id_feature=ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
         )
+    return None
+
+
+def result_selection_group_index(
+    layer: NapariLayerHandle,
+    binding: NapariResultSelectionGroupBinding,
+) -> NapariResultSelectionGroupIndex:
+    """Derive the immutable row-to-subject lookup when a layer is mounted."""
+    values = layer_feature_values(layer, binding.id_feature)
+    if values is None:
+        raise ValueError(
+            f"Bound result group feature {binding.id_feature!r} is absent."
+        )
+    members_by_subject_id: dict[Hashable, list[int]] = {}
+    subject_ids: list[Hashable] = []
+    for data_index, subject_id in enumerate(values):
+        if not isinstance(subject_id, Hashable):
+            raise TypeError(
+                "OpenHCS result group subject IDs must be hashable; "
+                f"row {data_index} carried {type(subject_id).__name__}."
+            )
+        subject_ids.append(subject_id)
+        members_by_subject_id.setdefault(subject_id, []).append(data_index)
+    return NapariResultSelectionGroupIndex(
+        binding=binding,
+        subject_ids_by_index=tuple(subject_ids),
+        member_indices_by_subject_id=MappingProxyType(
+            {
+                subject_id: tuple(indices)
+                for subject_id, indices in members_by_subject_id.items()
+            }
+        ),
+    )
 
 
 @dataclass(frozen=True, slots=True)

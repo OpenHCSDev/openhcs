@@ -25,7 +25,7 @@ from openhcs.runtime.fiji.fiji_batch_dispatch import (
     FijiViewerServerHost,
 )
 from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
-from openhcs.runtime.fiji.fiji_hyperstack_builder import FijiHyperstackBuilder
+from openhcs.runtime.fiji.fiji_hyperstack_builder import build_single_hyperstack
 from openhcs.runtime.fiji.fiji_window_state import FijiWindowRegistry
 from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
@@ -78,7 +78,6 @@ class FijiViewerServer(
             hyperstack_lock=self.batch_processor.hyperstack_lock,
             ij_gateway=lambda: self.ij,
         )
-        self._hyperstack_builder = FijiHyperstackBuilder(self, self._overlays)
 
     def _wait_for_swing_ui_ready(self, timeout: float = 5.0) -> bool:
         """Wait for Java Swing UI to be fully initialized."""
@@ -215,7 +214,9 @@ class FijiViewerServer(
         work_unit_completed: Callable[[], None] | None = None,
     ) -> None:
         """Build or update one ImageJ hyperstack from streamed image payloads."""
-        self._hyperstack_builder.build_single_hyperstack(
+        build_single_hyperstack(
+            self,
+            self._overlays,
             window_key,
             images,
             display_config,
