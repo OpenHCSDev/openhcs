@@ -45,6 +45,14 @@ class WatershedMethod(str, Enum):
     INTENSITY = "intensity"
     MARKERS = "markers"
 
+    @property
+    def uses_markers(self) -> bool:
+        return self is WatershedMethod.MARKERS
+
+    @property
+    def uses_intensity(self) -> bool:
+        return self is WatershedMethod.INTENSITY
+
     def seed_image(
         self, inputs: object, computation: WatershedComputationImages
     ) -> np.ndarray | None:

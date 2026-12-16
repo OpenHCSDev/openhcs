@@ -25,98 +25,88 @@ def watershed_xy_downsample_factors(ndim: int, factor: int) -> tuple[int, ...]:
     )
 
 
-@dataclass(frozen=True, slots=True)
-class WatershedInputTopology:
-    """Nominal owner for method-dependent Watershed input roles."""
+def watershed_includes_artifact_binding(
+    watershed_method: WatershedMethod,
+    declump_method: WatershedDeclumpMethod,
+    binding: object,
+    *,
+    markers_binding: object,
+    intensity_image_binding: object,
+) -> bool:
+    needs_markers = watershed_method.uses_markers
+    needs_intensity = watershed_method.uses_intensity or declump_method.uses_intensity
+    return (needs_markers or binding is not markers_binding) and (
+        needs_intensity or binding is not intensity_image_binding
+    )
 
-    watershed_method: WatershedMethod = WatershedMethod.DISTANCE
-    declump_method: WatershedDeclumpMethod = WatershedDeclumpMethod.SHAPE
 
-    def includes_artifact_binding(
-        self,
-        binding: object,
-        *,
-        markers_binding: object,
-        intensity_image_binding: object,
-    ) -> bool:
-        needs_markers = self.watershed_method is WatershedMethod.MARKERS
-        needs_intensity = (
-            self.watershed_method is WatershedMethod.INTENSITY
-            or self.declump_method.uses_intensity
+def resolve_watershed_inputs(
+    watershed_method: WatershedMethod,
+    declump_method: WatershedDeclumpMethod,
+    image_array: np.ndarray,
+    values: tuple[object, ...],
+) -> WatershedInputs:
+    """Assign and validate ordered auxiliary images against ``image_array`` once."""
+    needs_markers = watershed_method.uses_markers
+    needs_intensity = watershed_method.uses_intensity or declump_method.uses_intensity
+    required_count = int(needs_markers) + int(needs_intensity)
+    if len(values) not in (required_count, required_count + 1):
+        raise ValueError(
+            f"Watershed {watershed_method.value}/{declump_method.value} "
+            f"topology requires {required_count} special image input(s) and "
+            f"accepts one trailing mask; got {len(values)}."
         )
-        return (needs_markers or binding is not markers_binding) and (
-            needs_intensity or binding is not intensity_image_binding
-        )
+    position = 0
+    raw_markers = None
+    if needs_markers:
+        raw_markers = values[position]
+        position += 1
+    raw_intensity = None
+    if needs_intensity:
+        raw_intensity = values[position]
+        position += 1
+    raw_mask = values[position] if position < len(values) else None
 
-    def watershed_inputs(
-        self,
-        image_array: np.ndarray,
-        values: tuple[object, ...],
-    ) -> WatershedInputs:
-        """Assign and validate ordered auxiliary images against ``image_array`` once."""
-        needs_markers = self.watershed_method is WatershedMethod.MARKERS
-        needs_intensity = (
-            self.watershed_method is WatershedMethod.INTENSITY
-            or self.declump_method.uses_intensity
+    intensity_image_array = (
+        None
+        if raw_intensity is None
+        else watershed_image_array(raw_intensity, parameter_name="intensity_image")
+    )
+    if (
+        intensity_image_array is not None
+        and intensity_image_array.shape != image_array.shape
+    ):
+        raise ValueError(
+            "Watershed reference image shape must match the input image shape; "
+            f"got intensity_image={intensity_image_array.shape!r}, "
+            f"image={image_array.shape!r}."
         )
-        required_count = int(needs_markers) + int(needs_intensity)
-        if len(values) not in (required_count, required_count + 1):
-            raise ValueError(
-                f"Watershed {self.watershed_method.value}/{self.declump_method.value} "
-                f"topology requires {required_count} special image input(s) and "
-                f"accepts one trailing mask; got {len(values)}."
-            )
-        position = 0
-        raw_markers = None
-        if needs_markers:
-            raw_markers = values[position]
-            position += 1
-        raw_intensity = None
-        if needs_intensity:
-            raw_intensity = values[position]
-            position += 1
-        raw_mask = values[position] if position < len(values) else None
-
-        intensity_image_array = (
-            None
-            if raw_intensity is None
-            else watershed_image_array(raw_intensity, parameter_name="intensity_image")
+    binary = image_array.astype(bool, copy=False)
+    mask_array = (
+        binary.astype(bool)
+        if raw_mask is None
+        else np.asarray(
+            watershed_image_array(raw_mask, parameter_name="mask"), dtype=bool
         )
-        if (
-            intensity_image_array is not None
-            and intensity_image_array.shape != image_array.shape
-        ):
-            raise ValueError(
-                "Watershed reference image shape must match the input image shape; "
-                f"got intensity_image={intensity_image_array.shape!r}, "
-                f"image={image_array.shape!r}."
-            )
-        binary = image_array.astype(bool, copy=False)
-        mask_array = (
-            binary.astype(bool)
-            if raw_mask is None
-            else np.asarray(
-                watershed_image_array(raw_mask, parameter_name="mask"), dtype=bool
-            )
+    )
+    if mask_array.shape != image_array.shape:
+        raise ValueError(
+            f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image_array.shape!r}."
         )
-        if mask_array.shape != image_array.shape:
-            raise ValueError(
-                f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image_array.shape!r}."
-            )
-        markers_array = (
-            None
-            if raw_markers is None
-            else watershed_image_array(raw_markers, parameter_name="markers").astype(
-                np.int32, copy=False
-            )
+    markers_array = (
+        None
+        if raw_markers is None
+        else watershed_image_array(raw_markers, parameter_name="markers").astype(
+            np.int32, copy=False
         )
-        return WatershedInputs(
-            image=image_array,
-            intensity_image=intensity_image_array,
-            binary=binary,
-            mask=mask_array,
-            markers=markers_array,
-        )
+    )
+    return WatershedInputs(
+        image=image_array,
+        intensity_image=intensity_image_array,
+        binary=binary,
+        mask=mask_array,
+        markers=markers_array,
+    )
 
 
 def watershed_image_array(value: object, *, parameter_name: str) -> np.ndarray:

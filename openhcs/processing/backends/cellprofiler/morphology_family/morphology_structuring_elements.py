@@ -16,7 +16,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
     filter_labels_by_diameter_range_numba,
     filter_physical_border_objects_numba,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import ConnectedComponentConnectivity
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from scipy import ndimage as ndi
@@ -67,31 +66,6 @@ class DilationStats3D:
 @dataclass(frozen=True)
 class CentroidStats(PlaneObjectCountStats):
     """Per-plane centroid object-count summary."""
-
-
-def face_connected_component_structure(ndim: int) -> np.ndarray:
-    """Return the SciPy face-connectivity structure for an nd label image."""
-
-    return ndi.generate_binary_structure(ndim, 1)
-
-
-def full_connected_component_structure(ndim: int) -> np.ndarray:
-    """Return the full 3-wide neighborhood structure for an nd label image."""
-    return np.ones((3,) * ndim, dtype=bool)
-
-
-class FaceConnectedComponents(ConnectedComponentConnectivity):
-    """Face-connected components."""
-
-    connectivity = 1
-    structure_builder = staticmethod(face_connected_component_structure)
-
-
-class FullConnectedComponents(ConnectedComponentConnectivity):
-    """Fully connected components over a 3-wide neighborhood."""
-
-    connectivity = 2
-    structure_builder = staticmethod(full_connected_component_structure)
 
 
 class FillHolesOption(CellProfilerEnumAttributeMixin, Enum):

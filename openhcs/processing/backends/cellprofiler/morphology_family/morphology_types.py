@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Callable
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
-from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
+from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -19,48 +18,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 HolePredicate = Callable[[int, bool], bool]
 
 
-ConnectivityStructureBuilder = Callable[[int], np.ndarray]
-
-
 LabelBoundingBox = tuple[int, tuple[slice, ...]]
 
 
 LabelBoundingBoxes = list[LabelBoundingBox]
-
-
-class ConnectedComponentConnectivity(ABC, metaclass=AutoRegisterMeta):
-    """Registered structuring-element policy for connected components."""
-
-    __registry_config__ = RegistryConfig(
-        registry_dict=LazyDiscoveryDict(enable_cache=False),
-        key_attribute="connectivity",
-        skip_if_no_key=True,
-        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
-    )
-    connectivity: ClassVar[int | None] = None
-    structure_builder: ClassVar[ConnectivityStructureBuilder | None] = None
-
-    @classmethod
-    def for_connectivity(cls, connectivity: int) -> ConnectedComponentConnectivity:
-        strategy_type = cls.__registry__.get(connectivity)
-        if strategy_type is None:
-            raise ValueError(
-                f"Unsupported connected-component connectivity: {connectivity}"
-            )
-        return strategy_type()
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.connectivity is not None and cls.structure_builder is None:
-            raise TypeError(
-                f"{cls.__name__} must declare structure_builder for connectivity"
-            )
-
-    def structure(self, ndim: int) -> np.ndarray:
-        structure_builder = type(self).structure_builder
-        if structure_builder is None:
-            raise TypeError(f"{type(self).__name__} cannot build connectivity")
-        return structure_builder(ndim)
 
 
 class CellProfilerDeclumpMethod(Enum):

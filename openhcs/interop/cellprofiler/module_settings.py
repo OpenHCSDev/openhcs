@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import inspect
 from collections.abc import Mapping
 from enum import Enum
@@ -70,47 +69,41 @@ def _coerce_callable_enum_kwarg(value: Any, enum_type: type[Enum]) -> Any:
     return coerce_cellprofiler_enum(enum_type, value)
 
 
-@dataclass(frozen=True, slots=True)
-class CellProfilerContractSettings:
-    """Compile-time settings authority bound to one module declaration and contract."""
+class CellProfilerModuleSettings(OwnDeclarations):
+    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = ()
+    ignored_settings: ClassVar[tuple[str | SettingNameFamily, ...]] = ()
 
-    module_type: type[CellProfilerModuleSettings]
-    contract: CallableContract
-
-    def compile_time_parameter_names(self) -> tuple[str, ...]:
+    @classmethod
+    def compile_time_parameter_names(
+        cls, contract: CallableContract
+    ) -> tuple[str, ...]:
         """Derive compile-only kwargs from the exact setting/ABI declarations."""
-        signature = inspect.signature(
-            self.module_type.require_callable(self.contract.function_name)
-        )
+        signature = inspect.signature(cls.require_callable(contract.function_name))
         return SettingToKeywordBinding.compile_time_parameter_names(
-            self.module_type.declared_setting_bindings(),
+            cls.declared_setting_bindings(),
             signature.parameters,
         )
 
+    @classmethod
     def normalize_authoring_kwargs(
-        self, kwargs: Mapping[str, object],
+        cls,
+        contract: CallableContract,
+        kwargs: Mapping[str, object],
     ) -> dict[str, object]:
         """Keep authored choices and project defaults through declaration hooks."""
-        if not any(name in kwargs for name in self.compile_time_parameter_names()):
+        if not any(name in kwargs for name in cls.compile_time_parameter_names(contract)):
             return dict(kwargs)
-        module = self.module_type._module_block_from_setting_records(
+        module = cls._module_block_from_setting_records(
             tuple(
                 record
-                for binding in self.module_type.declared_setting_bindings()
+                for binding in cls.declared_setting_bindings()
                 for record in binding.records_from_kwargs(kwargs)
             )
         )
         return {
-            **self.module_type.authoring_default_kwargs(
-                module, authored_kwargs=kwargs
-            ),
+            **cls.authoring_default_kwargs(module, authored_kwargs=kwargs),
             **kwargs,
         }
-
-
-class CellProfilerModuleSettings(OwnDeclarations):
-    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = ()
-    ignored_settings: ClassVar[tuple[str | SettingNameFamily, ...]] = ()
 
     @classmethod
     def authoring_default_kwargs(
@@ -152,9 +145,8 @@ class CellProfilerModuleSettings(OwnDeclarations):
         """Bind rows using setting declarations inherited by this module class."""
         setting_bindings = cls.declared_setting_bindings()
         ignored_settings = tuple(cls.ignored_settings_for(module))
-        module_binder = binder.for_module(module)
-        bound_details = module_binder.bind_with_details()
-        kwargs = module_binder.bind_declared(setting_bindings)
+        bound_details = binder.bind_with_details(module)
+        kwargs = binder.bind_declared(module, setting_bindings)
         for binding in setting_bindings:
             if not binding.repeated:
                 continue

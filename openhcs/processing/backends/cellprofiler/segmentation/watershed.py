@@ -42,7 +42,10 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 
-from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import WatershedInputTopology
+from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
+    resolve_watershed_inputs,
+    watershed_includes_artifact_binding,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import LegacyWatershedBackendStrategy
 import logging
 import time
@@ -249,22 +252,22 @@ class WatershedModule(MeasurementArtifactOutputModule, ObjectArtifactOutputModul
         )
         if module is None:
             return bindings
-        topology = WatershedInputTopology(
-            coerce_cellprofiler_enum(
-                WatershedMethod,
-                cls._setting_row_value(module, cls.watershed_method_setting)
-                or WatershedMethod.DISTANCE.value,
-            ),
-            coerce_cellprofiler_enum(
-                WatershedDeclumpMethod,
-                cls._setting_row_value(module, cls.declump_method_setting)
-                or WatershedDeclumpMethod.SHAPE.value,
-            ),
+        watershed_method = coerce_cellprofiler_enum(
+            WatershedMethod,
+            cls._setting_row_value(module, cls.watershed_method_setting)
+            or WatershedMethod.DISTANCE.value,
+        )
+        declump_method = coerce_cellprofiler_enum(
+            WatershedDeclumpMethod,
+            cls._setting_row_value(module, cls.declump_method_setting)
+            or WatershedDeclumpMethod.SHAPE.value,
         )
         return tuple(
             binding
             for binding in bindings
-            if topology.includes_artifact_binding(
+            if watershed_includes_artifact_binding(
+                watershed_method,
+                declump_method,
                 binding,
                 markers_binding=cls.markers_binding,
                 intensity_image_binding=cls.intensity_image_binding,
@@ -415,11 +418,12 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
         image_array = watershed_image_array(request.image, parameter_name="image")
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")
-        topology = WatershedInputTopology(
+        watershed_inputs = resolve_watershed_inputs(
             request.watershed_method,
             request.declump_method,
+            image_array,
+            special_inputs,
         )
-        watershed_inputs = topology.watershed_inputs(image_array, special_inputs)
         parameters = request.normalized_for(image_array.ndim)
         labels = self.labels(watershed_inputs, parameters)
         object_count, mean_area = watershed_regionprops_stats(labels)

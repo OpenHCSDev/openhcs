@@ -46,7 +46,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.interop.cellprofiler.worm_measurements import (
     WormControlPointAxis,
-    WormControlPointMeasurementField,
     WormControlPointMeasurementSchema,
 )
 from openhcs.interop.cellprofiler.measurement_scope import (

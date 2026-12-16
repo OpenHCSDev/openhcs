@@ -127,7 +127,7 @@ class NapariLabelsLayer(NapariLayerKind):
         return viewer.add_labels(data, name=name, **dict(layer_kwargs))
 
 
-class NapariImageLayerPresentationPolicy(ABC):
+class NapariImageLayerPresentationPolicy:
     """Formal defaults for streamed Napari image layer presentation."""
 
     DEFAULT_COLORMAP = "gray"
@@ -140,9 +140,9 @@ class NapariImageLayerPresentationPolicy(ABC):
     ) -> dict[str, LayerKwargValue]:
         return {"blending": self.DEFAULT_BLEND_MODE, **self.color_kwargs(colormap)}
 
-    @abstractmethod
     def color_kwargs(self, colormap: str) -> dict[str, LayerKwargValue]:
         """Supply the native scalar-band or RGB color interpretation."""
+        return {"rgb": False, "colormap": colormap}
 
     def present_data(self, data: np.ndarray) -> np.ndarray:
         """Retain the original native layout unless a declared band needs moving."""
@@ -157,7 +157,7 @@ class NapariImageLayerPresentationPolicy(ABC):
         """Decode the declared channel layout into Napari's native interpretations."""
         channel_axis = image_metadata.axis_index(ColourAxis, image_data)
         if channel_axis is None:
-            return NapariScalarImageLayerPresentationPolicy()
+            return NapariImageLayerPresentationPolicy()
         shape = tuple(int(dimension) for dimension in np.shape(image_data))
         channel_count = shape[channel_axis]
         if channel_count < 1:
@@ -174,16 +174,9 @@ class NapariImageLayerPresentationPolicy(ABC):
         return NapariRGBImageLayerPresentationPolicy()
 
 
-class NapariScalarImageLayerPresentationPolicy(NapariImageLayerPresentationPolicy):
-    """Scalar images explicitly disable Napari's shape-based RGB guessing."""
-
-    def color_kwargs(self, colormap: str) -> dict[str, LayerKwargValue]:
-        return {"rgb": False, "colormap": colormap}
-
-
 @dataclass(frozen=True)
 class NapariSourceChannelImageLayerPresentationPolicy(
-    NapariScalarImageLayerPresentationPolicy
+    NapariImageLayerPresentationPolicy
 ):
     """Present declared non-RGB bands as dimensionless selectors before native YX."""
 

@@ -21,23 +21,6 @@ class WormControlPointAxis(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
-class WormControlPointMeasurementField:
-    """One CellProfiler worm control-point measurement field."""
-
-    axis: WormControlPointAxis
-    index: int
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "axis", WormControlPointAxis(self.axis))
-        if self.index <= 0:
-            raise ValueError("Worm control-point field indexes are 1-based.")
-
-    @property
-    def name(self) -> str:
-        return f"worm_control_point_{self.axis.value}_{self.index}"
-
-
-@dataclass(frozen=True, slots=True)
 class WormControlPointMeasurementSchema:
     """Schema for UntangleWorms measurement rows consumed by StraightenWorms."""
 
@@ -47,24 +30,27 @@ class WormControlPointMeasurementSchema:
         if self.num_control_points <= 0:
             raise ValueError("num_control_points must be positive.")
 
-    def field(
+    def field_name(
         self,
         axis: WormControlPointAxis,
         index: int,
-    ) -> WormControlPointMeasurementField:
+    ) -> str:
+        resolved_axis = WormControlPointAxis(axis)
+        if index <= 0:
+            raise ValueError("Worm control-point field indexes are 1-based.")
         if index > self.num_control_points:
             raise ValueError(
                 f"Control-point field index {index} exceeds schema size "
                 f"{self.num_control_points}."
             )
-        return WormControlPointMeasurementField(axis=axis, index=index)
+        return f"worm_control_point_{resolved_axis.value}_{index}"
 
     def row_fields(
         self,
         control_coords: np.ndarray,
     ) -> dict[str, float]:
         return {
-            self.field(axis, index).name: float(value)
+            self.field_name(axis, index): float(value)
             for index, (row_coord, column_coord) in enumerate(control_coords, start=1)
             for axis, value in (
                 (WormControlPointAxis.COLUMN, column_coord),
@@ -88,11 +74,11 @@ class WormControlPointMeasurementSchema:
         for row_index, row in enumerate(descriptor_rows):
             for control_point_index in range(self.num_control_points):
                 field_index = control_point_index + 1
-                row_field = self.field(WormControlPointAxis.ROW, field_index).name
-                column_field = self.field(
+                row_field = self.field_name(WormControlPointAxis.ROW, field_index)
+                column_field = self.field_name(
                     WormControlPointAxis.COLUMN,
                     field_index,
-                ).name
+                )
                 try:
                     row_value = row[row_field]
                     column_value = row[column_field]

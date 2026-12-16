@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from functools import lru_cache
 import math
 
@@ -14,20 +13,8 @@ CELLPROFILER_THRESHOLD_ENTROPY_DELTA = 2.0**-8
 CELLPROFILER_THRESHOLD_ENTROPY_BINS = 256
 
 
-@dataclass(frozen=True, slots=True)
-class RectangularMaskDomain:
-    """The true region of a mask that is exactly one filled 2D rectangle."""
-
-    y: slice
-    x: slice
-
-    @property
-    def slices(self) -> tuple[slice, slice]:
-        return self.y, self.x
-
-
-def rectangular_mask_domain(mask: np.ndarray) -> RectangularMaskDomain | None:
-    """Return the true rectangle for masks that are exactly one filled rectangle."""
+def rectangular_mask_domain(mask: np.ndarray) -> tuple[slice, slice] | None:
+    """Return ``(y_slice, x_slice)`` for masks that are exactly one filled rectangle."""
     if mask.ndim != 2:
         return None
     row_indices = np.flatnonzero(np.any(mask, axis=1))
@@ -40,7 +27,7 @@ def rectangular_mask_domain(mask: np.ndarray) -> RectangularMaskDomain | None:
     x1 = int(column_indices[-1]) + 1
     if int(np.sum(mask)) != (y1 - y0) * (x1 - x0):
         return None
-    return RectangularMaskDomain(slice(y0, y1), slice(x0, x1))
+    return (slice(y0, y1), slice(x0, x1))
 
 
 @njit(cache=True, inline="always")

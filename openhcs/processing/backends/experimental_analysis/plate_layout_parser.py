@@ -8,33 +8,22 @@ from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
 
 
 
-class ExperimentalLayoutRowRole:
-    """Classify layout row labels used by Metaxpress/CX5 analysis workbooks."""
+_REPLICATE_COUNT_LABELS = frozenset({"n", "ns", "replicate", "replicates"})
+_WELL_ALL_REPLICATES_LABELS = frozenset({"well", "wells"})
 
-    def __init__(self, row_name: object) -> None:
-        self.normalized = str(row_name).lower().replace("_", "").replace(" ", "")
 
-    @property
-    def is_replicate_count(self) -> bool:
-        return self.normalized in {"n", "ns", "replicate", "replicates"}
+def _normalize_layout_row_label(row_name: object) -> str:
+    return str(row_name).lower().replace("_", "").replace(" ", "")
 
-    @property
-    def is_well_all_replicates(self) -> bool:
-        return self.normalized in {"well", "wells"}
 
-    @property
-    def is_well_specific_replicate(self) -> bool:
-        return self.specific_replicate is not None
-
-    @property
-    def specific_replicate(self) -> int | None:
-        for prefix in ("wells", "well"):
-            if not self.normalized.startswith(prefix):
-                continue
-            suffix = self.normalized[len(prefix) :]
-            if suffix.isdigit():
-                return int(suffix)
-        return None
+def _specific_replicate_index(normalized: str) -> int | None:
+    for prefix in ("wells", "well"):
+        if not normalized.startswith(prefix):
+            continue
+        suffix = normalized[len(prefix) :]
+        if suffix.isdigit():
+            return int(suffix)
+    return None
 
 
 _PER_WELL_TRUE_STRINGS = BOOL_TRUE_STRINGS | {"enabled"}
@@ -229,10 +218,14 @@ def parse_plate_layout(df):
         row_content = str(pandas_row.iloc[0]) if pd.notna(pandas_row.iloc[0]) else ""
         row_name = str(pandas_row.name) if pd.notna(pandas_row.name) else ""
         row_values = pandas_row.dropna().tolist()
-        name_role = ExperimentalLayoutRowRole(row_name)
-        if ExperimentalLayoutRowRole(row_content).is_replicate_count or name_role.is_replicate_count:
+        normalized_name = _normalize_layout_row_label(row_name)
+        name_is_replicate_count = normalized_name in _REPLICATE_COUNT_LABELS
+        if (
+            _normalize_layout_row_label(row_content) in _REPLICATE_COUNT_LABELS
+            or name_is_replicate_count
+        ):
             replicate_count = int(
-                pandas_row.iloc[0] if name_role.is_replicate_count else pandas_row.iloc[1]
+                pandas_row.iloc[0] if name_is_replicate_count else pandas_row.iloc[1]
             )
             for replicate_index in range(replicate_count):
                 layout[f"N{replicate_index + 1}"] = {}
@@ -274,10 +267,10 @@ def parse_plate_layout(df):
             conditions.append(condition)
         if sanitize_compare(row_name, "dose"):
             doses = row_values
-        if name_role.is_well_all_replicates:
+        if normalized_name in _WELL_ALL_REPLICATES_LABELS:
             wells = row_values
             specific_n = None
-        specific_replicate = name_role.specific_replicate
+        specific_replicate = _specific_replicate_index(normalized_name)
         if specific_replicate is not None:
             if replicate_count is None or not 1 <= specific_replicate <= replicate_count:
                 raise ValueError(

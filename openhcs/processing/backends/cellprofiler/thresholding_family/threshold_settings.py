@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Self, TypedDict
 
@@ -60,7 +60,7 @@ def _global_minimum_cross_entropy_threshold(
 def _global_robust_background_threshold(
     _method: CellProfilerThresholdMethod, request: GlobalThresholdRequest
 ) -> float:
-    return request.method_parameters.robust_background.threshold(request.values)
+    return request.method_parameters.robust_background_threshold(request.values)
 
 
 def _global_multi_otsu_threshold(
@@ -229,8 +229,8 @@ class GlobalThresholdKeywordArguments(TypedDict, total=False):
 
 
 @dataclass(frozen=True)
-class RobustBackgroundThresholdSettings:
-    """Settings meaningful to CP robust-background thresholding."""
+class GlobalThresholdMethodParameters:
+    """Method-specific parameters for CellProfiler global thresholding."""
 
     lower_outlier_fraction: float = 0.05
     upper_outlier_fraction: float = 0.05
@@ -239,27 +239,11 @@ class RobustBackgroundThresholdSettings:
         CellProfilerVarianceMethod.STANDARD_DEVIATION
     )
     number_of_deviations: float = 2.0
+    multiotsu_nbins: int = CELLPROFILER_MULTI_OTSU_BINS
+    sauvola_window_size: int = 15
+    max_intensity_fraction: float = 0.75
 
-    @classmethod
-    def from_values(
-        cls,
-        *,
-        lower_outlier_fraction: float = 0.05,
-        upper_outlier_fraction: float = 0.05,
-        averaging_method: CellProfilerAveragingMethod = CellProfilerAveragingMethod.MEAN,
-        variance_method: CellProfilerVarianceMethod = CellProfilerVarianceMethod.STANDARD_DEVIATION,
-        number_of_deviations: float = 2.0,
-    ) -> Self:
-        """Return canonical robust-background settings."""
-        return cls(
-            lower_outlier_fraction=float(lower_outlier_fraction),
-            upper_outlier_fraction=float(upper_outlier_fraction),
-            averaging_method=averaging_method,
-            variance_method=variance_method,
-            number_of_deviations=float(number_of_deviations),
-        )
-
-    def threshold(self, image: np.ndarray) -> float:
+    def robust_background_threshold(self, image: np.ndarray) -> float:
         """Return CP robust-background threshold for ``image``."""
         flat = np.asarray(image).flatten()
         if flat.size < 3:
@@ -274,26 +258,14 @@ class RobustBackgroundThresholdSettings:
         spread = self.variance_method.spread(trimmed)
         return float(center + spread * self.number_of_deviations)
 
-
-@dataclass(frozen=True)
-class GlobalThresholdMethodParameters:
-    """Method-specific parameters for CellProfiler global thresholding."""
-
-    robust_background: RobustBackgroundThresholdSettings = field(
-        default_factory=RobustBackgroundThresholdSettings
-    )
-    multiotsu_nbins: int = CELLPROFILER_MULTI_OTSU_BINS
-    sauvola_window_size: int = 15
-    max_intensity_fraction: float = 0.75
-
     @classmethod
     def from_kwargs(
         cls,
         *,
         lower_outlier_fraction: float = 0.05,
         upper_outlier_fraction: float = 0.05,
-        averaging_method: CellProfilerAveragingMethod | str = CellProfilerAveragingMethod.MEAN,
-        variance_method: CellProfilerVarianceMethod | str = CellProfilerVarianceMethod.STANDARD_DEVIATION,
+        averaging_method: CellProfilerAveragingMethod = CellProfilerAveragingMethod.MEAN,
+        variance_method: CellProfilerVarianceMethod = CellProfilerVarianceMethod.STANDARD_DEVIATION,
         number_of_deviations: float = 2.0,
         nbins: int = CELLPROFILER_MULTI_OTSU_BINS,
         window_size: int = 15,
@@ -301,13 +273,11 @@ class GlobalThresholdMethodParameters:
     ) -> Self:
         """Return canonical method parameters from public threshold kwargs."""
         return cls(
-            robust_background=RobustBackgroundThresholdSettings.from_values(
-                lower_outlier_fraction=lower_outlier_fraction,
-                upper_outlier_fraction=upper_outlier_fraction,
-                averaging_method=averaging_method,
-                variance_method=variance_method,
-                number_of_deviations=number_of_deviations,
-            ),
+            lower_outlier_fraction=float(lower_outlier_fraction),
+            upper_outlier_fraction=float(upper_outlier_fraction),
+            averaging_method=averaging_method,
+            variance_method=variance_method,
+            number_of_deviations=float(number_of_deviations),
             multiotsu_nbins=int(nbins),
             sauvola_window_size=int(window_size),
             max_intensity_fraction=float(fraction),
@@ -370,14 +340,12 @@ class CellProfilerThresholdSettings:
 
     def method_parameters(self) -> GlobalThresholdMethodParameters:
         """Return global-threshold method parameters for these settings."""
-        return GlobalThresholdMethodParameters(
-            robust_background=RobustBackgroundThresholdSettings.from_values(
-                lower_outlier_fraction=self.lower_outlier_fraction,
-                upper_outlier_fraction=self.upper_outlier_fraction,
-                averaging_method=self.averaging_method,
-                variance_method=self.variance_method,
-                number_of_deviations=self.number_of_deviations,
-            )
+        return GlobalThresholdMethodParameters.from_kwargs(
+            lower_outlier_fraction=self.lower_outlier_fraction,
+            upper_outlier_fraction=self.upper_outlier_fraction,
+            averaging_method=self.averaging_method,
+            variance_method=self.variance_method,
+            number_of_deviations=self.number_of_deviations,
         )
 
     def application_smoothing(self) -> float:
