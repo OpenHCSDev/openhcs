@@ -75,18 +75,18 @@ class DirectCallableCellProfilerModule(CellProfilerModule):
 class DeclaredImageInputOutputBindingsMixin(CellProfilerModuleSettings):
     """Derive input/output image bindings from declared setting names."""
 
-    input_image_setting: ClassVar[str | SettingNameFamily]
-    output_image_setting: ClassVar[str | SettingNameFamily]
+    input_image_setting: ClassVar[str | SettingNameFamily | None] = None
+    output_image_setting: ClassVar[str | SettingNameFamily | None] = None
     input_image_repeated: ClassVar[bool] = False
     output_image_repeated: ClassVar[bool] = False
     output_image_parameter_name: ClassVar[str | None] = None
-    input_image_binding: ClassVar[SettingToKeywordBinding]
-    output_image_binding: ClassVar[SettingToKeywordBinding]
+    input_image_binding: ClassVar[SettingToKeywordBinding | None] = None
+    output_image_binding: ClassVar[SettingToKeywordBinding | None] = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        if hasattr(cls, "input_image_setting") and (
-            not hasattr(cls, "input_image_binding")
+        if cls.input_image_setting is not None and (
+            cls.input_image_binding is None
             or "input_image_setting" in cls.__dict__
             or "input_image_repeated" in cls.__dict__
         ):
@@ -95,8 +95,8 @@ class DeclaredImageInputOutputBindingsMixin(CellProfilerModuleSettings):
                 ImageArtifactType,
                 repeated=cls.input_image_repeated,
             )
-        if hasattr(cls, "output_image_setting") and (
-            not hasattr(cls, "output_image_binding")
+        if cls.output_image_setting is not None and (
+            cls.output_image_binding is None
             or "output_image_setting" in cls.__dict__
             or "output_image_repeated" in cls.__dict__
             or "output_image_parameter_name" in cls.__dict__
@@ -112,9 +112,9 @@ class DeclaredImageInputOutputBindingsMixin(CellProfilerModuleSettings):
     def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
         inherited = super().declared_setting_bindings()
         declared: list[SettingToKeywordBinding] = []
-        if hasattr(cls, "input_image_binding") and cls.input_image_binding not in inherited:
+        if cls.input_image_binding is not None and cls.input_image_binding not in inherited:
             declared.append(cls.input_image_binding)
-        if hasattr(cls, "output_image_binding") and cls.output_image_binding not in inherited:
+        if cls.output_image_binding is not None and cls.output_image_binding not in inherited:
             declared.append(cls.output_image_binding)
         return (*declared, *inherited)
 
@@ -196,16 +196,16 @@ class VolumetricResizeSettingsMixin:
 class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
     """Derive input/output object-label bindings from declared setting names."""
 
-    input_objects_setting: ClassVar[str | SettingNameFamily]
-    output_objects_setting: ClassVar[str | SettingNameFamily]
+    input_objects_setting: ClassVar[str | SettingNameFamily | None] = None
+    output_objects_setting: ClassVar[str | SettingNameFamily | None] = None
     input_objects_runtime_parameter_name: ClassVar[str] = "labels"
-    input_objects_binding: ClassVar[SettingToKeywordBinding]
-    output_objects_binding: ClassVar[SettingToKeywordBinding]
+    input_objects_binding: ClassVar[SettingToKeywordBinding | None] = None
+    output_objects_binding: ClassVar[SettingToKeywordBinding | None] = None
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        if hasattr(cls, "input_objects_setting") and (
-            not hasattr(cls, "input_objects_binding")
+        if cls.input_objects_setting is not None and (
+            cls.input_objects_binding is None
             or "input_objects_setting" in cls.__dict__
             or "input_objects_runtime_parameter_name" in cls.__dict__
         ):
@@ -214,8 +214,8 @@ class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
                 ObjectLabelsArtifactType,
                 runtime_parameter_name=cls.input_objects_runtime_parameter_name,
             )
-        if hasattr(cls, "output_objects_setting") and (
-            not hasattr(cls, "output_objects_binding")
+        if cls.output_objects_setting is not None and (
+            cls.output_objects_binding is None
             or "output_objects_setting" in cls.__dict__
         ):
             cls.output_objects_binding = SettingToKeywordBinding.output(
@@ -227,9 +227,9 @@ class DeclaredObjectsInputOutputBindingsMixin(CellProfilerModuleSettings):
     def declared_setting_bindings(cls) -> tuple[SettingToKeywordBinding, ...]:
         inherited = super().declared_setting_bindings()
         declared: list[SettingToKeywordBinding] = []
-        if hasattr(cls, "input_objects_binding") and cls.input_objects_binding not in inherited:
+        if cls.input_objects_binding is not None and cls.input_objects_binding not in inherited:
             declared.append(cls.input_objects_binding)
-        if hasattr(cls, "output_objects_binding") and cls.output_objects_binding not in inherited:
+        if cls.output_objects_binding is not None and cls.output_objects_binding not in inherited:
             declared.append(cls.output_objects_binding)
         return (*declared, *inherited)
 

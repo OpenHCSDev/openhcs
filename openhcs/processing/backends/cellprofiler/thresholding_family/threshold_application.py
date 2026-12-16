@@ -18,7 +18,6 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_enabled,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_diagnostics import ThresholdDiagnosticsBackendStrategy
-from typing import Unpack
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
     threshold_primitives,
 )
@@ -27,7 +26,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
-    GlobalThresholdKeywordArguments,
     GlobalThresholdMethodParameters,
     GlobalThresholdRequest,
 )
@@ -65,18 +63,13 @@ def cellprofiler_get_global_threshold(
     log_transform: bool = False,
     proven_unit_interval_scale: int | None = None,
     method_parameters: GlobalThresholdMethodParameters | None = None,
-    **kwargs: Unpack[GlobalThresholdKeywordArguments],
 ) -> float:
     """Compute one global threshold using independent CP-compatible semantics."""
     primitives = threshold_primitives()
     method = threshold_method
     assignment = assign_middle_to_foreground
-    if method_parameters is not None and kwargs:
-        raise TypeError(
-            "Pass either method_parameters or individual threshold method keyword arguments, not both."
-        )
     resolved_parameters = (
-        GlobalThresholdMethodParameters.from_kwargs(**kwargs)
+        GlobalThresholdMethodParameters()
         if method_parameters is None
         else method_parameters
     )
@@ -137,16 +130,11 @@ def cellprofiler_get_adaptive_threshold(
     global_limits: tuple[float, float] = (0.7, 1.5),
     log_transform: bool = False,
     method_parameters: GlobalThresholdMethodParameters | None = None,
-    **kwargs: Unpack[GlobalThresholdKeywordArguments],
 ) -> np.ndarray:
     """Compute CP-style adaptive thresholds without depending on CP packages."""
     primitives = threshold_primitives()
-    if method_parameters is not None and kwargs:
-        raise TypeError(
-            "Pass either method_parameters or individual threshold method keyword arguments, not both."
-        )
     resolved_parameters = (
-        GlobalThresholdMethodParameters.from_kwargs(**kwargs)
+        GlobalThresholdMethodParameters()
         if method_parameters is None
         else method_parameters
     )

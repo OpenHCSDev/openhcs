@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Self, TypedDict
+from typing import Self
 
 import numpy as np
 
@@ -215,19 +215,6 @@ class CellProfilerThresholdMethod(CellProfilerEnumAttributeMixin, Enum):
         return GlobalThresholdSourceSelection(threshold_image, method_parameters)
 
 
-class GlobalThresholdKeywordArguments(TypedDict, total=False):
-    """Keyword surface for CP global threshold method parameters."""
-
-    lower_outlier_fraction: float
-    upper_outlier_fraction: float
-    averaging_method: CellProfilerAveragingMethod
-    variance_method: CellProfilerVarianceMethod
-    number_of_deviations: float
-    nbins: int
-    window_size: int
-    fraction: float
-
-
 @dataclass(frozen=True)
 class GlobalThresholdMethodParameters:
     """Method-specific parameters for CellProfiler global thresholding."""
@@ -257,31 +244,6 @@ class GlobalThresholdMethodParameters:
         center = self.averaging_method.center(trimmed)
         spread = self.variance_method.spread(trimmed)
         return float(center + spread * self.number_of_deviations)
-
-    @classmethod
-    def from_kwargs(
-        cls,
-        *,
-        lower_outlier_fraction: float = 0.05,
-        upper_outlier_fraction: float = 0.05,
-        averaging_method: CellProfilerAveragingMethod = CellProfilerAveragingMethod.MEAN,
-        variance_method: CellProfilerVarianceMethod = CellProfilerVarianceMethod.STANDARD_DEVIATION,
-        number_of_deviations: float = 2.0,
-        nbins: int = CELLPROFILER_MULTI_OTSU_BINS,
-        window_size: int = 15,
-        fraction: float = 0.75,
-    ) -> Self:
-        """Return canonical method parameters from public threshold kwargs."""
-        return cls(
-            lower_outlier_fraction=float(lower_outlier_fraction),
-            upper_outlier_fraction=float(upper_outlier_fraction),
-            averaging_method=averaging_method,
-            variance_method=variance_method,
-            number_of_deviations=float(number_of_deviations),
-            multiotsu_nbins=int(nbins),
-            sauvola_window_size=int(window_size),
-            max_intensity_fraction=float(fraction),
-        )
 
     def with_multiotsu_nbins(self, nbins: int) -> Self:
         """Return a copy with the Multi-Otsu histogram resolution overridden."""
@@ -340,12 +302,12 @@ class CellProfilerThresholdSettings:
 
     def method_parameters(self) -> GlobalThresholdMethodParameters:
         """Return global-threshold method parameters for these settings."""
-        return GlobalThresholdMethodParameters.from_kwargs(
-            lower_outlier_fraction=self.lower_outlier_fraction,
-            upper_outlier_fraction=self.upper_outlier_fraction,
+        return GlobalThresholdMethodParameters(
+            lower_outlier_fraction=float(self.lower_outlier_fraction),
+            upper_outlier_fraction=float(self.upper_outlier_fraction),
             averaging_method=self.averaging_method,
             variance_method=self.variance_method,
-            number_of_deviations=self.number_of_deviations,
+            number_of_deviations=float(self.number_of_deviations),
         )
 
     def application_smoothing(self) -> float:
