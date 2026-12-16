@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -28,26 +27,6 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_enabled,
 )
 import skimage.filters
-
-
-@dataclass(frozen=True, slots=True)
-class RankMedianProfilerPhase:
-    """Single authority for rank-median profiler event construction."""
-
-    radius: int
-    started_at: float
-
-    @classmethod
-    def start(cls, radius: int) -> RankMedianProfilerPhase:
-        return cls(radius=radius, started_at=time.perf_counter())
-
-    def log(self, event_name: str, **fields: object) -> None:
-        runtime_profiler.log(
-            event_name,
-            time.perf_counter() - self.started_at,
-            radius=self.radius,
-            **fields,
-        )
 
 
 class NumbaNumpyRankMedianSmoothingBackendStrategy(
@@ -88,25 +67,31 @@ class NumbaNumpyRankMedianSmoothingBackendStrategy(
     ) -> np.ndarray:
         row_offsets_y, row_radii_x = self.disk_rows(footprint)
         minimum_value = np.min(effective_scaled)
-        phase = RankMedianProfilerPhase.start(radius)
+
+        def log_phase(started: float, event_name: str, **fields: object) -> None:
+            runtime_profiler.log(
+                event_name, time.perf_counter() - started, radius=radius, **fields
+            )
+
+        started_at = time.perf_counter()
         if np.all(effective_scaled == minimum_value):
-            phase.log("rank_median_constant_minimum")
+            log_phase(started_at, "rank_median_constant_minimum")
             return np.full(effective_scaled.shape, minimum_value, dtype=np.float32) / 65535.0
-        phase.log("rank_median_constant_minimum")
-        phase = RankMedianProfilerPhase.start(radius)
+        log_phase(started_at, "rank_median_constant_minimum")
+        started_at = time.perf_counter()
         if _rank_median_global_minimum_is_majority_everywhere_numba(
             np.ascontiguousarray(effective_scaled),
             row_offsets_y,
             row_radii_x,
             minimum_value,
         ):
-            phase.log("rank_median_minimum_majority", result=True)
+            log_phase(started_at, "rank_median_minimum_majority", result=True)
             return np.full(effective_scaled.shape, minimum_value, dtype=np.float32) / 65535.0
-        phase.log("rank_median_minimum_majority", result=False)
-        phase = RankMedianProfilerPhase.start(radius)
+        log_phase(started_at, "rank_median_minimum_majority", result=False)
+        started_at = time.perf_counter()
         values, inverse = np.unique(effective_scaled, return_inverse=True)
-        phase.log("rank_median_unique_codes", value_count=int(values.size))
-        phase = RankMedianProfilerPhase.start(radius)
+        log_phase(started_at, "rank_median_unique_codes", value_count=int(values.size))
+        started_at = time.perf_counter()
         code_image = inverse.reshape(effective_scaled.shape).astype(np.int32, copy=False)
         result_codes = _rank_median_codes_2d_sliding_histogram_numba(
             np.ascontiguousarray(code_image),
@@ -114,7 +99,7 @@ class NumbaNumpyRankMedianSmoothingBackendStrategy(
             row_radii_x,
             int(values.size),
         )
-        phase.log("rank_median_numba_codes", value_count=int(values.size))
+        log_phase(started_at, "rank_median_numba_codes", value_count=int(values.size))
         result = values[result_codes]
         return result.astype(np.float32) / 65535.0
 
