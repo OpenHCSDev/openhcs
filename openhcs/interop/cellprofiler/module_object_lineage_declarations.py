@@ -14,6 +14,7 @@ from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -30,7 +31,6 @@ from openhcs.interop.cellprofiler.module_object_artifact_declarations import Obj
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     CurrentPayloadMeasurementRecordMixin,
-    RelationshipMeasurementRecordRowsMixin,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
@@ -121,11 +121,21 @@ class PerObjectMeasurementExecutionModule(
 
 
 class ParentChildLineageArtifactOutputModule(
-    RelationshipMeasurementRecordRowsMixin,
     CurrentPayloadMeasurementRecordMixin,
     CellProfilerModule,
 ):
     """Parent for modules whose lineage projects Parent/Children measurements."""
+
+    @classmethod
+    def measurement_record_rows(
+        cls, request: CellProfilerOutputRecordRequest
+    ) -> ColumnarRows:
+        return ConcatenatedColumnarRows(
+            (
+                cls.relationship_measurement_rows(request).rows(),
+                super().measurement_record_rows(request),
+            )
+        )
 
     @classmethod
     def finalize_artifact_contract_outputs(

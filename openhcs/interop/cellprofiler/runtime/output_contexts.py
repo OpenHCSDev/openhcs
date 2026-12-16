@@ -3,8 +3,7 @@
 from __future__ import annotations
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
-from abc import ABC
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
@@ -38,19 +37,3 @@ class CellProfilerObjectLabelOutputSourceContext:
         """Handle source_context presence for ObjectLabelsOutputRecorder.record."""
         if self.source_payload is not None:
             object_labels.validate_source_alignment(request.spec.name)
-
-
-class InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin(
-    ABC,
-):
-    """Use input object-label provenance without declaring a CP parent image."""
-
-    @classmethod
-    def source_context(
-        cls,
-        request: CellProfilerOutputRecordRequest,
-    ) -> CellProfilerObjectLabelOutputSourceContext:
-        return replace(
-            super().source_context(request),
-            parent_image_payload=None,
-        )

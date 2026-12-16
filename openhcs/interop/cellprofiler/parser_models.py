@@ -2,7 +2,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
-from typing import Self
 
 from arraypipe.source.source_binding_roles import ImagePlaneSource
 
@@ -89,35 +88,4 @@ class ModuleBlock:
             setting
             for setting in self.setting_records
             if setting.name == normalized_key
-        )
-
-
-@dataclass(frozen=True)
-class _ImagePlaneDetailsRow:
-    URL: str | None = None
-    Series: str | None = None
-    Index: str | None = None
-    Channel: str | None = None
-
-    @classmethod
-    def from_row(cls, header: list[str], row: list[str]) -> Self:
-        values = {
-            name: (value.strip() or None)
-            for name, value in zip(header, row, strict=False)
-        }
-        return cls(
-            URL=values.get("URL"),
-            Series=values.get("Series"),
-            Index=values.get("Index"),
-            Channel=values.get("Channel"),
-        )
-
-    def to_plane_source(self) -> ImagePlaneSource | None:
-        if not self.URL:
-            return None
-        return ImagePlaneSource(
-            uri=self.URL,
-            series=self.Series,
-            index=self.Index,
-            colour_sample=self.Channel,
         )

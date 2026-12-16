@@ -2,49 +2,13 @@ from __future__ import annotations
 
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
-from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
-
-
-class TableMeasurementRecordRowsMixin(CellProfilerMeasurementTableModule):
-    """Adds raw CellProfiler measurement table rows."""
-
-    @classmethod
-    def measurement_record_rows(
-        cls, request: CellProfilerOutputRecordRequest
-    ) -> ColumnarRows:
-        rows = (
-            MeasurementSparseColumnarRows.from_rows((), fields=())
-            if cls.measurement_row_projection_types()
-            else measurement_table_rows(request.output_value)
-        )
-        rows = cls.complete_table_measurement_rows(request, rows)
-        return ConcatenatedColumnarRows(
-            (rows, super().measurement_record_rows(request))
-        )
-
-
-class RelationshipMeasurementRecordRowsMixin(CellProfilerMeasurementTableModule):
-    """Adds relationship rows derived from the module relationship declaration."""
-
-    @classmethod
-    def measurement_record_rows(
-        cls, request: CellProfilerOutputRecordRequest
-    ) -> ColumnarRows:
-        return ConcatenatedColumnarRows(
-            (
-                cls.relationship_measurement_rows(request).rows(),
-                super().measurement_record_rows(request),
-            )
-        )
 
 
 class NoObjectNameMeasurementRecordMixin(CellProfilerMeasurementTableModule):

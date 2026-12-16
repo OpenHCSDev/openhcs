@@ -155,10 +155,11 @@ class ProducerRowFieldSchema:
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerResultMeasurementRows(ABC):
-    """Project one schema-bearing absorbed function result into measurement rows."""
+class ModuleOwnedResultMeasurementRows(ABC):
+    """Result rows whose semantic declarations live on the owning module MRO."""
 
     results: ColumnarRows
+    module_type: type[object]
 
     @classmethod
     @abstractmethod
@@ -166,7 +167,7 @@ class CellProfilerResultMeasurementRows(ABC):
         cls,
         module_type: type[object],
         request: object,
-    ) -> CellProfilerResultMeasurementRows:
+    ) -> ModuleOwnedResultMeasurementRows:
         """Bind one module-owned projector to its exact runtime request."""
 
     @abstractmethod
@@ -230,13 +231,6 @@ class CellProfilerResultMeasurementRows(ABC):
                 f"Expected JSON object mapping, got {type(parsed).__name__}."
             )
         return parsed
-
-
-@dataclass(frozen=True, slots=True)
-class ModuleOwnedResultMeasurementRows(CellProfilerResultMeasurementRows):
-    """Result rows whose semantic declarations live on the owning module MRO."""
-
-    module_type: type[object]
 
     def nested_declarations(
         self,

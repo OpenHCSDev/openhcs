@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Optional
 
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.dataset_sources.filename_parser import FilenameParserCapability
 
 from polystore.constants import Backend
 from polystore.filemanager import FileManager
@@ -25,39 +24,7 @@ from openhcs.domains.microscopy.axes import Microscopy
 logger = logging.getLogger(__name__)
 
 
-class ImageXpressTimePointPaths(FilenameParserCapability):
-    """TimePoint folders independently own the acquisition time coordinate."""
-
-    _timepoint_folder_pattern = re.compile(r"TimePoint[_-]?(\d+)", re.IGNORECASE)
-
-    @classmethod
-    def indexed_folder_axis_patterns(
-        cls,
-    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
-        return (
-            *super().indexed_folder_axis_patterns(),
-            (Microscopy.Timepoint, cls._timepoint_folder_pattern),
-        )
-
-
-class ImageXpressZStepPaths(FilenameParserCapability):
-    """ZStep folders independently own the acquisition depth coordinate."""
-
-    _zstep_folder_pattern = re.compile(r"ZStep[_-]?(\d+)", re.IGNORECASE)
-
-    @classmethod
-    def indexed_folder_axis_patterns(
-        cls,
-    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
-        return (
-            *super().indexed_folder_axis_patterns(),
-            (Microscopy.ZIndex, cls._zstep_folder_pattern),
-        )
-
-
-class ImageXpressHandler(
-    ImageXpressTimePointPaths, ImageXpressZStepPaths, VirtualMappingSource
-):
+class ImageXpressHandler(VirtualMappingSource):
     """
     DatasetSource implementation for Molecular Devices ImageXpress systems.
 
@@ -68,6 +35,18 @@ class ImageXpressHandler(
     # Explicit microscope type for proper registration
     source_name = "imagexpress"
     metadata_handler_class = ImageXpressMetadataHandler
+    _timepoint_folder_pattern = re.compile(r"TimePoint[_-]?(\d+)", re.IGNORECASE)
+    _zstep_folder_pattern = re.compile(r"ZStep[_-]?(\d+)", re.IGNORECASE)
+
+    @classmethod
+    def indexed_folder_axis_patterns(
+        cls,
+    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
+        return (
+            *super().indexed_folder_axis_patterns(),
+            (Microscopy.ZIndex, cls._zstep_folder_pattern),
+            (Microscopy.Timepoint, cls._timepoint_folder_pattern),
+        )
 
     # Class attribute for automatic metadata handler registration (set after class definition)
 

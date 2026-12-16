@@ -24,7 +24,7 @@ from abc import ABC
 from typing import ClassVar
 
 
-from openhcs.interop.cellprofiler.runtime.measurement_rows import CellProfilerResultMeasurementRows
+from openhcs.interop.cellprofiler.runtime.measurement_rows import ModuleOwnedResultMeasurementRows
 from openhcs.interop.cellprofiler.runtime.invocation import (
     CellProfilerSourceCollection,
 )
@@ -176,15 +176,15 @@ class CellProfilerMeasurementTableModule(ABC):
     @classmethod
     def measurement_row_projection_types(
         cls,
-    ) -> tuple[type[CellProfilerResultMeasurementRows], ...]:
+    ) -> tuple[type[ModuleOwnedResultMeasurementRows], ...]:
         return tuple(
             dict.fromkeys(
                 projection_type
                 for owner_type in cls.__mro__
                 for projection_type in owner_type.__dict__.values()
                 if isinstance(projection_type, type)
-                and issubclass(projection_type, CellProfilerResultMeasurementRows)
-                and projection_type is not CellProfilerResultMeasurementRows
+                and issubclass(projection_type, ModuleOwnedResultMeasurementRows)
+                and projection_type is not ModuleOwnedResultMeasurementRows
             )
         )
 

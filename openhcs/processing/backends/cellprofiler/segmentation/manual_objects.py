@@ -13,6 +13,7 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
@@ -30,9 +31,10 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.pipeline.function_contracts import artifact_inputs
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    InteractiveCellProfilerModule,
     MeasurementArtifactOutputModule,
+    NonExecutableCellProfilerModule,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
@@ -155,8 +157,10 @@ def identify_objects_manually(
 class IdentifyObjectsManuallyModule(
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
-    InteractiveCellProfilerModule,
+    NonExecutableCellProfilerModule,
 ):
+    validated: ClassVar[bool] = False
+    confidence: ClassVar[float] = 0.5
     module_name = "IdentifyObjectsManually"
     image_input_setting = SettingNameFamily("Select the input image")
     object_output_setting = SettingNameFamily("Name the objects to be identified")
@@ -167,3 +171,14 @@ class IdentifyObjectsManuallyModule(
             ObjectLabelsArtifactType,
         ),
     )
+
+    @classmethod
+    def validate_pipeline_import(cls, module: ModuleBlock) -> None:
+        """Reject headless import instead of silently omitting interaction."""
+
+        del module
+        raise ValueError(
+            f"CellProfiler module {cls.require_module_name()!r} requires "
+            "interactive desktop input and cannot be imported as a headless "
+            "OpenHCS FunctionStep."
+        )

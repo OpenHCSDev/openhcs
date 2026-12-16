@@ -44,13 +44,18 @@ from openhcs.interop.cellprofiler.module_artifact_contracts import CellProfilerM
 from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from arraypipe.axes.axis_declarations import GroupingDeclaration
 from arraypipe.config.input_source import InputSource
+from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from arraypipe.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from arraypipe.config.pipeline_config import ProcessingConfig
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.input_source import ReadPreviousStep
-from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import TableMeasurementRecordRowsMixin
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
+from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
+from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
@@ -143,7 +148,7 @@ class CellProfilerModule(
     FunctionCatalogDeclaration,
     CellProfilerModuleCallableABI,
     CellProfilerModuleArtifactContracts,
-    TableMeasurementRecordRowsMixin,
+    CellProfilerMeasurementTableModule,
     CellProfilerMeasurementFeatureOwner,
     metaclass=AutoRegisterMeta,
     registry_config=_CELLPROFILER_MODULE_REGISTRY_CONFIG,
@@ -163,6 +168,20 @@ class CellProfilerModule(
     validated: ClassVar[bool] = True
     confidence: ClassVar[float] = 1.0
     respects_masks: ClassVar[bool] = False
+
+    @classmethod
+    def measurement_record_rows(
+        cls, request: CellProfilerOutputRecordRequest
+    ) -> ColumnarRows:
+        rows = (
+            MeasurementSparseColumnarRows.from_rows((), fields=())
+            if cls.measurement_row_projection_types()
+            else measurement_table_rows(request.output_value)
+        )
+        rows = cls.complete_table_measurement_rows(request, rows)
+        return ConcatenatedColumnarRows(
+            (rows, super().measurement_record_rows(request))
+        )
 
     @staticmethod
     def number_step_invocation_blocks(

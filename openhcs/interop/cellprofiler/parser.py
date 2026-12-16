@@ -24,7 +24,6 @@ from polystore.constants import Backend
 from openhcs.interop.cellprofiler.parser_models import (
     ModuleBlock,
     ModuleSetting,
-    _ImagePlaneDetailsRow,
     _ImagePlaneDetailsTable,
 )
 
@@ -253,7 +252,7 @@ class CPPipeParser:
                 row = self._csv_image_plane_row(row_line)
                 if not row:
                     continue
-                source = _ImagePlaneDetailsRow.from_row(header, row).to_plane_source()
+                source = self._image_plane_source_from_row(header, row)
                 if source is None:
                     continue
                 plane_sources.append(source)
@@ -268,3 +267,21 @@ class CPPipeParser:
     def _csv_image_plane_row(self, line: str) -> list[str]:
 
         return next(csv.reader([line]))
+
+    @staticmethod
+    def _image_plane_source_from_row(
+        header: list[str], row: list[str]
+    ) -> ImagePlaneSource | None:
+        values = {
+            name: (value.strip() or None)
+            for name, value in zip(header, row, strict=False)
+        }
+        url = values.get("URL")
+        if not url:
+            return None
+        return ImagePlaneSource(
+            uri=url,
+            series=values.get("Series"),
+            index=values.get("Index"),
+            colour_sample=values.get("Channel"),
+        )
