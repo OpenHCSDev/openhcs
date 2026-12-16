@@ -8,9 +8,8 @@ segmentation leaves and measures the final soma-rooted neurite topology.
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
-from typing import Iterable, Tuple, get_type_hints
+from typing import Tuple, get_type_hints
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
@@ -42,7 +41,7 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NeuriteAdmissionPlanes,
     _raw_processing_leaf,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_results import NeuriteOwnershipPlanes, NeuriteTopologyClass, NeuronalCellBodySummary
+from openhcs.processing.backends.analysis.neurite_outgrowth_results import NeuriteOwnershipPlanes, NeuronalCellBodySummary
 from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
     _cellprofiler_adaptive_window,
     _cellprofiler_foreground_image,
@@ -135,102 +134,6 @@ NeuriteOutgrowthRuntimeTuple = Tuple[(
     *(SelectedDiagnosticPlaneImageOutput for _ in get_type_hints(NeuriteOwnershipPlanes)),
     SpatialGraph,
 )]
-
-
-def _as_pixels(coordinates: Iterable[np.ndarray]) -> np.ndarray:
-    arrays = [np.asarray(array, dtype=int).reshape(-1, 2) for array in coordinates]
-    return np.concatenate(arrays) if arrays else np.empty((0, 2), dtype=int)
-
-
-class TopologyNone(NeuriteTopologyClass):
-    plane_value = 0
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        return np.empty((0, 2), dtype=int)
-
-
-class TopologyPath(NeuriteTopologyClass):
-    plane_value = 1
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        return _as_pixels(topology.path_coordinates[path] for path in topology.owned_paths())
-
-
-class TopologyEndpoint(NeuriteTopologyClass):
-    """Free tips: an endpoint that no other path of the same owner shares."""
-
-    plane_value = 2
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        incidence = Counter(
-            (int(topology.path_owners[path]), group)
-            for path in topology.owned_paths()
-            for group in topology.path_endpoint_groups[path]
-        )
-        return _as_pixels(
-            topology.endpoint_pixels(
-                (path,),
-                {group for group in topology.path_endpoint_groups[path]
-                 if incidence[int(topology.path_owners[path]), group] == 1},
-            )
-            for path in topology.owned_paths()
-        )
-
-
-class TopologySomaAttachment(NeuriteTopologyClass):
-    """Trace pixels touching their own neuron's cell body."""
-
-    plane_value = 3
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        offsets = np.argwhere(np.ones((3, 3), dtype=bool)) - 1
-        shape = np.asarray(cell_body_labels.shape)
-        attached = []
-        for path in topology.owned_paths():
-            coordinates = topology.path_coordinates[path]
-            neighbors = np.clip(coordinates[:, None] + offsets, 0, shape - 1)
-            touches = np.any(
-                cell_body_labels[neighbors[..., 0], neighbors[..., 1]]
-                == topology.path_owners[path],
-                axis=1,
-            )
-            attached.append(coordinates[touches])
-        return _as_pixels(attached)
-
-
-class TopologyBranchPoint(NeuriteTopologyClass):
-    """The endpoints of an owner's paths at its counted branch events."""
-
-    plane_value = 4
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        return _as_pixels(
-            topology.endpoint_pixels(
-                (path for path in topology.owned_paths()
-                 if topology.path_owners[path] == owner),
-                set(groups),
-            )
-            for owner, groups in topology.branch_nodes_by_cell.items()
-        )
-
-
-class TopologyCrossing(NeuriteTopologyClass):
-    """Pixels several neurons' paths pass through, and resolved crossing cores."""
-
-    plane_value = 5
-
-    @staticmethod
-    def pixels(topology, cell_body_labels):
-        return _as_pixels((
-            np.asarray(list(topology.shared_trace_owners()), dtype=int),
-            *(crossing.in_coordinates(topology.path_coordinates).core_coordinates
-              for crossing in topology.resolved_crossings),
-        ))
 
 
 @numpy
