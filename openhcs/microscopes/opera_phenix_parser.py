@@ -36,20 +36,6 @@ class OperaPhenixFilenameParser(MicroscopyFilenameParser):
     # Pattern for extracting row and column from Opera Phenix well format
     _well_pattern = re.compile(r"R(\d{2})C(\d{2})", re.I)
 
-    def __init__(self, filemanager=None, pattern_format=None):
-        """
-        Initialize the parser.
-
-        Args:
-            filemanager: FileManager instance (not used, but required for interface compatibility)
-            pattern_format: Optional pattern format (not used, but required for interface compatibility)
-        """
-        super().__init__()  # Initialize the generic parser interface
-
-        # These parameters are not used by this parser, but are required for interface compatibility
-        self.filemanager = filemanager
-        self.pattern_format = pattern_format
-
     def parse_filename(self, filename: str) -> Optional[FilenameParseResult]:
         """Parse an Opera Phenix filename to extract all components, including placeholders."""
         basename = os.path.basename(filename)
@@ -109,39 +95,14 @@ class OperaPhenixFilenameParser(MicroscopyFilenameParser):
         return components, {"site_padding": 0, "z_padding": 2}
 
     def extract_component_coordinates(self, component_value: str) -> Tuple[str, str]:
-        """
-        Extract coordinates from component identifier (typically well).
-
-        Args:
-            component_value (str): Component identifier (e.g., 'R03C04' or 'A01')
-
-        Returns:
-            Tuple[str, str]: (row, column) where row is like 'A', 'B' and column is like '01', '04'
-
-        Raises:
-            ValueError: If component format is invalid
-        """
+        """Extract (row, column) coordinates from an Opera Phenix well identifier ('R03C04' or 'A01')."""
         if not component_value:
             raise ValueError(f"Invalid component format: {component_value}")
 
-        # Check if component is in Opera Phenix format (e.g., 'R01C03')
         match = self._well_pattern.match(component_value)
         if match:
-            # Extract row and column from Opera Phenix format
             row_num = int(match.group(1))
             col_num = int(match.group(2))
-            # Convert to letter-number format: R01C03 -> A, 03
-            row = chr(ord("A") + row_num - 1)  # R01 -> A, R02 -> B, etc.
-            col = f"{col_num:02d}"  # Ensure 2-digit padding
-            return row, col
-        else:
-            # Assume simple format like 'A01', 'C04'
-            if len(component_value) < 2:
-                raise ValueError(f"Invalid component format: {component_value}")
-            row = component_value[0]
-            col = component_value[1:]
-            if not row.isalpha() or not col.isdigit():
-                raise ValueError(
-                    f"Invalid Opera Phenix component format: {component_value}. Expected 'R01C03' or 'A01' format"
-                )
-            return row, col
+            return chr(ord("A") + row_num - 1), f"{col_num:02d}"
+
+        return super().extract_component_coordinates(component_value)

@@ -41,20 +41,6 @@ class ImageXpressFilenameParser(MicroscopyFilenameParser):
         r"(?:.*?_)?([A-Z]\d+)(?:_s(\d+|\{[^\}]*\}))?(?:_w(\d+|\{[^\}]*\}))?(?:_z(\d+|\{[^\}]*\}))?(?:_t(\d+|\{[^\}]*\}))?(?:_.*?)?(\.\w+)?$"
     )
 
-    def __init__(self, filemanager=None, pattern_format=None):
-        """
-        Initialize the parser.
-
-        Args:
-            filemanager: FileManager instance (not used, but required for interface compatibility)
-            pattern_format: Optional pattern format (not used, but required for interface compatibility)
-        """
-        super().__init__()  # Initialize the generic parser interface
-
-        # These parameters are not used by this parser, but are required for interface compatibility
-        self.filemanager = filemanager
-        self.pattern_format = pattern_format
-
     # This is a string operation that doesn't perform actual file I/O
     # but is needed for filename parsing during runtime.
     def parse_filename(self, filename: str) -> Optional[FilenameParseResult]:
@@ -73,33 +59,6 @@ class ImageXpressFilenameParser(MicroscopyFilenameParser):
             timepoint=1 if t_str is None else self._parse_optional_int_component(t_str),
             extension=ext,
         )
-
-    def extract_component_coordinates(self, component_value: str) -> Tuple[str, str]:
-        """
-        Extract coordinates from component identifier (typically well).
-
-        Args:
-            component_value (str): Component identifier (e.g., 'A01', 'C04')
-
-        Returns:
-            Tuple[str, str]: (row, column) where row is like 'A', 'C' and column is like '01', '04'
-
-        Raises:
-            ValueError: If component format is invalid
-        """
-        if not component_value or len(component_value) < 2:
-            raise ValueError(f"Invalid component format: {component_value}")
-
-        # ImageXpress format: A01, B02, C04, etc.
-        row = component_value[0]
-        col = component_value[1:]
-
-        if not row.isalpha() or not col.isdigit():
-            raise ValueError(
-                f"Invalid ImageXpress component format: {component_value}. Expected format like 'A01', 'C04'"
-            )
-
-        return row, col
 
     def construct_filename(
         self,
@@ -333,30 +292,15 @@ class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
     def get_pixel_size(
         self,
     ) -> float:
-        """
-        Get pixel size from ImageXpress HTD or embedded MetaMorph TIFF metadata.
-
-        Returns:
-            Pixel size in micrometers
-
-        Raises:
-            ValueError: If pixel size cannot be determined from metadata
-        """
-        htd_pixel_size = self._htd_pixel_size()
-        if htd_pixel_size is not None:
-            return htd_pixel_size
-        tiff_spacing = self._tiff_voxel_spacing()
-        if tiff_spacing is not None:
-            y_um, x_um = tiff_spacing.values_zyx[-2], tiff_spacing.values_zyx[-1]
-            if not math.isclose(y_um, x_um, rel_tol=1e-4):
-                raise ValueError(
-                    f"ImageXpress TIFF metadata declares anisotropic pixel size "
-                    f"({y_um} um x {x_um} um) for {self.dataset_root}"
-                )
-            return float(x_um)
-        raise ValueError(
-            f"ImageXpress HTD and TIFF metadata do not declare pixel size for {self.dataset_root}"
-        )
+        """Get pixel size in micrometers from ImageXpress HTD or embedded MetaMorph TIFF metadata."""
+        spacing = self.source_voxel_spacing()
+        y_um, x_um = spacing.values_zyx[-2], spacing.values_zyx[-1]
+        if not math.isclose(y_um, x_um, rel_tol=1e-4):
+            raise ValueError(
+                f"ImageXpress TIFF metadata declares anisotropic pixel size "
+                f"({y_um} um x {x_um} um) for {self.dataset_root}"
+            )
+        return float(x_um)
 
     def component_value_set(
         self,

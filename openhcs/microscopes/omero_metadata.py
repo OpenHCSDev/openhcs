@@ -70,22 +70,19 @@ class OMEROMetadataHandler(ImageMetadataHandler):
                 "Ensure OMERO backend is properly initialized with connection."
             ) from e
 
-    def _load_plate_metadata(self, plate_id: int) -> MetadataComponentValueSet:
-        """
-        Load all metadata for a plate in one OMERO query (cached).
+    def _require_plate(self, plate_id: int | None = None):
+        resolved_id = self._extract_plate_id() if plate_id is None else plate_id
+        plate = self._get_omero_conn().getObject("Plate", resolved_id)
+        if not plate:
+            raise ValueError(f"OMERO Plate not found: {resolved_id}")
+        return resolved_id, plate
 
-        Queries OMERO once per plate and caches results.
-        Subsequent calls return cached data.
-        """
+    def _load_plate_metadata(self, plate_id: int) -> MetadataComponentValueSet:
+        """Load all metadata for a plate in one OMERO query (cached)."""
         if plate_id in self._metadata_cache:
             return self._metadata_cache[plate_id]
 
-        # Get connection from backend registry
-        conn = self._get_omero_conn()
-
-        plate = conn.getObject("Plate", plate_id)
-        if not plate:
-            raise ValueError(f"OMERO Plate not found: {plate_id}")
+        _, plate = self._require_plate(plate_id)
 
         # Get metadata from all wells to ensure complete coverage
         # (different wells might have different dimensions)
@@ -192,21 +189,8 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         return self._load_plate_metadata(plate_id)
 
     def get_grid_dimensions(self) -> tuple[int, int]:
-        """
-        Extract grid dimensions from OMERO plate metadata.
-
-        Grid dimensions should be stored in the plate's MapAnnotation under
-        the key declared by ``GRID_DIMENSIONS_METADATA_KEY`` as ``rows,cols``.
-
-        Returns:
-            Tuple of (rows, cols) representing the grid dimensions
-        """
-        plate_id = self._extract_plate_id()
-        conn = self._get_omero_conn()
-        plate = conn.getObject("Plate", plate_id)
-
-        if not plate:
-            raise ValueError(f"OMERO Plate not found: {plate_id}")
+        """Extract grid dimensions (rows, cols) from OMERO plate MapAnnotation."""
+        plate_id, plate = self._require_plate()
 
         import omero.model  # Lazy import - only needed when OMERO is actually used
 
@@ -229,17 +213,8 @@ class OMEROMetadataHandler(ImageMetadataHandler):
         )
 
     def get_pixel_size(self) -> float:
-        """
-        Get pixel size from OMERO image metadata.
-
-        Queries the first image in the plate for pixel size.
-        """
-        plate_id = self._extract_plate_id()
-        conn = self._get_omero_conn()
-        plate = conn.getObject("Plate", plate_id)
-
-        if not plate:
-            raise ValueError(f"OMERO Plate not found: {plate_id}")
+        """Get pixel size from the first OMERO image in the plate."""
+        plate_id, plate = self._require_plate()
 
         for well in plate.listChildren():
             well_sample = well.getWellSample(0)

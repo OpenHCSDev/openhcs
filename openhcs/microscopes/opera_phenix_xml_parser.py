@@ -116,33 +116,27 @@ class OperaPhenixXmlParser:
             raise OperaPhenixXmlParseError(f"XML not parsed, cannot {action}")
         return self.root
 
-    def get_grid_size(self) -> Tuple[int, int]:
-        """
-        Determine the grid size (number of fields per well) by analyzing image positions.
-
-        This method analyzes the positions of images for a single well, channel, and plane
-        to determine the grid dimensions.
-
-        Returns:
-            Tuple of (grid_size_x, grid_size_y) - NOTE: Still returns (cols, rows) format
-            The calling handler will swap this to (rows, cols) for MIST compatibility
-
-        Raises:
-            OperaPhenixXmlParseError: If XML is not parsed
-            OperaPhenixXmlContentError: If no Image elements are found or grid size cannot be determined
-        """
-        root = self.require_root("determine grid size")
-
-        # Get all image elements
+    def _iter_image_field_positions(
+        self, action: str, *, require_images: bool = False
+    ) -> list[tuple[ET.Element, int, Tuple[float, float]]]:
+        root = self.require_root(action)
         image_elements = root.findall(f".//{self.namespace}Image")
-
-        if not image_elements:
+        if require_images and not image_elements:
             raise OperaPhenixXmlContentError("No Image elements found in XML")
-
-        # Keep coordinate populations separate, including colocated channels.
-        image_groups: dict[tuple[int, ...], list[tuple[float, float]]] = {}
-
+        entries: list[tuple[ET.Element, int, Tuple[float, float]]] = []
         for image in image_elements:
+            field_position = self._get_field_position(image)
+            if field_position is not None:
+                field_id, position = field_position
+                entries.append((image, field_id, position))
+        return entries
+
+    def get_grid_size(self) -> Tuple[int, int]:
+        """Determine grid size (cols, rows) by analyzing image positions."""
+        image_groups: dict[tuple[int, ...], list[tuple[float, float]]] = {}
+        for image, _, position in self._iter_image_field_positions(
+            "determine grid size", require_images=True
+        ):
             try:
                 group_key = tuple(
                     int(self._get_element_text(image, tag))
@@ -150,10 +144,7 @@ class OperaPhenixXmlParser:
                 )
             except (ValueError, TypeError):
                 continue
-            field_position = self._get_field_position(image)
-            if field_position is not None:
-                _, position = field_position
-                image_groups.setdefault(group_key, []).append(position)
+            image_groups.setdefault(group_key, []).append(position)
 
         if not image_groups:
             raise OperaPhenixXmlContentError("Could not determine grid size from XML data")
@@ -299,32 +290,13 @@ class OperaPhenixXmlParser:
     def get_field_positions(
         self, exclude_orphans: bool = False
     ) -> Dict[int, Tuple[float, float]]:
-        """
-        Extract field IDs and their X,Y positions from the Index.xml file.
-
-        Args:
-            exclude_orphans: If True, exclude fields that are far from the main grid
-
-        Returns:
-            dict: Mapping of field IDs to (x, y) position tuples
-
-        Raises:
-            OperaPhenixXmlParseError: If XML is not parsed
-        """
-        root = self.require_root("extract field positions")
-
+        """Extract field IDs and their X,Y positions from Index.xml."""
         field_positions: Dict[int, Tuple[float, float]] = {}
+        for _, field_id, position in self._iter_image_field_positions(
+            "extract field positions"
+        ):
+            field_positions.setdefault(field_id, position)
 
-        # Find all Image elements
-        image_elems = root.findall(f".//{self.namespace}Image")
-
-        for image in image_elems:
-            field_position = self._get_field_position(image)
-            if field_position is not None:
-                field_id, position = field_position
-                field_positions.setdefault(field_id, position)
-
-        # Detect and exclude orphan fields if requested
         if exclude_orphans and len(field_positions) > 2:
             orphans = self.detect_orphan_fields(field_positions)
             if orphans:

@@ -666,6 +666,28 @@ class NapariLayerDisplayPipeline:
             partial(self._execute_scheduled_applied_update, layer_key, update),
         )
 
+    def _schedule_work_continuation(
+        self,
+        update: NapariPendingLayerUpdate,
+        callback: Callable[[NapariPendingLayerUpdate], None],
+    ) -> None:
+        QTimer.singleShot(
+            NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+            update.retained_callback(callback),
+        )
+
+    def _fail_applied_update(
+        self,
+        layer_key: str,
+        error: Exception,
+        *,
+        kind: str,
+    ) -> None:
+        route_handle = self.server.layer_route_state.route(layer_key)
+        route_handle.record_update_error(error)
+        self._display_work_by_route.pop(layer_key, None)
+        logger.exception("🔬 NAPARI PROCESS: Failed %s layer work for %s", kind, layer_key)
+
     def _execute_scheduled_applied_update(
         self,
         layer_key: str,
@@ -684,29 +706,16 @@ class NapariLayerDisplayPipeline:
                 self.native_frame_mutation(),
                 settlement.for_route(layer_key).debounced_work_unit(),
             ):
-                work = self._work_for_update(
-                    layer_key=layer_key,
-                    update=update,
-                )
-                if work.advance():
+                if self._work_for_update(layer_key=layer_key, update=update).advance():
                     self._complete_scheduled_work(layer_key, update)
                     return
-                QTimer.singleShot(
-                    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
-                    update.retained_callback(
-                        partial(self._execute_scheduled_layer_update, layer_key)
-                    ),
+                self._schedule_work_continuation(
+                    update, partial(self._execute_scheduled_layer_update, layer_key)
                 )
         except Exception as error:
-            route_handle.record_update_error(error)
-            self._display_work_by_route.pop(layer_key, None)
+            self._fail_applied_update(layer_key, error, kind="scheduled")
             if route_handle.pending_update() is update:
                 route_handle.pop_pending_update()
-            logger.exception(
-                "🔬 NAPARI PROCESS: Failed scheduled layer work for %s",
-                layer_key,
-            )
-            return
 
     def _complete_scheduled_work(
         self,
@@ -855,20 +864,15 @@ class NapariLayerDisplayPipeline:
             frame.result()
             with self.native_frame_mutation():
                 route_settlement.begin_active_work_unit()
-                work = self._work_for_update(
+                complete = self._work_for_update(
                     layer_key=route_key,
                     update=update,
-                )
-                complete = work.advance()
+                ).advance()
             if not complete:
                 route_settlement.complete_active_work_unit()
-                QTimer.singleShot(
-                    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
-                    update.retained_callback(
-                        partial(
-                            self._execute_settlement_update, settlement, route_key
-                        )
-                    ),
+                self._schedule_work_continuation(
+                    update,
+                    partial(self._execute_settlement_update, settlement, route_key),
                 )
                 return
             # Publish terminal progress only after the existing route-failure
@@ -879,14 +883,8 @@ class NapariLayerDisplayPipeline:
                 route_settlement.complete_active()
                 self._schedule_next_settlement_update(settlement)
         except Exception as error:
-            route_handle.record_update_error(error)
-            self._display_work_by_route.pop(route_key, None)
-            logger.exception(
-                "🔬 NAPARI PROCESS: Failed settlement layer work for %s",
-                route_key,
-            )
+            self._fail_applied_update(route_key, error, kind="settlement")
             route_settlement.fail_active()
-            return
 
 
 class NapariDisplayPipelineServerHost(NapariViewerServerHost):

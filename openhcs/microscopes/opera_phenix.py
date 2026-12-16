@@ -83,10 +83,8 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
             logger.error("Error loading Index.xml: %s", e)
             logger.debug("Using default field mapping due to error.")
 
-        # Fill missing images BEFORE building virtual mapping
-        # This handles autofocus failures by creating black placeholder images
         if xml_parser:
-            num_filled = self._fill_missing_images(image_dir, xml_parser, filemanager)
+            num_filled = self._fill_missing_images(image_dir, filemanager)
             if num_filled > 0:
                 logger.info(
                     f"Created {num_filled} placeholder images for autofocus failures"
@@ -149,65 +147,27 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
     def _fill_missing_images(
         self,
         image_dir: Path,
-        xml_parser: OperaPhenixXmlParser,
         filemanager: FileManager,
     ) -> int:
-        """
-        Fill in missing images with black pixels by detecting gaps in continuous sequences.
-
-        This method:
-        1. Parses all existing files to extract dimension indices
-        2. Finds all unique values for each dimension (wells, channels, sites, z-planes, timepoints)
-        3. Generates all expected combinations (cartesian product)
-        4. Creates black placeholder images for missing combinations
-
-        Args:
-            image_dir: Path to the image directory
-            xml_parser: Parsed Index.xml (unused, kept for signature compatibility)
-            filemanager: FileManager for file operations
-
-        Returns:
-            Number of missing images created
-        """
-
-        logger.debug(
-            "Checking for missing images in Opera Phenix workspace using continuous sequence detection"
-        )
-
-        # 1. Get actual files
-        # Clause 245: Workspace operations are disk-only by design
+        """Fill missing images with black pixels by detecting gaps in continuous sequences."""
         actual_file_paths = filemanager.list_image_files(image_dir, Backend.DISK.value)
-
         if not actual_file_paths:
-            logger.debug("No existing images found, skipping missing image detection")
             return 0
 
-        # 2. Parse all files and collect dimension values
-        wells = set()
-        channels = set()
-        sites = set()
-        z_indices = set()
-        timepoints = set()
-        actual_combinations = set()  # Store parsed component tuples, not filenames
-
-        # Track filename format from first file
+        wells, channels, sites, z_indices, timepoints = set(), set(), set(), set(), set()
+        actual_combinations = set()
         has_timepoint = None
         sample_metadata = None
 
         for file_path in actual_file_paths:
             filename = os.path.basename(file_path)
-
-            # Parse filename
             metadata = self.parser.parse_filename(filename)
             if not metadata:
                 logger.warning(f"Could not parse filename: {filename}")
                 continue
-
-            # Store first valid metadata as sample
             if sample_metadata is None:
                 sample_metadata = metadata
 
-            # Collect dimension values
             well = metadata.value_for(Microscopy.Well)
             channel = metadata.value_for(Microscopy.Channel)
             site = metadata.value_for(Microscopy.Site)
@@ -228,7 +188,6 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
             elif has_timepoint is None:
                 has_timepoint = False
 
-            # Store the actual combination tuple for comparison
             actual_combinations.add((well, channel, site, z_index, timepoint))
 
         if not wells or not channels or not sites:
@@ -237,50 +196,23 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
             )
             return 0
 
-        # Default z_index to 1 if not present in any file
         if not z_indices:
             z_indices.add(1)
-
-        # Handle timepoint dimension
         if not timepoints and has_timepoint:
             timepoints.add(1)
 
-        logger.info(
-            f"Detected dimensions: {len(wells)} wells, {len(channels)} channels, "
-            f"{len(sites)} sites, {len(z_indices)} z-planes"
-            + (f", {len(timepoints)} timepoints" if timepoints else "")
+        expected_combinations = set(
+            product(wells, channels, sites, z_indices, timepoints or (None,))
         )
-
-        # 3. Generate all expected combinations
-        expected_combinations = set()
-        for well, channel, site, z_index in product(wells, channels, sites, z_indices):
-            if timepoints:
-                for timepoint in timepoints:
-                    expected_combinations.add((well, channel, site, z_index, timepoint))
-            else:
-                expected_combinations.add((well, channel, site, z_index, None))
-
-        logger.debug(f"Expected total images: {len(expected_combinations)}")
-        logger.debug(f"Actual images found: {len(actual_combinations)}")
-
-        # 4. Find missing combinations by comparing component tuples (not filenames)
         missing_combinations = expected_combinations - actual_combinations
-
         if not missing_combinations:
-            logger.debug("No missing images detected in continuous sequence")
             return 0
 
         logger.info(
             f"Found {len(missing_combinations)} missing images in continuous sequence"
         )
-
-        # 5. Construct filenames for missing combinations
-        missing_files = []
-        for combination in missing_combinations:
-            well, channel, site, z_index, timepoint = combination
-
-            # Construct filename using standardized format
-            filename = self.parser.construct_filename(
+        missing_files = [
+            self.parser.construct_filename(
                 sample_metadata.with_values(
                     (
                         (Microscopy.Well, well),
@@ -290,50 +222,33 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
                         (Microscopy.Timepoint, timepoint),
                     )
                 ),
-                site_padding=3,  # Virtual workspace uses standardized 3-digit padding
+                site_padding=3,
                 z_padding=3,
             )
+            for well, channel, site, z_index, timepoint in missing_combinations
+        ]
 
-            missing_files.append(filename)
-
-        # 6. Get image dimensions from first existing image
         try:
-            first_image_path = actual_file_paths[0]
-            # Clause 245: Workspace operations are disk-only by design
-            first_image = filemanager.load(first_image_path, Backend.DISK.value)
+            first_image = filemanager.load(actual_file_paths[0], Backend.DISK.value)
             height, width = first_image.shape
             dtype = first_image.dtype
-            logger.debug(
-                f"Using dimensions from existing image: {height}x{width}, dtype={dtype}"
-            )
         except Exception as e:
             logger.warning(f"Could not load existing image for dimensions: {e}")
-            # Default dimensions for Opera Phenix
             height, width = 2160, 2160
             dtype = np.uint16
-            logger.debug(f"Using default dimensions: {height}x{width}, dtype={dtype}")
 
-        # 7. Create black images for missing files
         black_image = np.zeros((height, width), dtype=dtype)
-
         created_count = 0
         skipped_count = 0
-
         for filename in missing_files:
             output_path = image_dir / filename
-
-            # CRITICAL SAFETY CHECK: Never overwrite existing files
             if output_path.exists():
-                # File already exists - DO NOT OVERWRITE to prevent data loss
                 logger.warning(
                     f"Image already exists, skipping to prevent data loss: {filename}"
                 )
                 skipped_count += 1
                 continue
-
-            # Clause 245: Workspace operations are disk-only by design
             filemanager.save(black_image, output_path, Backend.DISK.value)
-            logger.debug(f"Created missing image: {filename}")
             created_count += 1
 
         if skipped_count > 0:
