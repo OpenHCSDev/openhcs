@@ -6,7 +6,7 @@ registers them for JAX and holds the JAX-specific algorithms.
 from __future__ import annotations
 
 
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from arraybridge import MemoryType
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -136,45 +136,22 @@ def sharpen(
     Returns:
         Sharpened 3D JAX array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
+    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+        if jnp.issubdtype(dtype, jnp.integer):
+            return jnp.clip(result, 0, 65535).astype(jnp.uint16)
+        return result.astype(dtype)
 
-    # Store original dtype
-    dtype = image.dtype
-
-    # Process each Z-slice independently
-    result_list = []
-
-    for z in range(image.shape[0]):
-        # Convert to float for processing
-        slice_float = image[z].astype(jnp.float32) / jnp.max(image[z])
-
-        # Create blurred version for unsharp mask
-        blurred = _gaussian_blur(slice_float, sigma=radius)
-
-        # Apply unsharp mask: original + amount * (original - blurred)
-        sharpened = slice_float + amount * (slice_float - blurred)
-
-        # Clip to valid range
-        sharpened = jnp.clip(sharpened, 0.0, 1.0)
-
-        # Scale back to original range
-        min_val = jnp.min(sharpened)
-        max_val = jnp.max(sharpened)
-        if max_val > min_val:
-            sharpened = (sharpened - min_val) * 65535.0 / (max_val - min_val)
-
-        result_list.append(sharpened)
-
-    # Stack results back into a 3D array
-    result = jnp.stack(result_list, axis=0)
-
-    # Convert back to original dtype
-    if jnp.issubdtype(dtype, jnp.integer):
-        result = jnp.clip(result, 0, 65535).astype(jnp.uint16)
-    else:
-        result = result.astype(dtype)
-
-    return result
+    return operations.sharpen_planes(
+        OPERATIONS,
+        image,
+        radius,
+        amount,
+        blur_plane=lambda plane, sigma: _gaussian_blur(plane, sigma=sigma),
+        clip=jnp.clip,
+        min_max=lambda plane: (jnp.min(plane), jnp.max(plane)),
+        stack_planes=lambda planes: jnp.stack(planes, axis=0),
+        cast_result=_cast_sharpened,
+    )
 
 
 @jax_func
@@ -200,57 +177,16 @@ def percentile_normalize(
     Returns:
         Normalized 3D JAX array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently
-    result_list = []
-
-    # Define a function to normalize a single slice
-    def normalize_single_slice(slice_idx):
-        slice_data = image[slice_idx]
-
-        # Get percentile values for this slice
-        p_low = jnp.percentile(slice_data, low_percentile)
-        p_high = jnp.percentile(slice_data, high_percentile)
-
-        # Avoid division by zero
-        equal_percentiles = jnp.isclose(p_high, p_low)
-
-        # Function to normalize when percentiles are different
-        def normalize_slice(args):
-            p_low, p_high, slice_data = args
-            # Clip and normalize to target range
-            clipped = jnp.clip(slice_data.astype(jnp.float32), p_low, p_high)
-            scale = (target_max - target_min) / (p_high - p_low)
-            normalized = (clipped - p_low) * scale + target_min
-            return normalized
-
-        # Function for the case where percentiles are equal
-        def return_constant(args):
-            _, _, slice_data = args
-            return jnp.ones_like(slice_data, dtype=jnp.float32) * target_min
-
-        # Handle the case where percentiles are equal
-        normalized = jax.lax.cond(
-            equal_percentiles,
-            return_constant,
-            normalize_slice,
-            (p_low, p_high, slice_data),
-        )
-
-        return normalized
-
-    # Process each slice
-    for z in range(image.shape[0]):
-        result_list.append(normalize_single_slice(z))
-
-    # Stack results back into a 3D array
-    result = jnp.stack(result_list, axis=0)
-
-    # Convert to uint16
-    result = jnp.clip(result, 0, 65535).astype(jnp.uint16)
-
-    return result
+    return operations.percentile_normalize_planes(
+        OPERATIONS,
+        image,
+        low_percentile,
+        high_percentile,
+        target_min,
+        target_max,
+        output_dtype=jnp.uint16,
+        clip_range=(0.0, 65535.0),
+    )
 
 
 @jax_func

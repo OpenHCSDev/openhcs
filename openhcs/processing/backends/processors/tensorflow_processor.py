@@ -6,7 +6,7 @@ registers them for TensorFlow and holds the TensorFlow-specific algorithms.
 from __future__ import annotations
 
 
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from arraybridge import MemoryType
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -88,45 +88,22 @@ def sharpen(
     Returns:
         Sharpened 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
+    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+        if dtype == tf.uint16:
+            return tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
+        return tf.cast(result, dtype)
 
-    # Store original dtype
-    dtype = image.dtype
-
-    # Process each Z-slice independently
-    result_list = []
-
-    for z in range(image.shape[0]):
-        # Convert to float for processing
-        slice_float = tf.cast(image[z], tf.float32) / tf.reduce_max(image[z])
-
-        # Create blurred version for unsharp mask
-        blurred = _gaussian_blur(slice_float, sigma=radius)
-
-        # Apply unsharp mask: original + amount * (original - blurred)
-        sharpened = slice_float + amount * (slice_float - blurred)
-
-        # Clip to valid range
-        sharpened = tf.clip_by_value(sharpened, 0.0, 1.0)
-
-        # Scale back to original range
-        min_val = tf.reduce_min(sharpened)
-        max_val = tf.reduce_max(sharpened)
-        if max_val > min_val:
-            sharpened = (sharpened - min_val) * 65535.0 / (max_val - min_val)
-
-        result_list.append(sharpened)
-
-    # Stack results back into a 3D tensor
-    result = tf.stack(result_list, axis=0)
-
-    # Convert back to original dtype
-    if dtype == tf.uint16:
-        result = tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
-    else:
-        result = tf.cast(result, dtype)
-
-    return result
+    return operations.sharpen_planes(
+        OPERATIONS,
+        image,
+        radius,
+        amount,
+        blur_plane=lambda plane, sigma: _gaussian_blur(plane, sigma=sigma),
+        clip=tf.clip_by_value,
+        min_max=lambda plane: (tf.reduce_min(plane), tf.reduce_max(plane)),
+        stack_planes=lambda planes: tf.stack(planes, axis=0),
+        cast_result=_cast_sharpened,
+    )
 
 
 def _sorted_percentiles(
@@ -475,129 +452,48 @@ def tophat(
         Filtered 3D TensorFlow tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
+    small_selem_radius = tf.maximum(1, selem_radius // downsample_factor)
+    small_grid_size = 2 * small_selem_radius + 1
+    axis_range = tf.range(-small_selem_radius, small_selem_radius + 1, dtype=tf.float32)
+    small_y_grid, small_x_grid = tf.meshgrid(axis_range, axis_range)
+    small_mask = tf.cast(
+        tf.sqrt(tf.square(small_y_grid) + tf.square(small_x_grid)) <= small_selem_radius,
+        tf.float32,
+    )
+    mask_expanded = tf.reshape(small_mask, [small_grid_size, small_grid_size, 1, 1])
+    mask_kernel = tf.tile(mask_expanded, [1, 1, 1, 1])
+    mask_complement = 1.0 - mask_expanded
+    large_neg = tf.constant(-1e9, dtype=tf.float32)
+    paddings = [[0, 0], [small_selem_radius, small_selem_radius], [small_selem_radius, small_selem_radius], [0, 0]]
 
-    # Process each Z-slice independently
+    def _resize_2d(plane: Any, size: Any) -> Any:
+        plane_4d = tf.expand_dims(tf.expand_dims(plane, 0), -1)
+        return tf.squeeze(
+            tf.image.resize(plane_4d, size, method=tf.image.ResizeMethod.BILINEAR),
+            axis=[0, -1],
+        )
+
+    def _depthwise_filter(tensor_4d: Any, *, add_outside_penalty: bool) -> Any:
+        padded = tf.pad(tensor_4d, paddings, mode="SYMMETRIC")
+        if add_outside_penalty:
+            padded = padded + mask_complement * large_neg
+        return tf.nn.depthwise_conv2d(padded, mask_kernel, strides=[1, 1, 1, 1], padding="VALID")
+
     result_list = []
-
     for z in range(image.shape[0]):
-        # Store original data type
-        input_dtype = image[z].dtype
+        plane = image[z]
+        plane_float = tf.cast(plane, tf.float32)
+        plane_shape = tf.shape(plane)
+        small_size = [
+            tf.cast(plane_shape[0] // downsample_factor, tf.int32),
+            tf.cast(plane_shape[1] // downsample_factor, tf.int32),
+        ]
+        image_small = _resize_2d(plane_float, small_size)
+        neg_small_4d = -tf.expand_dims(tf.expand_dims(image_small, 0), -1)
+        eroded = -_depthwise_filter(neg_small_4d, add_outside_penalty=True)
+        opened = tf.squeeze(_depthwise_filter(eroded, add_outside_penalty=False), axis=[0, -1])
+        background_large = _resize_2d(opened, plane_shape[:2])
+        slice_result = tf.maximum(plane_float - background_large, 0.0)
+        result_list.append(tf.cast(slice_result, plane.dtype))
 
-        # 1) Downsample using TensorFlow's resize function
-        # First, add batch and channel dimensions for resize
-        img_4d = tf.expand_dims(tf.expand_dims(tf.cast(image[z], tf.float32), 0), -1)
-
-        # Calculate new dimensions
-        new_h = tf.cast(tf.shape(image[z])[0] // downsample_factor, tf.int32)
-        new_w = tf.cast(tf.shape(image[z])[1] // downsample_factor, tf.int32)
-
-        # Resize using TensorFlow's resize function
-        image_small = tf.squeeze(
-            tf.image.resize(
-                img_4d, [new_h, new_w], method=tf.image.ResizeMethod.BILINEAR
-            ),
-            axis=[0, -1],
-        )
-
-        # 2) Create a circular structuring element
-        small_selem_radius = tf.maximum(1, selem_radius // downsample_factor)
-        small_grid_size = 2 * small_selem_radius + 1
-
-        # Create grid for structuring element
-        y_range = tf.range(
-            -small_selem_radius, small_selem_radius + 1, dtype=tf.float32
-        )
-        x_range = tf.range(
-            -small_selem_radius, small_selem_radius + 1, dtype=tf.float32
-        )
-        small_y_grid, small_x_grid = tf.meshgrid(y_range, x_range)
-
-        # Create circular mask
-        small_mask = tf.cast(
-            tf.sqrt(tf.square(small_y_grid) + tf.square(small_x_grid))
-            <= small_selem_radius,
-            tf.float32,
-        )
-
-        # 3) Apply white top-hat using TensorFlow's morphological operations
-        # White top-hat is opening subtracted from the original image
-        # Opening is erosion followed by dilation
-
-        # Implement erosion using TensorFlow's conv2d with custom kernel
-
-        # Pad the image to handle boundary conditions
-        pad_size = small_selem_radius
-        padded = tf.pad(
-            tf.expand_dims(tf.expand_dims(image_small, 0), -1),
-            [[0, 0], [pad_size, pad_size], [pad_size, pad_size], [0, 0]],
-            mode="SYMMETRIC",
-        )
-
-        # For erosion, we need to find the minimum value in the neighborhood
-        # We can use a trick: negate the image, apply max pooling, then negate again
-        neg_padded = -padded
-
-        # Apply convolution with the kernel
-        # We use a large negative value for pixels outside the mask
-        mask_expanded = tf.reshape(small_mask, [small_grid_size, small_grid_size, 1, 1])
-        mask_complement = 1.0 - mask_expanded
-        large_neg = tf.constant(-1e9, dtype=tf.float32)
-
-        # Custom erosion using depthwise_conv2d
-        eroded_neg = tf.nn.depthwise_conv2d(
-            neg_padded + mask_complement * large_neg,
-            tf.tile(mask_expanded, [1, 1, 1, 1]),
-            strides=[1, 1, 1, 1],
-            padding="VALID",
-        )
-
-        # Convert back to positive
-        eroded = -eroded_neg
-
-        # Implement dilation using similar approach
-        # Pad the eroded image
-        padded_eroded = tf.pad(
-            eroded,
-            [[0, 0], [pad_size, pad_size], [pad_size, pad_size], [0, 0]],
-            mode="SYMMETRIC",
-        )
-
-        # For dilation, we need to find the maximum value in the neighborhood
-        # Apply convolution with the kernel
-        opened = tf.nn.depthwise_conv2d(
-            padded_eroded,
-            tf.tile(mask_expanded, [1, 1, 1, 1]),
-            strides=[1, 1, 1, 1],
-            padding="VALID",
-        )
-
-        # Remove batch and channel dimensions
-        opened = tf.squeeze(opened, axis=[0, -1])
-
-        # White top-hat is original minus opening
-        tophat_small = image_small - opened
-
-        # 4) Calculate background
-        background_small = image_small - tophat_small
-
-        # 5) Upscale background to original size
-        background_4d = tf.expand_dims(tf.expand_dims(background_small, 0), -1)
-        background_large = tf.squeeze(
-            tf.image.resize(
-                background_4d,
-                tf.shape(image[z])[:2],
-                method=tf.image.ResizeMethod.BILINEAR,
-            ),
-            axis=[0, -1],
-        )
-
-        # 6) Subtract background and clip negative values
-        slice_result = tf.maximum(tf.cast(image[z], tf.float32) - background_large, 0.0)
-
-        # 7) Convert back to original data type
-        result_list.append(tf.cast(slice_result, input_dtype))
-
-    # Stack results back into a 3D tensor
-    result = tf.stack(result_list, axis=0)
-
-    return result
+    return tf.stack(result_list, axis=0)

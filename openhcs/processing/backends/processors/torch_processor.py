@@ -111,43 +111,22 @@ def sharpen(
     Returns:
         Sharpened 3D PyTorch tensor of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
+    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+        if dtype == torch.uint16:
+            return torch.clamp(result, 0, 65535).to(torch.uint16)
+        return result.to(dtype)
 
-    # Store original dtype
-    dtype = image.dtype
-
-    # Process each Z-slice independently
-    result = torch.zeros_like(image, dtype=torch.float32)
-
-    for z in range(image.shape[0]):
-        # Convert to float for processing
-        slice_float_raw = image[z].float()
-        slice_float = slice_float_raw / torch.max(slice_float_raw)
-
-        # Create blurred version for unsharp mask
-        blurred = _gaussian_blur(slice_float, sigma=radius)
-
-        # Apply unsharp mask: original + amount * (original - blurred)
-        sharpened = slice_float + amount * (slice_float - blurred)
-
-        # Clip to valid range
-        sharpened = torch.clamp(sharpened, 0, 1.0)
-
-        # Scale back to original range
-        min_val = torch.min(sharpened)
-        max_val = torch.max(sharpened)
-        if max_val > min_val:
-            sharpened = (sharpened - min_val) * 65535 / (max_val - min_val)
-
-        result[z] = sharpened
-
-    # Convert back to original dtype
-    if dtype == torch.uint16:
-        result = torch.clamp(result, 0, 65535).to(torch.uint16)
-    else:
-        result = result.to(dtype)
-
-    return result
+    return operations.sharpen_planes(
+        OPERATIONS,
+        image,
+        radius,
+        amount,
+        blur_plane=lambda plane, sigma: _gaussian_blur(plane, sigma=sigma),
+        clip=torch.clamp,
+        min_max=lambda plane: (torch.min(plane), torch.max(plane)),
+        stack_planes=lambda planes: torch.stack(planes, dim=0),
+        cast_result=_cast_sharpened,
+    )
 
 
 _MAX_ELEMENTS_FOR_QUANTILE = 10_000_000
@@ -257,54 +236,31 @@ def create_composite(
     Returns:
         Composite 3D PyTorch tensor of shape (1, Y, X)
     """
-    # Validate input is 3D tensor
     operations.require_stack(OPERATIONS, stack)
-
     n_images, height, width = stack.shape
-
-    # Default weights if none provided
-    if weights is None:
-        # Equal weights for all images
-        weights = [1.0 / n_images] * n_images
-    elif not isinstance(weights, list):
-        raise TypeError("weights must be a list of values")
-
-    # FAIL FAST: No fallback weights - weights must match exactly
-    if len(weights) != n_images:
-        raise ValueError(
-            f"Weights list length ({len(weights)}) must exactly match number of images ({n_images}). "
-            f"No automatic padding or truncation allowed."
-        )
+    normalized_weights = (
+        operations.equal_composite_weights(n_images)
+        if weights is None
+        else operations.normalize_composite_weights(weights, n_images)
+    )
+    positive_weights = [max(weight, 0.0) for weight in normalized_weights]
+    total_weight = sum(positive_weights)
+    if total_weight > 0.0:
+        plane_weights = torch.tensor(
+            [weight / total_weight for weight in positive_weights],
+            dtype=torch.float32,
+            device=stack.device,
+        ).reshape(n_images, 1, 1)
+        composite = (stack.float() * plane_weights).sum(dim=0)
+    else:
+        composite = torch.zeros((height, width), dtype=torch.float32, device=stack.device)
 
     dtype = stack.dtype
-    device = stack.device
-
-    # Create empty composite
-    composite = torch.zeros((height, width), dtype=torch.float32, device=device)
-    total_weight = 0.0
-
-    # Add each image with its weight
-    for i in range(n_images):
-        weight = weights[i]
-        if weight <= 0.0:
-            continue
-
-        # Add to composite
-        composite += stack[i].float() * weight
-        total_weight += weight
-
-    # Normalize by total weight
-    if total_weight > 0:
-        composite /= total_weight
-
-    # Convert back to original dtype (usually uint16)
     limits = _integer_limits(dtype)
     if limits is not None:
         composite = torch.clamp(composite, 0, limits.max).to(dtype)
     else:
         composite = composite.to(dtype)
-
-    # Return as 3D tensor with shape (1, Y, X)
     return composite.reshape(1, height, width)
 
 
