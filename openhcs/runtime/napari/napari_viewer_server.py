@@ -71,7 +71,7 @@ from openhcs.runtime.napari.napari_result_selection_controller import (
 from openhcs.runtime.napari.napari_server_request import NapariViewerServerRequest
 from openhcs.runtime.napari.napari_shape_payloads import PayloadMap
 from openhcs.runtime.napari.napari_stream_payloads import (
-    _NAPARI_PAYLOAD_DATA_LOADER,
+    load_napari_payload_data,
     NapariImagePayload,
 )
 from openhcs.runtime.napari.napari_transport_pumps import (
@@ -550,7 +550,7 @@ class NapariViewerServer(
             layer_axis_projection_semantics,
             display_config,
         )
-        loaded_data = _NAPARI_PAYLOAD_DATA_LOADER.load(payload)
+        loaded_data = load_napari_payload_data(payload)
         return NapariAcceptedStreamItem(payload=payload, data=loaded_data)
 
     def _process_single_image(

@@ -17,7 +17,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,
-    CPAWorkspaceRenderer,
+    render_cpa_workspace,
 )
 
 
@@ -262,7 +262,8 @@ class CellProfilerDatabaseExportSettings:
         if prefix:
             name = f"{name}_{prefix}"
         return {
-            f"{name}.workspace": CPAWorkspaceRenderer(dialect).render(
+            f"{name}.workspace": render_cpa_workspace(
+                dialect,
                 self.workspace_panels
             )
         }

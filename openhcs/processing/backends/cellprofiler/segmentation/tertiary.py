@@ -274,39 +274,12 @@ class TertiaryObjectStats(AnnotatedSliceObjectCountStatsMixin):
     secondary_parent_count: int
 
 
-@dataclass(frozen=True)
-class TertiaryObjectLabelOutput:
-    """Typed tertiary labels preserving the secondary object-label domain."""
-
-    source: ObjectLabelSource
-    labels: np.ndarray
-
-    def value(self) -> ObjectLabelSource:
-        return object_label_value_with_dense_labels(
-            self.source,
-            self.labels,
-            domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
-            representation=ObjectLabelRepresentation.DENSE_LABELS,
-        )
-
-
-@dataclass(frozen=True)
-class TertiaryObjectMeasurement:
-    """Nominal measurement summary for one tertiary label plane."""
-
-    labels: np.ndarray
-
-    @property
-    def positive_label_count(self) -> int:
-        return int(np.count_nonzero(np.bincount(np.asarray(self.labels).ravel())[1:]))
-
-    @property
-    def positive_label_mean_area(self) -> tuple[int, float]:
-        areas = np.bincount(np.asarray(self.labels).ravel())[1:]
-        positive_areas = areas[areas > 0]
-        if positive_areas.size == 0:
-            return (0, 0.0)
-        return (int(positive_areas.size), float(np.mean(positive_areas)))
+def _positive_label_mean_area(labels: np.ndarray) -> tuple[int, float]:
+    areas = np.bincount(np.asarray(labels).ravel())[1:]
+    positive_areas = areas[areas > 0]
+    if positive_areas.size == 0:
+        return (0, 0.0)
+    return (int(positive_areas.size), float(np.mean(positive_areas)))
 
 
 @dataclass(frozen=True)
@@ -317,7 +290,7 @@ class TertiaryLabelPlane:
 
     @property
     def object_count(self) -> int:
-        return TertiaryObjectMeasurement(self.plane).positive_label_count
+        return int(np.count_nonzero(np.bincount(np.asarray(self.plane).ravel())[1:]))
 
 
 @dataclass(frozen=True)
@@ -397,41 +370,36 @@ class TertiaryObjectInputs:
         )
 
 
-class TertiaryObjectSegmentation:
-    """Load-bearing IdentifyTertiaryObjects segmentation policy."""
+def _segment_tertiary_objects(
+    inputs: TertiaryObjectInputs,
+    *,
+    shrink_primary: bool,
+    outline_backend_provider: BackendProviderInput,
+) -> np.ndarray:
+    """Apply IdentifyTertiaryObjects segmentation policy."""
+    tertiary_labels = inputs.region_labels.initial_tertiary_labels()
+    primary_mask = inputs.primary_plane.retained_secondary_mask(
+        shrink_primary=shrink_primary,
+        outline_backend_provider=outline_backend_provider,
+    )
+    tertiary_labels[~primary_mask] = 0
+    return tertiary_labels
 
-    def segment(
-        self,
-        inputs: TertiaryObjectInputs,
-        *,
-        shrink_primary: bool,
-        outline_backend_provider: BackendProviderInput,
-    ) -> np.ndarray:
-        tertiary_labels = inputs.region_labels.initial_tertiary_labels()
-        primary_mask = inputs.primary_plane.retained_secondary_mask(
-            shrink_primary=shrink_primary,
-            outline_backend_provider=outline_backend_provider,
-        )
-        tertiary_labels[~primary_mask] = 0
-        return tertiary_labels
 
-    def stats(
-        self,
-        inputs: TertiaryObjectInputs,
-        tertiary_labels: np.ndarray,
-        *,
-        slice_index: int = 0,
-    ) -> TertiaryObjectStats:
-        object_count, mean_area = TertiaryObjectMeasurement(
-            tertiary_labels
-        ).positive_label_mean_area
-        return TertiaryObjectStats(
-            slice_index=slice_index,
-            object_count=object_count,
-            mean_area=float(mean_area),
-            primary_parent_count=inputs.primary_plane.object_count,
-            secondary_parent_count=inputs.region_labels.object_count,
-        )
+def _tertiary_object_stats(
+    inputs: TertiaryObjectInputs,
+    tertiary_labels: np.ndarray,
+    *,
+    slice_index: int = 0,
+) -> TertiaryObjectStats:
+    object_count, mean_area = _positive_label_mean_area(tertiary_labels)
+    return TertiaryObjectStats(
+        slice_index=slice_index,
+        object_count=object_count,
+        mean_area=float(mean_area),
+        primary_parent_count=inputs.primary_plane.object_count,
+        secondary_parent_count=inputs.region_labels.object_count,
+    )
 
 
 @numpy(contract=Pure2DContract)
@@ -458,16 +426,18 @@ def identify_tertiary_objects(
             secondary object.
     """
     inputs = TertiaryObjectInputs.from_labels(primary_labels, secondary_labels)
-    segmentation = TertiaryObjectSegmentation()
-    tertiary_labels = segmentation.segment(
+    tertiary_labels = _segment_tertiary_objects(
         inputs,
         shrink_primary=shrink_primary,
         outline_backend_provider=outline_backend_provider,
     )
     output_labels = inputs.restore_secondary_labels(tertiary_labels)
-    tertiary_output = TertiaryObjectLabelOutput(
-        inputs.secondary_source, output_labels
-    ).value()
+    tertiary_output = object_label_value_with_dense_labels(
+        inputs.secondary_source,
+        output_labels,
+        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+        representation=ObjectLabelRepresentation.DENSE_LABELS,
+    )
     return (
         image,
         object_label_parent_child_payload(inputs.region_labels.plane, tertiary_labels),
@@ -477,7 +447,7 @@ def identify_tertiary_objects(
             child_region_labels=inputs.region_labels.plane,
         ),
         DataclassMeasurementColumnarRows(
-            (segmentation.stats(inputs, tertiary_labels),),
+            (_tertiary_object_stats(inputs, tertiary_labels),),
             row_type=TertiaryObjectStats,
         ),
         tertiary_output,

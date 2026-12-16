@@ -47,6 +47,9 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariShapesLayerHandle,
     NapariStreamLayerItem,
 )
+from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
+    napari_payload_axis_labels,
+)
 from openhcs.runtime.napari.napari_viewer_models import NapariLayerDisplayWork
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 
@@ -118,7 +121,7 @@ class NapariImageLayerDisplayHandler(NapariLayerDisplayHandler):
             layer_items[0].image_metadata,
         )
         payload_axis_labels = (
-            *pipeline.payload_axis_policy.axis_labels(
+            *napari_payload_axis_labels(
                 layer_items[0].data,
                 layer_items[0].image_metadata,
                 presentation.aggregate_axis_bindings.payload_axes,

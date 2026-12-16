@@ -14,7 +14,9 @@ from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageIntensityRange,
     FijiImageItemCollection,
     FijiImageStackBuilder,
-    FijiPlaneGeometry,
+    extract_2d_plane,
+    fiji_target_spatial_shape,
+    pad_plane_to_shape,
 )
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDisplayRanges,
@@ -120,7 +122,7 @@ class FijiHyperstackBuilder:
         spatial_dimensions_changed = False
         if not dimensions_changed:
             for item in new_collection.items:
-                np_data = FijiPlaneGeometry.extract_2d_plane(item.data)
+                np_data = extract_2d_plane(item.data)
                 height, width = np_data.shape[-2:]
                 if height > stack_height or width > stack_width:
                     spatial_dimensions_changed = True
@@ -138,8 +140,8 @@ class FijiHyperstackBuilder:
                 height=stack_height,
             )
             for item in new_collection.items:
-                np_data = FijiPlaneGeometry.extract_2d_plane(item.data)
-                np_data = FijiPlaneGeometry.pad_to_shape(
+                np_data = extract_2d_plane(item.data)
+                np_data = pad_plane_to_shape(
                     np_data,
                     stack_height,
                     stack_width,
@@ -254,7 +256,7 @@ class FijiHyperstackBuilder:
             logger.error(f"🔬 FIJI SERVER: No images provided for '{window_key}'")
             return
 
-        height, width = FijiPlaneGeometry.target_spatial_shape(all_images)
+        height, width = fiji_target_spatial_shape(all_images)
         logger.info(
             f"🔬 FIJI SERVER: Target stack shape for '{window_key}' is {height}x{width}"
         )

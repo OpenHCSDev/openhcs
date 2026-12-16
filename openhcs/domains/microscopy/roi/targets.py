@@ -38,33 +38,32 @@ logger = logging.getLogger(__name__)
 SourceComponentIdentity: TypeAlias = tuple[tuple[str, str], ...]
 
 
-class ROIMaterializationSourceSpatialDomain:
-    """Resolve the source-spatial domain used by ROI extraction."""
+def roi_item_source_spatial_domain(
+    item: MaterializationInputItem,
+) -> SourceSpatialDomain:
+    """Resolve the source-spatial domain used by ROI extraction for one item."""
+    metadata_domain = item.metadata.source_spatial_domain.with_value_name(
+        "ROI materialization source image",
+    )
+    return metadata_domain.with_undeclared_shape_from(
+        lambda: item.metadata.spatial_shape_yx(item.data)
+    )
 
-    def domain_for_item(self, item: MaterializationInputItem) -> SourceSpatialDomain:
-        metadata_domain = item.metadata.source_spatial_domain.with_value_name(
-            "ROI materialization source image",
+
+def roi_target_source_spatial_domain(
+    target: ROIMaterializationTarget,
+) -> SourceSpatialDomain:
+    """Return the one exact source domain represented by an ROI archive."""
+    domains = tuple(roi_item_source_spatial_domain(item) for item in target.items)
+    if not domains:
+        return SourceSpatialDomain(value_name="ROI materialization source image")
+    domain_keys = {(domain.origin_yx, domain.source_shape_yx) for domain in domains}
+    if len(domain_keys) != 1:
+        raise ValueError(
+            f"ROI archive {target.archive.path!r} cannot represent conflicting "
+            f"source-spatial domains {tuple(domain_keys)!r}."
         )
-        return metadata_domain.with_undeclared_shape_from(
-            lambda: item.metadata.spatial_shape_yx(item.data)
-        )
-
-    def domain_for_target(
-        self,
-        target: ROIMaterializationTarget,
-    ) -> SourceSpatialDomain:
-        """Return the one exact source domain represented by an ROI archive."""
-
-        domains = tuple(self.domain_for_item(item) for item in target.items)
-        if not domains:
-            return SourceSpatialDomain(value_name="ROI materialization source image")
-        domain_keys = {(domain.origin_yx, domain.source_shape_yx) for domain in domains}
-        if len(domain_keys) != 1:
-            raise ValueError(
-                f"ROI archive {target.archive.path!r} cannot represent conflicting "
-                f"source-spatial domains {tuple(domain_keys)!r}."
-            )
-        return domains[0]
+    return domains[0]
 
 
 @dataclass(frozen=True)

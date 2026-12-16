@@ -21,47 +21,41 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 
 
-class NapariImagePayloadAxisLabelPolicy:
-    """Labels payload-local image stack axes before the spatial y/x axes."""
-
-    SPATIAL_AXIS_COUNT = 2
-
-    @classmethod
-    def axis_labels(
-        cls,
-        data: LayerData,
-        image_metadata: ImagePayloadMetadata,
-        consumed_payload_axes: tuple[int, ...] = (),
-    ) -> tuple[str, ...]:
-        local_axis_count = len(cls.local_axis_indices(data, image_metadata))
-        consumed = frozenset(consumed_payload_axes)
-        unbound_axes = tuple(
-            index for index in range(local_axis_count) if index not in consumed
+def napari_payload_axis_labels(
+    data: LayerData,
+    image_metadata: ImagePayloadMetadata,
+    consumed_payload_axes: tuple[int, ...] = (),
+) -> tuple[str, ...]:
+    """Validate payload-local image stack axes before the spatial y/x axes."""
+    local_axis_count = len(napari_payload_local_axis_indices(data, image_metadata))
+    consumed = frozenset(consumed_payload_axes)
+    unbound_axes = tuple(
+        index for index in range(local_axis_count) if index not in consumed
+    )
+    if unbound_axes:
+        raise ValueError(
+            "Napari image payload exposes non-spatial, non-color axes without "
+            "an exact OpenHCS component-axis binding: "
+            f"{unbound_axes!r}."
         )
-        if unbound_axes:
-            raise ValueError(
-                "Napari image payload exposes non-spatial, non-color axes without "
-                "an exact OpenHCS component-axis binding: "
-                f"{unbound_axes!r}."
-            )
-        return ()
+    return ()
 
-    @classmethod
-    def local_axis_indices(
-        cls,
-        data: LayerData,
-        image_metadata: ImagePayloadMetadata,
-    ) -> tuple[int, ...]:
-        ndim = int(np.asarray(data).ndim)
-        spatial_axes = image_metadata.spatial_axes_yx(data)
-        if spatial_axes is None:
-            raise ValueError("Napari image payload requires two declared spatial axes.")
-        channel_axis = image_metadata.axis_index(ColourAxis, data)
-        return tuple(
-            axis
-            for axis in range(ndim)
-            if axis not in spatial_axes and axis != channel_axis
-        )
+
+def napari_payload_local_axis_indices(
+    data: LayerData,
+    image_metadata: ImagePayloadMetadata,
+) -> tuple[int, ...]:
+    """Return non-spatial, non-color local axis indices for one Napari payload."""
+    ndim = int(np.asarray(data).ndim)
+    spatial_axes = image_metadata.spatial_axes_yx(data)
+    if spatial_axes is None:
+        raise ValueError("Napari image payload requires two declared spatial axes.")
+    channel_axis = image_metadata.axis_index(ColourAxis, data)
+    return tuple(
+        axis
+        for axis in range(ndim)
+        if axis not in spatial_axes and axis != channel_axis
+    )
 
 
 @dataclass(frozen=True)
@@ -292,7 +286,7 @@ class NapariAggregateAxisBindingBuilder:
         shape = tuple(int(dimension) for dimension in np.asarray(item.data).shape)
         return tuple(
             shape[axis]
-            for axis in NapariImagePayloadAxisLabelPolicy.local_axis_indices(
+            for axis in napari_payload_local_axis_indices(
                 item.data,
                 item.image_metadata,
             )

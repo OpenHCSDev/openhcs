@@ -183,7 +183,7 @@ class ObjectIntensityDistributionMeasurementColumnarRows(
         fraction_at_distance = self.radial_arrays.fraction_at_distance
         mean_pixel_fraction = self.radial_arrays.mean_pixel_fraction
         radial_cv_by_bin = self.radial_arrays.radial_cv_by_bin
-        radial_cv_missing_values = RadialCVMissingValueAuthority.values(
+        radial_cv_missing_values = _radial_cv_missing_values(
             object_ids,
             object_has_pixels_by_index,
         )
@@ -275,51 +275,38 @@ class DeclaredRadialDistributionObjectRow:
         return index
 
 
-class RadialCVMissingValueAuthority:
-    """CellProfiler missing-row values for RadialCV over a dense object domain."""
-
-    @classmethod
-    def values(
-        cls,
-        object_ids: np.ndarray,
-        object_has_pixels_by_index: np.ndarray,
-    ) -> Mapping[int, float]:
-        measured_positive_extent = cls.measured_positive_extent(
-            object_ids,
-            object_has_pixels_by_index,
-        )
-        strategy = MissingObjectMeasurementValueStrategy.for_enum_member(
-            MeasureObjectIntensityDistributionModule.missing_value_policy
-        )
-        return {
-            int(object_id): strategy.missing_value_for(
-                object_id=int(object_id),
-                label_payload=(),
-                field_name=(
-                    MeasureObjectIntensityDistributionModule.MeasurementFeature.RADIAL_CV.value
-                ),
-                positive_label_extent=measured_positive_extent,
-            )
-            for object_id in object_ids
-        }
-
-    @staticmethod
-    def measured_positive_extent(
-        object_ids: np.ndarray,
-        object_has_pixels_by_index: np.ndarray,
-    ) -> int:
-        measured_ids: list[int] = []
-        for object_id in object_ids:
-            object_row = DeclaredRadialDistributionObjectRow(
+def _radial_cv_missing_values(
+    object_ids: np.ndarray,
+    object_has_pixels_by_index: np.ndarray,
+) -> Mapping[int, float]:
+    """Compute CellProfiler missing-row values for RadialCV over a dense object domain."""
+    measured_ids = [
+        int(object_id)
+        for object_id in object_ids
+        if (
+            obj_idx := DeclaredRadialDistributionObjectRow(
                 int(object_id),
                 object_has_pixels_by_index.size,
-            )
-            obj_idx = object_row.array_index
-            if obj_idx is not None and bool(object_has_pixels_by_index[obj_idx]):
-                measured_ids.append(int(object_id))
-        if not measured_ids:
-            return 0
-        return max(measured_ids)
+            ).array_index
+        )
+        is not None
+        and bool(object_has_pixels_by_index[obj_idx])
+    ]
+    measured_positive_extent = max(measured_ids) if measured_ids else 0
+    strategy = MissingObjectMeasurementValueStrategy.for_enum_member(
+        MeasureObjectIntensityDistributionModule.missing_value_policy
+    )
+    return {
+        int(object_id): strategy.missing_value_for(
+            object_id=int(object_id),
+            label_payload=(),
+            field_name=(
+                MeasureObjectIntensityDistributionModule.MeasurementFeature.RADIAL_CV.value
+            ),
+            positive_label_extent=measured_positive_extent,
+        )
+        for object_id in object_ids
+    }
 
 
 @dataclass(frozen=True)
