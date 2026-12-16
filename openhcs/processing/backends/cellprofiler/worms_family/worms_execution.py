@@ -29,7 +29,7 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
 )
 from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import eight_connectivity
 from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection import (
-    WormClusterPathSelectionPolicy,
+    select_worm_cluster_paths,
     WormControlPointGeometry,
     WormLabelCandidates,
     worm_shape_cost,
@@ -243,7 +243,9 @@ def _execute_untangle_worms(
                         row_offset=row_slice.start,
                         column_offset=column_slice.start,
                     )
-                    for path_coords in WormClusterPathSelectionPolicy(
+                    for path_coords in select_worm_cluster_paths(
+                        graph,
+                        paths,
                         median_worm_area=median_worm_area,
                         component_area=int(component_area),
                         num_control_points=num_control_points,
@@ -254,7 +256,7 @@ def _execute_untangle_worms(
                         leftover_weight=leftover_weight,
                         min_path_length=min_path_length,
                         max_path_length=max_path_length,
-                    ).select(graph, paths)
+                    )
                 )
             )
     worm_geometries = tuple(

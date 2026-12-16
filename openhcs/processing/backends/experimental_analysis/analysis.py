@@ -18,7 +18,6 @@ from __future__ import annotations
 import copy
 from statistics import fmean, pstdev
 import pandas as pd
-from dataclasses import dataclass
 from typing import Optional
 
 from openhcs.domains.microscopy.config import NormalizationMethod
@@ -142,36 +141,27 @@ def make_experiment_dict_values(
     return experiment_dict_values
 
 
-@dataclass(frozen=True, slots=True)
-class ControlNormalizationReference:
-    """Replicate-local control distribution for one measurement feature."""
-
-    mean: float
-    std: float
-
-    @classmethod
-    def from_values(cls, values) -> ControlNormalizationReference | None:
-        numeric_values = tuple(float(value) for value in values if value is not None)
-        if not numeric_values:
-            return None
-        return cls(mean=fmean(numeric_values), std=pstdev(numeric_values))
-
-    def normalize(self, value, method: NormalizationMethod):
-        if value is None:
-            return None
-        return method.normalize(
-            float(value),
-            control_mean=self.mean,
-            control_std=self.std,
-        )
+def _control_stats(values) -> tuple[float, float] | None:
+    numeric_values = tuple(float(value) for value in values if value is not None)
+    if not numeric_values:
+        return None
+    return (fmean(numeric_values), pstdev(numeric_values))
 
 
-def _normalize_feature_value(value, reference, method: NormalizationMethod):
+def _normalize_feature_value(
+    value, reference: tuple[float, float] | None, method: NormalizationMethod
+):
     if reference is None:
         return None if not isinstance(value, dict) else {key: None for key in value}
+    mean, std = reference
     if isinstance(value, dict):
-        return {key: reference.normalize(item, method) for key, item in value.items()}
-    return reference.normalize(value, method)
+        return {
+            key: None if item is None else method.normalize(float(item), control_mean=mean, control_std=std)
+            for key, item in value.items()
+        }
+    if value is None:
+        return None
+    return method.normalize(float(value), control_mean=mean, control_std=std)
 
 
 def normalize_experiment(
@@ -186,7 +176,7 @@ def normalize_experiment(
     normalized = copy.deepcopy(experiment_dict_values)
     references = {
         feature: {
-            replicate: ControlNormalizationReference.from_values(
+            replicate: _control_stats(
                 location_values(
                     control_wells,
                     replicate,

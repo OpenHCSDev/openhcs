@@ -80,75 +80,70 @@ class WormLabelCandidates:
     nonoverlapping: ObjectLabelPayload
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class WormClusterPathSelectionPolicy:
-    """Shape and coverage policy for selecting candidate paths in a worm cluster."""
-
-    mean_angles: np.ndarray
-    inv_angles_covariance_matrix: np.ndarray
-    overlap_weight: float
-    leftover_weight: float
-    median_worm_area: float | None
-    component_area: int
-    num_control_points: int
-    cost_threshold: float
-    min_path_length: float
-    max_path_length: float
-
-    def select(self, graph: WormGraph, paths: list[WormGraphPath]) -> list[np.ndarray]:
-        paths_costs_and_coords: list[tuple[WormGraphPath, float, np.ndarray]] = []
-        for path in paths:
-            coords = path.to_pixel_coords(graph)
-            cumulative_lengths = calculate_cumulative_lengths(coords)
-            total_length = float(cumulative_lengths[-1])
-            if (
-                total_length > self.max_path_length
-                or total_length < self.min_path_length
-            ):
-                continue
-            cost = worm_shape_cost(
-                WormControlPointGeometry.from_path_coords(
-                    coords,
-                    cumulative_lengths,
-                    num_control_points=self.num_control_points,
-                ),
-                mean_angles=self.mean_angles,
-                inv_angles_covariance_matrix=self.inv_angles_covariance_matrix,
-            )
-            if cost < self.cost_threshold:
-                paths_costs_and_coords.append((path, cost, coords))
-        if not paths_costs_and_coords:
-            return []
-        costs = np.asarray(
-            [cost for _path, cost, _coords in paths_costs_and_coords],
-            dtype=float,
-        )
-        order = np.lexsort([costs])
-        if len(order) > MAX_CLUSTER_PATHS:
-            order = order[:MAX_CLUSTER_PATHS]
-        costs = costs[order]
-        path_segment_matrix = np.zeros((len(graph.segments), len(order)), dtype=bool)
-        for column, ordered_index in enumerate(order):
-            path = paths_costs_and_coords[int(ordered_index)][0]
-            path_segment_matrix[list(path.segments), column] = True
-        selected_indexes = _select_worm_path_subset(
-            costs=costs,
-            path_segment_matrix=path_segment_matrix,
-            segment_lengths=graph.segment_lengths,
-            overlap_weight=self.overlap_weight,
-            leftover_weight=self.leftover_weight,
-            max_worms=(
-                1
-                if self.median_worm_area is None
-                else _cluster_max_worms(
-                    self.component_area, median_worm_area=self.median_worm_area
-                )
+def select_worm_cluster_paths(
+    graph: WormGraph,
+    paths: list[WormGraphPath],
+    *,
+    mean_angles: np.ndarray,
+    inv_angles_covariance_matrix: np.ndarray,
+    overlap_weight: float,
+    leftover_weight: float,
+    median_worm_area: float | None,
+    component_area: int,
+    num_control_points: int,
+    cost_threshold: float,
+    min_path_length: float,
+    max_path_length: float,
+) -> list[np.ndarray]:
+    """Select candidate worm paths in a cluster by shape cost and segment coverage."""
+    paths_costs_and_coords: list[tuple[WormGraphPath, float, np.ndarray]] = []
+    for path in paths:
+        coords = path.to_pixel_coords(graph)
+        cumulative_lengths = calculate_cumulative_lengths(coords)
+        total_length = float(cumulative_lengths[-1])
+        if total_length > max_path_length or total_length < min_path_length:
+            continue
+        cost = worm_shape_cost(
+            WormControlPointGeometry.from_path_coords(
+                coords,
+                cumulative_lengths,
+                num_control_points=num_control_points,
             ),
+            mean_angles=mean_angles,
+            inv_angles_covariance_matrix=inv_angles_covariance_matrix,
         )
-        return [
-            paths_costs_and_coords[int(order[selected_index])][2]
-            for selected_index in selected_indexes
-        ]
+        if cost < cost_threshold:
+            paths_costs_and_coords.append((path, cost, coords))
+    if not paths_costs_and_coords:
+        return []
+    costs = np.asarray(
+        [cost for _path, cost, _coords in paths_costs_and_coords],
+        dtype=float,
+    )
+    order = np.lexsort([costs])
+    if len(order) > MAX_CLUSTER_PATHS:
+        order = order[:MAX_CLUSTER_PATHS]
+    costs = costs[order]
+    path_segment_matrix = np.zeros((len(graph.segments), len(order)), dtype=bool)
+    for column, ordered_index in enumerate(order):
+        path = paths_costs_and_coords[int(ordered_index)][0]
+        path_segment_matrix[list(path.segments), column] = True
+    selected_indexes = _select_worm_path_subset(
+        costs=costs,
+        path_segment_matrix=path_segment_matrix,
+        segment_lengths=graph.segment_lengths,
+        overlap_weight=overlap_weight,
+        leftover_weight=leftover_weight,
+        max_worms=(
+            1
+            if median_worm_area is None
+            else _cluster_max_worms(component_area, median_worm_area=median_worm_area)
+        ),
+    )
+    return [
+        paths_costs_and_coords[int(order[selected_index])][2]
+        for selected_index in selected_indexes
+    ]
 
 
 def _cluster_max_worms(

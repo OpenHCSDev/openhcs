@@ -271,86 +271,6 @@ class GranularityBatchInvocation(ImageLabelsFieldsMixin):
         )
 
 
-@dataclass(frozen=True, slots=True)
-class GranularityLabelPixels:
-    """Foreground label pixels used to compute object granularity means."""
-
-    grid: GranularitySamplingGrid
-    object_ids: np.ndarray
-    flat_offsets: np.ndarray
-    row_offsets: np.ndarray
-    column_offsets: np.ndarray
-    object_indexes: np.ndarray
-    object_counts: np.ndarray
-
-    @classmethod
-    def from_labels(
-        cls,
-        labels: np.ndarray,
-        object_ids: np.ndarray,
-    ) -> GranularityLabelPixels:
-        label_array = np.asarray(labels, dtype=np.int32)
-        object_ids = np.asarray(object_ids, dtype=np.int32)
-        grid = GranularitySamplingGrid(tuple(label_array.shape))
-        if object_ids.size == 0:
-            empty = np.empty(0, dtype=np.int64)
-            return cls(grid, object_ids, empty, empty, empty, empty, empty)
-        label_to_index = np.full(int(object_ids.max()) + 1, -1, dtype=np.int64)
-        label_to_index[object_ids] = np.arange(object_ids.size, dtype=np.int64)
-        flat_labels = label_array.ravel()
-        candidate_offsets = np.flatnonzero(
-            (flat_labels > 0) & (flat_labels <= int(object_ids.max()))
-        ).astype(np.int64, copy=False)
-        object_indexes = label_to_index[flat_labels[candidate_offsets]]
-        present_mask = object_indexes >= 0
-        flat_offsets = candidate_offsets[present_mask]
-        object_indexes = object_indexes[present_mask].astype(np.int64, copy=False)
-        row_offsets = (flat_offsets // label_array.shape[1]).astype(
-            np.int64, copy=False
-        )
-        column_offsets = (flat_offsets % label_array.shape[1]).astype(
-            np.int64,
-            copy=False,
-        )
-        object_counts = np.bincount(
-            object_indexes,
-            minlength=int(object_ids.size),
-        ).astype(np.float64, copy=False)
-        return cls(
-            grid=grid,
-            object_ids=object_ids,
-            flat_offsets=flat_offsets,
-            row_offsets=row_offsets,
-            column_offsets=column_offsets,
-            object_indexes=object_indexes,
-            object_counts=object_counts,
-        )
-
-    def means(self, image: np.ndarray) -> np.ndarray:
-        """Return per-object means from an image aligned to the label grid."""
-        return _granularity_label_pixel_means(
-            np.asarray(image).ravel(),
-            self.flat_offsets,
-            self.object_indexes,
-            self.object_counts,
-        )
-
-    def resampled_means(
-        self,
-        image: np.ndarray,
-        source_grid: GranularitySamplingGrid,
-    ) -> np.ndarray:
-        """Return per-object means after CP coordinate-grid resampling."""
-        sampled_values = self.grid.sample_positions(
-            image, source_grid, self.row_offsets, self.column_offsets
-        )
-        return _granularity_label_values_means(
-            sampled_values,
-            self.object_indexes,
-            self.object_counts,
-        )
-
-
 @njit(cache=True)
 def _granularity_label_pixel_means(
     image_values: np.ndarray,
@@ -408,17 +328,49 @@ def object_granularity_values(
             "and one same-shaped 2-D object-label plane; got "
             f"image shape {image.shape!r} and labels shape {labels.shape!r}."
         )
-    label_pixels = GranularityLabelPixels.from_labels(labels, object_range)
-    current_means = label_pixels.means(image)
+    label_array = np.asarray(labels, dtype=np.int32)
+    object_ids = np.asarray(object_range, dtype=np.int32)
+    if object_ids.size == 0:
+        return np.zeros((0, int(spectrum_length)))
+    label_to_index = np.full(int(object_ids.max()) + 1, -1, dtype=np.int64)
+    label_to_index[object_ids] = np.arange(object_ids.size, dtype=np.int64)
+    flat_labels = label_array.ravel()
+    candidate_offsets = np.flatnonzero(
+        (flat_labels > 0) & (flat_labels <= int(object_ids.max()))
+    ).astype(np.int64, copy=False)
+    object_indexes = label_to_index[flat_labels[candidate_offsets]]
+    present_mask = object_indexes >= 0
+    flat_offsets = candidate_offsets[present_mask]
+    object_indexes = object_indexes[present_mask].astype(np.int64, copy=False)
+    object_counts = np.bincount(
+        object_indexes,
+        minlength=int(object_ids.size),
+    ).astype(np.float64, copy=False)
+    grid = GranularitySamplingGrid(tuple(label_array.shape))
+    row_offsets = (
+        (flat_offsets // label_array.shape[1]).astype(np.int64, copy=False)
+        if subsample_size < 1
+        else None
+    )
+    column_offsets = (
+        (flat_offsets % label_array.shape[1]).astype(np.int64, copy=False)
+        if subsample_size < 1
+        else None
+    )
+    current_means = _granularity_label_pixel_means(
+        image.ravel(), flat_offsets, object_indexes, object_counts
+    )
     start_means = np.maximum(current_means, np.finfo(float).eps)
-    gs_per_object = np.zeros((int(object_range.size), int(spectrum_length)))
+    gs_per_object = np.zeros((int(object_ids.size), int(spectrum_length)))
     for gs_idx, rec in enumerate(series.reconstructions[: int(spectrum_length)]):
         prev_means = current_means.copy()
-        new_means = (
-            label_pixels.resampled_means(rec, series.grid)
-            if subsample_size < 1
-            else label_pixels.means(rec)
-        )
+        if row_offsets is not None and column_offsets is not None:
+            sampled_values = grid.sample_positions(rec, series.grid, row_offsets, column_offsets)
+            new_means = _granularity_label_values_means(sampled_values, object_indexes, object_counts)
+        else:
+            new_means = _granularity_label_pixel_means(
+                np.asarray(rec).ravel(), flat_offsets, object_indexes, object_counts
+            )
         gs_values = (prev_means - new_means) * 100 / start_means
         gs_per_object[:, gs_idx] = gs_values
         current_means = new_means
