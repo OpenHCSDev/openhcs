@@ -31,7 +31,7 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
     CellProfilerRuntimeAdapter,
 )
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
-    _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR,
+    execute_cellprofiler_function_contract,
 )
 from openhcs.interop.cellprofiler.runtime.output_recording import (
     CellProfilerOutputRecorder,
@@ -302,7 +302,7 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
             function=self.callable_contract.function_name,
         )
         phase_profile = RuntimeProfileTimer.start()
-        raw_output = _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR.execute(
+        raw_output = execute_cellprofiler_function_contract(
             self.callable_contract,
             self.raw_func,
             invocation.payload,
@@ -951,7 +951,7 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
         combined_tables: list[MeasurementTable] = []
         for measurement_image in measurement_images:
             contract_started_at = time.perf_counter()
-            raw_output = _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR.execute(
+            raw_output = execute_cellprofiler_function_contract(
                 self.callable_contract,
                 func,
                 measurement_image.payload,

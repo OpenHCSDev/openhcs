@@ -36,7 +36,7 @@ from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection i
     _worm_label_outputs,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worms_graph import (
-    WormGraphFromBinaryRequest,
+    build_worm_graph_from_binary,
     _coerce_inverse_covariance,
     _coerce_mean_angles,
     _coerce_worm_radii,
@@ -224,12 +224,12 @@ def _execute_untangle_worms(
                 )
             )
         else:
-            graph = WormGraphFromBinaryRequest(
-                binary_image=mask,
-                skeleton=component_skeleton,
+            graph = build_worm_graph_from_binary(
+                mask,
+                component_skeleton,
                 max_radius=max_radius,
                 max_skel_length=max_skel_length,
-            ).build()
+            )
             paths = graph.paths_between_lengths(
                 min_length=min_path_length, max_length=max_path_length
             )

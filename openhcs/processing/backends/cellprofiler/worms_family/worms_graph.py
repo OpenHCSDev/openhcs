@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
@@ -33,38 +32,36 @@ from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection i
 from skimage.segmentation import find_boundaries
 
 
-@dataclass(frozen=True, slots=True)
-class WormGraphFromBinaryRequest:
-    """Inputs for CP-style worm branch-area/segment graph construction."""
-
-    binary_image: np.ndarray
-    skeleton: np.ndarray
-    max_radius: float | None
-    max_skel_length: float | None
-
-    def build(self) -> WormGraph:
-        branch_areas = branchpoints(self.skeleton)
-        if self.max_radius is not None:
-            far = binary_erosion(
-                self.binary_image, structure=_cellprofiler_strel_disk(self.max_radius)
+def build_worm_graph_from_binary(
+    binary_image: np.ndarray,
+    skeleton: np.ndarray,
+    *,
+    max_radius: float | None = None,
+    max_skel_length: float | None = None,
+) -> WormGraph:
+    """Build a CP-style worm branch-area/segment graph from binary mask and skeleton."""
+    branch_areas = branchpoints(skeleton)
+    if max_radius is not None:
+        far = binary_erosion(
+            binary_image, structure=_cellprofiler_strel_disk(max_radius)
+        )
+        far = binary_opening(far, structure=eight_connectivity())
+        far_labels, _count = label(far)
+        if far_labels.size:
+            far_counts = np.bincount(
+                far_labels.ravel(), weights=branch_areas.ravel().astype(float)
             )
-            far = binary_opening(far, structure=eight_connectivity())
-            far_labels, _count = label(far)
-            if far_labels.size:
-                far_counts = np.bincount(
-                    far_labels.ravel(), weights=branch_areas.ravel().astype(float)
-                )
-                far[far_counts[far_labels] < 2] = False
-                branch_areas |= far
-        branch_areas = binary_dilation(branch_areas, structure=eight_connectivity())
-        segments = self.skeleton & ~branch_areas
-        if self.max_skel_length is not None and np.any(segments):
-            segments, branch_areas = _insert_long_segment_breakpoints(
-                segments,
-                branch_areas,
-                max_skel_length=max(int(self.max_skel_length), 2),
-            )
-        return _worm_graph_from_branching_areas(branch_areas, segments)
+            far[far_counts[far_labels] < 2] = False
+            branch_areas |= far
+    branch_areas = binary_dilation(branch_areas, structure=eight_connectivity())
+    segments = skeleton & ~branch_areas
+    if max_skel_length is not None and np.any(segments):
+        segments, branch_areas = _insert_long_segment_breakpoints(
+            segments,
+            branch_areas,
+            max_skel_length=max(int(max_skel_length), 2),
+        )
+    return _worm_graph_from_branching_areas(branch_areas, segments)
 
 
 def _insert_long_segment_breakpoints(
@@ -119,12 +116,7 @@ def _offset_path_coords(
 def _longest_worm_graph_path_coords(
     binary_image: np.ndarray, skeleton: np.ndarray, *, max_length: float
 ) -> np.ndarray:
-    graph = WormGraphFromBinaryRequest(
-        binary_image=binary_image,
-        skeleton=skeleton,
-        max_radius=None,
-        max_skel_length=None,
-    ).build()
+    graph = build_worm_graph_from_binary(binary_image, skeleton)
     longest_coords = np.zeros((0, 2), dtype=int)
     longest_length = 0.0
     for path in graph.paths_between_lengths(min_length=0.0, max_length=max_length):

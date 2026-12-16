@@ -15,7 +15,9 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata, imag
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.core.source.source_image_provenance import SourceImageProvenancePlanes
 from openhcs.core.source.source_metadata import SourceVoxelSpacing
-from openhcs.interop.cellprofiler.runtime.function_contract_execution import CellProfilerFunctionContractExecutor
+from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
+    execute_cellprofiler_function_contract,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import morph, MorphOperation, RepeatMode
 
 
@@ -33,7 +35,7 @@ def test_original_registered_distance_raw_abi_keeps_planar_geometry():
         source_voxel_spacing=SourceVoxelSpacing((1.3556, 1.3556)),
     ).payload_with(labels, None)
     contract = CallableContract.from_callable(morph)
-    result = CellProfilerFunctionContractExecutor().execute(
+    result = execute_cellprofiler_function_contract(
         contract, contract.resolve_canonical_raw_callable(), source,
         {"operation": MorphOperation.DISTANCE, "repeat_mode": RepeatMode.ONCE, "rescale_values": False},
         execution_mode=ImagePayloadExecutionMode.NATURAL,

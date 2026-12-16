@@ -117,48 +117,40 @@ class ProjectedROIMaterializationTargetPolicy(CombinedROIMaterializationTargetPo
         )
 
 
-class ROIMaterializationTargetCoalescer:
+def _coalesce_roi_materialization_targets(
+    targets: ROIMaterializationTargets,
+    *,
+    common_source_identity: SourceImageIdentity | None = None,
+) -> ROIMaterializationTargets:
     """Coalesce repeated ROI targets without allowing path identity conflicts."""
+    targets_by_path: dict[str, ROIMaterializationTarget] = {}
 
-    def coalesce(
-        self,
-        targets: ROIMaterializationTargets,
-        *,
-        common_source_identity: SourceImageIdentity | None = None,
-    ) -> ROIMaterializationTargets:
-        targets_by_path: dict[str, ROIMaterializationTarget] = {}
+    for target in targets:
+        path = target.archive.path
+        if path in targets_by_path:
+            existing = targets_by_path[path]
+            if (
+                common_source_identity is not None
+                and not existing.archive.compatible_with(target.archive)
+            ):
+                existing = existing.with_archive_source_identity(common_source_identity)
+                target = target.with_archive_source_identity(common_source_identity)
+            targets_by_path[path] = existing.merge_with(target)
+            continue
+        targets_by_path[path] = target
 
-        for target in targets:
-            path = target.archive.path
-            if path in targets_by_path:
-                existing = targets_by_path[path]
-                if (
-                    common_source_identity is not None
-                    and not existing.archive.compatible_with(target.archive)
-                ):
-                    existing = existing.with_archive_source_identity(
-                        common_source_identity
-                    )
-                    target = target.with_archive_source_identity(common_source_identity)
-                targets_by_path[path] = existing.merge_with(target)
-                continue
-            targets_by_path[path] = target
-
-        coalesced = tuple(targets_by_path.values())
-        if len(coalesced) != len(targets):
-            logger.info(
-                "ROI materialization coalesced %d target(s) into %d archive(s)",
-                len(targets),
-                len(coalesced),
-            )
-        return coalesced
+    coalesced = tuple(targets_by_path.values())
+    if len(coalesced) != len(targets):
+        logger.info(
+            "ROI materialization coalesced %d target(s) into %d archive(s)",
+            len(targets),
+            len(coalesced),
+        )
+    return coalesced
 
 
 class ROIMaterializationTargetAuthority:
     """Resolve ROI archive targets through registered cardinality policies."""
-
-    def __init__(self) -> None:
-        self._coalescer = ROIMaterializationTargetCoalescer()
 
     def targets(
         self,
@@ -168,7 +160,7 @@ class ROIMaterializationTargetAuthority:
             request,
             error_subject="ROI materialization target",
         )
-        targets = self._coalescer.coalesce(
+        targets = _coalesce_roi_materialization_targets(
             policy.targets(request),
             common_source_identity=request.artifact_source_identity,
         )

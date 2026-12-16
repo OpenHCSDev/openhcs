@@ -244,40 +244,37 @@ FIJI_BATCH_REQUIRED_FIELDS: tuple[
 )
 
 
-@dataclass(frozen=True)
-class FijiBatchWireParser:
+def parse_fiji_batch_wire_message(
+    payload: Mapping[str, FijiWireValue],
+) -> FijiBatchMessage:
     """Validate and normalize one raw Fiji batch message."""
-
-    payload: Mapping[str, FijiWireValue]
-
-    def batch_message(self) -> FijiBatchMessage:
-        fields = ViewerBatchPayloadFields(self.payload, "Fiji batch message")
-        fields.require_batch_message()
-        fields.require_fields(FIJI_BATCH_REQUIRED_FIELDS)
-        raw_items = fields.required_sequence(ViewerBatchWireField.IMAGES)
-        display_config_payload = fields.required_mapping(
-            ViewerBatchWireField.DISPLAY_CONFIG
-        )
-        display_config = FijiDisplaySettings.from_display_payload(display_config_payload)
-        component_axis_semantics = fields.component_axis_semantics(
-            ViewerMappingDisplayConfigInput(display_config_payload),
-            context="Fiji component value domain",
-        )
-        component_names_metadata = fields.required_component_names_metadata(
-            declared_axes=component_axis_semantics.layout.declared_axes,
-            context="Fiji batch component-name metadata",
-        )
-        return FijiBatchMessage(
-            items=FijiWireItem.from_payloads(raw_items),
-            viewer_display_config=display_config,
-            images_dir=fields.required_optional_string(
-                ViewerBatchContextWireField.IMAGES_DIR
-            ),
-            store=component_names_metadata.store,
-            declared_axes=component_names_metadata.declared_axes,
-            entries=component_axis_semantics.entries,
-            layout=component_axis_semantics.layout,
-        )
+    fields = ViewerBatchPayloadFields(payload, "Fiji batch message")
+    fields.require_batch_message()
+    fields.require_fields(FIJI_BATCH_REQUIRED_FIELDS)
+    raw_items = fields.required_sequence(ViewerBatchWireField.IMAGES)
+    display_config_payload = fields.required_mapping(
+        ViewerBatchWireField.DISPLAY_CONFIG
+    )
+    display_config = FijiDisplaySettings.from_display_payload(display_config_payload)
+    component_axis_semantics = fields.component_axis_semantics(
+        ViewerMappingDisplayConfigInput(display_config_payload),
+        context="Fiji component value domain",
+    )
+    component_names_metadata = fields.required_component_names_metadata(
+        declared_axes=component_axis_semantics.layout.declared_axes,
+        context="Fiji batch component-name metadata",
+    )
+    return FijiBatchMessage(
+        items=FijiWireItem.from_payloads(raw_items),
+        viewer_display_config=display_config,
+        images_dir=fields.required_optional_string(
+            ViewerBatchContextWireField.IMAGES_DIR
+        ),
+        store=component_names_metadata.store,
+        declared_axes=component_names_metadata.declared_axes,
+        entries=component_axis_semantics.entries,
+        layout=component_axis_semantics.layout,
+    )
 
 
 @dataclass(frozen=True)

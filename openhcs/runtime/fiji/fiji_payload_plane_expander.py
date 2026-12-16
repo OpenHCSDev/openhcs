@@ -171,36 +171,34 @@ class FijiPayloadLocalPlaneExpander:
         return _FijiWireItemPlaneExpansion(self.declared_axes, item).expand()
 
 
-@dataclass(frozen=True)
-class FijiSharedMemoryItemCopier:
+def copy_fiji_shared_memory_items(
+    items: Sequence[FijiWireItem],
+    send_error_ack: Callable[[ImageTransferIdentity | None, str], None],
+) -> list[FijiWireItem]:
     """Copy shared-memory Fiji image payloads into local process memory."""
+    copied_items = []
+    for item in items:
+        shared_memory_spec = item.shared_memory
+        if shared_memory_spec is None:
+            copied_items.append(item)
+            continue
 
-    send_error_ack: Callable[[ImageTransferIdentity | None, str], None]
-
-    def copy(self, items: Sequence[FijiWireItem]) -> list[FijiWireItem]:
-        copied_items = []
-        for item in items:
-            shared_memory_spec = item.shared_memory
-            if shared_memory_spec is None:
-                copied_items.append(item)
-                continue
-
-            try:
-                data = StreamingSharedMemoryAuthority.copy_sender_owned_array(
-                    name=shared_memory_spec.name,
-                    shape=shared_memory_spec.shape,
-                    dtype=shared_memory_spec.dtype,
-                )
-                copied_items.append(item.with_local_data(data))
-                logger.debug(
-                    "📋 FIJI SERVER: Copied image data from shared memory %s",
-                    shared_memory_spec.name,
-                )
-            except Exception as error:
-                logger.error(
-                    "📋 FIJI SERVER: Failed to copy from shared memory %s: %s",
-                    shared_memory_spec.name,
-                    error,
-                )
-                self.send_error_ack(item.transfer, str(error))
-        return copied_items
+        try:
+            data = StreamingSharedMemoryAuthority.copy_sender_owned_array(
+                name=shared_memory_spec.name,
+                shape=shared_memory_spec.shape,
+                dtype=shared_memory_spec.dtype,
+            )
+            copied_items.append(item.with_local_data(data))
+            logger.debug(
+                "📋 FIJI SERVER: Copied image data from shared memory %s",
+                shared_memory_spec.name,
+            )
+        except Exception as error:
+            logger.error(
+                "📋 FIJI SERVER: Failed to copy from shared memory %s: %s",
+                shared_memory_spec.name,
+                error,
+            )
+            send_error_ack(item.transfer, str(error))
+    return copied_items

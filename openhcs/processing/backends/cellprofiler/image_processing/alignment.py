@@ -235,30 +235,23 @@ class TranslationOffsetRequest(AlignMethodBackendFields):
         return (int(row_offset), int(column_offset))
 
 
-@dataclass(frozen=True)
-class SimilarlyAlignedOutputGeometry:
+def _similarly_aligned_output_geometry(
+    additional_image: np.ndarray,
+    second_image: np.ndarray,
+    second_offset: tuple[int, int],
+    second_shape: tuple[int, int],
+    crop_mode: AlignModule.CropMode,
+) -> tuple[tuple[int, int], tuple[int, int]]:
     """Geometry for applying the second Align transform to additional images."""
-
-    additional_image: np.ndarray
-    second_image: np.ndarray
-    second_offset: tuple[int, int]
-    second_shape: tuple[int, int]
-    crop_mode: AlignModule.CropMode
-
-    @property
-    def geometry(self) -> tuple[tuple[int, int], tuple[int, int]]:
-        if self.crop_mode is AlignModule.CropMode.KEEP_SIZE:
-            return (
-                self.second_offset,
-                tuple(np.asarray(self.additional_image).shape[:2]),
-            )
-        if tuple(np.asarray(self.additional_image).shape[:2]) != tuple(
-            np.asarray(self.second_image).shape[:2]
-        ):
-            raise ValueError(
-                "Align additional images with non-keep-size crop modes must share the second input image spatial shape."
-            )
-        return (self.second_offset, self.second_shape)
+    if crop_mode is AlignModule.CropMode.KEEP_SIZE:
+        return (second_offset, tuple(np.asarray(additional_image).shape[:2]))
+    if tuple(np.asarray(additional_image).shape[:2]) != tuple(
+        np.asarray(second_image).shape[:2]
+    ):
+        raise ValueError(
+            "Align additional images with non-keep-size crop modes must share the second input image spatial shape."
+        )
+    return (second_offset, second_shape)
 
 
 class AlignCropModeStrategy(
@@ -456,13 +449,13 @@ class AlignExecution(AlignMethodBackendFields):
                 raise ValueError(
                     f"Unsupported Align additional-image mode {mode.value!r}."
                 )
-            additional_offset, additional_shape = SimilarlyAlignedOutputGeometry(
+            additional_offset, additional_shape = _similarly_aligned_output_geometry(
                 additional_image=additional_image,
                 second_image=second_image,
                 second_offset=offsets[1],
                 second_shape=shapes[1],
                 crop_mode=normalized_crop_mode,
-            ).geometry
+            )
             outputs.append(
                 AlignOutputRequest.payload_for(
                     image=additional_image,

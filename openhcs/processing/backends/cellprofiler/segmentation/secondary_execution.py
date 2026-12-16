@@ -29,7 +29,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary_label_filte
     IdentifySecondaryObjectsExecution,
     IdentifySecondaryObjectsOutput,
     IdentifySecondaryObjectsReplacementPrimaryOutput,
-    SecondaryInputNormalization,
+    normalize_secondary_inputs,
     SecondaryObjectLabels,
     _replacement_primary_output_from_relationship,
 )
@@ -125,9 +125,7 @@ def _execute_identify_secondary_objects(
     proven_unit_interval_scale = unit_interval_scale_for_threshold_selection(
         np.asarray(raw_image_data), image.metadata
     )
-    inputs = SecondaryInputNormalization(
-        raw_image_data, primary_labels
-    ).object_label_request()
+    inputs = normalize_secondary_inputs(raw_image_data, primary_labels)
     img = normalize_cellprofiler_image(np.asarray(inputs.image))
     runtime_profiler.log(
         "iso_prepare_inputs",

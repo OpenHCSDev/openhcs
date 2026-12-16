@@ -231,72 +231,67 @@ class CellProfilerContractCall(CallableContractContractCall):
         )
 
 
-class CellProfilerFunctionContractExecutor:
+def execute_cellprofiler_function_contract(
+    callable_contract: CallableContract,
+    func: Callable[..., RuntimeFunctionOutput],
+    image: RuntimeCallableArgument,
+    kwargs: RuntimeCallableKwargs,
+    *,
+    execution_mode: type[ImagePayloadExecutionMode],
+    plane_projection: RuntimePlaneAxisValueProjection | None = None,
+) -> RuntimeCallableArgument:
     """Run a resolved CellProfiler callable under its contract and mode."""
-
-    def execute(
-        self,
-        callable_contract: CallableContract,
-        func: Callable[..., RuntimeFunctionOutput],
-        image: RuntimeCallableArgument,
-        kwargs: RuntimeCallableKwargs,
-        *,
-        execution_mode: type[ImagePayloadExecutionMode],
-        plane_projection: RuntimePlaneAxisValueProjection | None = None,
-    ) -> RuntimeCallableArgument:
-        if not isinstance(callable_contract, CallableContract):
-            raise TypeError(
-                "CellProfilerFunctionContractExecutor.execute requires a compiled "
-                f"CallableContract, got {type(callable_contract).__name__}."
-            )
-        if not callable(func):
-            raise TypeError(
-                "CellProfilerFunctionContractExecutor.execute requires a resolved "
-                f"raw callable, got {type(func).__name__}."
-            )
-        compiled_raw_func = callable_contract.resolve_canonical_raw_callable()
-        if func is not compiled_raw_func:
-            raise ValueError(
-                "CellProfilerFunctionContractExecutor.execute received a raw "
-                f"callable that does not match compiled contract "
-                f"{callable_contract.module_name!r}/"
-                f"{callable_contract.function_name!r}."
-            )
-        if not (
-            isinstance(execution_mode, type)
-            and issubclass(execution_mode, ImagePayloadExecutionMode)
-        ):
-            raise TypeError(
-                "CellProfilerFunctionContractExecutor.execute requires an "
-                "ImagePayloadExecutionMode family member, got "
-                f"{execution_mode!r}."
-            )
-        processing_contract: type[ProcessingContract] = (
-            callable_contract.require_processing_contract()
+    if not isinstance(callable_contract, CallableContract):
+        raise TypeError(
+            "execute_cellprofiler_function_contract requires a compiled "
+            f"CallableContract, got {type(callable_contract).__name__}."
         )
-        call = CellProfilerContractCall(
-            callable_contract,
-            callable_contract.resolve_raw_runtime_callable(),
-            plane_projection,
-            image,
+    if not callable(func):
+        raise TypeError(
+            "execute_cellprofiler_function_contract requires a resolved "
+            f"raw callable, got {type(func).__name__}."
         )
-        execute_started_at = time.perf_counter()
-        with executing_measurement_dialect(
-            CELLPROFILER_MEASUREMENT_DIALECT
-        ):
-            result = execution_mode.execute(
-                processing_contract, call, dict(kwargs)
-            )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
-            "cp_executor_execute",
-            time.perf_counter() - execute_started_at,
-            function=callable_contract.function_name,
-            mode=execution_mode.key,
+    compiled_raw_func = callable_contract.resolve_canonical_raw_callable()
+    if func is not compiled_raw_func:
+        raise ValueError(
+            "execute_cellprofiler_function_contract received a raw "
+            f"callable that does not match compiled contract "
+            f"{callable_contract.module_name!r}/"
+            f"{callable_contract.function_name!r}."
         )
-        return callable_contract.contextualize_returned_canonical_output(
-            result,
-            plane_projection=call.plane_projection,
+    if not (
+        isinstance(execution_mode, type)
+        and issubclass(execution_mode, ImagePayloadExecutionMode)
+    ):
+        raise TypeError(
+            "execute_cellprofiler_function_contract requires an "
+            "ImagePayloadExecutionMode family member, got "
+            f"{execution_mode!r}."
         )
+    processing_contract: type[ProcessingContract] = (
+        callable_contract.require_processing_contract()
+    )
+    call = CellProfilerContractCall(
+        callable_contract,
+        callable_contract.resolve_raw_runtime_callable(),
+        plane_projection,
+        image,
+    )
+    execute_started_at = time.perf_counter()
+    with executing_measurement_dialect(CELLPROFILER_MEASUREMENT_DIALECT):
+        result = execution_mode.execute(
+            processing_contract, call, dict(kwargs)
+        )
+    CellProfilerRuntimeProfileLogger.log_module_profile(
+        "cp_executor_execute",
+        time.perf_counter() - execute_started_at,
+        function=callable_contract.function_name,
+        mode=execution_mode.key,
+    )
+    return callable_contract.contextualize_returned_canonical_output(
+        result,
+        plane_projection=call.plane_projection,
+    )
 
 
 def _execute_runtime_batch_invocation(
@@ -305,7 +300,7 @@ def _execute_runtime_batch_invocation(
     request: RuntimeBatchInvocationRequest,
 ) -> RuntimeCallableArgument:
     """Execute one invocation from a core runtime batch request."""
-    return _CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR.execute(
+    return execute_cellprofiler_function_contract(
         callable_contract,
         func,
         request.image,
@@ -313,6 +308,3 @@ def _execute_runtime_batch_invocation(
         execution_mode=request.execution_mode,
         plane_projection=request.plane_projection,
     )
-
-
-_CELLPROFILER_FUNCTION_CONTRACT_EXECUTOR = CellProfilerFunctionContractExecutor()
