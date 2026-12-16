@@ -19,7 +19,8 @@ from openhcs.interop.cellprofiler.runtime.profile_fields import (
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileEvent,
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
+    runtime_profile_enabled,
 )
 
 
@@ -40,7 +41,7 @@ def object_measurement_runtime_inputs(
     float,
 ]:
     """Prepare image, labels, payload, and execution mode for object measurement."""
-    profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
+    profile_enabled = runtime_profile_enabled()
     profile_events: list[CellProfilerRuntimeProfileEvent] = []
     label_payload_timer = RuntimeProfileTimer.start()
     prepared_labels = measurement_image.prepare_object_labels(
@@ -192,7 +193,7 @@ class CellProfilerRuntimeProfiler:
     def record(
         self, event: str, elapsed: float, **fields: RuntimeCallableArgument
     ) -> None:
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             event,
             elapsed,
             module=self.module_name,

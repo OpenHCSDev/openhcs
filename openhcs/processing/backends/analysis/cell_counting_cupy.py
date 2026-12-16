@@ -13,10 +13,6 @@ from arraypipe.memory import cupy as cupy_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
 
 
-from openhcs.processing.backends.analysis.cell_counting_colocalization import (
-    analyze_colocalization,
-    create_colocalization_map,
-)
 from openhcs.processing.backends.analysis.cell_counting_common import (
     MULTI_CHANNEL_ARTIFACT_OUTPUT,
     CellCountResult,
@@ -296,11 +292,8 @@ def count_cells_multi_channel(
         min_overlap_area=min_overlap_area,
         intensity_threshold=intensity_threshold,
         return_colocalization_map=return_colocalization_map,
-        analyze_colocalization_fn=analyze_colocalization,
-        create_colocalization_map_fn=lambda img1, img2, res: create_colocalization_map(
-            img1, img2, res, xp=cp
-        ),
         stack_fn=cp.stack,
+        xp=cp,
     )
 
 

@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from functools import partial
 from types import MappingProxyType
 
 import numpy as np
@@ -35,10 +36,11 @@ from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureObjectSizeShapeModule
 from openhcs.processing.backends.cellprofiler.measurements.shape_feature_measurements import (
-    ObjectSizeShapeFeatureArrayOwner,
     RegionpropsBackendProviderInput,
-    apply_local_patch_offset,
+    ShapeFeatureRows,
     ShapeObjectFeatureValueTable,
+    apply_local_patch_offset,
+    compute_size_shape_feature_arrays,
     runtime_profiler,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -133,7 +135,7 @@ class ShapeObjectMeasurementRows(
 
 
 def _dense_size_shape_rows(
-    owner: ObjectSizeShapeFeatureArrayOwner,
+    feature_arrays_for_labels: Callable[..., ShapeFeatureRows],
     measurement_planes: tuple[ObjectLabelValue, ...],
 ) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
@@ -141,7 +143,7 @@ def _dense_size_shape_rows(
         labels_nd = object_label_dense_array(labels, dtype=np.int32)
         if not np.any(labels_nd > 0):
             continue
-        feature_values, measured_labels, object_domain = owner.feature_arrays_for_labels(
+        feature_values, measured_labels, object_domain = feature_arrays_for_labels(
             labels_nd,
             object_domain=dense_object_label_measurement_row_domain(labels, labels_nd),
         )
@@ -157,7 +159,7 @@ def _dense_size_shape_rows(
 
 
 def _sparse_ijv_plane_rows(
-    owner: ObjectSizeShapeFeatureArrayOwner, ijv: np.ndarray
+    feature_arrays_for_labels: Callable[..., ShapeFeatureRows], ijv: np.ndarray
 ) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for object_id in np.unique(ijv[:, 2]).astype(np.int32, copy=False):
@@ -171,8 +173,8 @@ def _sparse_ijv_plane_rows(
             dtype=np.int32,
         )
         local[pixel_y - min_y, pixel_x - min_x] = oid
-        feature_values, _measured_labels, object_domain = (
-            owner.feature_arrays_for_labels(local, object_domain=(oid,))
+        feature_values, _measured_labels, object_domain = feature_arrays_for_labels(
+            local, object_domain=(oid,)
         )
         apply_local_patch_offset(feature_values, local_offset_yx=(min_y, min_x))
         rows.append(
@@ -186,21 +188,22 @@ def _sparse_ijv_plane_rows(
 
 
 def _sparse_ijv_size_shape_rows(
-    owner: ObjectSizeShapeFeatureArrayOwner, labels: ObjectLabelValue
+    feature_arrays_for_labels: Callable[..., ShapeFeatureRows], labels: ObjectLabelValue
 ) -> list[dict[str, object]]:
     sparse_rows = object_label_sparse_ijv_rows(labels)
     if sparse_rows.as_array().size == 0:
         return []
     if not sparse_rows.has_slice_index:
         return _sparse_ijv_plane_rows(
-            owner, np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32)
+            feature_arrays_for_labels,
+            np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32),
         )
     rows: list[dict[str, object]] = []
     for slice_index in sparse_rows.slice_indices():
         slice_ijv = np.asarray(
             sparse_rows.slice(slice_index).as_array(), dtype=np.int32
         )
-        for row in _sparse_ijv_plane_rows(owner, slice_ijv):
+        for row in _sparse_ijv_plane_rows(feature_arrays_for_labels, slice_ijv):
             row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
             rows.append(row)
     return rows
@@ -233,7 +236,8 @@ def measure_object_size_shape(
     """
     total_started_at = time.perf_counter()
     del slice_index
-    owner = ObjectSizeShapeFeatureArrayOwner(
+    feature_arrays_for_labels = partial(
+        compute_size_shape_feature_arrays,
         calculate_advanced=calculate_advanced,
         calculate_zernikes=calculate_zernikes,
         shape_backend_provider=shape_backend_provider,
@@ -244,11 +248,11 @@ def measure_object_size_shape(
         ),
     )
     if labels.representation.is_sparse_ijv:
-        rows = _sparse_ijv_size_shape_rows(owner, labels)
+        rows = _sparse_ijv_size_shape_rows(feature_arrays_for_labels, labels)
         measurement_dimensions = 2
     else:
         measurement_planes = labels.measurement_planes()
-        rows = _dense_size_shape_rows(owner, measurement_planes)
+        rows = _dense_size_shape_rows(feature_arrays_for_labels, measurement_planes)
         dimensions = tuple(
             dict.fromkeys(
                 object_label_dense_array(plane).ndim for plane in measurement_planes

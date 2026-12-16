@@ -37,7 +37,10 @@ from openhcs.interop.cellprofiler.module_prior_measurement_declarations import P
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
-from openhcs.interop.cellprofiler.runtime.measurement_image_operand_vectors import MeasurementImageOperandVectorResolution
+from openhcs.interop.cellprofiler.runtime.measurement_image_operand_vectors import (
+    resolve_measurement_image_operand_tables,
+    resolve_measurement_image_operand_vectors,
+)
 from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
     CellProfilerMeasurementVector,
@@ -45,7 +48,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
     CellProfilerObjectMeasurementVectorBinding,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfilerOutputRecordRequest
-from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
+from openhcs.interop.cellprofiler.runtime.runtime_profile import log_module_profile
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     normalized_symbol_name,
@@ -157,7 +160,7 @@ class CalculateMathModule(
         )
         if operand_bindings is not None:
             vectors = resolve_object_measurement_vector_batch(operand_bindings)
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "calculate_math_bind_total", time.perf_counter() - started_at
             )
             return {
@@ -189,12 +192,12 @@ class CalculateMathModule(
             else:
                 operand_value = cls.image_operand_value(request, feature_name)
             bound_operands.append(operand_value)
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "calculate_math_operand_bind",
                 time.perf_counter() - operand_started_at,
                 operand=operand_label,
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "calculate_math_bind_total", time.perf_counter() - started_at
         )
         return {
@@ -316,10 +319,10 @@ class CalculateMathModule(
         del cls
         declared_measurement_tables = request.declared_measurement_tables()
         if declared_measurement_tables:
-            declared_slice_values = MeasurementImageOperandVectorResolution(
-                measurement_tables=declared_measurement_tables,
-                feature_name=feature_name,
-            ).resolve()
+            declared_slice_values = resolve_measurement_image_operand_vectors(
+                declared_measurement_tables,
+                feature_name,
+            )
             if declared_slice_values is not None:
                 return CellProfilerMeasurementVector(
                     declared_slice_values
@@ -328,20 +331,20 @@ class CalculateMathModule(
                 feature_name, dialect=CELLPROFILER_MEASUREMENT_DIALECT
             ).scalar_value(declared_measurement_tables)
         tables_started_at = time.perf_counter()
-        measurement_resolution = (
-            MeasurementImageOperandVectorResolution.from_runtime_feature(
-                request.adapter, feature_name
-            )
+        measurement_tables = resolve_measurement_image_operand_tables(
+            request.adapter, feature_name
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "calculate_math_measurement_tables",
             time.perf_counter() - tables_started_at,
             feature=feature_name,
-            count=len(measurement_resolution.measurement_tables),
+            count=len(measurement_tables),
         )
         slice_started_at = time.perf_counter()
-        slice_values = measurement_resolution.resolve()
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        slice_values = resolve_measurement_image_operand_vectors(
+            measurement_tables, feature_name
+        )
+        log_module_profile(
             "calculate_math_image_operand_slices",
             time.perf_counter() - slice_started_at,
             feature=feature_name,
@@ -351,8 +354,8 @@ class CalculateMathModule(
             scalar_started_at = time.perf_counter()
             scalar_value = MeasurementFeatureQuery(
                 feature_name, dialect=CELLPROFILER_MEASUREMENT_DIALECT
-            ).scalar_value(measurement_resolution.measurement_tables)
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            ).scalar_value(measurement_tables)
+            log_module_profile(
                 "calculate_math_image_operand_scalar",
                 time.perf_counter() - scalar_started_at,
                 feature=feature_name,

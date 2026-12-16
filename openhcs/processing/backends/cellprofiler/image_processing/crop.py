@@ -53,9 +53,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.image_processing.crop_geometry import (
     CropBoundaryPair,
-    CropImageRequest,
     CropMeasurement,
     CropSpatialBounds,
+    crop_image_pixels,
     crop_output_metadata,
     ellipse_cropping,
     float_pair,
@@ -637,7 +637,7 @@ def cropped_mask_for(
     """Return the output mask for a crop result."""
     if not removal_method.removes_empty_rows_or_columns:
         return cropping
-    return CropImageRequest.crop(
+    return crop_image_pixels(
         cropping,
         crop_mask=cropping,
         crop_internal=removal_method.removes_internal_empty_rows_or_columns,
@@ -655,7 +655,7 @@ def cropped_image_pixels(
         cropped_pixel_data = orig_image_pixels.copy()
         cropped_pixel_data[~cropping] = 0
         return cropped_pixel_data
-    cropped_pixel_data = CropImageRequest.crop(
+    cropped_pixel_data = crop_image_pixels(
         orig_image_pixels,
         crop_mask=cropping,
         crop_internal=removal_method.removes_internal_empty_rows_or_columns,
@@ -674,7 +674,7 @@ def cropped_image_mask(
     if not removal_method.removes_empty_rows_or_columns:
         return np.asarray(orig_image_mask, dtype=bool) & crop_mask
     crop_internal = removal_method.removes_internal_empty_rows_or_columns
-    cropped_parent_mask = CropImageRequest.crop(
+    cropped_parent_mask = crop_image_pixels(
         np.asarray(orig_image_mask, dtype=bool),
         crop_mask=cropping,
         crop_internal=crop_internal,

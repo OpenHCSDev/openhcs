@@ -46,7 +46,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ordinal_for_declared_object,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
@@ -699,7 +699,7 @@ class CellProfilerObjectMeasurementRowPolicy(
         projection = MeasurementObjectRowIdentityProjectionStrategy.for_enum_member(
             object_identity
         ).project_rows(rows, schema, self)
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "object_measurement_row_identity_projection",
             0.0,
             policy=type(self).__name__,
@@ -900,7 +900,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
                 ),
             )
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "declared_domain_object_measurement_row_identity_projection",
             0.0,
             policy=type(self).__name__,

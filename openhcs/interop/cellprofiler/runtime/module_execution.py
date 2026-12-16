@@ -51,7 +51,9 @@ from openhcs.interop.cellprofiler.runtime.profile_fields import (
     cellprofiler_profile_payload_fields,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
+    log_module_profile_deferred,
+    runtime_profile_enabled,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerImageRequest,
@@ -206,7 +208,7 @@ class CellProfilerModuleExecutor:
         active_inputs = self.active_input_specs(cellprofiler_runtime)
         object_inputs = active_inputs.of_artifact_type(ObjectLabelsArtifactType)
         active_outputs = self.active_output_plans(cellprofiler_runtime)
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_runs_per_image_check",
             phase_profile.elapsed(),
             module=module_name,
@@ -226,7 +228,7 @@ class CellProfilerModuleExecutor:
                 active_input_specs=active_inputs.specs,
                 active_output_plans=active_outputs,
             )
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_run_per_image_measurement",
                 phase_profile.elapsed(),
                 module=module_name,
@@ -238,7 +240,7 @@ class CellProfilerModuleExecutor:
                 cellprofiler_runtime,
                 module_type=module_type,
             )
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_runs_per_object_check",
                 0.0,
                 module=module_name,
@@ -254,7 +256,7 @@ class CellProfilerModuleExecutor:
                 active_input_specs=active_inputs.specs,
                 active_output_plans=active_outputs,
             )
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_run_per_object_measurement",
                 phase_profile.elapsed(),
                 module=module_name,
@@ -268,7 +270,7 @@ class CellProfilerModuleExecutor:
                 module_type=module_type,
                 active_input_specs=active_inputs.specs,
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_module_run_total",
             run_profile.elapsed(),
             module=module_name,
@@ -293,14 +295,14 @@ class CellProfilerModuleExecutor:
             module_type=module_type,
             active_input_specs=active_input_specs,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_image_request",
             phase_profile.elapsed(),
             module=module_name,
             function=self.callable_contract.function_name,
         )
         phase_profile = RuntimeProfileTimer.start()
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_runs_per_object_check",
             phase_profile.elapsed(),
             module=module_name,
@@ -314,7 +316,7 @@ class CellProfilerModuleExecutor:
             kwargs=kwargs,
             module_type=module_type,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_invocation_request",
             phase_profile.elapsed(),
             module=module_name,
@@ -329,7 +331,7 @@ class CellProfilerModuleExecutor:
             execution_mode=invocation.execution_mode,
             plane_projection=invocation.plane_projection,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile_deferred(
+        log_module_profile_deferred(
             "cp_contract_execute",
             phase_profile.elapsed(),
             lambda: {
@@ -344,7 +346,7 @@ class CellProfilerModuleExecutor:
             raw_output,
             adapter,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_split_output",
             phase_profile.elapsed(),
             module=module_name,
@@ -359,7 +361,7 @@ class CellProfilerModuleExecutor:
             invocation=invocation,
             current_image=image,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_record_outputs",
             phase_profile.elapsed(),
             module=module_name,
@@ -374,7 +376,7 @@ class CellProfilerModuleExecutor:
             invocation_image=invocation.payload,
             plane_projection=invocation.plane_projection,
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_replace_main_flow_check",
             phase_profile.elapsed(),
             module=module_name,
@@ -614,7 +616,7 @@ class CellProfilerModuleExecutor:
         )
         measurement_output_plan = self.measurement_output_plan(active_output_plans)
         image_measurement_rows: list[ColumnarRows] = []
-        profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
+        profile_enabled = runtime_profile_enabled()
         if profile_enabled:
             measurement_images_started_at = time.perf_counter()
         if not image_inputs:
@@ -1341,7 +1343,7 @@ class CellProfilerModuleExecutor:
         kwargs: RuntimeCallableKwargs,
         module_type: type[CellProfilerModule],
     ) -> CellProfilerImageRequest:
-        profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
+        profile_enabled = runtime_profile_enabled()
         if profile_enabled:
             phase_started_at = time.perf_counter()
         else:
@@ -1355,7 +1357,7 @@ class CellProfilerModuleExecutor:
             primary_image=image_request.payload,
         )
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_invocation_bind_runtime_inputs",
                 time.perf_counter() - phase_started_at,
                 module=module_name,
@@ -1371,7 +1373,7 @@ class CellProfilerModuleExecutor:
             runtime_kwargs=runtime_kwargs,
         )
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_invocation_primary_policy_kwargs",
                 time.perf_counter() - phase_started_at,
                 module=module_name,
@@ -1392,7 +1394,7 @@ class CellProfilerModuleExecutor:
                 ),
             )
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_invocation_project_runtime_kwargs",
                 time.perf_counter() - phase_started_at,
                 module=module_name,
@@ -1411,7 +1413,7 @@ class CellProfilerModuleExecutor:
             variable_components=adapter.request.variable_components,
         )
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_invocation_execution_mode_policy",
                 time.perf_counter() - phase_started_at,
                 module=module_name,

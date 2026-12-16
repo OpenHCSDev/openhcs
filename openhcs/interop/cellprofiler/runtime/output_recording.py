@@ -30,7 +30,8 @@ from openhcs.interop.cellprofiler.runtime.profile_fields import (
     cellprofiler_profile_payload_fields,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile_deferred,
+    runtime_profile_enabled,
 )
 
 
@@ -206,7 +207,7 @@ class CellProfilerOutputRecorder(
             for ref in TopologicalSorter(output_dependencies).static_order()
         )
 
-        profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
+        profile_enabled = runtime_profile_enabled()
         declared_only_outputs = cls.transient_output_values(
             callable_contract=callable_contract,
             active_output_plans=active_output_plans,
@@ -236,7 +237,7 @@ class CellProfilerOutputRecorder(
                 )
             )
             if profile_enabled:
-                CellProfilerRuntimeProfileLogger.log_module_profile_deferred(
+                log_module_profile_deferred(
                     "cp_output_record_one",
                     time.perf_counter() - record_started_at,
                     lambda: {

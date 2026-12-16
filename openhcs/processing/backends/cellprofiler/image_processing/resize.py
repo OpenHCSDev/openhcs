@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from enum import Enum
 from typing import Any, ClassVar
 
@@ -335,128 +334,88 @@ class InterpolationMethod(Enum):
         raise TypeError(f"Unsupported Resize interpolation {self!r}.")
 
 
-@dataclass(frozen=True, slots=True)
-class ResizeGeometry:
-    """CellProfiler resize geometry for pixels and per-pixel validity masks."""
-
-    output_shape: tuple[int, ...]
-    interpolation_order: int
-
-    @classmethod
-    def from_parameters(
-        cls,
-        input_shape: tuple[int, ...],
-        *,
-        resize_method: ResizeMethod,
-        resizing_factors: tuple[float, ...],
-        specific_shape: tuple[int, ...],
-        interpolation: InterpolationMethod,
-    ) -> ResizeGeometry:
-        return cls(
-            output_shape=resize_method.resolve_shape(
-                input_shape, resizing_factors, specific_shape
-            ),
-            interpolation_order=interpolation.order,
+def _effective_trailing_spatial_parameters(
+    *,
+    input_shape: tuple[int, ...],
+    resizing_factors: tuple[float, ...],
+    specific_shape: tuple[int, ...],
+) -> tuple[tuple[float, ...], tuple[int, ...]]:
+    """Project declared trailing spatial parameters onto the runtime array rank."""
+    spatial_rank = min(len(input_shape), len(resizing_factors), len(specific_shape))
+    if spatial_rank <= 0:
+        raise ValueError(
+            "Resize requires at least one runtime axis and one declared spatial axis."
         )
+    return (resizing_factors[-spatial_rank:], specific_shape[-spatial_rank:])
 
-    @classmethod
-    def from_trailing_spatial_parameters(
-        cls,
-        input_shape: tuple[int, ...],
-        *,
-        resize_method: ResizeMethod,
-        resizing_factors: tuple[float, ...],
-        specific_shape: tuple[int, ...],
-        interpolation: InterpolationMethod,
-    ) -> ResizeGeometry:
-        resizing_factors, specific_shape = cls.effective_trailing_spatial_parameters(
-            input_shape=input_shape,
-            resizing_factors=resizing_factors,
-            specific_shape=specific_shape,
+
+def _resize_pixels(
+    pixels: Any,
+    output_shape: tuple[int, ...],
+    interpolation_order: int,
+) -> np.ndarray:
+    return skimage.transform.resize(
+        pixels,
+        output_shape,
+        order=interpolation_order,
+        mode="symmetric",
+        preserve_range=True,
+    ).astype(np.asarray(pixels).dtype, copy=False)
+
+
+def _resize_mask(mask: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
+    """Resize CP image validity masks using the same geometry as pixels."""
+    mask_array = np.asarray(mask, dtype=bool)
+    output_shape = target_shape[-mask_array.ndim :]
+    resized = mask_array
+    valid_axes: list[np.ndarray] = []
+    for axis, (input_size, output_size) in enumerate(
+        zip(mask_array.shape, output_shape, strict=True)
+    ):
+        grid_positions = (
+            (np.arange(output_size, dtype=np.float64) + 0.5)
+            * input_size
+            / output_size
         )
-        spatial_rank = len(resizing_factors)
-        output_spatial_shape = resize_method.resolve_shape(
-            input_shape[-spatial_rank:], resizing_factors, specific_shape
+        source_indices = np.clip(
+            np.floor(grid_positions).astype(np.intp), 0, input_size - 1
         )
-        return cls(
-            output_shape=trailing_spatial_target_shape(
-                input_shape, output_spatial_shape
-            ),
-            interpolation_order=interpolation.order,
+        resized = np.take(resized, source_indices, axis=axis)
+        valid_axes.append(
+            (grid_positions >= 0.5) & (grid_positions <= input_size - 0.5)
         )
+    for axis, valid in enumerate(valid_axes):
+        axis_shape = [1] * resized.ndim
+        axis_shape[axis] = valid.size
+        resized &= valid.reshape(axis_shape)
+    return resized
 
-    @staticmethod
-    def effective_trailing_spatial_parameters(
-        *,
-        input_shape: tuple[int, ...],
-        resizing_factors: tuple[float, ...],
-        specific_shape: tuple[int, ...],
-    ) -> tuple[tuple[float, ...], tuple[int, ...]]:
-        """Project declared trailing spatial parameters onto the runtime array rank."""
-        spatial_rank = min(len(input_shape), len(resizing_factors), len(specific_shape))
-        if spatial_rank <= 0:
-            raise ValueError(
-                "Resize requires at least one runtime axis and one declared spatial axis."
-            )
-        return (resizing_factors[-spatial_rank:], specific_shape[-spatial_rank:])
 
-    def resize_pixels(self, pixels: Any) -> np.ndarray:
-
-        return skimage.transform.resize(
-            pixels,
-            self.output_shape,
-            order=self.interpolation_order,
-            mode="symmetric",
-            preserve_range=True,
-        ).astype(np.asarray(pixels).dtype, copy=False)
-
-    def resize_mask(self, mask: np.ndarray) -> np.ndarray:
-        """Resize CP image validity masks using the same geometry as pixels."""
-        mask_array = np.asarray(mask, dtype=bool)
-        output_shape = self.output_shape[-mask_array.ndim :]
-        resized = mask_array
-        valid_axes: list[np.ndarray] = []
-        for axis, (input_size, output_size) in enumerate(
-            zip(mask_array.shape, output_shape, strict=True)
-        ):
-            grid_positions = (
-                (np.arange(output_size, dtype=np.float64) + 0.5)
-                * input_size
-                / output_size
-            )
-            source_indices = np.clip(
-                np.floor(grid_positions).astype(np.intp), 0, input_size - 1
-            )
-            resized = np.take(resized, source_indices, axis=axis)
-            valid_axes.append(
-                (grid_positions >= 0.5) & (grid_positions <= input_size - 0.5)
-            )
-        for axis, valid in enumerate(valid_axes):
-            axis_shape = [1] * resized.ndim
-            axis_shape[axis] = valid.size
-            resized &= valid.reshape(axis_shape)
-        return resized
-
-    def resize_payload(self, image: Any) -> Any:
-        pixels = image.data
-        output_pixels = self.resize_pixels(pixels)
-        mask = image.mask_for_data(pixels)
-        metadata = image.metadata
-        output_spatial_shape = metadata.spatial_shape_yx(output_pixels)
-        if output_spatial_shape is None:
-            raise ValueError("Resize output does not declare two spatial axes.")
-        metadata = metadata.with_spatial_resize(output_spatial_shape)
-        if self.interpolation_order != 0:
-            metadata = metadata.without_unit_interval_intensity_scale()
-        mask_array = (
-            np.ones(tuple(np.asarray(pixels).shape), dtype=bool)
-            if mask is None
-            else np.asarray(mask, dtype=bool)
-        )
-        return metadata.payload_with(
-            output_pixels,
-            self.resize_mask(mask_array),
-        )
+def _resize_payload(
+    image: Any,
+    *,
+    output_shape: tuple[int, ...],
+    interpolation_order: int,
+) -> Any:
+    pixels = image.data
+    output_pixels = _resize_pixels(pixels, output_shape, interpolation_order)
+    mask = image.mask_for_data(pixels)
+    metadata = image.metadata
+    output_spatial_shape = metadata.spatial_shape_yx(output_pixels)
+    if output_spatial_shape is None:
+        raise ValueError("Resize output does not declare two spatial axes.")
+    metadata = metadata.with_spatial_resize(output_spatial_shape)
+    if interpolation_order != 0:
+        metadata = metadata.without_unit_interval_intensity_scale()
+    mask_array = (
+        np.ones(tuple(np.asarray(pixels).shape), dtype=bool)
+        if mask is None
+        else np.asarray(mask, dtype=bool)
+    )
+    return metadata.payload_with(
+        output_pixels,
+        _resize_mask(mask_array, output_shape),
+    )
 
 
 @numpy(contract=Pure2DContract)
@@ -470,15 +429,16 @@ def resize(
     interpolation: InterpolationMethod = InterpolationMethod.NEAREST_NEIGHBOR,
 ) -> RuntimeArrayData:
     """Resize a CellProfiler image plane by factor or explicit dimensions."""
-    pixels = image.data
-    geometry = ResizeGeometry.from_parameters(
-        tuple(np.asarray(pixels).shape[:2]),
-        resize_method=resize_method,
-        resizing_factors=(resizing_factor_y, resizing_factor_x),
-        specific_shape=(specific_height, specific_width),
-        interpolation=interpolation,
+    output_shape = resize_method.resolve_shape(
+        tuple(np.asarray(image.data).shape[:2]),
+        (resizing_factor_y, resizing_factor_x),
+        (specific_height, specific_width),
     )
-    return geometry.resize_payload(image)
+    return _resize_payload(
+        image,
+        output_shape=output_shape,
+        interpolation_order=interpolation.order,
+    )
 
 
 @numpy(contract=Pure3DContract)
@@ -494,12 +454,17 @@ def resize_volumetric(
     interpolation: InterpolationMethod = InterpolationMethod.NEAREST_NEIGHBOR,
 ) -> RuntimeArrayData:
     """Resize a CellProfiler ZYX image volume by factor or explicit dimensions."""
-    pixels = image.data
-    geometry = ResizeGeometry.from_trailing_spatial_parameters(
-        tuple(np.asarray(pixels).shape),
-        resize_method=resize_method,
+    input_shape = tuple(np.asarray(image.data).shape)
+    resizing_factors, specific_shape = _effective_trailing_spatial_parameters(
+        input_shape=input_shape,
         resizing_factors=(resizing_factor_z, resizing_factor_y, resizing_factor_x),
         specific_shape=(specific_planes, specific_height, specific_width),
-        interpolation=interpolation,
     )
-    return geometry.resize_payload(image)
+    output_spatial_shape = resize_method.resolve_shape(
+        input_shape[-len(resizing_factors) :], resizing_factors, specific_shape
+    )
+    return _resize_payload(
+        image,
+        output_shape=trailing_spatial_target_shape(input_shape, output_spatial_shape),
+        interpolation_order=interpolation.order,
+    )

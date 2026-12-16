@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
 from typing import Annotated, TypeAlias
 
 import numpy as np
@@ -71,245 +70,267 @@ class ShapeObjectFeatureValueTable(ObjectFeatureValueTable):
         return super().missing_value(feature_name, object_id)
 
 
-@dataclass(frozen=True)
-class ObjectSizeShapeFeatureArrayOwner:
-    """Backend-owned CellProfiler AreaShape feature-array measurement."""
-
-    calculate_advanced: bool
-    calculate_zernikes: bool
-    shape_backend_provider: BackendProviderInput
-    zernike_backend_provider: BackendProviderInput
-    regionprops_backend_provider: RegionpropsBackendProviderInput
-    feature_source_voxel_spacing: SourceVoxelSpacing = field(
-        default_factory=SourceVoxelSpacing,
-        kw_only=True,
+def compute_size_shape_feature_arrays(
+    labels: np.ndarray,
+    *,
+    calculate_advanced: bool,
+    calculate_zernikes: bool,
+    shape_backend_provider: BackendProviderInput,
+    zernike_backend_provider: BackendProviderInput,
+    regionprops_backend_provider: RegionpropsBackendProviderInput,
+    feature_source_voxel_spacing: SourceVoxelSpacing = SourceVoxelSpacing(),
+    object_domain: tuple[int, ...] | None = None,
+) -> ShapeFeatureRows:
+    """Compute backend-owned CellProfiler AreaShape feature arrays for ``labels``."""
+    labels_array = np.asarray(labels, dtype=np.int32)
+    object_indices = (
+        np.asarray(object_domain, dtype=np.int32)
+        if object_domain is not None
+        else np.arange(1, int(labels_array.max(initial=0)) + 1, dtype=np.int32)
+    )
+    try:
+        feature_values, measured_object_ids = {
+            2: lambda: _feature_arrays_2d(
+                labels_array,
+                object_indices,
+                calculate_advanced=calculate_advanced,
+                calculate_zernikes=calculate_zernikes,
+                shape_backend_provider=shape_backend_provider,
+                zernike_backend_provider=zernike_backend_provider,
+                regionprops_backend_provider=regionprops_backend_provider,
+            ),
+            3: lambda: _feature_arrays_3d(
+                labels_array,
+                calculate_advanced=calculate_advanced,
+                calculate_zernikes=calculate_zernikes,
+                shape_backend_provider=shape_backend_provider,
+                feature_source_voxel_spacing=feature_source_voxel_spacing,
+            ),
+        }[labels_array.ndim]()
+    except KeyError as exc:
+        raise ValueError(
+            f"Object labels must be 2D or 3D, got {labels_array.ndim}D."
+        ) from exc
+    return (
+        feature_values,
+        measured_object_ids,
+        tuple(int(value) for value in object_indices),
     )
 
-    def feature_arrays_for_labels(
-        self,
-        labels: np.ndarray,
-        *,
-        object_domain: tuple[int, ...] | None = None,
-    ) -> ShapeFeatureRows:
-        labels_array = np.asarray(labels, dtype=np.int32)
-        object_indices = (
-            np.asarray(object_domain, dtype=np.int32)
-            if object_domain is not None
-            else np.arange(1, int(labels_array.max(initial=0)) + 1, dtype=np.int32)
-        )
-        try:
-            feature_values, measured_object_ids = {
-                2: lambda: self._feature_arrays_2d(labels_array, object_indices),
-                3: lambda: self._feature_arrays_3d(labels_array),
-            }[labels_array.ndim]()
-        except KeyError as exc:
-            raise ValueError(
-                f"Object labels must be 2D or 3D, got {labels_array.ndim}D."
-            ) from exc
-        return (
-            feature_values,
-            measured_object_ids,
-            tuple(int(value) for value in object_indices),
-        )
 
-    def _feature_arrays_2d(
-        self, labels: np.ndarray, object_indices: np.ndarray
-    ) -> ShapeFeatureArrays:
-        total_started_at = time.perf_counter()
+def _feature_arrays_2d(
+    labels: np.ndarray,
+    object_indices: np.ndarray,
+    *,
+    calculate_advanced: bool,
+    calculate_zernikes: bool,
+    shape_backend_provider: BackendProviderInput,
+    zernike_backend_provider: BackendProviderInput,
+    regionprops_backend_provider: RegionpropsBackendProviderInput,
+) -> ShapeFeatureArrays:
+    total_started_at = time.perf_counter()
+    phase_started_at = time.perf_counter()
+    shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
+        backend_provider=shape_backend_provider
+    )
+    runtime_profiler.log(
+        "moss_backend_resolution",
+        time.perf_counter() - phase_started_at,
+        function="measure_object_size_shape",
+    )
+    phase_started_at = time.perf_counter()
+    region_props = LabelRegionPropertiesBackendStrategy.for_memory_type(
+        backend_provider=regionprops_backend_provider
+    ).measure_2d(
+        labels,
+        include_advanced=calculate_advanced,
+    )
+    runtime_profiler.log(
+        "moss_region_properties",
+        time.perf_counter() - phase_started_at,
+        function="measure_object_size_shape",
+        objects=int(region_props.label.size),
+    )
+    phase_started_at = time.perf_counter()
+    convex_area, solidity = _convex_area_and_solidity_from_labels(
+        labels, region_props
+    )
+    runtime_profiler.log(
+        "moss_convex_area_solidity",
+        time.perf_counter() - phase_started_at,
+        function="measure_object_size_shape",
+        objects=int(region_props.label.size),
+    )
+    measured_labels = np.asarray(region_props.label)
+    nobjects = len(object_indices)
+    if nobjects == 0:
+        return ({}, measured_labels)
+    perimeter = np.asarray(region_props.perimeter, dtype=float)
+    area = np.asarray(region_props.area, dtype=float)
+    phase_started_at = time.perf_counter()
+    max_radius, mean_radius, median_radius = (
+        shape_backend.radius_features_from_labels(labels, measured_labels)
+    )
+    runtime_profiler.log(
+        "moss_radius_features",
+        time.perf_counter() - phase_started_at,
+        function="measure_object_size_shape",
+        objects=nobjects,
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        form_factor = 4.0 * np.pi * area / perimeter**2
+    with np.errstate(divide="ignore", invalid="ignore"):
+        compactness = 1.0 / form_factor
+    phase_started_at = time.perf_counter()
+    min_feret_diameter, max_feret_diameter = shape_backend.feret_diameters(
+        labels, measured_labels
+    )
+    runtime_profiler.log(
+        "moss_feret_diameters",
+        time.perf_counter() - phase_started_at,
+        function="measure_object_size_shape",
+        objects=int(measured_labels.size),
+    )
+    center_x = np.asarray(region_props.centroid_x, dtype=float)
+    center_y = np.asarray(region_props.centroid_y, dtype=float)
+    features = {
+        _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.AREA): area,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.PERIMETER
+        ): perimeter,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MAJOR_AXIS_LENGTH
+        ): region_props.major_axis_length,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MINOR_AXIS_LENGTH
+        ): region_props.minor_axis_length,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.ECCENTRICITY
+        ): region_props.eccentricity,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.ORIENTATION
+        ): np.asarray(region_props.orientation, dtype=float)
+        * (180 / np.pi),
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_X
+        ): center_x,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_Y
+        ): center_y,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_AREA
+        ): region_props.bbox_area,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_X
+        ): region_props.bbox_min_x,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_X
+        ): region_props.bbox_max_x,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_Y
+        ): region_props.bbox_min_y,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Y
+        ): region_props.bbox_max_y,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.FORM_FACTOR
+        ): form_factor,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.EXTENT
+        ): region_props.extent,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY
+        ): solidity,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.COMPACTNESS
+        ): compactness,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.EULER_NUMBER
+        ): region_props.euler_number,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MAXIMUM_RADIUS
+        ): max_radius,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MEAN_RADIUS
+        ): mean_radius,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MEDIAN_RADIUS
+        ): median_radius,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.CONVEX_AREA
+        ): convex_area,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MIN_FERET_DIAMETER
+        ): min_feret_diameter,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.MAX_FERET_DIAMETER
+        ): max_feret_diameter,
+        _shape_feature(
+            MeasureObjectSizeShapeModule.MeasurementFeature.EQUIVALENT_DIAMETER
+        ): region_props.equivalent_diameter,
+    }
+    if calculate_advanced:
         phase_started_at = time.perf_counter()
-        shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
-            backend_provider=self.shape_backend_provider
-        )
+        features.update(_advanced_2d_features(region_props))
         runtime_profiler.log(
-            "moss_backend_resolution",
+            "moss_advanced_features",
             time.perf_counter() - phase_started_at,
             function="measure_object_size_shape",
         )
+    if calculate_zernikes:
         phase_started_at = time.perf_counter()
-        region_props = LabelRegionPropertiesBackendStrategy.for_memory_type(
-            backend_provider=self.regionprops_backend_provider
-        ).measure_2d(
-            labels,
-            include_advanced=self.calculate_advanced,
+        features.update(
+            _zernike_features(
+                labels,
+                measured_labels,
+                backend_provider=zernike_backend_provider,
+            )
         )
         runtime_profiler.log(
-            "moss_region_properties",
-            time.perf_counter() - phase_started_at,
-            function="measure_object_size_shape",
-            objects=int(region_props.label.size),
-        )
-        phase_started_at = time.perf_counter()
-        convex_area, solidity = _convex_area_and_solidity_from_labels(
-            labels, region_props
-        )
-        runtime_profiler.log(
-            "moss_convex_area_solidity",
-            time.perf_counter() - phase_started_at,
-            function="measure_object_size_shape",
-            objects=int(region_props.label.size),
-        )
-        measured_labels = np.asarray(region_props.label)
-        nobjects = len(object_indices)
-        if nobjects == 0:
-            return ({}, measured_labels)
-        perimeter = np.asarray(region_props.perimeter, dtype=float)
-        area = np.asarray(region_props.area, dtype=float)
-        phase_started_at = time.perf_counter()
-        max_radius, mean_radius, median_radius = (
-            shape_backend.radius_features_from_labels(labels, measured_labels)
-        )
-        runtime_profiler.log(
-            "moss_radius_features",
+            "moss_zernike_features",
             time.perf_counter() - phase_started_at,
             function="measure_object_size_shape",
             objects=nobjects,
         )
-        with np.errstate(divide="ignore", invalid="ignore"):
-            form_factor = 4.0 * np.pi * area / perimeter**2
-        with np.errstate(divide="ignore", invalid="ignore"):
-            compactness = 1.0 / form_factor
-        phase_started_at = time.perf_counter()
-        min_feret_diameter, max_feret_diameter = shape_backend.feret_diameters(
-            labels, measured_labels
-        )
-        runtime_profiler.log(
-            "moss_feret_diameters",
-            time.perf_counter() - phase_started_at,
-            function="measure_object_size_shape",
-            objects=int(measured_labels.size),
-        )
-        center_x = np.asarray(region_props.centroid_x, dtype=float)
-        center_y = np.asarray(region_props.centroid_y, dtype=float)
-        features = {
-            _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.AREA): area,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.PERIMETER
-            ): perimeter,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MAJOR_AXIS_LENGTH
-            ): region_props.major_axis_length,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MINOR_AXIS_LENGTH
-            ): region_props.minor_axis_length,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.ECCENTRICITY
-            ): region_props.eccentricity,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.ORIENTATION
-            ): np.asarray(region_props.orientation, dtype=float)
-            * (180 / np.pi),
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_X
-            ): center_x,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_Y
-            ): center_y,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_AREA
-            ): region_props.bbox_area,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_X
-            ): region_props.bbox_min_x,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_X
-            ): region_props.bbox_max_x,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_Y
-            ): region_props.bbox_min_y,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Y
-            ): region_props.bbox_max_y,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.FORM_FACTOR
-            ): form_factor,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.EXTENT
-            ): region_props.extent,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY
-            ): solidity,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.COMPACTNESS
-            ): compactness,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.EULER_NUMBER
-            ): region_props.euler_number,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MAXIMUM_RADIUS
-            ): max_radius,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MEAN_RADIUS
-            ): mean_radius,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MEDIAN_RADIUS
-            ): median_radius,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.CONVEX_AREA
-            ): convex_area,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MIN_FERET_DIAMETER
-            ): min_feret_diameter,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.MAX_FERET_DIAMETER
-            ): max_feret_diameter,
-            _shape_feature(
-                MeasureObjectSizeShapeModule.MeasurementFeature.EQUIVALENT_DIAMETER
-            ): region_props.equivalent_diameter,
-        }
-        if self.calculate_advanced:
-            phase_started_at = time.perf_counter()
-            features.update(_advanced_2d_features(region_props))
-            runtime_profiler.log(
-                "moss_advanced_features",
-                time.perf_counter() - phase_started_at,
-                function="measure_object_size_shape",
-            )
-        if self.calculate_zernikes:
-            phase_started_at = time.perf_counter()
-            features.update(
-                _zernike_features(
-                    labels,
-                    measured_labels,
-                    backend_provider=self.zernike_backend_provider,
-                )
-            )
-            runtime_profiler.log(
-                "moss_zernike_features",
-                time.perf_counter() - phase_started_at,
-                function="measure_object_size_shape",
-                objects=nobjects,
-            )
-        runtime_profiler.log(
-            "moss_features_2d_total",
-            time.perf_counter() - total_started_at,
-            function="measure_object_size_shape",
-            objects=nobjects,
-        )
-        return (features, measured_labels)
+    runtime_profiler.log(
+        "moss_features_2d_total",
+        time.perf_counter() - total_started_at,
+        function="measure_object_size_shape",
+        objects=nobjects,
+    )
+    return (features, measured_labels)
 
-    def _feature_arrays_3d(self, labels: np.ndarray) -> ShapeFeatureArrays:
-        total_started_at = time.perf_counter()
-        capture_array_fixture(
-            "measure_object_size_shape_3d_input",
-            labels=labels,
-            calculate_advanced=np.asarray(self.calculate_advanced),
-            calculate_zernikes=np.asarray(self.calculate_zernikes),
-        )
-        shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
-            backend_provider=self.shape_backend_provider
-        )
-        features, measured_labels = shape_backend.feature_arrays_3d(
-            labels,
-            calculate_advanced=self.calculate_advanced,
-            spacing=self.feature_source_voxel_spacing.spacing_for_ndim(labels.ndim),
-        )
-        runtime_profiler.log(
-            "moss_features_3d_total",
-            time.perf_counter() - total_started_at,
-            function="measure_object_size_shape",
-            objects=int(measured_labels.size),
-        )
-        return features, measured_labels
+
+def _feature_arrays_3d(
+    labels: np.ndarray,
+    *,
+    calculate_advanced: bool,
+    calculate_zernikes: bool,
+    shape_backend_provider: BackendProviderInput,
+    feature_source_voxel_spacing: SourceVoxelSpacing,
+) -> ShapeFeatureArrays:
+    total_started_at = time.perf_counter()
+    capture_array_fixture(
+        "measure_object_size_shape_3d_input",
+        labels=labels,
+        calculate_advanced=np.asarray(calculate_advanced),
+        calculate_zernikes=np.asarray(calculate_zernikes),
+    )
+    shape_backend = ShapeMeasurementBackendStrategy.for_memory_type(
+        backend_provider=shape_backend_provider
+    )
+    features, measured_labels = shape_backend.feature_arrays_3d(
+        labels,
+        calculate_advanced=calculate_advanced,
+        spacing=feature_source_voxel_spacing.spacing_for_ndim(labels.ndim),
+    )
+    runtime_profiler.log(
+        "moss_features_3d_total",
+        time.perf_counter() - total_started_at,
+        function="measure_object_size_shape",
+        objects=int(measured_labels.size),
+    )
+    return features, measured_labels
 
 
 def apply_local_patch_offset(

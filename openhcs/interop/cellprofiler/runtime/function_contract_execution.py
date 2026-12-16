@@ -47,7 +47,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
 )
 
 # The compiled raw target is resolved before contract execution.
@@ -99,7 +99,7 @@ class CellProfilerContractCall(CallableContractContractCall):
         projected_image = RuntimeSliceProjection.full_stack_value(self.image)
         projected_kwargs = RuntimeSliceProjection.full_stack_kwargs(kwargs)
         label_value = projected_kwargs.get("labels")
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_full_stack_project_domains",
             time.perf_counter() - projection_started_at,
             function=self.callable_contract.function_name,
@@ -164,7 +164,7 @@ class CellProfilerContractCall(CallableContractContractCall):
                 "slice count that conflicts with the compiled projection: "
                 f"{len(slices)} != {projection.axis_size}."
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_pure_2d_prepare_slices",
             time.perf_counter() - prepare_started_at,
             function=self.callable_contract.function_name,
@@ -282,7 +282,7 @@ def execute_cellprofiler_function_contract(
         result = execution_mode.execute(
             processing_contract, call, dict(kwargs)
         )
-    CellProfilerRuntimeProfileLogger.log_module_profile(
+    log_module_profile(
         "cp_executor_execute",
         time.perf_counter() - execute_started_at,
         function=callable_contract.function_name,
