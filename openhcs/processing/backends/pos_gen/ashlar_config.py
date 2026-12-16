@@ -1,9 +1,15 @@
-"""Shared request records for Ashlar position generation."""
+"""Shared request records and execution helpers for Ashlar position generation."""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Tuple
+from typing import Any, List, Tuple
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,3 +79,85 @@ class AshlarPositionRequest:
                 window_size_factor=window_size_factor,
             ),
         )
+
+
+def calculate_initial_positions(
+    image_stack: Any,
+    grid_dims: Tuple[int, int],
+    overlap_ratio: float,
+    *,
+    array_factory: Callable[[list[list[float]]], Any] | None = None,
+) -> Any:
+    """Calculate initial grid positions in ``(y, x)`` coordinates from overlap ratio."""
+    _, grid_cols = grid_dims
+    tile_height, tile_width = image_stack.shape[1:3]
+    spacing_factor = 1.0 - overlap_ratio
+    positions = [
+        [
+            (tile_idx // grid_cols) * tile_height * spacing_factor,
+            (tile_idx % grid_cols) * tile_width * spacing_factor,
+        ]
+        for tile_idx in range(len(image_stack))
+    ]
+    if array_factory is not None:
+        return array_factory(positions)
+    return np.array(positions, dtype=float)
+
+
+def fallback_grid_positions(
+    image_stack: Any,
+    grid_dims: Tuple[int, int],
+    overlap_ratio: float,
+) -> List[Tuple[float, float]]:
+    """Return fallback ``(x, y)`` OpenHCS grid positions."""
+    _, grid_cols = grid_dims
+    tile_height, tile_width = image_stack.shape[1:3]
+    spacing_factor = 1.0 - overlap_ratio
+    return [
+        (
+            float((tile_idx % grid_cols) * tile_width * spacing_factor),
+            float((tile_idx // grid_cols) * tile_height * spacing_factor),
+        )
+        for tile_idx in range(len(image_stack))
+    ]
+
+
+def convert_ashlar_positions_to_openhcs(
+    ashlar_positions: Any,
+    *,
+    to_numpy: Callable[[Any], Any] | None = None,
+) -> List[Tuple[float, float]]:
+    """Convert Ashlar ``(y, x)`` coordinates to OpenHCS ``(x, y)`` tuples."""
+    if to_numpy is not None:
+        ashlar_positions = to_numpy(ashlar_positions)
+    return [
+        (float(ashlar_positions[tile_idx][1]), float(ashlar_positions[tile_idx][0]))
+        for tile_idx in range(len(ashlar_positions))
+    ]
+
+
+def run_ashlar_position_request(
+    request: AshlarPositionRequest,
+    *,
+    backend_label: str,
+    align_fn: Callable[[AshlarPositionRequest], Tuple[Any, List[Tuple[float, float]]]],
+    log_start: bool = True,
+) -> Tuple[Any, List[Tuple[float, float]]]:
+    """Run one Ashlar backend alignment with shared logging and grid fallback."""
+    grid_rows, grid_cols = request.grid_dimensions
+    if log_start:
+        logger.info(
+            f"{backend_label}: Processing {grid_rows}x{grid_cols} grid with {len(request.image_stack)} tiles"
+        )
+    try:
+        result_stack, positions = align_fn(request)
+        logger.info(f"{backend_label} algorithm completed successfully")
+    except Exception as exc:
+        logger.error(f"{backend_label} algorithm failed: {exc}")
+        logger.warning("Falling back to grid-based positioning")
+        positions = fallback_grid_positions(
+            request.image_stack, request.grid_dimensions, request.overlap_ratio
+        )
+        result_stack = request.image_stack
+    logger.info(f"{backend_label}: Completed processing {len(positions)} tile positions")
+    return result_stack, positions

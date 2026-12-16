@@ -28,6 +28,7 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_profile import RuntimePhaseProfiler
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
@@ -322,7 +323,7 @@ class RadialCVMissingValueAuthority:
 
 
 @dataclass(frozen=True)
-class IntensityDistributionProfiler:
+class IntensityDistributionProfiler(RuntimePhaseProfiler):
     """Bound profiler for object intensity-distribution measurement phases."""
 
     function_name: str

@@ -34,6 +34,24 @@ def _gpu_minmax_normalize_range(image: cle.Array) -> tuple:
     )
 
 
+def _gpu_minmax_normalize_array(
+    gpu_array: cle.Array, target_min: int, target_max: int
+) -> cle.Array:
+    """Normalize a 2D or 3D pyclesperanto array into ``[target_min, target_max]``."""
+    p_low, p_high = _gpu_minmax_normalize_range(gpu_array)
+    if p_high == p_low:
+        result = cle.create_like(gpu_array)
+        cle.set(result, target_min)
+        return result
+    gpu_clipped = cle.clip(gpu_array, min_intensity=p_low, max_intensity=p_high)
+    gpu_shifted = cle.subtract_image_from_scalar(gpu_clipped, scalar=p_low)
+    scale_factor = (target_max - target_min) / (p_high - p_low)
+    return cle.add_image_and_scalar(
+        cle.multiply_image_and_scalar(gpu_shifted, scalar=scale_factor),
+        scalar=target_min,
+    )
+
+
 @pyclesperanto_func
 def per_slice_minmax_normalize(
     image: cle.Array,
@@ -61,42 +79,13 @@ def per_slice_minmax_normalize(
         Normalized 3D pyclesperanto Array of shape (Z, Y, X) with dtype uint16
     """
     operations.require_stack(OPERATIONS, image)
-
-    # Build result by concatenating pairs of slices
-    result_slices = []
-
-    for z in range(image.shape[0]):
-        # Work directly with slice views - no copying needed
-        gpu_slice = image[z]  # Direct slice access
-
-        # Calculate min/max range for normalization (pure GPU)
-        p_low, p_high = _gpu_minmax_normalize_range(gpu_slice)
-
-        # Avoid division by zero
-        if p_high == p_low:
-            # Fill slice with target_min
-            gpu_result_slice = cle.create_like(gpu_slice)
-            cle.set(gpu_result_slice, target_min)
-            result_slices.append(gpu_result_slice)
-            continue
-
-        # All normalization operations stay on GPU using pure pyclesperanto
-        gpu_clipped = cle.clip(gpu_slice, min_intensity=p_low, max_intensity=p_high)
-        gpu_shifted = cle.subtract_image_from_scalar(gpu_clipped, scalar=p_low)
-
-        scale_factor = (target_max - target_min) / (p_high - p_low)
-        gpu_normalized = cle.add_image_and_scalar(
-            cle.multiply_image_and_scalar(gpu_shifted, scalar=scale_factor),
-            scalar=target_min,
-        )
-
-        result_slices.append(gpu_normalized)
-
-    # Concatenate slices back into 3D array using pairwise concatenation
+    result_slices = [
+        _gpu_minmax_normalize_array(image[z], target_min, target_max)
+        for z in range(image.shape[0])
+    ]
     result = result_slices[0]
     for i in range(1, len(result_slices)):
         result = cle.concatenate_along_z(result, result_slices[i])
-
     return result
 
 
@@ -122,27 +111,7 @@ def stack_minmax_normalize(
         Normalized 3D pyclesperanto Array of shape (Z, Y, X) with dtype uint16
     """
     operations.require_stack(OPERATIONS, image)
-
-    # Calculate global min/max range from entire stack (pure GPU)
-    p_low, p_high = _gpu_minmax_normalize_range(image)
-
-    # Avoid division by zero
-    if p_high == p_low:
-        result = cle.create_like(image)
-        cle.set(result, target_min)
-        return result
-
-    # All normalization operations stay on GPU using pure pyclesperanto
-    gpu_clipped = cle.clip(image, min_intensity=p_low, max_intensity=p_high)
-    gpu_shifted = cle.subtract_image_from_scalar(gpu_clipped, scalar=p_low)
-
-    scale_factor = (target_max - target_min) / (p_high - p_low)
-    gpu_normalized = cle.add_image_and_scalar(
-        cle.multiply_image_and_scalar(gpu_shifted, scalar=scale_factor),
-        scalar=target_min,
-    )
-
-    return gpu_normalized
+    return _gpu_minmax_normalize_array(image, target_min, target_max)
 
 
 @pyclesperanto_func
