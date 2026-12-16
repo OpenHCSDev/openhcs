@@ -11,7 +11,6 @@ from typing import ClassVar
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
-    ObjectCoreMeasurementFeature,
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -103,10 +102,6 @@ class CellProfilerObjectCoreMeasurementFeature(str, Enum):
     CENTER_X = "Location_Center_X"
     CENTER_Y = "Location_Center_Y"
     CENTER_Z = "Location_Center_Z"
-
-    @property
-    def core_feature(self) -> ObjectCoreMeasurementFeature:
-        return ObjectCoreMeasurementFeature[self.name]
 
 
 class CellProfilerImageAggregateStatistic(str, Enum):

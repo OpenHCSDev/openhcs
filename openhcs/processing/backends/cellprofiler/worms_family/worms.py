@@ -264,7 +264,7 @@ class UntangleWormsModule(
     ) -> WormLabelOutputStrategy:
         """Return the nominal output topology selected by the module settings."""
 
-        return WormLabelOutputStrategy.for_overlap_style(
+        return WormLabelOutputStrategy.for_enum_member(
             coerce_overlap_style(
                 required_setting_value(module, cls.overlap_style_setting)
             )

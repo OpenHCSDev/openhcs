@@ -68,12 +68,6 @@ class WormLabelOutputStrategy(
     overlap_style: ClassVar[OverlapStyle | None] = None
     callable_name: ClassVar[str]
 
-    @classmethod
-    def for_overlap_style(
-        cls, overlap_style: OverlapStyle
-    ) -> WormLabelOutputStrategy:
-        return cls.for_enum_member(overlap_style)
-
     @abstractmethod
     def select(
         self,
@@ -100,7 +94,7 @@ class UntangleWormsExecution:
         retain_nonoverlapping_outline: bool,
         overlapping_outline_colormap: str,
     ) -> RuntimeArrayData | AlignedImageStack:
-        strategy = WormLabelOutputStrategy.for_overlap_style(overlap_style)
+        strategy = WormLabelOutputStrategy.for_enum_member(overlap_style)
         selected = strategy.select(
             overlapping=(
                 _overlapping_worm_outline(
@@ -331,7 +325,7 @@ def _untangle_worms_output(
     resolved_style = coerce_overlap_style(overlap_style)
     if resolved_style is not expected_style:
         raise ValueError(
-            f"{WormLabelOutputStrategy.for_overlap_style(expected_style).callable_name} "
+            f"{WormLabelOutputStrategy.for_enum_member(expected_style).callable_name} "
             f"requires overlap_style={expected_style.value!r}, got "
             f"{resolved_style.value!r}."
         )
@@ -352,7 +346,7 @@ def _untangle_worms_output(
         inv_angles_covariance_matrix=inv_angles_covariance_matrix,
         radii_from_training=radii_from_training,
     )
-    labels = WormLabelOutputStrategy.for_overlap_style(resolved_style).select(
+    labels = WormLabelOutputStrategy.for_enum_member(resolved_style).select(
         overlapping=execution.labels.overlapping,
         nonoverlapping=execution.labels.nonoverlapping,
     )

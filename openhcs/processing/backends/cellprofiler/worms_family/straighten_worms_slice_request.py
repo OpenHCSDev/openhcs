@@ -26,10 +26,6 @@ class FlipMode(Enum):
     BOTTOM = "bottom_brightest"
     MANUAL = "flip_manually"
 
-    @property
-    def aligns_automatically(self) -> bool:
-        return self in {FlipMode.TOP, FlipMode.BOTTOM}
-
     def validate_headless_supported(self) -> None:
         if self is FlipMode.MANUAL:
             raise NotImplementedError("StraightenWorms manual flipping is interactive.")

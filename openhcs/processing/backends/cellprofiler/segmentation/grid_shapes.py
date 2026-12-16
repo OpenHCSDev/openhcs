@@ -341,10 +341,6 @@ class GridShapeContext(KeyedAutoRegistry, registry_key="registry_key"):
     diameter_choice: DiameterChoice = DiameterChoice.MANUAL
     circle_diameter: int = 20
 
-    @classmethod
-    def registered_context_types(cls) -> tuple[type[GridShapeContext], ...]:
-        return tuple(cls.__registry__.values())
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GridShapeRequest(GridShapeContext):

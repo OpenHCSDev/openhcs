@@ -19,7 +19,6 @@ from metaclass_registry import AutoRegisterMeta
 import numpy as np
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
-    OptionalSettingSymbol,
     optional_setting_value,
 )
 from openhcs.processing.backends.cellprofiler.image_processing.crop_contracts import (
@@ -67,10 +66,6 @@ class CropModule(CropModuleContractMixin):
             optional_setting_value(module, cls.removal_setting)
             or cls.RemovalMethod.NO.value
         )
-
-    @classmethod
-    def previous_cropping_image_name(cls, module: ModuleBlock) -> str | None:
-        return OptionalSettingSymbol(module, cls.previous_image_setting).value
 
 
 class CropShapeMaskStrategy(ABC, metaclass=AutoRegisterMeta):

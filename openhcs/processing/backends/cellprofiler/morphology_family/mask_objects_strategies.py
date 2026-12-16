@@ -56,12 +56,6 @@ class MaskObjectsOverlapHandlingStrategy(
     __enum_member_attr__ = "overlap_handling"
     overlap_handling: ClassVar[MaskObjectsOverlapHandling | None] = None
 
-    @classmethod
-    def for_choice(
-        cls, overlap_handling: MaskObjectsOverlapHandling
-    ) -> MaskObjectsOverlapHandlingStrategy:
-        return cls.for_enum_member(overlap_handling)
-
     @abstractmethod
     def apply(
         self,
@@ -186,12 +180,6 @@ class MaskObjectsNumberingStrategy(
     __enum_member_attr__ = "numbering"
     numbering: ClassVar[MaskObjectsNumberingChoice | None] = None
 
-    @classmethod
-    def for_choice(
-        cls, numbering: MaskObjectsNumberingChoice
-    ) -> MaskObjectsNumberingStrategy:
-        return cls.for_enum_member(numbering)
-
     @abstractmethod
     def apply(
         self, masked_labels: np.ndarray, *, nobjects: int
@@ -265,7 +253,7 @@ class MaskObjectsPlaneOperation:
                     source_ids=(), target_ids=()
                 ),
             )
-        masked_labels = MaskObjectsOverlapHandlingStrategy.for_choice(
+        masked_labels = MaskObjectsOverlapHandlingStrategy.for_enum_member(
             self.overlap_handling
         ).apply(
             label_image,
@@ -274,7 +262,7 @@ class MaskObjectsPlaneOperation:
             nobjects=nobjects,
             overlap_fraction=self.overlap_fraction,
         )
-        masked_labels, remaining_count = MaskObjectsNumberingStrategy.for_choice(
+        masked_labels, remaining_count = MaskObjectsNumberingStrategy.for_enum_member(
             self.numbering
         ).apply(masked_labels, nobjects=nobjects)
         return MaskObjectsPlaneResult(

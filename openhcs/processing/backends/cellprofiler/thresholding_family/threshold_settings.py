@@ -141,10 +141,10 @@ class RobustBackgroundThresholdSettings:
         low_chop = int(round(flat.size * self.lower_outlier_fraction))
         high_chop = flat.size - int(round(flat.size * self.upper_outlier_fraction))
         trimmed = flat if low_chop == 0 else flat[low_chop:high_chop]
-        center = RobustBackgroundCenterStrategy.for_averaging_method(
+        center = RobustBackgroundCenterStrategy.for_enum_member(
             self.averaging_method
         ).center(trimmed)
-        spread = RobustBackgroundSpreadStrategy.for_variance_method(
+        spread = RobustBackgroundSpreadStrategy.for_enum_member(
             self.variance_method
         ).spread(trimmed)
         return float(center + spread * self.number_of_deviations)

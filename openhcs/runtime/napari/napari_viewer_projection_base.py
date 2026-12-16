@@ -296,9 +296,6 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             return None
         return self.server.layer_route_state.route(route_key).title()
 
-    def layer_is_mounted(self, route_key: str) -> bool:
-        return self.mounted_layer(route_key) is not None
-
     def mounted_layer(self, route_key: str) -> NapariLayerHandle | None:
         route_handle = self.server.layer_route_state.route(route_key)
         if not route_handle.has_layer():

@@ -35,11 +35,6 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
     payload: RuntimeCallableArgument
     source_aliases: tuple[str, ...] = ()
 
-    @property
-    def has_source_identity(self) -> bool:
-        """Return whether this record names a CellProfiler source-image surface."""
-        return self.source_image_name is not None or bool(self.source_aliases)
-
     def source_image_pairs(self) -> tuple[CellProfilerSourceImagePair, ...]:
         """Return ordered pairwise source invocations for composed image payloads."""
         return tuple(

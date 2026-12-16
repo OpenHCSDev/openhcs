@@ -124,7 +124,7 @@ def fill_objects(
     label_array = object_label_dense_array(labels, dtype=np.int32)
     if label_array.max() == 0:
         return object_label_value_with_dense_labels(labels, label_array.copy())
-    filled_labels = FillObjectsModeStrategy.for_mode(mode).fill(
+    filled_labels = FillObjectsModeStrategy.for_enum_member(mode).fill(
         FillObjectsRequest(
             image=image,
             label_array=label_array,
@@ -233,7 +233,7 @@ def expand_or_shrink_objects(
             or reduced to points according to ``mode``.
     """
     labels_int = object_label_dense_array(labels, dtype=np.int32)
-    operation = ExpandShrinkOperationStrategy.for_mode(mode)
+    operation = ExpandShrinkOperationStrategy.for_enum_member(mode)
     result_labels = operation.apply(
         labels_int, iterations=iterations, fill_holes=fill_holes
     )

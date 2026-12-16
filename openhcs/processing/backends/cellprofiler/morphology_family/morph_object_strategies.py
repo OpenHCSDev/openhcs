@@ -269,12 +269,6 @@ class SplitOrMergeOperationStrategy(
     __enum_member_attr__ = "operation"
     operation: ClassVar[SplitOrMergeOperation]
 
-    @classmethod
-    def for_operation(
-        cls, operation: SplitOrMergeOperation
-    ) -> SplitOrMergeOperationStrategy:
-        return cls.for_enum_member(operation)
-
     @abstractmethod
     def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
         """Return output labels for the operation."""
