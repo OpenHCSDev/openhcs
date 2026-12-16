@@ -41,7 +41,6 @@ from openhcs.processing.backends.analysis.skan_axon_segmentation import (
     _filter_by_edge,
     _prune_skeleton,
     _remove_small_objects,
-    _segment_axons,
     _skeleton_mask_to_labels,
     _skeletonize_3d,
 )
@@ -49,7 +48,6 @@ from openhcs.processing.backends.analysis.skan_axon_summaries import (
     AxonAnalysisSummary,
     OutputMode,
     _compile_analysis_summary,
-    _create_output_array_2d,
 )
 
 logger = logging.getLogger(__name__)
@@ -142,8 +140,7 @@ def skan_axon_skeletonize_and_analyze(
             f"Expected 3D image, got {len(image_stack.shape)}D with shape {image_stack.shape}"
         )
 
-    if threshold_method == ThresholdMethod.MANUAL and threshold_value is None:
-        raise ValueError("threshold_value required when threshold_method=MANUAL")
+    threshold_method.validate_threshold_value(threshold_value)
 
     logger.info(
         f"Starting skan axon analysis: {image_stack.shape} image (ndim={image_stack.ndim}, dtype={image_stack.dtype})"
@@ -154,7 +151,7 @@ def skan_axon_skeletonize_and_analyze(
     )
 
     # Step 1: Segmentation/Thresholding
-    binary_stack = _segment_axons(image_stack, threshold_method, threshold_value)
+    binary_stack = threshold_method.segment(image_stack, threshold_value)
 
     # Step 2: Noise removal
     if min_object_size > 0:
@@ -194,8 +191,8 @@ def skan_axon_skeletonize_and_analyze(
             slice_skeleton = skeleton_stack[z]
 
             # Create visualization for this slice
-            visualization = _create_output_array_2d(
-                slice_image, slice_binary, slice_skeleton, skeleton_visualization_mode
+            visualization = skeleton_visualization_mode.render_2d(
+                slice_image, slice_binary, slice_skeleton
             )
             skeleton_visualizations.append(visualization)
 

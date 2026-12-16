@@ -51,10 +51,67 @@ class CombinationChoice(Enum):
     ANY = "Flag if any fail"
     ALL = "Flag if all fail"
 
+def _image_measurement_bounds(
+    values: np.ndarray, feature_name: str
+) -> tuple[float, float] | None:
+    if values.size != 1:
+        raise ValueError(
+            "FlagImage whole-image criteria require exactly one value; "
+            f"{feature_name!r} produced {values.size}."
+        )
+    value = float(values[0])
+    return value, value
+
+
+def _average_object_measurement_bounds(
+    values: np.ndarray, feature_name: str
+) -> tuple[float, float] | None:
+    if values.size == 0:
+        return None
+    value = float(np.mean(values))
+    return value, value
+
+
+def _all_objects_measurement_bounds(
+    values: np.ndarray, feature_name: str
+) -> tuple[float, float] | None:
+    if values.size == 0:
+        return None
+    return float(np.min(values)), float(np.max(values))
+
+
 class MeasurementSource(Enum):
-    IMAGE = "Whole-image measurement"
-    AVERAGE_OBJECT = "Average measurement for all objects in each image"
-    ALL_OBJECTS = "Measurements for all objects in each image"
+    is_whole_image: bool
+    _bounds: Callable[[np.ndarray, str], tuple[float, float] | None]
+
+    def __new__(
+        cls,
+        value: str,
+        is_whole_image: bool,
+        bounds_fn: Callable[[np.ndarray, str], tuple[float, float] | None],
+    ) -> MeasurementSource:
+        obj = object.__new__(cls)
+        obj._value_ = value
+        obj.is_whole_image = is_whole_image
+        obj._bounds = bounds_fn
+        return obj
+
+    IMAGE = ("Whole-image measurement", True, _image_measurement_bounds)
+    AVERAGE_OBJECT = (
+        "Average measurement for all objects in each image",
+        False,
+        _average_object_measurement_bounds,
+    )
+    ALL_OBJECTS = (
+        "Measurements for all objects in each image",
+        False,
+        _all_objects_measurement_bounds,
+    )
+
+    def bounds(
+        self, values: np.ndarray, feature_name: str
+    ) -> tuple[float, float] | None:
+        return self._bounds(values, feature_name)
 
 @dataclass(frozen=True, slots=True)
 class FlagImageSettingField:
@@ -241,9 +298,7 @@ class FlagCriterion(FlagImageSettingRow):
     )
 
     def values(self, measurement_tables: tuple[MeasurementTable, ...]) -> np.ndarray:
-        object_name = (
-            None if self.source is MeasurementSource.IMAGE else self.object_name
-        )
+        object_name = None if self.source.is_whole_image else self.object_name
         indexed = MeasurementFeatureQuery(
             self.feature_name,
             object_name=object_name,
@@ -258,25 +313,12 @@ class FlagCriterion(FlagImageSettingRow):
         )
 
     def fails(self, measurement_tables: tuple[MeasurementTable, ...]) -> bool:
-        values = self.values(measurement_tables)
-        if self.source is MeasurementSource.IMAGE:
-            if values.size != 1:
-                raise ValueError(
-                    "FlagImage whole-image criteria require exactly one value; "
-                    f"{self.feature_name!r} produced {values.size}."
-                )
-            minimum = maximum = float(values[0])
-        elif values.size == 0:
+        bounds = self.source.bounds(
+            self.values(measurement_tables), self.feature_name
+        )
+        if bounds is None:
             return True
-        elif self.source is MeasurementSource.AVERAGE_OBJECT:
-            minimum = maximum = float(np.mean(values))
-        elif self.source is MeasurementSource.ALL_OBJECTS:
-            minimum = float(np.min(values))
-            maximum = float(np.max(values))
-        else:
-            raise NotImplementedError(
-                f"Unsupported FlagImage measurement source {self.source.value!r}."
-            )
+        minimum, maximum = bounds
         return bool(
             (self.check_minimum and minimum < self.minimum_value)
             or (self.check_maximum and maximum > self.maximum_value)
