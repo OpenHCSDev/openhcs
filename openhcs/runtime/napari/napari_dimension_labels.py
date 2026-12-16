@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import logging
 
-from arraypipe.axes.viewer_component_metadata import ViewerComponentNameMetadata
-from arraypipe.axes.viewer_component_system import ComponentValues
 
 from openhcs.runtime.napari.napari_axis_presentation import (
     DimensionLabelMap,
@@ -11,7 +9,6 @@ from openhcs.runtime.napari.napari_axis_presentation import (
     NapariDimensionLayerState,
 )
 from openhcs.runtime.napari.napari_server_host import NapariViewerServerHost
-from openhcs.runtime.napari.napari_streaming_handlers import NapariLayerHandle
 from openhcs.runtime.napari.napari_viewer_models import (
     ActiveNonOpenHCSLayerRoute,
     ActiveStreamRoute,
@@ -27,23 +24,41 @@ from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 logger = logging.getLogger(__name__)
 
 
-class NapariDimensionLabelStore:
-    """Store semantic axis labels for one streamed layer route."""
+class NapariDimensionLabelOverlayController:
+    """Store, resolve, and apply Napari dimension labels and overlay text."""
 
     def __init__(self, server: NapariViewerServerHost) -> None:
         self.server = server
+        self._dimension_label_handler_connected = False
+        self._layer_selection_handler_connected = False
 
-    def apply(
+    def store_labels(
         self,
         presentation: NapariAxisPresentation,
         *,
         display_config: NapariDisplaySettings | None = None,
     ) -> tuple[str, ...] | None:
-        self._validate_payload_axis_labels(presentation.payload_axis_labels)
+        """Validate and store semantic axis labels for one streamed layer route."""
+        invalid_labels = [
+            label for label in presentation.payload_axis_labels if not isinstance(label, str)
+        ]
+        if invalid_labels:
+            raise TypeError(
+                "payload_axis_labels must contain semantic axis-name strings; "
+                f"got {invalid_labels!r}."
+            )
         axis_projection = presentation.projection
-        self._validate_axis_offsets(axis_projection.axis_offsets)
+        invalid_offsets = [
+            offset for offset in axis_projection.axis_offsets if not isinstance(offset, int)
+        ]
+        if invalid_offsets:
+            raise TypeError(
+                "axis_offsets must contain integer coordinate offsets; "
+                f"got {invalid_offsets!r}."
+            )
         axis_labels = presentation.axis_labels
-        scalar_labels = self.server.component_name_metadata.scalar_labels(
+        component_names_metadata = self.server.component_name_metadata
+        scalar_labels = component_names_metadata.scalar_labels(
             axis_projection.scalar_component_values
         )
         route = self.server.layer_route_state.route(presentation.route_key)
@@ -55,11 +70,13 @@ class NapariDimensionLabelStore:
                 axis_labels,
                 axis_projection.projected_axis_components,
             )
-            labels: DimensionLabelMap = self._dimension_labels(
-                axis_projection.projected_axis_components,
-                axis_projection.component_values,
-                self.server.component_name_metadata,
-            )
+            labels: DimensionLabelMap = {
+                component: component_names_metadata.axis_labels(
+                    component,
+                    axis_projection.component_values[component],
+                )
+                for component in axis_projection.projected_axis_components
+            }
         else:
             labels = {}
         route.set_dimension_state(
@@ -72,47 +89,6 @@ class NapariDimensionLabelStore:
         )
         return axis_labels
 
-    @staticmethod
-    def _validate_payload_axis_labels(payload_axis_labels: tuple[str, ...]) -> None:
-        invalid_labels = [
-            label for label in payload_axis_labels if not isinstance(label, str)
-        ]
-        if invalid_labels:
-            raise TypeError(
-                "payload_axis_labels must contain semantic axis-name strings; "
-                f"got {invalid_labels!r}."
-            )
-
-    @staticmethod
-    def _validate_axis_offsets(axis_offsets: tuple[int, ...]) -> None:
-        invalid_offsets = [
-            offset for offset in axis_offsets if not isinstance(offset, int)
-        ]
-        if invalid_offsets:
-            raise TypeError(
-                "axis_offsets must contain integer coordinate offsets; "
-                f"got {invalid_offsets!r}."
-            )
-
-    def _dimension_labels(
-        self,
-        active_projected_axis_components: tuple[str, ...],
-        active_component_values: ComponentValues,
-        component_names_metadata: ViewerComponentNameMetadata,
-    ) -> DimensionLabelMap:
-        dimension_labels = {}
-        for component in active_projected_axis_components:
-            values = active_component_values[component]
-            dimension_labels[component] = component_names_metadata.axis_labels(
-                component,
-                values,
-            )
-        return dimension_labels
-
-
-class ViewerNdimMixin:
-    """Own the _viewer_ndim declarations."""
-
     def _viewer_ndim(self) -> int:
         ndim = self.server.viewer.dims.ndim
         try:
@@ -120,23 +96,24 @@ class ViewerNdimMixin:
         except (TypeError, ValueError):
             raise TypeError(f"Napari viewer dims.ndim must be int-like, got {ndim!r}.")
 
-
-class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
-    """Resolve which route currently owns Napari dimension labels."""
-
-    def __init__(self, server: NapariViewerServerHost) -> None:
-        self.server = server
-
-    def resolve(
+    def resolve_route(
         self,
         updated_route_key: str | None = None,
     ) -> NapariDimensionLabelRouteResolution:
+        """Resolve which route currently owns Napari dimension labels."""
         viewer_ndim = self._viewer_ndim()
-        current_step = self._viewer_current_step()
+        current_step = tuple(int(step) for step in self.server.viewer.dims.current_step)
         selected_route_key = None
         active_layer = self.server.viewer.layers.selection.active
         if active_layer is not None:
-            selected_route_key = self._route_key_for_layer(active_layer)
+            selected_route_key = next(
+                (
+                    layer_key
+                    for layer_key, layer in self.server.layer_route_state.layers.items()
+                    if layer is active_layer
+                ),
+                None,
+            )
             if selected_route_key is None:
                 return ActiveNonOpenHCSLayerRoute.resolution()
 
@@ -147,13 +124,12 @@ class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
         ):
             return UpdatedOpenHCSLayerRoute.resolution(updated_route_key)
 
-        if selected_route_key is not None:
-            if self._route_matches_viewer_context(
-                selected_route_key,
-                viewer_ndim,
-                current_step,
-            ):
-                return SelectedOpenHCSLayerRoute.resolution(selected_route_key)
+        if selected_route_key is not None and self._route_matches_viewer_context(
+            selected_route_key,
+            viewer_ndim,
+            current_step,
+        ):
+            return SelectedOpenHCSLayerRoute.resolution(selected_route_key)
 
         route_key = self.server.layer_route_state.active_dimension_label_route
         if route_key is not None and self._route_matches_viewer_context(
@@ -161,17 +137,17 @@ class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
         ):
             return ActiveStreamRoute.resolution(route_key)
 
-        route_key = self._latest_compatible_route(viewer_ndim, current_step)
-        if route_key is not None:
-            return CompatibleStreamRoute.resolution(route_key)
+        for route_key in reversed(
+            tuple(self.server.layer_route_state.layer_dimension_states)
+        ):
+            if self._route_matches_viewer_context(
+                route_key,
+                viewer_ndim,
+                current_step,
+            ):
+                return CompatibleStreamRoute.resolution(route_key)
 
         return MissingRoute.resolution()
-
-    def _route_key_for_layer(self, active_layer: NapariLayerHandle) -> str | None:
-        for layer_key, layer in self.server.layer_route_state.layers.items():
-            if layer is active_layer:
-                return layer_key
-        return None
 
     def _route_matches_viewer_context(
         self,
@@ -181,10 +157,7 @@ class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
     ) -> bool:
         route_state = self.server.layer_route_state
         route = route_state.route(route_key)
-        if (
-            not route.has_layer()
-            or not route.layer().visible
-        ):
+        if not route.has_layer() or not route.layer().visible:
             return False
         state = route.dimension_state()
         axis_labels = state.axis_labels
@@ -194,38 +167,6 @@ class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
             and len(axis_labels) == viewer_ndim
             and state.describes_current_step(current_step, viewer_axis_origins)
         )
-
-    def _latest_compatible_route(
-        self,
-        viewer_ndim: int,
-        current_step: tuple[int, ...],
-    ) -> str | None:
-        route_keys = tuple(self.server.layer_route_state.layer_dimension_states)
-        for route_key in reversed(route_keys):
-            if self._route_matches_viewer_context(
-                route_key,
-                viewer_ndim,
-                current_step,
-            ):
-                return route_key
-        return None
-
-    def _viewer_current_step(self) -> tuple[int, ...]:
-        return tuple(int(step) for step in self.server.viewer.dims.current_step)
-
-
-class NapariDimensionLabelOverlayController(ViewerNdimMixin):
-    """Apply resolved dimension labels and overlay text to the viewer."""
-
-    def __init__(
-        self,
-        server: NapariViewerServerHost,
-        route_resolver: NapariDimensionLabelRouteResolver,
-    ) -> None:
-        self.server = server
-        self.route_resolver = route_resolver
-        self._dimension_label_handler_connected = False
-        self._layer_selection_handler_connected = False
 
     def setup_for_layer(self, layer_key: str) -> None:
         if not self.server.viewer:
@@ -237,7 +178,7 @@ class NapariDimensionLabelOverlayController(ViewerNdimMixin):
             return
 
         self._connect_handlers()
-        resolution = self.route_resolver.resolve(layer_key)
+        resolution = self.resolve_route(layer_key)
         if resolution.source.unresolved:
             if self._apply_axis_labels(layer_key, state):
                 route.activate_dimension_labels()
@@ -297,7 +238,7 @@ class NapariDimensionLabelOverlayController(ViewerNdimMixin):
         if not self.server.viewer:
             return
         self._connect_handlers()
-        self._apply_resolution(self.route_resolver.resolve())
+        self._apply_resolution(self.resolve_route())
 
     def _apply_resolution(
         self,

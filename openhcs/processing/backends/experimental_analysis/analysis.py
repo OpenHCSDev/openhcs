@@ -27,7 +27,9 @@ from openhcs.processing.backends.experimental_analysis.plate_averaging import (
     location_values,
     result_format_strategy,
 )
-from openhcs.processing.backends.experimental_analysis.plate_layout_readers import PlateLayoutBuilder
+from openhcs.processing.backends.experimental_analysis.plate_layout_parser import (
+    parse_plate_layout,
+)
 
 
 def read_results(results_path: str, scope: Optional[str] = None) -> pd.DataFrame:
@@ -38,7 +40,7 @@ def read_results(results_path: str, scope: Optional[str] = None) -> pd.DataFrame
 def read_plate_layout(config_path, sheet_name: str = "drug_curve_map"):
     xls = pd.ExcelFile(config_path)
     df = pd.read_excel(xls, sheet_name, index_col=0, header=None)
-    return PlateLayoutBuilder().parse(df.dropna(how="all"))
+    return parse_plate_layout(df.dropna(how="all"))
 
 
 def create_plates_dict(raw_df, scope=None):

@@ -1,9 +1,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import pandas as pd
+
+from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
+
+from openhcs.processing.backends.experimental_analysis.layout_rows import (
+    ExperimentalLayoutRowRole,
+)
+
+_PER_WELL_TRUE_STRINGS = BOOL_TRUE_STRINGS | {"enabled"}
+_PER_WELL_DATAPOINT_LABELS = (
+    "per well datapoints",
+    "per well datapoint",
+    "individual wells",
+    "individual well",
+)
 
 
 
@@ -130,59 +143,79 @@ class PlateLayoutRoleState:
         self.wells_aligned += self.wells
         self.wells = None
 
-    def for_control_finalize_control_positions(self) -> None:
-        """Handle control presence for PlateLayoutRoleReader.finalize_control_positions."""
+    def finalize_control_positions(self, replicate_count: int) -> None:
         if self.wells is not None and self.wells_aligned is None:
             self.wells_aligned = self.wells
-
-    def populate_control_positions(self, owner: PlateLayoutRoleReader) -> None:
-        """Handle control presence for PlateLayoutRoleReader.finalize_control_positions."""
+        self.wells = None
         if self.wells_aligned is None:
             self.positions = None
             return
-        self.positions = {'N' + str(i + 1): [] for i in range(owner.state.N)}
+        self.positions = {f"N{i + 1}": [] for i in range(replicate_count)}
         if self.positions_replicates is not None:
             for index in range(len(self.wells_aligned)):
-                replicate = 'N' + str(self.positions_replicates[index])
-                self.positions[replicate].append((self.wells_aligned[index], self.groups[index]))
+                replicate = f"N{self.positions_replicates[index]}"
+                self.positions[replicate].append(
+                    (self.wells_aligned[index], self.groups[index])
+                )
             return
-        for replicate in self.positions.keys():
+        for replicate in self.positions:
             for index in range(len(self.wells_aligned)):
-                self.positions[replicate].append((self.wells_aligned[index], self.groups[index]))
+                self.positions[replicate].append(
+                    (self.wells_aligned[index], self.groups[index])
+                )
 
+    def finalize_excluded_positions(self, replicate_count: int) -> None:
+        if not self.has_aligned_exclusion_columns:
+            self.positions = None
+            return
+        self.positions = {f"N{i + 1}": [] for i in range(replicate_count)}
+        filtered_wells = [
+            well for well in self.wells_aligned if well != "Exclude Wells"
+        ]
+        filtered_groups = [group for group in self.groups if group != "Plate Group"]
+        filtered_replicates = [
+            replicate
+            for replicate in self.positions_replicates
+            if replicate != "Group N" and isinstance(replicate, (int, float))
+        ]
+        for well, group, replicate in zip(
+            filtered_wells, filtered_groups, filtered_replicates
+        ):
+            replicate_key = f"N{int(replicate)}"
+            if replicate_key in self.positions:
+                self.positions[replicate_key].append((well, group))
+        self.wells = None
 
-@dataclass(slots=True)
-class PlateLayoutState:
-    layout: dict
-    condition: object = None
-    doses: object = None
-    wells: object = None
-    plate_groups: object = None
-    N: Optional[int] = None
-    specific_N: Optional[int] = None
-    scope: object = None
-    per_well_datapoints: bool = False
-    conditions: list = None
-    control: PlateLayoutRoleState = None
-    excluded: PlateLayoutRoleState = None
-
-    def __post_init__(self):
-        if self.conditions is None:
-            self.conditions = []
-        if self.control is None:
-            self.control = PlateLayoutRoleState()
-        if self.excluded is None:
-            self.excluded = PlateLayoutRoleState()
-
-    def result(self):
-        return (
-            self.scope,
-            self.layout,
-            self.conditions,
-            self.control.positions,
-            self.excluded.positions,
-            self.per_well_datapoints,
+    def read_role_row(
+        self,
+        row: PlateLayoutRow,
+        *,
+        well_labels: tuple[str, ...],
+        content_match: bool,
+        well_name_match_only: bool = False,
+    ) -> bool:
+        """Consume a plate-group, well, or replicate-alignment row for this role."""
+        is_plate_group = (
+            row.marker_is("plate group") if content_match else row.name_is("plate group")
         )
+        if is_plate_group and self.has_wells:
+            self.append_groups(row.values)
+            return True
+        is_well_row = (
+            any(row.name_is(label) for label in well_labels)
+            if well_name_match_only
+            else row.marker_is(*well_labels)
+        )
+        if is_well_row and row.has_values:
+            self.append_wells(row.values)
+            return True
+        is_group_row = (
+            row.marker_is("group n") if content_match else row.name_is("group n")
+        )
+        if is_group_row and self.has_wells:
+            self.align_current_wells(row.values)
+            return True
+        return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,87 +255,103 @@ class PlateLayoutRow:
         return self.row.iloc[1]
 
 
-@dataclass(frozen=True, slots=True)
-class PlateLayoutRoleRowReader:
-    """Row-and-role-scoped reader for control and excluded plate-layout directives."""
+def parse_plate_layout(df):
+    """Parse an experimental plate-layout worksheet into scope, layout, and role maps."""
+    layout: dict = {}
+    condition = None
+    doses = None
+    wells = None
+    replicate_count: int | None = None
+    specific_n: int | None = None
+    scope = None
+    per_well_datapoints = False
+    conditions: list = []
+    control = PlateLayoutRoleState()
+    excluded = PlateLayoutRoleState()
 
-    row: PlateLayoutRow
-    role: PlateLayoutRoleState
-
-    def read_plate_group(self, content_match: bool = True) -> bool:
-        is_plate_group = (
-            self.row.marker_is("plate group")
-            if content_match
-            else self.row.name_is("plate group")
-        )
-        if not (is_plate_group and self.role.has_wells):
-            return False
-        self.role.append_groups(self.row.values)
-        return True
-
-    def read_wells(
-        self,
-        labels: tuple[str, ...],
-        name_match_only: bool = False,
-    ) -> bool:
-        is_well_row = (
-            any(self.row.name_is(label) for label in labels)
-            if name_match_only
-            else self.row.marker_is(*labels)
-        )
-        if not (is_well_row and self.row.has_values):
-            return False
-        self.role.append_wells(self.row.values)
-        return True
-
-    def read_replicates(self, content_match: bool = True) -> bool:
-        is_group_row = (
-            self.row.marker_is("group n")
-            if content_match
-            else self.row.name_is("group n")
-        )
-        if not (is_group_row and self.role.has_wells):
-            return False
-        self.role.align_current_wells(self.row.values)
-        return True
-
-
-class PlateLayoutRoleReader:
-    def __init__(self, state: PlateLayoutState):
-        self.state = state
-
-    def finalize_control_positions(self) -> None:
-        control = self.state.control
-        control.for_control_finalize_control_positions()
-        control.wells = None
-        control.populate_control_positions(self)
-
-    def finalize_excluded_positions(self) -> None:
-        excluded = self.state.excluded
-        if not excluded.has_aligned_exclusion_columns:
-            excluded.positions = None
-            return
-
-        excluded.positions = {"N" + str(i + 1): [] for i in range(self.state.N)}
-        filtered_wells = [
-            well for well in excluded.wells_aligned if well != "Exclude Wells"
-        ]
-        filtered_groups = [group for group in excluded.groups if group != "Plate Group"]
-        filtered_replicates = [
-            replicate
-            for replicate in excluded.positions_replicates
-            if replicate != "Group N" and isinstance(replicate, (int, float))
-        ]
-
-        for index in range(
-            min(len(filtered_wells), len(filtered_groups), len(filtered_replicates))
+    for _index, pandas_row in df.iterrows():
+        row = PlateLayoutRow.from_pandas_row(pandas_row)
+        name_role = ExperimentalLayoutRowRole(row.row_name)
+        if ExperimentalLayoutRowRole(row.row_content).is_replicate_count or name_role.is_replicate_count:
+            replicate_count = int(
+                row.row.iloc[0] if name_role.is_replicate_count else row.row.iloc[1]
+            )
+            for replicate_index in range(replicate_count):
+                layout[f"N{replicate_index + 1}"] = {}
+            continue
+        if row.marker_is("scope", "microscope"):
+            scope = row.parameter_value()
+        if row.marker_is(*_PER_WELL_DATAPOINT_LABELS):
+            value = (
+                row.row.iloc[0]
+                if any(row.name_is(label) for label in _PER_WELL_DATAPOINT_LABELS)
+                else row.row.iloc[1]
+            )
+            per_well_datapoints = str(value).lower().strip() in _PER_WELL_TRUE_STRINGS
+        if control.read_role_row(
+            row,
+            well_labels=("control", "control well"),
+            content_match=False,
+            well_name_match_only=True,
+        ) or excluded.read_role_row(
+            row,
+            well_labels=("exclude wells", "excluded wells", "exclude"),
+            content_match=True,
         ):
-            replicate_key = "N" + str(int(filtered_replicates[index]))
-            if replicate_key in excluded.positions:
-                excluded.positions[replicate_key].append(
-                    (filtered_wells[index], filtered_groups[index])
+            continue
+        if row.marker_is("condition"):
+            control.finalize_control_positions(replicate_count)
+            excluded.finalize_excluded_positions(replicate_count)
+            condition = row.row.iloc[0]
+            for replicate_index in range(replicate_count):
+                layout[f"N{replicate_index + 1}"].setdefault(condition, {})
+            conditions.append(condition)
+        if row.name_is("dose"):
+            doses = row.values
+        if name_role.is_well_all_replicates:
+            wells = row.values
+            specific_n = None
+        specific_replicate = name_role.specific_replicate
+        if specific_replicate is not None:
+            if replicate_count is None or not 1 <= specific_replicate <= replicate_count:
+                raise ValueError(
+                    f"well row {row.row_name!r} selects replicate "
+                    f"{specific_replicate} outside 1..{replicate_count}"
                 )
-        excluded.wells = None
+            specific_n = specific_replicate
+            wells = row.values
+        if row.name_is("plate group"):
+            plate_groups = row.values
+            if specific_n is not None:
+                replicates: tuple[int, ...] | range = (specific_n,)
+            elif replicate_count is not None:
+                replicates = range(1, replicate_count + 1)
+            else:
+                raise ValueError("plate layout assignments require replicate count N")
+            assignment_columns = (doses, wells, plate_groups)
+            if any(values is None for values in assignment_columns):
+                raise ValueError(
+                    "plate layout assignments require dose, well, and plate group rows"
+                )
+            cardinalities = tuple(len(values) for values in assignment_columns)
+            if len(set(cardinalities)) != 1:
+                raise ValueError(
+                    "plate layout dose, well, and plate group rows require equal "
+                    f"column counts; received {cardinalities}"
+                )
+            for replicate in replicates:
+                condition_values = layout[f"N{replicate}"][condition]
+                for dose, well, plate_group in zip(*assignment_columns, strict=True):
+                    condition_values.setdefault(dose, []).append((well, plate_group))
+
+    return (
+        scope,
+        layout,
+        conditions,
+        control.positions,
+        excluded.positions,
+        per_well_datapoints,
+    )
 
 
 def apply_excluded_positions_to_experiment_locations(
