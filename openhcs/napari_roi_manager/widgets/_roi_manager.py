@@ -18,7 +18,6 @@ from qtpy import QtWidgets as QtW
 from metaclass_registry import AutoRegisterMeta
 from roifile import roiread, roiwrite
 
-from openhcs.napari_roi_manager._dataclasses import RoiData, RoiTuple
 from textwrap import wrap
 from qtpy import QtGui
 
@@ -26,6 +25,81 @@ import struct
 import warnings
 from numpy.typing import NDArray
 from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
+
+from dataclasses import dataclass, field
+from typing import Any
+from python_introspect import to_jsonable
+import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+
+@dataclass(frozen=True)
+class RoiData:
+    data: list[NDArray[np.number]] = field(default_factory=list)
+    shape_type: list[ShapeType] = field(default_factory=list)
+    names: list[str] | None = field(default_factory=lambda: None)
+    features: dict[str, list[Any]] | None = field(default_factory=lambda: None)
+
+    def __post_init__(self) -> None:
+        row_count = len(self.data)
+        if len(self.shape_type) != row_count:
+            raise ValueError(f"ROI shape types must contain {row_count} values")
+        if any(not isinstance(shape_type, ShapeType) for shape_type in self.shape_type):
+            raise TypeError("ROI shape types must be Napari ShapeType members")
+        if self.names is not None and len(self.names) != row_count:
+            raise ValueError(f"ROI names must contain {row_count} values")
+        if self.features is None:
+            return
+        for column, values in self.features.items():
+            if not isinstance(column, str):
+                raise TypeError("ROI feature column names must be strings")
+            if isinstance(values, (str, bytes)) or len(values) != row_count:
+                raise ValueError(
+                    f"ROI feature column {column!r} must contain {row_count} values"
+                )
+
+    def to_json_dict(self) -> dict[str, Any]:
+        """Convert RoiData to a JSON serializable dictionary."""
+        data = [d.tolist() for d in self.data]
+        out = {
+            "data": data,
+            "shape_type": [shape_type.value for shape_type in self.shape_type],
+        }
+        if self.names is not None:
+            out["names"] = self.names
+        if self.features is not None:
+            out["features"] = {
+                column: to_jsonable(list(values))
+                for column, values in self.features.items()
+            }
+        return out
+
+    @classmethod
+    def from_json_dict(cls, js: dict[str, Any]) -> RoiData:
+        """Create RoiData from a JSON serializable dictionary."""
+        data = [np.array(d) for d in js["data"]]
+        shape_type = [ShapeType(value) for value in js["shape_type"]]
+        names = js.get("names")
+        features = js.get("features")
+        if features is not None and not isinstance(features, dict):
+            raise TypeError("ROI JSON features must be a column mapping")
+        return RoiData(
+            data,
+            shape_type=shape_type,
+            names=names,
+            features=features,
+        )
+
+@dataclass
+class RoiTuple:
+    data: NDArray[np.number]
+    shape_type: ShapeType
+    name: str | None = None
+    multidim: tuple[int, ...] = ()
+
+    def __post_init__(self):
+        self.data = np.asarray(self.data)
+        if not isinstance(self.shape_type, ShapeType):
+            raise TypeError("ROI shape type must be a Napari ShapeType member")
+
 
 
 class QRoiManagerButtons(QtW.QWidget):

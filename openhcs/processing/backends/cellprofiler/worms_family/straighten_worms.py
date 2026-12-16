@@ -80,7 +80,437 @@ from openhcs.processing.backends.cellprofiler.worms_family.straighten_worms_slic
     StraightenWormsSliceRequest,
     WormTrainingFileSettingsMixin,
 )
-from openhcs.processing.backends.cellprofiler.worms_family.worms import UntangleWormsModule
+
+from arraypipe.measurements.qualified_measurement_rows import (
+    MeasurementRowQualifier,
+    QualifiedMeasurementColumnarRows,
+)
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import CurrentPayloadMeasurementRecordMixin
+from openhcs.interop.cellprofiler.settings_binder import (
+    SettingsBinder,
+    parse_cellprofiler_float,
+)
+from typing import Callable, ClassVar
+from xml.dom.minidom import parse
+from python_introspect import set_signature_analysis_target
+from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
+from openhcs.interop.cellprofiler.runtime.output_record_request import (
+CellProfilerOutputRecordRequest,
+)
+from openhcs.processing.backends.cellprofiler.worms_family.worms_execution import (
+    OverlapStyle,
+    _execute_untangle_worms,
+    coerce_overlap_style,
+)
+
+class UntangleWormsModule(
+    WormTrainingFileSettingsMixin,
+    CurrentPayloadMeasurementRecordMixin,
+    MeasurementArtifactOutputModule,
+    LabelDimensionObjectArtifactOutputModule,
+):
+    module_name = "UntangleWorms"
+    function_name = "untangle_worms"
+
+    @classmethod
+    def declared_function_names(cls) -> tuple[str, ...]:
+        return tuple(
+            dict.fromkeys(
+                (
+                    cls.function_name,
+                    *(style.callable_name for style in OverlapStyle),
+                )
+            )
+        )
+
+    calculated_measurement_feature_prefixes = (
+        ("worm",),
+        ("fat", "regions"),
+        ("mean", "fat", "regions"),
+    )
+    input_image_setting = SettingNameFamily(
+        "Select the input binary image", aliases=("Select the input image",)
+    )
+    overlapping_objects_setting = "Name the output overlapping worm objects"
+    nonoverlapping_objects_setting = "Name the output non-overlapping worm objects"
+    overlap_style_setting = "Overlap style"
+    num_control_points_setting = "Number of control points"
+    overlapping_object_output_binding = SettingToKeywordBinding.output(
+        overlapping_objects_setting, ObjectLabelsArtifactType
+    )
+    nonoverlapping_object_output_binding = SettingToKeywordBinding.output(
+        nonoverlapping_objects_setting, ObjectLabelsArtifactType
+    )
+    retain_overlapping_outline_setting = "Retain outlines of the overlapping objects?"
+    overlapping_outline_colormap_setting = "Outline colormap?"
+    overlapping_outline_name_setting = "Name the overlapped outline image"
+    retain_nonoverlapping_outline_setting = (
+        "Retain outlines of the non-overlapping worms?"
+    )
+    nonoverlapping_outline_name_setting = "Name the non-overlapped outlines image"
+    overlapping_outline_output_binding = SettingToKeywordBinding.output(
+        overlapping_outline_name_setting,
+        ImageArtifactType,
+        "overlapping_outline_name",
+    )
+    nonoverlapping_outline_output_binding = SettingToKeywordBinding.output(
+        nonoverlapping_outline_name_setting,
+        ImageArtifactType,
+        "nonoverlapping_outline_name",
+    )
+    use_training_weights_setting = "Use training set weights?"
+    execution_mode_setting = "Train or untangle worms?"
+    overlap_weight_setting = "Overlap weight"
+    leftover_weight_setting = "Leftover weight"
+    minimum_area_percentile_setting = "Minimum area percentile"
+    minimum_area_factor_setting = "Minimum area factor"
+    maximum_area_percentile_setting = "Maximum area percentile"
+    maximum_area_factor_setting = "Maximum area factor"
+    minimum_length_percentile_setting = "Minimum length percentile"
+    minimum_length_factor_setting = "Minimum length factor"
+    maximum_length_percentile_setting = "Maximum length percentile"
+    maximum_length_factor_setting = "Maximum length factor"
+    maximum_cost_percentile_setting = "Maximum cost percentile"
+    maximum_cost_factor_setting = "Maximum cost factor"
+    maximum_radius_percentile_setting = "Maximum radius percentile"
+    maximum_radius_factor_setting = "Maximum radius factor"
+    maximum_complexity_setting = "Maximum complexity"
+    custom_complexity_setting = "Custom complexity"
+    training_adjustment_settings = (
+        minimum_area_percentile_setting,
+        minimum_area_factor_setting,
+        maximum_area_percentile_setting,
+        maximum_area_factor_setting,
+        minimum_length_percentile_setting,
+        minimum_length_factor_setting,
+        maximum_length_percentile_setting,
+        maximum_length_factor_setting,
+        maximum_cost_percentile_setting,
+        maximum_cost_factor_setting,
+        maximum_radius_percentile_setting,
+        maximum_radius_factor_setting,
+    )
+    overlap_style_binding = SettingToKeywordBinding(
+        overlap_style_setting,
+        "overlap_style",
+        lambda value: coerce_overlap_style(value),
+    )
+    num_control_points_binding = SettingToKeywordBinding(
+        num_control_points_setting,
+        "num_control_points",
+        parse_cellprofiler_int,
+    )
+    setting_bindings = (
+        SettingToKeywordBinding.input(input_image_setting, ImageArtifactType),
+        overlapping_object_output_binding,
+        nonoverlapping_object_output_binding,
+        overlapping_outline_output_binding,
+        nonoverlapping_outline_output_binding,
+        overlap_style_binding,
+        num_control_points_binding,
+        SettingToKeywordBinding(
+            overlap_weight_setting,
+            "overlap_weight",
+            parse_cellprofiler_float,
+        ),
+        SettingToKeywordBinding(
+            leftover_weight_setting,
+            "leftover_weight",
+            parse_cellprofiler_float,
+        ),
+        SettingToKeywordBinding(
+            retain_overlapping_outline_setting,
+            "retain_overlapping_outline",
+            parse_cellprofiler_bool,
+        ),
+        SettingToKeywordBinding(
+            overlapping_outline_colormap_setting,
+            "overlapping_outline_colormap",
+        ),
+        SettingToKeywordBinding(
+            retain_nonoverlapping_outline_setting,
+            "retain_nonoverlapping_outline",
+            parse_cellprofiler_bool,
+        ),
+    )
+    training_parameter_tags: ClassVar[tuple[tuple[str, str, type], ...]] = (
+        ("min-area", "min_worm_area", float),
+        ("max-area", "max_worm_area", float),
+        ("cost-threshold", "cost_threshold", float),
+        ("num-control-points", "num_control_points", int),
+        ("max-radius", "max_radius", float),
+        ("max-skel-length", "max_skel_length", float),
+        ("min-path-length", "min_path_length", float),
+        ("max-path-length", "max_path_length", float),
+        ("median-worm-area", "median_worm_area", float),
+        ("overlap-weight", "overlap_weight", float),
+        ("leftover-weight", "leftover_weight", float),
+    )
+    training_vector_tags: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("mean-angles", "mean_angles"),
+        ("radii-from-training", "radii_from_training"),
+    )
+    training_matrix_tags: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("inv-angles-covariance-matrix", "inv_angles_covariance_matrix"),
+    )
+
+    @classmethod
+    def overlap_output_strategy(
+        cls,
+        module: ModuleBlock,
+    ) -> OverlapStyle:
+        """Return the nominal output topology selected by the module settings."""
+
+        return coerce_overlap_style(
+            required_setting_value(module, cls.overlap_style_setting)
+        )
+
+    @classmethod
+    def active_artifact_bindings(
+        cls,
+        module: ModuleBlock | None = None,
+        *,
+        invocation_key: FunctionInvocationKey | None = None,
+    ) -> tuple[SettingToKeywordBinding, ...]:
+        """Return object and outline outputs active for the overlap style."""
+
+        bindings = super().active_artifact_bindings(
+            module,
+            invocation_key=invocation_key,
+        )
+        if module is None:
+            return bindings
+        object_outputs = cls.overlap_output_strategy(module).select(
+            overlapping=cls.overlapping_object_output_binding,
+            nonoverlapping=cls.nonoverlapping_object_output_binding,
+        )
+        outline_outputs = cls.overlap_output_strategy(module).select(
+            overlapping=(
+                cls.overlapping_outline_output_binding
+                if cls._retains_outline(
+                    module,
+                    cls.retain_overlapping_outline_setting,
+                )
+                else None
+            ),
+            nonoverlapping=(
+                cls.nonoverlapping_outline_output_binding
+                if cls._retains_outline(
+                    module,
+                    cls.retain_nonoverlapping_outline_setting,
+                )
+                else None
+            ),
+        )
+        selected = frozenset(
+            (*object_outputs, *(item for item in outline_outputs if item is not None))
+        )
+        declared_outputs = frozenset(
+            cls.declared_artifact_bindings(plan_type=ArtifactOutputPlan)
+        )
+        return tuple(
+            binding
+            for binding in bindings
+            if binding not in declared_outputs or binding in selected
+        )
+
+    @classmethod
+    def _retains_outline(
+        cls,
+        module: ModuleBlock,
+        setting_name: str,
+    ) -> bool:
+        value = optional_setting_value(module, setting_name)
+        return value is not None and parse_cellprofiler_bool(value)
+
+    @classmethod
+    def resolve_function(
+        cls,
+        module: ModuleBlock,
+        *,
+        contract,
+        source_bindings,
+    ) -> Callable[..., object]:
+        """Select the callable whose static label ABI matches the overlap style."""
+
+        del contract, source_bindings
+        return cls.require_callable(cls.overlap_output_strategy(module).callable_name)
+
+    @classmethod
+    def bind_settings(
+        cls,
+        module: ModuleBlock,
+        *,
+        binder: SettingsBinder,
+    ) -> BoundModuleSettings:
+        """Expand one training model into ordinary typed callable kwargs."""
+
+        execution_mode = optional_setting_value(module, cls.execution_mode_setting)
+        if execution_mode is not None and execution_mode.casefold() != "untangle":
+            raise NotImplementedError("UntangleWorms training mode is interactive.")
+        use_training_weights = optional_setting_value(
+            module,
+            cls.use_training_weights_setting,
+        )
+        if use_training_weights is not None and not parse_cellprofiler_bool(
+            use_training_weights
+        ):
+            raise NotImplementedError(
+                "UntangleWorms custom percentile/factor weights are not supported."
+            )
+        maximum_complexity = optional_setting_value(
+            module,
+            cls.maximum_complexity_setting,
+        )
+        if (
+            maximum_complexity is not None
+            and maximum_complexity.casefold() != "process all clusters"
+        ):
+            raise NotImplementedError(
+                "UntangleWorms custom cluster complexity is not supported."
+            )
+
+        training_kwargs = cls.training_parameter_kwargs(module, binder=binder)
+        if use_training_weights is not None and not training_kwargs:
+            raise FileNotFoundError(
+                f"UntangleWorms({module.module_num}) could not load training model "
+                f"{optional_setting_value(module, cls.training_file_name_setting)!r}."
+            )
+        bound = cls._bind_declared_settings(module, binder=binder)
+        bound = bound.with_kwargs(training_kwargs).with_consumed_settings(
+            cls.execution_mode_setting,
+            cls.training_file_location_setting,
+            cls.training_file_name_setting,
+            cls.use_training_weights_setting,
+            cls.maximum_complexity_setting,
+            cls.custom_complexity_setting,
+            *cls.training_adjustment_settings,
+        )
+        return cls._finalize_bound_settings(module, binder=binder, bound=bound)
+
+    @classmethod
+    def measurement_record_rows(
+        cls, request: CellProfilerOutputRecordRequest
+    ) -> ColumnarRows:
+        rows = measurement_table_rows(request.output_value)
+        object_name_field = MeasurementRowAxisField.OBJECT_NAME.value
+        object_number_field = MeasurementRowAxisField.OBJECT_NUMBER.value
+        field_names = frozenset(field_spec.name for field_spec in rows.fields)
+        row_batches: list[ColumnarRows] = []
+        if rows.row_count():
+            if (
+                object_name_field in field_names
+                or object_number_field not in field_names
+            ):
+                row_batches.append(rows)
+            else:
+                row_batches.extend(
+                    QualifiedMeasurementColumnarRows(
+                        rows,
+                        (
+                            MeasurementRowQualifier(
+                                field_name=object_name_field,
+                                value=object_name,
+                            ),
+                        ),
+                    )
+                    for object_name in (
+                        object_spec.name
+                        for object_spec in cls.measurement_object_output_specs_for_request(
+                            request
+                        )
+                    )
+                )
+        row_batches.append(super().measurement_record_rows(request))
+        return ConcatenatedColumnarRows(tuple(row_batches))
+
+    @classmethod
+    def training_parameter_kwargs(
+        cls,
+        module: ModuleBlock,
+        *,
+        binder: SettingsBinder,
+    ) -> dict[str, float | int | tuple[Any, ...]]:
+        file_name = optional_setting_value(module, cls.training_file_name_setting)
+        if not file_name:
+            return {}
+        training_path = binder.resolve_source_file(file_name)
+        doc = parse(str(training_path))
+        kwargs: dict[str, float | int | tuple[Any, ...]] = {}
+        for tag_name, parameter_name, coerce in cls.training_parameter_tags:
+            elements = doc.documentElement.getElementsByTagName(tag_name)
+            if len(elements) != 1:
+                continue
+            text = "".join(
+                (
+                    node.data
+                    for node in elements[0].childNodes
+                    if node.nodeType == doc.TEXT_NODE
+                )
+            ).strip()
+            if text:
+                kwargs[parameter_name] = (
+                    coerce(float(text)) if coerce is int else coerce(text)
+                )
+        for tag_name, parameter_name in cls.training_vector_tags:
+            values = cls.xml_vector_values(doc, tag_name)
+            if values:
+                kwargs[parameter_name] = values
+        for tag_name, parameter_name in cls.training_matrix_tags:
+            rows = cls.xml_matrix_values(doc, tag_name)
+            if rows:
+                kwargs[parameter_name] = rows
+        return kwargs
+
+    @classmethod
+    def xml_vector_values(cls, doc: Any, tag_name: str) -> tuple[float, ...]:
+        elements = doc.documentElement.getElementsByTagName(tag_name)
+        if len(elements) != 1:
+            return ()
+        return tuple(
+            (
+                cls.xml_float(value_element, doc)
+                for value_element in elements[0].getElementsByTagName("value")
+            )
+        )
+
+    @classmethod
+    def xml_matrix_values(
+        cls, doc: Any, tag_name: str
+    ) -> tuple[tuple[float, ...], ...]:
+        elements = doc.documentElement.getElementsByTagName(tag_name)
+        if len(elements) != 1:
+            return ()
+        return tuple(
+            (
+                tuple(
+                    (
+                        cls.xml_float(value_element, doc)
+                        for value_element in values_element.getElementsByTagName(
+                            "value"
+                        )
+                    )
+                )
+                for values_element in elements[0].getElementsByTagName("values")
+            )
+        )
+
+    @staticmethod
+    def xml_float(element: Any, doc: Any) -> float:
+        text = "".join(
+            (node.data for node in element.childNodes if node.nodeType == doc.TEXT_NODE)
+        ).strip()
+        return float(text)
+
+for _function_name in UntangleWormsModule.declared_function_names():
+    set_signature_analysis_target(
+        UntangleWormsModule.require_callable(_function_name),
+        _execute_untangle_worms,
+    )
+
+del _function_name
+
 
 
 class _StraightenWormControlPointsRuntimeParameter(OptionalArrayRuntimeParameter):
