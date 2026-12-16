@@ -64,14 +64,15 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        request = message.get(ViewerControlResponseField.PAYLOAD.value)
+        request: ViewerImageIntensityControlOptions | None = None
         acknowledgement = ViewerControlMessageType.IMAGE_INTENSITY.acknowledgement_type
         try:
             server.require_viewer()
-            if not isinstance(request, ViewerImageIntensityControlOptions):
-                raise TypeError(
-                    "Image intensity payload must be ViewerImageIntensityControlOptions."
-                )
+            request = self._require_payload(
+                message,
+                ViewerImageIntensityControlOptions,
+                "Image intensity payload must be ViewerImageIntensityControlOptions.",
+            )
             layer = self._mounted_layer(server, request.route_key)
             control = NapariNativeImageIntensityPresentation.for_layer(layer)
             if control is None:
@@ -94,9 +95,7 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
                 response_type=acknowledgement,
                 message=str(exc),
             )
-            if server.has_viewer and isinstance(
-                request, ViewerImageIntensityControlOptions
-            ):
+            if server.has_viewer and request is not None:
                 try:
                     return self._state_reply(server, request, header)
                 except (LookupError, OSError, RuntimeError, TypeError, ValueError) as snapshot_error:
@@ -122,15 +121,15 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
     ) -> dict[str, object]:
         try:
             server.require_viewer()
-            request = message.get(ViewerControlResponseField.PAYLOAD.value)
-            if not isinstance(request, ViewerIntensityWindowControlOptions):
-                raise TypeError(
-                    "Napari intensity-window payload must be "
-                    "ViewerIntensityWindowControlOptions."
-                )
+            request = self._require_payload(
+                message,
+                ViewerIntensityWindowControlOptions,
+                "Napari intensity-window payload must be "
+                "ViewerIntensityWindowControlOptions.",
+            )
             return self._apply(server, request)
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return self._error(str(exc))
+            return self._error_reply("intensity_window_ack", str(exc))
 
     @classmethod
     def _apply(
@@ -139,19 +138,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
         request: ViewerIntensityWindowControlOptions,
     ) -> dict[str, object]:
         route_key = request.route_key
-        viewer = server.viewer
-        if viewer is None:
-            raise RuntimeError("Napari viewer is not available.")
-        route_handle = server.layer_route_state.route(route_key)
-        if not route_handle.has_layer():
-            raise ValueError(
-                f"No Napari layer is registered for route_key {route_key!r}."
-            )
-        layer = route_handle.layer()
-        if layer not in viewer.layers:
-            raise ValueError(
-                f"Napari layer for route_key {route_key!r} is not mounted."
-            )
+        route_handle, layer = cls._mounted_route_and_layer(server, route_key)
         items = server.component_groups.group(route_key).existing_items()
         if not items:
             raise ValueError(
@@ -264,16 +251,6 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
         )
         return response
 
-    @staticmethod
-    def _error(message: str) -> dict[str, object]:
-        return ViewerControlReplyPayload(
-            ViewerControlReplyHeader(
-                ViewerProtocolStatus.ERROR,
-                response_type="intensity_window_ack",
-                message=message,
-            )
-        ).to_wire_mapping()
-
 
 class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlAction):
     """Qt-owned registered action; the coordinator owns the retirement recipe."""
@@ -282,9 +259,11 @@ class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlActio
 
     def handle(self, server, message) -> dict[str, object]:
         try:
-            request = message.get(ViewerControlResponseField.PAYLOAD.value)
-            if not isinstance(request, ViewerWindowLayerRetirementRequest):
-                raise TypeError("Retirement requires ViewerWindowLayerRetirementRequest.")
+            request = self._require_payload(
+                message,
+                ViewerWindowLayerRetirementRequest,
+                "Retirement requires ViewerWindowLayerRetirementRequest.",
+            )
             retired = NapariComponentAwareDisplayCoordinator(server).retire_layers(request)
             record = ViewerLayerRetirementResult(
                 applied=True, retired_route_keys=retired,
@@ -296,10 +275,7 @@ class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlActio
             response[ViewerControlField.RETIREMENT.value] = record.to_wire_mapping()
             return response
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
-            return ViewerControlReplyHeader(
-                ViewerProtocolStatus.ERROR, response_type="layer_retirement_ack",
-                message=str(error),
-            ).to_wire_mapping()
+            return self._error_reply("layer_retirement_ack", str(error))
 
 
 class NapariLayerIsolationControlAction(NapariResidentFrameMutationControlAction):
@@ -314,21 +290,15 @@ class NapariLayerIsolationControlAction(NapariResidentFrameMutationControlAction
     ) -> dict[str, object]:
         try:
             server.require_viewer()
-            request = message.get(ViewerControlResponseField.PAYLOAD.value)
-            if not isinstance(request, ViewerLayerIsolationControlOptions):
-                raise TypeError(
-                    "Napari layer isolation payload must be "
-                    "ViewerLayerIsolationControlOptions."
-                )
+            request = self._require_payload(
+                message,
+                ViewerLayerIsolationControlOptions,
+                "Napari layer isolation payload must be "
+                "ViewerLayerIsolationControlOptions.",
+            )
             changed_route_count, missing_route_keys = self._apply(server, request)
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="layer_isolation_ack",
-                    message=str(exc),
-                )
-            ).to_wire_mapping()
+            return self._error_reply("layer_isolation_ack", str(exc))
 
         applied = not missing_route_keys
         response: dict[str, object] = dict(

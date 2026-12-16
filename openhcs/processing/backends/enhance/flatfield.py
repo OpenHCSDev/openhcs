@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from arraypipe.axes.axis_declarations import AxisFamily, AxisRole, TileAxis
 from arraypipe.payload.projected_image_output import SourceProjectedImageOutput
@@ -12,6 +14,7 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 
+logger = logging.getLogger(__name__)
 
 
 class FlatfieldCorrectionMode(Enum):
@@ -19,6 +22,102 @@ class FlatfieldCorrectionMode(Enum):
 
     DIVIDE = "divide"
     SUBTRACT = "subtract"
+
+    def apply(
+        self,
+        image_float: Any,
+        illumination_field: Any,
+        *,
+        xp: Any,
+        normalize_output: bool,
+    ) -> Any:
+        """Apply this correction mode to ``image_float`` on array module ``xp``."""
+        if self is FlatfieldCorrectionMode.DIVIDE:
+            corrected = image_float / (illumination_field + 1e-6)
+            if normalize_output:
+                corrected *= xp.mean(illumination_field)
+            return corrected
+        corrected = image_float - illumination_field
+        if normalize_output:
+            corrected += xp.mean(illumination_field)
+        return corrected
+
+
+def run_low_rank_flatfield_correction(
+    image: Any,
+    *,
+    xp: Any,
+    low_rank_fn: Callable[[Any, int], Any],
+    max_iters: int,
+    lambda_sparse: float,
+    lambda_lowrank: float,
+    rank: int,
+    tol: float,
+    correction_mode: FlatfieldCorrectionMode,
+    normalize_output: bool,
+    verbose: bool,
+    max_stagnation: int | None = None,
+) -> Any:
+    """Run low-rank + sparse alternating minimization and apply illumination correction."""
+    if image.ndim != 3:
+        raise ValueError(f"Input must be a 3D array, got {image.ndim}D")
+
+    z, y, x = image.shape
+    orig_dtype = image.dtype
+    image_float = image.astype(xp.float32)
+    data = image_float.reshape(z, y * x)
+    low_rank = xp.zeros_like(data)
+    sparse = xp.zeros_like(data)
+    norm_data = xp.linalg.norm(data, "fro")
+
+    prev_residual = float("inf")
+    stagnation_count = 0
+
+    for iteration in range(max_iters):
+        low_rank = low_rank_fn(data - sparse, rank)
+        if lambda_lowrank > 0:
+            low_rank = low_rank * (1 - lambda_lowrank)
+        residual_matrix = data - low_rank
+        sparse = xp.sign(residual_matrix) * xp.maximum(
+            xp.abs(residual_matrix) - lambda_sparse, 0
+        )
+
+        residual = xp.linalg.norm(data - low_rank - sparse, "fro") / norm_data
+        if verbose and (iteration % 10 == 0 or iteration == max_iters - 1):
+            logger.info(
+                "Iteration %d/%d, residual: %.6f",
+                iteration + 1,
+                max_iters,
+                float(residual),
+            )
+        if residual < tol:
+            if verbose:
+                logger.info("Converged after %d iterations", iteration + 1)
+            break
+        if max_stagnation is not None:
+            if prev_residual - residual < tol * 0.1:
+                stagnation_count += 1
+                if stagnation_count >= max_stagnation:
+                    if verbose:
+                        logger.info(
+                            "Early termination after %d iterations (stagnation)",
+                            iteration + 1,
+                        )
+                    break
+            else:
+                stagnation_count = 0
+            prev_residual = residual
+
+    corrected = correction_mode.apply(
+        image_float,
+        low_rank.reshape(z, y, x),
+        xp=xp,
+        normalize_output=normalize_output,
+    )
+    if xp.issubdtype(orig_dtype, xp.integer):
+        max_val = xp.iinfo(orig_dtype).max
+        return xp.clip(corrected, 0, max_val).astype(orig_dtype)
+    return xp.clip(corrected, 0, None).astype(orig_dtype)
 
 
 @dataclass(frozen=True)
