@@ -22,7 +22,6 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_s
     BorderFilterSelectionStrategy,
     FilterObjectsMeasurementLimitWindow,
 )
-from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,41 +108,6 @@ def filtered_object_payload(
         input_value,
         output_labels,
         domain_declaration=DenseObjectLabelExtentDomainDeclaration(),
-    )
-
-
-def relabel_overlapping_objects(
-    labels: np.ndarray, filtered_primary_labels: np.ndarray
-) -> np.ndarray:
-    """Relabel additional objects by overlap with retained primary objects."""
-    retained_mask = filtered_primary_labels > 0
-    labels = labels.astype(np.int32)
-    if labels.shape != retained_mask.shape:
-        raise ValueError(
-            "FilterObjects additional object labels must match primary labels."
-        )
-    return FilterObjectsRelabeledPlane.from_retained_mask(labels, retained_mask).labels
-
-
-def object_transform_relationships(
-    input_label_planes: tuple[np.ndarray, ...],
-    relabeled_objects: tuple[np.ndarray, ...],
-) -> tuple[DirectedObjectRelationshipPayload, ...]:
-    """Derive parent-child payloads between input and filtered object labels."""
-    if len(input_label_planes) != len(relabeled_objects):
-        raise ValueError(
-            "Object transform relationship derivation requires aligned input and output label planes."
-        )
-    relationship_backend = ObjectRelationshipBackendStrategy.for_memory_type()
-    return tuple(
-        (
-            relationship_backend.parent_child_payload_from_labels(
-                np.asarray(input_labels), np.asarray(output_labels)
-            )
-            for input_labels, output_labels in zip(
-                input_label_planes, relabeled_objects, strict=True
-            )
-        )
     )
 
 

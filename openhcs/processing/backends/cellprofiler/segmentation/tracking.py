@@ -272,22 +272,6 @@ class TrackObjectsModule(
 
 
 @dataclass
-class ObjectTrackingData:
-    """Per-object tracking data."""
-
-    label: np.ndarray
-    parent_object_number: np.ndarray
-    parent_image_number: np.ndarray
-    trajectory_x: np.ndarray
-    trajectory_y: np.ndarray
-    distance_traveled: np.ndarray
-    displacement: np.ndarray
-    integrated_distance: np.ndarray
-    linearity: np.ndarray
-    lifetime: np.ndarray
-
-
-@dataclass
 class _TrackingLoopState:
     track_states: dict[int, _TrackingObjectState] = field(default_factory=dict)
     old_labels: np.ndarray | None = None

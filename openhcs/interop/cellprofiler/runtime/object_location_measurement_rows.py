@@ -15,10 +15,8 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.object_labels.object_label_storage import (
     object_label_axis_centers,
-    object_label_project_plane,
 )
 from arraypipe.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
     ObjectLabelDomainScope,
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
@@ -110,35 +108,6 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
     def label_plane_domains(self) -> tuple[tuple[object, tuple[int, ...]], ...]:
         domain = self.label_payload.object_label_domain()
         return domain.scope.location_measurement_plane_domains(self, domain)
-
-    def _plane_label_plane_domains(
-        self,
-        domain: ObjectLabelDomain,
-    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
-        object_id_domains = domain.declared_object_id_domains
-        if not object_id_domains:
-            raise ValueError(
-                "ObjectLocationMeasurementRows requires one declared object-ID "
-                "domain per label plane."
-            )
-        plane_count = self.label_payload.declared_plane_count()
-        if plane_count != len(object_id_domains):
-            raise ValueError(
-                "ObjectLocationMeasurementRows label-plane cardinality must match "
-                f"its declared domains; got {plane_count!r} planes and "
-                f"{len(object_id_domains)} domains."
-            )
-        return tuple(
-            (
-                object_label_project_plane(
-                    self.label_payload.labels,
-                    plane_index,
-                    plane_count=plane_count,
-                ),
-                object_ids,
-            )
-            for plane_index, object_ids in enumerate(object_id_domains)
-        )
 
     def centers_for_plane(
         self,

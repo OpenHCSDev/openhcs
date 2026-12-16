@@ -65,7 +65,6 @@ from openhcs.interop.cellprofiler.image_normalization import (
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdSettings,
-    RobustBackgroundThresholdSettings,
     ThresholdMethod,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
@@ -118,24 +117,6 @@ def unit_interval_scale_for_threshold_selection(
 def _threshold_selection_scale_is_supported(scale: int) -> bool:
     """Return whether dense unit-interval threshold selection supports ``scale``."""
     return 1 < scale <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
-
-
-def get_threshold_robust_background(
-    image: np.ndarray,
-    *,
-    lower_outlier_fraction: float = 0.05,
-    upper_outlier_fraction: float = 0.05,
-    averaging_method: CellProfilerAveragingMethod = CellProfilerAveragingMethod.MEAN,
-    variance_method: CellProfilerVarianceMethod = CellProfilerVarianceMethod.STANDARD_DEVIATION,
-    number_of_deviations: float = 2,
-) -> float:
-    return RobustBackgroundThresholdSettings.from_values(
-        lower_outlier_fraction=lower_outlier_fraction,
-        upper_outlier_fraction=upper_outlier_fraction,
-        averaging_method=averaging_method,
-        variance_method=variance_method,
-        number_of_deviations=number_of_deviations,
-    ).threshold(image)
 
 
 def cellprofiler_threshold(

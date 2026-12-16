@@ -5,7 +5,7 @@ from __future__ import annotations
 
 
 import logging
-from typing import TYPE_CHECKING, List, Tuple, Union
+from typing import List, Tuple, Union
 
 from arraypipe.callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.memory import numpy as numpy_func

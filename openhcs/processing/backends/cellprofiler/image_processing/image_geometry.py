@@ -316,18 +316,6 @@ def align_binary_mask_to_shape(mask: np.ndarray, shape: tuple[int, ...]) -> np.n
     return mask.astype(bool, copy=False)
 
 
-def align_volume_mask_to_shape(
-    mask: np.ndarray, shape_yx: tuple[int, int]
-) -> np.ndarray:
-    """Validate a volume mask's spatial shape after domain selection."""
-    if mask.ndim != 3 or tuple(mask.shape[-2:]) != tuple(shape_yx):
-        raise ValueError(
-            "CellProfiler volume mask must be ZYX with the selected XY shape; "
-            f"got {mask.shape!r} for {shape_yx!r}."
-        )
-    return mask.astype(bool, copy=False)
-
-
 def align_label_plane_to_shape(
     labels: np.ndarray, shape: tuple[int, ...]
 ) -> np.ndarray:

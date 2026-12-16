@@ -6,7 +6,6 @@ Functions for rebuilding tile positions from minimum spanning tree.
 from __future__ import annotations
 
 
-from dataclasses import dataclass
 
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
     MstEdge,

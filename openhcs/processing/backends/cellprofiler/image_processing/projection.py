@@ -7,9 +7,6 @@ from arraypipe.callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy
 
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
@@ -25,7 +22,6 @@ from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
-    coerce_cellprofiler_enum,
     parse_cellprofiler_float,
 )
 

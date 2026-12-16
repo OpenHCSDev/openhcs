@@ -10,7 +10,6 @@ import logging
 from typing import List, Optional, Tuple
 
 from arraybridge import MemoryType
-from arraybridge.libraries import ArrayLibrary
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import torch as torch_func

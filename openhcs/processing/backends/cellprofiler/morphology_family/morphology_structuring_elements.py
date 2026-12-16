@@ -18,7 +18,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats impo
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
-    filter_labels_by_area_numba,
     filter_labels_by_diameter_range_numba,
     filter_physical_border_objects_numba,
 )
@@ -232,41 +231,6 @@ class MaskObjectsOutputLabels:
                 self.source
             ),
         )
-
-
-def dense_label_area_statistics(labels: np.ndarray) -> tuple[float, float, float]:
-    """Return mean, median, and total positive-label area."""
-    areas = np.bincount(np.asarray(labels).ravel())[1:]
-    positive_areas = areas[areas > 0]
-    if positive_areas.size == 0:
-        return (0.0, 0.0, 0.0)
-    return (
-        float(np.mean(positive_areas)),
-        float(np.median(positive_areas)),
-        float(np.sum(positive_areas)),
-    )
-
-
-def filter_labels_below_minimum_diameter(
-    labels: np.ndarray, min_diameter: float
-) -> np.ndarray:
-    min_area = np.pi * float(min_diameter) ** 2 / 4.0
-    labels_array = np.ascontiguousarray(labels)
-    areas = np.bincount(np.asarray(labels_array).ravel())
-    return filter_labels_by_area_numba(
-        labels_array, np.ascontiguousarray(areas), float(min_area), np.inf
-    )
-
-
-def filter_labels_above_maximum_diameter(
-    labels: np.ndarray, max_diameter: float
-) -> np.ndarray:
-    max_area = np.pi * float(max_diameter) ** 2 / 4.0
-    labels_array = np.ascontiguousarray(labels)
-    areas = np.bincount(np.asarray(labels_array).ravel())
-    return filter_labels_by_area_numba(
-        labels_array, np.ascontiguousarray(areas), 0.0, float(max_area)
-    )
 
 
 def filter_labels_by_diameter_range(

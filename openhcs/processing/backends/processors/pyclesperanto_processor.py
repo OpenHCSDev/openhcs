@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import List, Optional
 
 from arraybridge import MemoryType
-from arraybridge.libraries import ArrayLibrary
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import pyclesperanto as pyclesperanto_func

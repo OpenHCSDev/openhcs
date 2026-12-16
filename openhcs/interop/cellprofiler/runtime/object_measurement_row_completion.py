@@ -409,37 +409,6 @@ class ObjectMeasurementRowCompletionSchema:
     def _payload_label_domain_axis_key(self) -> LabelDomainAxisKey:
         return PayloadLabelDomainAxisKey()
 
-    def _plane_label_domain_axis_key(
-        self,
-        label_payload: ObjectLabelValue,
-        *,
-        axis_key: tuple[RuntimeCallableArgument, ...],
-    ) -> LabelDomainAxisKey:
-        slice_axis_name = MeasurementRowAxisField.SLICE_INDEX.value
-        label_payload.plane_axis.require_runtime_slices(
-            "Plane-scoped measurement domains require the runtime-slice axis."
-        )
-        if slice_axis_name not in self.axis_fields:
-            raise ValueError("Plane-scoped measurement rows must declare slice_index.")
-        slice_axis_position = self.axis_fields.index(slice_axis_name)
-        if slice_axis_position >= len(axis_key):
-            raise ValueError(
-                "Object measurement axis key does not contain its declared "
-                "slice_index value."
-            )
-        slice_index = int(axis_key[slice_axis_position])
-        plane_count = label_payload.runtime_slice_plane_count()
-        if plane_count is None:
-            raise ValueError(
-                "Plane-scoped object labels must declare an exact plane count."
-            )
-        if slice_index < 0 or slice_index >= plane_count:
-            raise ValueError(
-                f"Measurement slice_index {slice_index} is outside label stack "
-                f"with {plane_count} declared planes."
-            )
-        return PlaneLabelDomainAxisKey(slice_index=slice_index)
-
     def positive_extent_for_missing_measurements(
         self,
         *,

@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from arraybridge import MemoryType
-from arraybridge.libraries import ArrayLibrary
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import tensorflow as tensorflow_func

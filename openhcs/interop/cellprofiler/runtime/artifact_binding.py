@@ -29,7 +29,6 @@ from arraypipe.object_labels.runtime_object_label_building import SourceImageObj
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
 from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
@@ -56,32 +55,6 @@ class _LabelPayloadProjection:
     def current_plane(self) -> ObjectLabelValue:
         """Project loaded object labels to the invocation's current plane."""
         return self.payload.plane_axis.project_current_plane_labels(self, self.payload)
-
-    def _project_leading_plane_labels(
-        self,
-        payload: ObjectLabelValue,
-    ) -> ObjectLabelValue:
-        plane_count = payload.declared_plane_count()
-        if plane_count is None:
-            raise ValueError(
-                "Slice-aligned object labels require a declared plane count."
-            )
-        plane_index = payload.plane_axis.plane_index(
-            self.request.adapter,
-            payload.source_aliases,
-        )
-        if plane_index is None:
-            return payload
-        projection = RuntimePlaneAxisValueProjection.from_selected_plane(
-            axis=payload.plane_axis,
-            source_aliases=payload.source_aliases,
-            plane_index=plane_index,
-            axis_size=plane_count,
-        )
-        return cast(
-            ObjectLabelValue,
-            RuntimeSliceProjection.value_for_slice(payload, projection),
-        )
 
     def project_argument(self) -> ObjectLabelValue:
         """Project one loaded object-label payload into callable invocation scope."""
