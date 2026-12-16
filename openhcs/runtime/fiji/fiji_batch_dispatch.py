@@ -16,10 +16,7 @@ from polystore.streaming.receivers.core import DebouncedBatchEngine
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.fiji.fiji_batch_settlement import (
-    FijiActiveSettlementRoute,
-    FijiBatchSettlementState,
-)
+from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_payload_plane_expander import (
     copy_fiji_shared_memory_items,
 )
@@ -147,15 +144,15 @@ class FijiBatchDispatcher:
                     )
                 self._process_item_batch(items, batch_context, active_route)
             except Exception as error:
-                active_route.fail(error)
+                self.settlement.fail_route(active_route, error)
                 raise
-            active_route.complete()
+            self.settlement.complete_route(active_route)
 
     def _process_item_batch(
         self,
         items: list[FijiWireItem],
         batch_context: FijiBatchProcessingContext,
-        settlement_route: FijiActiveSettlementRoute | None = None,
+        settlement_route: str | None = None,
     ) -> None:
         """Project a copied batch into Fiji window groups and dispatch handlers."""
         if not items:
@@ -165,7 +162,7 @@ class FijiBatchDispatcher:
         work_unit_completed = (
             None
             if settlement_route is None
-            else settlement_route.complete_work_unit
+            else lambda: self.settlement.complete_work_unit(settlement_route)
         )
         for window_key in projection.windows:
             self.process_window_group(

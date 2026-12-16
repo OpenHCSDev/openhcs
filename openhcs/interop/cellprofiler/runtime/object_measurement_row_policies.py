@@ -43,7 +43,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ObjectMeasurementProjectedRowKeys,
     ObjectMeasurementRowIdentityProjectionResult,
-    ObjectMeasurementRowOrdinalProjectionState,
+    ordinal_for_declared_object,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
@@ -847,15 +847,13 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
                 metadata_fields=metadata_fields,
             )
             row_entries.append((row_mapping, axis_key, measured))
-        ordinal_state = ObjectMeasurementRowOrdinalProjectionState(
-            ordinal_by_axis_label
-        )
         for row_mapping, axis_key, measured in row_entries:
             if not measured and not self.retains_unmeasured_compact_row_for_schema(
                 schema
             ):
                 continue
-            ordinal = ordinal_state.ordinal_for_declared_object(
+            ordinal = ordinal_for_declared_object(
+                ordinal_by_axis_label,
                 row_mapping,
                 axis_key=axis_key,
                 object_id_field=schema.object_id_field,

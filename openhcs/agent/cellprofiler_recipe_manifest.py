@@ -26,38 +26,21 @@ _DEFAULT_CACHE_SUBDIRS: dict[str, str] = {
 }
 
 
-@dataclass(frozen=True)
-class _ManifestRootPathSpec:
-    env: str | None = None
-    path: str | None = None
-    default_kind: str | None = None
-    default: object = None
-
-    @classmethod
-    def from_mapping(cls, raw: Mapping[object, object]) -> _ManifestRootPathSpec:
-        env_value = raw.get("env")
-        path_value = raw.get("path")
-        return cls(
-            env=env_value if isinstance(env_value, str) else None,
-            path=path_value if isinstance(path_value, str) else None,
-            default_kind=kind if isinstance(kind := raw.get("default_kind"), str) else None,
-            default=raw.get("default"),
-        )
-
-    def resolve_raw_path(self, name: str) -> str:
-        env_path = os.environ.get(self.env) if self.env is not None else None
-        if env_path is not None:
-            return env_path
-        if self.path is not None:
-            return self.path
-        cache_subdir = (
-            None if self.default_kind is None else _DEFAULT_CACHE_SUBDIRS.get(self.default_kind)
-        )
-        if cache_subdir is not None:
-            return str(Path.home() / cache_subdir)
-        if isinstance(self.default, str):
-            return self.default
-        raise ValueError(f"Comparison manifest root {name!r} has no path.")
+def _resolve_manifest_root_raw_path(name: str, raw: Mapping[object, object]) -> str:
+    env_value = raw.get("env")
+    if isinstance(env_value, str) and (env_path := os.environ.get(env_value)) is not None:
+        return env_path
+    path_value = raw.get("path")
+    if isinstance(path_value, str):
+        return path_value
+    default_kind = raw.get("default_kind")
+    cache_subdir = _DEFAULT_CACHE_SUBDIRS.get(default_kind) if isinstance(default_kind, str) else None
+    if cache_subdir is not None:
+        return str(Path.home() / cache_subdir)
+    default = raw.get("default")
+    if isinstance(default, str):
+        return default
+    raise ValueError(f"Comparison manifest root {name!r} has no path.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +75,7 @@ class ComparisonManifestPathResolver:
         if isinstance(value, str):
             raw_path = value
         elif isinstance(value, Mapping):
-            raw_path = _ManifestRootPathSpec.from_mapping(value).resolve_raw_path(name)
+            raw_path = _resolve_manifest_root_raw_path(name, value)
         else:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
         return cls._resolve_under_root(raw_path, source_root)

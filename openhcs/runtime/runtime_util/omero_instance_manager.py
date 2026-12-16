@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import subprocess
 import time
-from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
@@ -20,24 +19,6 @@ logger = logging.getLogger(__name__)
 
 _OMERO_TABLE_GRID_SERVER = "Tables-0"
 _OMERO_SERVER_CLI = "/opt/omero/server/OMERO.server/bin/omero"
-
-
-@dataclass(frozen=True)
-class _OMEROConnectionSettings:
-    """Typed projection of the canonical Compose connection declaration."""
-
-    host: str
-    port: int
-    web_port: int
-    user: str
-    password: str
-
-    @classmethod
-    def from_compose(cls, compose_path: Path) -> _OMEROConnectionSettings:
-        """Load the connection extension from a Compose declaration."""
-
-        document = yaml.safe_load(compose_path.read_text(encoding="utf-8"))
-        return cls(**document["x-openhcs-connection"])
 
 
 class OMEROInstanceManager:
@@ -68,12 +49,14 @@ class OMEROInstanceManager:
             if docker_compose_path is not None
             else self._find_docker_compose()
         )
-        local_settings = _OMEROConnectionSettings.from_compose(self.docker_compose_path)
-        self.host = local_settings.host if host is None else host
-        self.port = local_settings.port if port is None else port
-        self.web_port = local_settings.web_port if web_port is None else web_port
-        self.user = local_settings.user if user is None else user
-        self.password = local_settings.password if password is None else password
+        local_settings = yaml.safe_load(
+            self.docker_compose_path.read_text(encoding="utf-8")
+        )["x-openhcs-connection"]
+        self.host = local_settings["host"] if host is None else host
+        self.port = local_settings["port"] if port is None else port
+        self.web_port = local_settings["web_port"] if web_port is None else web_port
+        self.user = local_settings["user"] if user is None else user
+        self.password = local_settings["password"] if password is None else password
         self.conn = None
         self._started_by_us = False
 
