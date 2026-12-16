@@ -6,13 +6,14 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import ClassVar
 
 from arraypipe.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
     is_structural_missing_measurement_cell,
     measurement_object_label,
 )
+from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
+from arraypipe.measurements.measurement_rows_axis_projections import ColumnarRowColumnOverlay
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
@@ -22,19 +23,16 @@ from arraypipe.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
 )
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
-from metaclass_registry import AutoRegisterMeta
-
-from metaclass_registry.strategies import (
-    EnumKeyedStrategyMixin,
-    StrategyLabelRegistryMixin,
-)
 
 from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ObjectMeasurementAxisKey,
     ObjectMeasurementConcreteRowKey,
     ObjectMeasurementIdSet,
+    ObjectMeasurementProjectedRowKey,
+    ObjectMeasurementProjectedRowKeys,
     ObjectMeasurementRowIdentityProjectionResult,
+    ObjectMeasurementSliceRowKeys,
 )
 
 
@@ -267,9 +265,7 @@ class ObjectMeasurementRowCompletionSchema:
             label_payload=label_payload,
             axis_key=axis_key,
         )
-        return MeasurementObjectRowIdentityProjectionStrategy.for_enum_member(
-            object_identity
-        ).object_ids_for_label_ids(label_ids)
+        return object_ids_for_label_ids(object_identity, label_ids)
 
     def label_ids_for_axis(
         self,
@@ -425,25 +421,160 @@ class ObjectMeasurementRowCompletionSchema:
         )
 
 
-class MeasurementObjectRowIdentityProjectionStrategy(
-    EnumKeyedStrategyMixin,
-    StrategyLabelRegistryMixin,
-    metaclass=AutoRegisterMeta,
-):
-    """Registered projection from source object IDs to exported row identity."""
+def object_ids_for_label_ids(
+    object_identity: MeasurementObjectRowIdentity,
+    label_ids: tuple[int, ...],
+) -> tuple[int, ...]:
+    """Return required exported object IDs for a source label-ID domain."""
+    if object_identity is MeasurementObjectRowIdentity.LABEL_ID:
+        return label_ids
+    if object_identity in (
+        MeasurementObjectRowIdentity.ROW_ORDINAL,
+        MeasurementObjectRowIdentity.ROW_SEQUENCE,
+    ):
+        return tuple(range(1, len(label_ids) + 1))
+    raise ValueError(f"Unsupported measurement object-row identity: {object_identity!r}")
 
-    __enum_member_attr__ = "object_identity"
-    object_identity: ClassVar[MeasurementObjectRowIdentity]
 
-    @abstractmethod
-    def project_rows(
-        self,
-        rows: ColumnarRows,
-        schema: ObjectMeasurementRowCompletionSchema,
-        row_policy: object,
-    ) -> ObjectMeasurementRowIdentityProjectionResult:
-        """Return rows with the requested object-row identity."""
-
-    @abstractmethod
-    def object_ids_for_label_ids(self, label_ids: tuple[int, ...]) -> tuple[int, ...]:
-        """Return required exported object IDs for a source label-ID domain."""
+def project_object_measurement_rows(
+    object_identity: MeasurementObjectRowIdentity,
+    rows: ColumnarRows,
+    schema: ObjectMeasurementRowCompletionSchema,
+    row_policy: object,
+) -> ObjectMeasurementRowIdentityProjectionResult:
+    """Return rows projected into the requested object-row identity."""
+    if object_identity is MeasurementObjectRowIdentity.LABEL_ID:
+        row_mappings = rows.row_mappings()
+        row_keys: list[ObjectMeasurementProjectedRowKey] = []
+        measured_row_keys: list[ObjectMeasurementProjectedRowKey] = []
+        metadata_fields = schema.metadata_fields
+        for row_mapping in row_mappings:
+            row_key = (
+                schema.row_object_label(row_mapping),
+                schema.row_axis_key(row_mapping),
+            )
+            row_keys.append(row_key)
+            if row_key[0] is None:
+                continue
+            if row_policy.row_has_measured_object(
+                row_mapping,
+                metadata_fields=metadata_fields,
+            ):
+                measured_row_keys.append(row_key)
+        projected_row_keys = ObjectMeasurementProjectedRowKeys(tuple(row_keys))
+        return ObjectMeasurementRowIdentityProjectionResult(
+            rows=rows,
+            row_keys=projected_row_keys,
+            measured_row_keys=ObjectMeasurementProjectedRowKeys(
+                tuple(measured_row_keys)
+            ),
+            axis_keys=projected_row_keys.axis_keys(),
+        )
+    if object_identity is MeasurementObjectRowIdentity.ROW_ORDINAL:
+        projected_rows: list[Mapping[str, RuntimeCallableArgument]] = []
+        projected_row_keys_list: ObjectMeasurementSliceRowKeys = []
+        measured_projected_row_keys: ObjectMeasurementSliceRowKeys = []
+        axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
+        metadata_fields = schema.metadata_fields
+        for row_mapping in rows.iter_row_mappings():
+            object_id = schema.row_object_label(row_mapping)
+            if object_id is None or object_id <= 0:
+                raise ValueError(
+                    "Row-ordinal projection requires every source row to declare a "
+                    "positive object ID."
+                )
+            axis_key = schema.row_axis_key(row_mapping)
+            axis_keys.append(axis_key)
+            measured = row_policy.row_has_measured_object(
+                row_mapping,
+                metadata_fields=metadata_fields,
+            )
+            if not measured and not row_policy.retains_unmeasured_compact_row_for_schema(
+                schema
+            ):
+                continue
+            projected_rows.append(row_mapping)
+            projected_row_keys_list.append((object_id, axis_key))
+            if measured:
+                measured_projected_row_keys.append((object_id, axis_key))
+        projected_axis_keys = tuple(dict.fromkeys(axis_keys))
+        return ObjectMeasurementRowIdentityProjectionResult(
+            rows=MeasurementSparseColumnarRows.from_rows(
+                tuple(projected_rows),
+                fields=rows.fields,
+                declared_object_measurement_domain_covered=(
+                    rows.covers_declared_object_measurement_domain
+                    and len(projected_rows) == rows.row_count()
+                ),
+                object_row_identity=MeasurementObjectRowIdentity.ROW_ORDINAL,
+            ),
+            row_keys=ObjectMeasurementProjectedRowKeys(tuple(projected_row_keys_list)),
+            measured_row_keys=ObjectMeasurementProjectedRowKeys(
+                tuple(measured_projected_row_keys)
+            ),
+            axis_keys=projected_axis_keys,
+        )
+    if object_identity is MeasurementObjectRowIdentity.ROW_SEQUENCE:
+        ordinal_by_axis: dict[tuple[RuntimeCallableArgument, ...], int] = {}
+        selected_indices: list[int] = []
+        projected_object_ids: list[int] = []
+        projected_row_keys_list = []
+        measured_projected_row_keys = []
+        axis_keys = []
+        row_count = rows.row_count()
+        field_columns = {
+            field_spec.name: rows.column_values(field_spec.name)
+            for field_spec in rows.fields
+        }
+        metadata_fields = schema.metadata_fields
+        measurement_columns = tuple(
+            values
+            for field_name, values in field_columns.items()
+            if field_name not in metadata_fields
+        )
+        for row_index in range(row_count):
+            axis_key = schema.axis_key_from_columns(rows, row_index)
+            axis_keys.append(axis_key)
+            measured = row_policy.measurement_values_have_result_payload(
+                values[row_index] for values in measurement_columns
+            )
+            if not measured and not row_policy.retains_unmeasured_compact_row_for_schema(
+                schema
+            ):
+                continue
+            ordinal = (
+                ordinal_by_axis[axis_key] if axis_key in ordinal_by_axis else 0
+            ) + 1
+            ordinal_by_axis[axis_key] = ordinal
+            selected_indices.append(row_index)
+            projected_object_ids.append(ordinal)
+            projected_row_keys_list.append((ordinal, axis_key))
+            if measured:
+                measured_projected_row_keys.append((ordinal, axis_key))
+        projected_rows_table = MeasurementProjectedColumnarRows.from_columnar_rows(
+            rows,
+            row_indices=selected_indices,
+            declared_object_measurement_domain_covered=(
+                rows.covers_declared_object_measurement_domain
+                and len(selected_indices) == row_count
+            ),
+            object_row_identity=MeasurementObjectRowIdentity.ROW_SEQUENCE,
+        )
+        return ObjectMeasurementRowIdentityProjectionResult(
+            rows=MeasurementProjectedColumnarRows(
+                ColumnarRowColumnOverlay(
+                    projected_rows_table.columns,
+                    MappingProxyType(
+                        {schema.object_id_field: tuple(projected_object_ids)}
+                    ),
+                ),
+                fields=rows.fields,
+                object_row_identity=MeasurementObjectRowIdentity.ROW_SEQUENCE,
+            ),
+            row_keys=ObjectMeasurementProjectedRowKeys(tuple(projected_row_keys_list)),
+            measured_row_keys=ObjectMeasurementProjectedRowKeys(
+                tuple(measured_projected_row_keys)
+            ),
+            axis_keys=tuple(dict.fromkeys(axis_keys)),
+        )
+    raise ValueError(f"Unsupported measurement object-row identity: {object_identity!r}")

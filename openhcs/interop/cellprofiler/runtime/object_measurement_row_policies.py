@@ -37,7 +37,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_row_source_names_required,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
-    MeasurementObjectRowIdentityProjectionStrategy,
+    project_object_measurement_rows,
     ObjectMeasurementRowCompletionSchema,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
@@ -704,9 +704,9 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Project emitted rows into this policy's object identity domain."""
         del label_payload
-        projection = MeasurementObjectRowIdentityProjectionStrategy.for_enum_member(
-            object_identity
-        ).project_rows(rows, schema, self)
+        projection = project_object_measurement_rows(
+            object_identity, rows, schema, self
+        )
         log_module_profile(
             "object_measurement_row_identity_projection",
             0.0,

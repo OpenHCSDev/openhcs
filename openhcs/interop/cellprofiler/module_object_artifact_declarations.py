@@ -22,7 +22,7 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
-from openhcs.interop.cellprofiler.measurement_lookup import ObjectCountFeatureName
+from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeatureKind
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_measurement_features import ObjectCountFeature
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -172,7 +172,7 @@ class ObjectArtifactOutputModule(
                 object_name=object_spec.name,
                 domain_scope=request.object_label_output_domain_scope(),
             )
-            count_feature = ObjectCountFeatureName.feature(object_spec.name).name
+            count_feature = CellProfilerMeasurementFeatureKind.OBJECT_COUNT.feature(object_spec.name).name
             label_plane_domains = location_rows.label_plane_domains()
             count_fields = (
                 FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),
