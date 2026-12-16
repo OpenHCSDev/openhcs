@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from arraypipe.util.process_environment import parse_bool_string
@@ -132,14 +131,6 @@ class WatershedComputationImages:
 class WatershedParameters(MinDistanceIntensityFieldsMixin):
     """Normalized Watershed settings consumed by runtime strategies."""
 
-    BASIC_SEED_METHOD: ClassVar[WatershedSeedMethod] = WatershedSeedMethod.LOCAL
-    BASIC_MAX_SEEDS: ClassVar[int] = -1
-    BASIC_MIN_DISTANCE: ClassVar[int] = 1
-    BASIC_MIN_INTENSITY: ClassVar[float] = 0.0
-    BASIC_CONNECTIVITY: ClassVar[int] = 1
-    BASIC_COMPACTNESS: ClassVar[float] = 0.0
-    BASIC_WATERSHED_LINE: ClassVar[bool] = False
-    BASIC_GAUSSIAN_SIGMA: ClassVar[float] = 0.0
     method: WatershedMethod
     declump_method: WatershedDeclumpMethod
     seed_method: WatershedSeedMethod
@@ -158,14 +149,14 @@ class WatershedParameters(MinDistanceIntensityFieldsMixin):
     def basic_default_values(cls) -> dict[str, object]:
         """Return source-verified CellProfiler basic-mode defaults."""
         return {
-            "seed_method": cls.BASIC_SEED_METHOD,
-            "max_seeds": cls.BASIC_MAX_SEEDS,
-            "min_distance": cls.BASIC_MIN_DISTANCE,
-            "min_intensity": cls.BASIC_MIN_INTENSITY,
-            "connectivity": cls.BASIC_CONNECTIVITY,
-            "compactness": cls.BASIC_COMPACTNESS,
-            "watershed_line": cls.BASIC_WATERSHED_LINE,
-            "gaussian_sigma": cls.BASIC_GAUSSIAN_SIGMA,
+            "seed_method": WatershedSeedMethod.LOCAL,
+            "max_seeds": -1,
+            "min_distance": 1,
+            "min_intensity": 0.0,
+            "connectivity": 1,
+            "compactness": 0.0,
+            "watershed_line": False,
+            "gaussian_sigma": 0.0,
         }
 
     @classmethod

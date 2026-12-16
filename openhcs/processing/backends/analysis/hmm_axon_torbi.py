@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
+    HMM_TRACE_ARTIFACT_OUTPUTS,
     SeedingMethod,
+    run_alva_hmm_seeding,
     run_hmm_trace_stack,
 )
 from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
@@ -20,17 +22,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from polystore.constants import Backend
 from arraypipe.util.lazy_gpu_imports import torch
 from arraypipe.memory import torch as torch_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
-from arraypipe.materialization.options import (
-    CsvOptions,
-    JsonOptions,
-    TextOptions,
-    TiffStackOptions,
-)
-from arraypipe.materialization.contracts import MaterializationSpec
 
 # Import torch using the established optional import pattern
 from arraypipe.util.import_utils import optional_import_placeholder
@@ -66,50 +60,22 @@ def selected_seeding_torbi(
     Processes all seeds in parallel using torbi's batch capabilities for maximum GPU utilization.
     """
     print(f"🚀 Processing {len(seed_xx)} seeds in parallel with torbi GPU acceleration")
-
-    im_copy = np.copy(image)
-
-    # Use torbi-accelerated HMM class with batched processing
-    alva_HMM = alva_MCMC_torbi.AlvaHmmTorbi(
-        im_copy,
+    return run_alva_hmm_seeding(
+        image,
+        seed_xx,
+        seed_yy,
+        hmm_cls=alva_MCMC_torbi.AlvaHmmTorbi,
+        branch_module=alva_branch,
+        chain_method="pair_HMM_chain_batched",
+        chain_level=chain_level,
         total_node=total_node,
-        total_path=None,
         node_r=node_r,
-        node_angle_max=None,
-        device=device,
-    )
-
-    # Perform batched bidirectional HMM tracing with torbi acceleration
-    chain_HMM_1st, pair_chain_HMM, _pair_seed_xx, _pair_seed_yy = (
-        alva_HMM.pair_HMM_chain_batched(
-            seed_xx=seed_xx, seed_yy=seed_yy, chain_level=chain_level
-        )
-    )
-
-    chain_im_fine = alva_HMM.chain_image(chain_HMM_1st, pair_chain_HMM)
-    return alva_branch.connect_way(
-        chain_im_fine, line_length_min=line_length_min, free_zone_from_y0=None
+        line_length_min=line_length_min,
+        hmm_kwargs={"device": device},
     )
 
 
-@artifact_outputs(
-    (
-        "hmm_analysis",
-        MaterializationSpec(
-            JsonOptions(source="summary", filename_suffix=".json"),
-            TextOptions(source="graphml", filename_suffix="_graph.graphml"),
-            CsvOptions(source="edges", filename_suffix="_edges.csv"),
-            primary=0,
-            allowed_backends=[Backend.DISK.value],
-        ),
-    ),
-    (
-        "trace_visualizations",
-        MaterializationSpec(
-            TiffStackOptions(normalize_uint8=True, summary_suffix="_trace_summary.txt")
-        ),
-    ),
-)
+@artifact_outputs(*HMM_TRACE_ARTIFACT_OUTPUTS)
 @torch_func
 def trace_neurites_rrs_alva_torbi(
     image_stack: torch.Tensor,

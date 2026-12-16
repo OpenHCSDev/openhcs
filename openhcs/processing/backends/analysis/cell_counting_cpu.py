@@ -21,7 +21,7 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.payload_relations import ArtifactMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.materialization.contracts import MaterializationSpec
-from arraypipe.materialization.options import CsvOptions, JsonOptions
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
@@ -35,6 +35,7 @@ from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     create_colocalization_map,
 )
 from openhcs.processing.backends.analysis.cell_counting_common import (
+    MULTI_CHANNEL_ARTIFACT_OUTPUT,
     CellCountMeasurementFields,
     CellCountResult,
     ColocalizationMethod,
@@ -185,16 +186,7 @@ def count_cells_single_channel(
 
 
 @numpy_func
-@artifact_outputs(
-    (
-        "multi_channel_counts",
-        MaterializationSpec(
-            JsonOptions(filename_suffix=".json", wrap_list=True),
-            CsvOptions(filename_suffix="_details.csv"),
-            primary=0,
-        ),
-    )
-)
+@artifact_outputs(MULTI_CHANNEL_ARTIFACT_OUTPUT)
 def count_cells_multi_channel(
     image_stack: np.ndarray,
     chan_1: int,  # Index of first channel (positional arg)

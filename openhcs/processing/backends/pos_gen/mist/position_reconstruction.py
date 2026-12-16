@@ -10,7 +10,6 @@ from __future__ import annotations
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
     MstEdge,
     MstNeighborEdge,
-    build_mst_gpu_boruvka,
 )
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from arraypipe.util.import_utils import optional_import_placeholder
@@ -21,7 +20,7 @@ cp = optional_import_placeholder("cupy")
 
 def rebuild_positions_from_mst_gpu(
     initial_positions: cp.ndarray,  # type: ignore
-    mst_edges: dict,
+    mst_edges: list[MstEdge],
     num_tiles: int,
     anchor_tile_index: int = 0,
 ) -> cp.ndarray:  # type: ignore
@@ -30,7 +29,7 @@ def rebuild_positions_from_mst_gpu(
 
     Args:
         initial_positions: Initial position estimates (Z, 2) array
-        mst_edges: Dictionary with 'edges' list containing MST edges
+        mst_edges: List of MstEdge records from build_mst_gpu_boruvka
         num_tiles: Number of tiles
         anchor_tile_index: Index of anchor tile (fixed at origin)
 
@@ -44,12 +43,11 @@ def rebuild_positions_from_mst_gpu(
             f"Initial positions must be ({num_tiles}, 2), got {initial_positions.shape}"
         )
 
-    edges = mst_edges.get("edges", [])
-    if not edges:
+    if not mst_edges:
         print("🔥 WARNING: No MST edges provided, returning initial positions")
         return initial_positions.copy()
 
-    print(f"Position reconstruction: {len(edges)} MST edges, {num_tiles} tiles")
+    print(f"Position reconstruction: {len(mst_edges)} MST edges, {num_tiles} tiles")
 
     # Initialize new positions (GPU)
     new_positions = cp.zeros((num_tiles, 2), dtype=cp.float32)
@@ -63,16 +61,13 @@ def rebuild_positions_from_mst_gpu(
 
     # Build adjacency list for efficient traversal
     adjacency: list[list[MstNeighborEdge]] = [[] for _ in range(num_tiles)]
-    for edge in edges:
-        decoded_edge = MstEdge.from_mapping(edge)
-        from_idx = decoded_edge.from_
-        to_idx = decoded_edge.to
-        dx = decoded_edge.dx
-        dy = decoded_edge.dy
-
-        # Add bidirectional edges
-        adjacency[from_idx].append(MstNeighborEdge(to=to_idx, dx=dx, dy=dy))
-        adjacency[to_idx].append(MstNeighborEdge(to=from_idx, dx=-dx, dy=-dy))
+    for edge in mst_edges:
+        adjacency[edge.from_].append(
+            MstNeighborEdge(to=edge.to, dx=edge.dx, dy=edge.dy)
+        )
+        adjacency[edge.to].append(
+            MstNeighborEdge(to=edge.from_, dx=-edge.dx, dy=-edge.dy)
+        )
 
     # Breadth-first traversal to set positions
     queue = [anchor_tile_index]
@@ -105,27 +100,3 @@ def rebuild_positions_from_mst_gpu(
         new_positions[unvisited_mask] = initial_positions[unvisited_mask]
 
     return new_positions
-
-
-def build_mst_gpu(
-    connection_from: cp.ndarray,  # type: ignore
-    connection_to: cp.ndarray,  # type: ignore
-    connection_dx: cp.ndarray,  # type: ignore
-    connection_dy: cp.ndarray,  # type: ignore
-    connection_quality: cp.ndarray,  # type: ignore
-    num_tiles: int,
-) -> dict:
-    """
-    Build MST using GPU Borůvka's algorithm.
-
-    This is a wrapper that imports and calls the Borůvka implementation.
-    """
-
-    return build_mst_gpu_boruvka(
-        connection_from,
-        connection_to,
-        connection_dx,
-        connection_dy,
-        connection_quality,
-        num_tiles,
-    )

@@ -258,6 +258,27 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
             np.ascontiguousarray(image_array), np.ascontiguousarray(mask_array), kernel
         )
 
+    @staticmethod
+    def _apply_2d_planewise(
+        *arrays: np.ndarray,
+        fn,
+        out_dtype=None,
+        ndim_error: str,
+        shape_error: str | None = None,
+    ) -> np.ndarray:
+        first = arrays[0]
+        if any(arr.ndim < 2 for arr in arrays):
+            raise ValueError(ndim_error)
+        if shape_error is not None and any(arr.shape != first.shape for arr in arrays[1:]):
+            raise ValueError(shape_error)
+        output = np.empty(first.shape, dtype=first.dtype if out_dtype is None else out_dtype)
+        plane_count = int(np.prod(first.shape[:-2], dtype=np.int64))
+        reshaped = [arr.reshape((plane_count, *arr.shape[-2:])) for arr in arrays]
+        target_planes = output.reshape((plane_count, *first.shape[-2:]))
+        for plane_index in range(plane_count):
+            target_planes[plane_index] = fn(*(planes[plane_index] for planes in reshaped))
+        return output
+
     def _smooth_image_for_declumping_planewise(
         self,
         image: np.ndarray,
@@ -268,27 +289,23 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         suppress_size: float | None,
         min_diameter: float | None,
     ) -> np.ndarray:
-        if image.ndim < 2 or mask.ndim < 2:
-            raise ValueError("Declumping smoothing requires at least two dimensions.")
-        if image.shape != mask.shape:
-            raise ValueError(
-                f"Declumping smoothing mask must match the image shape; got mask {mask.shape!r} for image {image.shape!r}."
-            )
-        smoothed = np.empty_like(image)
-        plane_count = int(np.prod(image.shape[:-2], dtype=np.int64))
-        image_planes = image.reshape((plane_count, *image.shape[-2:]))
-        mask_planes = mask.reshape((plane_count, *mask.shape[-2:]))
-        target_planes = smoothed.reshape((plane_count, *image.shape[-2:]))
-        for plane_index in range(plane_count):
-            target_planes[plane_index] = self.smooth_image_for_declumping(
-                image_planes[plane_index],
-                mask_planes[plane_index],
+        return self._apply_2d_planewise(
+            image,
+            mask,
+            fn=lambda img_plane, mask_plane: self.smooth_image_for_declumping(
+                img_plane,
+                mask_plane,
                 filter_size,
                 declump_method=declump_method,
                 suppress_size=suppress_size,
                 min_diameter=min_diameter,
-            )
-        return smoothed
+            ),
+            ndim_error="Declumping smoothing requires at least two dimensions.",
+            shape_error=(
+                f"Declumping smoothing mask must match the image shape; "
+                f"got mask {mask.shape!r} for image {image.shape!r}."
+            ),
+        )
 
     def fill_labeled_holes(
         self,
@@ -312,8 +329,12 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
                 labels_array,
             )
         if labels_array.ndim != 2:
-            filled = self._fill_labeled_holes_planewise(
-                labels_array, size_predicate=size_predicate
+            filled = self._apply_2d_planewise(
+                labels_array,
+                fn=lambda plane: self._fill_labeled_holes_2d(
+                    plane, size_predicate=size_predicate
+                ),
+                ndim_error="Hole filling requires at least two dimensions.",
             )
         else:
             filled = self._fill_labeled_holes_2d(
@@ -322,21 +343,6 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         if excluded_background is not None and np.any(excluded_background):
             filled = filled.copy()
             filled[excluded_background] = 0
-        return filled
-
-    def _fill_labeled_holes_planewise(
-        self, labels: np.ndarray, *, size_predicate: HolePredicate | None = None
-    ) -> np.ndarray:
-        if labels.ndim < 2:
-            raise ValueError("Hole filling requires at least two dimensions.")
-        filled = np.empty_like(labels)
-        plane_count = int(np.prod(labels.shape[:-2], dtype=np.int64))
-        source_planes = labels.reshape((plane_count, *labels.shape[-2:]))
-        target_planes = filled.reshape((plane_count, *labels.shape[-2:]))
-        for plane_index in range(plane_count):
-            target_planes[plane_index] = self._fill_labeled_holes_2d(
-                source_planes[plane_index], size_predicate=size_predicate
-            )
         return filled
 
     def _fill_labeled_holes_2d(
@@ -356,25 +362,14 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
                 labels_array, maximum_hole_size
             )
         if labels_array.ndim != 2:
-            return self._fill_labeled_holes_below_size_planewise(
-                labels_array, maximum_hole_size
+            return self._apply_2d_planewise(
+                labels_array,
+                fn=lambda plane: self._fill_labeled_holes_below_size_2d(
+                    plane, maximum_hole_size
+                ),
+                ndim_error="Hole filling requires at least two dimensions.",
             )
         return self._fill_labeled_holes_below_size_2d(labels_array, maximum_hole_size)
-
-    def _fill_labeled_holes_below_size_planewise(
-        self, labels: np.ndarray, maximum_hole_size: int
-    ) -> np.ndarray:
-        if labels.ndim < 2:
-            raise ValueError("Hole filling requires at least two dimensions.")
-        filled = np.empty_like(labels)
-        plane_count = int(np.prod(labels.shape[:-2], dtype=np.int64))
-        source_planes = labels.reshape((plane_count, *labels.shape[-2:]))
-        target_planes = filled.reshape((plane_count, *labels.shape[-2:]))
-        for plane_index in range(plane_count):
-            target_planes[plane_index] = self._fill_labeled_holes_below_size_2d(
-                source_planes[plane_index], maximum_hole_size
-            )
-        return filled
 
     def _fill_labeled_holes_below_size_2d(
         self, labels: np.ndarray, maximum_hole_size: int
@@ -411,8 +406,15 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         image_array = np.asarray(image)
         labels_array = np.asarray(labels)
         if image_array.ndim != 2 or labels_array.ndim != 2:
-            return self._declumping_seed_points_planewise(
-                image_array, labels_array, footprint, image_resize_factor
+            return self._apply_2d_planewise(
+                image_array,
+                labels_array,
+                fn=lambda img_plane, lbl_plane: self.declumping_seed_points(
+                    img_plane, lbl_plane, footprint, image_resize_factor
+                ),
+                out_dtype=bool,
+                ndim_error="Declumping seed extraction requires at least two dimensions.",
+                shape_error="image and labels must have identical shapes for declumping seed extraction",
             )
         if image_array.shape != labels_array.shape:
             raise ValueError(
@@ -425,35 +427,6 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         maxima = self.local_maxima_by_label(image_array, labels_array, footprint)
         maxima[np.asarray(image_array) <= 0] = 0
         return self.shrink_components_to_seed_points(maxima)
-
-    def _declumping_seed_points_planewise(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        footprint: np.ndarray,
-        image_resize_factor: float,
-    ) -> np.ndarray:
-        if image.ndim < 2 or labels.ndim < 2:
-            raise ValueError(
-                "Declumping seed extraction requires at least two dimensions."
-            )
-        if image.shape != labels.shape:
-            raise ValueError(
-                "image and labels must have identical shapes for declumping seed extraction"
-            )
-        seeds = np.empty(labels.shape, dtype=bool)
-        plane_count = int(np.prod(labels.shape[:-2], dtype=np.int64))
-        image_planes = image.reshape((plane_count, *image.shape[-2:]))
-        label_planes = labels.reshape((plane_count, *labels.shape[-2:]))
-        seed_planes = seeds.reshape((plane_count, *labels.shape[-2:]))
-        for plane_index in range(plane_count):
-            seed_planes[plane_index] = self.declumping_seed_points(
-                image_planes[plane_index],
-                label_planes[plane_index],
-                footprint,
-                image_resize_factor,
-            )
-        return seeds
 
     def relabel_sequential(self, labels: np.ndarray) -> tuple[np.ndarray, int]:
         labels_array = np.asarray(labels)

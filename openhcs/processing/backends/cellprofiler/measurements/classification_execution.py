@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.callable.processing_contracts import Pure2DContract
@@ -48,220 +47,74 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class SingleMeasurementClassificationRequest:
-    """Semantic request for single-measurement object classification."""
+def _prepare_classification_2d_inputs(
+    image: ImagePayload | np.ndarray,
+    labels: ObjectLabelValue,
+    *,
+    require_image: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    label_array = object_label_dense_array(labels, dtype=np.int32)
+    image_array = np.asarray(image)
+    if label_array.ndim != 2:
+        raise ValueError(
+            "ClassifyObjects requires labels already projected to one 2-D plane, "
+            f"got {label_array.shape!r}."
+        )
+    if require_image and (
+        image_array.ndim != 2 or label_array.shape != image_array.shape
+    ):
+        raise ValueError(
+            "ClassifyObjects intensity image and projected labels must be 2-D and "
+            "share a shape; got "
+            f"image {image_array.shape!r} and labels {label_array.shape!r}."
+        )
+    return image_array, label_array
 
-    rule: SingleMeasurementClassificationRule
-    measurement_values: np.ndarray | None = None
 
-    def classify(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        backend: ObjectClassificationBackendStrategy,
-    ) -> tuple[np.ndarray, ClassificationResult]:
-        bound_labels = backend.for_labels(labels)
-        unique_labels = bound_labels.positive_label_ids()
-        num_objects = len(unique_labels)
-        if self.rule.bin_choice is ClassificationBinChoice.EVEN:
-            low_threshold = self.rule.low_threshold
-            high_threshold = self.rule.high_threshold
-            if low_threshold >= high_threshold:
-                low_threshold, high_threshold = (high_threshold, low_threshold)
-            thresholds = np.linspace(
-                low_threshold,
-                high_threshold,
-                self.rule.bin_count + 1,
-            )
-        else:
-            thresholds = np.asarray(self.rule.custom_thresholds, dtype=float)
-        threshold_list = []
-        if self.rule.wants_low_bin:
-            threshold_list.append(-np.inf)
-        threshold_list.extend(thresholds.tolist())
-        if self.rule.wants_high_bin:
-            threshold_list.append(np.inf)
-        thresholds = np.array(threshold_list)
-        num_bins = len(thresholds) - 1
-        if self.rule.bin_names is not None:
-            names = list(self.rule.bin_names)
-        else:
-            names = [f"Bin_{index + 1}" for index in range(num_bins)]
-        while len(names) < num_bins:
-            names.append(f"Bin_{len(names) + 1}")
-        if num_objects == 0:
-            return (
-                np.zeros_like(labels, dtype=np.int32),
-                classification_result_from_bins(
-                    unique_labels,
-                    np.zeros(0, dtype=np.int32),
-                    names,
-                ),
-            )
-        if self.measurement_values is None:
-            values = bound_labels.mean_intensity_values(image, unique_labels)
-        else:
-            values = ClassificationMeasurementVector.from_value(
-                self.measurement_values
-            ).aligned_to_labels(unique_labels)
-        object_bins = np.zeros(num_objects, dtype=np.int32)
-        for index, value in enumerate(values):
-            if np.isnan(value):
-                object_bins[index] = 0
-            else:
-                for bin_index in range(num_bins):
-                    if thresholds[bin_index] < value <= thresholds[bin_index + 1]:
-                        object_bins[index] = bin_index + 1
-                        break
+def _classify_single_measurement(
+    rule: SingleMeasurementClassificationRule,
+    values_for_labels,
+    labels: np.ndarray,
+    backend: ObjectClassificationBackendStrategy,
+) -> tuple[np.ndarray, ClassificationResult]:
+    bound_labels = backend.for_labels(labels)
+    unique_labels = bound_labels.positive_label_ids()
+    num_objects = len(unique_labels)
+    if rule.bin_choice is ClassificationBinChoice.EVEN:
+        low_threshold, high_threshold = rule.low_threshold, rule.high_threshold
+        if low_threshold >= high_threshold:
+            low_threshold, high_threshold = high_threshold, low_threshold
+        thresholds = np.linspace(low_threshold, high_threshold, rule.bin_count + 1)
+    else:
+        thresholds = np.asarray(rule.custom_thresholds, dtype=float)
+    threshold_list = []
+    if rule.wants_low_bin:
+        threshold_list.append(-np.inf)
+    threshold_list.extend(thresholds.tolist())
+    if rule.wants_high_bin:
+        threshold_list.append(np.inf)
+    thresholds = np.array(threshold_list)
+    num_bins = len(thresholds) - 1
+    names = list(rule.bin_names or ())
+    while len(names) < num_bins:
+        names.append(f"Bin_{len(names) + 1}")
+    if num_objects == 0:
         return (
-            bound_labels.apply_object_bins(unique_labels, object_bins),
-            classification_result_from_bins(unique_labels, object_bins, names),
+            np.zeros_like(labels, dtype=np.int32),
+            classification_result_from_bins(unique_labels, np.zeros(0, dtype=np.int32), names),
         )
-
-
-@dataclass(frozen=True, slots=True)
-class TwoMeasurementClassificationRequest:
-    """Semantic request for two-measurement object classification."""
-
-    measurement1_values: np.ndarray | None = None
-    measurement2_values: np.ndarray | None = None
-    threshold1_method: ClassificationThresholdMethod = (
-        ClassificationThresholdMethod.MEAN
-    )
-    threshold1_value: float = 0.5
-    threshold2_method: ClassificationThresholdMethod = (
-        ClassificationThresholdMethod.MEAN
-    )
-    threshold2_value: float = 0.5
-    low_low_name: str = "low_low"
-    low_high_name: str = "low_high"
-    high_low_name: str = "high_low"
-    high_high_name: str = "high_high"
-
-    def classify(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        backend: ObjectClassificationBackendStrategy,
-    ) -> tuple[np.ndarray, ClassificationResult]:
-        bound_labels = backend.for_labels(labels)
-        unique_labels = bound_labels.positive_label_ids()
-        num_objects = len(unique_labels)
-        names = [
-            self.low_low_name,
-            self.high_low_name,
-            self.low_high_name,
-            self.high_high_name,
-        ]
-        if num_objects == 0:
-            return (
-                labels,
-                classification_result_from_bins(
-                    unique_labels,
-                    np.zeros(0, dtype=np.int32),
-                    names,
-                ),
-            )
-        if self.measurement1_values is None:
-            values1 = bound_labels.mean_intensity_values(image, unique_labels)
-        else:
-            values1 = ClassificationMeasurementVector.from_value(
-                self.measurement1_values
-            ).aligned_to_labels(unique_labels)
-        if self.measurement2_values is None:
-            values2 = np.bincount(
-                labels.astype(np.intp, copy=False).ravel(),
-                minlength=int(unique_labels[-1]) + 1 if num_objects else 1,
-            )[unique_labels].astype(float)
-        else:
-            values2 = ClassificationMeasurementVector.from_value(
-                self.measurement2_values
-            ).aligned_to_labels(unique_labels)
-        t1 = classification_threshold(
-            values1,
-            self.threshold1_method,
-            self.threshold1_value,
-        )
-        t2 = classification_threshold(
-            values2,
-            self.threshold2_method,
-            self.threshold2_value,
-        )
-        high1 = values1 >= t1
-        high2 = values2 >= t2
-        has_nan = np.isnan(values1) | np.isnan(values2)
-        object_class = np.zeros(num_objects, dtype=np.int32)
-        object_class[~high1 & ~high2 & ~has_nan] = 1
-        object_class[high1 & ~high2 & ~has_nan] = 2
-        object_class[~high1 & high2 & ~has_nan] = 3
-        object_class[high1 & high2 & ~has_nan] = 4
-        return (
-            labels,
-            classification_result_from_bins(unique_labels, object_class, names),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class IntensityBinsClassificationRequest:
-    """Semantic request for intensity-bin object classification."""
-
-    num_bins: int = 3
-    use_percentiles: bool = True
-
-    def classify(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        backend: ObjectClassificationBackendStrategy,
-    ) -> tuple[np.ndarray, ClassificationResult]:
-        bound_labels = backend.for_labels(labels)
-        unique_labels = bound_labels.positive_label_ids()
-        num_objects = len(unique_labels)
-        bin_names = [f"Intensity_Bin_{index + 1}" for index in range(self.num_bins)]
-        if num_objects == 0:
-            return (
-                labels,
-                classification_result_from_bins(
-                    unique_labels,
-                    np.zeros(0, dtype=np.int32),
-                    bin_names,
-                ),
-            )
-        values = bound_labels.mean_intensity_values(image, unique_labels)
-        valid_mask = ~np.isnan(values)
-        valid_values = values[valid_mask]
-        if len(valid_values) == 0:
-            return (
-                labels,
-                classification_result_from_bins(
-                    unique_labels,
-                    np.zeros(num_objects, dtype=np.int32),
-                    bin_names,
-                ),
-            )
-        if self.use_percentiles:
-            percentiles = np.linspace(0, 100, self.num_bins + 1)
-            thresholds = np.percentile(valid_values, percentiles)
-        else:
-            thresholds = np.linspace(
-                np.min(valid_values), np.max(valid_values), self.num_bins + 1
-            )
-        object_bins = np.zeros(num_objects, dtype=np.int32)
-        for index, value in enumerate(values):
-            if np.isnan(value):
-                continue
-            for bin_index in range(self.num_bins):
-                if bin_index == self.num_bins - 1:
-                    if thresholds[bin_index] <= value <= thresholds[bin_index + 1]:
-                        object_bins[index] = bin_index + 1
-                elif thresholds[bin_index] <= value < thresholds[bin_index + 1]:
+    values = values_for_labels(bound_labels, unique_labels)
+    object_bins = np.zeros(num_objects, dtype=np.int32)
+    for index, value in enumerate(values):
+        if not np.isnan(value):
+            for bin_index in range(num_bins):
+                if thresholds[bin_index] < value <= thresholds[bin_index + 1]:
                     object_bins[index] = bin_index + 1
                     break
-        return (
-            labels,
-            classification_result_from_bins(unique_labels, object_bins, bin_names),
-        )
+    return (
+        bound_labels.apply_object_bins(unique_labels, object_bins),
+        classification_result_from_bins(unique_labels, object_bins, names),
+    )
 
 
 def classification_result_from_bins(
@@ -331,13 +184,6 @@ def classify_objects_single_measurement(
         custom_thresholds: Ascending bin boundaries used by the custom bin policy.
         bin_names: Optional display names in resulting bin order.
     """
-    labels = object_label_dense_array(labels, dtype=np.int32)
-    image_array = np.asarray(image)
-    if labels.ndim != 2:
-        raise ValueError(
-            "ClassifyObjects requires labels already projected to one 2-D plane, "
-            f"got {labels.shape!r}."
-        )
     requires_intensity_image = (
         any(
             rule_index >= len(measurement_values_by_rule)
@@ -347,14 +193,9 @@ def classify_objects_single_measurement(
         if classification_rules
         else measurement_values is None
     )
-    if requires_intensity_image and (
-        image_array.ndim != 2 or labels.shape != image_array.shape
-    ):
-        raise ValueError(
-            "ClassifyObjects intensity image and projected labels must be 2-D and "
-            "share a shape; got "
-            f"image {image_array.shape!r} and labels {labels.shape!r}."
-        )
+    _image_array, labels = _prepare_classification_2d_inputs(
+        image, labels, require_image=requires_intensity_image
+    )
     backend = object_classification_backend(
         backend_provider=classification_backend_provider
     )
@@ -368,10 +209,18 @@ def classify_objects_single_measurement(
                 if rule_index < len(measurement_values_by_rule)
                 else None
             )
-            classified_labels, result = SingleMeasurementClassificationRequest(
-                rule=rule,
-                measurement_values=rule_values,
-            ).classify(image, labels, backend)
+            values_for_labels = (
+                (lambda bl, uq: bl.mean_intensity_values(image, uq))
+                if rule_values is None
+                else (
+                    lambda _bl, uq, rv=rule_values: ClassificationMeasurementVector.from_value(
+                        rv
+                    ).aligned_to_labels(uq)
+                )
+            )
+            classified_labels, result = _classify_single_measurement(
+                rule, values_for_labels, labels, backend
+            )
             classified_images.append(
                 image.with_pixels(classification_rgb_image(classified_labels),
                     metadata=classified_image_metadata,)
@@ -398,8 +247,17 @@ def classify_objects_single_measurement(
             else labels
         )
         return (output, ClassificationResult.columnar(tuple(results)))
-    classified_labels, result = SingleMeasurementClassificationRequest(
-        rule=SingleMeasurementClassificationRule(
+    values_for_labels = (
+        (lambda bl, uq: bl.mean_intensity_values(image, uq))
+        if measurement_values is None
+        else (
+            lambda _bl, uq: ClassificationMeasurementVector.from_value(
+                measurement_values
+            ).aligned_to_labels(uq)
+        )
+    )
+    classified_labels, result = _classify_single_measurement(
+        SingleMeasurementClassificationRule(
             measurement_feature=measurement_feature,
             bin_choice=bin_choice,
             bin_count=bin_count,
@@ -411,8 +269,10 @@ def classify_objects_single_measurement(
             bin_names=bin_names,
             retained_image_name=retained_image_name,
         ),
-        measurement_values=measurement_values,
-    ).classify(image, labels, backend)
+        values_for_labels,
+        labels,
+        backend,
+    )
     configured_output_indices = () if retained_image_name is None else (0,)
     if classified_image_rule_indices != configured_output_indices:
         raise ValueError(
@@ -471,38 +331,50 @@ def classify_objects_two_measurements(
             threshold.
         high_high_name: Name for objects at or above both measurement thresholds.
     """
-    labels = object_label_dense_array(labels, dtype=np.int32)
-    image_array = np.asarray(image)
-    if labels.ndim != 2:
-        raise ValueError(
-            "ClassifyObjects requires labels already projected to one 2-D plane, "
-            f"got {labels.shape!r}."
-        )
-    if measurement1_values is None and (
-        image_array.ndim != 2 or labels.shape != image_array.shape
-    ):
-        raise ValueError(
-            "ClassifyObjects intensity image and projected labels must be 2-D and "
-            "share a shape; got "
-            f"image {image_array.shape!r} and labels {labels.shape!r}."
-        )
-    classified_labels, result = TwoMeasurementClassificationRequest(
-        measurement1_values=measurement1_values,
-        measurement2_values=measurement2_values,
-        threshold1_method=threshold1_method,
-        threshold1_value=threshold1_value,
-        threshold2_method=threshold2_method,
-        threshold2_value=threshold2_value,
-        low_low_name=low_low_name,
-        low_high_name=low_high_name,
-        high_low_name=high_low_name,
-        high_high_name=high_high_name,
-    ).classify(
-        image_array,
-        labels,
-        object_classification_backend(backend_provider=classification_backend_provider),
+    image_array, label_array = _prepare_classification_2d_inputs(
+        image, labels, require_image=measurement1_values is None
     )
-    return (classified_labels, ClassificationResult.columnar(result))
+    backend = object_classification_backend(backend_provider=classification_backend_provider)
+    bound_labels = backend.for_labels(label_array)
+    unique_labels = bound_labels.positive_label_ids()
+    num_objects = len(unique_labels)
+    names = [low_low_name, high_low_name, low_high_name, high_high_name]
+    if num_objects == 0:
+        return (
+            label_array,
+            ClassificationResult.columnar(
+                classification_result_from_bins(unique_labels, np.zeros(0, dtype=np.int32), names)
+            ),
+        )
+    if measurement1_values is None:
+        values1 = bound_labels.mean_intensity_values(image_array, unique_labels)
+    else:
+        values1 = ClassificationMeasurementVector.from_value(
+            measurement1_values
+        ).aligned_to_labels(unique_labels)
+    if measurement2_values is None:
+        values2 = np.bincount(
+            label_array.astype(np.intp, copy=False).ravel(),
+            minlength=int(unique_labels[-1]) + 1,
+        )[unique_labels].astype(float)
+    else:
+        values2 = ClassificationMeasurementVector.from_value(
+            measurement2_values
+        ).aligned_to_labels(unique_labels)
+    t1 = classification_threshold(values1, threshold1_method, threshold1_value)
+    t2 = classification_threshold(values2, threshold2_method, threshold2_value)
+    high1 = values1 >= t1
+    high2 = values2 >= t2
+    has_nan = np.isnan(values1) | np.isnan(values2)
+    object_class = np.zeros(num_objects, dtype=np.int32)
+    object_class[~high1 & ~high2 & ~has_nan] = 1
+    object_class[high1 & ~high2 & ~has_nan] = 2
+    object_class[~high1 & high2 & ~has_nan] = 3
+    object_class[high1 & high2 & ~has_nan] = 4
+    return (
+        label_array,
+        ClassificationResult.columnar(classification_result_from_bins(unique_labels, object_class, names)),
+    )
 
 
 @numpy(contract=Pure2DContract)
@@ -515,23 +387,51 @@ def classify_objects_by_intensity_bins(
     classification_backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows]:
     """Classify objects by mean intensity into evenly distributed bins."""
-    labels = object_label_dense_array(labels, dtype=np.int32)
-    image_array = np.asarray(image)
-    if labels.ndim != 2 or image_array.ndim != 2:
-        raise ValueError(
-            "ClassifyObjects requires image and labels already projected to one "
-            f"2-D plane, got image {image_array.shape!r} and labels {labels.shape!r}."
-        )
-    if labels.shape != image_array.shape:
-        raise ValueError(
-            "ClassifyObjects image and projected labels must share a shape; got "
-            f"image {image_array.shape!r} and labels {labels.shape!r}."
-        )
-    classified_labels, result = IntensityBinsClassificationRequest(
-        num_bins=num_bins, use_percentiles=use_percentiles
-    ).classify(
-        image_array,
-        labels,
-        object_classification_backend(backend_provider=classification_backend_provider),
+    image_array, label_array = _prepare_classification_2d_inputs(
+        image, labels, require_image=True
     )
-    return (classified_labels, ClassificationResult.columnar(result))
+    backend = object_classification_backend(backend_provider=classification_backend_provider)
+    bound_labels = backend.for_labels(label_array)
+    unique_labels = bound_labels.positive_label_ids()
+    num_objects = len(unique_labels)
+    bin_names = [f"Intensity_Bin_{index + 1}" for index in range(num_bins)]
+    if num_objects == 0:
+        return (
+            label_array,
+            ClassificationResult.columnar(
+                classification_result_from_bins(unique_labels, np.zeros(0, dtype=np.int32), bin_names)
+            ),
+        )
+    values = bound_labels.mean_intensity_values(image_array, unique_labels)
+    valid_values = values[~np.isnan(values)]
+    if len(valid_values) == 0:
+        return (
+            label_array,
+            ClassificationResult.columnar(
+                classification_result_from_bins(
+                    unique_labels, np.zeros(num_objects, dtype=np.int32), bin_names
+                )
+            ),
+        )
+    thresholds = (
+        np.percentile(valid_values, np.linspace(0, 100, num_bins + 1))
+        if use_percentiles
+        else np.linspace(np.min(valid_values), np.max(valid_values), num_bins + 1)
+    )
+    object_bins = np.zeros(num_objects, dtype=np.int32)
+    for index, value in enumerate(values):
+        if np.isnan(value):
+            continue
+        for bin_index in range(num_bins):
+            if bin_index == num_bins - 1:
+                if thresholds[bin_index] <= value <= thresholds[bin_index + 1]:
+                    object_bins[index] = bin_index + 1
+            elif thresholds[bin_index] <= value < thresholds[bin_index + 1]:
+                object_bins[index] = bin_index + 1
+                break
+    return (
+        label_array,
+        ClassificationResult.columnar(
+            classification_result_from_bins(unique_labels, object_bins, bin_names)
+        ),
+    )

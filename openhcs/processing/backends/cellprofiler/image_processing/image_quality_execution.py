@@ -125,16 +125,7 @@ def image_quality_intensity_metrics(
 ) -> ImageQualityIntensityMetrics:
     """Calculate intensity-based image quality metrics."""
     if pixel_data.size == 0:
-        return ImageQualityIntensityMetrics(
-            total_area=0.0,
-            total_intensity=0.0,
-            mean_intensity=0.0,
-            median_intensity=0.0,
-            std_intensity=0.0,
-            mad_intensity=0.0,
-            min_intensity=0.0,
-            max_intensity=0.0,
-        )
+        return ImageQualityIntensityMetrics()
     pixel_median = np.median(pixel_data)
     return ImageQualityIntensityMetrics(
         total_area=float(pixel_data.size),

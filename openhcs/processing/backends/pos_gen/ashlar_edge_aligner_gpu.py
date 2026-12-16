@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from dataclasses import dataclass
 
 import networkx as nx
 
@@ -126,21 +124,6 @@ def ashlar_crop_gpu(img, offset, shape):
     return img
 
 
-@dataclass(frozen=True)
-class _SpanningTreeEdge:
-    from_: int
-    to: int
-    quality: float = 0.0
-
-    @classmethod
-    def from_mapping(cls, edge: Mapping[str, object]) -> _SpanningTreeEdge:
-        return cls(
-            from_=int(edge["from"]),
-            to=int(edge["to"]),
-            quality=float(edge["quality"]) if "quality" in edge else 0.0,
-        )
-
-
 class ArrayEdgeAlignerGPU(ArrayEdgeAligner):
     """
     Array-based EdgeAligner that runs the Ashlar algorithm on CuPy GPU arrays.
@@ -218,10 +201,5 @@ class ArrayEdgeAlignerGPU(ArrayEdgeAligner):
 
         self.spanning_tree = nx.Graph()
         self.spanning_tree.add_nodes_from(range(num_nodes))
-        for edge in mst_result["edges"]:
-            decoded_edge = _SpanningTreeEdge.from_mapping(edge)
-            self.spanning_tree.add_edge(
-                decoded_edge.from_,
-                decoded_edge.to,
-                weight=-decoded_edge.quality,
-            )
+        for edge in mst_result:
+            self.spanning_tree.add_edge(edge.from_, edge.to, weight=0.0)

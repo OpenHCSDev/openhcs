@@ -9,8 +9,6 @@ methods and colocalization metrics.
 import logging
 from typing import List, Tuple
 
-from arraypipe.materialization.contracts import MaterializationSpec
-from arraypipe.materialization.options import CsvOptions, JsonOptions
 from arraypipe.memory import cupy as cupy_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
 
@@ -20,6 +18,7 @@ from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     create_colocalization_map,
 )
 from openhcs.processing.backends.analysis.cell_counting_common import (
+    MULTI_CHANNEL_ARTIFACT_OUTPUT,
     CellCountResult,
     CellDetectionParams,
     ColocalizationMethod,
@@ -36,11 +35,8 @@ from openhcs.processing.backends.analysis.cell_counting_cupy_detectors import (
     cucim_filters,
     cucim_morphology,
 )
-from arraypipe.util.import_utils import optional_import_placeholder
 
 logger = logging.getLogger(__name__)
-cupyx_spatial_distance = optional_import_placeholder("cupyx.scipy.spatial.distance")
-cucim_exposure = optional_import_placeholder("cucim.skimage.exposure")
 gaussian = cucim_filters.gaussian
 median = cucim_filters.median
 disk = cucim_morphology.disk
@@ -143,16 +139,7 @@ def count_cells_single_channel(
 
 
 @cupy_func
-@artifact_outputs(
-    (
-        "multi_channel_counts",
-        MaterializationSpec(
-            JsonOptions(filename_suffix=".json", wrap_list=True),
-            CsvOptions(filename_suffix="_details.csv"),
-            primary=0,
-        ),
-    )
-)
+@artifact_outputs(MULTI_CHANNEL_ARTIFACT_OUTPUT)
 def count_cells_multi_channel(
     image_stack: cp.ndarray,
     chan_1: int,  # Index of first channel (positional arg)

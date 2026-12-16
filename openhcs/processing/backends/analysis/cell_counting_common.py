@@ -10,9 +10,21 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, ClassVar
 
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions, JsonOptions
 from metaclass_registry import AutoRegisterMeta
 
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
+
+
+MULTI_CHANNEL_ARTIFACT_OUTPUT = (
+    "multi_channel_counts",
+    MaterializationSpec(
+        JsonOptions(filename_suffix=".json", wrap_list=True),
+        CsvOptions(filename_suffix="_details.csv"),
+        primary=0,
+    ),
+)
 
 
 class DetectionMethod(Enum):

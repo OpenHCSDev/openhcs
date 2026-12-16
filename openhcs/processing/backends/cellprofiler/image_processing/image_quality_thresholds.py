@@ -24,6 +24,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     running_variance_numba,
     sorted_three_class_otsu_thresholds,
+    sorted_three_class_threshold_grid,
 )
 
 
@@ -237,20 +238,14 @@ def _sorted_three_class_thresholds(
 ) -> tuple[float, float]:
     if not entropy:
         return sorted_three_class_otsu_thresholds(values, bins=bins)
-    data = np.sort(np.asarray(values).ravel())
-    if data.size == 0:
+    grid = sorted_three_class_threshold_grid(values, bins=bins, drop_nan=False)
+    if grid is None:
         return 0.0, 0.0
-    bins = min(bins, len(data))
-    step = len(data) // bins
-    thresholds = data[0 : len(data) : step]
-    variance = running_variance_numba(data)
-    reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
+    data, bins, step, thresholds, variance, reverse_variance, cumulative, cumulative_squared = grid
     low_score = _entropy_score(variance + 1.0 / 512.0, bins)
     high_score = np.flipud(
         _entropy_score(np.flipud(reverse_variance) + 1.0 / 512.0, bins)
     )
-    cumulative = data.cumsum()
-    cumulative_squared = (data**2).cumsum()
     first, second = np.mgrid[0 : len(low_score), 0 : len(high_score)] * step
     width = (second - first).astype(float)
     with np.errstate(divide="ignore", invalid="ignore"):

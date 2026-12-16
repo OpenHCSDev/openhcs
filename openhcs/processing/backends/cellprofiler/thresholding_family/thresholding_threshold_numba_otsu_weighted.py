@@ -289,27 +289,43 @@ def running_variance_numba(values: np.ndarray) -> np.ndarray:
     return output
 
 
+def sorted_three_class_threshold_grid(
+    values: np.ndarray,
+    *,
+    bins: int = 128,
+    drop_nan: bool = True,
+):
+    """Build sorted values, variance profiles, and 2-D split index grids for 3-class Otsu."""
+    data = np.asarray(values).ravel()
+    if drop_nan:
+        data = data[~np.isnan(data)]
+    data = np.sort(data)
+    if data.size == 0:
+        return None
+    bins = min(bins, len(data))
+    step = len(data) // bins
+    thresholds = data[0 : len(data) : step]
+    variance = running_variance_numba(data)
+    reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
+    cumulative = data.cumsum()
+    cumulative_squared = (data**2).cumsum()
+    return data, bins, step, thresholds, variance, reverse_variance, cumulative, cumulative_squared
+
+
 def sorted_three_class_otsu_thresholds(
     values: np.ndarray,
     *,
     bins: int = 128,
 ) -> tuple[float, float]:
     """Compute CellProfiler's 3-class variance-weighted Otsu thresholds."""
-    data = np.asarray(values).ravel()
-    data = np.sort(data[~np.isnan(data)])
-    if data.size == 0:
+    grid = sorted_three_class_threshold_grid(values, bins=bins, drop_nan=True)
+    if grid is None:
         return 0.0, 0.0
-    variance = running_variance_numba(data)
-    reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
-    bins = min(bins, len(data))
-    bin_length = len(data) // bins
-    thresholds = data[0 : len(data) : bin_length]
-    indexes = np.arange(0, len(data), bin_length)
-    low_score = variance[::bin_length] * indexes
-    high_score = reverse_variance[::bin_length] * (len(data) - indexes)
-    cumulative = data.cumsum()
-    cumulative_squared = (data**2).cumsum()
-    first, second = np.mgrid[0 : len(low_score), 0 : len(high_score)] * bin_length
+    data, bins, step, thresholds, variance, reverse_variance, cumulative, cumulative_squared = grid
+    indexes = np.arange(0, len(data), step)
+    low_score = variance[::step] * indexes
+    high_score = reverse_variance[::step] * (len(data) - indexes)
+    first, second = np.mgrid[0 : len(low_score), 0 : len(high_score)] * step
     width = (second - first).astype(float)
     with np.errstate(divide="ignore", invalid="ignore"):
         mean = (cumulative[second] - cumulative[first]) / width

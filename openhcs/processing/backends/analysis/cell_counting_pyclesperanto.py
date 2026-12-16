@@ -20,19 +20,19 @@ import pyclesperanto as cle
 # OpenHCS imports
 from arraypipe.memory import pyclesperanto as pyclesperanto_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
-from arraypipe.materialization.contracts import MaterializationSpec
-from arraypipe.materialization.options import CsvOptions, JsonOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     analyze_colocalization,
     create_colocalization_map,
 )
 from openhcs.processing.backends.analysis.cell_counting_common import (
+    MULTI_CHANNEL_ARTIFACT_OUTPUT,
     CellCountResult,
     CellDetectionParams,
     ColocalizationMethod,
     DetectionMethod,
     MultiChannelResult,
     ThresholdMethod,
+    draw_circular_cell_markers,
     run_multi_channel_colocalization,
     run_single_channel_slices,
 )
@@ -131,16 +131,7 @@ def count_cells_single_channel(
 
 
 @pyclesperanto_func
-@artifact_outputs(
-    (
-        "multi_channel_counts",
-        MaterializationSpec(
-            JsonOptions(filename_suffix=".json", wrap_list=True),
-            CsvOptions(filename_suffix="_details.csv"),
-            primary=0,
-        ),
-    )
-)
+@artifact_outputs(MULTI_CHANNEL_ARTIFACT_OUTPUT)
 def count_cells_multi_channel(
     image_stack: np.ndarray,
     chan_1: int,  # Index of first channel (positional arg)
@@ -328,23 +319,15 @@ def _create_segmentation_visualization(
     image: np.ndarray, positions: List[Tuple[float, float]], max_sigma: float
 ) -> np.ndarray:
     """Create segmentation visualization with detected cells marked."""
-    if isinstance(image, np.ndarray):
-        visualization = image.copy()
-    else:
-        visualization = cle.pull(image).copy()
-
-    # Mark detected cells
-    for x, y in positions:
-        # Create small circular markers
-        rr, cc = np.ogrid[: image.shape[0], : image.shape[1]]
-        mask = (rr - y) ** 2 + (cc - x) ** 2 <= (max_sigma * 2) ** 2
-
-        # Ensure indices are within bounds
-        valid_mask = (
-            (rr >= 0) & (rr < image.shape[0]) & (cc >= 0) & (cc < image.shape[1])
-        )
-        mask = mask & valid_mask
-
-        visualization[mask] = visualization.max()  # Bright markers
-
-    return visualization
+    visualization = (
+        image.copy() if isinstance(image, np.ndarray) else cle.pull(image).copy()
+    )
+    bright_marker = visualization.max()
+    return draw_circular_cell_markers(
+        visualization,
+        positions,
+        max_sigma,
+        None,
+        xp=np,
+        label_value=lambda _idx: bright_marker,
+    )
