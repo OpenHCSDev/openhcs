@@ -249,15 +249,15 @@ class NapariLayerSettlementState:
             )
 
     @property
+    def _all_updates_complete_locked(self) -> bool:
+        return self.updates is not None and self.completed_update_count == len(self.updates)
+
+    @property
     def phase(self) -> type[ViewerSettlePhase]:
         with self._lock:
             if self.failed:
                 return SettlementFailed
-            if (
-                self.updates is not None
-                and self.completed_update_count == len(self.updates)
-                and self.active_route is None
-            ):
+            if self._all_updates_complete_locked and self.active_route is None:
                 return SettlementComplete
             return SettlementRunning
 
@@ -332,10 +332,7 @@ class NapariLayerRouteHandle:
 
     def purge(self) -> None:
         store = self.store
-        with store._settlement_lock:
-            if store.layer_settlement is not None:
-                store.layer_settlement.purge_route(self.layer_key)
-            store.layer_update_errors.pop(self.layer_key, None)
+        store.purge_route_settlement(self.layer_key)
         self.cancel_pending_update()
         store.layers.pop(self.layer_key, None)
         store.layer_titles.pop(self.layer_key, None)
@@ -363,13 +360,7 @@ class NapariLayerRouteHandle:
 
     def set_pending_update(self, update: NapariPendingLayerUpdate) -> None:
         store = self.store
-        with store._settlement_lock:
-            if (
-                store.layer_settlement is not None
-                and not store.layer_settlement.awaiting_updates
-            ):
-                store.layer_settlement.phase.require_not_running_for_pending_update()
-                store.layer_settlement = None
+        store.clear_settlement_for_pending_update()
         store.layer_pending_updates[self.layer_key] = update
 
     def pop_pending_update(self) -> NapariPendingLayerUpdate | None:
@@ -436,6 +427,23 @@ class NapariLayerRouteStateStore:
 
     def clear_active_dimension_label_route(self) -> None:
         self.active_dimension_label_route = None
+
+    def purge_route_settlement(self, layer_key: str) -> None:
+        """Release any active settlement state and recorded error for ``layer_key``."""
+        with self._settlement_lock:
+            if self.layer_settlement is not None:
+                self.layer_settlement.purge_route(layer_key)
+            self.layer_update_errors.pop(layer_key, None)
+
+    def clear_settlement_for_pending_update(self) -> None:
+        """Clear a finished settlement before queueing a new pending update."""
+        with self._settlement_lock:
+            if (
+                self.layer_settlement is not None
+                and not self.layer_settlement.awaiting_updates
+            ):
+                self.layer_settlement.phase.require_not_running_for_pending_update()
+                self.layer_settlement = None
 
     def mounted_dimension_states(
         self,
@@ -552,15 +560,13 @@ class NapariLayerRouteStateStore:
         """
 
         with self._settlement_lock:
-            if (
-                accepting_stream
-                and self.layer_settlement is not None
-                and self.layer_settlement.awaiting_updates
-            ):
+            settlement = self.layer_settlement
+            if settlement is None:
+                return
+            if accepting_stream and settlement.awaiting_updates:
                 return  # Intake continues until Qt binds this accepted cycle.
-            if self.layer_settlement is not None:
-                self.layer_settlement.require_retirement_boundary()
-                self.layer_update_errors.pop(None, None)
+            settlement.require_retirement_boundary()
+            self.layer_update_errors.pop(None, None)
             self.layer_settlement = None
 
     @contextmanager

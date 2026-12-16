@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Annotated, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
@@ -34,7 +34,7 @@ from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features imp
     MeasurementFeatureRecord,
 )
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
-    MeanStdIntensityFieldsMixin,
+    ImageIntensitySummaryFieldsMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import ModuleOwnedResultMeasurementRows
 from openhcs.interop.cellprofiler.setting_names import (
@@ -245,19 +245,13 @@ def _image_intensity_percentiles(
     }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class ImageIntensityMeasurement(
-    MeanStdIntensityFieldsMixin,
+    ImageIntensitySummaryFieldsMixin,
     MeasurementFeatureRecord,
 ):
     """CellProfiler-compatible intensity measurements for one image region."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    total_intensity: float
-    median_intensity: float
-    mad_intensity: float
-    min_intensity: float
-    max_intensity: float
     total_area: int
     percent_maximal: float
     lower_quartile_intensity: float

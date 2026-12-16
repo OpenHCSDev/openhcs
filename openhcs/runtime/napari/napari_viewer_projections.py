@@ -134,7 +134,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         result_selection = NapariResultElementSelections(layer).state()
         controls = self.state_controls()
         if controls.include_component_values:
-            cv_bindings = dimension_state.for_dimension_state_component_values_for()
+            cv_bindings = dimension_state.aggregate_axis_bindings
             component_values = tuple(
                 cv_bindings.scalar_components_for_item(item)
                 for item in self._bounded_items(
@@ -144,7 +144,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         else:
             component_values = ()
         if controls.include_payload_summaries:
-            ps_bindings = dimension_state.for_dimension_state_payload_summaries_for()
+            ps_bindings = dimension_state.aggregate_axis_bindings
             payload_summaries = tuple(
                 self.payload_summary(
                     item,
@@ -158,11 +158,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             )
         else:
             payload_summaries = ()
-        axis_projection = (
-            None
-            if dimension_state.presentation is None
-            else dimension_state.presentation.projection
-        )
+        axis_projection = dimension_state.axis_projection
         producer_identities = tuple(
             sorted(
                 self.server.component_groups.producer_identities(route_key),

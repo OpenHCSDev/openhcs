@@ -5,13 +5,15 @@ from __future__ import annotations
 import dataclasses
 import logging
 import math
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Self
+from typing import Any, Callable, ClassVar, Self
 
 import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, JsonOptions
+from arraypipe.pipeline.function_contracts import artifact_outputs
 
 
 
@@ -28,11 +30,47 @@ MULTI_CHANNEL_ARTIFACT_OUTPUT = (
 class DetectionMethod(Enum):
     """Cell detection methods available."""
 
-    BLOB_LOG = "blob_log"
-    BLOB_DOG = "blob_dog"
-    BLOB_DOH = "blob_doh"
-    WATERSHED = "watershed"
-    THRESHOLD = "threshold"
+    _detector: Callable[[CellCountingBackend, Any, int, Any], CellCountResult]
+
+    BLOB_LOG = (
+        "blob_log",
+        lambda backend, image, idx, params: backend.detect_blob_log(image, idx, params),
+    )
+    BLOB_DOG = (
+        "blob_dog",
+        lambda backend, image, idx, params: backend.detect_blob_dog(image, idx, params),
+    )
+    BLOB_DOH = (
+        "blob_doh",
+        lambda backend, image, idx, params: backend.detect_blob_doh(image, idx, params),
+    )
+    WATERSHED = (
+        "watershed",
+        lambda backend, image, idx, params: backend.detect_watershed(image, idx, params),
+    )
+    THRESHOLD = (
+        "threshold",
+        lambda backend, image, idx, params: backend.detect_threshold(image, idx, params),
+    )
+
+    def __new__(
+        cls,
+        value: str,
+        detector: Callable[[CellCountingBackend, Any, int, Any], CellCountResult],
+    ) -> DetectionMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._detector = detector
+        return member
+
+    def detect(
+        self,
+        backend: CellCountingBackend,
+        image: Any,
+        slice_idx: int,
+        params: CellDetectionParams,
+    ) -> CellCountResult:
+        return self._detector(backend, image, slice_idx, params)
 
 
 
@@ -106,55 +144,197 @@ class CpuCellDetectionParams(CellDetectionParams):
     watershed_max_eccentricity: float = 0.95
 
 
-def detect_cells_single_method(
-    image: object,
-    slice_idx: int,
-    method: DetectionMethod,
-    params: CellDetectionParams,
-    *,
-    methods: dict[DetectionMethod, DetectionMethodHandler],
-) -> CellCountResult:
-    try:
-        detector = methods[method]
-    except KeyError:
-        raise ValueError(f"Unknown detection method: {method}")
-    return detector(image, slice_idx, params)
-
-
-def detection_method_catalog(
-    *,
-    blob_log: Callable[..., CellCountResult],
-    blob_dog: Callable[..., CellCountResult],
-    blob_doh: Callable[..., CellCountResult],
-    watershed: Callable[..., CellCountResult],
-    threshold: Callable[..., CellCountResult],
-) -> dict[DetectionMethod, Callable[..., CellCountResult]]:
-    """Build the detector catalog from the single detection enum authority."""
-    return {
-        DetectionMethod.BLOB_LOG: blob_log,
-        DetectionMethod.BLOB_DOG: blob_dog,
-        DetectionMethod.BLOB_DOH: blob_doh,
-        DetectionMethod.WATERSHED: watershed,
-        DetectionMethod.THRESHOLD: threshold,
-    }
-
-
 _OVERLAP_DISTANCE_THRESHOLD = 2.0
 _INTENSITY_PAIRING_DISTANCE_THRESHOLD = 5.0
 
 
-def _colocalization_empty_result(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    method: ColocalizationMethod,
-) -> MultiChannelResult:
-    return MultiChannelResult.from_channels(
-        chan_1_result,
-        chan_2_result,
-        colocalization_method=method,
-        colocalization_metrics={},
-        overlap_positions=[],
-    )
+@dataclass(frozen=True, kw_only=True)
+class SliceCellCountFields:
+    """Shared slice index and detected cell count."""
+
+    slice_index: int
+    cell_count: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellCountMeasurementFields(SliceCellCountFields):
+    """Shared measurement fields for cell counting results and serializable rows."""
+
+    method: str
+    cell_positions: list[tuple[float, float]]
+    cell_areas: list[float]
+    cell_intensities: list[float]
+    detection_confidence: list[float]
+    parameters_used: dict[str, Any]
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellCountResult(CellCountMeasurementFields):
+    """Results for single-channel cell counting."""
+
+    binary_mask: Any | None = None
+
+    @classmethod
+    def from_measurements(
+        cls,
+        slice_index: int,
+        method: str,
+        positions: list[tuple[float, float]],
+        areas: list[float],
+        intensities: list[float],
+        confidences: list[float],
+        parameters: dict[str, Any],
+        binary_mask: Any | None = None,
+    ) -> CellCountResult:
+        """Build a count result from parallel detection measurement vectors."""
+        return cls(
+            slice_index=slice_index,
+            method=method,
+            cell_count=len(positions),
+            cell_positions=positions,
+            cell_areas=areas,
+            cell_intensities=intensities,
+            detection_confidence=confidences,
+            parameters_used=parameters,
+            binary_mask=binary_mask,
+        )
+
+    def colocalization_empty_result(
+        self,
+        other: CellCountResult,
+        method: ColocalizationMethod,
+    ) -> MultiChannelResult:
+        return MultiChannelResult.from_channels(
+            self,
+            other,
+            colocalization_method=method,
+            colocalization_metrics={},
+            overlap_positions=[],
+        )
+
+    def colocalization_distance_based(
+        self,
+        other: CellCountResult,
+        max_distance: float,
+    ) -> MultiChannelResult:
+        if not (self.cell_positions and other.cell_positions):
+            return self.colocalization_empty_result(
+                other, ColocalizationMethod.DISTANCE_BASED
+            )
+
+        colocalized_pairs = _nearest_colocalization_pairs(
+            self.cell_positions,
+            other.cell_positions,
+            max_distance,
+        )
+        pair_distances = [
+            _point_distance(
+                self.cell_positions[first_index],
+                other.cell_positions[second_index],
+            )
+            for first_index, second_index in colocalized_pairs
+        ]
+        colocalization_metrics = {
+            "average_colocalization_distance": (
+                sum(pair_distances) / len(pair_distances) if pair_distances else 0.0
+            ),
+            "max_colocalization_distance": max(pair_distances) if pair_distances else 0.0,
+            "distance_threshold_used": max_distance,
+        }
+        return MultiChannelResult.from_channels(
+            self,
+            other,
+            colocalization_method=ColocalizationMethod.DISTANCE_BASED,
+            colocalization_metrics=colocalization_metrics,
+            overlap_positions=[
+                _average_position(
+                    self.cell_positions[first_index],
+                    other.cell_positions[second_index],
+                )
+                for first_index, second_index in colocalized_pairs
+            ],
+        )
+
+    def colocalization_overlap_based(
+        self,
+        other: CellCountResult,
+        min_overlap_area: float,
+    ) -> MultiChannelResult:
+        result = self.colocalization_distance_based(other, _OVERLAP_DISTANCE_THRESHOLD)
+        result.colocalization_method = ColocalizationMethod.OVERLAP_AREA
+        result.colocalization_metrics["min_overlap_threshold"] = min_overlap_area
+        result.colocalization_metrics["note"] = "Approximated using distance-based method"
+        return result
+
+    def colocalization_intensity_based(
+        self,
+        other: CellCountResult,
+        intensity_threshold: float,
+    ) -> MultiChannelResult:
+        if not (self.cell_positions and other.cell_positions):
+            return self.colocalization_empty_result(
+                other, ColocalizationMethod.INTENSITY_CORRELATION
+            )
+
+        overlap_positions: list[tuple[float, float]] = []
+        for first_index, first_position in enumerate(self.cell_positions):
+            for second_index, second_position in enumerate(other.cell_positions):
+                if (
+                    _point_distance(first_position, second_position)
+                    > _INTENSITY_PAIRING_DISTANCE_THRESHOLD
+                ):
+                    continue
+                if (
+                    self.cell_intensities[first_index] >= intensity_threshold
+                    and other.cell_intensities[second_index] >= intensity_threshold
+                ):
+                    overlap_positions.append(
+                        _average_position(first_position, second_position)
+                    )
+                    break
+
+        return MultiChannelResult.from_channels(
+            self,
+            other,
+            colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
+            colocalization_metrics={
+                "intensity_threshold_used": intensity_threshold,
+                "correlation_method": "threshold_based",
+            },
+            overlap_positions=overlap_positions,
+        )
+
+    def colocalization_manders(
+        self,
+        other: CellCountResult,
+        intensity_threshold: float,
+    ) -> MultiChannelResult:
+        if not (self.cell_positions and other.cell_positions):
+            return self.colocalization_empty_result(
+                other, ColocalizationMethod.MANDERS_COEFFICIENTS
+            )
+
+        result = self.colocalization_intensity_based(other, intensity_threshold)
+        total_intensity_1 = sum(self.cell_intensities)
+        total_intensity_2 = sum(other.cell_intensities)
+        coloc_intensity_1 = (
+            self.cell_intensities[0]
+            if self.cell_intensities and other.cell_positions
+            else 0.0
+        )
+        result.colocalization_method = ColocalizationMethod.MANDERS_COEFFICIENTS
+        result.colocalization_metrics.update(
+            {
+                "manders_m1": (
+                    coloc_intensity_1 / total_intensity_1 if total_intensity_1 > 0 else 0
+                ),
+                "manders_m2": (
+                    coloc_intensity_1 / total_intensity_2 if total_intensity_2 > 0 else 0
+                ),
+                "note": "Simplified cell-based Manders calculation",
+            }
+        )
+        return result
 
 
 def _point_distance(
@@ -202,163 +382,31 @@ def _nearest_colocalization_pairs(
     return pairs
 
 
-def _colocalization_distance_based(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    max_distance: float,
-) -> MultiChannelResult:
-    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
-        return _colocalization_empty_result(
-            chan_1_result, chan_2_result, ColocalizationMethod.DISTANCE_BASED
-        )
-
-    colocalized_pairs = _nearest_colocalization_pairs(
-        chan_1_result.cell_positions,
-        chan_2_result.cell_positions,
-        max_distance,
-    )
-    pair_distances = [
-        _point_distance(
-            chan_1_result.cell_positions[first_index],
-            chan_2_result.cell_positions[second_index],
-        )
-        for first_index, second_index in colocalized_pairs
-    ]
-    colocalization_metrics = {
-        "average_colocalization_distance": (
-            sum(pair_distances) / len(pair_distances) if pair_distances else 0.0
-        ),
-        "max_colocalization_distance": max(pair_distances) if pair_distances else 0.0,
-        "distance_threshold_used": max_distance,
-    }
-    return MultiChannelResult.from_channels(
-        chan_1_result,
-        chan_2_result,
-        colocalization_method=ColocalizationMethod.DISTANCE_BASED,
-        colocalization_metrics=colocalization_metrics,
-        overlap_positions=[
-            _average_position(
-                chan_1_result.cell_positions[first_index],
-                chan_2_result.cell_positions[second_index],
-            )
-            for first_index, second_index in colocalized_pairs
-        ],
-    )
-
-
-def _colocalization_overlap_based(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    min_overlap_area: float,
-) -> MultiChannelResult:
-    result = _colocalization_distance_based(
-        chan_1_result, chan_2_result, _OVERLAP_DISTANCE_THRESHOLD
-    )
-    result.colocalization_method = ColocalizationMethod.OVERLAP_AREA
-    result.colocalization_metrics["min_overlap_threshold"] = min_overlap_area
-    result.colocalization_metrics["note"] = "Approximated using distance-based method"
-    return result
-
-
-def _colocalization_intensity_based(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    intensity_threshold: float,
-) -> MultiChannelResult:
-    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
-        return _colocalization_empty_result(
-            chan_1_result, chan_2_result, ColocalizationMethod.INTENSITY_CORRELATION
-        )
-
-    overlap_positions: list[tuple[float, float]] = []
-    for first_index, first_position in enumerate(chan_1_result.cell_positions):
-        for second_index, second_position in enumerate(chan_2_result.cell_positions):
-            if (
-                _point_distance(first_position, second_position)
-                > _INTENSITY_PAIRING_DISTANCE_THRESHOLD
-            ):
-                continue
-            if (
-                chan_1_result.cell_intensities[first_index] >= intensity_threshold
-                and chan_2_result.cell_intensities[second_index] >= intensity_threshold
-            ):
-                overlap_positions.append(
-                    _average_position(first_position, second_position)
-                )
-                break
-
-    return MultiChannelResult.from_channels(
-        chan_1_result,
-        chan_2_result,
-        colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
-        colocalization_metrics={
-            "intensity_threshold_used": intensity_threshold,
-            "correlation_method": "threshold_based",
-        },
-        overlap_positions=overlap_positions,
-    )
-
-
-def _colocalization_manders(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    intensity_threshold: float,
-) -> MultiChannelResult:
-    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
-        return _colocalization_empty_result(
-            chan_1_result, chan_2_result, ColocalizationMethod.MANDERS_COEFFICIENTS
-        )
-
-    result = _colocalization_intensity_based(
-        chan_1_result, chan_2_result, intensity_threshold
-    )
-    total_intensity_1 = sum(chan_1_result.cell_intensities)
-    total_intensity_2 = sum(chan_2_result.cell_intensities)
-    coloc_intensity_1 = (
-        chan_1_result.cell_intensities[0]
-        if chan_1_result.cell_intensities and chan_2_result.cell_positions
-        else 0.0
-    )
-    result.colocalization_method = ColocalizationMethod.MANDERS_COEFFICIENTS
-    result.colocalization_metrics.update(
-        {
-            "manders_m1": (
-                coloc_intensity_1 / total_intensity_1 if total_intensity_1 > 0 else 0
-            ),
-            "manders_m2": (
-                coloc_intensity_1 / total_intensity_2 if total_intensity_2 > 0 else 0
-            ),
-            "note": "Simplified cell-based Manders calculation",
-        }
-    )
-    return result
-
-
 class ColocalizationMethod(Enum):
     """Methods for multi-channel colocalization analysis."""
 
     OVERLAP_AREA = (
         "overlap_area",
-        lambda c1, c2, _max_dist, min_overlap, _thr: _colocalization_overlap_based(
-            c1, c2, min_overlap
+        lambda c1, c2, _max_dist, min_overlap, _thr: c1.colocalization_overlap_based(
+            c2, min_overlap
         ),
     )
     DISTANCE_BASED = (
         "distance_based",
-        lambda c1, c2, max_dist, _min_overlap, _thr: _colocalization_distance_based(
-            c1, c2, max_dist
+        lambda c1, c2, max_dist, _min_overlap, _thr: c1.colocalization_distance_based(
+            c2, max_dist
         ),
     )
     INTENSITY_CORRELATION = (
         "intensity_correlation",
-        lambda c1, c2, _max_dist, _min_overlap, thr: _colocalization_intensity_based(
-            c1, c2, thr
+        lambda c1, c2, _max_dist, _min_overlap, thr: c1.colocalization_intensity_based(
+            c2, thr
         ),
     )
     MANDERS_COEFFICIENTS = (
         "manders_coefficients",
-        lambda c1, c2, _max_dist, _min_overlap, thr: _colocalization_manders(
-            c1, c2, thr
+        lambda c1, c2, _max_dist, _min_overlap, thr: c1.colocalization_manders(
+            c2, thr
         ),
     )
 
@@ -415,14 +463,26 @@ def create_colocalization_map(
 class ThresholdMethod(Enum):
     """Automatic thresholding methods for watershed segmentation."""
 
-    OTSU = "otsu"
-    LI = "li"
-    MANUAL = "manual"
+    _resolver: Callable[[SkimageLikeCellCountingBackend, Any, str], Any]
+
+    OTSU = ("otsu", lambda backend, image, _raw: backend.threshold_otsu(image))
+    LI = ("li", lambda backend, image, _raw: backend.threshold_li(image))
+    MANUAL = ("manual", lambda _backend, _image, raw: float(raw))
+
+    def __new__(
+        cls,
+        value: str,
+        *extra: Callable[[SkimageLikeCellCountingBackend, Any, str], Any],
+    ) -> ThresholdMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        (member._resolver,) = extra
+        return member
 
     @classmethod
     def resolve_threshold(
         cls,
-        backend: WatershedThresholdBackend,
+        backend: SkimageLikeCellCountingBackend,
         image: Any,
         raw_method: str,
     ) -> Any:
@@ -431,63 +491,7 @@ class ThresholdMethod(Enum):
             member = cls(raw_method)
         except ValueError:
             member = cls.MANUAL
-        if member is cls.OTSU:
-            return backend.otsu(image)
-        if member is cls.LI:
-            return backend.li(image)
-        return float(raw_method)
-
-
-@dataclass(frozen=True, kw_only=True)
-class SliceCellCountFields:
-    """Shared slice index and detected cell count."""
-
-    slice_index: int
-    cell_count: int
-
-
-@dataclass(frozen=True, kw_only=True)
-class CellCountMeasurementFields(SliceCellCountFields):
-    """Shared measurement fields for cell counting results and serializable rows."""
-
-    method: str
-    cell_positions: list[tuple[float, float]]
-    cell_areas: list[float]
-    cell_intensities: list[float]
-    detection_confidence: list[float]
-    parameters_used: dict[str, Any]
-
-
-@dataclass(frozen=True, kw_only=True)
-class CellCountResult(CellCountMeasurementFields):
-    """Results for single-channel cell counting."""
-
-    binary_mask: Any | None = None
-
-    @classmethod
-    def from_measurements(
-        cls,
-        slice_index: int,
-        method: str,
-        positions: list[tuple[float, float]],
-        areas: list[float],
-        intensities: list[float],
-        confidences: list[float],
-        parameters: dict[str, Any],
-        binary_mask: Any | None = None,
-    ) -> CellCountResult:
-        """Build a count result from parallel detection measurement vectors."""
-        return cls(
-            slice_index=slice_index,
-            method=method,
-            cell_count=len(positions),
-            cell_positions=positions,
-            cell_areas=areas,
-            cell_intensities=intensities,
-            detection_confidence=confidences,
-            parameters_used=parameters,
-            binary_mask=binary_mask,
-        )
+        return member._resolver(backend, image, raw_method)
 
 
 @dataclass
@@ -535,9 +539,6 @@ class MultiChannelResult:
         )
 
 
-DetectionMethodHandler = Callable[..., CellCountResult]
-
-
 def filter_detections_by_area(
     positions: list[tuple[float, float]],
     areas: list[float],
@@ -561,14 +562,6 @@ def filter_detections_by_area(
             filtered_intensities.append(intensity)
             filtered_confidences.append(confidence)
     return filtered_positions, filtered_areas, filtered_intensities, filtered_confidences
-
-
-@dataclass(frozen=True)
-class WatershedThresholdBackend:
-    """Backend-specific threshold primitives for watershed segmentation."""
-
-    otsu: Callable[[Any], Any]
-    li: Callable[[Any], Any]
 
 
 def finalize_blob_detections(
@@ -746,3 +739,391 @@ def draw_circular_cell_markers(
         )
         canvas[(rr - y) ** 2 + (cc - x) ** 2 <= radius**2] = label_value(idx)
     return canvas
+
+
+class CellCountingBackend(ABC):
+    """Shared execution and public-callable builder for cell counting backends."""
+
+    params_type: ClassVar[type[CellDetectionParams]] = CellDetectionParams
+    xp: ClassVar[Any] = np
+
+    @classmethod
+    def stack_arrays(cls, arrays: list[Any]) -> Any:
+        return cls.xp.stack(arrays, axis=0)
+
+    def extra_multi_channel_options(self) -> dict[str, Any]:
+        return {}
+
+    def normalize_slice(self, slice_img: Any) -> Any:
+        return slice_img.astype(self.xp.float64)
+
+    def prepare_slice_fn(
+        self,
+        *,
+        enable_preprocessing: bool,
+        gaussian_sigma: float,
+        median_disk_size: int,
+    ) -> Callable[[Any], Any]:
+        if enable_preprocessing:
+            return lambda s: self.preprocess_image(
+                self.normalize_slice(s), gaussian_sigma, median_disk_size
+            )
+        return self.normalize_slice
+
+    def detect_slice(
+        self,
+        image: Any,
+        slice_idx: int,
+        method: DetectionMethod,
+        params: CellDetectionParams,
+    ) -> CellCountResult:
+        return method.detect(self, image, slice_idx, params)
+
+    @abstractmethod
+    def preprocess_image(
+        self, image: Any, gaussian_sigma: float, median_disk_size: int
+    ) -> Any: ...
+
+    @abstractmethod
+    def detect_blob_log(
+        self, image: Any, slice_idx: int, params: Any
+    ) -> CellCountResult: ...
+
+    @abstractmethod
+    def detect_blob_dog(
+        self, image: Any, slice_idx: int, params: Any
+    ) -> CellCountResult: ...
+
+    @abstractmethod
+    def detect_blob_doh(
+        self, image: Any, slice_idx: int, params: Any
+    ) -> CellCountResult: ...
+
+    @abstractmethod
+    def detect_watershed(
+        self, image: Any, slice_idx: int, params: Any
+    ) -> CellCountResult: ...
+
+    @abstractmethod
+    def detect_threshold(
+        self, image: Any, slice_idx: int, params: Any
+    ) -> CellCountResult: ...
+
+    @abstractmethod
+    def create_segmentation_visualization(
+        self,
+        image: Any,
+        positions: list[tuple[float, float]],
+        max_sigma: float,
+        cell_areas: list[float] | None = None,
+        binary_mask: Any = None,
+    ) -> Any: ...
+
+    def build_optional_mask_single_channel_counter(
+        self,
+        *,
+        module_name: str,
+    ) -> Callable[..., tuple[Any, list[CellCountResult], list[Any]]]:
+        """Build the GPU single-channel counter with optional segmentation masks."""
+        backend = self
+
+        def count_cells_single_channel(
+            image_stack: np.ndarray,
+            detection_method: DetectionMethod = DetectionMethod.BLOB_LOG,
+            min_sigma: float = 1.0,
+            max_sigma: float = 10.0,
+            num_sigma: int = 10,
+            threshold: float = 0.1,
+            overlap: float = 0.5,
+            watershed_footprint_size: int = 3,
+            watershed_min_distance: int = 5,
+            watershed_threshold_method: ThresholdMethod = ThresholdMethod.OTSU,
+            enable_preprocessing: bool = True,
+            gaussian_sigma: float = 1.0,
+            median_disk_size: int = 1,
+            min_cell_area: int = 10,
+            max_cell_area: int = 1000,
+            remove_border_cells: bool = True,
+            return_segmentation_mask: bool = False,
+        ) -> tuple[np.ndarray, list[CellCountResult], list[Any]]:
+            """Count cells in single-channel image stack using various detection methods."""
+            parameters = backend.params_type.from_options(
+                detection_method=detection_method,
+                min_sigma=min_sigma,
+                max_sigma=max_sigma,
+                num_sigma=num_sigma,
+                threshold=threshold,
+                overlap=overlap,
+                watershed_footprint_size=watershed_footprint_size,
+                watershed_min_distance=watershed_min_distance,
+                watershed_threshold_method=watershed_threshold_method,
+                gaussian_sigma=gaussian_sigma,
+                median_disk_size=median_disk_size,
+                min_cell_area=min_cell_area,
+                max_cell_area=max_cell_area,
+                remove_border_cells=remove_border_cells,
+            )
+            _, results, segmentation_masks = run_single_channel_slices(
+                image_stack,
+                detection_method=detection_method,
+                parameters=parameters,
+                prepare_slice=backend.prepare_slice_fn(
+                    enable_preprocessing=enable_preprocessing,
+                    gaussian_sigma=gaussian_sigma,
+                    median_disk_size=median_disk_size,
+                ),
+                detect_slice=backend.detect_slice,
+                build_mask=(
+                    (
+                        lambda slice_img, result: backend.create_segmentation_visualization(
+                            slice_img,
+                            result.cell_positions,
+                            max_sigma,
+                            result.cell_areas,
+                            result.binary_mask,
+                        )
+                    )
+                    if return_segmentation_mask
+                    else None
+                ),
+            )
+            return image_stack, results, segmentation_masks
+
+        count_cells_single_channel.__module__ = module_name
+        count_cells_single_channel.__qualname__ = "count_cells_single_channel"
+        return count_cells_single_channel
+
+    def build_multi_channel_counter(
+        self,
+        *,
+        module_name: str,
+        memory_decorator: Callable[..., Any],
+    ) -> Callable[..., tuple[Any, list[MultiChannelResult]]]:
+        """Build the decorated multi-channel cell counter and colocalization entry point."""
+        backend = self
+
+        def count_cells_multi_channel(
+            image_stack: np.ndarray,
+            chan_1: int,
+            chan_2: int,
+            chan_1_method: DetectionMethod = DetectionMethod.BLOB_LOG,
+            chan_1_min_sigma: float = 1.0,
+            chan_1_max_sigma: float = 10.0,
+            chan_1_num_sigma: int = 10,
+            chan_1_threshold: float = 0.1,
+            chan_1_overlap: float = 0.5,
+            chan_1_watershed_footprint_size: int = 3,
+            chan_1_watershed_min_distance: int = 5,
+            chan_1_watershed_threshold_method: ThresholdMethod = ThresholdMethod.OTSU,
+            chan_1_enable_preprocessing: bool = True,
+            chan_1_gaussian_sigma: float = 1.0,
+            chan_1_median_disk_size: int = 1,
+            chan_1_min_area: int = 10,
+            chan_1_max_area: int = 1000,
+            chan_1_remove_border_cells: bool = True,
+            chan_2_method: DetectionMethod = DetectionMethod.BLOB_LOG,
+            chan_2_min_sigma: float = 1.0,
+            chan_2_max_sigma: float = 10.0,
+            chan_2_num_sigma: int = 10,
+            chan_2_threshold: float = 0.1,
+            chan_2_overlap: float = 0.5,
+            chan_2_watershed_footprint_size: int = 3,
+            chan_2_watershed_min_distance: int = 5,
+            chan_2_watershed_threshold_method: ThresholdMethod = ThresholdMethod.OTSU,
+            chan_2_enable_preprocessing: bool = True,
+            chan_2_gaussian_sigma: float = 1.0,
+            chan_2_median_disk_size: int = 1,
+            chan_2_min_area: int = 10,
+            chan_2_max_area: int = 1000,
+            chan_2_remove_border_cells: bool = True,
+            colocalization_method: ColocalizationMethod = ColocalizationMethod.DISTANCE_BASED,
+            max_distance: float = 5.0,
+            min_overlap_area: float = 0.3,
+            intensity_threshold: float = 0.5,
+            return_colocalization_map: bool = False,
+        ) -> tuple[np.ndarray, list[MultiChannelResult]]:
+            """Count cells in multi-channel image stack with colocalization analysis."""
+            extra = backend.extra_multi_channel_options()
+            chan_1_params = backend.params_type.from_options(
+                detection_method=chan_1_method,
+                min_sigma=chan_1_min_sigma,
+                max_sigma=chan_1_max_sigma,
+                num_sigma=chan_1_num_sigma,
+                threshold=chan_1_threshold,
+                overlap=chan_1_overlap,
+                watershed_footprint_size=chan_1_watershed_footprint_size,
+                watershed_min_distance=chan_1_watershed_min_distance,
+                watershed_threshold_method=chan_1_watershed_threshold_method,
+                gaussian_sigma=chan_1_gaussian_sigma,
+                median_disk_size=chan_1_median_disk_size,
+                min_cell_area=chan_1_min_area,
+                max_cell_area=chan_1_max_area,
+                remove_border_cells=chan_1_remove_border_cells,
+                **extra,
+            )
+            chan_2_params = backend.params_type.from_options(
+                detection_method=chan_2_method,
+                min_sigma=chan_2_min_sigma,
+                max_sigma=chan_2_max_sigma,
+                num_sigma=chan_2_num_sigma,
+                threshold=chan_2_threshold,
+                overlap=chan_2_overlap,
+                watershed_footprint_size=chan_2_watershed_footprint_size,
+                watershed_min_distance=chan_2_watershed_min_distance,
+                watershed_threshold_method=chan_2_watershed_threshold_method,
+                gaussian_sigma=chan_2_gaussian_sigma,
+                median_disk_size=chan_2_median_disk_size,
+                min_cell_area=chan_2_min_area,
+                max_cell_area=chan_2_max_area,
+                remove_border_cells=chan_2_remove_border_cells,
+                **extra,
+            )
+            return run_multi_channel_colocalization(
+                image_stack,
+                chan_1,
+                chan_2,
+                chan_1_method=chan_1_method,
+                chan_1_params=chan_1_params,
+                chan_1_prepare=backend.prepare_slice_fn(
+                    enable_preprocessing=chan_1_enable_preprocessing,
+                    gaussian_sigma=chan_1_gaussian_sigma,
+                    median_disk_size=chan_1_median_disk_size,
+                ),
+                chan_2_method=chan_2_method,
+                chan_2_params=chan_2_params,
+                chan_2_prepare=backend.prepare_slice_fn(
+                    enable_preprocessing=chan_2_enable_preprocessing,
+                    gaussian_sigma=chan_2_gaussian_sigma,
+                    median_disk_size=chan_2_median_disk_size,
+                ),
+                detect_slice=backend.detect_slice,
+                colocalization_method=colocalization_method,
+                max_distance=max_distance,
+                min_overlap_area=min_overlap_area,
+                intensity_threshold=intensity_threshold,
+                return_colocalization_map=return_colocalization_map,
+                stack_fn=backend.stack_arrays,
+                xp=backend.xp,
+            )
+
+        count_cells_multi_channel.__module__ = module_name
+        count_cells_multi_channel.__qualname__ = "count_cells_multi_channel"
+        return memory_decorator(
+            artifact_outputs(MULTI_CHANNEL_ARTIFACT_OUTPUT)(count_cells_multi_channel)
+        )
+
+
+class SkimageLikeCellCountingBackend(CellCountingBackend):
+    """Shared scikit-image / CuCIM blob, threshold, mask-cleaning, and filter ops."""
+
+    blob_log: ClassVar[Callable[..., Any]]
+    blob_dog: ClassVar[Callable[..., Any]]
+    blob_doh: ClassVar[Callable[..., Any]]
+    gaussian: ClassVar[Callable[..., Any]]
+    median: ClassVar[Callable[..., Any]]
+    disk: ClassVar[Callable[..., Any]]
+    remove_small_objects: ClassVar[Callable[..., Any]]
+    clear_border: ClassVar[Callable[..., Any]]
+    label: ClassVar[Callable[..., Any]]
+    threshold_otsu: ClassVar[Callable[[Any], Any]]
+    threshold_li: ClassVar[Callable[[Any], Any]]
+
+    @abstractmethod
+    def finalize_region_detections(
+        self,
+        labels: Any,
+        image: Any,
+        slice_idx: int,
+        method: DetectionMethod,
+        params: Any,
+        *,
+        use_intensity_confidence: bool,
+    ) -> CellCountResult: ...
+
+    def _log_preprocess(self, message: str) -> None:
+        del message
+
+    def preprocess_image(
+        self, image: Any, gaussian_sigma: float, median_disk_size: int
+    ) -> Any:
+        if gaussian_sigma > 0:
+            self._log_preprocess(f"Applying Gaussian blur with sigma={gaussian_sigma}")
+            image = self.gaussian(image, sigma=gaussian_sigma, preserve_range=True)
+        if median_disk_size > 0:
+            self._log_preprocess(
+                f"Applying median filter with disk size={median_disk_size}"
+            )
+            image = self.median(image, self.disk(median_disk_size))
+        return image
+
+    def clean_binary_mask(self, binary: Any, params: CellDetectionParams) -> Any:
+        cleaned = self.remove_small_objects(binary, min_size=params.min_cell_area)
+        if params.remove_border_cells:
+            cleaned = self.clear_border(cleaned)
+        return cleaned
+
+    def watershed_binary_mask(self, image: Any, params: Any) -> Any:
+        threshold_val = ThresholdMethod.resolve_threshold(
+            self,
+            image,
+            params.watershed_threshold_method,
+        )
+        return self.clean_binary_mask(image > threshold_val, params)
+
+    def detect_blob_log(
+        self, image: Any, slice_idx: int, params: CellDetectionParams
+    ) -> CellCountResult:
+        blobs = self.blob_log(
+            image,
+            min_sigma=params.min_sigma,
+            max_sigma=params.max_sigma,
+            num_sigma=params.num_sigma,
+            threshold=params.threshold,
+            overlap=params.overlap,
+        )
+        return finalize_blob_detections(
+            image, blobs, slice_idx, DetectionMethod.BLOB_LOG, params
+        )
+
+    def detect_blob_dog(
+        self, image: Any, slice_idx: int, params: CellDetectionParams
+    ) -> CellCountResult:
+        blobs = self.blob_dog(
+            image,
+            min_sigma=params.min_sigma,
+            max_sigma=params.max_sigma,
+            threshold=params.threshold,
+            overlap=params.overlap,
+        )
+        return finalize_blob_detections(
+            image, blobs, slice_idx, DetectionMethod.BLOB_DOG, params
+        )
+
+    def detect_blob_doh(
+        self, image: Any, slice_idx: int, params: CellDetectionParams
+    ) -> CellCountResult:
+        blobs = self.blob_doh(
+            image,
+            min_sigma=params.min_sigma,
+            max_sigma=params.max_sigma,
+            num_sigma=params.num_sigma,
+            threshold=params.threshold,
+            overlap=params.overlap,
+        )
+        return finalize_blob_detections(
+            image, blobs, slice_idx, DetectionMethod.BLOB_DOH, params
+        )
+
+    def detect_threshold(
+        self, image: Any, slice_idx: int, params: CellDetectionParams
+    ) -> CellCountResult:
+        binary = self.clean_binary_mask(image > params.threshold * image.max(), params)
+        labels = self.label(binary)
+        return self.finalize_region_detections(
+            labels,
+            image,
+            slice_idx,
+            DetectionMethod.THRESHOLD,
+            params,
+            use_intensity_confidence=True,
+        )

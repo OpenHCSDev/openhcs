@@ -152,131 +152,6 @@ def _full_sobel_neighborhood_is_valid(mask: np.ndarray, row: int, col: int) -> b
 
 
 
-def _unsupported_edge_backend(request: EdgeEnhancementRequest) -> NotImplementedError:
-    return NotImplementedError(
-        f"No CellProfiler edge enhancement backend is registered for provider "
-        f"{request.backend_provider.selection_name!r}, method {request.method.value!r}, "
-        f"direction {request.direction.value!r}."
-    )
-
-
-def _enhance_sobel_numba(request: EdgeEnhancementRequest) -> np.ndarray:
-    return _sobel_numba_kernel(
-        np.ascontiguousarray(request.image, dtype=np.float32),
-        np.ascontiguousarray(request.mask, dtype=np.bool_),
-        request.direction.includes_horizontal_response,
-        request.direction.includes_vertical_response,
-    )
-
-
-def _enhance_sobel_native(request: EdgeEnhancementRequest) -> np.ndarray:
-    return request.direction.compute_gradient_response(
-        request.image,
-        request.mask,
-        filters.sobel_h,
-        filters.sobel_v,
-    )
-
-
-_SOBEL_ENHANCERS: dict[
-    type[BackendProvider], Callable[[EdgeEnhancementRequest], np.ndarray]
-] = {
-    NumbaBackendProvider: _enhance_sobel_numba,
-    NativeBackendProvider: _enhance_sobel_native,
-}
-
-
-def _enhance_sobel(request: EdgeEnhancementRequest) -> np.ndarray:
-    enhancer = _SOBEL_ENHANCERS.get(request.backend_provider)
-    if enhancer is None:
-        raise _unsupported_edge_backend(request)
-    return enhancer(request)
-
-
-def _enhance_prewitt(request: EdgeEnhancementRequest) -> np.ndarray:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_edge_backend(request)
-    return request.direction.compute_gradient_response(
-        request.image,
-        request.mask,
-        filters.prewitt_h,
-        filters.prewitt_v,
-    )
-
-
-def _enhance_log(request: EdgeEnhancementRequest) -> np.ndarray:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_edge_backend(request)
-    size = int(request.sigma * 4) + 1
-    return _native_laplacian_of_gaussian(
-        request.image, request.mask, size, request.sigma
-    )
-
-
-def _enhance_canny(request: EdgeEnhancementRequest) -> np.ndarray:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_edge_backend(request)
-    low_threshold = request.low_threshold
-    high_threshold = request.manual_threshold
-    if request.automatic_threshold or request.automatic_low_threshold:
-        sobel_image = EdgeDirection.ALL.compute_gradient_response(
-            request.image,
-            np.ones(request.image.shape, dtype=bool),
-            filters.sobel_h,
-            filters.sobel_v,
-        )
-        low, high = sorted_three_class_otsu_thresholds(sobel_image[request.mask])
-        if request.automatic_threshold:
-            high_threshold = high * request.threshold_adjustment_factor
-        if request.automatic_low_threshold:
-            low_threshold = low * request.threshold_adjustment_factor
-    if high_threshold < low_threshold:
-        high_threshold = low_threshold
-    return canny(
-        request.image,
-        sigma=request.sigma,
-        low_threshold=low_threshold,
-        high_threshold=high_threshold,
-        mask=request.mask,
-        mode="constant",
-        cval=0.0,
-    )
-
-
-def _enhance_roberts(request: EdgeEnhancementRequest) -> np.ndarray:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_edge_backend(request)
-    return _native_roberts(request.image, request.mask)
-
-
-def _enhance_kirsch(request: EdgeEnhancementRequest) -> np.ndarray:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_edge_backend(request)
-    return _native_kirsch(request.image)
-
-
-class EdgeMethod(CellProfilerEnumAttributeMixin, Enum):
-    __cellprofiler_attribute_names__ = ("_enhance_fn",)
-    _enhance_fn: Callable[[EdgeEnhancementRequest], np.ndarray]
-
-    SOBEL = ("sobel", _enhance_sobel)
-    LOG = ("log", _enhance_log)
-    PREWITT = ("prewitt", _enhance_prewitt)
-    CANNY = ("canny", _enhance_canny)
-    ROBERTS = ("roberts", _enhance_roberts)
-    KIRSCH = ("kirsch", _enhance_kirsch)
-
-    @property
-    def default_backend_provider(self) -> type[BackendProvider]:
-        if self is EdgeMethod.SOBEL:
-            return NumbaBackendProvider
-        return NativeBackendProvider
-
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        """Return edge-enhanced pixels for this method."""
-        return self._enhance_fn(request)
-
-
 class EdgeDirection(CellProfilerEnumAttributeMixin, Enum):
     __cellprofiler_attribute_names__ = (
         "_includes_horizontal_response",
@@ -355,6 +230,122 @@ class EdgeEnhancementRequest(ImageMaskFieldsMixin):
             manual_threshold=manual_threshold,
             threshold_adjustment_factor=threshold_adjustment_factor,
         )
+
+    def _unsupported_backend(self) -> NotImplementedError:
+        return NotImplementedError(
+            f"No CellProfiler edge enhancement backend is registered for provider "
+            f"{self.backend_provider.selection_name!r}, method {self.method.value!r}, "
+            f"direction {self.direction.value!r}."
+        )
+
+    def enhance_sobel_numba(self) -> np.ndarray:
+        return _sobel_numba_kernel(
+            np.ascontiguousarray(self.image, dtype=np.float32),
+            np.ascontiguousarray(self.mask, dtype=np.bool_),
+            self.direction.includes_horizontal_response,
+            self.direction.includes_vertical_response,
+        )
+
+    def enhance_sobel_native(self) -> np.ndarray:
+        return self.direction.compute_gradient_response(
+            self.image,
+            self.mask,
+            filters.sobel_h,
+            filters.sobel_v,
+        )
+
+    def enhance_sobel(self) -> np.ndarray:
+        enhancer = _SOBEL_ENHANCERS.get(self.backend_provider)
+        if enhancer is None:
+            raise self._unsupported_backend()
+        return enhancer(self)
+
+    def enhance_prewitt(self) -> np.ndarray:
+        if self.backend_provider is not NativeBackendProvider:
+            raise self._unsupported_backend()
+        return self.direction.compute_gradient_response(
+            self.image,
+            self.mask,
+            filters.prewitt_h,
+            filters.prewitt_v,
+        )
+
+    def enhance_log(self) -> np.ndarray:
+        if self.backend_provider is not NativeBackendProvider:
+            raise self._unsupported_backend()
+        size = int(self.sigma * 4) + 1
+        return _native_laplacian_of_gaussian(
+            self.image, self.mask, size, self.sigma
+        )
+
+    def enhance_canny(self) -> np.ndarray:
+        if self.backend_provider is not NativeBackendProvider:
+            raise self._unsupported_backend()
+        low_threshold = self.low_threshold
+        high_threshold = self.manual_threshold
+        if self.automatic_threshold or self.automatic_low_threshold:
+            sobel_image = EdgeDirection.ALL.compute_gradient_response(
+                self.image,
+                np.ones(self.image.shape, dtype=bool),
+                filters.sobel_h,
+                filters.sobel_v,
+            )
+            low, high = sorted_three_class_otsu_thresholds(sobel_image[self.mask])
+            if self.automatic_threshold:
+                high_threshold = high * self.threshold_adjustment_factor
+            if self.automatic_low_threshold:
+                low_threshold = low * self.threshold_adjustment_factor
+        if high_threshold < low_threshold:
+            high_threshold = low_threshold
+        return canny(
+            self.image,
+            sigma=self.sigma,
+            low_threshold=low_threshold,
+            high_threshold=high_threshold,
+            mask=self.mask,
+            mode="constant",
+            cval=0.0,
+        )
+
+    def enhance_roberts(self) -> np.ndarray:
+        if self.backend_provider is not NativeBackendProvider:
+            raise self._unsupported_backend()
+        return _native_roberts(self.image, self.mask)
+
+    def enhance_kirsch(self) -> np.ndarray:
+        if self.backend_provider is not NativeBackendProvider:
+            raise self._unsupported_backend()
+        return _native_kirsch(self.image)
+
+
+_SOBEL_ENHANCERS: dict[
+    type[BackendProvider], Callable[[EdgeEnhancementRequest], np.ndarray]
+] = {
+    NumbaBackendProvider: EdgeEnhancementRequest.enhance_sobel_numba,
+    NativeBackendProvider: EdgeEnhancementRequest.enhance_sobel_native,
+}
+
+
+class EdgeMethod(CellProfilerEnumAttributeMixin, Enum):
+    __cellprofiler_attribute_names__ = ("_enhance_fn",)
+    _enhance_fn: Callable[[EdgeEnhancementRequest], np.ndarray]
+
+    SOBEL = ("sobel", EdgeEnhancementRequest.enhance_sobel)
+    LOG = ("log", EdgeEnhancementRequest.enhance_log)
+    PREWITT = ("prewitt", EdgeEnhancementRequest.enhance_prewitt)
+    CANNY = ("canny", EdgeEnhancementRequest.enhance_canny)
+    ROBERTS = ("roberts", EdgeEnhancementRequest.enhance_roberts)
+    KIRSCH = ("kirsch", EdgeEnhancementRequest.enhance_kirsch)
+
+    @property
+    def default_backend_provider(self) -> type[BackendProvider]:
+        if self is EdgeMethod.SOBEL:
+            return NumbaBackendProvider
+        return NativeBackendProvider
+
+    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
+        """Return edge-enhanced pixels for this method."""
+        return self._enhance_fn(request)
 
 
 class EnhanceEdgesModule(

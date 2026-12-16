@@ -30,6 +30,20 @@ class MetaXpressWidthBoundedSettings(ABC):
         """Project this declaration's maximum width into image pixels."""
         return self.maximum_width_um / coordinate_scale
 
+    @staticmethod
+    def _require_finite_positive(label: str, value: float) -> None:
+        if isinstance(value, (bool, np.bool_)) or not np.isfinite(value):
+            raise ValueError(f"{label} must be > 0")
+        if value <= 0:
+            raise ValueError(f"{label} must be > 0")
+
+    @staticmethod
+    def _require_finite_nonnegative(label: str, value: float) -> None:
+        if isinstance(value, (bool, np.bool_)) or not np.isfinite(value):
+            raise ValueError(f"{label} must be finite and >= 0")
+        if value < 0:
+            raise ValueError(f"{label} must be finite and >= 0")
+
 
 @dataclass(frozen=True)
 class MetaXpressWavelengthSettings(MetaXpressWidthBoundedSettings):
@@ -60,8 +74,7 @@ class MetaXpressWavelengthSettings(MetaXpressWidthBoundedSettings):
 
         if self.channel_index < 0:
             raise ValueError(f"{name}.channel_index must be >= 0")
-        if not np.isfinite(self.approx_min_width) or self.approx_min_width <= 0:
-            raise ValueError(f"{name}.approx_min_width must be > 0")
+        self._require_finite_positive(f"{name}.approx_min_width", self.approx_min_width)
         if (
             not np.isfinite(self.approx_max_width)
             or self.approx_max_width < self.approx_min_width

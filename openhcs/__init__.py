@@ -32,7 +32,6 @@ OpenHCS.activate_entry_point()
 from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
 import openhcs.domains.microscopy.native_threading  # noqa: E402, F401
 import openhcs.domains.microscopy.source_matchers  # noqa: E402, F401
-import openhcs.domains.microscopy.roi_result_files  # noqa: E402, F401
 import arraypipe.artifacts.payload_kinds  # noqa: E402, F401
 import arraypipe.artifacts.payload_relations  # noqa: E402, F401
 
@@ -40,7 +39,6 @@ Microscopy.activate_entry_point()
 
 # Domain members that register into kernel families needing the active axis family.
 import openhcs.domains.microscopy.roi  # noqa: E402, F401
-import openhcs.domains.microscopy.automatic_materialization  # noqa: E402, F401
 
 import io
 

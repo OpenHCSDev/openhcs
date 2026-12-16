@@ -159,7 +159,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         RuntimeInputBindingRequest.__post_init__(self)
         return self.runtime_value(
             edge,
-            for_parameter=edge.spec.parameter_name is not None,
+            for_parameter=bool(edge.spec.as_parameter_binding_tuple()),
         )
 
     def measurement_source_metadata(
@@ -206,7 +206,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         spec = edge.spec
         RuntimeInputBindingRequest.__post_init__(self)
         value = self.runtime_value(
-            edge, for_parameter=spec.parameter_name is not None
+            edge, for_parameter=bool(spec.as_parameter_binding_tuple())
         )
         return self.source_payload_from_input_value(edge, value)
 
@@ -259,7 +259,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         value = self.source.consumed_input_value(edge, self.adapter.request)
         if value is None:
             value = self.runtime_value(
-                edge, for_parameter=edge.spec.parameter_name is not None
+                edge, for_parameter=bool(edge.spec.as_parameter_binding_tuple())
             )
         return self.source_payload_from_input_value(edge, value)
 

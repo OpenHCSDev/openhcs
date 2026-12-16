@@ -605,11 +605,9 @@ def write_point_roi_zip(
     seen_labels: set[int] = set()
     for row in payload.iter_row_mappings():
         label = row[id_field]
-        if (
-            isinstance(label, bool)
-            or not isinstance(label, (int, np.integer))
-            or label <= 0
-        ):
+        if isinstance(label, bool) or not isinstance(label, (int, np.integer)):
+            raise ValueError("Point ROI object labels must be positive integers.")
+        if label <= 0:
             raise ValueError("Point ROI object labels must be positive integers.")
         if int(label) in seen_labels:
             raise ValueError(f"Duplicate point ROI object label: {label!r}.")

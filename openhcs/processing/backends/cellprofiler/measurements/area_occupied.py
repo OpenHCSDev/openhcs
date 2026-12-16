@@ -319,13 +319,11 @@ class MeasureImageAreaOccupiedBinaryModule(
     binds_without_declared_inputs = True
     module_name = "MeasureImageAreaOccupiedBinary"
     function_name = "measure_image_area_occupied"
-    validated = True
     aliases = ("MeasureImageAreaOccupied",)
     function_variants = (
         "measure_image_volume_occupied_binary",
         "measure_image_volume_occupied_objects",
     )
-    confidence = 1.0
     measurement_category_prefixes = (("area", "occupied"),)
     measurement_feature_family = "AreaOccupied"
     ignored_settings = ("Hidden",)
@@ -477,15 +475,7 @@ class MeasureImageAreaOccupiedBinaryModule(
 
         def rows(self) -> MeasurementSparseColumnarRows:
             source_rows = self.results
-            source_fields = {
-                field_spec.name: field_spec for field_spec in source_rows.fields
-            }
-            axis_names = MeasurementRowAxisField.field_names()
-            feature_fields = tuple(
-                field_spec
-                for field_spec in source_rows.fields
-                if field_spec.name not in axis_names
-            )
+            source_fields, feature_fields = self.source_feature_fields()
             projected_rows: list[dict[str, object]] = []
             slice_field_name = MeasurementRowAxisField.SLICE_INDEX.value
             source_field_name = MeasurementRowAxisField.SOURCE_IMAGE_NAME.value

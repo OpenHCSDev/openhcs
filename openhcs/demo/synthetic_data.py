@@ -601,7 +601,8 @@ class SyntheticMicroscopyGenerator:
 
             # Very strongly favor overlap regions with 80% probability
             # to ensure very high density of features in the 10% overlap region for reliable registration
-            if overlap_x > 0 and overlap_y > 0 and self._random.random() < 0.8:
+            has_overlap = overlap_x > 0 and overlap_y > 0
+            if has_overlap and self._random.random() < 0.8:
                 # Position in an overlap region between tiles
                 col = self._random.randint(0, grid_size[1])
                 row = self._random.randint(0, grid_size[0])

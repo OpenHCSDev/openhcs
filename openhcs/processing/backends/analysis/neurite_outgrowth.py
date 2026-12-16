@@ -188,9 +188,7 @@ def count_neuronal_cell_bodies_metaxpress(
     if not np.isfinite(coordinate_scale) or coordinate_scale <= 0:
         raise ValueError("pixel_size must be a finite value > 0")
 
-    body_channel_index = (
-        cell_body.for_cell_body_count_neuronal_cell_bodies_metaxpress()
-    )
+    body_channel_index = cell_body.resolved_channel_index(0)
     nuclear_channel_index = int(nuclear_stain.channel_index)
     for name, channel_index in (
         ("cell_body.channel_index", body_channel_index),

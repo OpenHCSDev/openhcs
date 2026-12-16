@@ -7,44 +7,19 @@ top-hat, Sobel kernels).
 from __future__ import annotations
 
 
-from typing import List, Optional, Tuple
-
 from arraybridge import MemoryType
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import cupy as cupy_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
-
 from arraypipe.util.import_utils import optional_import_placeholder
+
 from openhcs.processing.backends.processors import image_stack_operations as operations
-from openhcs.processing.backends.processors.method_axes import (
-    SpatialBinMethod,
-    StackProjectionMethod,
-)
 
 cp = optional_import_placeholder("cupy")
+cupy_ndimage = optional_import_placeholder("cupyx.scipy.ndimage")
 
 OPERATIONS = MemoryType.CUPY.library
+_SHARED = operations.StackProcessorOps(OPERATIONS, __name__, cupy_func, cp.ndarray)
 
-
-@cupy_func
-def create_linear_weight_mask(
-    height: int, width: int, margin_ratio: float = 0.1
-) -> cp.ndarray:
-    """
-    Create a 2D weight mask that linearly ramps from 0 at the edges to 1 in the center.
-
-    Args:
-        height: Height of the mask
-        width: Width of the mask
-        margin_ratio: Ratio of the margin to the image size
-
-    Returns:
-        2D CuPy weight mask of shape (height, width)
-    """
-    return operations.linear_weight_mask(
-        OPERATIONS, height, width, margin_ratio, ramp_endpoint=False
-    )
+create_linear_weight_mask = _SHARED.create_linear_weight_mask(ramp_endpoint=False)
 
 
 @cupy_func
@@ -65,8 +40,6 @@ def sharpen(
     Returns:
         Sharpened 3D CuPy array of shape (Z, Y, X)
     """
-    from cupyx.scipy import ndimage
-
     operations.require_stack(OPERATIONS, image)
 
     # Store original dtype
@@ -82,7 +55,7 @@ def sharpen(
 
     # Apply 3D Gaussian blur with sigma_z=0 for slice-wise processing - GPU PARALLELIZED
     # This processes all slices simultaneously while keeping Z-slices independent
-    blurred = ndimage.gaussian_filter(image_norm, sigma=(0, radius, radius))
+    blurred = cupy_ndimage.gaussian_filter(image_norm, sigma=(0, radius, radius))
 
     # Apply unsharp mask: original + amount * (original - blurred) - GPU PARALLELIZED
     sharpened = image_norm + amount * (image_norm - blurred)
@@ -185,224 +158,16 @@ def stack_percentile_normalize(
     )
 
 
-@cupy_func
-def create_composite(
-    stack: cp.ndarray, weights: Optional[List[float]] = None
-) -> cp.ndarray:
-    """
-    Create a composite image from a 3D stack where each slice is a channel.
-
-    Args:
-        stack: 3D CuPy array of shape (N, Y, X) where N is number of channel slices
-        weights: List of weights for each slice. If None, equal weights are used.
-
-    Returns:
-        Composite 3D CuPy array of shape (1, Y, X)
-    """
-    operations.require_stack(OPERATIONS, stack)
-    normalized_weights = (
-        operations.equal_composite_weights(stack.shape[0])
-        if weights is None
-        else operations.normalize_composite_weights(weights, stack.shape[0])
-    )
-    return operations.weighted_composite(OPERATIONS, stack, normalized_weights)
-
-
-@artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))
-@cupy_func
-def apply_mask(image: cp.ndarray, mask: cp.ndarray) -> cp.ndarray:
-    """
-    Apply a mask to a 3D image.
-
-    This applies the mask to each Z-slice independently if mask is 2D,
-    or applies the 3D mask directly if mask is 3D.
-
-    Args:
-        image: 3D CuPy array of shape (Z, Y, X)
-        mask: 3D CuPy array of shape (Z, Y, X) or 2D CuPy array of shape (Y, X)
-
-    Returns:
-        Masked 3D CuPy array of shape (Z, Y, X)
-    """
-    return operations.apply_mask(OPERATIONS, image, mask)
-
-
-@cupy_func
-def create_weight_mask(
-    shape: Tuple[int, int], margin_ratio: float = 0.1
-) -> cp.ndarray:
-    """
-    Create a weight mask for blending images.
-
-    Args:
-        shape: Shape of the mask (height, width)
-        margin_ratio: Ratio of image size to use as margin
-
-    Returns:
-        2D CuPy weight mask of shape (Y, X)
-    """
-    return create_linear_weight_mask(*operations.weight_mask_extent(shape), margin_ratio)
-
-
-@cupy_func
-def max_projection(stack: cp.ndarray) -> cp.ndarray:
-    """
-    Create a maximum intensity projection from a Z-stack.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-
-    Returns:
-        3D CuPy array of shape (1, Y, X)
-    """
-    return operations.max_projection(OPERATIONS, stack)
-
-
-@cupy_func
-def mean_projection(stack: cp.ndarray) -> cp.ndarray:
-    """
-    Create a mean intensity projection from a Z-stack.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-
-    Returns:
-        3D CuPy array of shape (1, Y, X)
-    """
-    return operations.mean_projection(OPERATIONS, stack)
-
-
-@cupy_func
-def spatial_bin_2d(
-    stack: cp.ndarray,
-    bin_size: int = 2,
-    method: SpatialBinMethod = SpatialBinMethod.MEAN,
-) -> cp.ndarray:
-    """
-    Apply 2D spatial binning to each slice in the stack - GPU accelerated.
-
-    Reduces spatial resolution by combining neighboring pixels in 2D blocks.
-    Each slice is processed independently using efficient GPU operations.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-        bin_size: Size of the square binning kernel (e.g., 2 = 2x2 binning)
-        method: Binning method - "mean", "sum", "max", or "min"
-
-    Returns:
-        Binned 3D CuPy array of shape (Z, Y//bin_size, X//bin_size)
-    """
-    return operations.spatial_bin_2d(OPERATIONS, stack, bin_size, method)
-
-
-@cupy_func
-def spatial_bin_3d(
-    stack: cp.ndarray,
-    bin_size: int = 2,
-    method: SpatialBinMethod = SpatialBinMethod.MEAN,
-) -> cp.ndarray:
-    """
-    Apply 3D spatial binning to the entire stack - GPU accelerated.
-
-    Reduces spatial resolution by combining neighboring voxels in 3D blocks
-    using efficient GPU operations.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-        bin_size: Size of the cubic binning kernel (e.g., 2 = 2x2x2 binning)
-        method: Binning method - "mean", "sum", "max", or "min"
-
-    Returns:
-        Binned 3D CuPy array of shape (Z//bin_size, Y//bin_size, X//bin_size)
-    """
-    return operations.spatial_bin_3d(OPERATIONS, stack, bin_size, method)
-
-
-@cupy_func
-def stack_equalize_histogram(
-    stack: cp.ndarray,
-    bins: int = 65536,
-    range_min: float = 0.0,
-    range_max: float = 65535.0,
-) -> cp.ndarray:
-    """
-    Apply histogram equalization to an entire stack.
-
-    This ensures consistent contrast enhancement across all Z-slices by
-    computing a global histogram across the entire stack.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-        bins: Number of bins for histogram computation
-        range_min: Minimum value for histogram range
-        range_max: Maximum value for histogram range
-
-    Returns:
-        Equalized 3D CuPy array of shape (Z, Y, X)
-    """
-    return operations.stack_equalize_histogram(
-        OPERATIONS, stack, bins, range_min, range_max
-    )
-
-
-@cupy_func
-def create_projection(
-    stack: cp.ndarray,
-    method: StackProjectionMethod = StackProjectionMethod.MAX,
-) -> cp.ndarray:
-    """
-    Create a projection from a stack using the specified method.
-
-    Args:
-        stack: 3D CuPy array of shape (Z, Y, X)
-        method: Projection method served by ``image_stack_operations.StackProjection``
-
-    Returns:
-        3D CuPy array of shape (1, Y, X)
-    """
-    return operations.create_projection(OPERATIONS, stack, method)
-
-
-@cupy_func
-def crop(
-    input_image: cp.ndarray,
-    start_x: int = 0,
-    start_y: int = 0,
-    start_z: int = 0,
-    width: int = 1,
-    height: int = 1,
-    depth: int = 1,
-) -> cp.ndarray:
-    """
-    Crop a given substack out of a given image stack.
-
-    Equivalent to pyclesperanto.crop() but using CuPy operations.
-
-    Parameters
-    ----------
-    input_image: cp.ndarray
-        Input 3D image to process of shape (Z, Y, X)
-    start_x: int (= 0)
-        Starting index coordinate x
-    start_y: int (= 0)
-        Starting index coordinate y
-    start_z: int (= 0)
-        Starting index coordinate z
-    width: int (= 1)
-        Width size of the region to crop
-    height: int (= 1)
-        Height size of the region to crop
-    depth: int (= 1)
-        Depth size of the region to crop
-
-    Returns
-    -------
-    cp.ndarray
-        Cropped 3D array of shape (depth, height, width)
-    """
-    return operations.crop(
-        OPERATIONS, input_image, start_x, start_y, start_z, width, height, depth
-    )
+create_composite = _SHARED.create_composite()
+apply_mask = _SHARED.apply_mask()
+create_weight_mask = _SHARED.create_weight_mask(create_linear_weight_mask)
+max_projection = _SHARED.max_projection()
+mean_projection = _SHARED.mean_projection()
+spatial_bin_2d = _SHARED.spatial_bin_2d()
+spatial_bin_3d = _SHARED.spatial_bin_3d()
+stack_equalize_histogram = _SHARED.stack_equalize_histogram()
+create_projection = _SHARED.create_projection()
+crop = _SHARED.crop()
 
 
 def _create_disk_cupy(radius: int) -> cp.ndarray:
@@ -426,8 +191,6 @@ def _resize_cupy_better_match(
     2. Proper preserve_range handling without rescaling
     3. More accurate zoom parameters
     """
-    from cupyx.scipy import ndimage as cupy_ndimage
-
     # Calculate zoom factors
     zoom_factors = [output_shape[i] / image.shape[i] for i in range(len(output_shape))]
 
@@ -490,8 +253,6 @@ def tophat(
     Returns:
         Filtered 3D CuPy array of shape (Z, Y, X)
     """
-    from cupyx.scipy import ndimage
-
     return operations.tophat_planes(
         OPERATIONS,
         image,
@@ -504,7 +265,9 @@ def tophat(
             preserve_range=True,
         ),
         build_selem=_create_disk_cupy,
-        white_tophat=lambda small, selem: ndimage.white_tophat(small, structure=selem),
+        white_tophat=lambda small, selem: cupy_ndimage.white_tophat(
+            small, structure=selem
+        ),
         upsample=lambda bg, shape: _resize_cupy_better_match(
             bg, shape, anti_aliasing=upsample_anti_aliasing, preserve_range=True
         ),

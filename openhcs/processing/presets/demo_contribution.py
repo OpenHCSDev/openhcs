@@ -141,11 +141,12 @@ class PipelineDemoContribution:
                 identity.invocation_key,
             )
         )
-        if (
-            identity.origin != StreamProducerOrigin.PIPELINE.value
-            or not identity.step_name
-            or has_runtime_scope
-        ):
+        if identity.origin != StreamProducerOrigin.PIPELINE.value or not identity.step_name:
+            raise ValueError(
+                "Pipeline demo presentation identities must be declaration-time "
+                "pipeline producers without compiled/runtime scope."
+            )
+        if has_runtime_scope:
             raise ValueError(
                 "Pipeline demo presentation identities must be declaration-time "
                 "pipeline producers without compiled/runtime scope."

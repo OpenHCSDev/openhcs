@@ -99,7 +99,11 @@ class ComparisonManifestSnapshot:
             if not isinstance(case, Mapping):
                 raise ValueError("Official30 manifest cases must be objects.")
             name = case.get("name")
-            if not isinstance(name, str) or not name or name.strip() != name:
+            if not isinstance(name, str):
+                raise ValueError(
+                    "Official30 manifest cases require a nonempty, trimmed string name."
+                )
+            if not name or name.strip() != name:
                 raise ValueError(
                     "Official30 manifest cases require a nonempty, trimmed string name."
                 )
@@ -134,7 +138,9 @@ class ComparisonManifestSnapshot:
         """
         path = Path(str(case["cppipe_path"]))
         name = str(case.get("name"))
-        if path.is_absolute() or ".." in path.parts or path.suffix != ".cppipe":
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("Native knowledge source must be a relative .cppipe path.")
+        if path.suffix != ".cppipe":
             raise ValueError("Native knowledge source must be a relative .cppipe path.")
         if not _PORTABLE_CASE_NAME.fullmatch(name):
             raise ValueError(

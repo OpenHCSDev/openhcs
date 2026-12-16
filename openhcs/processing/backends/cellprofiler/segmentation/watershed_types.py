@@ -6,6 +6,7 @@ from enum import Enum
 from typing import TypeVar
 
 import numpy as np
+from arraypipe.util.import_utils import optional_import_placeholder
 from arraypipe.util.process_environment import parse_bool_string
 from scipy.ndimage import label as ndi_label
 from skimage.feature import peak_local_max
@@ -19,6 +20,8 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     adapt_structuring_element_rank,
     build_structuring_element,
 )
+
+mahotas = optional_import_placeholder("mahotas")
 
 
 _WatershedInputsT = TypeVar("_WatershedInputsT")
@@ -38,12 +41,43 @@ def parse_watershed_border_exclusion(value: str) -> bool:
     )
 
 
+def _raise_unsupported_cp4_intensity(*_args: object, **_kwargs: object) -> tuple[np.ndarray, np.ndarray]:
+    raise ValueError(f"Unsupported CP4 initial WatershedMethod: {WatershedMethod.INTENSITY!r}")
+
+
 class WatershedMethod(str, Enum):
     """CellProfiler watershed surface source."""
 
-    DISTANCE = "distance"
-    INTENSITY = "intensity"
-    MARKERS = "markers"
+    _seed_image_fn: Callable[[object, WatershedComputationImages], np.ndarray | None]
+    _cp4_initial_fn: Callable[..., tuple[np.ndarray, np.ndarray]]
+
+    DISTANCE = (
+        "distance",
+        lambda _inputs, computation: computation.for_computation_seed_image(),
+        lambda inputs, params, *, distance_labels, marker_labels: distance_labels(inputs, params),
+    )
+    INTENSITY = (
+        "intensity",
+        lambda inputs, _computation: inputs.required_intensity_image(),
+        _raise_unsupported_cp4_intensity,
+    )
+    MARKERS = (
+        "markers",
+        lambda _inputs, _computation: None,
+        lambda inputs, params, *, distance_labels, marker_labels: marker_labels(inputs, params),
+    )
+
+    def __new__(
+        cls,
+        value: str,
+        seed_image_fn: Callable[[object, WatershedComputationImages], np.ndarray | None],
+        cp4_initial_fn: Callable[..., tuple[np.ndarray, np.ndarray]],
+    ) -> WatershedMethod:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._seed_image_fn = seed_image_fn
+        member._cp4_initial_fn = cp4_initial_fn
+        return member
 
     @property
     def uses_markers(self) -> bool:
@@ -57,13 +91,7 @@ class WatershedMethod(str, Enum):
         self, inputs: object, computation: WatershedComputationImages
     ) -> np.ndarray | None:
         """Return the image used to derive watershed seeds."""
-        if self is WatershedMethod.DISTANCE:
-            return computation.for_computation_seed_image()
-        if self is WatershedMethod.INTENSITY:
-            return inputs.required_intensity_image()
-        if self is WatershedMethod.MARKERS:
-            return None
-        raise ValueError(f"Unsupported WatershedMethod: {self!r}")
+        return self._seed_image_fn(inputs, computation)
 
     def markers(
         self,
@@ -93,11 +121,12 @@ class WatershedMethod(str, Enum):
         ],
     ) -> tuple[np.ndarray, np.ndarray]:
         """Build CP4 initial watershed labels before advanced refinement."""
-        if self is WatershedMethod.DISTANCE:
-            return distance_labels(inputs, parameters)
-        if self is WatershedMethod.MARKERS:
-            return marker_labels(inputs, parameters)
-        raise ValueError(f"Unsupported CP4 initial WatershedMethod: {self!r}")
+        return self._cp4_initial_fn(
+            inputs,
+            parameters,
+            distance_labels=distance_labels,
+            marker_labels=marker_labels,
+        )
 
 
 def watershed_regionprops_stats(labels: np.ndarray) -> tuple[int, float]:
@@ -133,12 +162,28 @@ def watershed_label_areas(labels: np.ndarray) -> np.ndarray:
     return counts[counts > 0]
 
 
+def _raise_no_declump_priority(*_args: object) -> np.ndarray:
+    raise ValueError("No-declump watershed should label the binary input directly.")
+
+
 class WatershedDeclumpMethod(str, Enum):
     """CellProfiler watershed declumping priority family."""
 
-    SHAPE = "shape"
-    INTENSITY = "intensity"
-    NONE = "none"
+    _priority_fn: Callable[[object, WatershedComputationImages], np.ndarray]
+
+    SHAPE = ("shape", lambda _inputs, computation: computation.for_computation_priority_image())
+    INTENSITY = ("intensity", lambda inputs, _computation: 1.0 - inputs.required_intensity_image())
+    NONE = ("none", _raise_no_declump_priority)
+
+    def __new__(
+        cls,
+        value: str,
+        priority_fn: Callable[[object, WatershedComputationImages], np.ndarray],
+    ) -> WatershedDeclumpMethod:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._priority_fn = priority_fn
+        return member
 
     @property
     def uses_intensity(self) -> bool:
@@ -156,21 +201,74 @@ class WatershedDeclumpMethod(str, Enum):
         self, inputs: object, computation: WatershedComputationImages
     ) -> np.ndarray:
         """Return the skimage watershed input image."""
-        if self is WatershedDeclumpMethod.SHAPE:
-            return computation.for_computation_priority_image()
-        if self is WatershedDeclumpMethod.INTENSITY:
-            return 1.0 - inputs.required_intensity_image()
-        if self is WatershedDeclumpMethod.NONE:
-            raise ValueError("No-declump watershed should label the binary input directly.")
-        raise ValueError(f"Unsupported WatershedDeclumpMethod: {self!r}")
+        return self._priority_fn(inputs, computation)
+
+
+def _dilated_seed_markers(
+    seeds: np.ndarray,
+    seed_ndim: int,
+    parameters: WatershedInvocationRequest,
+) -> np.ndarray:
+    dilated = binary_dilation(seeds, parameters.structuring_element_for(seed_ndim))
+    markers, _count = ndi_label(dilated)
+    return markers.astype(np.int32, copy=False)
+
+
+def _local_seed_markers(
+    seed_image: np.ndarray,
+    inputs: object,
+    parameters: WatershedInvocationRequest,
+) -> np.ndarray:
+    coords = peak_local_max(
+        seed_image,
+        min_distance=parameters.min_distance,
+        footprint=np.ones((parameters.footprint,) * inputs.image.ndim),
+        threshold_rel=parameters.min_intensity,
+        num_peaks=parameters.max_seeds if parameters.max_seeds != -1 else np.inf,
+        exclude_border=False,
+    )
+    seeds = np.zeros(seed_image.shape, dtype=bool)
+    seeds[tuple(coords.T)] = True
+    return _dilated_seed_markers(seeds, seed_image.ndim, parameters)
+
+
+def _regional_seed_markers(
+    seed_image: np.ndarray,
+    _inputs: object,
+    parameters: WatershedInvocationRequest,
+) -> np.ndarray:
+    maxima_footprint = np.ones((parameters.footprint,) * seed_image.ndim)
+    seeds = mahotas.regmax(seed_image, maxima_footprint)
+    return _dilated_seed_markers(seeds, seed_image.ndim, parameters)
+
+
+def _connected_component_markers(
+    _seed_image: np.ndarray,
+    inputs: object,
+    _parameters: WatershedInvocationRequest,
+) -> np.ndarray:
+    markers, _count = ndi_label(inputs.mask)
+    return markers.astype(np.int32, copy=False)
 
 
 class WatershedSeedMethod(str, Enum):
     """CellProfiler watershed seed detector family."""
 
-    LOCAL = "local"
-    REGIONAL = "regional"
-    CONNECTED_COMPONENTS = "connected_components"
+    _markers_fn: Callable[[np.ndarray, object, WatershedInvocationRequest], np.ndarray]
+
+    LOCAL = ("local", _local_seed_markers)
+    REGIONAL = ("regional", _regional_seed_markers)
+    CONNECTED_COMPONENTS = ("connected_components", _connected_component_markers)
+
+    def __new__(
+        cls,
+        value: str,
+        markers_fn: Callable[[np.ndarray, object, WatershedInvocationRequest], np.ndarray],
+    ) -> WatershedSeedMethod:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._markers_fn = markers_fn
+        return member
 
     def markers(
         self,
@@ -179,36 +277,7 @@ class WatershedSeedMethod(str, Enum):
         parameters: WatershedInvocationRequest,
     ) -> np.ndarray:
         """Return marker labels for the supplied seed image."""
-        if self is WatershedSeedMethod.LOCAL:
-            coords = peak_local_max(
-                seed_image,
-                min_distance=parameters.min_distance,
-                footprint=np.ones((parameters.footprint,) * inputs.image.ndim),
-                threshold_rel=parameters.min_intensity,
-                num_peaks=parameters.max_seeds if parameters.max_seeds != -1 else np.inf,
-                exclude_border=False,
-            )
-            seeds = np.zeros(seed_image.shape, dtype=bool)
-            seeds[tuple(coords.T)] = True
-            seeds = binary_dilation(
-                seeds, parameters.structuring_element_for(seed_image.ndim)
-            )
-            markers, _count = ndi_label(seeds)
-            return markers.astype(np.int32, copy=False)
-        if self is WatershedSeedMethod.REGIONAL:
-            import mahotas
-
-            maxima_footprint = np.ones((parameters.footprint,) * seed_image.ndim)
-            seeds = mahotas.regmax(seed_image, maxima_footprint)
-            seeds = binary_dilation(
-                seeds, parameters.structuring_element_for(seed_image.ndim)
-            )
-            markers, _count = ndi_label(seeds)
-            return markers.astype(np.int32, copy=False)
-        if self is WatershedSeedMethod.CONNECTED_COMPONENTS:
-            markers, _count = ndi_label(inputs.mask)
-            return markers.astype(np.int32, copy=False)
-        raise ValueError(f"Unsupported WatershedSeedMethod: {self!r}")
+        return self._markers_fn(seed_image, inputs, parameters)
 
 
 @dataclass(frozen=True, slots=True)

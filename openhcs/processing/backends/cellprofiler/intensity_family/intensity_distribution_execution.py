@@ -51,12 +51,12 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
     _intensity_distribution_heatmap,
 )
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
-    CenterChoice,
+    IntensityDistributionCenterChoice,
     IndexedRadialDistributionFeature,
     IntensityDistributionHeatmapGroup,
     IntensityDistributionHeatmapRuntimeOutput,
     RadialDistributionArrays,
-    ZernikeMode,
+    IntensityDistributionZernikeMode,
     _IntensityDistributionHeatmapOutputsRuntimeParameter,
 )
 from openhcs.processing.backends.cellprofiler.measurements.zernike import intensity_zernike_measurement_rows
@@ -303,7 +303,7 @@ def _measure_intensity_distribution_rows(
     bin_count: int,
     wants_scaled: bool,
     maximum_radius: int,
-    wants_zernikes: ZernikeMode,
+    wants_zernikes: IntensityDistributionZernikeMode,
     zernike_degree: int,
     radial_backend: RadialDistributionBackendStrategy,
     zernike_backend_provider: BackendProviderInput,
@@ -338,7 +338,7 @@ def _measure_intensity_distribution_rows(
         slice_index=slice_input.slice_index,
     )
     _record_idist_profile("idist_radial_rows", phase_started_at, rows=len(measurements))
-    if wants_zernikes != ZernikeMode.NONE:
+    if wants_zernikes != IntensityDistributionZernikeMode.NONE:
         phase_started_at = time.perf_counter()
         zernike_measurements = intensity_zernike_measurement_rows(
             slice_input.image,
@@ -347,7 +347,7 @@ def _measure_intensity_distribution_rows(
             max_order=zernike_degree,
             object_ids=object_ids,
             source_image_name=source_image_name,
-            include_phase=wants_zernikes == ZernikeMode.MAGNITUDES_AND_PHASE,
+            include_phase=wants_zernikes == IntensityDistributionZernikeMode.MAGNITUDES_AND_PHASE,
             slice_index=slice_input.slice_index,
             row_identity=MeasurementObjectRowIdentity.LABEL_ID,
             backend_provider=zernike_backend_provider,
@@ -381,9 +381,9 @@ def measure_object_intensity_distribution(
     bin_count: int = 4,
     wants_scaled: bool = True,
     maximum_radius: int = 100,
-    wants_zernikes: ZernikeMode = ZernikeMode.NONE,
+    wants_zernikes: IntensityDistributionZernikeMode = IntensityDistributionZernikeMode.NONE,
     zernike_degree: int = 9,
-    center_choice: CenterChoice = CenterChoice.SELF,
+    center_choice: IntensityDistributionCenterChoice = IntensityDistributionCenterChoice.SELF,
     radial_distribution_backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     zernike_backend_provider: BackendProviderInput = (
         MeasureObjectIntensityDistributionModule.zernike_backend_provider
@@ -483,6 +483,6 @@ def _prepare_measure_object_intensity_distribution() -> None:
         bin_count=4,
         wants_scaled=True,
         maximum_radius=100,
-        wants_zernikes=ZernikeMode.MAGNITUDES_AND_PHASE,
+        wants_zernikes=IntensityDistributionZernikeMode.MAGNITUDES_AND_PHASE,
         zernike_degree=9,
     )

@@ -53,94 +53,124 @@ def _structuring_element(radius: float) -> np.ndarray:
     return morphology.disk(max(1, int(round(radius))))
 
 
-def _suppress_operation(request: FeatureEnhancementRequest) -> np.ndarray:
-    footprint = _structuring_element(request.radius)
-    opened = morphology.opening(request.masked_original, footprint=footprint)
-    return request.restore_background(opened)
+class SpeckleAccuracy(Enum):
+    FAST = "Fast"
+    SLOW = "Slow"
 
 
-def _enhance_speckles(request: FeatureEnhancementRequest) -> np.ndarray:
-    footprint = _structuring_element(request.radius)
-    masked = request.masked_original
-    if request.speckle_accuracy is SpeckleAccuracy.FAST and request.radius > 3:
-        opened = MorphologyBackendStrategy.for_callable(
-            enhance_or_suppress_features,
-            backend_provider=OpencvBackendProvider,
-        ).grayscale_opening(
-            masked,
-            footprint,
+class NeuriteMethod(Enum):
+    GRADIENT = "Line structures"
+    TUBENESS = "Tubeness"
+
+
+@dataclass(frozen=True, slots=True)
+class FeatureEnhancementRequest:
+    """All CP feature enhancement settings and background mask authority."""
+
+    original: np.ndarray
+    mask: np.ndarray
+    enhance_method: EnhanceMethod
+    radius: float
+    speckle_accuracy: SpeckleAccuracy
+    neurite_method: NeuriteMethod
+    neurite_rescale: bool
+    dark_hole_radius_min: int
+    dark_hole_radius_max: int
+    smoothing_value: float
+    dic_angle: float
+    dic_decay: float
+
+    @property
+    def masked_original(self) -> np.ndarray:
+        return np.where(self.mask, self.original, 0)
+
+    def restore_background(self, result: np.ndarray) -> np.ndarray:
+        output = np.asarray(result, dtype=np.float32).copy()
+        output[~self.mask] = self.original[~self.mask]
+        return output
+
+    def suppress(self) -> np.ndarray:
+        footprint = _structuring_element(self.radius)
+        opened = morphology.opening(self.masked_original, footprint=footprint)
+        return self.restore_background(opened)
+
+    def enhance_speckles(self) -> np.ndarray:
+        footprint = _structuring_element(self.radius)
+        masked = self.masked_original
+        if self.speckle_accuracy is SpeckleAccuracy.FAST and self.radius > 3:
+            opened = MorphologyBackendStrategy.for_callable(
+                enhance_or_suppress_features,
+                backend_provider=OpencvBackendProvider,
+            ).grayscale_opening(
+                masked,
+                footprint,
+            )
+            result = masked - opened
+        else:
+            result = morphology.white_tophat(masked, footprint=footprint)
+        return self.restore_background(result)
+
+    def enhance_neurites(self) -> np.ndarray:
+        masked = self.masked_original
+        if self.neurite_method is NeuriteMethod.TUBENESS:
+            smoothed = ndimage.gaussian_filter(masked, self.smoothing_value)
+            result = _tubeness_response_2d_numba(
+                np.ascontiguousarray(smoothed, dtype=np.float64),
+                float(self.smoothing_value),
+            )
+        else:
+            footprint = _structuring_element(self.radius)
+            result = (
+                masked
+                + morphology.white_tophat(masked, footprint=footprint)
+                - morphology.black_tophat(masked, footprint=footprint)
+            )
+            result = np.clip(result, 0, None)
+        if self.neurite_rescale:
+            result = exposure.rescale_intensity(result, out_range=(0.0, 1.0))
+        return self.restore_background(result)
+
+    def enhance_dark_holes(self) -> np.ndarray:
+        masked = self.masked_original
+        radii = range(
+            max(1, self.dark_hole_radius_min),
+            max(self.dark_hole_radius_min, self.dark_hole_radius_max) + 1,
         )
-        result = masked - opened
-    else:
-        result = morphology.white_tophat(masked, footprint=footprint)
-    return request.restore_background(result)
+        responses = [
+            morphology.black_tophat(masked, footprint=_structuring_element(radius))
+            for radius in radii
+        ]
+        result = np.maximum.reduce(responses) if responses else np.zeros_like(masked)
+        return self.restore_background(result)
 
+    def enhance_circles(self) -> np.ndarray:
+        masked = self.masked_original
+        radius_i = max(1, int(round(self.radius)))
+        result = transform.hough_circle(masked, [radius_i])[0]
+        return self.restore_background(result)
 
-def _enhance_neurites(request: FeatureEnhancementRequest) -> np.ndarray:
-    masked = request.masked_original
-    if request.neurite_method is NeuriteMethod.TUBENESS:
-        smoothed = ndimage.gaussian_filter(masked, request.smoothing_value)
-        result = _tubeness_response_2d_numba(
-            np.ascontiguousarray(smoothed, dtype=np.float64),
-            float(request.smoothing_value),
+    def enhance_texture(self) -> np.ndarray:
+        masked = self.masked_original.astype(float)
+        mean = ndimage.gaussian_filter(masked, self.smoothing_value)
+        mean_squared = ndimage.gaussian_filter(masked * masked, self.smoothing_value)
+        result = np.maximum(mean_squared - mean * mean, 0)
+        return self.restore_background(result)
+
+    def enhance_dic(self) -> np.ndarray:
+        smoothed = ndimage.gaussian_filter(
+            self.masked_original, self.smoothing_value
         )
-    else:
-        footprint = _structuring_element(request.radius)
-        result = (
-            masked
-            + morphology.white_tophat(masked, footprint=footprint)
-            - morphology.black_tophat(masked, footprint=footprint)
+        radians = np.deg2rad(self.dic_angle)
+        shift = np.array((np.sin(radians), np.cos(radians))) * max(self.dic_decay, 0)
+        coords = np.indices(smoothed.shape, dtype=float)
+        forward = ndimage.map_coordinates(
+            smoothed, coords + shift.reshape(2, 1, 1), order=1, mode="nearest"
         )
-        result = np.clip(result, 0, None)
-    if request.neurite_rescale:
-        result = exposure.rescale_intensity(result, out_range=(0.0, 1.0))
-    return request.restore_background(result)
-
-
-def _enhance_dark_holes(request: FeatureEnhancementRequest) -> np.ndarray:
-    masked = request.masked_original
-    radii = range(
-        max(1, request.dark_hole_radius_min),
-        max(request.dark_hole_radius_min, request.dark_hole_radius_max) + 1,
-    )
-    responses = [
-        morphology.black_tophat(masked, footprint=_structuring_element(radius))
-        for radius in radii
-    ]
-    result = np.maximum.reduce(responses) if responses else np.zeros_like(masked)
-    return request.restore_background(result)
-
-
-def _enhance_circles(request: FeatureEnhancementRequest) -> np.ndarray:
-    masked = request.masked_original
-    radius_i = max(1, int(round(request.radius)))
-    result = transform.hough_circle(masked, [radius_i])[0]
-    return request.restore_background(result)
-
-
-def _enhance_texture(request: FeatureEnhancementRequest) -> np.ndarray:
-    masked = request.masked_original.astype(float)
-    mean = ndimage.gaussian_filter(masked, request.smoothing_value)
-    mean_squared = ndimage.gaussian_filter(masked * masked, request.smoothing_value)
-    result = np.maximum(mean_squared - mean * mean, 0)
-    return request.restore_background(result)
-
-
-def _enhance_dic(request: FeatureEnhancementRequest) -> np.ndarray:
-    smoothed = ndimage.gaussian_filter(
-        request.masked_original, request.smoothing_value
-    )
-    radians = np.deg2rad(request.dic_angle)
-    shift = np.array((np.sin(radians), np.cos(radians))) * max(request.dic_decay, 0)
-    coords = np.indices(smoothed.shape, dtype=float)
-    forward = ndimage.map_coordinates(
-        smoothed, coords + shift.reshape(2, 1, 1), order=1, mode="nearest"
-    )
-    backward = ndimage.map_coordinates(
-        smoothed, coords - shift.reshape(2, 1, 1), order=1, mode="nearest"
-    )
-    result = np.maximum(forward - backward, 0)
-    return request.restore_background(result)
+        backward = ndimage.map_coordinates(
+            smoothed, coords - shift.reshape(2, 1, 1), order=1, mode="nearest"
+        )
+        result = np.maximum(forward - backward, 0)
+        return self.restore_background(result)
 
 
 class OperationMethod(Enum):
@@ -151,7 +181,7 @@ class OperationMethod(Enum):
         """Apply this top-level enhance/suppress operation."""
         if self is OperationMethod.ENHANCE:
             return request.enhance_method.apply(request)
-        return _suppress_operation(request)
+        return request.suppress()
 
 
 class EnhanceMethod(CellProfilerEnumAttributeMixin, Enum):
@@ -159,26 +189,16 @@ class EnhanceMethod(CellProfilerEnumAttributeMixin, Enum):
 
     __cellprofiler_attribute_names__ = ("_apply_fn",)
 
-    SPECKLES = ("Speckles", _enhance_speckles)
-    NEURITES = ("Neurites", _enhance_neurites)
-    DARK_HOLES = ("Dark holes", _enhance_dark_holes)
-    CIRCLES = ("Circles", _enhance_circles)
-    TEXTURE = ("Texture", _enhance_texture)
-    DIC = ("DIC", _enhance_dic)
+    SPECKLES = ("Speckles", FeatureEnhancementRequest.enhance_speckles)
+    NEURITES = ("Neurites", FeatureEnhancementRequest.enhance_neurites)
+    DARK_HOLES = ("Dark holes", FeatureEnhancementRequest.enhance_dark_holes)
+    CIRCLES = ("Circles", FeatureEnhancementRequest.enhance_circles)
+    TEXTURE = ("Texture", FeatureEnhancementRequest.enhance_texture)
+    DIC = ("DIC", FeatureEnhancementRequest.enhance_dic)
 
     def apply(self, request: FeatureEnhancementRequest) -> np.ndarray:
         """Apply this feature enhancement method."""
         return self._apply_fn(request)
-
-
-class SpeckleAccuracy(Enum):
-    FAST = "Fast"
-    SLOW = "Slow"
-
-
-class NeuriteMethod(Enum):
-    GRADIENT = "Line structures"
-    TUBENESS = "Tubeness"
 
 @numpy(contract=Pure2DContract)
 def enhance_or_suppress_features(
@@ -293,32 +313,6 @@ def match_template(
         ],
         axis=0,
     ).astype(np.float32)
-
-@dataclass(frozen=True, slots=True)
-class FeatureEnhancementRequest:
-    """All CP feature enhancement settings and background mask authority."""
-
-    original: np.ndarray
-    mask: np.ndarray
-    enhance_method: EnhanceMethod
-    radius: float
-    speckle_accuracy: SpeckleAccuracy
-    neurite_method: NeuriteMethod
-    neurite_rescale: bool
-    dark_hole_radius_min: int
-    dark_hole_radius_max: int
-    smoothing_value: float
-    dic_angle: float
-    dic_decay: float
-
-    @property
-    def masked_original(self) -> np.ndarray:
-        return np.where(self.mask, self.original, 0)
-
-    def restore_background(self, result: np.ndarray) -> np.ndarray:
-        output = np.asarray(result, dtype=np.float32).copy()
-        output[~self.mask] = self.original[~self.mask]
-        return output
 
 @njit(cache=True)
 def _tubeness_response_2d_numba(

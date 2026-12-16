@@ -186,10 +186,6 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
             return False
         return super().clear_source_when_rows_declare_object_name()
 
-    def object_identity(self) -> MeasurementObjectRowIdentity:
-        """Return the object identity projection for rows emitted by this module."""
-        return MeasurementObjectRowIdentity(type(self).row_identity)
-
     def object_identity_for_rows(
         self,
         rows: ColumnarRows,

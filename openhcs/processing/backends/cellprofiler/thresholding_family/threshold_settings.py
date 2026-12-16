@@ -352,6 +352,3 @@ def threshold_method_for_class_count(
     ):
         return CellProfilerThresholdMethod.MULTI_OTSU
     return threshold_method
-
-
-ThresholdMethod = CellProfilerThresholdMethod

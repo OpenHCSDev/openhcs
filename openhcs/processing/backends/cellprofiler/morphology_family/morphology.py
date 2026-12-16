@@ -291,7 +291,6 @@ class MorphologicalskeletonModule(
     module_name = "Morphologicalskeleton"
     function_name = "morphologicalskeleton"
     function_variants = ("morphological_skeleton_3d",)
-    validated = True
     confidence = 0.95
 
 

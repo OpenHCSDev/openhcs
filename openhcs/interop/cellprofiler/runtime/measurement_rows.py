@@ -10,6 +10,7 @@ import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
@@ -127,6 +128,21 @@ class ModuleOwnedResultMeasurementRows(ABC):
     @abstractmethod
     def rows(self) -> ColumnarRows:
         """Return the exact projected measurement table."""
+
+    def source_feature_fields(
+        self,
+    ) -> tuple[dict[str, FieldSpec], tuple[FieldSpec, ...]]:
+        """Return all source fields keyed by name plus non-axis feature fields."""
+        axis_names = MeasurementRowAxisField.field_names()
+        source_fields = {
+            field_spec.name: field_spec for field_spec in self.results.fields
+        }
+        feature_fields = tuple(
+            field_spec
+            for field_spec in self.results.fields
+            if field_spec.name not in axis_names
+        )
+        return source_fields, feature_fields
 
     def source_field(self, field: Enum | str) -> FieldSpec:
         """Return one exact field declared by the producer-owned row schema."""

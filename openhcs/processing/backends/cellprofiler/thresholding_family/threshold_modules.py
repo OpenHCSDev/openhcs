@@ -267,14 +267,7 @@ class ThresholdMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
             source_rows = self.results
             if not source_rows.fields:
                 return MeasurementSparseColumnarRows.from_rows((), fields=())
-            source_fields = {
-                field_spec.name: field_spec for field_spec in source_rows.fields
-            }
-            feature_fields = tuple(
-                field_spec
-                for field_spec in source_rows.fields
-                if field_spec.name not in MeasurementRowAxisField.field_names()
-            )
+            source_fields, feature_fields = self.source_feature_fields()
             projected_fields = (
                 source_fields[MeasurementRowAxisField.SLICE_INDEX.value],
                 *(

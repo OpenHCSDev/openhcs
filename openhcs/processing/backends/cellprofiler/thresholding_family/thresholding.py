@@ -44,13 +44,10 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_diag
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import ThresholdPrimitiveBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE,
-    Assignment,
-    AveragingMethod,
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
     CellProfilerVarianceMethod,
-    VarianceMethod,
     _ThresholdEmbeddedMaskRuntimeParameter,
 )
 
@@ -60,11 +57,9 @@ from openhcs.interop.cellprofiler.image_normalization import (
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdSettings,
-    ThresholdMethod,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdScope,
-    ThresholdScope,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import ThresholdMeasurementRecordRowsMixin
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import PayloadOnlyMeasurementRecordMixin
@@ -176,9 +171,9 @@ def cellprofiler_threshold(
 def threshold(
     image: ImagePayload,
     mask: np.ndarray | None = None,
-    threshold_scope: ThresholdScope = ThresholdScope.GLOBAL,
-    threshold_method: ThresholdMethod = ThresholdMethod.OTSU,
-    assign_middle_to_foreground: Assignment = Assignment.FOREGROUND,
+    threshold_scope: CellProfilerThresholdScope = CellProfilerThresholdScope.GLOBAL,
+    threshold_method: CellProfilerThresholdMethod = CellProfilerThresholdMethod.OTSU,
+    assign_middle_to_foreground: CellProfilerThresholdAssignment = CellProfilerThresholdAssignment.FOREGROUND,
     log_transform: bool = False,
     threshold_correction_factor: float = 1.0,
     threshold_min: float = 0.0,
@@ -187,8 +182,8 @@ def threshold(
     smoothing: float = 0.0,
     lower_outlier_fraction: float = 0.05,
     upper_outlier_fraction: float = 0.05,
-    averaging_method: AveragingMethod = AveragingMethod.MEAN,
-    variance_method: VarianceMethod = VarianceMethod.STANDARD_DEVIATION,
+    averaging_method: CellProfilerAveragingMethod = CellProfilerAveragingMethod.MEAN,
+    variance_method: CellProfilerVarianceMethod = CellProfilerVarianceMethod.STANDARD_DEVIATION,
     number_of_deviations: float = 2.0,
     predefined_threshold: float | None = None,
     automatic: bool = False,

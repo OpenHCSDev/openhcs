@@ -101,6 +101,10 @@ class NapariResultSelectionGroupIndex:
         return self.member_indices_by_subject_id.get(subject_id, ())
 
 
+def _is_feature_sequence(value: object) -> bool:
+    return isinstance(value, Sequence) and not isinstance(value, (str, bytes))
+
+
 def layer_feature_values(
     layer: object,
     feature_name: str,
@@ -111,11 +115,7 @@ def layer_feature_values(
     except (KeyError, TypeError):
         metadata = layer.metadata
         metadata_values = metadata.get(feature_name)
-        if (
-            metadata_values is None
-            or isinstance(metadata_values, (str, bytes))
-            or not isinstance(metadata_values, Sequence)
-        ):
+        if not _is_feature_sequence(metadata_values):
             return None
         values = metadata_values
     return tuple(
@@ -202,7 +202,11 @@ class NapariResultElementSelections:
             raise ValueError("Napari feature row count must be nonnegative.")
         selected_data_indices: list[int] = []
         for index in native_selected_data:
-            if isinstance(index, bool) or not isinstance(index, Integral) or index < 0:
+            if isinstance(index, bool) or not isinstance(index, Integral):
+                raise TypeError(
+                    "Napari selected_data must contain nonnegative integer indices."
+                )
+            if index < 0:
                 raise TypeError(
                     "Napari selected_data must contain nonnegative integer indices."
                 )

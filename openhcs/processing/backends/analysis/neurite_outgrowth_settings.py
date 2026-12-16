@@ -263,31 +263,23 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     """
 
     def validate(self) -> None:
-        if (
-            isinstance(self.candidate_threshold_correction_factor, (bool, np.bool_))
-            or not np.isfinite(self.candidate_threshold_correction_factor)
-            or self.candidate_threshold_correction_factor <= 0
-        ):
-            raise ValueError(
-                "cell_body.candidate_threshold_correction_factor must be > 0"
-            )
-        if (
-            not np.isfinite(self.minimum_inscribed_diameter_px)
-            or self.minimum_inscribed_diameter_px < 0
-        ):
-            raise ValueError("cell_body.minimum_inscribed_diameter_px must be >= 0")
-        if (
-            not np.isfinite(self.approximate_max_width)
-            or self.approximate_max_width <= 0
-        ):
-            raise ValueError("cell_body.approximate_max_width must be > 0")
-        if not np.isfinite(self.minimum_area) or self.minimum_area <= 0:
-            raise ValueError("cell_body.minimum_area must be > 0")
-        if (
-            not np.isfinite(self.intensity_above_local_background)
-            or self.intensity_above_local_background < 0
-        ):
-            raise ValueError("cell_body.intensity_above_local_background must be >= 0")
+        self._require_finite_positive(
+            "cell_body.candidate_threshold_correction_factor",
+            self.candidate_threshold_correction_factor,
+        )
+        self._require_finite_nonnegative(
+            "cell_body.minimum_inscribed_diameter_px",
+            self.minimum_inscribed_diameter_px,
+        )
+        self._require_finite_positive(
+            "cell_body.approximate_max_width",
+            self.approximate_max_width,
+        )
+        self._require_finite_positive("cell_body.minimum_area", self.minimum_area)
+        self._require_finite_nonnegative(
+            "cell_body.intensity_above_local_background",
+            self.intensity_above_local_background,
+        )
         if self.channel_index is not None and (
             isinstance(self.channel_index, bool)
             or not isinstance(self.channel_index, (int, np.integer))
@@ -415,17 +407,13 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
             intensity_threshold=self.intensity_above_local_background,
         )
 
-    def for_cell_body_analyze(self, neurite_channel_index: int) -> int:
-        """Handle cell_body presence for CellProfilerNeuriteEngineProfile.analyze."""
+    def resolved_channel_index(self, default_channel_index: int) -> int:
+        """Return the explicit cell-body channel index or ``default_channel_index``."""
         return (
-            neurite_channel_index
+            default_channel_index
             if self.channel_index is None
             else int(self.channel_index)
         )
-
-    def for_cell_body_count_neuronal_cell_bodies_metaxpress(self) -> int:
-        """Handle cell_body presence for count_neuronal_cell_bodies_metaxpress."""
-        return 0 if self.channel_index is None else int(self.channel_index)
 
 
 @dataclass(frozen=True)
@@ -523,40 +511,27 @@ class MetaXpressOutgrowthSettings(MetaXpressWidthBoundedSettings):
         return self.maximum_width
 
     def validate(self) -> None:
-        if (
-            isinstance(self.minimum_soma_extension, (bool, np.bool_))
-            or not np.isfinite(self.minimum_soma_extension)
-            or self.minimum_soma_extension < 0
-        ):
-            raise ValueError("outgrowth.minimum_soma_extension must be finite and >= 0")
-        if (
-            isinstance(self.centerline_smoothing_sigma_px, (bool, np.bool_))
-            or not np.isfinite(self.centerline_smoothing_sigma_px)
-            or self.centerline_smoothing_sigma_px < 0
-        ):
-            raise ValueError(
-                "outgrowth.centerline_smoothing_sigma_px must be finite and >= 0"
-            )
-        if (
-            isinstance(self.minimum_branch_length, (bool, np.bool_))
-            or not np.isfinite(self.minimum_branch_length)
-            or self.minimum_branch_length < 0
-        ):
-            raise ValueError("outgrowth.minimum_branch_length must be finite and >= 0")
-        if not np.isfinite(self.maximum_width) or self.maximum_width <= 0:
-            raise ValueError("outgrowth.maximum_width must be > 0")
-        if (
-            not np.isfinite(self.intensity_above_local_background)
-            or self.intensity_above_local_background < 0
-        ):
-            raise ValueError("outgrowth.intensity_above_local_background must be >= 0")
-        if (
-            not np.isfinite(self.minimum_cell_growth_to_log_as_significant)
-            or self.minimum_cell_growth_to_log_as_significant < 0
-        ):
-            raise ValueError(
-                "outgrowth.minimum_cell_growth_to_log_as_significant must be >= 0"
-            )
+        self._require_finite_nonnegative(
+            "outgrowth.minimum_soma_extension",
+            self.minimum_soma_extension,
+        )
+        self._require_finite_nonnegative(
+            "outgrowth.centerline_smoothing_sigma_px",
+            self.centerline_smoothing_sigma_px,
+        )
+        self._require_finite_nonnegative(
+            "outgrowth.minimum_branch_length",
+            self.minimum_branch_length,
+        )
+        self._require_finite_positive("outgrowth.maximum_width", self.maximum_width)
+        self._require_finite_nonnegative(
+            "outgrowth.intensity_above_local_background",
+            self.intensity_above_local_background,
+        )
+        self._require_finite_nonnegative(
+            "outgrowth.minimum_cell_growth_to_log_as_significant",
+            self.minimum_cell_growth_to_log_as_significant,
+        )
         if not self.enhance_neurites:
             return
         if (

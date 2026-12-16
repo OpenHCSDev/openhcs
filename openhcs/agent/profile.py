@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.agent.profile import AgentProfile
-from arraypipe.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
+from arraypipe.agent.services.config_declarations import AgentConfigDeclaration
 
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
@@ -46,11 +46,16 @@ class OpenHCSAgentProfile(AgentProfile):
     )
 
 
-class UiAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
+class UiAgentConfigDeclaration(AgentConfigDeclaration):
     """Expose OpenHCS's UIConfig for help and reference without making it a draft config."""
 
+    draftable = False
     config_name = UIConfig.__name__
     config_type = UIConfig
     aliases = ("ui", "ui_config")
     authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
+
+    @classmethod
+    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
+        return ()
 

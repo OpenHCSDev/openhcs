@@ -430,15 +430,7 @@ class MeasureObjectNeighborsModule(
 
         def rows(self) -> MeasurementSparseColumnarRows:
             source_rows = self.results
-            source_fields = {
-                field_spec.name: field_spec for field_spec in source_rows.fields
-            }
-            axis_names = MeasurementRowAxisField.field_names()
-            feature_fields = tuple(
-                field_spec
-                for field_spec in source_rows.fields
-                if field_spec.name not in axis_names
-            )
+            source_fields, feature_fields = self.source_feature_fields()
             projected_feature_names = {
                 field_spec.name: self.module_type.measurement_feature_name(
                     field_spec.name,

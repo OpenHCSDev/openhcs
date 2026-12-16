@@ -9,7 +9,7 @@ from arraypipe.artifacts.payload_relations import InputStackBroadcastSourceRelat
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from enum import Enum
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
@@ -145,9 +145,6 @@ class MaskImageModule(
         return tuple(
             related_mask if spec.ref() == mask.ref() else spec for spec in inputs.specs
         )
-
-
-from dataclasses import dataclass
 from typing import Any
 import numpy as np
 from arraypipe.payload.runtime_image_values import PlainImagePayload

@@ -186,7 +186,6 @@ class ClassifyObjectsSingleMeasurementModule(
     module_name = "ClassifyObjectsSingleMeasurement"
     function_name = "classify_objects_single_measurement"
     function_variants = ("classify_objects_two_measurements",)
-    validated = True
     aliases = ("ClassifyObjects", "ClassifyObjectsTwoMeasurements")
     confidence = 0.0
     measurement_category_prefixes = (("classify",),)

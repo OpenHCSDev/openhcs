@@ -201,11 +201,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
             (request.low_percentile, request.high_percentile),
         )
         low_limit, high_limit = (float(resolved[0]), float(resolved[1]))
-        if (
-            not np.isfinite(low_limit)
-            or not np.isfinite(high_limit)
-            or low_limit >= high_limit
-        ):
+        if not np.all(np.isfinite(resolved)) or low_limit >= high_limit:
             raise ValueError(
                 "Resolved viewer intensity limits must be finite and strictly "
                 f"increasing, got {(low_limit, high_limit)!r}."

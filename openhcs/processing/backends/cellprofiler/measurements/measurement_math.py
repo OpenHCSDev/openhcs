@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -83,9 +84,6 @@ from arraypipe.payload.runtime_plane_projection import (
 )
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from metaclass_registry.strategies import (
-    enum_member_with_payload,
-)
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 
 MathOperandSliceValue = float | np.ndarray
@@ -95,34 +93,39 @@ MathOperandValue = MathOperandSliceValue | RuntimeSliceAlignedValueSet[MathOpera
 class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CalculateMath rounding modes and their CellProfiler UI literals."""
 
-    def __new__(
-        cls, absorbed_value: str, *cellprofiler_literals: str
-    ) -> CalculateMathRoundingMethod:
-        return enum_member_with_payload(
-            cls,
-            absorbed_value,
-            payload_attribute="cellprofiler_literals",
-            payload=(absorbed_value, *cellprofiler_literals),
-        )
+    _apply_fn: Callable[[Any, MathCalculationRequest], Any]
 
-    NOT_ROUNDED = ("not_rounded", "Not rounded")
+    def __new__(
+        cls,
+        absorbed_value: str,
+        apply_fn: Callable[[Any, MathCalculationRequest], Any],
+        *cellprofiler_literals: str,
+    ) -> CalculateMathRoundingMethod:
+        member = object.__new__(cls)
+        member._value_ = absorbed_value
+        member.cellprofiler_literals = (absorbed_value, *cellprofiler_literals)
+        member._apply_fn = apply_fn
+        return member
+
+    NOT_ROUNDED = ("not_rounded", lambda value, _req: value, "Not rounded")
     DECIMAL_PLACES = (
         "decimal_places",
+        lambda value, req: np.around(value, req.rounding_digits),
         "Rounded to a specified number of decimal places",
     )
-    FLOOR = ("floor", "Rounded down to the next-lowest integer")
-    CEILING = ("ceiling", "Rounded up to the next-highest integer")
+    FLOOR = (
+        "floor",
+        lambda value, _req: np.floor(value),
+        "Rounded down to the next-lowest integer",
+    )
+    CEILING = (
+        "ceiling",
+        lambda value, _req: np.ceil(value),
+        "Rounded up to the next-highest integer",
+    )
 
     def apply(self, value: Any, request: MathCalculationRequest) -> Any:
-        if self is CalculateMathRoundingMethod.NOT_ROUNDED:
-            return value
-        if self is CalculateMathRoundingMethod.DECIMAL_PLACES:
-            return np.around(value, request.rounding_digits)
-        if self is CalculateMathRoundingMethod.FLOOR:
-            return np.floor(value)
-        return np.ceil(value)
-
-RoundingMethod = CalculateMathRoundingMethod
+        return self._apply_fn(value, request)
 
 @dataclass(frozen=True, slots=True)
 class MathResultColumnarRows(ColumnarRows):
@@ -216,7 +219,7 @@ class MathCalculationRequest:
     operation: MathOperation
     take_log10: bool
     final: MathFinalTransform
-    rounding: RoundingMethod
+    rounding: CalculateMathRoundingMethod
     rounding_digits: int
     bounds: MathBounds
     output_name: str
@@ -232,128 +235,127 @@ class MathCalculationRequest:
             operand2=replace(self.operand2, value=operand2_value),
         )
 
-def _apply_math_operation(request: MathCalculationRequest) -> Any:
-    op = request.operation
-    if op is MathOperation.NONE:
-        return request.operand1.transformed
-    if op is MathOperation.ADD:
-        return request.operand1.transformed + request.operand2.transformed
-    if op is MathOperation.SUBTRACT:
-        return request.operand1.transformed - request.operand2.transformed
-    if op is MathOperation.MULTIPLY:
-        return request.operand1.transformed * request.operand2.transformed
-    if op is MathOperation.DIVIDE:
-        denominator = request.operand2.transformed
-        with np.errstate(divide="ignore", invalid="ignore"):
-            result = request.operand1.transformed / denominator
-        if np.isscalar(result) or np.asarray(result).ndim == 0:
-            return np.nan if float(denominator) == 0.0 else result
-        return np.where(denominator == 0, np.nan, result)
-    raise ValueError(f"Unsupported CalculateMath operation: {op!r}")
+    def apply_operation(self) -> Any:
+        op = self.operation
+        if op is MathOperation.NONE:
+            return self.operand1.transformed
+        if op is MathOperation.ADD:
+            return self.operand1.transformed + self.operand2.transformed
+        if op is MathOperation.SUBTRACT:
+            return self.operand1.transformed - self.operand2.transformed
+        if op is MathOperation.MULTIPLY:
+            return self.operand1.transformed * self.operand2.transformed
+        if op is MathOperation.DIVIDE:
+            denominator = self.operand2.transformed
+            with np.errstate(divide="ignore", invalid="ignore"):
+                result = self.operand1.transformed / denominator
+            if np.isscalar(result) or np.asarray(result).ndim == 0:
+                return np.nan if float(denominator) == 0.0 else result
+            return np.where(denominator == 0, np.nan, result)
+        raise ValueError(f"Unsupported CalculateMath operation: {op!r}")
 
-def _aligned_math_operands(
-    request: MathCalculationRequest,
-) -> tuple[tuple[int, MathOperandSliceValue, MathOperandSliceValue], ...] | None:
-    """Slice alignment policy for CalculateMath runtime operands."""
-    operand1 = request.operand1.value
-    operand2 = request.operand2.value
-    aligned_values = tuple(
-        value
-        for value in (operand1, operand2)
-        if isinstance(value, RuntimeSliceAlignedValueSet)
-    )
-    if not aligned_values:
-        return None
-    slice_count = aligned_values[0].slice_count
-    if any(value.slice_count != slice_count for value in aligned_values[1:]):
-        counts = tuple(value.slice_count for value in aligned_values)
-        raise ValueError(
-            "CalculateMath aligned operand cardinalities must match exactly; "
-            f"got {counts!r}."
+    def aligned_operands(
+        self,
+    ) -> tuple[tuple[int, MathOperandSliceValue, MathOperandSliceValue], ...] | None:
+        """Slice alignment policy for CalculateMath runtime operands."""
+        operand1 = self.operand1.value
+        operand2 = self.operand2.value
+        aligned_values = tuple(
+            value
+            for value in (operand1, operand2)
+            if isinstance(value, RuntimeSliceAlignedValueSet)
         )
-    return tuple(
-        (
-            slice_index,
-            RuntimeSliceProjection.value_for_slice(operand1, projection),
-            RuntimeSliceProjection.value_for_slice(operand2, projection),
-        )
-        for slice_index in range(slice_count)
-        for projection in (
-            RuntimePlaneAxisValueProjection.from_selected_plane(
-                axis=RuntimeSlicePlaneAxis,
-                plane_index=slice_index,
-                axis_size=slice_count,
-            ),
-        )
-    )
-
-def _math_result_rows(
-    result: Any,
-    request: MathCalculationRequest,
-    slice_index: int = 0,
-) -> MathResultColumnarRows:
-    """Project CalculateMath scalar/vector outputs into exact measurement rows."""
-    result_values = np.asarray(result, dtype=float)
-    feature_name = f"Math_{request.output_name}"
-    flat_results = result_values.reshape(-1)
-    object_names = request.object_names if result_values.ndim > 0 else (None,)
-    object_count = len(flat_results)
-    row_count = object_count * len(object_names)
-    object_labels = (
-        np.tile(np.arange(1, object_count + 1), len(object_names))
-        if result_values.ndim > 0
-        else (None,)
-    )
-    return MathResultColumnarRows(
-        MappingProxyType(
-            {
-                "slice_index": np.full(row_count, slice_index, dtype=np.int64),
-                "object_name": tuple(
-                    object_name
-                    for object_name in object_names
-                    for _index in range(object_count)
+        if not aligned_values:
+            return None
+        slice_count = aligned_values[0].slice_count
+        if any(value.slice_count != slice_count for value in aligned_values[1:]):
+            counts = tuple(value.slice_count for value in aligned_values)
+            raise ValueError(
+                "CalculateMath aligned operand cardinalities must match exactly; "
+                f"got {counts!r}."
+            )
+        return tuple(
+            (
+                slice_index,
+                RuntimeSliceProjection.value_for_slice(operand1, projection),
+                RuntimeSliceProjection.value_for_slice(operand2, projection),
+            )
+            for slice_index in range(slice_count)
+            for projection in (
+                RuntimePlaneAxisValueProjection.from_selected_plane(
+                    axis=RuntimeSlicePlaneAxis,
+                    plane_index=slice_index,
+                    axis_size=slice_count,
                 ),
-                MeasurementRowAxisField.OBJECT_LABEL.value: object_labels,
-                "output_name": (request.output_name,) * row_count,
-                MeasurementRowAxisField.FEATURE_NAME.value: (feature_name,) * row_count,
-                MeasurementRowValueField.RESULT_VALUE.value: np.tile(
-                    flat_results,
-                    len(object_names),
+            )
+        )
+
+    def result_rows(
+        self,
+        result: Any,
+        slice_index: int = 0,
+    ) -> MathResultColumnarRows:
+        """Project CalculateMath scalar/vector outputs into exact measurement rows."""
+        result_values = np.asarray(result, dtype=float)
+        feature_name = f"Math_{self.output_name}"
+        flat_results = result_values.reshape(-1)
+        object_names = self.object_names if result_values.ndim > 0 else (None,)
+        object_count = len(flat_results)
+        row_count = object_count * len(object_names)
+        object_labels = (
+            np.tile(np.arange(1, object_count + 1), len(object_names))
+            if result_values.ndim > 0
+            else (None,)
+        )
+        return MathResultColumnarRows(
+            MappingProxyType(
+                {
+                    "slice_index": np.full(row_count, slice_index, dtype=np.int64),
+                    "object_name": tuple(
+                        object_name
+                        for object_name in object_names
+                        for _index in range(object_count)
+                    ),
+                    MeasurementRowAxisField.OBJECT_LABEL.value: object_labels,
+                    "output_name": (self.output_name,) * row_count,
+                    MeasurementRowAxisField.FEATURE_NAME.value: (feature_name,) * row_count,
+                    MeasurementRowValueField.RESULT_VALUE.value: np.tile(
+                        flat_results,
+                        len(object_names),
+                    ),
+                }
+            )
+        )
+
+    def calculate_scalar_result(self) -> Any:
+        result = self.apply_operation()
+        if self.take_log10:
+            result = np.where(result > 0, np.log10(result), np.nan)
+        result = self.final.apply(
+            result,
+            apply_power=self.operation is not MathOperation.NONE,
+        )
+        result = self.rounding.apply(result, self)
+        return self.bounds.apply(result)
+
+    def execute_rows(self) -> ColumnarRows:
+        """Execute CellProfiler CalculateMath semantics for one runtime request."""
+        aligned_operands = self.aligned_operands()
+        if aligned_operands is None:
+            return self.result_rows(self.calculate_scalar_result())
+        row_batches = [
+            slice_request.result_rows(
+                slice_request.calculate_scalar_result(),
+                slice_index,
+            )
+            for slice_index, operand1_value, operand2_value in aligned_operands
+            for slice_request in (
+                self.for_operand_values(
+                    operand1_value=operand1_value, operand2_value=operand2_value
                 ),
-            }
-        )
-    )
-
-def _calculate_math_scalar_result(request: MathCalculationRequest) -> Any:
-    result = _apply_math_operation(request)
-    if request.take_log10:
-        result = np.where(result > 0, np.log10(result), np.nan)
-    result = request.final.apply(
-        result,
-        apply_power=request.operation is not MathOperation.NONE,
-    )
-    result = request.rounding.apply(result, request)
-    return request.bounds.apply(result)
-
-def execute_calculate_math_rows(request: MathCalculationRequest) -> ColumnarRows:
-    """Execute CellProfiler CalculateMath semantics for one runtime request."""
-    aligned_operands = _aligned_math_operands(request)
-    if aligned_operands is None:
-        return _math_result_rows(_calculate_math_scalar_result(request), request)
-    row_batches = [
-        _math_result_rows(
-            _calculate_math_scalar_result(slice_request),
-            slice_request,
-            slice_index,
-        )
-        for slice_index, operand1_value, operand2_value in aligned_operands
-        for slice_request in (
-            request.for_operand_values(
-                operand1_value=operand1_value, operand2_value=operand2_value
-            ),
-        )
-    ]
-    return ConcatenatedColumnarRows(tuple(row_batches))
+            )
+        ]
+        return ConcatenatedColumnarRows(tuple(row_batches))
 
 
 
@@ -1120,7 +1122,7 @@ def calculate_math(
     final_multiplicand: float = 1.0,
     final_exponent: float = 1.0,
     final_addend: float = 0.0,
-    rounding: RoundingMethod = RoundingMethod.NOT_ROUNDED,
+    rounding: CalculateMathRoundingMethod = CalculateMathRoundingMethod.NOT_ROUNDED,
     rounding_digits: int = 0,
     constrain_lower_bound: bool = False,
     lower_bound: float = 0.0,
@@ -1170,7 +1172,7 @@ def calculate_math(
         output_name=output_name,
         object_names=tuple(dict.fromkeys(object_names)),
     )
-    return (image, execute_calculate_math_rows(request))
+    return (image, request.execute_rows())
 
 
 __all__ = public_names_from_objects(

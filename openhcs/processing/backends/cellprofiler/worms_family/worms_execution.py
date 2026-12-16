@@ -413,8 +413,7 @@ def select_worm_cluster_paths(
     inv_angles_covariance_matrix: np.ndarray,
     overlap_weight: float,
     leftover_weight: float,
-    median_worm_area: float | None,
-    component_area: int,
+    max_worms: int,
     num_control_points: int,
     cost_threshold: float,
     min_path_length: float,
@@ -459,11 +458,7 @@ def select_worm_cluster_paths(
         segment_lengths=graph.segment_lengths,
         overlap_weight=overlap_weight,
         leftover_weight=leftover_weight,
-        max_worms=(
-            1
-            if median_worm_area is None
-            else _cluster_max_worms(component_area, median_worm_area=median_worm_area)
-        ),
+        max_worms=max_worms,
     )
     return [
         paths_costs_and_coords[int(order[selected_index])][2]
@@ -1029,8 +1024,14 @@ def _execute_untangle_worms(
                     for path_coords in select_worm_cluster_paths(
                         graph,
                         paths,
-                        median_worm_area=median_worm_area,
-                        component_area=int(component_area),
+                        max_worms=(
+                            1
+                            if median_worm_area is None
+                            else _cluster_max_worms(
+                                int(component_area),
+                                median_worm_area=median_worm_area,
+                            )
+                        ),
                         num_control_points=num_control_points,
                         mean_angles=mean_angles_array,
                         inv_angles_covariance_matrix=inv_angles_covariance_array,

@@ -6,45 +6,22 @@ registers them for JAX and holds the JAX-specific algorithms.
 from __future__ import annotations
 
 
-from typing import Any, List, Optional, Tuple
+from typing import Any
 
 from arraybridge import MemoryType
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import jax as jax_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
-
 from arraypipe.util.import_utils import optional_import_placeholder
+
 from openhcs.processing.backends.processors import image_stack_operations as operations
-from openhcs.processing.backends.processors.method_axes import (
-    StackProjectionMethod,
-)
 
 jax = optional_import_placeholder("jax")
 jnp = optional_import_placeholder("jax.numpy")
 lax = optional_import_placeholder("jax.lax")
 
 OPERATIONS = MemoryType.JAX.library
+_SHARED = operations.StackProcessorOps(OPERATIONS, __name__, jax_func, jnp.ndarray)
 
-
-@jax_func
-def create_linear_weight_mask(
-    height: int, width: int, margin_ratio: float = 0.1
-) -> jnp.ndarray:
-    """
-    Create a 2D weight mask that linearly ramps from 0 at the edges to 1 in the center.
-
-    Args:
-        height: Height of the mask
-        width: Width of the mask
-        margin_ratio: Ratio of the margin to the image size
-
-    Returns:
-        2D JAX weight mask of shape (height, width)
-    """
-    return operations.linear_weight_mask(
-        OPERATIONS, height, width, margin_ratio, ramp_endpoint=False
-    )
+create_linear_weight_mask = _SHARED.create_linear_weight_mask(ramp_endpoint=False)
 
 
 @jax_func
@@ -154,161 +131,17 @@ def sharpen(
     )
 
 
-@jax_func
-def percentile_normalize(
-    image: jnp.ndarray,
-    low_percentile: float = 1.0,
-    high_percentile: float = 99.0,
-    target_min: float = 0.0,
-    target_max: float = 65535.0,
-) -> jnp.ndarray:
-    """
-    Normalize a 3D image using percentile-based contrast stretching.
-
-    This applies normalization to each Z-slice independently.
-
-    Args:
-        image: 3D JAX array of shape (Z, Y, X)
-        low_percentile: Lower percentile (0-100)
-        high_percentile: Upper percentile (0-100)
-        target_min: Target minimum value
-        target_max: Target maximum value
-
-    Returns:
-        Normalized 3D JAX array of shape (Z, Y, X)
-    """
-    return operations.percentile_normalize_planes(
-        OPERATIONS,
-        image,
-        low_percentile,
-        high_percentile,
-        target_min,
-        target_max,
-        output_dtype=jnp.uint16,
-        clip_range=(0.0, 65535.0),
-    )
+percentile_normalize = _SHARED.percentile_normalize(
+    output_dtype=jnp.uint16, clip_range=(0.0, 65535.0)
+)
+stack_percentile_normalize = _SHARED.stack_percentile_normalize(output_dtype=jnp.uint16)
 
 
-@jax_func
-def stack_percentile_normalize(
-    stack: jnp.ndarray,
-    low_percentile: float = 1.0,
-    high_percentile: float = 99.0,
-    target_min: float = 0.0,
-    target_max: float = 65535.0,
-) -> jnp.ndarray:
-    """
-    Normalize a stack using global percentile-based contrast stretching.
-
-    This ensures consistent normalization across all Z-slices by computing
-    global percentiles across the entire stack.
-
-    Args:
-        stack: 3D JAX array of shape (Z, Y, X)
-        low_percentile: Lower percentile (0-100)
-        high_percentile: Upper percentile (0-100)
-        target_min: Target minimum value
-        target_max: Target maximum value
-
-    Returns:
-        Normalized 3D JAX array of shape (Z, Y, X)
-    """
-    return operations.percentile_normalize_stack(
-        OPERATIONS,
-        stack,
-        low_percentile,
-        high_percentile,
-        target_min,
-        target_max,
-        output_dtype=jnp.uint16,
-    )
-
-
-@jax_func
-def create_composite(
-    stack: jnp.ndarray, weights: Optional[List[float]] = None
-) -> jnp.ndarray:
-    """
-    Create a composite image from a 3D stack where each slice is a channel.
-
-    Args:
-        stack: 3D JAX array of shape (N, Y, X) where N is number of channel slices
-        weights: List of weights for each slice. If None, equal weights are used.
-
-    Returns:
-        Composite 3D JAX array of shape (1, Y, X)
-    """
-    operations.require_stack(OPERATIONS, stack)
-    normalized_weights = (
-        operations.equal_composite_weights(stack.shape[0])
-        if weights is None
-        else operations.normalize_composite_weights(weights, stack.shape[0])
-    )
-    return operations.weighted_composite(OPERATIONS, stack, normalized_weights)
-
-
-@artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))
-@jax_func
-def apply_mask(image: jnp.ndarray, mask: jnp.ndarray) -> jnp.ndarray:
-    """
-    Apply a mask to a 3D image.
-
-    This applies the mask to each Z-slice independently if mask is 2D,
-    or applies the 3D mask directly if mask is 3D.
-
-    Args:
-        image: 3D JAX array of shape (Z, Y, X)
-        mask: 3D JAX array of shape (Z, Y, X) or 2D JAX array of shape (Y, X)
-
-    Returns:
-        Masked 3D JAX array of shape (Z, Y, X)
-    """
-    return operations.apply_mask(OPERATIONS, image, mask)
-
-
-@jax_func
-def create_weight_mask(
-    shape: Tuple[int, int], margin_ratio: float = 0.1
-) -> jnp.ndarray:
-    """
-    Create a weight mask for blending images.
-
-    Args:
-        shape: Shape of the mask (height, width)
-        margin_ratio: Ratio of image size to use as margin
-
-    Returns:
-        2D JAX weight mask of shape (Y, X)
-    """
-    return create_linear_weight_mask(*operations.weight_mask_extent(shape), margin_ratio)
-
-
-@jax_func
-def max_projection(stack: jnp.ndarray) -> jnp.ndarray:
-    """
-    Create a maximum intensity projection from a Z-stack.
-
-    Args:
-        stack: 3D JAX array of shape (Z, Y, X)
-
-    Returns:
-        3D JAX array of shape (1, Y, X)
-    """
-    return operations.max_projection(OPERATIONS, stack)
-
-
-@jax_func
-def mean_projection(stack: jnp.ndarray) -> jnp.ndarray:
-    """
-    Create a mean intensity projection from a Z-stack.
-
-    Args:
-        stack: 3D JAX array of shape (Z, Y, X)
-
-    Returns:
-        3D JAX array of shape (1, Y, X)
-    """
-    return operations.mean_projection(OPERATIONS, stack)
+create_composite = _SHARED.create_composite()
+apply_mask = _SHARED.apply_mask()
+create_weight_mask = _SHARED.create_weight_mask(create_linear_weight_mask)
+max_projection = _SHARED.max_projection()
+mean_projection = _SHARED.mean_projection()
 
 
 @jax_func
@@ -363,22 +196,7 @@ def stack_equalize_histogram(
     )
 
 
-@jax_func
-def create_projection(
-    stack: jnp.ndarray,
-    method: StackProjectionMethod = StackProjectionMethod.MAX,
-) -> jnp.ndarray:
-    """
-    Create a projection from a stack using the specified method.
-
-    Args:
-        stack: 3D JAX array of shape (Z, Y, X)
-        method: Projection method served by ``image_stack_operations.StackProjection``
-
-    Returns:
-        3D JAX array of shape (1, Y, X)
-    """
-    return operations.create_projection(OPERATIONS, stack, method)
+create_projection = _SHARED.create_projection()
 
 
 @jax_func

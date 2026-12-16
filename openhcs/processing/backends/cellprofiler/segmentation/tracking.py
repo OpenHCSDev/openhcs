@@ -574,7 +574,8 @@ class TrackingImageMeasurement(TrackingMeasurementRecord):
     split_object_count: int
     merged_object_count: int
 
-class TrackingFrameResult(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class TrackingFrameResult:
     """Completed frame measurements and their shared label-centroid domain."""
 
     slice_index: int

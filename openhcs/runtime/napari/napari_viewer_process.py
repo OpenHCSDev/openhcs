@@ -404,18 +404,24 @@ class NapariScreenshotControlAction(
             ),
         )
 
+    @staticmethod
+    def _native_frame_matches(server, layers, native_frame) -> bool:
+        if layers != tuple(member[0] for member in native_frame):
+            return False
+        for layer, data, slice_input, request_id in native_frame:
+            if not server.display_pipeline.same_native_data_objects(layer, data):
+                return False
+            if layer._slice_input != slice_input or layer._last_slice_id != request_id:
+                return False
+        return True
+
     def _snapshot_native_reply(self, server, native_frame, dimensions, snapshot):
         viewer = server.require_viewer()
         layers = tuple(layer for layer in viewer.layers if layer.visible)
         if (
-            layers != tuple(member[0] for member in native_frame)
-            or any(
-                not server.display_pipeline.same_native_data_objects(layer, data)
-                or layer._slice_input != slice_input
-                or layer._last_slice_id != request_id
-                for layer, data, slice_input, request_id in native_frame
-            )
-            or NapariViewerStateProjection.native_dimensions(viewer).to_wire_mapping() != dimensions
+            not self._native_frame_matches(server, layers, native_frame)
+            or NapariViewerStateProjection.native_dimensions(viewer).to_wire_mapping()
+            != dimensions
         ):
             raise RuntimeError("Snapshot source frame changed during native rendering.")
         return self._native_reply(

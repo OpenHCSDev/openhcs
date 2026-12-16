@@ -748,8 +748,6 @@ class ImageMathModule(CellProfilerModule):
         )
 
 
-MathOperation = ImageMathOperation
-
 ImageMathOperandPixels = tuple[np.ndarray, ...]
 
 
@@ -852,7 +850,7 @@ class ImageMathPreparedOperands:
 @numpy_decorator(contract=FlexibleContract)
 def image_math(
     image: ImagePayload,
-    operation: MathOperation = MathOperation.ADD,
+    operation: ImageMathOperation = ImageMathOperation.ADD,
     factors: tuple[float, ...] = (1.0, 1.0),
     exponent: float = 1.0,
     after_factor: float = 1.0,

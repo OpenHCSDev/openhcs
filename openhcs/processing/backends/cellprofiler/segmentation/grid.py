@@ -13,7 +13,6 @@ from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
-from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
@@ -161,7 +160,6 @@ def _grid_cycle_scope(value: str) -> DefineGridCycleScope:
 class DefineGridManualModule(ObjectArtifactInputModule):
     module_name = "DefineGridManual"
     function_name = "define_grid_manual"
-    validated = True
     aliases = ("DefineGrid",)
     function_variants = ("define_grid_automatic",)
     confidence = 0.0
@@ -468,8 +466,5 @@ class DefineGridManualModule(ObjectArtifactInputModule):
         if cycle_scope is DefineGridCycleScope.ONCE:
             return FullStackExecution
         return default
-
-
-GridInfo = SpatialGrid
 
 

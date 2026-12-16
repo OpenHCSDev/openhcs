@@ -260,12 +260,6 @@ class IndexedRadialDistributionFeature:
 
 
 
-CenterChoice = IntensityDistributionCenterChoice
-
-
-ZernikeMode = IntensityDistributionZernikeMode
-
-
 @dataclass(frozen=True)
 class RadialDistributionArrays:
     """Dense per-object radial intensity-distribution arrays."""

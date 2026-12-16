@@ -27,7 +27,6 @@ from openhcs.interop.cellprofiler.module_structuring_element_settings import (
     StructuringElementSettingsModule,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
-from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -379,7 +378,6 @@ def shrink_to_object_centers_3d(
 
 class FillObjectsModule(
     StandardObjectsInputSettingMixin,
-    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,

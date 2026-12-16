@@ -25,24 +25,30 @@ CELLPROFILER_SCOPE_NAMES = MappingProxyType(
 class CellProfilerMeasurementTargetScope(str, Enum):
     """Closed measurement target scopes used by CellProfiler modules."""
 
-    IMAGE = "image"
-    OBJECT = "object"
-    BOTH = "both"
+    _measurement_scope_selection: MeasurementScopeSelection
+
+    IMAGE = ("image", MeasurementScopeSelection.of(MeasurementScope.SAMPLE))
+    OBJECT = ("object", MeasurementScopeSelection.of(MeasurementScope.OBJECT))
+    BOTH = (
+        "both",
+        MeasurementScopeSelection.of(
+            MeasurementScope.SAMPLE,
+            MeasurementScope.OBJECT,
+        ),
+    )
+
+    def __new__(
+        cls, label: str, *extra: MeasurementScopeSelection
+    ) -> CellProfilerMeasurementTargetScope:
+        member = str.__new__(cls, label)
+        member._value_ = label
+        (member._measurement_scope_selection,) = extra
+        return member
 
     @property
     def measurement_scope_selection(self) -> MeasurementScopeSelection:
         """Return the OpenHCS measurement scopes represented by this target."""
-        match self:
-            case CellProfilerMeasurementTargetScope.IMAGE:
-                return MeasurementScopeSelection.of(MeasurementScope.SAMPLE)
-            case CellProfilerMeasurementTargetScope.OBJECT:
-                return MeasurementScopeSelection.of(MeasurementScope.OBJECT)
-            case CellProfilerMeasurementTargetScope.BOTH:
-                return MeasurementScopeSelection.of(
-                    MeasurementScope.SAMPLE,
-                    MeasurementScope.OBJECT,
-                )
-        raise TypeError(f"Unsupported CellProfiler measurement target {self!r}.")
+        return self._measurement_scope_selection
 
 
 def coerce_cellprofiler_measurement_target_scope(

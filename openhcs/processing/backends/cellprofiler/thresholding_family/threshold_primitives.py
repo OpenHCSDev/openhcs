@@ -198,15 +198,6 @@ def threshold_histogram_bin_width(values: np.ndarray, nbins: int) -> float:
     return (value_max - value_min) / float(nbins)
 
 
-Assignment = CellProfilerThresholdAssignment
-
-
-AveragingMethod = CellProfilerAveragingMethod
-
-
-VarianceMethod = CellProfilerVarianceMethod
-
-
 class _ThresholdEmbeddedMaskRuntimeParameter(OptionalArrayRuntimeParameter):
     """Mask projected from the primary image payload when one is present."""
 

@@ -31,10 +31,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
-from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
-    NoObjectNameMeasurementRecordMixin,
-    ProducedImageMeasurementRecordMixin,
-)
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     setting_values,
@@ -163,9 +159,6 @@ def find_maxima_with_mask(
 
 class FindMaximaModule(
     MeasurementOutputRelationsMixin,
-    StandardImageInputOutputSettingsMixin,
-    NoObjectNameMeasurementRecordMixin,
-    ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
 ):
     module_name = "FindMaxima"

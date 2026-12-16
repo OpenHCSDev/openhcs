@@ -42,6 +42,7 @@ from openhcs.runtime.napari.napari_viewer_models import (
     DEFAULT_IMAGE_DATA_TYPE,
     NapariWireValue,
 )
+from openhcs.runtime.viewer.viewer_families import ImageIdMixin
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
@@ -160,15 +161,11 @@ class NapariStreamLayerContext(
 
 
 @dataclass(frozen=True)
-class NapariImagePayload(NapariStreamLayerContext):
+class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
     """Typed view of one image/shapes message."""
 
     raw: Mapping[str, NapariWireValue]
     transfer: ImageTransferIdentity | None
-
-    @property
-    def image_id(self) -> str | None:
-        return None if self.transfer is None else self.transfer.image_id
 
     def __post_init__(self) -> None:
         if not self.address.components:

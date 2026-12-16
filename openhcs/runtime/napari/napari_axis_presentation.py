@@ -128,13 +128,19 @@ class NapariDimensionLayerState:
             is not None
         )
 
-    def for_dimension_state_component_values_for(self):
-        """Handle dimension_state presence for NapariViewerProjectionABC.component_values_for."""
-        return self.presentation.aggregate_axis_bindings if self.presentation is not None else NapariAggregateAxisBindingSet()
+    @property
+    def axis_projection(self) -> ViewerLayerAxisProjection | None:
+        """Return the active layer axis projection when a presentation is bound."""
+        return None if self.presentation is None else self.presentation.projection
 
-    def for_dimension_state_payload_summaries_for(self):
-        """Handle dimension_state presence for NapariViewerProjectionABC.payload_summaries_for."""
-        return self.presentation.aggregate_axis_bindings if self.presentation is not None else NapariAggregateAxisBindingSet()
+    @property
+    def aggregate_axis_bindings(self) -> NapariAggregateAxisBindingSet:
+        """Return aggregate axis bindings when a presentation is bound."""
+        return (
+            NapariAggregateAxisBindingSet()
+            if self.presentation is None
+            else self.presentation.aggregate_axis_bindings
+        )
 
     def for_dimension_state_semantic_axis_indices_match(self, semantic_axis_indices: Mapping[str, int], axis_indices: tuple[int, ...]) -> bool:
         """Handle dimension_state presence for NapariViewerPayloadProjection.semantic_axis_indices_match."""
