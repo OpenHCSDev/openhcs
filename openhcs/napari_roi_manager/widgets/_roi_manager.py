@@ -19,13 +19,573 @@ from metaclass_registry import AutoRegisterMeta
 from roifile import roiread, roiwrite
 
 from openhcs.napari_roi_manager._dataclasses import RoiData, RoiTuple
-from openhcs.napari_roi_manager.ij._convert import roi_to_shape, shape_to_roi
 from textwrap import wrap
 from qtpy import QtGui
-from openhcs.napari_roi_manager.widgets._roi_list_widgets import (
-    QRoiListWidget,
-    QRoiManagerButtons,
-)
+
+import struct
+import warnings
+from numpy.typing import NDArray
+from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
+
+
+class QRoiManagerButtons(QtW.QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        layout = QtW.QVBoxLayout(self)
+        layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop)
+
+        self._add_roi_btn = QtW.QPushButton("Add", self)
+        self._add_roi_btn.setToolTip("Register the selected native shape as an ROI.")
+        self._remove_roi_btn = QtW.QPushButton("Remove", self)
+        self._remove_roi_btn.setToolTip("Remove selected ROIs from the native layer.")
+        self._specify_btn = QtW.QPushButton("Specify", self)
+        self._specify_btn.setToolTip("Specify a rectangle ROI.")
+        self._load_roiset_btn = QtW.QPushButton("Load", self)
+        self._load_roiset_btn.setToolTip("Load ROIs into the native layer.")
+        self._save_roiset_btn = QtW.QPushButton("Save", self)
+        self._save_roiset_btn.setToolTip("Save ROIs from the native layer.")
+        self._new_set_btn = QtW.QPushButton("New Set", self)
+        self._new_set_btn.setToolTip("Create and bind a new native Shapes layer.")
+
+        self._text_group = QtW.QGroupBox("ROI Text")
+        text_layout = QtW.QVBoxLayout(self._text_group)
+        text_layout.setContentsMargins(2, 8, 2, 4)
+        self._text_feature_name = QtW.QComboBox()
+        self._text_feature_name.setToolTip("Native feature used for ROI text.")
+        self._text_font_size = QtW.QSpinBox()
+        self._text_font_size.setRange(4, 64)
+        self._text_font_size.setValue(9)
+        self._text_font_size.setToolTip("Font size for the ROI text.")
+        self._text_font_size.setSuffix(" pt")
+        text_layout.addWidget(self._text_feature_name)
+        text_layout.addWidget(self._text_font_size)
+
+        self._show_all_checkbox = QtW.QCheckBox("Show All", self)
+        self._show_all_checkbox.setChecked(True)
+
+        layout.addWidget(self._add_roi_btn)
+        layout.addWidget(self._remove_roi_btn)
+        layout.addWidget(self._specify_btn)
+        layout.addWidget(self._load_roiset_btn)
+        layout.addWidget(self._save_roiset_btn)
+        layout.addWidget(self._new_set_btn)
+        layout.addWidget(self._text_group)
+        layout.addWidget(self._show_all_checkbox)
+
+        self.setFixedWidth(115)
+
+    def set_layer_available(self, available: bool) -> None:
+        for widget in (
+            self._add_roi_btn,
+            self._remove_roi_btn,
+            self._specify_btn,
+            self._save_roiset_btn,
+            self._text_group,
+            self._show_all_checkbox,
+        ):
+            widget.setEnabled(available)
+
+class RoiTableColumn(ABC, metaclass=AutoRegisterMeta):
+    """One column of the ROI table, projected from a native Napari Shapes layer.
+
+    ``index`` is the column's Qt section; each bound column reads its own cells.
+    """
+
+    __registry__: ClassVar[dict[int, type[RoiTableColumn]]]
+    __registry_key__ = "index"
+    __skip_if_no_key__ = True
+
+    index: ClassVar[int | None] = None
+    header: ClassVar[str]
+
+    def __init__(self, layer: Shapes) -> None:
+        self.layer = layer
+
+    @classmethod
+    def at(cls, section: int) -> type[RoiTableColumn]:
+        return cls.__registry__[section]
+
+    @abstractmethod
+    def values(self) -> list[str]:
+        """Every cell of this column for ``self.layer``."""
+
+    def cell(self, row: int) -> str:
+        return self.values()[row]
+
+    @classmethod
+    def handle_flags(cls, flags):
+        """Dispatch behavior for flags."""
+        return flags
+
+    def handle_set_data(self, value, index) -> bool:
+        """Dispatch behavior for setData."""
+        return False
+
+class RoiNameColumn(RoiTableColumn):
+    index = 0
+    header = "name"
+
+    def values(self) -> list[str]:
+        features = self.layer.features
+        if self.header in features.columns:
+            return [str(value) for value in features[self.header].tolist()]
+        return [f"ROI-{index:>04}" for index in range(len(self.layer.data))]
+
+    def cell(self, row: int) -> str:
+        features = self.layer.features
+        if self.header in features.columns:
+            return str(features[self.header].iat[row])
+        return f"ROI-{row:>04}"
+
+    @classmethod
+    def handle_flags(cls, flags):
+        flags |= QtCore.Qt.ItemFlag.ItemIsEditable
+        return flags
+
+    def handle_set_data(self, value, index) -> bool:
+        names = self.values()
+        names[index.row()] = str(value)
+        features = self.layer.features.copy()
+        features[self.header] = names
+        self.layer.features = features
+        return True
+
+class RoiShapeTypeColumn(RoiTableColumn):
+    index = 1
+    header = "type"
+
+    def values(self) -> list[str]:
+        return [str(value) for value in self.layer.shape_type]
+
+    def cell(self, row: int) -> str:
+        return str(self.layer.shape_type[row])
+
+class QRoiTableModel(QtCore.QAbstractTableModel):
+    """Virtual table projection over the authoritative native Shapes layer."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._layer: Shapes | None = None
+
+    def bind_layer(self, layer: Shapes | None) -> None:
+        """Bind a native layer without copying its geometry or feature state."""
+
+        if layer is self._layer:
+            self.refresh()
+            return
+        self.beginResetModel()
+        self._layer = layer
+        self.endResetModel()
+
+    def refresh(self) -> None:
+        """Invalidate the projection after the native owner emits a change."""
+
+        self.beginResetModel()
+        self.endResetModel()
+
+    def rowCount(self, parent=QtCore.QModelIndex()) -> int:
+        if parent.isValid() or self._layer is None:
+            return 0
+        return len(self._layer.data)
+
+    def columnCount(self, parent=QtCore.QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(RoiTableColumn.__registry__)
+
+    def data(self, index, role=QtCore.Qt.ItemDataRole.DisplayRole):
+        if (
+            not index.isValid()
+            or self._layer is None
+            or role
+            not in (
+                QtCore.Qt.ItemDataRole.DisplayRole,
+                QtCore.Qt.ItemDataRole.EditRole,
+            )
+        ):
+            return None
+        return RoiTableColumn.at(index.column())(self._layer).cell(index.row())
+
+    def headerData(
+        self,
+        section: int,
+        orientation,
+        role=QtCore.Qt.ItemDataRole.DisplayRole,
+    ):
+        if (
+            orientation == QtCore.Qt.Orientation.Horizontal
+            and role == QtCore.Qt.ItemDataRole.DisplayRole
+        ):
+            return RoiTableColumn.at(section).header
+        return super().headerData(section, orientation, role)
+
+    def flags(self, index):
+        flags = super().flags(index)
+        if index.isValid():
+            flags = RoiTableColumn.at(index.column()).handle_flags(flags)
+        return flags
+
+    def setData(self, index, value, role=QtCore.Qt.ItemDataRole.EditRole) -> bool:
+        if role != QtCore.Qt.ItemDataRole.EditRole or not index.isValid() or self._layer is None:
+            return False
+        return RoiTableColumn.at(index.column())(self._layer).handle_set_data(
+            value, index
+        )
+
+    def column_values(self, column: type[RoiTableColumn]) -> list[str]:
+        """Project one complete column only for explicit bulk callers."""
+
+        if self._layer is None:
+            return []
+        return column(self._layer).values()
+
+class QRoiListWidget(QtW.QTableView):
+    selected = QtCore.Signal(set)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._roi_model = QRoiTableModel(self)
+        self.setModel(self._roi_model)
+        horizontal_header = self.horizontalHeader()
+        horizontal_header.setFixedHeight(18)
+        horizontal_header.setSectionResizeMode(
+            RoiNameColumn.index,
+            QtW.QHeaderView.ResizeMode.Stretch,
+        )
+        horizontal_header.setSectionResizeMode(
+            RoiShapeTypeColumn.index,
+            QtW.QHeaderView.ResizeMode.Interactive,
+        )
+        horizontal_header.resizeSection(RoiShapeTypeColumn.index, 96)
+        self.verticalHeader().setSectionResizeMode(QtW.QHeaderView.ResizeMode.Fixed)
+        self.verticalHeader().setDefaultSectionSize(18)
+        self.setSelectionBehavior(QtW.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setSelectionMode(QtW.QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.selectionModel().selectionChanged.connect(self._selection_changed)
+
+    def bind_layer(self, layer: Shapes | None) -> None:
+        self._roi_model.bind_layer(layer)
+
+    def refresh(self) -> None:
+        self._roi_model.refresh()
+
+    def select_rows(self, rows: Iterable[int]) -> None:
+        selection_model = self.selectionModel()
+        blocker = QtCore.QSignalBlocker(selection_model)
+        try:
+            selection_model.clearSelection()
+            flags = (
+                QtCore.QItemSelectionModel.SelectionFlag.Select
+                | QtCore.QItemSelectionModel.SelectionFlag.Rows
+            )
+            valid_rows = [
+                row for row in sorted(set(rows)) if 0 <= row < self._roi_model.rowCount()
+            ]
+            selection = QtCore.QItemSelection()
+            if valid_rows:
+                span_start = valid_rows[0]
+                span_stop = span_start
+                for row in (*valid_rows[1:], None):
+                    if row is not None and row == span_stop + 1:
+                        span_stop = row
+                        continue
+                    selection.select(
+                        self.model().index(span_start, RoiNameColumn.index),
+                        self.model().index(
+                            span_stop,
+                            RoiShapeTypeColumn.index,
+                        ),
+                    )
+                    if row is not None:
+                        span_start = span_stop = row
+                selection_model.select(selection, flags)
+            if valid_rows:
+                self.scrollTo(
+                    self.model().index(valid_rows[0], RoiNameColumn.index),
+                    QtW.QAbstractItemView.ScrollHint.EnsureVisible,
+                )
+        finally:
+            del blocker
+
+    def _selection_changed(self, _selected, _deselected):
+        self.selected.emit(
+            {index.row() for index in self.selectionModel().selectedRows()}
+        )
+
+
+def _ij_rect_corners(ijroi: ImagejRoi) -> NDArray[np.float64]:
+    """Return ImageJ rectangle/oval corner coordinates shifted to Napari pixel centers."""
+    if ijroi.subpixelresolution:
+        x = ijroi.xd
+        y = ijroi.yd
+        width = ijroi.widthd
+        height = ijroi.heightd
+    else:
+        x = ijroi.left
+        y = ijroi.top
+        width = ijroi.right - ijroi.left
+        height = ijroi.bottom - ijroi.top
+    return (
+        np.array(
+            [
+                [[y, x], [y, x + width], [y + height, x + width], [y + height, x]],
+            ]
+        )
+        - 0.5
+    )
+
+def _roi_from_imagej(
+    ijroi: ImagejRoi,
+    *,
+    data: NDArray[np.number],
+    shape_type: ShapeType,
+) -> RoiTuple:
+    """Build one Napari RoiTuple carrying ImageJ ROI name and slice position."""
+    return RoiTuple(
+        data=data,
+        shape_type=shape_type,
+        name=ijroi.name,
+        multidim=(
+            _imagej_position_to_index(ijroi.position),
+            _imagej_position_to_index(ijroi.t_position),
+            _imagej_position_to_index(ijroi.z_position),
+        ),
+    )
+
+def roi_to_shape(ijroi: ImagejRoi) -> RoiTuple | None:
+    """Convert an ImageJ ROI to a shape coordinates and type."""
+    if ijroi.subtype == ROI_SUBTYPE.UNDEFINED:
+        if ijroi.roitype == ROI_TYPE.RECT:
+            return _roi_from_imagej(
+                ijroi,
+                data=_ij_rect_corners(ijroi),
+                shape_type=ShapeType.RECTANGLE,
+            )
+        if ijroi.roitype == ROI_TYPE.LINE:
+            return _roi_from_imagej(
+                ijroi,
+                data=np.asarray([(ijroi.y1, ijroi.x1), (ijroi.y2, ijroi.x2)]),
+                shape_type=ShapeType.LINE,
+            )
+        if ijroi.roitype == ROI_TYPE.POINT:
+            warnings.warn(
+                "ImageJ point ROI encountered, but napari shapes layer does not "
+                "support points. Point ROIs will be ignored.",
+                UserWarning,
+                stacklevel=2,
+            )
+            return None
+        if ijroi.roitype in (ROI_TYPE.POLYGON, ROI_TYPE.FREEHAND):
+            return _roi_from_imagej(
+                ijroi,
+                data=_get_coords(ijroi),
+                shape_type=ShapeType.POLYGON,
+            )
+        if ijroi.roitype in (ROI_TYPE.POLYLINE, ROI_TYPE.FREELINE):
+            return _roi_from_imagej(
+                ijroi,
+                data=_get_coords(ijroi),
+                shape_type=ShapeType.PATH,
+            )
+        if ijroi.roitype == ROI_TYPE.OVAL:
+            return _roi_from_imagej(
+                ijroi,
+                data=_ij_rect_corners(ijroi),
+                shape_type=ShapeType.ELLIPSE,
+            )
+        raise ValueError(f"Unsupported ROI type: {ijroi.roitype!r}")
+    if ijroi.subtype == ROI_SUBTYPE.ROTATED_RECT:
+        return _roi_from_imagej(
+            ijroi,
+            data=_get_coords(ijroi),
+            shape_type=ShapeType.RECTANGLE,
+        )
+    if ijroi.subtype == ROI_SUBTYPE.ELLIPSE:
+        ratio = decode_rotated_roi_width(
+            (
+                ijroi.arrow_style_or_aspect_ratio,
+                ijroi.arrow_head_size,
+                ijroi.rounded_rect_arc_size,
+            ),
+            ijroi.byteorder,
+        )
+        start = np.array([ijroi.y1, ijroi.x1])
+        end = np.array([ijroi.y2, ijroi.x2])
+        length = np.sqrt((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2)
+        width = length * ratio
+        vec_longitudinal = end - start
+        vec_lateral = (
+            np.array([-vec_longitudinal[1], vec_longitudinal[0]])
+            / np.linalg.norm(vec_longitudinal)
+            * width
+        )
+        r00 = start - vec_lateral / 2
+        r01 = start + vec_lateral / 2
+        r10 = end - vec_lateral / 2
+        r11 = end + vec_lateral / 2
+        return _roi_from_imagej(
+            ijroi,
+            data=np.array([[r00, r01, r11, r10]]),
+            shape_type=ShapeType.ELLIPSE,
+        )
+    raise ValueError(f"Unsupported ROI subtype: {ijroi.subtype}")
+
+def _imagej_position_to_index(position: int) -> int:
+    """Project ImageJ's positive 1-based positions to native 0-based indices."""
+    return position - 1 if position > 0 else 0
+
+def shape_to_roi(shape: RoiTuple) -> ImagejRoi:
+    """Convert a shape to an ImageJ ROI."""
+    ys = shape.data[:, -2]
+    xs = shape.data[:, -1]
+    if shape.shape_type is ShapeType.RECTANGLE:
+        if ys[0] == ys[1] or xs[0] == xs[1]:
+            # not rotated
+            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+            roi = ImagejRoi.frompoints(
+                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+                name=shape.name,
+                **_get_multidim_kwargs(shape),
+            )
+            roi.roitype = ROI_TYPE.RECT
+            roi.y1 = roi.yd = y0
+            roi.x1 = roi.xd = x0
+            roi.y2 = y1
+            roi.x2 = x1
+            roi.widthd = x1 - x0
+            roi.heightd = y1 - y0
+        else:
+            roi = ImagejRoi.frompoints(
+                np.stack([xs, ys], axis=1),
+                name=shape.name,
+                **_get_multidim_kwargs(shape),
+            )
+            roi.roitype = ROI_TYPE.FREEHAND
+            roi.subtype = ROI_SUBTYPE.ROTATED_RECT
+            roi.x1 = xs[1:3].mean()
+            roi.y1 = ys[1:3].mean()
+            roi.x2 = xs[:4:3].mean()
+            roi.y2 = ys[:4:3].mean()
+            width = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2)
+            (
+                roi.arrow_style_or_aspect_ratio,
+                roi.arrow_head_size,
+                roi.rounded_rect_arc_size,
+            ) = encode_rotated_roi_width(width, roi.byteorder)
+        return roi
+    elif shape.shape_type is ShapeType.LINE:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.x1 = xs[0]
+        roi.y1 = ys[0]
+        roi.x2 = xs[1]
+        roi.y2 = ys[1]
+        roi.roitype = ROI_TYPE.LINE
+        return roi
+    elif shape.shape_type is ShapeType.PATH:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.POLYLINE
+        return roi
+    elif shape.shape_type is ShapeType.POLYGON:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.POLYGON
+        return roi
+    elif shape.shape_type is ShapeType.ELLIPSE:
+        if ys[0] == ys[1] or xs[0] == xs[1]:
+            # not rotated
+            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+            roi = ImagejRoi.frompoints(
+                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+                name=shape.name,
+                **_get_multidim_kwargs(shape),
+            )
+            roi.roitype = ROI_TYPE.OVAL
+            roi.y1 = roi.yd = y0
+            roi.x1 = roi.xd = x0
+            roi.y2 = y1
+            roi.x2 = x1
+            roi.widthd = x1 - x0
+            roi.heightd = y1 - y0
+        else:
+            b = np.sqrt((xs[0] - xs[1]) ** 2 + (ys[0] - ys[1]) ** 2) / 2
+            a = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2) / 2
+            phi = -np.arctan2(ys[1] - ys[2], xs[1] - xs[2])
+            ts = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+            x1 = xs[:2].mean()
+            y1 = ys[:2].mean()
+            x2 = xs[2:4].mean()
+            y2 = ys[2:4].mean()
+            center = np.array([(x1 + x2) / 2, (y1 + y2) / 2])
+            xsamples = (
+                a * np.cos(ts) * np.cos(phi) - b * np.sin(ts) * np.sin(phi) + center[0]
+            )
+            ysamples = (
+                a * np.cos(ts) * np.sin(phi) + b * np.sin(ts) * np.cos(phi) + center[1]
+            )
+            roi = ImagejRoi.frompoints(
+                np.stack([xsamples, ysamples], axis=1),
+                name=shape.name,
+                **_get_multidim_kwargs(shape),
+            )
+            roi.roitype = ROI_TYPE.FREEHAND
+            roi.subtype = ROI_SUBTYPE.ELLIPSE
+            roi.x1 = x1
+            roi.y1 = y1
+            roi.x2 = x2
+            roi.y2 = y2
+            (
+                roi.arrow_style_or_aspect_ratio,
+                roi.arrow_head_size,
+                roi.rounded_rect_arc_size,
+            ) = encode_rotated_roi_width(b / a, roi.byteorder)
+        return roi
+    raise ValueError(f"Unsupported shape type: {shape.shape_type}")
+
+def _get_coords(ijroi: ImagejRoi) -> NDArray[np.number]:
+    if ijroi.subpixelresolution:
+        xy = ijroi.subpixel_coordinates
+    else:
+        xy = ijroi.integer_coordinates + [ijroi.left, ijroi.top]
+    return xy[:, ::-1]
+
+def _get_multidim_kwargs(shape: RoiTuple) -> dict[str, int]:
+    """Get the multidim kwargs for a shape."""
+    if len(shape.multidim) == 0:
+        return {}
+    if len(shape.multidim) == 1:
+        return {"z": shape.multidim[0]}
+    if len(shape.multidim) == 2:
+        return {
+            "t": shape.multidim[0],
+            "z": shape.multidim[1],
+        }
+    else:
+        return {
+            "position": shape.multidim[0],
+            "t": shape.multidim[1],
+            "z": shape.multidim[2],
+        }
+
+def encode_rotated_roi_width(width: float, byteorder: str) -> tuple[int, int, int]:
+    s = struct.pack(byteorder + "f", width)
+    return struct.unpack(byteorder + "BBh", s)
+
+def decode_rotated_roi_width(ints: tuple[int, int, int], byteorder: str) -> float:
+    s = struct.pack(byteorder + "BBh", *ints)
+    return struct.unpack(byteorder + "f", s)[0]
+
 
 
 class QCustomDialog(QtW.QDialog):
