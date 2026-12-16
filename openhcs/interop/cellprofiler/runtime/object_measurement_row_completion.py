@@ -42,42 +42,6 @@ class CellProfilerModuleAuthority:
     """Nominal semantic capability inherited by CellProfiler module declarations."""
 
 
-@dataclass(frozen=True, slots=True)
-class ObjectMeasurementRowPolicyView:
-    """One raw measurement row bound to its row-policy contract."""
-
-    policy: ObjectMeasurementRowPolicyContract
-    row_mapping: Mapping[str, RuntimeCallableArgument]
-
-    def has_measured_object(
-        self,
-        *,
-        metadata_fields: Collection[str],
-    ) -> bool:
-        """Return whether this source row should consume an object row identity."""
-        return self.has_result_payload(metadata_fields=metadata_fields)
-
-    def has_result_payload(
-        self,
-        *,
-        metadata_fields: Collection[str],
-    ) -> bool:
-        """Return whether this row carries result values, not just identity padding."""
-        return self.policy.measurement_values_have_result_payload(
-            value
-            for field_name, value in self.row_mapping.items()
-            if field_name not in metadata_fields
-        )
-
-    def retains_unmeasured_compact_row(
-        self,
-        *,
-        schema: ObjectMeasurementRowCompletionSchema,
-    ) -> bool:
-        """Return whether compact row projection should keep this unmeasured row."""
-        return self.policy.retains_unmeasured_compact_row_for_schema(schema)
-
-
 class ObjectMeasurementRowPolicyContract(ABC):
     """The contract completion.py needs from the row policy — 4 methods + 1 ClassVar."""
 
@@ -101,12 +65,18 @@ class ObjectMeasurementRowPolicyContract(ABC):
         positive_label_extent: int | None = None,
     ) -> float: ...
 
-    def for_row(
+    def row_has_measured_object(
         self,
         row_mapping: Mapping[str, RuntimeCallableArgument],
-    ) -> ObjectMeasurementRowPolicyView:
-        """Bind one measurement row mapping to this row policy."""
-        return ObjectMeasurementRowPolicyView(policy=self, row_mapping=row_mapping)
+        *,
+        metadata_fields: Collection[str],
+    ) -> bool:
+        """Return whether this source row should consume an object row identity."""
+        return self.measurement_values_have_result_payload(
+            value
+            for field_name, value in row_mapping.items()
+            if field_name not in metadata_fields
+        )
 
     def retains_unmeasured_compact_row_for_schema(
         self,

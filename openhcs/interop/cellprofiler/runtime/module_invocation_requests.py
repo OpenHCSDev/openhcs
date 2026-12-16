@@ -19,9 +19,7 @@ from arraypipe.callable.object_label_execution_modes import (
     SelectedSingletonRuntimeSlice,
     SingletonRuntimeSlice,
 )
-from arraypipe.callable.processing_contracts import ProcessingContract
 from arraypipe.payload.aligned_image_execution_modes import (
-    ImagePayloadExecutionMode,
     NaturalExecution,
 )
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
@@ -67,37 +65,36 @@ from openhcs.interop.cellprofiler.runtime.runtime_profile import (
 )
 
 
-def _execution_mode_semantic_control_kwargs(
-    processing_contract: type[ProcessingContract],
-    execution_mode: type[ImagePayloadExecutionMode],
-) -> dict[str, RuntimeCallableArgument]:
-    """Return semantic controls required by a resolved image execution mode."""
-    return execution_mode.semantic_control_kwargs(processing_contract)
+@dataclass(slots=True)
+class CellProfilerModuleExecutionBase:
+    """Contract ownership, image-request composition, and invocation-request binding."""
 
+    raw_func: Callable[..., RuntimeFunctionOutput]
+    callable_contract: CallableContract
 
-@dataclass(frozen=True, slots=True)
-class _CellProfilerAdapterExecution:
-    """Adapter-bound execution helpers for one CellProfiler module executor."""
-
-    executor: CellProfilerModuleExecutionBase
-    adapter: CellProfilerRuntimeAdapter
-
-    def active_input_specs(self) -> ArtifactSpecCollection:
+    def active_input_specs(
+        self,
+        adapter: CellProfilerRuntimeAdapter,
+    ) -> ArtifactSpecCollection:
         """Return exact callable inputs and validate compiled producer edges."""
-        request_contract = self.adapter.request.require_callable_contract()
-        if request_contract != self.executor.callable_contract:
+        request_contract = adapter.request.require_callable_contract()
+        if request_contract != self.callable_contract:
             raise ValueError(
                 "CellProfiler runtime adapter request does not carry this "
                 "executor's compiled CallableContract."
             )
-        return self.adapter.request.selected_artifact_input_specs()
+        return adapter.request.selected_artifact_input_specs()
 
-    def active_output_plans(self) -> tuple[ArtifactOutputPlan, ...]:
+    @staticmethod
+    def active_output_plans(
+        adapter: CellProfilerRuntimeAdapter,
+    ) -> tuple[ArtifactOutputPlan, ...]:
         """Return the exact runtime output plans selected by the compiler."""
-        return tuple(self.adapter.request.artifact_outputs.values())
+        return tuple(adapter.request.artifact_outputs.values())
 
     def runtime_input_kwargs(
         self,
+        adapter: CellProfilerRuntimeAdapter,
         current_image: RuntimeCallableArgument,
         kwargs: RuntimeCallableKwargs,
         *,
@@ -105,17 +102,18 @@ class _CellProfilerAdapterExecution:
         primary_image: RuntimeCallableArgument | None = None,
     ) -> dict[str, RuntimeCallableArgument]:
         return module_type._runtime_input_kwargs(
-            self.executor, self.adapter, kwargs, current_image, primary_image
+            self, adapter, kwargs, current_image, primary_image
         )
 
+    @staticmethod
     def input_source_image_name(
-        self,
+        adapter: CellProfilerRuntimeAdapter,
         current_image: RuntimeCallableArgument,
         *,
         active_input_specs: tuple[ArtifactSpec, ...],
     ) -> str | None:
         input_binding = RuntimeInputBindingRequest.for_image(
-            self.adapter, current_image
+            adapter, current_image
         )
         source_names: list[str] = []
         for spec in active_input_specs:
@@ -127,20 +125,6 @@ class _CellProfilerAdapterExecution:
             if source_name is not None:
                 source_names.append(source_name)
         return single_source_name(tuple(source_names))
-
-
-@dataclass(slots=True)
-class CellProfilerModuleExecutionBase:
-    """Contract ownership, image-request composition, and invocation-request binding."""
-
-    raw_func: Callable[..., RuntimeFunctionOutput]
-    callable_contract: CallableContract
-
-    def for_adapter(
-        self, adapter: CellProfilerRuntimeAdapter
-    ) -> _CellProfilerAdapterExecution:
-        """Bind one runtime adapter to this module executor."""
-        return _CellProfilerAdapterExecution(self, adapter)
 
     def module_type(self) -> type[CellProfilerModule]:
         """Return the nominal module declaration that owns this callable."""
@@ -235,7 +219,8 @@ class CellProfilerModuleExecutionBase:
                 input_binding_request=binding_request,
                 input_edges=input_edges,
                 payload=current_image_payload,
-                source_image_name=self.for_adapter(adapter).input_source_image_name(
+                source_image_name=self.input_source_image_name(
+                    adapter,
                     current_image_payload,
                     active_input_specs=active_input_specs,
                 ),
@@ -357,7 +342,8 @@ class CellProfilerModuleExecutionBase:
         else:
             phase_started_at = 0.0
         module_name = module_type.require_module_name()
-        bound_runtime_kwargs = self.for_adapter(adapter).runtime_input_kwargs(
+        bound_runtime_kwargs = self.runtime_input_kwargs(
+            adapter,
             current_image,
             kwargs,
             module_type=module_type,
@@ -439,9 +425,8 @@ class CellProfilerModuleExecutionBase:
         ).invocation_kwargs(
             runtime_kwargs,
             singleton_slice=singleton_slice,
-            semantic_controls=_execution_mode_semantic_control_kwargs(
-                self.callable_contract.require_processing_contract(),
-                execution_mode,
+            semantic_controls=execution_mode.semantic_control_kwargs(
+                self.callable_contract.require_processing_contract()
             ),
         )
         # Source aliases name the original input surfaces even when an object

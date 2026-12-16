@@ -103,44 +103,39 @@ class NapariAggregateAxisBindingSet:
             if binding.extent == 1
         }
 
-    def for_item(self, item: NapariStreamLayerItem) -> NapariBoundItemAxisBindings:
-        """Bind aggregate axis lookups to one streamed Napari payload item."""
-        return NapariBoundItemAxisBindings(bindings_set=self, item=item)
-
-
-@dataclass(frozen=True, slots=True)
-class NapariBoundItemAxisBindings:
-    """Aggregate axis bindings bound to one streamed Napari payload item."""
-
-    bindings_set: NapariAggregateAxisBindingSet
-    item: NapariStreamLayerItem
-
-    def scalar_components(self) -> ComponentMap:
-        """Return the exact scalar identity represented by this payload item."""
+    def scalar_components_for_item(self, item: NapariStreamLayerItem) -> ComponentMap:
+        """Return the exact scalar identity represented by one payload item."""
         return {
-            **self.item.address.components,
-            **self.bindings_set.scalar_component_values,
+            **item.address.components,
+            **self.scalar_component_values,
         }
 
-    def component_values(self, payload_indices: tuple[int, ...]) -> ComponentMap:
-        components = dict(self.item.address.components)
-        bindings = self.bindings_set.bindings
-        if len(payload_indices) != len(bindings):
+    def component_values_for_item(
+        self,
+        item: NapariStreamLayerItem,
+        payload_indices: tuple[int, ...],
+    ) -> ComponentMap:
+        components = dict(item.address.components)
+        if len(payload_indices) != len(self.bindings):
             raise ValueError(
                 "Aggregate payload index cardinality mismatch: "
-                f"{payload_indices!r} for {len(bindings)} binding(s)."
+                f"{payload_indices!r} for {len(self.bindings)} binding(s)."
             )
-        for binding, payload_index in zip(bindings, payload_indices):
+        for binding, payload_index in zip(self.bindings, payload_indices):
             components[binding.component] = binding.component_value_for_payload_index(
                 payload_index
             )
         return components
 
-    def shape_component_values(self, shape_dict: ShapePayloadMap) -> ComponentMap:
-        if not self.bindings_set.bindings:
-            return dict(self.item.address.components)
+    def shape_component_values_for_item(
+        self,
+        item: NapariStreamLayerItem,
+        shape_dict: ShapePayloadMap,
+    ) -> ComponentMap:
+        if not self.bindings:
+            return dict(item.address.components)
         plane_indices = ROIPlaneMetadata.from_shape_payload(shape_dict).indices()
-        return self.component_values(plane_indices)
+        return self.component_values_for_item(item, plane_indices)
 
 
 def build_napari_aggregate_axis_bindings(

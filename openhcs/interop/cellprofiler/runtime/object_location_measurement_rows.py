@@ -27,23 +27,6 @@ from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObj
 
 
 @dataclass(frozen=True, slots=True)
-class ObjectLocationCenterValues:
-    """Center coordinate values for one object-label domain."""
-
-    object_ids: tuple[int, ...]
-    coordinates: tuple[tuple[CellProfilerObjectCoreMeasurementFeature, np.ndarray], ...]
-
-    def feature_values(
-        self,
-        object_index: int,
-    ) -> tuple[tuple[CellProfilerObjectCoreMeasurementFeature, float], ...]:
-        return tuple(
-            (feature, float(values[object_index]))
-            for feature, values in self.coordinates
-        )
-
-
-@dataclass(frozen=True, slots=True)
 class CellProfilerObjectLocationMeasurementRows(ABC):
     """Emit declaration-owned CP locations over an exact object-label domain."""
 
@@ -74,17 +57,17 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
         values: list[float] = []
         label_plane_domains = self.label_plane_domains()
         for slice_index, (label_plane, domain) in enumerate(label_plane_domains):
-            centers = self.centers_for_plane(
+            coordinates = self.centers_for_plane(
                 label_plane,
                 domain=domain,
             )
-            for object_index, object_label in enumerate(centers.object_ids):
-                for feature, value in centers.feature_values(object_index):
+            for object_index, object_label in enumerate(domain):
+                for feature, coord_values in coordinates:
                     object_names.append(self.object_name)
                     object_labels.append(object_label)
                     slice_indices.append(slice_index)
                     feature_names.append(feature.value)
-                    values.append(value)
+                    values.append(float(coord_values[object_index]))
         columns = MappingProxyType(
             {
                 MeasurementRowAxisField.OBJECT_NAME.value: tuple(object_names),
@@ -114,28 +97,25 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
         label_plane: RuntimeCallableArgument,
         *,
         domain: tuple[int, ...],
-    ) -> ObjectLocationCenterValues:
+    ) -> tuple[tuple[CellProfilerObjectCoreMeasurementFeature, np.ndarray], ...]:
         axis_centers, counts = object_label_axis_centers(
             label_plane,
             domain=domain,
         )
-        return ObjectLocationCenterValues(
-            object_ids=domain,
-            coordinates=tuple(
-                (
-                    CellProfilerObjectCoreMeasurementFeature[
-                        ObjectCoreMeasurementFeature(feature_name).name
-                    ],
-                    np.asarray(coordinate.values, dtype=np.float64)[
-                        np.asarray(domain, dtype=np.int64)
-                    ],
-                )
-                for feature_name, coordinate in object_location_coordinate_arrays(
-                    axis_centers,
-                    counts,
-                )
-                if self.coordinate_is_measured(coordinate)
-            ),
+        return tuple(
+            (
+                CellProfilerObjectCoreMeasurementFeature[
+                    ObjectCoreMeasurementFeature(feature_name).name
+                ],
+                np.asarray(coordinate.values, dtype=np.float64)[
+                    np.asarray(domain, dtype=np.int64)
+                ],
+            )
+            for feature_name, coordinate in object_location_coordinate_arrays(
+                axis_centers,
+                counts,
+            )
+            if self.coordinate_is_measured(coordinate)
         )
 
 

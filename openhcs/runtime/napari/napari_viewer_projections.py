@@ -198,10 +198,11 @@ class NapariViewerPayloadProjection(
                 return ()
             return ((item, item.data, dict(item.address.components), (), ()),)
         aggregate_bindings = presentation.aggregate_axis_bindings
-        item_bindings = aggregate_bindings.for_item(item)
         records = []
         for aggregate_indices in cls.aggregate_index_tuples(aggregate_bindings):
-            components = item_bindings.component_values(aggregate_indices)
+            components = aggregate_bindings.component_values_for_item(
+                item, aggregate_indices
+            )
             axis_indices = presentation.projection.coordinate_index(
                 components, context=context
             )

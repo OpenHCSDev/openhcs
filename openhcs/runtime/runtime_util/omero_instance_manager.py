@@ -22,36 +22,6 @@ _OMERO_TABLE_GRID_SERVER = "Tables-0"
 _OMERO_SERVER_CLI = "/opt/omero/server/OMERO.server/bin/omero"
 
 
-@dataclass(frozen=True, slots=True)
-class _OMEROComposeDeployment:
-    """Invoke one packaged Compose declaration through a resolved Docker client."""
-
-    docker_command: tuple[str, ...]
-    declaration: Path
-
-    def run(
-        self,
-        *arguments: str,
-        timeout: float,
-        capture_output: bool = True,
-    ) -> subprocess.CompletedProcess[str]:
-        """Run one lifecycle operation against this exact deployment."""
-
-        return subprocess.run(
-            [
-                *self.docker_command,
-                "compose",
-                "--file",
-                str(self.declaration),
-                *arguments,
-            ],
-            capture_output=capture_output,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
-
-
 @dataclass(frozen=True)
 class _OMEROConnectionSettings:
     """Typed projection of the canonical Compose connection declaration."""
@@ -337,12 +307,6 @@ class OMEROInstanceManager:
             logger.error(f"Failed to connect to OMERO: {e}")
             return False
 
-    def _compose_deployment(
-        self,
-        docker_command: tuple[str, ...],
-    ) -> _OMEROComposeDeployment:
-        return _OMEROComposeDeployment(docker_command, self.docker_compose_path)
-
     def _run_compose_command(
         self,
         *arguments: str,
@@ -372,10 +336,18 @@ class OMEROInstanceManager:
             )
             return None
         try:
-            return self._compose_deployment(resolved_command).run(
-                *arguments,
-                timeout=timeout,
+            return subprocess.run(
+                [
+                    *resolved_command,
+                    "compose",
+                    "--file",
+                    str(self.docker_compose_path),
+                    *arguments,
+                ],
                 capture_output=capture_output,
+                text=True,
+                timeout=timeout,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             logger.error("%s timed out", error_context)
