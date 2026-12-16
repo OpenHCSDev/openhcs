@@ -204,57 +204,12 @@ class NapariRGBImageLayerPresentationPolicy(NapariImageLayerPresentationPolicy):
         return {"rgb": True}
 
 
-@dataclass(frozen=True)
-class NapariLayerSelectionSnapshot:
-    """Selection state before an automatic layer replacement."""
-
-    active_layer: NapariLayerHandle | None
-    replacing_active_layer: bool
-
-    def for_snapshot_restore(
-        self,
-        replacement_layer: NapariLayerHandle,
-        selection: NapariLayerSelection,
-    ) -> None:
-        """Handle snapshot presence for NapariLayerSelection.restore."""
-        if self.active_layer is None:
-            return
-        if self.replacing_active_layer:
-            selection._set_active_layer(replacement_layer)
-            return
-        if self.active_layer in selection.viewer.layers:
-            selection._set_active_layer(self.active_layer)
-
-
-@dataclass(frozen=True, slots=True)
-class NapariLayerSelection:
-    """Preserve user layer selection across automatic streaming updates."""
-
-    viewer: NapariViewerLayerCreator
-
-    def capture(
-        self,
-        replaced_layer: NapariLayerHandle | None,
-    ) -> NapariLayerSelectionSnapshot:
-        active_layer = self._active_layer()
-        return NapariLayerSelectionSnapshot(
-            active_layer=active_layer,
-            replacing_active_layer=active_layer is not None
-            and active_layer is replaced_layer,
-        )
-
-    def restore(
-        self,
-        snapshot: NapariLayerSelectionSnapshot,
-        replacement_layer: NapariLayerHandle,
-    ) -> None:
-        snapshot.for_snapshot_restore(replacement_layer, self)
-
-    def _active_layer(self) -> NapariLayerHandle | None:
-        return self.viewer.layers.selection.active
-
-    def _set_active_layer(self, layer: NapariLayerHandle) -> None:
-        self.viewer.layers.selection.active = layer
+def _capture_layer_selection(
+    viewer: NapariViewerLayerCreator,
+    replaced_layer: NapariLayerHandle | None,
+) -> tuple[NapariLayerHandle | None, bool]:
+    active_layer = viewer.layers.selection.active
+    return active_layer, active_layer is not None and active_layer is replaced_layer
 
 
 def _existing_napari_layer(
@@ -282,7 +237,8 @@ def create_or_update_napari_layer(
     layer_kwargs: Mapping[str, LayerKwargValue],
 ) -> NapariLayerHandle:
     """Create or replace a Napari streaming layer while preserving selection."""
-    selection = NapariLayerSelection(viewer).capture(
+    selection = _capture_layer_selection(
+        viewer,
         _existing_napari_layer(viewer=viewer, layers=layers, route_key=route_key),
     )
     new_layer = layer_kind.create(viewer, data, layer_name, layer_kwargs)
@@ -302,7 +258,7 @@ def mount_napari_layer(
     layers: dict[str, NapariLayerHandle],
     route_key: str,
     layer: NapariLayerHandle,
-    selection: NapariLayerSelectionSnapshot | None = None,
+    selection: tuple[NapariLayerHandle | None, bool] | None = None,
 ) -> None:
     """Replace a mounted route only with a fully materialized native layer."""
     existing_layer = _existing_napari_layer(
@@ -310,13 +266,18 @@ def mount_napari_layer(
         layers=layers,
         route_key=route_key,
     )
-    layer_selection = NapariLayerSelection(viewer)
     if selection is None:
-        selection = layer_selection.capture(existing_layer)
+        selection = _capture_layer_selection(viewer, existing_layer)
     if existing_layer is not None:
         viewer.layers.remove(existing_layer)
         layers.pop(route_key, None)
     layers[route_key] = layer
     if layer not in viewer.layers:
         viewer.add_layer(layer)
-    layer_selection.restore(selection, layer)
+    active_layer, replacing_active_layer = selection
+    if active_layer is None:
+        return
+    if replacing_active_layer:
+        viewer.layers.selection.active = layer
+    elif active_layer in viewer.layers:
+        viewer.layers.selection.active = active_layer

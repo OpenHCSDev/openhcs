@@ -93,48 +93,6 @@ class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
         logger.info("  FRAME: %s", self.coordinate_components.t)
 
 
-@dataclass(frozen=True)
-class FijiWindowCoordinateResolution:
-    """Coordinate domain resolved against stored per-window dimensions."""
-
-    coordinates: FijiHyperstackCoordinates
-    stored: FijiDimensionStorage | None = None
-
-    @property
-    def has_stored_dimensions(self) -> bool:
-        return False
-
-    def expanded_dimensions(self) -> bool:
-        if self.stored is None:
-            return False
-        return (
-            len(self.coordinates.c.values) > len(self.stored.c)
-            or len(self.coordinates.z.values)
-            > len(self.stored.z)
-            or len(self.coordinates.t.values) > len(self.stored.t)
-        )
-
-    def when_has_stored_dimensions(self, request, coordinates, logger) -> None:
-        """Handle has_stored_dimensions branch on FijiWindowCoordinateResolution."""
-        logger.info(f"🔬 FIJI SERVER: First batch for window '{request.window_key}': {len(coordinates.c.values)}C x {len(coordinates.z.values)}Z x {len(coordinates.t.values)}T")
-
-
-@dataclass(frozen=True)
-class HasStoredDimensionsFijiWindowCoordinateResolution(FijiWindowCoordinateResolution):
-    """FijiWindowCoordinateResolution subtype where has_stored_dimensions holds."""
-
-    @property
-    def has_stored_dimensions(self) -> bool:
-        return True
-
-    def when_has_stored_dimensions(self, request, coordinates, logger) -> None:
-        stored = self.stored
-        if self.expanded_dimensions():
-            logger.info(f"🔬 FIJI SERVER: Expanded dimensions for window '{request.window_key}': {len(stored.c)}→{len(coordinates.c.values)}C, {len(stored.z)}→{len(coordinates.z.values)}Z, {len(stored.t)}→{len(coordinates.t.values)}T")
-        else:
-            logger.info(f"🔬 FIJI SERVER: Reusing stored dimension values for window '{request.window_key}'")
-
-
 class FijiWindowState:
     """Mutable state for one Fiji window/hyperstack identity."""
 
@@ -221,46 +179,41 @@ class FijiWindowState:
     def resolve_coordinates(
         self,
         current_coordinates: FijiHyperstackCoordinates,
-    ) -> FijiWindowCoordinateResolution:
-        if self.dimension_storage is None:
-            return FijiWindowCoordinateResolution(current_coordinates)
-        return HasStoredDimensionsFijiWindowCoordinateResolution(
-            current_coordinates.merge_storage(self.dimension_storage),
-            self.dimension_storage,
+        log: logging.Logger,
+    ) -> FijiHyperstackCoordinates:
+        stored = self.dimension_storage
+        if stored is None:
+            log.info(
+                "🔬 FIJI SERVER: First batch for window '%s': %dC x %dZ x %dT",
+                self.window_key,
+                len(current_coordinates.c.values),
+                len(current_coordinates.z.values),
+                len(current_coordinates.t.values),
+            )
+            return current_coordinates
+        coordinates = current_coordinates.merge_storage(stored)
+        expanded = (
+            len(coordinates.c.values) > len(stored.c)
+            or len(coordinates.z.values) > len(stored.z)
+            or len(coordinates.t.values) > len(stored.t)
         )
-
-
-@dataclass(frozen=True, slots=True)
-class FijiWindowSlot:
-    """Bind one Fiji window key to its owning FijiWindowRegistry."""
-
-    registry: FijiWindowRegistry
-    window_key: str
-
-    def state(self) -> FijiWindowState:
-        if self.window_key not in self.registry._states:
-            self.registry._states[self.window_key] = FijiWindowState(self.window_key)
-        return self.registry._states[self.window_key]
-
-    def fixed_labels(self) -> FijiFixedLabels:
-        state = self.registry._states.get(self.window_key)
-        if state is None:
-            return ()
-        return state.fixed_labels
-
-    def open_hyperstack(self):
-        state = self.registry._states.get(self.window_key)
-        if state is None or not state.has_hyperstack():
-            return None
-        if state.is_visible():
-            return state.image_plus
-        self.remove(close_hyperstack=False)
-        return None
-
-    def remove(self, *, close_hyperstack: bool = True) -> None:
-        state = self.registry._states.pop(self.window_key, None)
-        if state is not None and close_hyperstack:
-            state.close_hyperstack()
+        if expanded:
+            log.info(
+                "🔬 FIJI SERVER: Expanded dimensions for window '%s': %d→%dC, %d→%dZ, %d→%dT",
+                self.window_key,
+                len(stored.c),
+                len(coordinates.c.values),
+                len(stored.z),
+                len(coordinates.z.values),
+                len(stored.t),
+                len(coordinates.t.values),
+            )
+        else:
+            log.info(
+                "🔬 FIJI SERVER: Reusing stored dimension values for window '%s'",
+                self.window_key,
+            )
+        return coordinates
 
 
 class FijiWindowRegistry:
@@ -270,8 +223,28 @@ class FijiWindowRegistry:
         self._states: dict[str, FijiWindowState] = {}
         self._next_group_id = 1
 
-    def __getitem__(self, window_key: str) -> FijiWindowSlot:
-        return FijiWindowSlot(self, window_key)
+    def state(self, window_key: str) -> FijiWindowState:
+        if window_key not in self._states:
+            self._states[window_key] = FijiWindowState(window_key)
+        return self._states[window_key]
+
+    def open_hyperstack(self, window_key: str):
+        state = self._states.get(window_key)
+        if state is None or not state.has_hyperstack():
+            return None
+        if state.is_visible():
+            return state.image_plus
+        self.remove(window_key, close_hyperstack=False)
+        return None
+
+    def fixed_labels(self, window_key: str) -> FijiFixedLabels:
+        state = self._states.get(window_key)
+        return () if state is None else state.fixed_labels
+
+    def remove(self, window_key: str, *, close_hyperstack: bool = True) -> None:
+        state = self._states.pop(window_key, None)
+        if state is not None and close_hyperstack:
+            state.close_hyperstack()
 
     def allocate_group_id(self) -> int:
         group_id = self._next_group_id

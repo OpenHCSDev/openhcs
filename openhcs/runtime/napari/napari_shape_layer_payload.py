@@ -4,7 +4,7 @@ import colorsys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import ClassVar, cast
+from typing import cast
 
 import numpy as np
 from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
@@ -18,7 +18,6 @@ from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentati
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
     ShapePayloadMap,
-    ShapePayloadValue,
 )
 
 
@@ -31,98 +30,29 @@ class VisualMetadataField(str, Enum):
     COMPONENT = "component"
 
 
-@dataclass(slots=True)
-class NapariShapeLabelAllocator:
-    """Validate declared ROI object identities and allocate non-colliding fallbacks."""
+_MAX_ROI_LABEL = int(np.iinfo(np.uint32).max)
 
-    MAX_LABEL: ClassVar[int] = int(np.iinfo(np.uint32).max)
 
-    reserved_labels: set[int]
-    next_fallback_label: int = 1
-
-    @classmethod
-    def declared_label(cls, shape_dict: ShapePayloadMap) -> int | None:
-        metadata = shape_dict.get(ViewerWireField.METADATA.value)
-        if not isinstance(metadata, Mapping):
-            return None
-        label = metadata.get(VisualMetadataField.LABEL.value)
-        if isinstance(label, np.integer):
-            label = int(label)
-        if isinstance(label, bool) or not isinstance(label, int):
-            return None
-        if label <= 0:
-            raise ValueError(
-                "Napari ROI shape metadata label must be a positive integer, "
-                f"got {label!r}."
-            )
-        if label > cls.MAX_LABEL:
-            raise ValueError(
-                "Napari ROI shape metadata label exceeds the uint32 ROI-label "
-                f"domain: {label!r}."
-            )
-        return label
-
-    @classmethod
-    def for_items(
-        cls,
-        layer_items: Sequence[NapariStreamLayerItem],
-    ) -> NapariShapeLabelAllocator:
-        return cls(
-            {
-                label_id
-                for item in layer_items
-                for shape_dict in cast(Sequence[ShapePayloadMap], item.data)
-                if (label_id := cls.declared_label(shape_dict)) is not None
-            }
+def _declared_shape_label(shape_dict: ShapePayloadMap) -> int | None:
+    metadata = shape_dict.get(ViewerWireField.METADATA.value)
+    if not isinstance(metadata, Mapping):
+        return None
+    label = metadata.get(VisualMetadataField.LABEL.value)
+    if isinstance(label, np.integer):
+        label = int(label)
+    if isinstance(label, bool) or not isinstance(label, int):
+        return None
+    if label <= 0:
+        raise ValueError(
+            "Napari ROI shape metadata label must be a positive integer, "
+            f"got {label!r}."
         )
-
-    def label_for(self, shape_dict: ShapePayloadMap) -> int:
-        declared_label = self.declared_label(shape_dict)
-        if declared_label is not None:
-            return declared_label
-        while self.next_fallback_label in self.reserved_labels:
-            self.next_fallback_label += 1
-        label = self.next_fallback_label
-        self.next_fallback_label += 1
-        return label
-
-
-@dataclass(slots=True)
-class NapariShapeFeatureColumns:
-    """Accumulate native feature columns without materializing row mirrors."""
-
-    values: dict[str, list[object]] = field(default_factory=dict)
-    row_count: int = 0
-
-    def append(
-        self,
-        metadata: Mapping[str, ShapePayloadValue],
-        *,
-        label: int,
-        path: str,
-        element_identity: str,
-    ) -> None:
-        """Append one metadata row while preserving first-seen column order."""
-
-        for column_values in self.values.values():
-            column_values.append(None)
-        for name, value in ROIArchiveSourceMetadata.feature_metadata(metadata).items():
-            if name in (
-                ObjectArtifactSubjectBinding.SUBJECT_FEATURE,
-                ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
-            ):
-                continue
-            self._set_last(str(name), NapariShapeLayerPayload._feature_value(value))
-        self._set_last(VisualMetadataField.LABEL.value, label)
-        self._set_last(ViewerWireField.PATH.value, path)
-        self._set_last(NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE, element_identity)
-        self.row_count += 1
-
-    def _set_last(self, name: str, value: object) -> None:
-        if name not in self.values:
-            self.values[name] = [None] * self.row_count + [value]
-            return
-        self.values[name][-1] = value
+    if label > _MAX_ROI_LABEL:
+        raise ValueError(
+            "Napari ROI shape metadata label exceeds the uint32 ROI-label "
+            f"domain: {label!r}."
+        )
+    return label
 
 
 @dataclass(frozen=True)
@@ -254,11 +184,24 @@ class NapariShapeLayerPayload:
 
         shape_data: list[np.ndarray] = []
         shape_types: list[ShapeType] = []
-        feature_columns = NapariShapeFeatureColumns()
+        feature_columns: dict[str, list[object]] = {}
+        row_count = 0
         object_subject_tokens: list[object] = []
         object_subject_ids: list[object] = []
         subject_metadata_member_count = 0
-        label_allocator = NapariShapeLabelAllocator.for_items(layer_items)
+        reserved_labels = {
+            label_id
+            for item in layer_items
+            for shape_dict in cast(Sequence[ShapePayloadMap], item.data)
+            if (label_id := _declared_shape_label(shape_dict)) is not None
+        }
+        next_fallback_label = 1
+
+        def set_last_feature(name: str, value: object) -> None:
+            if name not in feature_columns:
+                feature_columns[name] = [None] * row_count + [value]
+            else:
+                feature_columns[name][-1] = value
 
         for item in layer_items:
             if not isinstance(item.data, Sequence) or isinstance(
@@ -317,12 +260,28 @@ class NapariShapeLayerPayload:
                     subject_metadata_member_count += 1
                     object_subject_tokens.append(cls._feature_value(subject_token))
                     object_subject_ids.append(cls._feature_value(subject_id))
-                feature_columns.append(
-                    metadata,
-                    label=label_allocator.label_for(shape_dict),
-                    path=item.address.path,
-                    element_identity=item.element_identity(member_index),
+                label = _declared_shape_label(shape_dict)
+                if label is None:
+                    while next_fallback_label in reserved_labels:
+                        next_fallback_label += 1
+                    label = next_fallback_label
+                    next_fallback_label += 1
+                for column_values in feature_columns.values():
+                    column_values.append(None)
+                for name, value in ROIArchiveSourceMetadata.feature_metadata(metadata).items():
+                    if name in (
+                        ObjectArtifactSubjectBinding.SUBJECT_FEATURE,
+                        ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
+                    ):
+                        continue
+                    set_last_feature(str(name), cls._feature_value(value))
+                set_last_feature(VisualMetadataField.LABEL.value, label)
+                set_last_feature(ViewerWireField.PATH.value, item.address.path)
+                set_last_feature(
+                    NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
+                    item.element_identity(member_index),
                 )
+                row_count += 1
 
                 shape_data.append(coordinates)
                 shape_types.append(shape_type)
@@ -346,7 +305,7 @@ class NapariShapeLayerPayload:
         return cls(
             data=shape_data,
             shape_types=shape_types,
-            features=feature_columns.values,
+            features=feature_columns,
             ndim=len(axis_projection.projected_axis_components) + 2,
             result_metadata=result_metadata,
         )

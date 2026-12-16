@@ -139,7 +139,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
     ) -> dict[str, object]:
         route_key = request.route_key
         route_handle, layer = cls._mounted_route_and_layer(server, route_key)
-        items = server.component_groups.group(route_key).existing_items()
+        items = server.component_groups.existing_items(route_key)
         if not items:
             raise ValueError(
                 f"Napari route {route_key!r} has no routed image payloads."

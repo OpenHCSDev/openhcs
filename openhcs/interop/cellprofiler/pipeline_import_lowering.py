@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from arraypipe.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
-    ArtifactSpecRef,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.callable_contract import CallableContract
@@ -33,14 +32,6 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-@dataclass(frozen=True, slots=True)
-class _SelectedInputBindingOccurrence:
-    """One binding-owned explicit input selection on a parsed target unit."""
-
-    binding: SettingToKeywordBinding
-    refs: tuple[ArtifactSpecRef, ...]
-
-
 @dataclass(frozen=True, kw_only=True)
 class _LoweredModuleConfigFields:
     """Shared processing and step source-binding config for lowered CP modules."""
@@ -62,16 +53,6 @@ class _ParsedTargetUnit(_LoweredModuleConfigFields):
     identity_kwargs: dict[str, object]
     context: ArtifactDeclarationStepContext
     output_producers: tuple[ArtifactProducer, ...]
-    selected_input_bindings: tuple[_SelectedInputBindingOccurrence, ...]
-    target_position: int
-
-
-@dataclass(frozen=True, slots=True)
-class _PublicKwargProjection:
-    """Public kwargs plus immutable per-unit selection analysis."""
-
-    kwargs: dict[str, object]
-    units: tuple[_ParsedTargetUnit, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -81,7 +62,6 @@ class _LoweredModuleBatch(_LoweredModuleConfigFields):
     function_pattern: FunctionPatternSyntax
     accepted_context: ArtifactDeclarationStepContext
     next_module_num: int
-    units: tuple[_ParsedTargetUnit, ...]
 
 
 def _public_step_source_bindings(
@@ -100,7 +80,7 @@ def _public_kwargs_for_target(
     *,
     candidate_group_keys: tuple[str, ...],
     step_context: ArtifactDeclarationStepContext,
-) -> _PublicKwargProjection | None:
+) -> dict[str, object] | None:
     """Analyze or project exact identities through their owning bindings."""
 
     def merged_identity_value(
@@ -138,33 +118,6 @@ def _public_kwargs_for_target(
         return None
 
     retained_identity: dict[str, object] = {}
-    analyzed_units = units
-
-    for binding in module_type.declared_artifact_bindings(plan_type=ArtifactInputPlan):
-        parameter_name = binding.require_parameter_name()
-        active_units = tuple(
-            unit
-            for unit in analyzed_units
-            if binding
-            in module_type.active_artifact_bindings(
-                unit.module,
-                invocation_key=unit.invocation_key,
-            )
-        )
-        selected_units = tuple(
-            unit
-            for unit in active_units
-            if any(
-                selection.binding is binding
-                for selection in unit.selected_input_bindings
-            )
-        )
-        if not selected_units:
-            continue
-        retained_value = merged_identity_value(binding, active_units)
-        if retained_value is None:
-            return None
-        retained_identity[parameter_name] = retained_value
 
     declared_input_bindings = module_type.declared_artifact_bindings(
         plan_type=ArtifactInputPlan
@@ -214,7 +167,7 @@ def _public_kwargs_for_target(
                 continue
             target_occurrences_by_unit = tuple(
                 (unit, occurrences[0])
-                for unit in analyzed_units
+                for unit in units
                 for occurrences in (
                     module_type.artifact_input_occurrences_for_binding(
                         (unit.module,),
@@ -246,11 +199,6 @@ def _public_kwargs_for_target(
         if not mismatches:
             break
 
-        selected_by_position: dict[
-            int,
-            list[_SelectedInputBindingOccurrence],
-        ] = {}
-        newly_selected_bindings: set[SettingToKeywordBinding] = set()
         for binding, target_occurrences_by_unit in mismatches:
             parameter_name = binding.require_parameter_name()
             if not target_occurrences_by_unit:
@@ -260,34 +208,12 @@ def _public_kwargs_for_target(
             if retained_value is None:
                 return None
             retained_identity[parameter_name] = retained_value
-            newly_selected_bindings.add(binding)
-            for unit, target_specs in target_occurrences_by_unit:
-                selected_by_position.setdefault(unit.target_position, []).append(
-                    _SelectedInputBindingOccurrence(
-                        binding=binding,
-                        refs=tuple(spec.ref() for spec in target_specs),
-                    )
-                )
-        analyzed_units = tuple(
-            replace(
-                unit,
-                selected_input_bindings=(
-                    *(
-                        selection
-                        for selection in unit.selected_input_bindings
-                        if selection.binding not in newly_selected_bindings
-                    ),
-                    *selected_by_position.get(unit.target_position, ()),
-                ),
-            )
-            for unit in analyzed_units
-        )
 
     for binding in module_type.declared_artifact_bindings(plan_type=ArtifactOutputPlan):
         parameter_name = binding.require_parameter_name()
         active_units = tuple(
             unit
-            for unit in analyzed_units
+            for unit in units
             if binding
             in module_type.active_artifact_bindings(
                 unit.module,
@@ -301,10 +227,7 @@ def _public_kwargs_for_target(
             return None
         retained_identity[parameter_name] = retained_value
 
-    return _PublicKwargProjection(
-        kwargs={**base_kwargs, **retained_identity},
-        units=analyzed_units,
-    )
+    return {**base_kwargs, **retained_identity}
 
 
 def _lower_module_batch(
@@ -392,7 +315,6 @@ def _lower_module_batch(
         len(units) == 1 and processing_config.input_source.handle_lower_module_batch
     )
     public_pattern: FunctionPatternSyntax | None = None
-    lowered_units = units
     target_units_by_default_position: list[_ParsedTargetUnit] = []
     target_units_by_group_key: dict[str, list[_ParsedTargetUnit]] = {}
     if target_contract is not None and (
@@ -408,11 +330,10 @@ def _lower_module_batch(
             step_context=reconstruction_context,
         )
         if plain_kwargs is not None:
-            lowered_units = plain_kwargs.units
             public_pattern = (
                 raw_callable
-                if not plain_kwargs.kwargs
-                else (raw_callable, plain_kwargs.kwargs)
+                if not plain_kwargs
+                else (raw_callable, plain_kwargs)
             )
 
     if public_pattern is None:
@@ -420,22 +341,19 @@ def _lower_module_batch(
         def projected_leaf(
             unit: _ParsedTargetUnit,
             candidate_group_keys: tuple[str, ...],
-        ) -> tuple[FunctionPatternSyntax, tuple[_ParsedTargetUnit, ...]] | None:
-            projection = _public_kwargs_for_target(
+        ) -> FunctionPatternSyntax | None:
+            projected_kwargs = _public_kwargs_for_target(
                 module_type,
                 (unit,),
                 candidate_group_keys=candidate_group_keys,
                 step_context=reconstruction_context,
             )
-            if projection is None:
+            if projected_kwargs is None:
                 return None
             return (
-                (
-                    unit.raw_callable
-                    if not projection.kwargs
-                    else (unit.raw_callable, projection.kwargs)
-                ),
-                projection.units,
+                unit.raw_callable
+                if not projected_kwargs
+                else (unit.raw_callable, projected_kwargs)
             )
 
         uses_default_chain = (
@@ -452,18 +370,15 @@ def _lower_module_batch(
             not unit.contract.canonical_return_output_specs for unit in units
         )
 
-        analyzed_units: list[_ParsedTargetUnit] = []
         if uses_default_chain:
             if len(units) != 1 and not preserves_input_main_flow:
                 return None
             default_chain: list[FunctionPatternSyntax] = []
             for unit in units:
-                projected = projected_leaf(unit, ())
-                if projected is None:
+                leaf = projected_leaf(unit, ())
+                if leaf is None:
                     return None
-                leaf, projected_units = projected
                 default_chain.append(leaf)
-                analyzed_units.extend(projected_units)
                 target_units_by_default_position.append(unit)
             public_pattern = (
                 default_chain[0] if len(default_chain) == 1 else default_chain
@@ -475,11 +390,9 @@ def _lower_module_batch(
                     group_key not in source_group_keys for group_key in declared_lineage
                 ):
                     return None
-                projected = projected_leaf(unit, declared_lineage)
-                if projected is None:
+                leaf = projected_leaf(unit, declared_lineage)
+                if leaf is None:
                     return None
-                leaf, projected_units = projected
-                analyzed_units.extend(projected_units)
                 for group_key in declared_lineage:
                     if group_key in grouped_items and not preserves_input_main_flow:
                         return None
@@ -491,7 +404,6 @@ def _lower_module_batch(
                 group_key: items[0] if len(items) == 1 else items
                 for group_key, items in grouped_items.items()
             }
-        lowered_units = tuple(analyzed_units)
 
     normalized_public_pattern = normalize_function_pattern(public_pattern)
     public_contract_plans: dict[
@@ -533,7 +445,7 @@ def _lower_module_batch(
             # Reuse the binding-owned occurrence relation after earlier calls
             # advance that context; retry smaller batches if selection changes.
             if len(units) > 1:
-                projection = _public_kwargs_for_target(
+                projected_kwargs = _public_kwargs_for_target(
                     module_type,
                     invocation_target_units,
                     candidate_group_keys=(
@@ -542,7 +454,7 @@ def _lower_module_batch(
                     ),
                     step_context=group_context,
                 )
-                if projection is None or projection.kwargs != invocation.kwargs_dict:
+                if projected_kwargs is None or projected_kwargs != invocation.kwargs_dict:
                     return None
             invocation_blocks, consumed_names = (
                 module_type.module_blocks_for_invocation(
@@ -605,5 +517,4 @@ def _lower_module_batch(
         step_source_bindings=public_step_source_bindings,
         accepted_context=accepted_context,
         next_module_num=public_next_module_num,
-        units=lowered_units,
     )

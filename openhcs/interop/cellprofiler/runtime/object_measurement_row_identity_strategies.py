@@ -46,10 +46,9 @@ class LabelIdMeasurementObjectRowIdentityProjectionStrategy(
         measured_row_keys: list[ObjectMeasurementProjectedRowKey] = []
         metadata_fields = schema.metadata_fields
         for row_mapping in row_mappings:
-            bound_row = schema.for_row(row_mapping)
             row_key = (
-                bound_row.object_label(),
-                bound_row.axis_key(),
+                schema.row_object_label(row_mapping),
+                schema.row_axis_key(row_mapping),
             )
             row_keys.append(row_key)
             if row_key[0] is None:
@@ -98,14 +97,13 @@ class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
         axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
         metadata_fields = schema.metadata_fields
         for row_mapping in rows.iter_row_mappings():
-            bound_row = schema.for_row(row_mapping)
-            object_id = bound_row.object_label()
+            object_id = schema.row_object_label(row_mapping)
             if object_id is None or object_id <= 0:
                 raise ValueError(
                     "Row-ordinal projection requires every source row to declare a "
                     "positive object ID."
                 )
-            axis_key = bound_row.axis_key()
+            axis_key = schema.row_axis_key(row_mapping)
             axis_keys.append(axis_key)
             measured = row_policy.row_has_measured_object(
                 row_mapping,
