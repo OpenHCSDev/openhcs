@@ -7,7 +7,7 @@ from __future__ import annotations
 
 
 import logging
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from arraybridge import MemoryType
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -150,6 +150,42 @@ def sharpen(
     return result
 
 
+def _torch_percentile_bounds(
+    tensor: Any, low_percentile: float, high_percentile: float
+) -> tuple[Any, Any]:
+    """Compute low/high percentiles on a float tensor, sampling above 10M elements."""
+    tensor_float = tensor.float()
+    total_elements = tensor_float.numel()
+    max_elements_for_quantile = 10_000_000
+    if total_elements > max_elements_for_quantile:
+        sample_size = min(max_elements_for_quantile, total_elements // 10)
+        indices = torch.randint(
+            0, total_elements, (sample_size,), device=tensor.device
+        )
+        source = tensor_float.flatten()[indices]
+    else:
+        source = tensor_float
+    return (
+        torch.quantile(source, low_percentile / 100.0),
+        torch.quantile(source, high_percentile / 100.0),
+    )
+
+
+def _torch_stretch_percentile(
+    tensor: Any,
+    low_percentile: float,
+    high_percentile: float,
+    target_min: float,
+    target_max: float,
+) -> Any:
+    """Stretch a tensor's percentile range into ``[target_min, target_max]`` in float32."""
+    p_low, p_high = _torch_percentile_bounds(tensor, low_percentile, high_percentile)
+    if p_high == p_low:
+        return torch.ones_like(tensor, dtype=torch.float32) * target_min
+    clipped = torch.clamp(tensor.float(), p_low, p_high)
+    return (clipped - p_low) * (target_max - target_min) / (p_high - p_low) + target_min
+
+
 @torch_func
 def percentile_normalize(
     image: torch.Tensor,
@@ -174,61 +210,12 @@ def percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently
     result = torch.zeros_like(image, dtype=torch.float32)
-
     for z in range(image.shape[0]):
-        # Get percentile values for this slice
-        # Handle large slices that exceed PyTorch's quantile() size limits
-        slice_float = image[z].float()
-        slice_elements = slice_float.numel()
-
-        # PyTorch quantile() fails on very large tensors, so we use sampling for large slices
-        max_elements_for_quantile = (
-            10_000_000  # ~10M elements, conservative limit for quantile()
+        result[z] = _torch_stretch_percentile(
+            image[z], low_percentile, high_percentile, target_min, target_max
         )
-
-        logger.debug(
-            f"🔥 QUANTILE DEBUG: percentile_normalize slice {z} shape {image[z].shape}, {slice_elements:,} elements"
-        )
-
-        if slice_elements > max_elements_for_quantile:
-            # Use random sampling for large slices to estimate percentiles
-            sample_size = min(
-                max_elements_for_quantile, slice_elements // 10
-            )  # Sample 10% or max size
-            flat_slice = slice_float.flatten()
-
-            # Generate random indices for sampling (memory efficient)
-            # Use torch.randint instead of torch.randperm to avoid creating huge tensors
-            indices = torch.randint(
-                0, slice_elements, (sample_size,), device=image.device
-            )
-            sampled_values = flat_slice[indices]
-
-            p_low = torch.quantile(sampled_values, low_percentile / 100.0)
-            p_high = torch.quantile(sampled_values, high_percentile / 100.0)
-        else:
-            # Use full slice for smaller slices
-            p_low = torch.quantile(slice_float, low_percentile / 100.0)
-            p_high = torch.quantile(slice_float, high_percentile / 100.0)
-
-        # Avoid division by zero
-        if p_high == p_low:
-            result[z] = torch.ones_like(image[z], dtype=torch.float32) * target_min
-            continue
-
-        # Clip and normalize to target range
-        clipped = torch.clamp(image[z].float(), p_low, p_high)
-        scale = (target_max - target_min) / (p_high - p_low)
-        normalized = (clipped - p_low) * scale + target_min
-        result[z] = normalized
-
-    # Convert to uint16
-    result = torch.clamp(result, 0, 65535).to(torch.uint16)
-
-    return result
+    return torch.clamp(result, 0, 65535).to(torch.uint16)
 
 
 @torch_func
@@ -256,56 +243,9 @@ def stack_percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, stack)
-
-    # Calculate global percentiles across the entire stack
-    # Handle large tensors that exceed PyTorch's quantile() size limits
-    stack_float = stack.float()
-    total_elements = stack_float.numel()
-
-    # PyTorch quantile() fails on very large tensors, so we use sampling for large stacks
-    max_elements_for_quantile = (
-        10_000_000  # ~10M elements, conservative limit for quantile()
-    )
-
-    logger.debug(
-        f"🔥 QUANTILE DEBUG: stack_percentile_normalize called with tensor shape {stack.shape}, {total_elements:,} elements"
-    )
-
-    if total_elements > max_elements_for_quantile:
-        # Use random sampling for large tensors to estimate percentiles
-        sample_size = min(
-            max_elements_for_quantile, total_elements // 10
-        )  # Sample 10% or max size
-        flat_stack = stack_float.flatten()
-
-        # Generate random indices for sampling (memory efficient)
-        # Use torch.randint instead of torch.randperm to avoid creating huge tensors
-        indices = torch.randint(0, total_elements, (sample_size,), device=stack.device)
-        sampled_values = flat_stack[indices]
-
-        p_low = torch.quantile(sampled_values, low_percentile / 100.0)
-        p_high = torch.quantile(sampled_values, high_percentile / 100.0)
-
-        logger.debug(
-            f"Used sampling ({sample_size:,} of {total_elements:,} elements) for percentile calculation due to large tensor size"
-        )
-    else:
-        # Use full tensor for smaller stacks
-        p_low = torch.quantile(stack_float, low_percentile / 100.0)
-        p_high = torch.quantile(stack_float, high_percentile / 100.0)
-
-    # Avoid division by zero
-    if p_high == p_low:
-        return torch.ones_like(stack) * target_min
-
-    # Clip and normalize to target range (match NumPy implementation exactly)
-    clipped = torch.clamp(stack, p_low, p_high)
-    normalized = (clipped - p_low) * (target_max - target_min) / (
-        p_high - p_low
-    ) + target_min
-    normalized = normalized.to(torch.uint16)
-
-    return normalized
+    return _torch_stretch_percentile(
+        stack, low_percentile, high_percentile, target_min, target_max
+    ).to(torch.uint16)
 
 
 @torch_func
@@ -611,50 +551,23 @@ def tophat(
         # White top-hat is opening subtracted from the original image
         # Opening is erosion followed by dilation
 
-        # Implement erosion using min pooling with custom kernel
-        # First, pad the image to handle boundary conditions
         pad_size = small_selem_radius
-        padded = F.pad(
-            image_small.unsqueeze(0).unsqueeze(0),
-            (pad_size, pad_size, pad_size, pad_size),
-            mode="reflect",
-        )
-
-        # Unfold the padded image into patches
-        patches = F.unfold(padded, kernel_size=small_grid_size, stride=1)
-
-        # Reshape patches for processing
+        selem_weights = small_selem.reshape(-1, 1, 1)
         patch_size = small_grid_size * small_grid_size
-        patches = patches.reshape(1, patch_size, new_h, new_w)
 
-        # Apply the structuring element as a mask
-        masked_patches = patches * small_selem.reshape(-1, 1, 1)
+        def masked_patches(plane: Any) -> Any:
+            padded = F.pad(
+                plane.unsqueeze(0).unsqueeze(0),
+                (pad_size, pad_size, pad_size, pad_size),
+                mode="reflect",
+            )
+            patches = F.unfold(padded, kernel_size=small_grid_size, stride=1)
+            return patches.reshape(1, patch_size, new_h, new_w) * selem_weights
 
-        # Perform erosion (min pooling)
         eroded = torch.min(
-            masked_patches + (1 - small_selem.reshape(-1, 1, 1)) * 1e9, dim=1
+            masked_patches(image_small) + (1 - selem_weights) * 1e9, dim=1
         )[0]
-
-        # Implement dilation using max pooling with custom kernel
-        # Pad the eroded image
-        padded_eroded = F.pad(
-            eroded.unsqueeze(0).unsqueeze(0),
-            (pad_size, pad_size, pad_size, pad_size),
-            mode="reflect",
-        )
-
-        # Unfold the padded eroded image into patches
-        patches_eroded = F.unfold(padded_eroded, kernel_size=small_grid_size, stride=1)
-
-        # Reshape patches for processing
-        patch_size = small_grid_size * small_grid_size
-        patches_eroded = patches_eroded.reshape(1, patch_size, new_h, new_w)
-
-        # Apply the structuring element as a mask
-        masked_patches_eroded = patches_eroded * small_selem.reshape(-1, 1, 1)
-
-        # Perform dilation (max pooling)
-        opened = torch.max(masked_patches_eroded, dim=1)[0]
+        opened = torch.max(masked_patches(eroded), dim=1)[0]
 
         # White top-hat is original minus opening
         tophat_small = image_small - opened

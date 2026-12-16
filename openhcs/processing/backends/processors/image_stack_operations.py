@@ -13,7 +13,7 @@ from __future__ import annotations
 
 
 from abc import abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -332,6 +332,21 @@ def dtype_target_range(dtype: Any) -> tuple[float, float]:
     return 0, 65535
 
 
+def _stretch_percentile_range(
+    xp: Any,
+    array: Any,
+    p_low: Any,
+    p_high: Any,
+    target_min: float,
+    target_max: float,
+) -> Any:
+    """Linearly stretch values clipped to ``[p_low, p_high]`` into ``[target_min, target_max]``."""
+    if p_high == p_low:
+        return xp.ones_like(array) * target_min
+    clipped = xp.clip(array, p_low, p_high)
+    return (clipped - p_low) * (target_max - target_min) / (p_high - p_low) + target_min
+
+
 def percentile_normalize_planes(
     ops: ArrayLibrary,
     image: Any,
@@ -347,13 +362,9 @@ def percentile_normalize_planes(
     result = xp.zeros_like(image, dtype=np.float32)
     for z in range(image.shape[0]):
         p_low, p_high = xp.percentile(image[z], (low_percentile, high_percentile))
-        if p_high == p_low:
-            result[z] = xp.ones_like(image[z]) * target_min
-            continue
-        clipped = xp.clip(image[z], p_low, p_high)
-        result[z] = (clipped - p_low) * (target_max - target_min) / (
-            p_high - p_low
-        ) + target_min
+        result[z] = _stretch_percentile_range(
+            xp, image[z], p_low, p_high, target_min, target_max
+        )
     return result.astype(image.dtype)
 
 
@@ -364,6 +375,8 @@ def percentile_normalize_stack(
     high_percentile: float,
     target_min: float,
     target_max: float,
+    *,
+    output_dtype: Any = None,
 ) -> Any:
     """Stretch the whole stack's percentile range to the target range."""
 
@@ -371,13 +384,40 @@ def percentile_normalize_stack(
     xp = ops.array_module
     p_low = xp.percentile(stack, low_percentile)
     p_high = xp.percentile(stack, high_percentile)
-    if p_high == p_low:
-        return (xp.ones_like(stack) * target_min).astype(stack.dtype)
-    clipped = xp.clip(stack, p_low, p_high)
-    normalized = (clipped - p_low) * (target_max - target_min) / (
-        p_high - p_low
-    ) + target_min
-    return normalized.astype(stack.dtype)
+    normalized = _stretch_percentile_range(
+        xp, stack, p_low, p_high, target_min, target_max
+    )
+    return normalized.astype(stack.dtype if output_dtype is None else output_dtype)
+
+
+def tophat_planes(
+    ops: ArrayLibrary,
+    image: Any,
+    selem_radius: int,
+    downsample_factor: int,
+    *,
+    downsample: Callable[[Any, tuple[int, int]], Any],
+    build_selem: Callable[[int], Any],
+    white_tophat: Callable[[Any, Any], Any],
+    upsample: Callable[[Any, tuple[int, int]], Any],
+) -> Any:
+    """Run downsampled per-plane white top-hat background subtraction."""
+
+    require_stack(ops, image)
+    xp = ops.array_module
+    result = xp.zeros_like(image)
+    selem_small = build_selem(selem_radius // downsample_factor)
+    for z in range(image.shape[0]):
+        plane = image[z]
+        target_shape = (
+            plane.shape[0] // downsample_factor,
+            plane.shape[1] // downsample_factor,
+        )
+        image_small = downsample(plane, target_shape)
+        tophat_small = white_tophat(image_small, selem_small)
+        background_large = upsample(image_small - tophat_small, plane.shape)
+        result[z] = xp.maximum(plane - background_large, 0).astype(plane.dtype)
+    return result
 
 
 # ----- composites -----
