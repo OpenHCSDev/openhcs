@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from inspect import Parameter, signature
 from pathlib import Path
 
@@ -44,27 +44,14 @@ from openhcs.interop.cellprofiler.pipeline_import_lowering import (
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 
-@dataclass(frozen=True, slots=True)
-class _ParsedPipelineDeclaration:
-    """One parsed pipeline projected through declaration-owned contracts."""
-
-    executable_modules: tuple[tuple[type[CellProfilerModule], ModuleBlock], ...]
-    pipeline_processing: ProcessingConfig
-    pipeline_config: PipelineConfig
-    step_source_bindings: StepSourceBindingsConfig
-    initial_context: ArtifactDeclarationStepContext
-    target_units: tuple[_ParsedTargetUnit, ...]
-
-
-def import_cellprofiler_pipeline(
+def _parse_pipeline_file(
     cppipe_path: str | Path,
     *,
     filemanager: FileManagerLike | None = None,
     backend: Backend = Backend.DISK,
     source_root: str | Path | None = None,
-) -> tuple[list[FunctionStep], PipelineConfig]:
-    """Translate one `.cppipe` into ordinary public OpenHCS declarations."""
-
+) -> tuple[tuple[ModuleBlock, ...], SourceBindingsConfig, SettingsBinder]:
+    """Parse one `.cppipe` and resolve its source bindings and settings binder."""
     path = Path(cppipe_path)
     parser = CPPipeParser(path)
     modules = tuple(
@@ -80,13 +67,28 @@ def import_cellprofiler_pipeline(
         modules,
         SourceBindingsConfig(image_plane_sources=parser.image_plane_sources),
     )
-    return _public_pipeline(
-        modules,
-        source_bindings,
-        binder=SettingsBinder(
-            source_root=path.parent if source_root is None else source_root,
-        ),
+    binder = SettingsBinder(
+        source_root=path.parent if source_root is None else source_root,
     )
+    return modules, source_bindings, binder
+
+
+def import_cellprofiler_pipeline(
+    cppipe_path: str | Path,
+    *,
+    filemanager: FileManagerLike | None = None,
+    backend: Backend = Backend.DISK,
+    source_root: str | Path | None = None,
+) -> tuple[list[FunctionStep], PipelineConfig]:
+    """Translate one `.cppipe` into ordinary public OpenHCS declarations."""
+
+    modules, source_bindings, binder = _parse_pipeline_file(
+        cppipe_path,
+        filemanager=filemanager,
+        backend=backend,
+        source_root=source_root,
+    )
+    return _public_pipeline(modules, source_bindings, binder=binder)
 
 
 def cellprofiler_terminal_artifact_specs(
@@ -105,30 +107,18 @@ def cellprofiler_terminal_artifact_specs(
     consumer-local guesses therefore cannot become terminal processing outputs.
     """
 
-    path = Path(cppipe_path)
-    parser = CPPipeParser(path)
-    modules = tuple(
-        parser.parse()
-        if filemanager is None
-        else parser.parse_from_filemanager(
-            filemanager=filemanager, backend=backend
-        )
+    modules, source_bindings, binder = _parse_pipeline_file(
+        cppipe_path,
+        filemanager=filemanager,
+        backend=backend,
+        source_root=source_root,
     )
-    if not modules:
-        raise ValueError(f"CellProfiler pipeline {path} contains no modules.")
-    source_bindings = CellProfilerModule.source_bindings_for_modules(
-        modules,
-        SourceBindingsConfig(image_plane_sources=parser.image_plane_sources),
-    )
-    declaration = _parsed_pipeline_declaration(
+    *_, units = _parsed_pipeline_declaration(
         modules,
         source_bindings,
-        binder=SettingsBinder(
-            source_root=path.parent if source_root is None else source_root,
-        ),
+        binder=binder,
     )
     terminal_specs: list[ArtifactSpec] = []
-    units = declaration.target_units
     for position, unit in enumerate(units):
         later_units = units[position + 1 :]
         later_input_refs = frozenset(
@@ -157,17 +147,18 @@ def _public_pipeline(
     *,
     binder: SettingsBinder,
 ) -> tuple[list[FunctionStep], PipelineConfig]:
-    declaration = _parsed_pipeline_declaration(
+    (
+        executable_modules,
+        pipeline_processing,
+        pipeline_config,
+        step_source_bindings,
+        forward_context,
+        target_units,
+    ) = _parsed_pipeline_declaration(
         modules,
         source_bindings,
         binder=binder,
     )
-    executable_modules = declaration.executable_modules
-    pipeline_processing = declaration.pipeline_processing
-    pipeline_config = declaration.pipeline_config
-    step_source_bindings = declaration.step_source_bindings
-    forward_context = declaration.initial_context
-    target_units = declaration.target_units
     emissions: list[
         tuple[
             FunctionPatternSyntax,
@@ -249,7 +240,14 @@ def _parsed_pipeline_declaration(
     source_bindings: SourceBindingsConfig,
     *,
     binder: SettingsBinder,
-) -> _ParsedPipelineDeclaration:
+) -> tuple[
+    tuple[tuple[type[CellProfilerModule], ModuleBlock], ...],
+    ProcessingConfig,
+    PipelineConfig,
+    StepSourceBindingsConfig,
+    ArtifactDeclarationStepContext,
+    tuple[_ParsedTargetUnit, ...],
+]:
     """Resolve one module sequence through the importer contract graph once."""
 
     executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]] = []
@@ -290,14 +288,13 @@ def _parsed_pipeline_declaration(
         step_context=forward_context,
         inherited_processing_config=pipeline_processing,
     )
-    resolved_executable_modules = tuple(executable_modules)
-    return _ParsedPipelineDeclaration(
-        executable_modules=resolved_executable_modules,
-        pipeline_processing=pipeline_processing,
-        pipeline_config=pipeline_config,
-        step_source_bindings=step_source_bindings,
-        initial_context=forward_context,
-        target_units=target_units,
+    return (
+        tuple(executable_modules),
+        pipeline_processing,
+        pipeline_config,
+        step_source_bindings,
+        forward_context,
+        target_units,
     )
 
 
@@ -581,8 +578,6 @@ def _parsed_target_units(
                 context=resolved_context,
                 step_source_bindings=public_source_bindings,
                 output_producers=output_producers,
-                selected_input_bindings=(),
-                target_position=target_position,
             )
         )
     return tuple(units)

@@ -179,8 +179,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
 
     def layer_state_for(self, route_key: str) -> dict[str, NapariWireValue]:
         dimension_state = self.server.layer_route_state.route(route_key).dimension_state()
-        group = self.server.component_groups.group(route_key)
-        items = group.existing_items()
+        items = self.server.component_groups.existing_items(route_key)
         layer = self.mounted_layer(route_key)
         intensity_control = NapariNativeImageIntensityPresentation.for_layer(layer)
         native_intensity = (
@@ -205,7 +204,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         payload_summaries = dimension_projection.payload_summaries_for(item_tuple)
         producer_identities = tuple(
             sorted(
-                group.producer_identities(),
+                self.server.component_groups.producer_identities(route_key),
                 key=lambda producer: producer.output_key,
             )
         )

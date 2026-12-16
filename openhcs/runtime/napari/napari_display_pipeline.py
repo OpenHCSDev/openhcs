@@ -349,7 +349,7 @@ class NapariLayerDisplayPipeline:
         ) in self.server.layer_route_state.mounted_dimension_states():
             if route_key == updated_route_key:
                 continue
-            items = self.server.component_groups.group(route_key).existing_items()
+            items = self.server.component_groups.existing_items(route_key)
             if not items:
                 continue
 
@@ -704,7 +704,7 @@ class NapariLayerDisplayPipeline:
             )
             with (
                 self.native_frame_mutation(),
-                settlement.for_route(layer_key).debounced_work_unit(),
+                settlement.debounced_work_unit(layer_key),
             ):
                 if self._work_for_update(layer_key=layer_key, update=update).advance():
                     self._complete_scheduled_work(layer_key, update)
@@ -829,7 +829,7 @@ class NapariLayerDisplayPipeline:
         except Exception as error:
             self.server.layer_route_state.route(route_key).record_update_error(error)
             self._display_work_by_route.pop(route_key, None)
-            settlement.for_route(route_key).fail_active()
+            settlement.fail_active(route_key)
             logger.exception(
                 "Failed to schedule claimed settlement route %s", route_key
             )
@@ -858,18 +858,17 @@ class NapariLayerDisplayPipeline:
         update: NapariPendingLayerUpdate,
         frame: Future[None],
     ) -> None:
-        route_settlement = settlement.for_route(route_key)
         route_handle = self.server.layer_route_state.route(route_key)
         try:
             frame.result()
             with self.native_frame_mutation():
-                route_settlement.begin_active_work_unit()
+                settlement.begin_active_work_unit(route_key)
                 complete = self._work_for_update(
                     layer_key=route_key,
                     update=update,
                 ).advance()
             if not complete:
-                route_settlement.complete_active_work_unit()
+                settlement.complete_active_work_unit(route_key)
                 self._schedule_work_continuation(
                     update,
                     partial(self._execute_settlement_update, settlement, route_key),
@@ -880,11 +879,11 @@ class NapariLayerDisplayPipeline:
             with self.server.layer_route_state.mutation_boundary():
                 self._display_work_by_route.pop(route_key, None)
                 route_handle.clear_update_error()
-                route_settlement.complete_active()
+                settlement.complete_active(route_key)
                 self._schedule_next_settlement_update(settlement)
         except Exception as error:
             self._fail_applied_update(route_key, error, kind="settlement")
-            route_settlement.fail_active()
+            settlement.fail_active(route_key)
 
 
 class NapariDisplayPipelineServerHost(NapariViewerServerHost):

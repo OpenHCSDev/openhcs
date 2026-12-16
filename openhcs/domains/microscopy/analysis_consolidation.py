@@ -45,25 +45,12 @@ class RuntimeAnalysisSummaryDestination:
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimeAnalysisDirectoryInputs:
-    """One result directory's observed tables and compiled storage context."""
-
-    outputs: tuple[RuntimeAnalysisTableOutput, ...]
-    destination: RuntimeAnalysisSummaryDestination
-
-
-@dataclass(frozen=True, slots=True)
 class RuntimeAnalysisConsolidationInputs:
     """Execution-ledger tables and their compiled summary destination."""
 
-    groups: Mapping[Path, RuntimeAnalysisDirectoryInputs]
+    outputs_by_directory: Mapping[Path, tuple[RuntimeAnalysisTableOutput, ...]]
+    destinations: Mapping[Path, RuntimeAnalysisSummaryDestination]
     destination: RuntimeAnalysisSummaryDestination
-
-    @property
-    def outputs_by_directory(
-        self,
-    ) -> Mapping[Path, tuple[RuntimeAnalysisTableOutput, ...]]:
-        return {directory: group.outputs for directory, group in self.groups.items()}
 
     @classmethod
     def _from_persistent_outputs(
@@ -180,13 +167,14 @@ class RuntimeAnalysisConsolidationInputs:
             if item is None:
                 continue
             destinations.add(item.destination)
-            for directory, group in item.groups.items():
-                for output in group.outputs:
-                    identity = (group.destination.backend, output.path)
+            for directory, outputs in item.outputs_by_directory.items():
+                group_destination = item.destinations[directory]
+                for output in outputs:
+                    identity = (group_destination.backend, output.path)
                     if identity in seen_paths:
                         continue
                     seen_paths.add(identity)
-                    output_groups.setdefault((directory, group.destination), []).append(output)
+                    output_groups.setdefault((directory, group_destination), []).append(output)
         return cls._from_groups(output_groups, destinations)
 
 
@@ -207,11 +195,13 @@ class RuntimeAnalysisConsolidationInputs:
                 f"{sorted(destinations, key=lambda value: (value.backend, value.images_dir))!r}."
             )
         return cls(
-            groups={
-                directory: RuntimeAnalysisDirectoryInputs(
-                    outputs=tuple(outputs), destination=destination,
-                )
-                for (directory, destination), outputs in output_groups.items()
+            outputs_by_directory={
+                directory: tuple(outputs)
+                for (directory, _destination), outputs in output_groups.items()
+            },
+            destinations={
+                directory: destination
+                for directory, destination in output_groups
             },
             destination=next(iter(destinations)),
         )
@@ -306,10 +296,7 @@ class AnalysisConsolidationHook(PostExecuteHook):
             summary_writer=FileManagerAnalysisSummaryWriter(
                 filemanager=first_context.filemanager,
                 destinations={
-                    **{
-                        directory: group.destination
-                        for directory, group in observation.groups.items()
-                    },
+                    **observation.destinations,
                     output_dataset_root: observation.destination,
                 },
             ),

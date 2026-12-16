@@ -134,41 +134,6 @@ class PlaneLabelDomainAxisKey(LabelDomainAxisKey):
         )
 
 
-@dataclass(frozen=True, slots=True)
-class BoundObjectMeasurementRow:
-    """One object measurement row bound to its completion schema."""
-
-    schema: ObjectMeasurementRowCompletionSchema
-    row: Mapping[str, RuntimeCallableArgument]
-
-    def object_label(self) -> int | None:
-        """Return the object identity encoded by this bound row."""
-        return measurement_object_label(
-            self.row,
-            object_id_field=self.schema.object_id_field,
-        )
-
-    def axis_key(self) -> tuple[RuntimeCallableArgument, ...]:
-        """Return the exact measurement-axis key encoded by this bound row."""
-        missing_fields = tuple(
-            field_name
-            for field_name in self.schema.axis_fields
-            if field_name not in self.row
-        )
-        if missing_fields:
-            raise ValueError(
-                "Object measurement row is missing declared identity axes "
-                f"{missing_fields!r}."
-            )
-        return tuple(self.row[field_name] for field_name in self.schema.axis_fields)
-
-    def with_object_id(self, object_id: int) -> dict[str, RuntimeCallableArgument]:
-        """Return this row projected to the schema's object identity field."""
-        projected_row = dict(self.row)
-        projected_row[self.schema.object_id_field] = object_id
-        return projected_row
-
-
 @dataclass(frozen=True)
 class ObjectMeasurementRowCompletionSchema:
     """Nominal table schema for completing object-scoped measurement rows."""
@@ -255,12 +220,37 @@ class ObjectMeasurementRowCompletionSchema:
             )
         )
 
-    def for_row(
+    def row_object_label(
         self,
         row: Mapping[str, RuntimeCallableArgument],
-    ) -> BoundObjectMeasurementRow:
-        """Bind one measurement row mapping to this completion schema."""
-        return BoundObjectMeasurementRow(self, row)
+    ) -> int | None:
+        """Return the object identity encoded by one measurement row."""
+        return measurement_object_label(row, object_id_field=self.object_id_field)
+
+    def row_axis_key(
+        self,
+        row: Mapping[str, RuntimeCallableArgument],
+    ) -> tuple[RuntimeCallableArgument, ...]:
+        """Return the exact measurement-axis key encoded by one measurement row."""
+        missing_fields = tuple(
+            field_name for field_name in self.axis_fields if field_name not in row
+        )
+        if missing_fields:
+            raise ValueError(
+                "Object measurement row is missing declared identity axes "
+                f"{missing_fields!r}."
+            )
+        return tuple(row[field_name] for field_name in self.axis_fields)
+
+    def row_with_object_id(
+        self,
+        row: Mapping[str, RuntimeCallableArgument],
+        object_id: int,
+    ) -> dict[str, RuntimeCallableArgument]:
+        """Return one row projected to the schema's object identity field."""
+        projected_row = dict(row)
+        projected_row[self.object_id_field] = object_id
+        return projected_row
 
     def axis_key_from_columns(
         self,
@@ -510,4 +500,4 @@ class MeasurementObjectRowIdentityProjectionStrategy(
         object_id: int,
     ) -> dict[str, RuntimeCallableArgument]:
         """Return a row projected into this strategy's object identity domain."""
-        return schema.for_row(row).with_object_id(object_id)
+        return schema.row_with_object_id(row, object_id)

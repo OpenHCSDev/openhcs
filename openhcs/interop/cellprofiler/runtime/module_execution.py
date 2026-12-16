@@ -148,11 +148,12 @@ class CellProfilerModuleExecutor(CellProfilerModuleExecutionBase):
             )
         self.callable_contract.require_processing_contract()
         runtime_adapter = self.callable_contract.runtime_adapter
-        if (
-            runtime_adapter is None
-            or not runtime_adapter.manages_artifact_inputs
-            or not self.callable_contract.artifact_output_policy.records_outputs
-        ):
+        manages_io = (
+            runtime_adapter is not None
+            and runtime_adapter.manages_artifact_inputs
+            and self.callable_contract.artifact_output_policy.records_outputs
+        )
+        if not manages_io:
             raise TypeError(
                 "CellProfilerModuleExecutor requires a RuntimeAdapterSpec that "
                 "manages artifact inputs and outputs."

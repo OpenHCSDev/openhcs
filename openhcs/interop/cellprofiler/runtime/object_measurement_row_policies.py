@@ -649,11 +649,10 @@ class CellProfilerObjectMeasurementRowPolicy(
         row_keys: list[tuple[int, tuple[RuntimeCallableArgument, ...]]] = []
         axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
         for row_mapping in rows.iter_row_mappings():
-            bound_row = schema.for_row(row_mapping)
-            object_id = bound_row.object_label()
+            object_id = schema.row_object_label(row_mapping)
             if object_id is None:
                 return None
-            axis_key = bound_row.axis_key()
+            axis_key = schema.row_axis_key(row_mapping)
             row_keys.append((object_id, axis_key))
             if axis_key not in axis_keys:
                 axis_keys.append(axis_key)
@@ -826,7 +825,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
         ] = []
         metadata_fields = schema.metadata_fields
         for row_mapping in source_rows.iter_row_mappings():
-            axis_key = schema.for_row(row_mapping).axis_key()
+            axis_key = schema.row_axis_key(row_mapping)
             if axis_key not in ordinal_by_axis_label:
                 explicit_label_ids = schema.explicit_label_ids_for_axis(
                     label_payload=label_payload,

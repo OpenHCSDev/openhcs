@@ -155,9 +155,100 @@ class NapariLayerSettlementState:
                 self.processed_intake_item_count += 1
                 self.intake_item_active = False
 
-    def for_route(self, route_key: str) -> NapariRouteSettlementHandle:
-        """Bind route-scoped settlement transitions to ``route_key``."""
-        return NapariRouteSettlementHandle(self, route_key)
+    @contextmanager
+    def debounced_work_unit(self, route_key: str):
+        """Keep pre-settlement native work observable to a first late request."""
+        with self._lock:
+            if self.updates is not None or self.active_route is not None:
+                raise RuntimeError(
+                    "Cannot enter debounced work for a bound or active cycle."
+                )
+            self.active_route = route_key
+            self.begin_active_work_unit(route_key)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self.complete_active_work_unit(route_key)
+                self.active_route = None
+                self.active_route_work_unit_count = 0
+
+    def begin_active_work_unit(self, route_key: str) -> None:
+        """Declare entry into one native display mutation."""
+        with self._lock:
+            if self.active_route != route_key:
+                raise RuntimeError(
+                    f"Cannot begin Napari work for route {route_key!r}; active "
+                    f"route is {self.active_route!r}."
+                )
+            if self.active_route_work_unit_active:
+                raise RuntimeError(
+                    f"Napari settlement route {route_key!r} already has active work."
+                )
+            self.active_route_work_unit_active = True
+
+    def complete_active_work_unit(self, route_key: str) -> None:
+        """Record one bounded unit of forward progress for the active route."""
+        with self._lock:
+            if self.active_route != route_key:
+                raise RuntimeError(
+                    f"Cannot advance Napari settlement route {route_key!r}; active "
+                    f"route is {self.active_route!r}."
+                )
+            if not self.active_route_work_unit_active:
+                raise RuntimeError(
+                    f"Napari settlement route {route_key!r} has no active work "
+                    "unit to complete."
+                )
+            self.active_route_work_unit_active = False
+            self.active_route_work_unit_count += 1
+
+    def complete_active(self, route_key: str) -> None:
+        """Record successful completion of the claimed update."""
+        with self._lock:
+            if self.active_route != route_key:
+                raise RuntimeError(
+                    f"Cannot complete Napari settlement route {route_key!r}; active "
+                    f"route is {self.active_route!r}."
+                )
+            if not self.active_route_work_unit_active:
+                raise RuntimeError(
+                    f"Napari settlement route {route_key!r} has no active work "
+                    "unit to finish."
+                )
+            self.completed_update_count += 1
+            self.active_route = None
+            self.active_route_work_unit_count = 0
+            self.active_route_work_unit_active = False
+
+    def fail_active(self, route_key: str) -> None:
+        """Record terminal failure of the claimed update."""
+        with self._lock:
+            if self.active_route != route_key:
+                raise RuntimeError(
+                    f"Cannot fail Napari settlement route {route_key!r}; active route "
+                    f"is {self.active_route!r}."
+                )
+            self.failed = True
+            self.active_route = None
+            self.active_route_work_unit_count = 0
+            self.active_route_work_unit_active = False
+
+    def purge_route(self, route_key: str) -> None:
+        """Release only the retired payload references, including failed work."""
+        with self._lock:
+            self.require_retirement_boundary()
+            if self.updates is None:
+                return  # Unbound intake owns no route payloads to purge.
+            self.completed_update_count = sum(
+                key != route_key
+                for key, _ in self.updates[:self.completed_update_count]
+            )
+            self.updates = tuple(
+                (key, update)
+                for key, update in self.updates
+                if key != route_key
+            )
 
     @property
     def phase(self) -> type[ViewerSettlePhase]:
@@ -223,115 +314,6 @@ class NapariLayerSettlementState:
 
 
 @dataclass(frozen=True, slots=True)
-class NapariRouteSettlementHandle:
-    """Route-scoped settlement transitions bound to one ``route_key``."""
-
-    settlement: NapariLayerSettlementState
-    route_key: str
-
-    @contextmanager
-    def debounced_work_unit(self):
-        """Keep pre-settlement native work observable to a first late request."""
-        settlement = self.settlement
-        with settlement._lock:
-            if settlement.updates is not None or settlement.active_route is not None:
-                raise RuntimeError(
-                    "Cannot enter debounced work for a bound or active cycle."
-                )
-            settlement.active_route = self.route_key
-            self.begin_active_work_unit()
-        try:
-            yield
-        finally:
-            with settlement._lock:
-                self.complete_active_work_unit()
-                settlement.active_route = None
-                settlement.active_route_work_unit_count = 0
-
-    def begin_active_work_unit(self) -> None:
-        """Declare entry into one native display mutation."""
-        settlement = self.settlement
-        with settlement._lock:
-            if settlement.active_route != self.route_key:
-                raise RuntimeError(
-                    f"Cannot begin Napari work for route {self.route_key!r}; active "
-                    f"route is {settlement.active_route!r}."
-                )
-            if settlement.active_route_work_unit_active:
-                raise RuntimeError(
-                    f"Napari settlement route {self.route_key!r} already has active work."
-                )
-            settlement.active_route_work_unit_active = True
-
-    def complete_active_work_unit(self) -> None:
-        """Record one bounded unit of forward progress for the active route."""
-        settlement = self.settlement
-        with settlement._lock:
-            if settlement.active_route != self.route_key:
-                raise RuntimeError(
-                    f"Cannot advance Napari settlement route {self.route_key!r}; active "
-                    f"route is {settlement.active_route!r}."
-                )
-            if not settlement.active_route_work_unit_active:
-                raise RuntimeError(
-                    f"Napari settlement route {self.route_key!r} has no active work "
-                    "unit to complete."
-                )
-            settlement.active_route_work_unit_active = False
-            settlement.active_route_work_unit_count += 1
-
-    def complete_active(self) -> None:
-        """Record successful completion of the claimed update."""
-        settlement = self.settlement
-        with settlement._lock:
-            if settlement.active_route != self.route_key:
-                raise RuntimeError(
-                    f"Cannot complete Napari settlement route {self.route_key!r}; active "
-                    f"route is {settlement.active_route!r}."
-                )
-            if not settlement.active_route_work_unit_active:
-                raise RuntimeError(
-                    f"Napari settlement route {self.route_key!r} has no active work "
-                    "unit to finish."
-                )
-            settlement.completed_update_count += 1
-            settlement.active_route = None
-            settlement.active_route_work_unit_count = 0
-            settlement.active_route_work_unit_active = False
-
-    def fail_active(self) -> None:
-        """Record terminal failure of the claimed update."""
-        settlement = self.settlement
-        with settlement._lock:
-            if settlement.active_route != self.route_key:
-                raise RuntimeError(
-                    f"Cannot fail Napari settlement route {self.route_key!r}; active route "
-                    f"is {settlement.active_route!r}."
-                )
-            settlement.failed = True
-            settlement.active_route = None
-            settlement.active_route_work_unit_count = 0
-            settlement.active_route_work_unit_active = False
-
-    def purge(self) -> None:
-        """Release only the retired payload references, including failed work."""
-        settlement = self.settlement
-        with settlement._lock:
-            settlement.require_retirement_boundary()
-            if settlement.updates is None:
-                return  # Unbound intake owns no route payloads to purge.
-            settlement.completed_update_count = sum(
-                key != self.route_key
-                for key, _ in settlement.updates[:settlement.completed_update_count]
-            )
-            settlement.updates = tuple(
-                (key, update)
-                for key, update in settlement.updates
-                if key != self.route_key
-            )
-
-
-@dataclass(frozen=True, slots=True)
 class NapariLayerRouteHandle:
     """Per-route Napari state operations bound to one ``layer_key``."""
 
@@ -354,7 +336,7 @@ class NapariLayerRouteHandle:
         store = self.store
         with store._settlement_lock:
             if store.layer_settlement is not None:
-                store.layer_settlement.for_route(self.layer_key).purge()
+                store.layer_settlement.purge_route(self.layer_key)
             store.layer_update_errors.pop(self.layer_key, None)
         self.cancel_pending_update()
         store.layers.pop(self.layer_key, None)

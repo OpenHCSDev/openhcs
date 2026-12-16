@@ -218,7 +218,7 @@ class NapariFeatureMeasurementControlAction(
             raise ValueError(
                 "Measurement route has pending data; settle before measuring."
             )
-        items = server.component_groups.group(request.route_key).existing_items()
+        items = server.component_groups.existing_items(request.route_key)
         if not items or len(items) > 128:
             raise ValueError(
                 "Measurement requires a bounded route with 1..128 original items."
@@ -565,7 +565,7 @@ class NapariNavigationControlAction(
             if displayed_axis_indices is None
             else displayed_axis_indices
         )
-        items = server.component_groups.group(route_key).existing_items()
+        items = server.component_groups.existing_items(route_key)
         if not items:
             raise ValueError("Result selection requires its original routed source items.")
         coordinate_authority = NapariLayerDisplayHandler.for_data_type(
