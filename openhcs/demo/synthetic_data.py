@@ -79,16 +79,6 @@ class _WavelengthCellParams:
         )
 
 
-@dataclass(frozen=True)
-class _SyntheticCellSpec:
-    x: int
-    y: int
-    size: float
-    eccentricity: float
-    rotation: float
-    intensity: int
-
-
 class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
     """Generate synthetic microscopy images for testing."""
 
@@ -420,7 +410,7 @@ class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
             w_cell_size_range = decoded_w_params.cell_size_range
 
             # Generate cells for this wavelength
-            cells: list[_SyntheticCellSpec] = []
+            cells: list[tuple[int, int, float, float, float, int]] = []
             for i in range(w_num_cells):
                 # Generate random position for this wavelength
                 x = self._random.randint(0, self.image_size[0])
@@ -435,16 +425,7 @@ class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
 
                 intensity = self.cell_intensity_for_wavelength(wavelength_idx)
 
-                cells.append(
-                    _SyntheticCellSpec(
-                        x=x,
-                        y=y,
-                        size=size,
-                        eccentricity=eccentricity,
-                        rotation=rotation,
-                        intensity=intensity,
-                    )
-                )
+                cells.append((x, y, size, eccentricity, rotation, intensity))
 
             # Store cells for this well and wavelength
             self.cell_params[key] = cells
@@ -471,23 +452,23 @@ class SyntheticMicroscopyGenerator(SyntheticPlateGeneratorHost):
         cell_image = np.zeros(self.image_shape, dtype=np.uint16)
 
         # Draw each cell on black background
-        for cell in cells:
+        for cell_x, cell_y, cell_size, cell_eccentricity, cell_rotation, cell_intensity in cells:
             # Adjust intensity based on Z level (cells are brightest at focus)
             # Keep cells visible even when out of focus (minimum 30% intensity)
             intensity_factor = 0.3 + 0.7 * z_factor  # Range from 0.3 to 1.0
-            intensity = cell.intensity * intensity_factor
+            intensity = cell_intensity * intensity_factor
 
             # Calculate ellipse parameters
-            a = cell.size
-            b = cell.size * (1 - cell.eccentricity)
+            a = cell_size
+            b = cell_size * (1 - cell_eccentricity)
 
             # Generate ellipse coordinates
             rr, cc = draw.ellipse(
-                cell.y,
-                cell.x,
+                cell_y,
+                cell_x,
                 b,
                 a,
-                rotation=cell.rotation,
+                rotation=cell_rotation,
                 shape=self.image_shape,
             )
 

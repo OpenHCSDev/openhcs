@@ -120,19 +120,11 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class NapariAcceptedStreamItem:
-    """One stream item after receiver-owned payload materialization."""
-
-    payload: NapariImagePayload
-    data: LayerData
-
-
-@dataclass(frozen=True)
 class NapariAcceptedStreamBatch:
     """Immutable transport-to-Qt handoff for one accepted stream batch."""
 
     payload: NapariBatchPayload
-    items: tuple[NapariAcceptedStreamItem, ...]
+    items: tuple[tuple[NapariImagePayload, LayerData], ...]
 
     def dispatch_to(self, server: NapariViewerServer) -> None:
         """Apply copied payloads to viewer state on the Qt thread."""
@@ -144,10 +136,10 @@ class NapariAcceptedStreamBatch:
                 list(self.payload),
             )
 
-        for item in self.items:
+        for payload, data in self.items:
             settlement = server.layer_route_state.request_settlement(requested=False)
             with settlement.intake_item():
-                server._process_loaded_image(item)
+                server._process_loaded_image(payload, data)
 
 
 class NapariStreamMessageHandler(MessageTypeRegistryMixin, metaclass=AutoRegisterMeta):
@@ -483,9 +475,9 @@ class NapariViewerServer(
             data = json.loads(message.decode("utf-8"))
             msg_type = ViewerBatchMessageType(
                 str(
-                    PayloadMap(data, "Napari message")[
+                    PayloadMap(data, "Napari message").required(
                         ViewerBatchWireField.TYPE
-                    ].required()
+                    )
                 )
             )
             accepted_batch = NapariStreamMessageHandler.for_message_type(
@@ -542,7 +534,7 @@ class NapariViewerServer(
         image_info: Mapping[str, NapariWireValue],
         layer_axis_projection_semantics: ViewerComponentAxisSemantics,
         display_config: NapariDisplaySettings,
-    ) -> NapariAcceptedStreamItem:
+    ) -> tuple[NapariImagePayload, LayerData]:
         """Materialize one payload without reading or mutating Qt state."""
 
         payload = NapariImagePayload.from_payload(
@@ -551,7 +543,7 @@ class NapariViewerServer(
             display_config,
         )
         loaded_data = load_napari_payload_data(payload)
-        return NapariAcceptedStreamItem(payload=payload, data=loaded_data)
+        return payload, loaded_data
 
     def _process_single_image(
         self,
@@ -562,32 +554,35 @@ class NapariViewerServer(
         """Materialize and display one direct payload on the Qt thread."""
 
         self._process_loaded_image(
-            self._accept_single_image(
+            *self._accept_single_image(
                 image_info,
                 layer_axis_projection_semantics,
                 display_config,
             )
         )
 
-    def _process_loaded_image(self, item: NapariAcceptedStreamItem) -> None:
+    def _process_loaded_image(
+        self,
+        payload: NapariImagePayload,
+        data: LayerData,
+    ) -> None:
         """Route one receiver-owned payload into deferred Napari display."""
 
-        payload = item.payload
-        payload_address = item.payload.address
+        payload_address = payload.address
         logger.info(
             f"🔍 NAPARI PROCESS: Received {payload_address.stream_layer_data_type} with metadata: {payload_address.components} (path: {payload_address.path})"
         )
 
         try:
-            if isinstance(item.data, np.ndarray):
+            if isinstance(data, np.ndarray):
                 logger.info(
                     "🔬 STREAM RECEIVE: path=%s components=%s %s",
                     payload_address.path,
                     payload_address.components,
-                    napari_array_summary(item.data),
+                    napari_array_summary(data),
                 )
             NapariComponentAwareDisplayCoordinator(self).display(
-                data=item.data,
+                data=data,
                 stream_layer_context=payload,
             )
             self.send_ack(payload.transfer, status=_ACK_SUCCESS)

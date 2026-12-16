@@ -490,15 +490,17 @@ class NapariResultLayerSelection:
         source_index = controller._group_indices.get(layer)
         if source_index is None:
             return ((layer, (data_index,)),)
-        source_group = source_index.state(data_index)
+        subject_token, subject_id, source_member_indices = source_index.state(
+            data_index
+        )
         linked: list[tuple[NapariLayerHandle, tuple[int, ...]]] = []
         for candidate, candidate_index in tuple(controller._group_indices.items()):
-            if candidate_index.binding.subject_token != source_group.subject_token:
+            if candidate_index.binding.subject_token != subject_token:
                 continue
-            member_indices = candidate_index.members_for(source_group.subject_id)
+            member_indices = candidate_index.members_for(subject_id)
             if member_indices:
                 linked.append((cast(NapariLayerHandle, candidate), member_indices))
-        return tuple(linked) or ((layer, source_group.member_indices),)
+        return tuple(linked) or ((layer, source_member_indices),)
 
     def displayed_result_indices(self, data_indices):
         # Napari deliberately skips data_displayed refresh for invisible

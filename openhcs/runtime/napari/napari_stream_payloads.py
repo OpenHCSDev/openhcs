@@ -64,11 +64,11 @@ class NapariStreamLayerContext(
         layer_axis_projection_semantics: ViewerComponentAxisSemantics,
         display_config: NapariDisplaySettings,
     ) -> NapariStreamLayerContext:
-        data_type_value = payload[ViewerWireField.DATA_TYPE].optional()
+        data_type_value = payload.optional(ViewerWireField.DATA_TYPE)
         if data_type_value is None:
             data_type_value = DEFAULT_IMAGE_DATA_TYPE
-        source_channel_axis = payload[ViewerWireField.SOURCE_CHANNEL_AXIS].optional()
-        plane_axis_name = payload[ViewerWireField.PLANE_AXIS].optional()
+        source_channel_axis = payload.optional(ViewerWireField.SOURCE_CHANNEL_AXIS)
+        plane_axis_name = payload.optional(ViewerWireField.PLANE_AXIS)
         plane_axis = (
             NoPlaneAxis
             if plane_axis_name is None
@@ -78,14 +78,14 @@ class NapariStreamLayerContext(
             entries=layer_axis_projection_semantics.entries,
             layout=layer_axis_projection_semantics.layout,
             producer=StreamProducerIdentity.from_payload(
-                payload[ViewerWireField.PRODUCER_IDENTITY].required()
+                payload.required(ViewerWireField.PRODUCER_IDENTITY)
             ),
             address=NapariStreamLayerAddress(
                 components=ViewerComponentMetadataPayload.component_map(
-                    payload[ViewerWireField.METADATA].optional_mapping(),
+                    payload.optional_mapping(ViewerWireField.METADATA),
                     context="Napari image component metadata",
                 ),
-                path=str(payload[ViewerWireField.PATH].required()),
+                path=str(payload.required(ViewerWireField.PATH)),
                 stream_layer_data_type=StreamingDataType(str(data_type_value)),
             ),
             image_metadata=(
@@ -104,7 +104,7 @@ class NapariStreamLayerContext(
                 )
             ),
             plane_component_domain=ViewerComponentValueDomainPayload.from_ordered_wire_mapping(
-                payload[ViewerWireField.PLANE_COMPONENT_VALUES].optional_mapping(),
+                payload.optional_mapping(ViewerWireField.PLANE_COMPONENT_VALUES),
                 declared_axes=layer_axis_projection_semantics.layout.declared_axes,
                 context="Napari image plane component values",
             ),
@@ -205,16 +205,16 @@ class NapariImagePayload(NapariStreamLayerContext):
     def shapes(self) -> LayerData:
         return cast(
             LayerData,
-            PayloadMap(self.raw, "Napari shapes/points message")[
+            PayloadMap(self.raw, "Napari shapes/points message").required(
                 ViewerWireField.SHAPES
-            ].required(),
+            ),
         )
 
     @property
     def image_shape(self) -> tuple[int, ...]:
-        shape = PayloadMap(self.raw, "Napari image message")[
+        shape = PayloadMap(self.raw, "Napari image message").required(
             ViewerWireField.SHAPE
-        ].required()
+        )
         if isinstance(shape, tuple):
             return tuple(int(dimension) for dimension in shape)
         if isinstance(shape, list):
@@ -228,16 +228,16 @@ class NapariImagePayload(NapariStreamLayerContext):
     def dtype(self) -> str | np.dtype:
         return cast(
             str | np.dtype,
-            PayloadMap(self.raw, "Napari image message")[
+            PayloadMap(self.raw, "Napari image message").required(
                 ViewerWireField.DTYPE
-            ].required(),
+            ),
         )
 
     @property
     def shm_name(self) -> str | None:
-        shm_name = PayloadMap(self.raw, "Napari image message")[
+        shm_name = PayloadMap(self.raw, "Napari image message").optional(
             ViewerWireField.SHM_NAME
-        ].optional()
+        )
         if shm_name is None:
             return None
         return str(shm_name)
@@ -246,9 +246,9 @@ class NapariImagePayload(NapariStreamLayerContext):
     def direct_data(self) -> LayerData:
         return cast(
             LayerData,
-            PayloadMap(self.raw, "Napari image message")[
+            PayloadMap(self.raw, "Napari image message").optional(
                 ViewerWireField.DATA
-            ].optional(),
+            ),
         )
 
     def for_payload_image_data(self) -> np.ndarray:

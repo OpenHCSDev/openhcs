@@ -361,7 +361,7 @@ class NapariPointsLayerDisplayHandler(NapariSelectablePresentationRetention):
             for item in items
             for shape in item.data
             if (payload := ShapePayload(shape)).shape_type == "points"
-            if (fractional_z := ROIFractionalZ.decode(payload.metadata.metadata))
+            if (fractional_z := ROIFractionalZ.decode(payload.metadata))
             is not None
         )
         if not coordinates:

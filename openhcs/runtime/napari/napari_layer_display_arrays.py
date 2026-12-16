@@ -56,7 +56,7 @@ def _build_nd_points(
 
             coordinates = shape_payload.coordinates
             metadata = shape_payload.metadata
-            fractional_z = ROIFractionalZ.decode(metadata.metadata)
+            fractional_z = ROIFractionalZ.decode(metadata)
             z_axis_index = None
             if fractional_z is not None:
                 try:
@@ -77,13 +77,13 @@ def _build_nd_points(
                 all_points_nd.append(nd_coord)
 
                 all_properties["label"].append(
-                    metadata.value(VisualMetadataField.LABEL, "")
+                    metadata.get(VisualMetadataField.LABEL.value, "")
                 )
                 all_properties["component"].append(
-                    metadata.value(VisualMetadataField.COMPONENT, 0)
+                    metadata.get(VisualMetadataField.COMPONENT.value, 0)
                 )
                 point_metadata.append(
-                    ROIArchiveSourceMetadata.feature_metadata(metadata.metadata)
+                    ROIArchiveSourceMetadata.feature_metadata(metadata)
                 )
                 all_properties[NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE].append(
                     item.element_identity(member_index, coordinate_index)

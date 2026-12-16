@@ -75,15 +75,6 @@ class NapariResultSelectionGroupBinding:
 
 
 @dataclass(frozen=True)
-class NapariResultSelectionGroupState:
-    """One object subject represented by one or more native feature rows."""
-
-    subject_token: object
-    subject_id: object
-    member_indices: tuple[int, ...]
-
-
-@dataclass(frozen=True)
 class NapariResultSelectionGroupIndex:
     """Runtime-derived member lookup for one declared object subject."""
 
@@ -91,7 +82,7 @@ class NapariResultSelectionGroupIndex:
     subject_ids_by_index: tuple[Hashable, ...]
     member_indices_by_subject_id: Mapping[Hashable, tuple[int, ...]]
 
-    def state(self, data_index: int) -> NapariResultSelectionGroupState:
+    def state(self, data_index: int) -> tuple[object, Hashable, tuple[int, ...]]:
         """Resolve one feature row without rescanning mounted layer features."""
 
         if data_index < 0 or data_index >= len(self.subject_ids_by_index):
@@ -100,10 +91,10 @@ class NapariResultSelectionGroupIndex:
                 f"{len(self.subject_ids_by_index)} row(s)."
             )
         subject_id = self.subject_ids_by_index[data_index]
-        return NapariResultSelectionGroupState(
-            subject_token=self.binding.subject_token,
-            subject_id=subject_id,
-            member_indices=self.member_indices_by_subject_id[subject_id],
+        return (
+            self.binding.subject_token,
+            subject_id,
+            self.member_indices_by_subject_id[subject_id],
         )
 
     def members_for(self, subject_id: object) -> tuple[int, ...]:

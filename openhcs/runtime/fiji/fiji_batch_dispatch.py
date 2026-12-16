@@ -34,7 +34,6 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     parse_fiji_batch_wire_message,
     FijiDisplayItemContext,
     FijiImagePayload,
-    FijiPayloadKindItemGroup,
     FijiWireItem,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
@@ -250,10 +249,10 @@ class FijiBatchDispatcher:
         window.store_fixed_labels(request.fixed_labels)
         window.store_dimensions(coordinates)
 
-        groups = tuple(
-            FijiPayloadKindItemGroup(data_type)
+        groups: dict[object, list[FijiWireItem]] = {
+            data_type: []
             for data_type in FijiPayloadHandler.registered_data_types()
-        )
+        }
         for item in request.items:
             payload_kind = item.payload_kind
             if payload_kind is None:
@@ -262,22 +261,21 @@ class FijiBatchDispatcher:
                     item.payload_kind_text,
                 )
                 continue
-            for group in groups:
-                if group.accepts(payload_kind):
-                    group.add(item)
-                    break
-            else:
+            bucket = groups.get(payload_kind.streaming_data_type)
+            if bucket is None:
                 raise ValueError(
                     f"No Fiji handler bucket for payload kind {payload_kind!r}."
                 )
-        for group in groups:
-            if not group.items:
+            bucket.append(item)
+        for data_type in FijiPayloadHandler.registered_data_types():
+            group_items = groups[data_type]
+            if not group_items:
                 continue
-            FijiPayloadHandler.for_data_type(group.payload_stream_data_type).handle(
+            FijiPayloadHandler.for_data_type(data_type).handle(
                 FijiPayloadHandlerRequest(
                     server=self.server,
                     window_key=request.window_key,
-                    items=group.items,
+                    items=group_items,
                     viewer_display_config=request.viewer_display_config,
                     coordinates=coordinates,
                     store=request.store,
