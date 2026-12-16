@@ -34,7 +34,10 @@ from arraypipe.pipeline.function_contracts import (
 )
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureObjectSizeShapeModule
+from openhcs.processing.backends.cellprofiler.measurements.shape import (
+    MeasureObjectSizeShapeModule,
+    ZeroFilledShapeFeature,
+)
 from typing import Annotated, TypeAlias
 from arraypipe.measurements.object_label_measurement_values import ObjectFeatureValueTable
 from arraypipe.payload.runtime_profile import RuntimeProfiler
@@ -48,7 +51,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_backend import 
     _shape_feature,
     _zernike_features,
 )
-from openhcs.processing.backends.cellprofiler.measurements.shape_module import ZeroFilledShapeFeature
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendProvider,

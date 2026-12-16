@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import ClassVar
+from enum import IntEnum
 
 import numpy as np
 from arraypipe.source.source_voxel_spacing import (
     SourceVoxelSpacingUnit,
 )
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NeuriteDiagnosticPlanes
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
@@ -133,7 +133,98 @@ class NeuriteOwnershipPlanes(NeuriteDiagnosticPlanes):
     topology_class: np.ndarray
 
 
-class NeuriteTopologyClass(ABC, metaclass=AutoRegisterMeta):
+def _as_pixels(coordinates: Iterable[np.ndarray]) -> np.ndarray:
+    arrays = [np.asarray(array, dtype=int).reshape(-1, 2) for array in coordinates]
+    return np.concatenate(arrays) if arrays else np.empty((0, 2), dtype=int)
+
+
+def _topology_none_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    del topology, cell_body_labels
+    return np.empty((0, 2), dtype=int)
+
+
+def _topology_path_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    del cell_body_labels
+    return _as_pixels(topology.path_coordinates[path] for path in topology.owned_paths())
+
+
+def _topology_endpoint_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    del cell_body_labels
+    incidence = Counter(
+        (int(topology.path_owners[path]), group)
+        for path in topology.owned_paths()
+        for group in topology.path_endpoint_groups[path]
+    )
+    return _as_pixels(
+        topology.endpoint_pixels(
+            (path,),
+            {
+                group
+                for group in topology.path_endpoint_groups[path]
+                if incidence[int(topology.path_owners[path]), group] == 1
+            },
+        )
+        for path in topology.owned_paths()
+    )
+
+
+def _topology_soma_attachment_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    offsets = np.argwhere(np.ones((3, 3), dtype=bool)) - 1
+    shape = np.asarray(cell_body_labels.shape)
+    attached = []
+    for path in topology.owned_paths():
+        coordinates = topology.path_coordinates[path]
+        neighbors = np.clip(coordinates[:, None] + offsets, 0, shape - 1)
+        touches = np.any(
+            cell_body_labels[neighbors[..., 0], neighbors[..., 1]]
+            == topology.path_owners[path],
+            axis=1,
+        )
+        attached.append(coordinates[touches])
+    return _as_pixels(attached)
+
+
+def _topology_branch_point_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    del cell_body_labels
+    return _as_pixels(
+        topology.endpoint_pixels(
+            (
+                path
+                for path in topology.owned_paths()
+                if topology.path_owners[path] == owner
+            ),
+            set(groups),
+        )
+        for owner, groups in topology.branch_nodes_by_cell.items()
+    )
+
+
+def _topology_crossing_pixels(
+    topology: _TopologyResult, cell_body_labels: np.ndarray
+) -> np.ndarray:
+    del cell_body_labels
+    return _as_pixels(
+        (
+            np.asarray(list(topology.shared_trace_owners()), dtype=int),
+            *(
+                crossing.in_coordinates(topology.path_coordinates).core_coordinates
+                for crossing in topology.resolved_crossings
+            ),
+        )
+    )
+
+
+class NeuriteTopologyClass(IntEnum):
     """One class of the topology-class plane.
 
     Owner label images hold neuron IDs, so topology cannot be drawn into them.
@@ -143,29 +234,46 @@ class NeuriteTopologyClass(ABC, metaclass=AutoRegisterMeta):
     and is never shown as a branch point.
     """
 
-    __registry_key__ = "plane_value"
-    __skip_if_no_key__ = True
-    plane_value: ClassVar[int | None] = None
+    _pixels_fn: Callable[[_TopologyResult, np.ndarray], np.ndarray]
 
-    @classmethod
-    def class_name(cls) -> str:
-        name = cls.__name__.removeprefix("Topology")
-        return "".join(
-            f"_{letter.lower()}" if letter.isupper() and index else letter.lower()
-            for index, letter in enumerate(name)
-        )
+    NONE = (0, _topology_none_pixels)
+    PATH = (1, _topology_path_pixels)
+    ENDPOINT = (2, _topology_endpoint_pixels)
+    SOMA_ATTACHMENT = (3, _topology_soma_attachment_pixels)
+    BRANCH_POINT = (4, _topology_branch_point_pixels)
+    CROSSING = (5, _topology_crossing_pixels)
+
+    def __new__(
+        cls,
+        value: int,
+        pixels_fn: Callable[[_TopologyResult, np.ndarray], np.ndarray],
+    ):
+        member = int.__new__(cls, value)
+        member._value_ = value
+        member._pixels_fn = pixels_fn
+        return member
+
+    @property
+    def plane_value(self) -> int:
+        return int(self.value)
+
+    def class_name(self) -> str:
+        return self.name.lower()
+
+    def pixels(
+        self, topology: _TopologyResult, cell_body_labels: np.ndarray
+    ) -> np.ndarray:
+        """Return the (N, 2) pixels this class marks."""
+        return self._pixels_fn(topology, cell_body_labels)
 
     @classmethod
     def render(
-        cls, topology: _TopologyResult, cell_body_labels: np.ndarray,
+        cls,
+        topology: _TopologyResult,
+        cell_body_labels: np.ndarray,
     ) -> np.ndarray:
         plane = np.zeros(cell_body_labels.shape, dtype=np.uint8)
-        for value, member in sorted(cls.__registry__.items()):
+        for member in sorted(cls):
             pixels = member.pixels(topology, cell_body_labels)
-            plane[tuple(pixels.T)] = value
+            plane[tuple(pixels.T)] = int(member)
         return plane
-
-    @staticmethod
-    @abstractmethod
-    def pixels(topology: _TopologyResult, cell_body_labels: np.ndarray) -> np.ndarray:
-        """Return the (N, 2) pixels this class marks."""

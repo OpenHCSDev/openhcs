@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
@@ -78,87 +77,73 @@ class CPAPropertiesFile:
     text: str
 
 
-@dataclass(frozen=True, slots=True)
-class CPADeclaredDtype(ABC):
+class CPADeclaredDtype(Enum):
     """Nominal owner for CPA declared column dtype semantics and SQLite spelling."""
 
-    python_types: ClassVar[tuple[type, ...]] = ()
-    aliases: ClassVar[tuple[str, ...]] = ()
-    sqlite_type: ClassVar[str]
-    is_numeric: ClassVar[bool] = False
+    python_types: tuple[type, ...]
+    aliases: tuple[str, ...]
+    sqlite_type: str
+    is_numeric: bool
 
-    @classmethod
-    def matches(cls, dtype: object) -> bool:
-        return any(dtype is py_type for py_type in cls.python_types) or (
-            dtype in cls.aliases
+    BOOL = ("bool", (bool,), ("bool", "boolean"), "INTEGER", False)
+    INTEGER = (
+        "integer",
+        (int,),
+        (
+            "int",
+            "integer",
+            "int8",
+            "int16",
+            "int32",
+            "int64",
+            "uint8",
+            "uint16",
+            "uint32",
+            "uint64",
+        ),
+        "INTEGER",
+        True,
+    )
+    FLOAT = (
+        "float",
+        (float,),
+        ("float", "float16", "float32", "float64"),
+        "float",
+        True,
+    )
+    REAL = ("real", (), ("real",), "REAL", True)
+    DOUBLE = ("double", (), ("double",), "double", True)
+    TEXT = ("text", (str,), ("str", "string", "text", "varchar"), "TEXT", False)
+    BYTES = ("bytes", (bytes,), ("bytes", "longblob"), "longblob", False)
+    BLOB = ("blob", (), ("blob",), "BLOB", False)
+
+    def __new__(
+        cls,
+        value: str,
+        python_types: tuple[type, ...],
+        aliases: tuple[str, ...],
+        sqlite_type: str,
+        is_numeric: bool,
+    ):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.python_types = python_types
+        member.aliases = aliases
+        member.sqlite_type = sqlite_type
+        member.is_numeric = is_numeric
+        return member
+
+    def matches(self, dtype: object) -> bool:
+        return any(dtype is py_type for py_type in self.python_types) or (
+            dtype in self.aliases
         )
 
     @classmethod
-    def match(cls, dtype: object) -> type[CPADeclaredDtype] | None:
-        for member in cls.__subclasses__():
+    def match(cls, dtype: object) -> CPADeclaredDtype | None:
+        for member in cls:
             if member.matches(dtype):
                 return member
         return None
-
-
-class CPABoolDtype(CPADeclaredDtype):
-    python_types = (bool,)
-    aliases = ("bool", "boolean")
-    sqlite_type = "INTEGER"
-
-
-class CPAIntegerDtype(CPADeclaredDtype):
-    python_types = (int,)
-    aliases = (
-        "int",
-        "integer",
-        "int8",
-        "int16",
-        "int32",
-        "int64",
-        "uint8",
-        "uint16",
-        "uint32",
-        "uint64",
-    )
-    sqlite_type = "INTEGER"
-    is_numeric = True
-
-
-class CPAFloatDtype(CPADeclaredDtype):
-    python_types = (float,)
-    aliases = ("float", "float16", "float32", "float64")
-    sqlite_type = "float"
-    is_numeric = True
-
-
-class CPARealDtype(CPADeclaredDtype):
-    aliases = ("real",)
-    sqlite_type = "REAL"
-    is_numeric = True
-
-
-class CPADoubleDtype(CPADeclaredDtype):
-    aliases = ("double",)
-    sqlite_type = "double"
-    is_numeric = True
-
-
-class CPATextDtype(CPADeclaredDtype):
-    python_types = (str,)
-    aliases = ("str", "string", "text", "varchar")
-    sqlite_type = "TEXT"
-
-
-class CPABytesDtype(CPADeclaredDtype):
-    python_types = (bytes,)
-    aliases = ("bytes", "longblob")
-    sqlite_type = "longblob"
-
-
-class CPABlobDtype(CPADeclaredDtype):
-    aliases = ("blob",)
-    sqlite_type = "BLOB"
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,11 +10,9 @@ from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import ClassVar
-
-from metaclass_registry import AutoRegisterMeta
+from enum import Enum
 
 
 from openhcs.interop.cellprofiler.database_column_dialect import (
@@ -30,13 +28,90 @@ from openhcs.interop.cellprofiler.settings_binder import parse_cellprofiler_bool
 
 
 
-@dataclass(frozen=True)
-class CPAWorkspaceAxis(ABC, metaclass=AutoRegisterMeta):
-    """One authored axis; irreducible Image/Object/Index projection on leaves."""
+def _image_axis_field(axis: CPAWorkspaceAxis) -> str:
+    return (
+        CellProfilerDatabaseColumnDialect()
+        .for_subject(
+            MeasurementSubject(
+                MeasurementScope.SAMPLE,
+                CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE],
+            ),
+        )
+        .measurement_field(FieldSpec(axis.measurement, None))
+        .name
+    )
 
-    __registry_key__ = "measurement_type"
-    __skip_if_no_key__ = True
-    measurement_type: ClassVar[str | None] = None
+
+def _object_axis_field(axis: CPAWorkspaceAxis) -> str:
+    return (
+        CellProfilerDatabaseColumnDialect()
+        .for_subject(
+            MeasurementSubject(MeasurementScope.OBJECT, axis.object_name),
+        )
+        .measurement_field(FieldSpec(axis.measurement, None))
+        .name
+    )
+
+
+def _index_axis_field(axis: CPAWorkspaceAxis) -> str:
+    if axis.index not in ("ImageNumber", "Group_Index"):
+        raise ValueError(f"Unsupported CPA workspace index {axis.index!r}.")
+    return axis.index
+
+
+def _image_axis_table(dialect: CellProfilerDatabaseColumnDialect) -> str:
+    return dialect.image_table_name()
+
+
+def _object_axis_table(dialect: CellProfilerDatabaseColumnDialect) -> str:
+    # CP4281 workspace references Per_Object even for per-object exports.
+    return dialect.combined_object_table_name()
+
+
+class CPAWorkspaceAxisKind(Enum):
+    """Declared CellProfiler Analyst workspace axis kinds."""
+
+    _field_builder: Callable[[CPAWorkspaceAxis], str]
+    _table_builder: Callable[[CellProfilerDatabaseColumnDialect], str]
+
+    IMAGE = ("Image", _image_axis_field, _image_axis_table)
+    OBJECT = ("Object", _object_axis_field, _object_axis_table)
+    INDEX = ("Index", _index_axis_field, _image_axis_table)
+
+    def __new__(
+        cls,
+        value: str,
+        field_builder: Callable[[CPAWorkspaceAxis], str],
+        table_builder: Callable[[CellProfilerDatabaseColumnDialect], str],
+    ):
+        member = object.__new__(cls)
+        member._value_ = value
+        member._field_builder = field_builder
+        member._table_builder = table_builder
+        return member
+
+    @classmethod
+    def from_setting(cls, kind: str) -> CPAWorkspaceAxisKind:
+        for member in cls:
+            if member.value == kind:
+                return member
+        raise ValueError(f"Unsupported CPA workspace measurement type {kind!r}.")
+
+    def projected(
+        self, axis: CPAWorkspaceAxis, dialect: CellProfilerDatabaseColumnDialect
+    ) -> tuple[str, str]:
+        field = self._field_builder(axis)
+        table = self._table_builder(dialect)
+        if not field or any(c in field for c in "\n\r\t"):
+            raise ValueError("CPA workspace axis must have a single nonempty field.")
+        return field, table
+
+
+@dataclass(frozen=True)
+class CPAWorkspaceAxis:
+    """One authored axis; Image/Object/Index projection owned by ``kind``."""
+
+    kind: CPAWorkspaceAxisKind
     object_name: str
     measurement: str
     index: str
@@ -45,77 +120,71 @@ class CPAWorkspaceAxis(ABC, metaclass=AutoRegisterMeta):
     def from_settings(
         cls, kind: str, object_name: str, measurement: str, index: str
     ) -> CPAWorkspaceAxis:
-        axis_type = cls.__registry__.get(kind)
-        if axis_type is None:
-            raise ValueError(f"Unsupported CPA workspace measurement type {kind!r}.")
-        return axis_type(object_name, measurement, index)
-
-    def projected(self, dialect: CellProfilerDatabaseColumnDialect) -> tuple[str, str]:
-        field, table = self.field_name(), self.table_name(dialect)
-        if not field or any(c in field for c in "\n\r\t"):
-            raise ValueError("CPA workspace axis must have a single nonempty field.")
-        return field, table
-
-    @abstractmethod
-    def field_name(self) -> str:
-        """Project the authored field through the CellProfiler measurement dialect."""
-
-    @abstractmethod
-    def table_name(self, dialect: CellProfilerDatabaseColumnDialect) -> str:
-        """Return the original native table role for this axis."""
+        return cls(CPAWorkspaceAxisKind.from_setting(kind), object_name, measurement, index)
 
 
-class TableNameCPAWorkspaceAxis(CPAWorkspaceAxis):
-    """Shared table_name override beneath CPAWorkspaceAxis."""
+class CPAWorkspacePanelKind(Enum):
+    """Declared CellProfiler Analyst workspace display tool kinds."""
 
-    def table_name(self, dialect):
-        return dialect.image_table_name()
+    display_name: str
+    is_two_axis: bool
+    x_axis_label: str
+    x_table_label: str
 
+    SCATTER = ("ScatterPlot", "Scatter", True, "x-axis", "x-table")
+    DENSITY = ("DensityPlot", "Density", True, "x-axis", "x-table")
+    HISTOGRAM = ("Histogram", "Histogram", False, "x-axis", "table")
+    PLATE_VIEWER = ("PlateViewer", "PlateViewer", False, "measurement", "table")
+    BOX = ("BoxPlot", "BoxPlot", False, "x-axis", "table")
 
-class CPAImageWorkspaceAxis(TableNameCPAWorkspaceAxis):
-    measurement_type = "Image"
+    def __new__(
+        cls,
+        value: str,
+        display_name: str,
+        is_two_axis: bool,
+        x_axis_label: str,
+        x_table_label: str,
+    ):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.display_name = display_name
+        member.is_two_axis = is_two_axis
+        member.x_axis_label = x_axis_label
+        member.x_table_label = x_table_label
+        return member
 
-    def field_name(self):
-        return CellProfilerDatabaseColumnDialect().for_subject(
-            MeasurementSubject(
-                MeasurementScope.SAMPLE,
-                CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE],
-            ),
-        ).measurement_field(FieldSpec(self.measurement, None)).name
+    @classmethod
+    def from_setting(cls, tool: str) -> CPAWorkspacePanelKind:
+        for member in cls:
+            if member.value == tool:
+                return member
+        raise ValueError(f"Unsupported CPA workspace display tool {tool!r}.")
 
+    def rows(
+        self,
+        x: CPAWorkspaceAxis,
+        y: CPAWorkspaceAxis,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> tuple[tuple[str, str], ...]:
+        field, table = x.kind.projected(x, dialect)
+        base = ((self.x_axis_label, field), (self.x_table_label, table))
+        if self.is_two_axis:
+            y_field, y_table = y.kind.projected(y, dialect)
+            return (*base, ("y-axis", y_field), ("y-table", y_table))
+        return base
 
-class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
-    measurement_type = "Object"
-
-    def field_name(self):
-        return CellProfilerDatabaseColumnDialect().for_subject(
-            MeasurementSubject(MeasurementScope.OBJECT, self.object_name),
-        ).measurement_field(FieldSpec(self.measurement, None)).name
-
-    def table_name(self, dialect):
-        # CP4281 workspace references Per_Object even for per-object exports.
-        return dialect.combined_object_table_name()
-
-
-class CPAIndexWorkspaceAxis(TableNameCPAWorkspaceAxis):
-    measurement_type = "Index"
-
-    def field_name(self):
-        if self.index not in ("ImageNumber", "Group_Index"):
-            raise ValueError(f"Unsupported CPA workspace index {self.index!r}.")
-        return self.index
+    def external_fields(self) -> tuple[str, ...]:
+        base = (self.x_axis_label, self.x_table_label)
+        if self.is_two_axis:
+            return (*base, "y-axis", "y-table")
+        return base
 
 
 @dataclass(frozen=True)
-class CPAWorkspacePanel(ABC, metaclass=AutoRegisterMeta):
+class CPAWorkspacePanel:
     """One substitutable workspace tool; shared ordered external rendering."""
 
-    __registry_key__ = "setting_name"
-    __skip_if_no_key__ = True
-    setting_name: ClassVar[str | None] = None
-    display_name: ClassVar[str]
-    x_axis_label: ClassVar[str] = "x-axis"
-    x_table_label: ClassVar[str] = "table"
+    kind: CPAWorkspacePanelKind
     x: CPAWorkspaceAxis
     y: CPAWorkspaceAxis
 
@@ -201,12 +270,12 @@ class CPAWorkspacePanel(ABC, metaclass=AutoRegisterMeta):
         ]
         for panel in workspace_panels:
             values = (
-                (declaration.workspace_display_tool_setting, panel.setting_name),
-                (declaration.workspace_x_type_setting, panel.x.measurement_type),
+                (declaration.workspace_display_tool_setting, panel.kind.value),
+                (declaration.workspace_x_type_setting, panel.x.kind.value),
                 (declaration.workspace_object_name_setting, panel.x.object_name),
                 (declaration.workspace_x_measurement_setting, panel.x.measurement),
                 (declaration.workspace_x_index_setting, panel.x.index),
-                (declaration.workspace_y_type_setting, panel.y.measurement_type),
+                (declaration.workspace_y_type_setting, panel.y.kind.value),
                 (declaration.workspace_object_name_setting, panel.y.object_name),
                 (declaration.workspace_y_measurement_setting, panel.y.measurement),
                 (declaration.workspace_y_index_setting, panel.y.index),
@@ -220,75 +289,9 @@ class CPAWorkspacePanel(ABC, metaclass=AutoRegisterMeta):
     def from_settings(
         cls, tool: str, x: CPAWorkspaceAxis, y: CPAWorkspaceAxis
     ) -> CPAWorkspacePanel:
-        panel_type = cls.__registry__.get(tool)
-        if panel_type is None:
-            raise ValueError(f"Unsupported CPA workspace display tool {tool!r}.")
-        panel = panel_type(x, y)
-        panel.rows(CellProfilerDatabaseColumnDialect())
+        panel = cls(CPAWorkspacePanelKind.from_setting(tool), x, y)
+        panel.kind.rows(panel.x, panel.y, CellProfilerDatabaseColumnDialect())
         return panel
-
-    def rows(
-        self, dialect: CellProfilerDatabaseColumnDialect
-    ) -> tuple[tuple[str, str], ...]:
-        field, table = self.x.projected(dialect)
-        return (
-            (self.x_axis_label, field),
-            (self.x_table_label, table),
-            *self.additional_rows(dialect),
-        )
-
-    @abstractmethod
-    def additional_rows(
-        self, dialect: CellProfilerDatabaseColumnDialect
-    ) -> tuple[tuple[str, str], ...]:
-        """Irreducible tool axes beyond the common X declaration."""
-
-    @classmethod
-    def external_fields(cls) -> tuple[str, ...]:
-        return (cls.x_axis_label, cls.x_table_label)
-
-
-class CPASingleAxisWorkspacePanel(CPAWorkspacePanel):
-    def additional_rows(self, dialect):
-        return ()
-
-
-class CPATwoAxisWorkspacePanel(CPAWorkspacePanel):
-    x_table_label = "x-table"
-
-    def additional_rows(self, dialect):
-        field, table = self.y.projected(dialect)
-        return (("y-axis", field), ("y-table", table))
-
-    @classmethod
-    def external_fields(cls):
-        return (*super().external_fields(), "y-axis", "y-table")
-
-
-class CPAScatterWorkspacePanel(CPATwoAxisWorkspacePanel):
-    setting_name = "ScatterPlot"
-    display_name = "Scatter"
-
-
-class CPADensityWorkspacePanel(CPATwoAxisWorkspacePanel):
-    setting_name = "DensityPlot"
-    display_name = "Density"
-
-
-class CPAHistogramWorkspacePanel(CPASingleAxisWorkspacePanel):
-    setting_name = "Histogram"
-    display_name = "Histogram"
-
-
-class CPAPlateViewerWorkspacePanel(CPASingleAxisWorkspacePanel):
-    setting_name = "PlateViewer"
-    display_name = "PlateViewer"
-    x_axis_label = "measurement"
-
-
-class CPABoxWorkspacePanel(CPASingleAxisWorkspacePanel):
-    setting_name = "BoxPlot"
-    display_name = "BoxPlot"
 
 
 def render_cpa_workspace(
@@ -298,9 +301,11 @@ def render_cpa_workspace(
     """Render the requested CPA workspace through the export's actual table dialect."""
     sections = tuple(
         "\n"
-        + panel.display_name
+        + panel.kind.display_name
         + "\n"
-        + "\n".join(f"\t{key}: {value}" for key, value in panel.rows(dialect))
+        + "\n".join(
+            f"\t{key}: {value}" for key, value in panel.kind.rows(panel.x, panel.y, dialect)
+        )
         + "\n"
         for panel in panels
     )

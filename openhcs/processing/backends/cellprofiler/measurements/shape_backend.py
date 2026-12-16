@@ -11,7 +11,7 @@ from skimage.measure._regionprops_utils import EULER_COEFS3D_26
 from skimage.morphology import convex_hull_image
 
 from openhcs.processing.backends.analysis.region_properties import DenseLabelRegionProperties
-from openhcs.processing.backends.cellprofiler.measurements.shape_module import ShapeMeasurementFeatureSchema
+from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureObjectSizeShapeModule
 from openhcs.processing.backends.cellprofiler.measurements.zernike import shape_zernike_moments
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -760,7 +760,7 @@ class ShapeMeasurementBackendStrategy(
                 )
                 convex_volumes[index] = np.count_nonzero(convex_hull_image(binary))
             features[
-                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
+                _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY)
             ] = area / convex_volumes
         return features, measured_labels
 
@@ -809,7 +809,7 @@ class ShapeMeasurementBackendStrategy(
         )
         if solidity is not None:
             features[
-                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
+                _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY)
             ] = solidity
         return features, measured_labels
 
@@ -834,55 +834,55 @@ class ShapeMeasurementBackendStrategy(
         )
         features = {
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.VOLUME
+                MeasureObjectSizeShapeModule.MeasurementFeature.VOLUME
             ): area,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.SURFACE_AREA
+                MeasureObjectSizeShapeModule.MeasurementFeature.SURFACE_AREA
             ): surface_areas,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.MAJOR_AXIS_LENGTH
+                MeasureObjectSizeShapeModule.MeasurementFeature.MAJOR_AXIS_LENGTH
             ): major_axis_length,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.MINOR_AXIS_LENGTH
+                MeasureObjectSizeShapeModule.MeasurementFeature.MINOR_AXIS_LENGTH
             ): minor_axis_length,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.CENTER_X
+                MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_X
             ): centroid[:, 2],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.CENTER_Y
+                MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_Y
             ): centroid[:, 1],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.CENTER_Z
+                MeasureObjectSizeShapeModule.MeasurementFeature.CENTER_Z
             ): centroid[:, 0],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_VOLUME
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_VOLUME
             ): bounding_box_volume,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MINIMUM_X
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_X
             ): bounds[:, 2],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MAXIMUM_X
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_X
             ): bounds[:, 5],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MINIMUM_Y
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_Y
             ): bounds[:, 1],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Y
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Y
             ): bounds[:, 4],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MINIMUM_Z
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MINIMUM_Z
             ): bounds[:, 0],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Z
+                MeasureObjectSizeShapeModule.MeasurementFeature.BOUNDING_BOX_MAXIMUM_Z
             ): bounds[:, 3],
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.EXTENT
+                MeasureObjectSizeShapeModule.MeasurementFeature.EXTENT
             ): extent,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.EULER_NUMBER
+                MeasureObjectSizeShapeModule.MeasurementFeature.EULER_NUMBER
             ): euler_number,
             _shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.EQUIVALENT_DIAMETER
+                MeasureObjectSizeShapeModule.MeasurementFeature.EQUIVALENT_DIAMETER
             ): equivalent_diameter,
         }
         return features, measured_labels
@@ -932,12 +932,12 @@ def _convex_area_and_solidity_from_labels(
     return (convex_area, solidity)
 
 
-def _shape_feature(feature: ShapeMeasurementFeatureSchema.MeasurementFeature) -> str:
+def _shape_feature(feature: MeasureObjectSizeShapeModule.MeasurementFeature) -> str:
     return feature.value
 
 
 def _indexed_shape_feature(
-    feature: ShapeMeasurementFeatureSchema.MeasurementFeature, *indices: int
+    feature: MeasureObjectSizeShapeModule.MeasurementFeature, *indices: int
 ) -> str:
     return feature.indexed_name(*indices)
 
@@ -950,14 +950,14 @@ def _advanced_2d_features(
         for column in range(4):
             features[
                 _indexed_shape_feature(
-                    ShapeMeasurementFeatureSchema.MeasurementFeature.SPATIAL_MOMENT,
+                    MeasureObjectSizeShapeModule.MeasurementFeature.SPATIAL_MOMENT,
                     row,
                     column,
                 )
             ] = region_props.moments[:, row, column]
             features[
                 _indexed_shape_feature(
-                    ShapeMeasurementFeatureSchema.MeasurementFeature.CENTRAL_MOMENT,
+                    MeasureObjectSizeShapeModule.MeasurementFeature.CENTRAL_MOMENT,
                     row,
                     column,
                 )
@@ -966,7 +966,7 @@ def _advanced_2d_features(
         for column in range(4):
             features[
                 _indexed_shape_feature(
-                    ShapeMeasurementFeatureSchema.MeasurementFeature.NORMALIZED_MOMENT,
+                    MeasureObjectSizeShapeModule.MeasurementFeature.NORMALIZED_MOMENT,
                     row,
                     column,
                 )
@@ -974,14 +974,14 @@ def _advanced_2d_features(
     for index in range(7):
         features[
             _indexed_shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.HU_MOMENT, index
+                MeasureObjectSizeShapeModule.MeasurementFeature.HU_MOMENT, index
             )
         ] = region_props.moments_hu[:, index]
     for row in range(2):
         for column in range(2):
             features[
                 _indexed_shape_feature(
-                    ShapeMeasurementFeatureSchema.MeasurementFeature.INERTIA_TENSOR,
+                    MeasureObjectSizeShapeModule.MeasurementFeature.INERTIA_TENSOR,
                     row,
                     column,
                 )
@@ -989,7 +989,7 @@ def _advanced_2d_features(
     for index in range(2):
         features[
             _indexed_shape_feature(
-                ShapeMeasurementFeatureSchema.MeasurementFeature.INERTIA_TENSOR_EIGENVALUES,
+                MeasureObjectSizeShapeModule.MeasurementFeature.INERTIA_TENSOR_EIGENVALUES,
                 index,
             )
         ] = region_props.inertia_tensor_eigvals[:, index]
@@ -1015,11 +1015,11 @@ def _zernike_features(
     zernike_numbers, zernike_values = shape_zernike_moments(
         labels,
         measured_labels,
-        max_order=ShapeMeasurementFeatureSchema.zernike_max_order,
+        max_order=MeasureObjectSizeShapeModule.zernike_max_order,
         backend_provider=backend_provider,
     )
     return {
-        ShapeMeasurementFeatureSchema.shape_zernike_feature_name(
+        MeasureObjectSizeShapeModule.shape_zernike_feature_name(
             degree=int(n), repetition=int(m)
         ): values
         for (n, m), values in zip(zernike_numbers, zernike_values.transpose())
