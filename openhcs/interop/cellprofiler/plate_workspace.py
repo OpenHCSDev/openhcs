@@ -75,14 +75,7 @@ class UnlabeledCellProfilerPipeline(CellProfilerPipelineStage):
     chosen_when_unique = True
 
 
-class AppleDoubleResourceForkFilename:
-    """Filename convention for macOS AppleDouble resource-fork sidecars."""
-
-    PREFIX: ClassVar[str] = "._"
-
-    @classmethod
-    def matches(cls, filename: str) -> bool:
-        return filename[: len(cls.PREFIX)] == cls.PREFIX
+_APPLE_DOUBLE_PREFIX = "._"
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,7 +148,7 @@ class CellProfilerPlateWorkspacePreparer:
             path
             for path in self.plate_root.glob("*.cppipe")
             if path.suffix == CppipeImporter.suffix
-            and not AppleDoubleResourceForkFilename.matches(path.name)
+            and not path.name.startswith(_APPLE_DOUBLE_PREFIX)
         )
         return tuple(
             sorted(

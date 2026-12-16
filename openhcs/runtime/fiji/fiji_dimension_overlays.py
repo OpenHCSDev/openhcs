@@ -136,6 +136,39 @@ class FijiDimensionOverlayController:
         except Exception as e:
             logger.warning(f"Failed to set dimension labels: {e}", exc_info=True)
 
+    def _apply_dimension_label_overlay(
+        self,
+        sj,
+        window_key: str,
+        imp,
+        coordinates: FijiHyperstackCoordinates,
+        component_names_metadata: ViewerComponentNameMetadata,
+        *,
+        reuse_existing: bool,
+        repaint: bool,
+    ) -> bool:
+        label_text = coordinates.label_text_for_position(
+            imp=imp,
+            component_names_metadata=component_names_metadata,
+            fixed_labels=self._windows[window_key].fixed_labels(),
+        )
+        if label_text is None:
+            return False
+        Overlay = sj.jimport("ij.gui.Overlay")
+        text_roi = _build_dimension_text_roi(sj, label_text)
+        overlay = imp.getOverlay() if reuse_existing else None
+        if overlay is None:
+            overlay = Overlay()
+        else:
+            overlay.clear()
+        overlay.add(text_roi)
+        imp.setOverlay(overlay)
+        if repaint:
+            canvas = imp.getCanvas()
+            if canvas is not None:
+                canvas.repaint()
+        return True
+
     def create_dimension_label_overlay(
         self,
         window_key: str,
@@ -147,35 +180,19 @@ class FijiDimensionOverlayController:
         import scyjava as sj
 
         try:
-            logger.info("🏷️  FIJI SERVER: Creating dimension label overlay")
-
-            label_text = coordinates.label_text_for_position(
-                imp=imp,
-                component_names_metadata=component_names_metadata,
-                fixed_labels=self._windows[window_key].fixed_labels(),
-            )
-            if label_text is None:
+            if not self._apply_dimension_label_overlay(
+                sj,
+                window_key,
+                imp,
+                coordinates,
+                component_names_metadata,
+                reuse_existing=True,
+                repaint=False,
+            ):
                 logger.info(
                     "🏷️  FIJI SERVER: No dimensions to label (no channels/slices/frames)"
                 )
                 return
-            logger.info(f"🏷️  FIJI SERVER: Creating overlay with text: '{label_text}'")
-
-            Overlay = sj.jimport("ij.gui.Overlay")
-            text_roi = _build_dimension_text_roi(sj, label_text)
-
-            overlay = imp.getOverlay()
-            if overlay is None:
-                overlay = Overlay()
-
-            overlay.clear()
-            overlay.add(text_roi)
-            imp.setOverlay(overlay)
-
-            logger.info(
-                "🏷️  FIJI SERVER: Text overlay created successfully with white text"
-            )
-
             self._add_dimension_change_listener(
                 window_key,
                 imp,
@@ -200,34 +217,17 @@ class FijiDimensionOverlayController:
         import scyjava as sj
 
         try:
-
-            def build_label_text():
-                return coordinates.label_text_for_position(
-                    imp=imp,
-                    component_names_metadata=component_names_metadata,
-                    fixed_labels=self._windows[window_key].fixed_labels(),
-                )
-
             def update_overlay():
                 try:
-                    label_text = build_label_text()
-                    if label_text is None:
-                        logger.info("🔄 FIJI SERVER: No overlay labels to update")
-                        return
-                    logger.info(
-                        f"🔄 FIJI SERVER: Updating overlay text to: '{label_text}'"
+                    self._apply_dimension_label_overlay(
+                        sj,
+                        window_key,
+                        imp,
+                        coordinates,
+                        component_names_metadata,
+                        reuse_existing=False,
+                        repaint=True,
                     )
-
-                    Overlay = sj.jimport("ij.gui.Overlay")
-                    text_roi = _build_dimension_text_roi(sj, label_text)
-
-                    overlay = Overlay()
-                    overlay.add(text_roi)
-                    imp.setOverlay(overlay)
-                    canvas = imp.getCanvas()
-                    if canvas is not None:
-                        canvas.repaint()
-                    logger.info("🔄 FIJI SERVER: Overlay updated successfully")
                 except Exception as e:
                     logger.error(
                         f"🔄 FIJI SERVER: Error updating overlay: {e}", exc_info=True
