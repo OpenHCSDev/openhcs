@@ -10,7 +10,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footp
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
     CellProfilerDeclumpMethod,
-    ConnectedComponentConnectivity,
     LabelBoundingBoxes,
     MorphologyBackendStrategy,
 )
@@ -186,14 +185,21 @@ def _scipy_erode_labeled_objects(
     )
     return labels_array * (contours == 0)
 
+def connected_component_structure(connectivity: int, ndim: int) -> np.ndarray:
+    """Return the binary neighborhood structure for SciPy connected components."""
+    if connectivity == 1:
+        return ndi.generate_binary_structure(ndim, 1)
+    if connectivity == 2:
+        return np.ones((3,) * ndim, dtype=bool)
+    raise ValueError(f"Unsupported connected-component connectivity: {connectivity}")
+
+
 def _scipy_connected_components(
     mask: np.ndarray, *, connectivity: int = 2
 ) -> tuple[np.ndarray, int]:
 
     mask_array = np.asarray(mask, dtype=bool)
-    structure = ConnectedComponentConnectivity.for_connectivity(connectivity).structure(
-        mask_array.ndim
-    )
+    structure = connected_component_structure(connectivity, mask_array.ndim)
     labels, count = ndi.label(mask_array, structure=structure)
     return (labels.astype(np.int32, copy=False), int(count))
 

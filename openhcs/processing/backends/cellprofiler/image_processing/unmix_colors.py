@@ -180,24 +180,6 @@ class StainType(Enum):
         return absorbance
 
 
-@dataclass(frozen=True, slots=True)
-class StainDefinition:
-    """One stain row participating in CellProfiler color deconvolution."""
-
-    stain: StainType
-    custom_absorbance: tuple[float, float, float] | None = None
-
-    @property
-    def absorbance(self) -> np.ndarray:
-        if self.stain is StainType.CUSTOM:
-            if self.custom_absorbance is None:
-                raise ValueError("Custom UnmixColors rows require absorbance values.")
-            absorbance = self.custom_absorbance
-        else:
-            absorbance = self.stain.calibrated_absorbance
-        return _normalized_absorbance(absorbance)
-
-
 @numpy(contract=FlexibleContract)
 def unmix_colors(
     image: ImagePayload,
@@ -223,50 +205,44 @@ def unmix_colors(
             )
             for output in _unmix_stain_outputs(
                 rgb_image,
-                _stain_definitions(stain_names, custom_absorbances),
+                _stain_absorbances(stain_names, custom_absorbances),
             )
         )
     )
 
 
-def _stain_definitions(
+def _stain_absorbances(
     stain_names: Sequence[StainType],
     custom_absorbances: Sequence[Sequence[float] | None],
-) -> tuple[StainDefinition, ...]:
+) -> np.ndarray:
     if len(stain_names) != len(custom_absorbances):
         raise ValueError(
             "UnmixColors stain_names and custom_absorbances must have the same length."
         )
-    return tuple(
-        (
-            StainDefinition(
-                stain=stain_name,
-                custom_absorbance=(
-                    None
-                    if custom_absorbance is None
-                    else _coerce_custom_absorbance(custom_absorbance)
-                ),
-            )
-            for stain_name, custom_absorbance in zip(
-                stain_names, custom_absorbances, strict=True
-            )
-        )
-    )
+    rows: list[np.ndarray] = []
+    for stain_name, custom_absorbance in zip(
+        stain_names, custom_absorbances, strict=True
+    ):
+        calibrated = stain_name.value[1]
+        if calibrated is not None:
+            absorbance = calibrated
+        else:
+            if custom_absorbance is None:
+                raise ValueError("Custom UnmixColors rows require absorbance values.")
+            absorbance = _coerce_custom_absorbance(custom_absorbance)
+        rows.append(_normalized_absorbance(absorbance))
+    return np.asarray(rows)
 
 
 def _unmix_stain_outputs(
-    image: np.ndarray, definitions: tuple[StainDefinition, ...]
+    image: np.ndarray, absorbances: np.ndarray
 ) -> tuple[np.ndarray, ...]:
-    if not definitions:
+    if not len(absorbances):
         raise ValueError("UnmixColors requires at least one stain definition.")
-    inverse_matrix = np.linalg.pinv(
-        np.asarray([definition.absorbance for definition in definitions])
-    )
+    inverse_matrix = np.linalg.pinv(absorbances)
     return tuple(
-        (
-            _run_unmix_output(image, inverse_matrix[:, index])
-            for index in range(len(definitions))
-        )
+        _run_unmix_output(image, inverse_matrix[:, index])
+        for index in range(len(absorbances))
     )
 
 

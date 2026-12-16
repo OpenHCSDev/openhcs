@@ -490,9 +490,9 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
             self._validate_inputs(image_array, mask_array, binary_array)
             full_mask = bool(np.all(mask_array))
             if not full_mask and proven_unit_interval_scale is not None:
-                mask_domain = rectangular_mask_domain(mask_array)
-                if mask_domain is not None:
-                    cropped_image = image_array[mask_domain.slices]
+                mask_slices = rectangular_mask_domain(mask_array)
+                if mask_slices is not None:
+                    cropped_image = image_array[mask_slices]
                     context = quantized_threshold_diagnostic_context(
                         image_array,
                         binary_array,
@@ -500,7 +500,7 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
                         int(proven_unit_interval_scale),
                     )
                     if context is not None and bool(np.all(np.isfinite(cropped_image))):
-                        y_slice, x_slice = mask_domain.slices
+                        y_slice, x_slice = mask_slices
                         weighted_variance, sum_of_entropies = (
                             _threshold_diagnostics_box_quantized_numba(
                                 context,
