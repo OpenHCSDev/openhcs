@@ -399,92 +399,56 @@ def tophat(
     Returns:
         Filtered 3D JAX array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
+    def _build_selem(radius: int) -> Any:
+        small_radius = max(1, radius)
+        axis = jnp.arange(-small_radius, small_radius + 1)
+        grid_y, grid_x = jnp.meshgrid(axis, axis, indexing="ij")
+        return ((grid_x**2 + grid_y**2) <= small_radius**2).astype(jnp.float32)
 
-    # Process each Z-slice independently
-    result_list = []
+    def _white_tophat(image_small: Any, small_selem: Any) -> Any:
+        pad_size = small_selem.shape[0] // 2
+        window = 2 * pad_size + 1
+        new_h, new_w = image_small.shape
 
-    # Define a function to process a single slice
-    def process_slice(slice_idx):
-        slice_data = image[slice_idx]
-        input_dtype = slice_data.dtype
-
-        # 1) Downsample
-        # JAX doesn't have a direct resize function, so we'll use a simple approach
-        # This is a simplified version and might not match scikit-image's resize exactly
-        new_h = slice_data.shape[0] // downsample_factor
-        new_w = slice_data.shape[1] // downsample_factor
-
-        # Simple block averaging for downsampling
-        slice_data_float = slice_data.astype(jnp.float32)
-        blocks = slice_data_float.reshape(
-            new_h, downsample_factor, new_w, downsample_factor
-        )
-        image_small = jnp.mean(blocks, axis=(1, 3))
-
-        # 2) Create a circular structuring element
-        small_selem_radius = max(1, selem_radius // downsample_factor)
-
-        # Create grid for structuring element
-        y_range = jnp.arange(-small_selem_radius, small_selem_radius + 1)
-        x_range = jnp.arange(-small_selem_radius, small_selem_radius + 1)
-        grid_y, grid_x = jnp.meshgrid(y_range, x_range, indexing="ij")
-
-        # Create circular mask
-        small_mask = (grid_x**2 + grid_y**2) <= small_selem_radius**2
-        small_selem = small_mask.astype(jnp.float32)
-
-        # 3) Apply white top-hat
-        # JAX doesn't have built-in morphological operations
-        # This is a simplified implementation that approximates the behavior
-
-        pad_size = small_selem_radius
-
-        def morph_filter(source, fill_value, reducer):
+        def morph_filter(source: Any, fill_value: Any, reducer: Any) -> Any:
             padded = jnp.pad(source, pad_size, mode="reflect")
             filtered = jnp.zeros_like(source)
-            window = 2 * pad_size + 1
             for y in range(new_h):
                 for x in range(new_w):
                     neighborhood = padded[y : y + window, x : x + window]
-                    masked_values = jnp.where(small_selem, neighborhood, fill_value)
-                    filtered = filtered.at[y, x].set(reducer(masked_values))
+                    filtered = filtered.at[y, x].set(
+                        reducer(jnp.where(small_selem, neighborhood, fill_value))
+                    )
             return filtered
 
         eroded = morph_filter(image_small, jnp.inf, jnp.min)
         opened = morph_filter(eroded, -jnp.inf, jnp.max)
+        return image_small - opened
 
-        # White top-hat is original minus opening
-        tophat_small = image_small - opened
-
-        # 4) Calculate background
-        background_small = image_small - tophat_small
-
-        # 5) Upscale background to original size
-        # Simple nearest neighbor upscaling
+    def _upsample(background_small: Any, target_shape: tuple[int, int]) -> Any:
         background_large = jnp.repeat(
             jnp.repeat(background_small, downsample_factor, axis=0),
             downsample_factor,
             axis=1,
         )
+        return background_large[: target_shape[0], : target_shape[1]]
 
-        # Crop to original size if needed
-        if background_large.shape != slice_data.shape:
-            background_large = background_large[
-                : slice_data.shape[0], : slice_data.shape[1]
-            ]
-
-        # 6) Subtract background and clip negative values
-        slice_result = jnp.maximum(slice_data.astype(jnp.float32) - background_large, 0)
-
-        # 7) Convert back to original data type
-        return slice_result.astype(input_dtype)
-
-    # Process each slice
-    for z in range(image.shape[0]):
-        result_list.append(process_slice(z))
-
-    # Stack results back into a 3D array
-    result = jnp.stack(result_list, axis=0)
-
-    return result
+    return operations.tophat_planes(
+        OPERATIONS,
+        image,
+        selem_radius,
+        downsample_factor,
+        downsample=lambda plane, shape: jnp.mean(
+            plane.astype(jnp.float32).reshape(
+                shape[0], downsample_factor, shape[1], downsample_factor
+            ),
+            axis=(1, 3),
+        ),
+        build_selem=_build_selem,
+        white_tophat=_white_tophat,
+        upsample=_upsample,
+        subtract_background=lambda plane, bg: jnp.maximum(
+            plane.astype(jnp.float32) - bg, 0
+        ).astype(plane.dtype),
+        stack_planes=lambda planes: jnp.stack(planes, axis=0),
+    )

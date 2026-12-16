@@ -22,8 +22,8 @@ from openhcs.domains.microscopy.roi.options import (
 )
 from openhcs.domains.microscopy.roi.outputs import ROIOutput
 from openhcs.domains.microscopy.roi.path_authorities import (
-    ROICandidatePathAuthority,
-    ROIPrimaryPathAuthority,
+    roi_candidate_paths,
+    roi_primary_path,
 )
 from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.domains.microscopy.roi.spatial_graph_writers import (
@@ -61,8 +61,8 @@ def _roi_output_path_projection(
 
 @writer_for(
     ROIOptions,
-    primary_path=ROIPrimaryPathAuthority.primary_path,
-    candidate_paths=ROICandidatePathAuthority.paths,
+    primary_path=roi_primary_path,
+    candidate_paths=roi_candidate_paths,
     output_path_projection=_roi_output_path_projection,
     emits_variable_component_planes=roi_emits_variable_component_planes,
 )

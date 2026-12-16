@@ -31,7 +31,6 @@ from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
 from arraypipe.materialization.backend_saver import PathHelper
-from openhcs.domains.microscopy.roi.path_authorities import ROIPathAuthority
 
 logger = logging.getLogger(__name__)
 
@@ -191,12 +190,10 @@ ROIMaterializationTargets = tuple[ROIMaterializationTarget, ...]
 
 
 @dataclass(frozen=True)
-class ROIMaterializationTargetRequest(
-    MaterializationTargetIdentityFields,
-    ROIPathAuthority,
-):
+class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields):
     """Input facts needed to derive ROI archive targets."""
 
+    source_stem_authority: SourceStemAuthority
     paths: PathHelper
     options: ROIOptions
     materialization_input: MaterializationInput
@@ -236,19 +233,26 @@ class ROIMaterializationTargetRequest(
     ) -> str:
         """Name one projected plane from its source and compiled artifact identity."""
 
-        if self.pipeline_position is None:
-            return self.path(
-                paths=self.paths,
-                options=self.options,
-                metadata=metadata,
-                filename_identity=self.artifact_filename_identity,
-                reference_source_stem=reference_source_stem,
-                reference_metadata=reference_metadata,
-            )
         source_stem = self.source_stem_authority.required_source_stem(
             metadata,
             self.artifact_filename_identity,
         )
+        if self.pipeline_position is None:
+            suffix = self.source_stem_authority.source_replacement_suffix(
+                self.paths.name,
+                metadata,
+                reference_source_stem,
+                reference_metadata,
+            )
+            if suffix is not None:
+                path = str(self.paths.parent / f"{source_stem}{suffix}{self.options.roi_suffix}")
+            else:
+                path = str(
+                    self.paths.parent / f"{self.paths.name}_{source_stem}{self.options.roi_suffix}"
+                )
+            if not path:
+                raise RuntimeError("ROI path authority produced an empty path.")
+            return path
         return str(
             self.paths.parent
             / (

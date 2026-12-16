@@ -358,18 +358,20 @@ def dtype_target_range(dtype: Any) -> tuple[float, float]:
     return 0, 65535
 
 
-def _stretch_percentile_range(
-    xp: Any,
+def stretch_percentile_range(
     array: Any,
     p_low: Any,
     p_high: Any,
     target_min: float,
     target_max: float,
+    *,
+    ones_like: Callable[[Any], Any],
+    clip: Callable[[Any, Any, Any], Any],
 ) -> Any:
     """Linearly stretch values clipped to ``[p_low, p_high]`` into ``[target_min, target_max]``."""
     if p_high == p_low:
-        return xp.ones_like(array) * target_min
-    clipped = xp.clip(array, p_low, p_high)
+        return ones_like(array) * target_min
+    clipped = clip(array, p_low, p_high)
     return (clipped - p_low) * (target_max - target_min) / (p_high - p_low) + target_min
 
 
@@ -392,8 +394,14 @@ def percentile_normalize_planes(
     for z in range(image.shape[0]):
         p_low, p_high = xp.percentile(image[z], (low_percentile, high_percentile))
         planes.append(
-            _stretch_percentile_range(
-                xp, image[z], p_low, p_high, target_min, target_max
+            stretch_percentile_range(
+                image[z],
+                p_low,
+                p_high,
+                target_min,
+                target_max,
+                ones_like=xp.ones_like,
+                clip=xp.clip,
             )
         )
     result = xp.stack(planes, axis=0)
@@ -416,10 +424,14 @@ def percentile_normalize_stack(
 
     require_stack(ops, stack)
     xp = ops.array_module
-    p_low = xp.percentile(stack, low_percentile)
-    p_high = xp.percentile(stack, high_percentile)
-    normalized = _stretch_percentile_range(
-        xp, stack, p_low, p_high, target_min, target_max
+    normalized = stretch_percentile_range(
+        stack,
+        xp.percentile(stack, low_percentile),
+        xp.percentile(stack, high_percentile),
+        target_min,
+        target_max,
+        ones_like=xp.ones_like,
+        clip=xp.clip,
     )
     return normalized.astype(stack.dtype if output_dtype is None else output_dtype)
 
@@ -434,13 +446,14 @@ def tophat_planes(
     build_selem: Callable[[int], Any],
     white_tophat: Callable[[Any, Any], Any],
     upsample: Callable[[Any, tuple[int, int]], Any],
+    subtract_background: Callable[[Any, Any], Any],
+    stack_planes: Callable[[list[Any]], Any],
 ) -> Any:
     """Run downsampled per-plane white top-hat background subtraction."""
 
     require_stack(ops, image)
-    xp = ops.array_module
-    result = xp.zeros_like(image)
     selem_small = build_selem(selem_radius // downsample_factor)
+    planes = []
     for z in range(image.shape[0]):
         plane = image[z]
         target_shape = (
@@ -450,8 +463,8 @@ def tophat_planes(
         image_small = downsample(plane, target_shape)
         tophat_small = white_tophat(image_small, selem_small)
         background_large = upsample(image_small - tophat_small, plane.shape)
-        result[z] = xp.maximum(plane - background_large, 0).astype(plane.dtype)
-    return result
+        planes.append(subtract_background(plane, background_large))
+    return stack_planes(planes)
 
 
 def sharpen_planes(

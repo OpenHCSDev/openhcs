@@ -172,19 +172,18 @@ def percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-    result = torch.zeros_like(image, dtype=torch.float32)
-
-    for z in range(image.shape[0]):
-        p_low, p_high = _sampled_percentiles(image[z], low_percentile, high_percentile)
-        if p_high == p_low:
-            result[z] = torch.ones_like(image[z], dtype=torch.float32) * target_min
-            continue
-        clipped = torch.clamp(image[z].float(), p_low, p_high)
-        result[z] = (clipped - p_low) * (target_max - target_min) / (
-            p_high - p_low
-        ) + target_min
-
-    return torch.clamp(result, 0, 65535).to(torch.uint16)
+    planes = [
+        operations.stretch_percentile_range(
+            image[z],
+            *_sampled_percentiles(image[z], low_percentile, high_percentile),
+            target_min,
+            target_max,
+            ones_like=lambda plane: torch.ones_like(plane, dtype=torch.float32),
+            clip=lambda plane, lo, hi: torch.clamp(plane.float(), lo, hi),
+        )
+        for z in range(image.shape[0])
+    ]
+    return torch.clamp(torch.stack(planes, dim=0), 0, 65535).to(torch.uint16)
 
 
 @torch_func
@@ -212,14 +211,14 @@ def stack_percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, stack)
-    p_low, p_high = _sampled_percentiles(stack, low_percentile, high_percentile)
-    if p_high == p_low:
-        return torch.ones_like(stack) * target_min
-    clipped = torch.clamp(stack, p_low, p_high)
-    normalized = (clipped - p_low) * (target_max - target_min) / (
-        p_high - p_low
-    ) + target_min
-    return normalized.to(torch.uint16)
+    return operations.stretch_percentile_range(
+        stack,
+        *_sampled_percentiles(stack, low_percentile, high_percentile),
+        target_min,
+        target_max,
+        ones_like=torch.ones_like,
+        clip=torch.clamp,
+    ).to(torch.uint16)
 
 
 @torch_func
@@ -434,94 +433,61 @@ def tophat(
     Returns:
         Filtered 3D PyTorch tensor of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
-
     F = torch.nn.functional
-
-    # Store device for later use
     device = image.device
 
-    # Process each Z-slice independently
-    result = torch.zeros_like(image)
-
-    # We'll create structuring elements for each slice as needed
-
-    for z in range(image.shape[0]):
-        # Store original data type
-        input_dtype = image[z].dtype
-
-        # 1) Downsample using PyTorch's interpolate function
-        # First, add batch and channel dimensions for interpolate
-        img_4d = image[z].float().unsqueeze(0).unsqueeze(0)
-
-        # Calculate new dimensions
-        new_h = image[z].shape[0] // downsample_factor
-        new_w = image[z].shape[1] // downsample_factor
-
-        # Resize using PyTorch's interpolate function
-        image_small = (
+    def _resize_2d(plane: Any, size: tuple[int, int]) -> Any:
+        return (
             F.interpolate(
-                img_4d, size=(new_h, new_w), mode="bilinear", align_corners=False
+                plane.float().unsqueeze(0).unsqueeze(0),
+                size=size,
+                mode="bilinear",
+                align_corners=False,
             )
             .squeeze(0)
             .squeeze(0)
         )
 
-        # 2) Resize the structuring element to match the downsampled image
-        small_selem_radius = max(1, selem_radius // downsample_factor)
-        small_grid_size = 2 * small_selem_radius + 1
-        small_grid_y, small_grid_x = torch.meshgrid(
-            torch.arange(small_grid_size, device=device) - small_selem_radius,
-            torch.arange(small_grid_size, device=device) - small_selem_radius,
-            indexing="ij",
-        )
-        small_mask = (
-            small_grid_x.pow(2) + small_grid_y.pow(2)
-        ) <= small_selem_radius**2
-        small_selem = small_mask.float()
+    def _build_selem(radius: int) -> Any:
+        small_radius = max(1, radius)
+        axis = torch.arange(2 * small_radius + 1, device=device) - small_radius
+        grid_y, grid_x = torch.meshgrid(axis, axis, indexing="ij")
+        return ((grid_x.pow(2) + grid_y.pow(2)) <= small_radius**2).float()
 
-        # 3) Apply white top-hat using PyTorch's convolution operations
-        # White top-hat is opening subtracted from the original image
-        # Opening is erosion followed by dilation
-
-        pad_size = small_selem_radius
+    def _white_tophat(image_small: Any, small_selem: Any) -> Any:
+        grid_size = small_selem.shape[0]
+        pad_size = grid_size // 2
         selem_weights = small_selem.reshape(-1, 1, 1)
-        patch_size = small_grid_size * small_grid_size
+        patch_size = grid_size * grid_size
+        new_h, new_w = image_small.shape
 
-        def masked_patches(plane):
+        def masked_patches(plane: Any) -> Any:
             padded = F.pad(
                 plane.unsqueeze(0).unsqueeze(0),
                 (pad_size, pad_size, pad_size, pad_size),
                 mode="reflect",
             )
-            patches = F.unfold(padded, kernel_size=small_grid_size, stride=1)
-            return patches.reshape(1, patch_size, new_h, new_w) * selem_weights
+            return F.unfold(padded, kernel_size=grid_size, stride=1).reshape(
+                1, patch_size, new_h, new_w
+            ) * selem_weights
 
         eroded = torch.min(
             masked_patches(image_small) + (1 - selem_weights) * 1e9, dim=1
         )[0]
         opened = torch.max(masked_patches(eroded), dim=1)[0]
+        return image_small - opened
 
-        # White top-hat is original minus opening
-        tophat_small = image_small - opened
-
-        # 4) Calculate background
-        background_small = image_small - tophat_small
-
-        # 5) Upscale background to original size
-        background_4d = background_small.unsqueeze(0).unsqueeze(0)
-        background_large = (
-            F.interpolate(
-                background_4d, size=image[z].shape, mode="bilinear", align_corners=False
-            )
-            .squeeze(0)
-            .squeeze(0)
-        )
-
-        # 6) Subtract background and clip negative values
-        slice_result = torch.clamp(image[z].float() - background_large, min=0.0)
-
-        # 7) Convert back to original data type
-        result[z] = slice_result.to(input_dtype)
-
-    return result
+    return operations.tophat_planes(
+        OPERATIONS,
+        image,
+        selem_radius,
+        downsample_factor,
+        downsample=_resize_2d,
+        build_selem=_build_selem,
+        white_tophat=_white_tophat,
+        upsample=_resize_2d,
+        subtract_background=lambda plane, bg: torch.clamp(
+            plane.float() - bg, min=0.0
+        ).to(plane.dtype),
+        stack_planes=lambda planes: torch.stack(planes, dim=0),
+    )

@@ -613,4 +613,6 @@ def tophat(
         upsample=lambda bg, shape: trans.resize(
             bg, shape, order=upsample_order, preserve_range=True
         ),
+        subtract_background=lambda plane, bg: np.maximum(plane - bg, 0).astype(plane.dtype),
+        stack_planes=lambda planes: np.stack(planes, axis=0),
     )

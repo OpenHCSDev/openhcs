@@ -2,90 +2,39 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.materialization.backend_saver import PathHelper
 from arraypipe.materialization.materialization_path_authorities import PrimaryPathAuthority
 from arraypipe.materialization.options import FileOutputOptions
 from arraypipe.materialization.outputs import Output
-from arraypipe.materialization.source_stems import SourceStemAuthority
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.source.source_image_identity import SourceImageIdentity
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
 
 ROI_ARCHIVE_SUFFIX = ".roi.zip"
 
 
-@dataclass(frozen=True)
-class ROIPathAuthority:
-    """Name addressable ROI archives from source metadata."""
-
-    source_stem_authority: SourceStemAuthority
-
-    @classmethod
-    def from_processing_context(
-        cls,
-        context: ExecutingContext | None,
-    ) -> ROIPathAuthority:
-        return cls(SourceStemAuthority.from_processing_context(context))
-
-    def path(
-        self,
-        *,
-        paths: PathHelper,
-        options: ROIOptions,
-        metadata: ImagePayloadMetadata,
-        filename_identity: SourceImageIdentity | None,
-        reference_source_stem: str,
-        reference_metadata: ImagePayloadMetadata,
-    ) -> str:
-        source_stem = self.source_stem_authority.required_source_stem(
-            metadata,
-            filename_identity,
-        )
-        suffix = self.source_stem_authority.source_replacement_suffix(
-            paths.name,
-            metadata,
-            reference_source_stem,
-            reference_metadata,
-        )
-        if suffix is not None:
-            path = str(paths.parent / f"{source_stem}{suffix}{options.roi_suffix}")
-        else:
-            path = str(paths.parent / f"{paths.name}_{source_stem}{options.roi_suffix}")
-        if not path:
-            raise RuntimeError("ROI path authority produced an empty path.")
-        return path
 
 
-
-
-class ROICandidatePathAuthority:
+def roi_candidate_paths(options: FileOutputOptions, base_path: str) -> tuple[str, ...]:
     """Candidate paths emitted by ROI materialization."""
-
-    @staticmethod
-    def paths(options: FileOutputOptions, base_path: str) -> tuple[str, ...]:
-        if not isinstance(options, ROIOptions):
-            raise TypeError(
-                "ROICandidatePathAuthority requires ROIOptions, "
-                f"got {options.__class__.__name__}."
-            )
-        paths = PathHelper(base_path, options)
-        return (
-            paths.primary_output_path(),
-            paths.related_output_path(options.summary_suffix),
+    if not isinstance(options, ROIOptions):
+        raise TypeError(
+            "roi_candidate_paths requires ROIOptions, "
+            f"got {options.__class__.__name__}."
         )
+    paths = PathHelper(base_path, options)
+    return (
+        paths.primary_output_path(),
+        paths.related_output_path(options.summary_suffix),
+    )
 
 
-class ROIPrimaryPathAuthority:
+def roi_primary_path(outs: list[Output]) -> str:
     """Resolve the user-visible primary path for ROI materialization outputs."""
-
-    @staticmethod
-    def primary_path(outs: list[Output]) -> str:
-        for out in outs:
-            if out.path.endswith(ROI_ARCHIVE_SUFFIX):
-                return out.path
-        return PrimaryPathAuthority.first_output_path(outs)
+    for out in outs:
+        if out.path.endswith(ROI_ARCHIVE_SUFFIX):
+            return out.path
+    return PrimaryPathAuthority.first_output_path(outs)
 
 
 @dataclass(frozen=True)

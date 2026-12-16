@@ -508,4 +508,6 @@ def tophat(
         upsample=lambda bg, shape: _resize_cupy_better_match(
             bg, shape, anti_aliasing=upsample_anti_aliasing, preserve_range=True
         ),
+        subtract_background=lambda plane, bg: cp.maximum(plane - bg, 0).astype(plane.dtype),
+        stack_planes=lambda planes: cp.stack(planes, axis=0),
     )
