@@ -118,27 +118,6 @@ class ObjectIntensityPreparedLabels:
             label_to_index[1:] = np.arange(projection.object_count, dtype=np.int64)
         return label_to_index
 
-    def with_relabeled_labels(
-        self, relabeled_labels: np.ndarray
-    ) -> ObjectIntensityPreparedLabels:
-        relabeled = np.ascontiguousarray(relabeled_labels, dtype=np.int32)
-        foreground_index = (
-            ObjectIntensityForegroundIndex.from_3d_labels(
-                relabeled, self.label_to_index
-            )
-            if relabeled.ndim == 3
-            else None
-        )
-        return type(self)(
-            source=self.source,
-            dense_labels=self.dense_labels,
-            object_domain=self.object_domain,
-            projection=self.projection,
-            relabeled_labels=relabeled,
-            label_to_index=self.label_to_index,
-            foreground_index=foreground_index,
-        )
-
     @property
     def object_labels(self) -> np.ndarray:
         return self.projection.positive_label_ids.astype(np.int32, copy=False)

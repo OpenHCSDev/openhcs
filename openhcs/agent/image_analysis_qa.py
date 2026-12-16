@@ -32,13 +32,6 @@ class RootedContinuityObservation:
     unrooted_trace_pixels: int
     ownership_crossover_components: int
 
-    def accepts_growth_from(self, previous: RootedContinuityObservation) -> bool:
-        """Reject trace growth that adds no root-connected continuity."""
-
-        added_trace = self.total_trace_pixels > previous.total_trace_pixels
-        improved_rooted_trace = self.rooted_trace_pixels > previous.rooted_trace_pixels
-        return not added_trace or improved_rooted_trace
-
 
 class CandidateRejectionReason(Enum):
     """Declared biological-candidate gates used during admission review."""

@@ -29,7 +29,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     LegacyCellProfilerThresholdVersionAuthority,
-    ThresholdMeasurementFeatureRecord,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdScope,
@@ -131,23 +130,6 @@ class ThresholdSettingsModule(CellProfilerModule):
 
         inherited = super().declared_setting_bindings()
         return cls.answer_include_threshold_advanced_setting(inherited)
-
-    @classmethod
-    def threshold_measurement_row_type(
-        cls,
-        module: ModuleBlock,
-    ) -> type[ThresholdMeasurementFeatureRecord]:
-        """Declare the exact threshold row schema selected by module settings."""
-
-        scope = CellProfilerThresholdScope.from_module(module)
-        if scope is None:
-            raise ValueError(
-                f"{module.name}({module.module_num}) has no supported "
-                "threshold strategy."
-            )
-        return ThresholdMethodRowSelectionPolicy.for_enum_member(
-            scope
-        ).measurement_row_type
 
     @classmethod
     def bind_settings(

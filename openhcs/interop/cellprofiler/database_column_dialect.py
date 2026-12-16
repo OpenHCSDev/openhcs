@@ -229,53 +229,6 @@ class TableColumnDialect:
             )
         return subject
 
-    def object_subject(
-        self,
-        object_id_field_name: str,
-    ) -> MeasurementSubject | None:
-        """Invert an exact CPA object-table declaration into its subject."""
-
-        raw_object_id = self.dialect.source_name(object_id_field_name)
-        combined_object_id = self.dialect.combined_object_id_field().name
-        if raw_object_id == combined_object_id:
-            expected_table = self.dialect.combined_object_table_name()
-            if self.table_name != expected_table:
-                raise ValueError(
-                    "CellProfiler CPA combined-object declaration does not "
-                    "round-trip through the database dialect: "
-                    f"table={self.table_name!r}, object_id={object_id_field_name!r}, "
-                    f"expected_table={expected_table!r}, "
-                    f"expected_object_id={combined_object_id!r}."
-                )
-            return None
-
-        suffix = f"_{CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value}"
-        if not raw_object_id.endswith(suffix):
-            raise ValueError(
-                "CellProfiler object id field does not match the declared core "
-                f"object-number feature: {object_id_field_name!r}."
-            )
-        object_name = self.dialect._required(
-            raw_object_id[: -len(suffix)],
-            "object_id object name",
-        )
-        subject = MeasurementSubject(
-            MeasurementScope.OBJECT,
-            object_name,
-            id_field=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
-        )
-        expected_table = self.dialect.object_table_name(object_name)
-        expected_object_id = self.dialect.for_subject(subject).object_id_field().name
-        if self.table_name != expected_table or raw_object_id != expected_object_id:
-            raise ValueError(
-                "CellProfiler CPA object declaration does not round-trip through "
-                "the database dialect: "
-                f"table={self.table_name!r}, object_id={object_id_field_name!r}, "
-                f"expected_table={expected_table!r}, "
-                f"expected_object_id={expected_object_id!r}."
-            )
-        return subject
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
@@ -422,25 +375,6 @@ class CellProfilerDatabaseColumnDialect:
 
     def image_table_name(self) -> str:
         return f"{self.table_prefix}Per_Image"
-
-    @classmethod
-    def from_image_table(cls, table_name: str) -> CellProfilerDatabaseColumnDialect:
-        """Invert an exact CPA image-table name into its database dialect."""
-
-        declared_table = cls._required(table_name, "image table name")
-        unprefixed_table = cls().image_table_name()
-        if not declared_table.endswith(unprefixed_table):
-            raise ValueError(
-                "CellProfiler CPA image table does not declare the canonical "
-                f"{unprefixed_table!r} suffix: {table_name!r}."
-            )
-        dialect = cls(table_prefix=declared_table[: -len(unprefixed_table)])
-        if dialect.image_table_name() != declared_table:
-            raise ValueError(
-                "CellProfiler CPA image table does not round-trip through the "
-                f"database dialect: {table_name!r}."
-            )
-        return dialect
 
     def object_table_name(self, object_name: str) -> str:
         self._require_name(object_name, "object_name")

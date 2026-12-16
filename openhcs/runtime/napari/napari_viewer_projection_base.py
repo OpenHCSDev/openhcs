@@ -45,7 +45,6 @@ from openhcs.runtime.napari.napari_viewer_models import (
     NapariWireValue,
     napari_array_summary,
     napari_json_scalar,
-    napari_nonzero_coordinate_summary,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 
@@ -413,21 +412,6 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     def array_summary(cls, array: np.ndarray) -> dict[str, NapariWireValue]:
         return napari_array_summary(
             array,
-            max_projection_count=cls.MAX_NONZERO_COORDINATE_PROJECTION_COUNT,
-            max_example_count=cls.MAX_NONZERO_EXAMPLE_COORDINATE_COUNT,
-        )
-
-    @classmethod
-    def nonzero_coordinate_summary(
-        cls,
-        array: np.ndarray,
-        *,
-        nonzero_count: int,
-    ) -> dict[str, NapariWireValue]:
-        """Project exact bounds and bounded examples for sparse array payloads."""
-        return napari_nonzero_coordinate_summary(
-            array,
-            nonzero_count=nonzero_count,
             max_projection_count=cls.MAX_NONZERO_COORDINATE_PROJECTION_COUNT,
             max_example_count=cls.MAX_NONZERO_EXAMPLE_COORDINATE_COUNT,
         )

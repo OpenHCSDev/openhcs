@@ -97,12 +97,6 @@ class SpatialGridDefinitionBase(
 
     image_shape_yx: tuple[int, int]
 
-    @classmethod
-    def registered_definition_types(
-        cls,
-    ) -> tuple[type[SpatialGridDefinitionBase], ...]:
-        return tuple(cls.__registry__.values())
-
     def canonical_row_index(self, row: int) -> int:
         if self.origin.reverses_rows:
             return self.rows - row

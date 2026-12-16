@@ -22,20 +22,14 @@ from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
-from arraypipe.measurements.measurement_table_joins import join_measurement_tables
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
-from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisProjector,
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
 )
-from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.util.artifact_key_selection import AdapterRecordedArtifactOutputPolicy
@@ -229,96 +223,6 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             materialization_source_metadata=materialization_source_metadata,
         )
 
-    def get_image(
-        self,
-        name: str,
-    ) -> RuntimeArrayData:
-        records = self.scoped_artifact_input_records(
-            name,
-            ImageArtifactType,
-        )
-        edge = self._artifact_input(name, ImageArtifactType)
-        data = edge.composed_value(records)
-        projected: RuntimeArrayData = data
-        source_metadata = projected.metadata
-        if source_metadata.plane_axis.one_plane_per_source_binding:
-            source_projection = preserved_image_plane_projection(
-                projected,
-                self,
-                source_metadata.source_image_names,
-            )
-            projected = cast(
-                RuntimeArrayData,
-                source_projection.project_value(
-                    projected,
-                    RuntimeSliceProjection,
-                    source_aliases=source_metadata.source_image_names,
-                ),
-            )
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            self,
-            RuntimeSlicePlaneAxis,
-            (),
-        )
-        if runtime_projection is None:
-            return cast(
-                RuntimeArrayData, RuntimeSliceProjection.full_stack_value(projected),
-            )
-        return cast(
-            RuntimeArrayData,
-            runtime_projection.resolve_adapter_image(
-                projected, RuntimeSliceProjection
-            ),
-        )
-
-    def add_objects(
-        self,
-        name: str,
-        labels: ObjectLabelValue,
-        *,
-        source_image_name: str | None = None,
-        source_image_names: tuple[str, ...] = (),
-        source_image_payload: RuntimeArrayData | None = None,
-        dimensions: tuple[str, ...] = (),
-    ) -> StoredRuntimeValue:
-        construct_started_at = time.perf_counter()
-        if not isinstance(labels, ObjectLabelValue):
-            raise TypeError(
-                "CellProfiler object-label recording requires an ObjectLabelValue, "
-                f"got {type(labels).__name__}."
-            )
-        provenance_source_names = labels.source_image_names or source_image_names
-        payload = labels.with_variants(
-            labels.variant_data,
-            source_provenance=labels.source_provenance.with_source_image_names(
-                provenance_source_names
-            ),
-        )
-        object_labels = ObjectLabelSet.from_payload(
-            name,
-            payload,
-            source_image_name=source_image_name or labels.source_image_name,
-            dimensions=dimensions or labels.dimensions,
-            source_image_payload=source_image_payload,
-        )
-        if source_image_payload is not None:
-            object_labels = object_labels.with_source_image_context(
-                source_image_payload
-            )
-            object_labels.validate_source_alignment(name)
-        CellProfilerRuntimeProfileLogger.object_label_artifact(
-            "adapter_construct_object_labels",
-            time.perf_counter() - construct_started_at,
-            artifact_name=name,
-            payload_type=type(labels).__name__,
-            labels=object_labels,
-        )
-        return self._record_native_value(
-            name,
-            ObjectLabelsArtifactType,
-            object_labels,
-        )
-
     def get_objects(
         self,
         name: str,
@@ -368,21 +272,6 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             object_name=object_name,
         )
         return stored_value
-
-    def get_measurements(
-        self,
-        name: str,
-        *,
-        group_key: str | None = None,
-    ) -> MeasurementTable:
-        records = self.scoped_artifact_input_records(
-            name,
-            MeasurementsArtifactType,
-            group_key=group_key,
-        )
-        return join_measurement_tables(
-            name, tuple(cast(MeasurementTable, record.data) for record in records)
-        )
 
     def measurement_tables(
         self,
@@ -465,21 +354,6 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             name,
             SpatialGridArtifactType,
             grid,
-        )
-
-    def get_spatial_grid(
-        self,
-        name: str,
-        *,
-        group_key: str | None = None,
-    ) -> SpatialGrid | RuntimeSliceAlignedValues[SpatialGrid]:
-        records = self.artifact_input_records(name, SpatialGridArtifactType)
-        return cast(
-            SpatialGrid | RuntimeSliceAlignedValues[SpatialGrid],
-            self._artifact_input(
-                name,
-                SpatialGridArtifactType,
-            ).composed_value(records),
         )
 
     def _record_native_value(

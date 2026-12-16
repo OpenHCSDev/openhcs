@@ -27,7 +27,6 @@ from openhcs.interop.cellprofiler.parser_models import (
     _ImagePlaneDetailsRow,
     _ImagePlaneDetailsTable,
 )
-import csv
 
 logger = logging.getLogger(__name__)
 
@@ -269,14 +268,6 @@ class CPPipeParser:
     def _csv_image_plane_row(self, line: str) -> list[str]:
 
         return next(csv.reader([line]))
-
-    def get_module_by_name(self, name: str) -> ModuleBlock | None:
-        """Get a module by name (case-insensitive)."""
-        name_lower = name.lower()
-        for module in self.modules:
-            if module.name.lower() == name_lower:
-                return module
-        return None
 
     def get_enabled_modules(self) -> list[ModuleBlock]:
         """Get only enabled modules."""

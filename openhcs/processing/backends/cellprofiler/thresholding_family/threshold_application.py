@@ -26,7 +26,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_glob
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE,
-    CELLPROFILER_THRESHOLD_SMOOTHING_TRUNCATE_SIGMAS,
     SCIPY_CONSTANT_BOUNDARY_MODE,
     _masked_kernel_convolution_2d_numba,
     _threshold_smoothing_kernel,
@@ -112,22 +111,6 @@ class ThresholdApplicationSmoothing:
     @property
     def enabled(self) -> bool:
         return self.sigma > 0.0
-
-    @staticmethod
-    @lru_cache(maxsize=32)
-    def gaussian_kernel_1d(sigma: float) -> np.ndarray:
-        sigma_value = float(sigma)
-        if sigma_value <= 0.0:
-            return np.ones((1,), dtype=np.float64)
-        radius = max(
-            1,
-            int(round(CELLPROFILER_THRESHOLD_SMOOTHING_TRUNCATE_SIGMAS * sigma_value)),
-        )
-        coordinates = np.arange(-radius, radius + 1, dtype=np.float64)
-        kernel = np.exp(-0.5 * (coordinates / sigma_value) ** 2)
-        kernel /= np.sum(kernel)
-        kernel.setflags(write=False)
-        return kernel
 
     def gaussian_filter(self, array: np.ndarray) -> np.ndarray:
         array_data = np.asarray(array)

@@ -156,13 +156,6 @@ class NeuriteTopologyClass(ABC, metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def value_table(cls) -> dict[str, int]:
-        return {
-            member.class_name(): int(value)
-            for value, member in sorted(cls.__registry__.items())
-        }
-
-    @classmethod
     def render(
         cls, topology: _TopologyResult, cell_body_labels: np.ndarray,
     ) -> np.ndarray:
