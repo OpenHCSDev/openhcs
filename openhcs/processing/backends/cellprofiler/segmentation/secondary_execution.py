@@ -51,6 +51,8 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
+from arraypipe.util.numba_runtime import njit
+from dataclasses import dataclass
 
 
 def normalize_secondary_inputs(
@@ -129,6 +131,7 @@ def _secondary_seed_labels(
         is_touching_lookup,
     )
 
+@njit(cache=True)
 def _secondary_seed_label_filter_numba(
     unedited_labels: np.ndarray, final_labels: np.ndarray, is_touching_edge: np.ndarray
 ) -> np.ndarray:
@@ -163,6 +166,7 @@ def _filter_labels(labels_out: np.ndarray, primary_labels: np.ndarray) -> np.nda
         max_out,
     )
 
+@njit(cache=True)
 def _filter_labels_numba(
     labels_out: np.ndarray, aligned_primary: np.ndarray, max_out: int
 ) -> np.ndarray:
@@ -215,6 +219,7 @@ IdentifySecondaryObjectsReplacementPrimaryOutput: TypeAlias = Tuple[
     ObjectLabelValue,
 ]
 
+@dataclass(frozen=True)
 class IdentifySecondaryObjectsExecution:
     """Typed result shared by the two exact public output ABIs."""
 

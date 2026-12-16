@@ -55,6 +55,7 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
 CropBoundaryPair = tuple[int | None, int | None] | None
 
+@dataclass(frozen=True, slots=True)
 class CropMeasurement:
     """Measurements from one Crop invocation."""
 
@@ -63,6 +64,7 @@ class CropMeasurement:
     area_retained: int
     fraction_retained: float
 
+@dataclass(frozen=True, slots=True)
 class CropSpatialBounds:
     """Spatial context for a crop output in the parent image domain."""
 

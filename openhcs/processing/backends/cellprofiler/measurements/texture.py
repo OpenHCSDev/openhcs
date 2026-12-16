@@ -70,6 +70,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from skimage.exposure import rescale_intensity
 from skimage.util import img_as_ubyte
+from arraypipe.util.numba_runtime import njit
 
 
 ObjectIntensityCrops = tuple[np.ndarray, tuple[np.ndarray, ...]]
@@ -160,6 +161,7 @@ class NativeNumpyHaralickTextureBackendStrategy(NativeNumpyBackend, HaralickText
             dtype=np.float64,
         )
 
+@njit(cache=True)
 def _max_value_2d_numba(values: np.ndarray) -> int:
     height, width = values.shape
     max_value = 0
@@ -170,6 +172,7 @@ def _max_value_2d_numba(values: np.ndarray) -> int:
                 max_value = value
     return max_value
 
+@njit(cache=True)
 def _object_bounding_boxes_numba(labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     height, width = labels.shape
     max_label = _max_value_2d_numba(labels)
@@ -208,6 +211,7 @@ def _object_bounding_boxes_numba(labels: np.ndarray) -> tuple[np.ndarray, np.nda
         index += 1
     return (object_labels, boxes)
 
+@njit(cache=True)
 def _haralick_2d_cooccurrence_matrices_numba(
     image: np.ndarray, distance: int
 ) -> np.ndarray:
@@ -235,6 +239,7 @@ def _haralick_2d_cooccurrence_matrices_numba(
                 cmat[b, a] += 1
     return matrices
 
+@njit(cache=True)
 def _haralick_entropy_numba(values: np.ndarray) -> float:
     """Compute base-two entropy with zero-probability terms excluded."""
     result = 0.0
@@ -243,6 +248,7 @@ def _haralick_entropy_numba(values: np.ndarray) -> float:
             result -= p * np.log2(p)
     return result
 
+@njit(cache=True)
 def _haralick_features_numba(cmats: np.ndarray, ignore_zeros: bool) -> np.ndarray:
     """Compute the thirteen default mahotas features without Python array setup.
 

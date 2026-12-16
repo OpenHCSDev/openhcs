@@ -30,6 +30,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _histogram_entropy_numba,
     _threshold_weighted_variance_from_sums,
 )
+from arraypipe.util.numba_runtime import njit
 
 
 class QuantizedThresholdDiagnosticContext(NamedTuple):
@@ -49,6 +50,7 @@ class QuantizedThresholdCodebook(NamedTuple):
     codes: np.ndarray
     values: np.ndarray
 
+@njit(cache=True)
 def _populate_quantized_threshold_codebook_numba(
     image: np.ndarray,
     scale: int,
@@ -132,6 +134,7 @@ def quantized_threshold_diagnostic_context(
         entropy_log_delta_values=np.log2(entropy_values + delta),
     )
 
+@njit(cache=True, inline="always")
 def _numpy_uniform_histogram_bin_index_numba(
     value: float,
     lower: float,
@@ -153,6 +156,7 @@ def _numpy_uniform_histogram_bin_index_numba(
         bin_index += 1
     return bin_index
 
+@njit(cache=True, inline="always")
 def _producer_dtype_clamped_entropy_logs_numba(
     minval: float,
     values: np.ndarray,
@@ -172,6 +176,7 @@ def _producer_dtype_clamped_entropy_logs_numba(
     typed_scalars[1] = math.log2(float(clipped_plus_delta))
     return float(typed_scalars[0]), float(typed_scalars[1])
 
+@njit(cache=True)
 def _threshold_diagnostics_box_quantized_numba(
     context: QuantizedThresholdDiagnosticContext,
     y0: int,

@@ -37,8 +37,10 @@ from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernel_pri
     _smooth_image_for_declumping_numba,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _convex_hull_image_numba(mask: np.ndarray) -> np.ndarray:
     height, width = mask.shape
     output = np.zeros((height, width), dtype=np.bool_)
@@ -68,6 +70,7 @@ def _convex_hull_image_numba(mask: np.ndarray) -> np.ndarray:
     _paint_convex_hull_mask_numba(output, hull_y, hull_x, hull_count)
     return output
 
+@njit(cache=True)
 def _collect_convex_hull_diamond_extreme_points_numba(
     mask: np.ndarray,
     min_col_by_row: np.ndarray,
@@ -111,6 +114,7 @@ def _collect_convex_hull_diamond_extreme_points_numba(
             point_count += 1
     return point_count
 
+@njit(cache=True)
 def _add_convex_hull_diamond_vertex_numba(
     min_col_by_row: np.ndarray, max_col_by_row: np.ndarray, row2: int, col2: int
 ) -> None:
@@ -120,6 +124,7 @@ def _add_convex_hull_diamond_vertex_numba(
     if col2 > max_col_by_row[row_index]:
         max_col_by_row[row_index] = col2
 
+@njit(cache=True)
 def _paint_convex_hull_mask_numba(
     output: np.ndarray, hull_y: np.ndarray, hull_x: np.ndarray, hull_count: int
 ) -> None:
@@ -197,16 +202,19 @@ def _paint_convex_hull_mask_numba(
             if inside:
                 output[y, x] = True
 
+@njit(cache=True)
 def _ceil_div2_numba(value: int) -> int:
     if value >= 0:
         return (value + 1) // 2
     return value // 2
 
+@njit(cache=True)
 def _floor_div2_numba(value: int) -> int:
     if value >= 0:
         return value // 2
     return -((-value + 1) // 2)
 
+@njit(cache=True)
 def _paint_convex_hull_line_mask_numba(
     output: np.ndarray,
     y0: int,

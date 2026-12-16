@@ -51,6 +51,7 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 import scipy.ndimage
 from skimage.morphology import remove_small_holes
 from skimage.morphology import skeletonize
+from dataclasses import dataclass
 
 
 SeedObjectLabelsInput = Annotated[
@@ -63,6 +64,7 @@ SeedObjectLabelsInput = Annotated[
 
 EIGHT_NEIGHBOR_KERNEL = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], dtype=np.uint8)
 
+@dataclass(frozen=True, slots=True)
 class SkeletonMeasurement(MeasurementFeatureRecord):
     """Measurements from skeleton analysis."""
 
@@ -70,6 +72,7 @@ class SkeletonMeasurement(MeasurementFeatureRecord):
     branches: int
     endpoints: int
 
+@dataclass(frozen=True, slots=True)
 class ObjectSkeletonMeasurement(ObjectSliceMeasurementFieldsMixin):
     """Measurements for skeleton branching structures per seed object."""
 
@@ -78,6 +81,7 @@ class ObjectSkeletonMeasurement(ObjectSliceMeasurementFieldsMixin):
     number_branch_ends: int
     total_skeleton_length: float
 
+@dataclass(frozen=True, slots=True)
 class ObjectSkeletonSliceResult:
     """Measurements and the exact CellProfiler branchpoint visualization."""
 

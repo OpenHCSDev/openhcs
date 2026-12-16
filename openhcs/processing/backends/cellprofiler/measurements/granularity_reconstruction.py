@@ -23,8 +23,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumpyDefaultBackend,
     OpenCVNumpyBackend,
 )
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _granularity_reconstruction_radius_one_numba(
     seed: np.ndarray,
     mask: np.ndarray,
@@ -41,6 +43,7 @@ def _granularity_reconstruction_radius_one_numba(
         queued,
     )
 
+@njit(cache=True)
 def _granularity_reconstruction_radius_one_numba_with_queue(
     seed: np.ndarray,
     mask: np.ndarray,
@@ -168,6 +171,7 @@ def _granularity_reconstruction_radius_one_numba_with_queue(
             )
     return output
 
+@njit(cache=True)
 def _granularity_reconstruction_can_raise_any_neighbor(
     output: np.ndarray,
     mask: np.ndarray,
@@ -200,6 +204,7 @@ def _granularity_reconstruction_can_raise_any_neighbor(
         and output[row, column + 1] < mask[row, column + 1]
     )
 
+@njit(cache=True)
 def _granularity_reconstruction_update_neighbor(
     output: np.ndarray,
     mask: np.ndarray,
@@ -231,6 +236,7 @@ def _granularity_reconstruction_update_neighbor(
         queue_capacity,
     )
 
+@njit(cache=True)
 def _granularity_reconstruction_enqueue(
     queue_rows: np.ndarray,
     queue_cols: np.ndarray,

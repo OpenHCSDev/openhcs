@@ -14,6 +14,7 @@ from openhcs.processing.backends.enhance.flatfield import (
     FlatfieldCorrectionMode,
     run_low_rank_flatfield_correction,
 )
+from arraypipe.memory import numpy as numpy_func
 
 
 def _validate_numpy_array(array: Any, name: str = "input") -> None:
@@ -31,6 +32,7 @@ def _low_rank_approximation(matrix: np.ndarray, rank: int = 3) -> np.ndarray:
     singular_values[rank:] = 0
     return (u_mat * singular_values) @ vh_mat
 
+@numpy_func
 def basic_flatfield_correction_numpy(
     image: np.ndarray,
     *,

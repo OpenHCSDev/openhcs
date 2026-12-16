@@ -57,8 +57,10 @@ from openhcs.domains.microscopy.roi.targets import (
     roi_emits_variable_component_planes,
 )
 from polystore.roi import extract_rois_from_labeled_mask
+from dataclasses import dataclass
 
 
+@dataclass(frozen=True)
 class ROIOutput(Output):
     """A rendered ROI carries a geometric domain, not an image pixel axis."""
 
@@ -100,6 +102,7 @@ class ROIOutput(Output):
             metadata, image_fields,
         )
 
+@dataclass(frozen=True)
 class PointROIOutput(ROIOutput):
     """A point archive's represented source domain is geometric, not pixel planes."""
 

@@ -53,8 +53,10 @@ from openhcs.runtime.napari.napari_viewer_models import (
     napari_json_scalar,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer
+from dataclasses import dataclass
 
 
+@dataclass(frozen=True)
 class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     """Shared projection of live Napari route and component stores."""
 

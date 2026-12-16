@@ -21,6 +21,7 @@ from openhcs.interop.cellprofiler.setting_names import setting_names
 from openhcs.interop.cellprofiler.settings_binder import (
     RepeatedRuntimeParameterBindingFields,
 )
+from dataclasses import dataclass
 
 
 _CELLPROFILER_SOURCE_BINDING_RULE = (
@@ -53,6 +54,7 @@ _CELLPROFILER_PATTERN_COMPATIBILITY_PREFIX = (
     "unless declarations and compile-time invocation contracts explicitly allow it."
 )
 
+@dataclass(frozen=True, slots=True)
 class CellProfilerArtifactBindingSummary(RepeatedRuntimeParameterBindingFields):
     """One module-owned setting that declares a compile-time artifact term."""
 
@@ -61,6 +63,7 @@ class CellProfilerArtifactBindingSummary(RepeatedRuntimeParameterBindingFields):
     setting_names: tuple[str, ...]
     parameter_name: str
 
+@dataclass(frozen=True, slots=True)
 class CellProfilerModuleDeclarationSummary:
     module_name: str
     declaration_class: str
@@ -70,6 +73,7 @@ class CellProfilerModuleDeclarationSummary:
     artifact_bindings: tuple[CellProfilerArtifactBindingSummary, ...] = ()
     exact_artifact_contract_requires_compilation: bool = True
 
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CellProfilerFunctionRuntimeContractSummary(FunctionRuntimeContractSummary):
     """Runtime contract summary specialized for CellProfiler-backed callables."""
 

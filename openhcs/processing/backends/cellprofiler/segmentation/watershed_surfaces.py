@@ -136,6 +136,7 @@ def _sparse_connected_peak_markers_3d(
         int(connectivity_array.shape[2]) // 2,
     )
 
+@njit(cache=True)
 def _sparse_connected_peak_markers_3d_numba(
     coords: np.ndarray,
     z_count: int,
@@ -188,6 +189,7 @@ def _sparse_connected_peak_markers_3d_numba(
         labels[coords[index, 0], coords[index, 1], coords[index, 2]] = label
     return (labels, label_count)
 
+@njit(cache=True)
 def _sparse_peak_find_root(parents: np.ndarray, index: int) -> int:
     root = index
     while parents[root] != root:
@@ -203,6 +205,7 @@ def _footprint_offsets_3d(footprint: np.ndarray) -> np.ndarray:
     offsets = np.argwhere(footprint).astype(np.int64) - center
     return np.ascontiguousarray(offsets[np.any(offsets != 0, axis=1)])
 
+@njit(cache=True)
 def _cellprofiler4_regional_maxima_from_candidates_3d_numba(
     image: np.ndarray, candidates: np.ndarray, offsets: np.ndarray
 ) -> np.ndarray:

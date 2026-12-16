@@ -58,8 +58,10 @@ from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUR
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     MeasurementTablesRuntimeParameter,
 )
+from dataclasses import dataclass
 
 
+@dataclass(frozen=True, slots=True)
 class StatisticsFeatureSeries:
     """One eligible prior feature reduced to one value per image slice."""
 

@@ -51,6 +51,7 @@ from openhcs.interop.cellprofiler.runtime.runtime_profile import (
 )
 
 
+@dataclass(frozen=True, slots=True)
 class RuntimeRelationshipPlaneRecord:
     """Relationship record projected onto one runtime label plane."""
 
@@ -65,6 +66,7 @@ class RuntimeRelationshipPlaneRecord:
             return tuple((self.plane_index for _source_id in relationship.payload.source_ids))
         return relationship.payload.slice_indices_for_label_planes(owner.label_plane_count)
 
+@dataclass(frozen=True, slots=True)
 class RelationshipPlaneProjectionResolution:
     """Typed result for projecting relationship values onto label planes."""
 
@@ -83,6 +85,7 @@ class RelationshipPlaneProjectionResolution:
             cls, label_plane_count, relationship_name, RuntimeRelationshipPlaneRecord
         )
 
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ObjectLabelMeasurementSliceRequest(RuntimeObjectSliceMeasurementQuery):
     """Complete context for one label-aligned object-measurement vector query."""
 
@@ -244,6 +247,7 @@ class ObjectLabelMeasurementSliceRequest(RuntimeObjectSliceMeasurementQuery):
             ).values_for_labels(self.labels)
         return object_label_values_cache.store_value(query, values)
 
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RelationshipChildCountLabelMeasurement(ObjectLabelMeasurementSliceRequest):
     """Resolve label-aligned child-count vectors from relationship artifacts."""
 

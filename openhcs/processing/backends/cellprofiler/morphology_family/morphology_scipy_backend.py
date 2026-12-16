@@ -26,6 +26,8 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
 from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
 from skimage.morphology.footprints import mirror_footprint
 from skimage.morphology.footprints import pad_footprint
+from arraypipe.util.numba_runtime import njit
+from functools import lru_cache
 
 
 SCIPY_CONSTANT_BOUNDARY_MODE = "constant"
@@ -309,6 +311,7 @@ def _scipy_declumping_seed_points(
         )
     return morphology.shrink_components_to_seed_points(maxima)
 
+@lru_cache(maxsize=128)
 def _declumping_resize_coordinates(
     target_shape: tuple[int, int], divisor: float
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -382,12 +385,14 @@ def _scipy_relabel_sequential(labels: np.ndarray) -> tuple[np.ndarray, int]:
 
 
 
+@njit(cache=True)
 def _find_root(parents, run):
     while parents[run] != run:
         parents[run] = parents[parents[run]]
         run = parents[run]
     return run
 
+@njit(cache=True)
 def _unite_runs(parents, left_run, right_run):
     root_a = _find_root(parents, left_run)
     root_b = _find_root(parents, right_run)
@@ -396,6 +401,7 @@ def _unite_runs(parents, left_run, right_run):
     elif root_b < root_a:
         parents[root_a] = root_b
 
+@njit(cache=True)
 def equal_value_components_numba(labels: np.ndarray) -> np.ndarray:
     """Label 26-connected equal values; x runs preserve scan-first numbering."""
     depth, height, width = labels.shape

@@ -23,6 +23,7 @@ from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDisplayRanges,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
+from dataclasses import dataclass
 
 
 def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
@@ -61,6 +62,7 @@ def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, 
         max_width = max(max_width, width)
     return max_height, max_width
 
+@dataclass(frozen=True)
 class FijiImageStackBuilder:
     """Create an ImageJ ImageStack from typed Fiji image planes."""
 

@@ -45,6 +45,7 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     sorted_three_class_otsu_thresholds,
 )
+from arraypipe.util.numba_runtime import njit
 
 
 def _native_laplacian_of_gaussian(
@@ -94,6 +95,7 @@ def _native_kirsch(image: np.ndarray) -> np.ndarray:
         compass = compass[-1:] + compass[:-1]
     return result
 
+@njit(cache=True)
 def _sobel_numba_kernel(
     image: np.ndarray,
     mask: np.ndarray,
@@ -140,6 +142,7 @@ def _sobel_numba_kernel(
                 output[row, col] = vertical
     return output
 
+@njit(cache=True)
 def _full_sobel_neighborhood_is_valid(mask: np.ndarray, row: int, col: int) -> bool:
     for mask_row in range(row - 1, row + 2):
         for mask_col in range(col - 1, col + 2):

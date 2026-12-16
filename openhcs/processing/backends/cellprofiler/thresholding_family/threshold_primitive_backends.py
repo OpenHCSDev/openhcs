@@ -29,6 +29,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _triangle_threshold_numba,
     _yen_threshold_numba,
 )
+from arraypipe.util.numba_runtime import njit
 
 
 CELLPROFILER_LI_TOLERANCE = 0.5 / 65536.0
@@ -43,6 +44,7 @@ def _finite_flat(
         return np.ascontiguousarray(flat)
     return np.ascontiguousarray(flat[finite], dtype=dtype)
 
+@njit(cache=True)
 def _log_transform_numba(
     values: np.ndarray,
 ) -> tuple[np.ndarray, float, float, float]:
@@ -86,6 +88,7 @@ def _log_transform_numba(
         transformed[index] = (math.log(value) - log_min) / denominator
     return transformed, noise_min, log_min, log_max
 
+@njit(cache=True)
 def _inverse_log_transform_numba(
     values: np.ndarray,
     log_min: float,
@@ -97,6 +100,7 @@ def _inverse_log_transform_numba(
         output[index] = np.float32(math.exp(log_min + float(values[index]) * scale))
     return output
 
+@njit(cache=True)
 def _mad_numba(values: np.ndarray) -> float:
     if values.size == 0:
         return 0.0
@@ -108,6 +112,7 @@ def _mad_numba(values: np.ndarray) -> float:
     deviations = np.sort(deviations)
     return _median_sorted_numba(deviations)
 
+@njit(cache=True)
 def _median_sorted_numba(sorted_values: np.ndarray) -> float:
     size = sorted_values.size
     if size == 0:
@@ -117,6 +122,7 @@ def _median_sorted_numba(sorted_values: np.ndarray) -> float:
         return float(sorted_values[middle])
     return (float(sorted_values[middle - 1]) + float(sorted_values[middle])) / 2.0
 
+@njit(cache=True)
 def _li_tolerance_numba(values: np.ndarray) -> float:
     tolerance = CELLPROFILER_LI_TOLERANCE
     if values.size < 2:
@@ -137,6 +143,7 @@ def _li_tolerance_numba(values: np.ndarray) -> float:
         return half_diff
     return tolerance
 
+@njit(cache=True)
 def _li_threshold_numba(values: np.ndarray, tolerance: float) -> float:
     if values.size == 0:
         return 0.0

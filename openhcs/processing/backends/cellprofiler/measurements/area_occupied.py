@@ -136,6 +136,7 @@ class OperandChoice(CellProfilerLiteralEnumMixin, Enum):
         """Advance the iterator matching this operand kind."""
         return next(self.choose(binary_value=binary_iter, objects_value=objects_iter))
 
+@dataclass(frozen=True, slots=True)
 class AreaOccupiedRow(RuntimeSliceInvariantValue):
     """One authoritative AreaOccupied operand and artifact-identity row."""
 
@@ -159,6 +160,7 @@ class AreaOccupiedRowsRuntimeParameter(KeywordRuntimeParameter):
     annotation_type = Sequence[AreaOccupiedRow]
     parameter_default = ()
 
+@dataclass
 class AreaOccupiedMeasurement(MeasurementFeatureRecord):
     """Measurements for area occupied analysis."""
 
@@ -233,6 +235,7 @@ def _label_plane_area_and_perimeter(labels: np.ndarray) -> tuple[float, float]:
     labels_array = object_label_dense_array(labels, dtype=np.int32)
     return label_area_and_rounded_perimeter_2d(labels_array)
 
+@dataclass(frozen=True, slots=True, kw_only=True)
 class VolumeOccupiedMeasurement:
     """Measurements for volume occupied analysis (3D)."""
 

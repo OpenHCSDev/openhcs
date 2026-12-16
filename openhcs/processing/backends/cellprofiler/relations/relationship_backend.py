@@ -27,8 +27,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
+from arraypipe.util.numba_runtime import njit
 
 
+@njit(cache=True)
 def _relate_sparse_ijv_children_to_parents_numba(
     parent_ijv: np.ndarray, child_ijv: np.ndarray, child_count: int, parent_count: int
 ) -> np.ndarray:
@@ -76,6 +78,7 @@ def _relate_sparse_ijv_children_to_parents_numba(
         child_position = child_end
     return _parents_of_from_overlap_counts_numba(counts, child_count, parent_count)
 
+@njit(cache=True)
 def _sparse_ijv_linear_coordinates(
     rows: np.ndarray, peer_rows: np.ndarray
 ) -> np.ndarray:
@@ -94,6 +97,7 @@ def _sparse_ijv_linear_coordinates(
         linear[index] = int(rows[index, 0]) + dim_y * int(rows[index, 1])
     return linear
 
+@njit(cache=True)
 def _relate_children_to_parents_numba(
     parent_labels: np.ndarray,
     child_labels: np.ndarray,
@@ -115,6 +119,7 @@ def _relate_children_to_parents_numba(
                 counts[child_id, parent_id] += 1
     return _parents_of_from_overlap_counts_numba(counts, child_count, parent_count)
 
+@njit(cache=True)
 def _parents_of_from_overlap_counts_numba(
     counts: np.ndarray, child_count: int, parent_count: int
 ) -> np.ndarray:
@@ -130,6 +135,7 @@ def _parents_of_from_overlap_counts_numba(
         parents_of[child_id - 1] = best_parent
     return parents_of
 
+@njit(cache=True)
 def _calculate_centroid_distances_numba(
     parent_labels: np.ndarray,
     child_labels: np.ndarray,
@@ -165,6 +171,7 @@ def _calculate_centroid_distances_numba(
                 )
     return distances
 
+@njit(cache=True)
 def _is_inner_boundary_pixel(
     labels: np.ndarray, row: int, col: int, label_id: int
 ) -> bool:
@@ -179,6 +186,7 @@ def _is_inner_boundary_pixel(
         return True
     return False
 
+@njit(cache=True)
 def _calculate_minimum_distances_numba(
     parent_labels: np.ndarray,
     child_labels: np.ndarray,

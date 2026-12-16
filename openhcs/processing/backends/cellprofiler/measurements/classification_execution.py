@@ -45,6 +45,7 @@ from openhcs.processing.backends.cellprofiler.measurements.classification_types 
     SingleMeasurementClassificationRule,
     classification_threshold,
 )
+from arraypipe.util.numba_runtime import njit
 
 
 class ObjectClassificationBackendStrategy(
@@ -98,6 +99,7 @@ def object_classification_backend(
         MemoryType.NUMPY, backend_provider=backend_provider
     )
 
+@njit(cache=True)
 def _mean_intensity_values_numba(
     labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
 ) -> np.ndarray:
@@ -124,6 +126,7 @@ def _mean_intensity_values_numba(
             values[i] = sums[label] / counts[label]
     return values
 
+@njit(cache=True)
 def _apply_object_bins_numba(
     labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
 ) -> np.ndarray:
