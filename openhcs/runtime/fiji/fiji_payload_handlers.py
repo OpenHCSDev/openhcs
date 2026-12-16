@@ -10,11 +10,6 @@ from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import TransportMode, ZMQConfig
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.fiji.fiji_batch_settlement import (
-    add_fiji_rois,
-    get_fiji_roi_manager,
-    show_fiji_roi_manager,
-)
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiViewerServerLaunchConfig,
@@ -32,7 +27,6 @@ from arraypipe.runtime.viewer.viewer_control_actions import ViewerServerPort
 from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from openhcs.application import OpenHCS
-from openhcs.runtime.fiji.fiji_window_state import FijiWindowRegistry
 from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiControlAction,
@@ -58,13 +52,8 @@ from arraypipe.axes.viewer_component_system import (
 )
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 from zmqruntime.messages import ImageTransferIdentity
-from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_payload_plane_expander import (
     copy_fiji_shared_memory_items,
-)
-from openhcs.runtime.fiji.fiji_window_state import (
-    FijiWindowItemProjection,
-    FijiWindowProcessingRequest,
 )
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiBatchProcessingContext,
@@ -74,6 +63,451 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
 )
 
 from contextlib import AbstractContextManager
+
+from arraypipe.execution.viewer_contract_types import (
+    SettlementComplete,
+)
+from arraypipe.runtime.viewer.viewer_control_protocol import (
+    SettlementFailed,
+    SettlementRunning,
+)
+
+from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from arraypipe.axes.viewer_component_coordinates import ComponentValue
+from polystore.streaming.receivers.core import GroupedWindowItems
+from openhcs.runtime.fiji.fiji_payload_plane_expander import expand_fiji_payload_items
+from openhcs.runtime.fiji.fiji_wire_models import (
+    FijiDimensionComponents,
+    FijiDimensionValues,
+    FijiFixedLabels,
+)
+from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
+
+logger = logging.getLogger(__name__)
+
+@dataclass(frozen=True)
+class FijiWindowProcessingRequest(FijiDisplayItemContext):
+    """Inputs for processing one Fiji window projection."""
+
+    window_key: str
+    projection: FijiWindowItemProjection
+
+    @property
+    def items(self) -> list[FijiWireItem]:
+        return self.projection.windows[self.window_key]
+
+    @property
+    def coordinate_components(
+        self,
+    ) -> tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]:
+        return self.projection.coordinate_components
+
+    @property
+    def fixed_labels(self) -> FijiFixedLabels:
+        return self.projection.fixed_window_labels[self.window_key]
+
+@dataclass(frozen=True)
+class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
+    """Fiji-owned bridge from component layout to windowed item processing."""
+
+    coordinate_components: tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]
+    component_value_counts: tuple[tuple[str, int], ...]
+
+    @classmethod
+    def from_items(
+        cls,
+        items: Sequence[FijiWireItem],
+        component_axis_semantics: ViewerComponentAxisSemantics,
+    ) -> FijiWindowItemProjection:
+        projected_items = expand_fiji_payload_items(
+            items,
+            declared_axes=component_axis_semantics.layout.declared_axes,
+        )
+        layout = component_axis_semantics.layout
+        projection = layout.group_window_payload_providers(
+            projected_items,
+            window_slot=FijiSlots.Window,
+        )
+        return cls(
+            window_components=projection.window_components,
+            coordinate_components=(
+                layout.components_in(FijiSlots.HyperstackChannel),
+                layout.components_in(FijiSlots.HyperstackSlice),
+                layout.components_in(FijiSlots.HyperstackFrame),
+            ),
+            windows=projection.windows,
+            fixed_window_labels=projection.fixed_window_labels,
+            component_value_counts=component_axis_semantics.component_value_counts(
+                component_axis_semantics.layout.component_order
+            ),
+        )
+
+    def log_summary(self) -> None:
+        logger.info(
+            "🔍 FIJI SERVER: Component cardinality: %s",
+            list(self.component_value_counts),
+        )
+        logger.info("🗂️  FIJI SERVER: Dimension mapping:")
+        logger.info("  WINDOW: %s", self.window_components)
+        c_components, z_components, t_components = self.coordinate_components
+        logger.info("  CHANNEL: %s", c_components)
+        logger.info("  SLICE: %s", z_components)
+        logger.info("  FRAME: %s", t_components)
+
+class FijiWindowState:
+    """Mutable state for one Fiji window/hyperstack identity."""
+
+    __slots__ = (
+        "dimension_storage",
+        "fixed_labels",
+        "image_plus",
+        "images",
+        "roi_group_id",
+        "window_key",
+    )
+
+    def __init__(
+        self,
+        window_key: str,
+        image_plus=None,
+        images: Sequence[FijiImagePayload] = (),
+    ) -> None:
+        self.window_key = window_key
+        self.image_plus = image_plus
+        self.images = list(images)
+        self.dimension_storage: (
+            tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues] | None
+        ) = None
+        self.fixed_labels: FijiFixedLabels = ()
+        self.roi_group_id: int | None = None
+
+    def has_hyperstack(self) -> bool:
+        return self.image_plus is not None
+
+    def is_visible(self) -> bool:
+        if self.image_plus is None:
+            return False
+        try:
+            window = self.image_plus.getWindow()
+            return window is not None and window.isVisible()
+        except (RuntimeError, OSError, TypeError, ValueError):
+            return False
+
+    def close_hyperstack(self) -> None:
+        if self.image_plus is None:
+            return
+        try:
+            self.image_plus.close()
+        except (RuntimeError, OSError, TypeError, ValueError):
+            pass
+        self.image_plus = None
+
+    def for_state_count_with_dimensions(self):
+        """Handle state presence for FijiWindowRegistry.count_with_dimensions."""
+        if self.dimension_storage is not None:
+            return 1
+        return 0
+
+    def group_id(self, owner: FijiWindowRegistry) -> int:
+        """Return or allocate this window's ROI group identifier."""
+        if self.roi_group_id is None:
+            self.roi_group_id = owner.allocate_group_id()
+        return self.roi_group_id
+
+    def store_dimensions(self, coordinates: FijiHyperstackCoordinates) -> None:
+        self.dimension_storage = coordinates.storage()
+
+    def store_fixed_labels(
+        self,
+        fixed_labels: Sequence[tuple[str, ComponentValue]],
+    ) -> None:
+        self.fixed_labels = tuple(fixed_labels)
+
+    def image_list(self) -> list[FijiImagePayload]:
+        return list(self.images)
+
+    def replace_images(self, images: Sequence[FijiImagePayload]) -> None:
+        self.images = list(images)
+
+    def store_hyperstack(
+        self,
+        image_plus,
+        images: Sequence[FijiImagePayload],
+    ) -> None:
+        if self.image_plus is not None and self.image_plus is not image_plus:
+            self.close_hyperstack()
+        self.image_plus = image_plus
+        self.images = list(images)
+
+    def resolve_coordinates(
+        self,
+        current_coordinates: FijiHyperstackCoordinates,
+        log: logging.Logger,
+    ) -> FijiHyperstackCoordinates:
+        stored = self.dimension_storage
+        if stored is None:
+            log.info(
+                "🔬 FIJI SERVER: First batch for window '%s': %dC x %dZ x %dT",
+                self.window_key,
+                len(current_coordinates.c.values),
+                len(current_coordinates.z.values),
+                len(current_coordinates.t.values),
+            )
+            return current_coordinates
+        coordinates = current_coordinates.merge_storage(stored)
+        expanded = (
+            len(coordinates.c.values) > len(stored.c)
+            or len(coordinates.z.values) > len(stored.z)
+            or len(coordinates.t.values) > len(stored.t)
+        )
+        if expanded:
+            log.info(
+                "🔬 FIJI SERVER: Expanded dimensions for window '%s': %d→%dC, %d→%dZ, %d→%dT",
+                self.window_key,
+                len(stored.c),
+                len(coordinates.c.values),
+                len(stored.z),
+                len(coordinates.z.values),
+                len(stored.t),
+                len(coordinates.t.values),
+            )
+        else:
+            log.info(
+                "🔬 FIJI SERVER: Reusing stored dimension values for window '%s'",
+                self.window_key,
+            )
+        return coordinates
+
+class FijiWindowRegistry:
+    """Own Fiji window state and keep window-scoped identities consistent."""
+
+    def __init__(self) -> None:
+        self._states: dict[str, FijiWindowState] = {}
+        self._next_group_id = 1
+
+    def state(self, window_key: str) -> FijiWindowState:
+        if window_key not in self._states:
+            self._states[window_key] = FijiWindowState(window_key)
+        return self._states[window_key]
+
+    def open_hyperstack(self, window_key: str):
+        state = self._states.get(window_key)
+        if state is None or not state.has_hyperstack():
+            return None
+        if state.is_visible():
+            return state.image_plus
+        self.remove(window_key, close_hyperstack=False)
+        return None
+
+    def fixed_labels(self, window_key: str) -> FijiFixedLabels:
+        state = self._states.get(window_key)
+        return () if state is None else state.fixed_labels
+
+    def remove(self, window_key: str, *, close_hyperstack: bool = True) -> None:
+        state = self._states.pop(window_key, None)
+        if state is not None and close_hyperstack:
+            state.close_hyperstack()
+
+    def allocate_group_id(self) -> int:
+        group_id = self._next_group_id
+        self._next_group_id += 1
+        return group_id
+
+    def count_with_dimensions(self) -> int:
+        return sum(state.for_state_count_with_dimensions() for state in self._states.values())
+
+    def clear_dimensions_and_labels(self) -> None:
+        for state in self._states.values():
+            state.dimension_storage = None
+            state.fixed_labels = ()
+
+
+logger = logging.getLogger(__name__)
+
+@dataclass(slots=True)
+class FijiBatchSettlementState:
+    """Own queued and active Fiji display-batch settlement progress."""
+
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+    _pending_item_count: int = 0
+    _active_update: bool = False
+    _active_item_count: int = 0
+    _completed_update_count: int = 0
+    _total_update_count: int = 0
+    _active_route: str | None = None
+    _active_route_work_unit_count: int = 0
+    _route_serial: int = 0
+    _failure_message: str | None = None
+
+    def queue_items(self, item_count: int) -> None:
+        """Record exact pending items independently of debounce drain timing."""
+
+        if item_count <= 0:
+            raise ValueError("Fiji settlement queue item count must be positive.")
+        with self._lock:
+            self._pending_item_count += item_count
+            self._total_update_count += item_count
+
+    def begin_pending_update(self, item_count: int) -> str:
+        """Claim the exact pending debounce aggregate for native processing."""
+
+        if item_count <= 0:
+            raise ValueError("Fiji settlement active item count must be positive.")
+        with self._lock:
+            if self._active_update:
+                raise RuntimeError(
+                    f"Fiji settlement route {self._active_route!r} is already active."
+                )
+            if item_count > self._pending_item_count:
+                raise RuntimeError(
+                    f"Fiji settlement cannot claim {item_count} item(s); only "
+                    f"{self._pending_item_count} are pending."
+                )
+            self._pending_item_count -= item_count
+            self._active_update = True
+            self._active_item_count = item_count
+            self._route_serial += 1
+            self._active_route = f"fiji-display-batch-{self._route_serial}"
+            self._active_route_work_unit_count = 0
+            return self._active_route
+
+    def complete_work_unit(self, route: str) -> None:
+        """Record one bounded native Fiji work unit."""
+        with self._lock:
+            self._require_active(route)
+            self._active_route_work_unit_count += 1
+
+    def complete_route(self, route: str) -> None:
+        """Release one successfully rendered debounce aggregate."""
+        with self._lock:
+            self._require_active(route)
+            self._active_update = False
+            self._completed_update_count += self._active_item_count
+            self._active_item_count = 0
+            self._active_route = None
+            self._active_route_work_unit_count = 0
+
+    def fail_route(self, route: str, error: Exception) -> None:
+        """Retain a terminal native-rendering failure for settle callers."""
+        with self._lock:
+            self._require_active(route)
+            self._active_update = False
+            self._active_item_count = 0
+            self._active_route = None
+            self._active_route_work_unit_count = 0
+            self._failure_message = str(error)
+
+    def _require_active(self, route: str) -> None:
+        if not self._active_update or self._active_route != route:
+            raise RuntimeError(
+                f"Cannot advance Fiji settlement route {route!r}; active route "
+                f"is {self._active_route!r}."
+            )
+
+    def progress(self) -> ViewerSettleProgress:
+        """Project the thread-safe Fiji state onto the shared settle contract."""
+
+        with self._lock:
+            if self._failure_message is not None:
+                phase = SettlementFailed
+            elif (
+                self._completed_update_count == self._total_update_count
+                and not self._pending_item_count
+                and not self._active_update
+            ):
+                phase = SettlementComplete
+            else:
+                phase = SettlementRunning
+            return ViewerSettleProgress.classified(
+                phase=phase,
+                completed_update_count=self._completed_update_count,
+                total_update_count=self._total_update_count,
+                active_route=self._active_route,
+                active_route_work_unit_count=(
+                    self._active_route_work_unit_count
+                    if self._active_route is not None
+                    else 0
+                ),
+            )
+
+    def failure_message(self) -> str | None:
+        """Return the retained native-rendering failure, if any."""
+
+        with self._lock:
+            return self._failure_message
+
+    def reset(self) -> None:
+        """Reset terminal settlement state before a new persistent-viewer run."""
+
+        with self._lock:
+            if self._pending_item_count or self._active_update:
+                raise RuntimeError(
+                    "Cannot reset Fiji settlement while display work is pending "
+                    "or active."
+                )
+            self._active_item_count = 0
+            self._completed_update_count = 0
+            self._total_update_count = 0
+            self._active_route = None
+            self._active_route_work_unit_count = 0
+            self._failure_message = None
+
+def _invoke_fiji_on_edt(action: Callable[[], None]) -> None:
+    """Run one bounded ImageJ UI mutation on Swing's event thread."""
+    import scyjava as sj
+
+    try:
+        from jpype import JImplements, JOverride
+    except ImportError:
+        logger.warning(
+            "JPype not available; running Fiji UI work without EDT dispatch."
+        )
+        action()
+        return
+
+    SwingUtilities = sj.jimport("javax.swing.SwingUtilities")
+    if SwingUtilities.isEventDispatchThread():
+        action()
+        return
+
+    @JImplements("java.lang.Runnable")
+    class FijiUiWorkUnit:
+        @JOverride
+        def run(self):
+            action()
+
+    SwingUtilities.invokeAndWait(FijiUiWorkUnit())
+
+def get_fiji_roi_manager():
+    """Create or retrieve the ImageJ ROI manager on the correct thread."""
+    import scyjava as sj
+
+    RoiManager = sj.jimport("ij.plugin.frame.RoiManager")
+    roi_manager = RoiManager.getInstance()
+    if roi_manager is not None:
+        return roi_manager
+
+    roi_manager_holder = [None]
+    _invoke_fiji_on_edt(lambda: roi_manager_holder.__setitem__(0, RoiManager()))
+    return roi_manager_holder[0]
+
+def add_fiji_rois(roi_manager, java_rois: Sequence[object]) -> None:
+    """Apply one bounded ROI-manager mutation on Swing's event thread."""
+
+    def add_work_unit() -> None:
+        for java_roi in java_rois:
+            roi_manager.addRoi(java_roi)
+
+    _invoke_fiji_on_edt(add_work_unit)
+
+def show_fiji_roi_manager(roi_manager) -> None:
+    """Show the ROI manager on Swing's event thread."""
+    _invoke_fiji_on_edt(lambda: roi_manager.setVisible(True))
+
 
 logger = logging.getLogger(__name__)
 
