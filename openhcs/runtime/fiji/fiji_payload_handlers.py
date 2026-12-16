@@ -10,10 +10,6 @@ from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import TransportMode, ZMQConfig
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.fiji.fiji_batch_dispatch import (
-    FijiPayloadHandler,
-    FijiPayloadHandlerRequest,
-)
 from openhcs.runtime.fiji.fiji_batch_settlement import (
     add_fiji_rois,
     get_fiji_roi_manager,
@@ -36,8 +32,6 @@ from arraypipe.runtime.viewer.viewer_control_actions import ViewerServerPort
 from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from openhcs.application import OpenHCS
-from openhcs.runtime.fiji.fiji_batch_dispatch import FijiBatchDispatcher
-from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
 from openhcs.runtime.fiji.fiji_window_state import FijiWindowRegistry
 from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
@@ -55,6 +49,577 @@ from openhcs.runtime.fiji.fiji_wire_models import (
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDisplayRanges,
 )
+
+import json
+import threading
+from arraypipe.axes.viewer_component_system import (
+    ViewerStreamingDataTypeHandler,
+    ViewerStreamingDataTypeHandlerMeta,
+)
+from polystore.streaming.receivers.core import DebouncedBatchEngine
+from zmqruntime.messages import ImageTransferIdentity
+from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
+from openhcs.runtime.fiji.fiji_payload_plane_expander import (
+    copy_fiji_shared_memory_items,
+)
+from openhcs.runtime.fiji.fiji_window_state import (
+    FijiWindowItemProjection,
+    FijiWindowProcessingRequest,
+)
+from openhcs.runtime.fiji.fiji_wire_payloads import (
+    FijiBatchProcessingContext,
+    parse_fiji_batch_wire_message,
+    FijiDisplayItemContext,
+    FijiWireItem,
+)
+
+from contextlib import AbstractContextManager
+
+logger = logging.getLogger(__name__)
+
+def _build_dimension_text_roi(sj, label_text: str):
+    """Build the styled ImageJ TextRoi used for top-left dimension labels."""
+    TextRoi = sj.jimport("ij.gui.TextRoi")
+    Font = sj.jimport("java.awt.Font")
+    Color = sj.jimport("java.awt.Color")
+
+    text_roi = TextRoi(10, 20, label_text)
+    text_roi.setFont(Font("SansSerif", Font.BOLD, 16))
+    text_roi.setFillColor(Color.WHITE)
+    text_roi.setStrokeColor(Color.BLACK)
+    text_roi.setStrokeWidth(2.0)
+    return text_roi
+
+class FijiDimensionOverlayController:
+    """Applies display ranges/LUTs, channel labels, and live dimension overlays to ImagePlus windows."""
+
+    def __init__(
+        self,
+        *,
+        windows: FijiWindowRegistry,
+        hyperstack_lock: AbstractContextManager[object],
+        ij_gateway: Callable[[], object | None],
+    ) -> None:
+        self._windows = windows
+        self._hyperstack_lock = hyperstack_lock
+        self._ij_gateway = ij_gateway
+
+    def apply_display_settings(
+        self,
+        imp,
+        window_key: str,
+        lut_name: str,
+        auto_contrast: bool,
+        nChannels: int,
+        preserved_ranges: FijiDisplayRanges | None = None,
+        skip_auto_contrast: bool = False,
+    ) -> None:
+        """Apply LUT and display settings to ImagePlus."""
+        if preserved_ranges:
+            for c in range(1, min(nChannels, len(preserved_ranges)) + 1):
+                min_val, max_val = preserved_ranges[c - 1]
+                imp.setC(c)
+                imp.setDisplayRange(min_val, max_val)
+            return
+
+        ij = self._ij_gateway()
+        if ij is None:
+            return
+        if lut_name not in ("Grays", "grays") and nChannels == 1:
+            try:
+                ij.IJ.run(imp, lut_name, "")
+            except Exception as e:
+                logger.warning(
+                    f"🔬 FIJI SERVER: Failed to apply LUT {lut_name}: {e}"
+                )
+
+        if auto_contrast and not skip_auto_contrast:
+            try:
+                ij.IJ.run(imp, "Enhance Contrast", "saturated=0.35")
+                logger.info(
+                    f"🔬 FIJI SERVER: ✅ Applied auto-contrast to '{window_key}' "
+                    f"(nChannels={nChannels})"
+                )
+            except Exception as e:
+                logger.warning(
+                    f"🔬 FIJI SERVER: Failed to apply auto-contrast: {e}"
+                )
+
+    def set_dimension_labels(
+        self,
+        imp,
+        coordinates: FijiHyperstackCoordinates,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> None:
+        """Set ImageJ channel label properties from component metadata."""
+        try:
+            logger.info(
+                f"🏷️  FIJI SERVER: _set_dimension_labels called with {len(coordinates.c.values)} channels"
+            )
+            logger.info(
+                f"🏷️  FIJI SERVER: channel axis components = {coordinates.c.components}"
+            )
+            logger.info(
+                f"🏷️  FIJI SERVER: component_names_metadata = {component_names_metadata}"
+            )
+
+            if coordinates.c.components and coordinates.c.values:
+                logger.info(
+                    f"🏷️  FIJI SERVER: Setting labels for {len(coordinates.c.values)} channels"
+                )
+                for idx, channel_tuple in enumerate(
+                    coordinates.c.values, start=1
+                ):
+                    label = coordinates.c.label_for_value(
+                        channel_tuple,
+                        component_names_metadata,
+                        fallback_label=f"{coordinates.c.name.upper()}{idx}",
+                    )
+                    imp.setProperty(f"Label{idx}", label)
+                    logger.info(
+                        f"🏷️  FIJI SERVER: Set channel {idx} label: '{label}' (property key: 'Label{idx}')"
+                    )
+                    verified_label = imp.getProperty(f"Label{idx}")
+                    logger.info(
+                        f"🏷️  FIJI SERVER: Verified channel {idx} label: '{verified_label}'"
+                    )
+        except Exception as e:
+            logger.warning(f"Failed to set dimension labels: {e}", exc_info=True)
+
+    def _apply_dimension_label_overlay(
+        self,
+        sj,
+        window_key: str,
+        imp,
+        coordinates: FijiHyperstackCoordinates,
+        component_names_metadata: ViewerComponentNameMetadata,
+        *,
+        reuse_existing: bool,
+        repaint: bool,
+    ) -> bool:
+        label_text = coordinates.label_text_for_position(
+            imp=imp,
+            component_names_metadata=component_names_metadata,
+            fixed_labels=self._windows.fixed_labels(window_key),
+        )
+        if label_text is None:
+            return False
+        Overlay = sj.jimport("ij.gui.Overlay")
+        text_roi = _build_dimension_text_roi(sj, label_text)
+        overlay = imp.getOverlay() if reuse_existing else None
+        if overlay is None:
+            overlay = Overlay()
+        else:
+            overlay.clear()
+        overlay.add(text_roi)
+        imp.setOverlay(overlay)
+        if repaint:
+            canvas = imp.getCanvas()
+            if canvas is not None:
+                canvas.repaint()
+        return True
+
+    def create_dimension_label_overlay(
+        self,
+        window_key: str,
+        imp,
+        coordinates: FijiHyperstackCoordinates,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> None:
+        """Create an on-screen text overlay showing current dimension labels."""
+        import scyjava as sj
+
+        try:
+            if not self._apply_dimension_label_overlay(
+                sj,
+                window_key,
+                imp,
+                coordinates,
+                component_names_metadata,
+                reuse_existing=True,
+                repaint=False,
+            ):
+                logger.info(
+                    "🏷️  FIJI SERVER: No dimensions to label (no channels/slices/frames)"
+                )
+                return
+            self._add_dimension_change_listener(
+                window_key,
+                imp,
+                coordinates,
+                component_names_metadata,
+            )
+        except Exception as e:
+            logger.error(
+                f"🏷️  FIJI SERVER: Failed to create dimension label overlay: {e}",
+                exc_info=True,
+            )
+
+    def _add_dimension_change_listener(
+        self,
+        window_key: str,
+        imp,
+        coordinates: FijiHyperstackCoordinates,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> None:
+        """Attach scrollbar and window-close listeners to keep overlays and registry in sync."""
+        import jpype
+        import scyjava as sj
+
+        try:
+            def update_overlay():
+                try:
+                    self._apply_dimension_label_overlay(
+                        sj,
+                        window_key,
+                        imp,
+                        coordinates,
+                        component_names_metadata,
+                        reuse_existing=False,
+                        repaint=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"🔄 FIJI SERVER: Error updating overlay: {e}", exc_info=True
+                    )
+
+            window = imp.getWindow()
+            if window is None:
+                logger.warning("🏷️  FIJI SERVER: No window found, cannot add listeners")
+                return
+
+            try:
+                @jpype.JImplements("java.awt.event.AdjustmentListener")
+                class DimensionScrollbarListener:
+                    @jpype.JOverride
+                    def adjustmentValueChanged(self, event):
+                        update_overlay()
+
+                listener = DimensionScrollbarListener()
+                added = []
+
+                logger.info(
+                    f"🏷️  FIJI SERVER: Window type: {type(window).__name__}"
+                )
+                logger.info(
+                    f"🏷️  FIJI SERVER: Hyperstack: {imp.getNChannels()}C x {imp.getNSlices()}Z x {imp.getNFrames()}T"
+                )
+
+                try:
+                    ScrollbarWithLabel = sj.jimport("ij.gui.ScrollbarWithLabel")
+                    components = window.getComponents()
+                    logger.info(
+                        f"🏷️  FIJI SERVER: Window has {len(components)} components"
+                    )
+
+                    scrollbar_count = 0
+                    for i, comp in enumerate(components):
+                        comp_type = type(comp).__name__
+                        logger.info(
+                            f"🏷️  FIJI SERVER:   Component {i}: {comp_type}"
+                        )
+                        if isinstance(comp, ScrollbarWithLabel):
+                            try:
+                                comp.addAdjustmentListener(listener)
+                                scrollbar_count += 1
+                                added.append(f"scrollbar_{i}")
+                                logger.info(
+                                    f"🏷️  FIJI SERVER:     Added listener to scrollbar {i}"
+                                )
+                            except Exception as e:
+                                logger.warning(
+                                    f"🏷️  FIJI SERVER:     Could not attach listener: {e}"
+                                )
+
+                    logger.info(
+                        f"🏷️  FIJI SERVER: Attached listeners to {scrollbar_count} scrollbars"
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"🏷️  FIJI SERVER: Could not enumerate components: {e}"
+                    )
+
+                if added:
+                    logger.info(
+                        f"🏷️  FIJI SERVER: Added scrollbar listeners for: {', '.join(added)}"
+                    )
+                else:
+                    logger.warning(
+                        "🏷️  FIJI SERVER: No scrollbars found to attach listener (not a hyperstack?)"
+                    )
+
+                captured_window_key = window_key
+                captured_windows = self._windows
+                captured_lock = self._hyperstack_lock
+
+                @jpype.JImplements("java.awt.event.WindowListener")
+                class WindowCloseListener:
+                    @jpype.JOverride
+                    def windowClosing(self, event):
+                        with captured_lock:
+                            captured_windows.remove(
+                                captured_window_key,
+                                close_hyperstack=False,
+                            )
+                            logger.info(
+                                f"🔬 FIJI SERVER: Cleaned up hyperstack '{captured_window_key}' after window close"
+                            )
+
+                    @jpype.JOverride
+                    def windowClosed(self, event):
+                        pass
+
+                    @jpype.JOverride
+                    def windowOpened(self, event):
+                        pass
+
+                    @jpype.JOverride
+                    def windowIconified(self, event):
+                        pass
+
+                    @jpype.JOverride
+                    def windowDeiconified(self, event):
+                        pass
+
+                    @jpype.JOverride
+                    def windowActivated(self, event):
+                        pass
+
+                    @jpype.JOverride
+                    def windowDeactivated(self, event):
+                        pass
+
+                window.addWindowListener(WindowCloseListener())
+                logger.info(
+                    f"🏷️  FIJI SERVER: Added window close listener for '{window_key}'"
+                )
+            except Exception as e:
+                logger.warning(
+                    f"Could not add scrollbar listeners: {e}", exc_info=True
+                )
+        except Exception as e:
+            logger.error(
+                f"🏷️  FIJI SERVER: Failed to add dimension change listener: {e}",
+                exc_info=True,
+            )
+
+
+logger = logging.getLogger(__name__)
+
+_ACK_ERROR = ViewerProtocolStatus.ERROR.value
+
+@dataclass(frozen=True)
+class FijiPayloadHandlerRequest(FijiDisplayItemContext):
+    """Typed execution request for one Fiji payload handler."""
+
+    server: object
+    window_key: str
+    items: list[FijiWireItem]
+    coordinates: FijiHyperstackCoordinates
+    work_unit_completed: Callable[[], None] | None
+
+    def notify_work_unit_completed(self) -> None:
+        """Invoke the optional completion callback for one streamed work unit."""
+        if self.work_unit_completed is not None:
+            self.work_unit_completed()
+
+class FijiPayloadHandler(
+    ViewerStreamingDataTypeHandler[FijiPayloadHandlerRequest],
+    metaclass=ViewerStreamingDataTypeHandlerMeta,
+):
+    """Executable handler for one Fiji streaming payload kind."""
+
+@dataclass(slots=True)
+class FijiBatchDispatcher:
+    """Own Fiji batch ingestion, debouncing, and window dispatch."""
+
+    server: object
+    engine: DebouncedBatchEngine = field(init=False)
+    settlement: FijiBatchSettlementState = field(
+        default_factory=FijiBatchSettlementState
+    )
+    processing_lock: threading.Lock = field(default_factory=threading.Lock)
+    hyperstack_lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def __post_init__(self) -> None:
+        self.engine = DebouncedBatchEngine(
+            process_fn=self.process_items_with_context,
+            debounce_delay_ms=self.server.DEBOUNCE_DELAY_MS,
+            max_debounce_wait_ms=self.server.MAX_DEBOUNCE_WAIT_MS,
+        )
+
+    def _send_error_ack(
+        self,
+        transfer: ImageTransferIdentity | None,
+        error: str,
+    ) -> None:
+        self.server.send_ack(transfer, status=_ACK_ERROR, error=error)
+
+    def flush(self) -> None:
+        """Force immediate processing of the pending batch."""
+        self.engine.flush()
+
+    def process_items_with_context(
+        self,
+        items: list[FijiWireItem],
+        context: Mapping[str, FijiBatchProcessingContext],
+    ) -> None:
+        """Batch-engine callback that unpacks context into arguments."""
+        if not items:
+            return
+        logger.info(f"🔄 FIJI SERVER: Processing debounced batch of {len(items)} items")
+        with self.processing_lock:
+            active_route = self.settlement.begin_pending_update(len(items))
+            try:
+                batch_context = context.get("batch_context")
+                if not isinstance(batch_context, FijiBatchProcessingContext):
+                    raise TypeError(
+                        "Fiji debounced batch context missing "
+                        "FijiBatchProcessingContext."
+                    )
+                self._process_item_batch(items, batch_context, active_route)
+            except Exception as error:
+                self.settlement.fail_route(active_route, error)
+                raise
+            self.settlement.complete_route(active_route)
+
+    def _process_item_batch(
+        self,
+        items: list[FijiWireItem],
+        batch_context: FijiBatchProcessingContext,
+        settlement_route: str | None = None,
+    ) -> None:
+        """Project a copied batch into Fiji window groups and dispatch handlers."""
+        if not items:
+            return
+        projection = FijiWindowItemProjection.from_items(items, batch_context)
+        projection.log_summary()
+        work_unit_completed = (
+            None
+            if settlement_route is None
+            else lambda: self.settlement.complete_work_unit(settlement_route)
+        )
+        for window_key in projection.windows:
+            self.process_window_group(
+                FijiWindowProcessingRequest(
+                    window_key=window_key,
+                    viewer_display_config=batch_context.viewer_display_config,
+                    projection=projection,
+                    store=batch_context.store,
+                    declared_axes=batch_context.declared_axes,
+                    entries=batch_context.entries,
+                    layout=batch_context.layout,
+                ),
+                work_unit_completed=work_unit_completed,
+            )
+
+    def process_image_message(self, message: bytes) -> dict:
+        """Parse, copy, and queue one incoming Fiji batch message."""
+
+        try:
+            data = json.loads(message.decode("utf-8"))
+            batch_message = parse_fiji_batch_wire_message(data)
+
+            logger.info(
+                "📨 FIJI SERVER: Received batch message with %d items",
+                len(batch_message.items),
+            )
+
+            if not batch_message.items:
+                return {
+                    "status": ViewerProtocolStatus.SUCCESS.value,
+                    "message": "Empty batch",
+                }
+
+            copied_items = copy_fiji_shared_memory_items(
+                batch_message.items,
+                self._send_error_ack,
+            )
+            self.settlement.queue_items(len(copied_items))
+            self.engine.enqueue(
+                items=copied_items,
+                context={"batch_context": batch_message.processing_context()},
+            )
+
+            return {
+                "status": ViewerProtocolStatus.SUCCESS.value,
+                "message": "Data copied, queued for processing",
+            }
+
+        except (json.JSONDecodeError, UnicodeDecodeError, LookupError, OSError, RuntimeError, TypeError, ValueError) as e:
+            logger.error(
+                f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
+            )
+            return {"status": "error", "message": str(e)}
+
+    def process_window_group(
+        self,
+        request: FijiWindowProcessingRequest,
+        *,
+        work_unit_completed: Callable[[], None] | None = None,
+    ) -> None:
+        """Process all items for one Fiji window group."""
+        with self.hyperstack_lock:
+            self.process_window_group_locked(
+                request,
+                work_unit_completed=work_unit_completed,
+            )
+
+    def process_window_group_locked(
+        self,
+        request: FijiWindowProcessingRequest,
+        *,
+        work_unit_completed: Callable[[], None] | None = None,
+    ) -> None:
+        """Process a Fiji window group while the hyperstack lock is held."""
+        window = self.server.windows.state(request.window_key)
+        coordinates = window.resolve_coordinates(
+            FijiHyperstackCoordinates.collect(
+                request.coordinate_components, request.items
+            ),
+            logger,
+        )
+
+        window.store_fixed_labels(request.fixed_labels)
+        window.store_dimensions(coordinates)
+
+        groups: dict[object, list[FijiWireItem]] = {
+            data_type: []
+            for data_type in FijiPayloadHandler.registered_data_types()
+        }
+        for item in request.items:
+            payload_kind = item.payload_kind
+            if payload_kind is None:
+                logger.warning(
+                    "🔬 FIJI SERVER: Unknown data type string: %s",
+                    item.payload_kind_text,
+                )
+                continue
+            bucket = groups.get(payload_kind.streaming_data_type)
+            if bucket is None:
+                raise ValueError(
+                    f"No Fiji handler bucket for payload kind {payload_kind!r}."
+                )
+            bucket.append(item)
+        for data_type in FijiPayloadHandler.registered_data_types():
+            group_items = groups[data_type]
+            if not group_items:
+                continue
+            FijiPayloadHandler.for_data_type(data_type).handle(
+                FijiPayloadHandlerRequest(
+                    server=self.server,
+                    window_key=request.window_key,
+                    items=group_items,
+                    viewer_display_config=request.viewer_display_config,
+                    coordinates=coordinates,
+                    store=request.store,
+                    declared_axes=request.declared_axes,
+                    entries=request.entries,
+                    layout=request.layout,
+                    work_unit_completed=work_unit_completed,
+                )
+            )
+
 
 def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
     """Extract a 2D plane from a 2D or 3D Fiji image array."""
