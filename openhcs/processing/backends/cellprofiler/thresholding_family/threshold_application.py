@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import time
-from abc import abstractmethod
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Callable, Self
@@ -208,26 +207,12 @@ def _apply_threshold_to_image(
 
 
 class ThresholdSmoothingBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Memory-backend-specific threshold smoothing."""
-
-
-    @abstractmethod
-    def smooth_threshold_image(
-        self,
-        image: np.ndarray,
-        mask: np.ndarray,
-        smoothing: float,
-        threshold_method: object | None = None,
-        log_transform: bool = False,
-    ) -> tuple[np.ndarray, float]:
-        """Return the smoothed image and effective Gaussian sigma."""
-
-
-class NumbaNumpyThresholdSmoothingBackendStrategy(NumbaNumpyDefaultBackend, ThresholdSmoothingBackendStrategy):
     """NumPy-memory threshold smoothing with Numba convolution."""
+
     def prepare_backend(self) -> None:
         image = np.linspace(0.0, 1.0, 16, dtype=np.float64).reshape((4, 4))
         mask = np.ones(image.shape, dtype=np.bool_)
@@ -241,6 +226,7 @@ class NumbaNumpyThresholdSmoothingBackendStrategy(NumbaNumpyDefaultBackend, Thre
         threshold_method: object | None = None,
         log_transform: bool = False,
     ) -> tuple[np.ndarray, float]:
+        """Return the smoothed image and effective Gaussian sigma."""
         image_array = np.asarray(image, dtype=np.float64)
         mask_array = np.asarray(mask, dtype=np.bool_)
         if image_array.ndim != 2:

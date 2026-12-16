@@ -179,39 +179,38 @@ class TileStyle(Enum):
         return (tile_i, tile_j)
 
 
-@dataclass(frozen=True, kw_only=True)
-class RowsColumnsMixin:
-    """Shared rows, columns, tile_style declarations."""
-
-    __slots__ = ()
-
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TileGeometry:
     rows: int
     columns: int
     tile_style: TileStyle
     place_first: PlaceFirst
     meander: bool
 
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TileSettings(RowsColumnsMixin):
-    auto_rows: bool
-    auto_columns: bool
-
-    def geometry(self, image_count: int) -> TileGeometry:
+    @classmethod
+    def from_settings(
+        cls,
+        *,
+        image_count: int,
+        rows: int,
+        columns: int,
+        place_first: PlaceFirst,
+        tile_style: TileStyle,
+        meander: bool,
+        auto_rows: bool,
+        auto_columns: bool,
+    ) -> TileGeometry:
         grid_rows, grid_columns = tile_grid_dimensions(
-            image_count, self.rows, self.columns, self.auto_rows, self.auto_columns
+            image_count, rows, columns, auto_rows, auto_columns
         )
-        return TileGeometry(
+        return cls(
             rows=grid_rows,
             columns=grid_columns,
-            tile_style=self.tile_style,
-            place_first=self.place_first,
-            meander=self.meander,
+            tile_style=tile_style,
+            place_first=place_first,
+            meander=meander,
         )
 
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TileGeometry(RowsColumnsMixin):
     @property
     def tile_count(self) -> int:
         return self.rows * self.columns
@@ -292,7 +291,8 @@ def tile(
     num_images = image_data.shape[0]
     if num_images == 0:
         raise ValueError("No images provided for tiling")
-    geometry = TileSettings(
+    geometry = TileGeometry.from_settings(
+        image_count=num_images,
         rows=rows,
         columns=columns,
         place_first=place_first,
@@ -300,7 +300,7 @@ def tile(
         meander=meander,
         auto_rows=auto_rows,
         auto_columns=auto_columns,
-    ).geometry(num_images)
+    )
     if geometry.tile_count < num_images:
         raise ValueError(
             f"Grid size ({geometry.rows}x{geometry.columns}={geometry.tile_count}) is too small for {num_images} images"

@@ -47,7 +47,6 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
 )
 from openhcs.interop.cellprofiler.analyst_projection import (
     CPAPropertiesRenderer,
-    CPASQLiteRenderer,
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_setting_literal,
@@ -431,11 +430,10 @@ class ExportToDatabaseModule(ArtifactExportModule):
             settings,
         )
         bundle: dict[str, bytes | str] = {
-            settings.sqlite_file: CPASQLiteRenderer(
-                projection=projection,
-                settings=settings,
+            settings.sqlite_file: projection.render_sqlite(
+                settings,
                 dialect=dialect,
-            ).render()
+            )
         }
         text_files = (
             *(

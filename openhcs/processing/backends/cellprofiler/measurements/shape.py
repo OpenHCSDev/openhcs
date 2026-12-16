@@ -12,7 +12,6 @@ from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSett
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import CurrentPayloadMeasurementRecordMixin
-from openhcs.processing.backends.cellprofiler.measurements import shape_numba_backend as shape_numba_backend
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeasurementInputModule
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (

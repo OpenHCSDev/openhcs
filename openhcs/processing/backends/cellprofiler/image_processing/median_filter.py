@@ -14,7 +14,6 @@ from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 
-from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -63,24 +62,16 @@ class VectorizedMedianFilterPlan:
 
 
 class MedianFilterBackendStrategy(
+    NativeNumpyBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Median filtering operations keyed by OpenHCS memory type/provider."""
+    """NumPy/SciPy median filtering with exact accelerated rank paths."""
 
-    @abstractmethod
-    def filter(
-        self,
-        image: np.ndarray,
-        *,
-        window_size: int,
-        mode: ScipyBoundaryMode,
-    ) -> np.ndarray:
-        """Return a CellProfiler-compatible median-filtered image."""
+    max_vectorized_window_bytes: ClassVar[int] = 1024**3
+    max_vectorized_chunk_bytes: ClassVar[int] = 16 * 1024**2
 
-    @abstractmethod
-    def filter_batch(self, request: RuntimePure2DSliceBatchRequest) -> list[np.ndarray]:
-        """Return median-filtered 2-D slices for a runtime batch."""
+    is_default_backend = True
 
     @staticmethod
     def normalized_window_size(window_size: int) -> int:
@@ -89,15 +80,6 @@ class MedianFilterBackendStrategy(
         if normalized % 2 == 0:
             normalized += 1
         return normalized
-
-
-class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendStrategy):
-    """NumPy/SciPy median filtering with exact accelerated rank paths."""
-
-    max_vectorized_window_bytes: ClassVar[int] = 1024**3
-    max_vectorized_chunk_bytes: ClassVar[int] = 16 * 1024**2
-
-    is_default_backend = True
 
     def prepare_backend(self) -> None:
         """Warm this backend's exact vectorized 3-D median path."""
@@ -352,7 +334,6 @@ pure_2d_batch_executor(median_filter_backend().filter_batch)(medianfilter)
 medianfilter.__arraypipe_prepare__ = prepare_medianfilter
 __all__ = public_names_from_objects(
     MedianFilterBackendStrategy,
-    NumpyMedianFilterBackendStrategy,
     median_filter_backend,
     medianfilter,
 )

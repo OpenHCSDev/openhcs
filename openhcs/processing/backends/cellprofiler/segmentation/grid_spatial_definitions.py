@@ -7,10 +7,8 @@ from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
-    SpatialGridShapeFields,
 )
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.registry import KeyedAutoRegistry
 from arraypipe.util.numba_runtime import njit
 from openhcs.domains.microscopy.geometry import GridIndexFields
 
@@ -87,127 +85,113 @@ class GridSpotReference(GridIndexFields):
         return cls(x, y, row=row, column=column)
 
 
-@dataclass(slots=True)
-class SpatialGridDefinitionBase(
-    SpatialGridShapeFields,
-    KeyedAutoRegistry,
-    registry_key="registry_key",
-):
-    """Shared CellProfiler DefineGrid coordinate policy."""
-
-    image_shape_yx: tuple[int, int]
-
-    def canonical_row_index(self, row: int) -> int:
-        if self.origin.reverses_rows:
-            return self.rows - row
-        return row - 1
-
-    def canonical_column_index(self, column: int) -> int:
-        if self.origin.reverses_columns:
-            return self.columns - column
-        return column - 1
-
-    def canonical_row_col(self, row: int, column: int) -> tuple[int, int]:
-        return (self.canonical_row_index(row), self.canonical_column_index(column))
+def _canonical_grid_row_col(
+    row: int,
+    column: int,
+    *,
+    rows: int,
+    columns: int,
+    origin: SpatialGridOrigin,
+) -> tuple[int, int]:
+    canonical_row = rows - row if origin.reverses_rows else row - 1
+    canonical_col = columns - column if origin.reverses_columns else column - 1
+    return (canonical_row, canonical_col)
 
 
-@dataclass(slots=True)
-class SpatialGridManualDefinition(SpatialGridDefinitionBase):
-    """Manual two-spot CellProfiler DefineGrid geometry policy."""
+def manual_spatial_grid(
+    *,
+    rows: int,
+    columns: int,
+    first_spot: GridSpotReference,
+    second_spot: GridSpotReference,
+    origin: SpatialGridOrigin,
+    ordering: SpatialGridOrdering,
+    image_shape_yx: tuple[int, int],
+) -> SpatialGrid:
+    """Build a CellProfiler DefineGrid SpatialGrid from two reference spots."""
+    first_row, first_column = _canonical_grid_row_col(
+        first_spot.row,
+        first_spot.column,
+        rows=rows,
+        columns=columns,
+        origin=origin,
+    )
+    second_row, second_column = _canonical_grid_row_col(
+        second_spot.row,
+        second_spot.column,
+        rows=rows,
+        columns=columns,
+        origin=origin,
+    )
+    x_spacing = (
+        1.0
+        if first_column == second_column
+        else float(first_spot.x - second_spot.x) / float(first_column - second_column)
+    )
+    y_spacing = (
+        1.0
+        if first_row == second_row
+        else float(first_spot.y - second_spot.y) / float(first_row - second_row)
+    )
+    x_origin = int(first_spot.x - first_column * x_spacing)
+    y_origin = int(first_spot.y - first_row * y_spacing)
+    return spatial_grid_from_spacing(
+        rows=rows,
+        columns=columns,
+        x_spacing=abs(x_spacing),
+        y_spacing=abs(y_spacing),
+        x_origin=x_origin,
+        y_origin=y_origin,
+        origin=origin,
+        ordering=ordering,
+        image_shape_yx=image_shape_yx,
+    )
 
-    registry_key = "manual"
-    first_spot: GridSpotReference
-    second_spot: GridSpotReference
 
-    def spatial_grid(self) -> SpatialGrid:
-        first_row, first_column = self.canonical_row_col(
-            self.first_spot.row, self.first_spot.column
-        )
-        second_row, second_column = self.canonical_row_col(
-            self.second_spot.row, self.second_spot.column
-        )
-        x_spacing = (
-            1.0
-            if first_column == second_column
-            else float(self.first_spot.x - self.second_spot.x)
-            / float(first_column - second_column)
-        )
-        y_spacing = (
-            1.0
-            if first_row == second_row
-            else float(self.first_spot.y - self.second_spot.y)
-            / float(first_row - second_row)
-        )
-        x_origin = int(self.first_spot.x - first_column * x_spacing)
-        y_origin = int(self.first_spot.y - first_row * y_spacing)
-        return spatial_grid_from_spacing(
-            rows=self.rows,
-            columns=self.columns,
-            x_spacing=abs(x_spacing),
-            y_spacing=abs(y_spacing),
-            x_origin=x_origin,
-            y_origin=y_origin,
-            origin=self.origin,
-            ordering=self.ordering,
-            image_shape_yx=self.image_shape_yx,
-        )
-
-
-@dataclass(slots=True)
-class SpatialGridAutomaticDefinition(SpatialGridDefinitionBase):
-    """Automatic CellProfiler DefineGrid geometry policy from object extrema."""
-
-    registry_key = "automatic"
-    labels: np.ndarray
-
-    def spatial_grid(self) -> SpatialGrid:
-        object_count, first_y, first_x, second_y, second_x = label_centroid_extremes(
-            object_label_dense_array(self.labels, dtype=np.int32)
-        )
-        if object_count < 2:
-            raise ValueError("Need at least 2 objects to define grid automatically.")
-        first_row, second_row = (
-            (self.rows, 1) if self.origin.reverses_rows else (1, self.rows)
-        )
-        first_column, second_column = (
-            (self.columns, 1) if self.origin.reverses_columns else (1, self.columns)
-        )
-        manual_definition = SpatialGridManualDefinition(
-            rows=self.rows,
-            columns=self.columns,
-            first_spot=GridSpotReference.at(first_x, first_y, first_row, first_column),
-            second_spot=GridSpotReference.at(
-                second_x, second_y, second_row, second_column
-            ),
-            origin=self.origin,
-            ordering=self.ordering,
-            image_shape_yx=self.image_shape_yx,
-        )
-        first_row_c, first_col_c = manual_definition.canonical_row_col(
-            first_row, first_column
-        )
-        second_row_c, second_col_c = manual_definition.canonical_row_col(
-            second_row, second_column
-        )
-        if first_col_c != second_col_c:
-            x_spacing = float(first_x - second_x) / float(first_col_c - second_col_c)
-        else:
-            x_spacing = (second_x - first_x) / max(self.columns - 1, 1)
-        if first_row_c != second_row_c:
-            y_spacing = float(first_y - second_y) / float(first_row_c - second_row_c)
-        else:
-            y_spacing = (second_y - first_y) / max(self.rows - 1, 1)
-        return spatial_grid_from_spacing(
-            rows=self.rows,
-            columns=self.columns,
-            x_spacing=abs(x_spacing),
-            y_spacing=abs(y_spacing),
-            x_origin=int(np.floor(first_x - first_col_c * x_spacing)),
-            y_origin=int(np.floor(first_y - first_row_c * y_spacing)),
-            origin=self.origin,
-            ordering=self.ordering,
-            image_shape_yx=self.image_shape_yx,
-        )
+def automatic_spatial_grid(
+    *,
+    rows: int,
+    columns: int,
+    labels: np.ndarray,
+    origin: SpatialGridOrigin,
+    ordering: SpatialGridOrdering,
+    image_shape_yx: tuple[int, int],
+) -> SpatialGrid:
+    """Build a CellProfiler DefineGrid SpatialGrid from object centroid extrema."""
+    object_count, first_y, first_x, second_y, second_x = label_centroid_extremes(
+        object_label_dense_array(labels, dtype=np.int32)
+    )
+    if object_count < 2:
+        raise ValueError("Need at least 2 objects to define grid automatically.")
+    first_row, second_row = (rows, 1) if origin.reverses_rows else (1, rows)
+    first_column, second_column = (
+        (columns, 1) if origin.reverses_columns else (1, columns)
+    )
+    first_row_c, first_col_c = _canonical_grid_row_col(
+        first_row, first_column, rows=rows, columns=columns, origin=origin
+    )
+    second_row_c, second_col_c = _canonical_grid_row_col(
+        second_row, second_column, rows=rows, columns=columns, origin=origin
+    )
+    if first_col_c != second_col_c:
+        x_spacing = float(first_x - second_x) / float(first_col_c - second_col_c)
+    else:
+        x_spacing = (second_x - first_x) / max(columns - 1, 1)
+    if first_row_c != second_row_c:
+        y_spacing = float(first_y - second_y) / float(first_row_c - second_row_c)
+    else:
+        y_spacing = (second_y - first_y) / max(rows - 1, 1)
+    return spatial_grid_from_spacing(
+        rows=rows,
+        columns=columns,
+        x_spacing=abs(x_spacing),
+        y_spacing=abs(y_spacing),
+        x_origin=int(np.floor(first_x - first_col_c * x_spacing)),
+        y_origin=int(np.floor(first_y - first_row_c * y_spacing)),
+        origin=origin,
+        ordering=ordering,
+        image_shape_yx=image_shape_yx,
+    )
 
 
 def spatial_grid_from_spacing(

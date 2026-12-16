@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -68,34 +67,12 @@ class RelateObjectsDistanceMethod(Enum):
 
 
 class ObjectRelationshipBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     ObjectRelationshipPayloadKernel,
     metaclass=AutoRegisterMeta,
 ):
-    """Object relationship operations keyed by OpenHCS memory type/provider."""
-
-
-    @abstractmethod
-    def centroid_distances(
-        self,
-        parent_labels: np.ndarray,
-        child_labels: np.ndarray,
-        parents_of: np.ndarray,
-    ) -> np.ndarray:
-        """Return child-parent centroid distances."""
-
-    @abstractmethod
-    def minimum_distances(
-        self,
-        parent_labels: np.ndarray,
-        child_labels: np.ndarray,
-        parents_of: np.ndarray,
-    ) -> np.ndarray:
-        """Return child-centroid to parent-boundary distances."""
-
-    @abstractmethod
-    def label_centers(self, labels: np.ndarray) -> np.ndarray:
-        """Return row/column centers indexed by dense positive label id."""
+    """Numba-accelerated NumPy object relationship operations keyed by memory type/provider."""
 
     def parent_child_payload_from_labels(
         self, parent_labels: Any, child_labels: Any
@@ -117,9 +94,6 @@ class ObjectRelationshipBackendStrategy(
                 parents_of[child_id - 1] = int(parent_id)
         return parents_of
 
-
-class NumbaNumpyObjectRelationshipBackendStrategy(NumbaNumpyDefaultBackend, ObjectRelationshipBackendStrategy):
-    """Numba-accelerated NumPy object relationship primitives."""
     def prepare_backend(self) -> None:
         parent_labels = np.array([[1, 1, 0], [0, 2, 2], [0, 0, 0]], dtype=np.int32)
         child_labels = np.array([[1, 0, 0], [0, 2, 2], [0, 0, 3]], dtype=np.int32)

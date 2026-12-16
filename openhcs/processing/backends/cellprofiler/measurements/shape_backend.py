@@ -1,60 +1,255 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
+import skimage.measure
+from skimage.measure._regionprops_utils import EULER_COEFS3D_26
+from skimage.morphology import convex_hull_image
 
 from openhcs.processing.backends.analysis.region_properties import DenseLabelRegionProperties
 from openhcs.processing.backends.cellprofiler.measurements.shape_module import ShapeMeasurementFeatureSchema
+from openhcs.processing.backends.cellprofiler.measurements.shape_numba_kernels import (
+    _color_labels_numpy,
+    _distance_to_label_edge_numba,
+    _form_factor_values_from_labels,
+    _label_bounds_counts_3d_numba,
+    _label_local_moments_surface_euler_3d_numba,
+    _maximum_position_of_labels_scipy_select,
+    _radius_features_from_labels_numba,
+)
 from openhcs.processing.backends.cellprofiler.measurements.zernike import shape_zernike_moments
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
+    NumbaNumpyDefaultBackend,
 )
-import skimage.measure
-from skimage.measure._regionprops_utils import EULER_COEFS3D_26
+from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import feret_diameters_from_labels
+from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_aquicksort_indices
 
 ShapeFeatureArrays = tuple[dict[str, np.ndarray], np.ndarray]
 
 
 class ShapeMeasurementBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Shape-measurement operations keyed by OpenHCS memory type/provider."""
-
-    __registry_config__ = CellProfilerBackendStrategyMixin.package_registry_config(
-        "openhcs.processing.backends.cellprofiler.measurements"
-    )
-
-
-    @abstractmethod
-    def form_factor_values(
-        self, labels: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        """Return CP-compatible AreaShape_FormFactor values."""
-
-    @abstractmethod
-    def radius_features_from_labels(
-        self, labels: np.ndarray, label_ids: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Return maximum, mean, and median object radii from dense labels."""
-
-    @abstractmethod
-    def feret_diameters(
-        self, labels: np.ndarray, label_ids: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Return minimum and maximum Feret diameters."""
+    """Numba-accelerated NumPy shape-measurement operations keyed by memory type/provider."""
 
     _unit_surface_triangles: ClassVar[np.ndarray | None] = None
     _cube_euler_coefficients: ClassVar[np.ndarray | None] = None
 
+    def prepare_3d_shape_measurements(self) -> None:
+        """Derive binary Lewiner geometry and warm both supported input layouts."""
+        cls = type(self)
+        if cls._unit_surface_triangles is None:
+            triangles = []
+            euler_coefficients = np.empty(256, dtype=np.int64)
+            for case in range(256):
+                cube = np.asarray([case >> corner & 1 for corner in range(8)], dtype=np.float32).reshape((2, 2, 2))
+                if case in (0, 255):
+                    triangles.append(np.empty((0, 3, 3), dtype=np.float32))
+                else:
+                    vertices, faces, _normals, _values = skimage.measure.marching_cubes(cube, method='lewiner', level=0)
+                    triangles.append(vertices[faces])
+                euler_case = sum((int(value) << corner for corner, value in enumerate(cube[::-1, ::-1, ::-1].transpose((0, 2, 1)).ravel())))
+                euler_coefficients[case] = EULER_COEFS3D_26[euler_case]
+            geometry = np.zeros((len(triangles), max(map(len, triangles)), 3, 3), dtype=np.float32)
+            for case, values in enumerate(triangles):
+                geometry[case, :len(values)] = values
+            geometry.setflags(write=False)
+            euler_coefficients.setflags(write=False)
+            cls._cube_euler_coefficients = euler_coefficients
+            cls._unit_surface_triangles = geometry
+
+        labels = np.zeros((3, 3, 3), dtype=np.int32)
+        labels[1, 1, 1] = 1
+        for writable in (True, False):
+            labels.setflags(write=writable)
+            self.feature_arrays_3d(
+                labels, calculate_advanced=False, spacing=(1.0, 1.0, 1.0)
+            )
+
+    def prepare_backend(self) -> None:
+        labels = np.array([[0, 1, 1], [0, 1, 0], [2, 2, 0]], dtype=np.int32)
+        image = np.arange(9, dtype=np.float64).reshape((3, 3))
+        label_ids = np.array([1, 2], dtype=np.int32)
+        self.form_factor_values(labels, label_ids)
+        self.radius_features_from_labels(labels, label_ids)
+        self.feret_diameters(labels, label_ids)
+        self.distance_to_edge(labels)
+        for dtype in NUMBA_FLOAT_DTYPES:
+            ordering_image = image.astype(dtype)
+            _numpy124_aquicksort_indices(ordering_image.ravel())
+            self.maximum_position_of_labels(ordering_image, labels, label_ids)
+            immutable_ids = label_ids.view()
+            immutable_ids.setflags(write=False)
+            self.maximum_position_of_labels(ordering_image, labels, immutable_ids)
+        self.color_labels(labels)
+        self.prepare_3d_shape_measurements()
+
+    def form_factor_values(
+        self, labels: np.ndarray, label_ids: np.ndarray
+    ) -> np.ndarray:
+        """Return CP-compatible AreaShape_FormFactor values."""
+        return _form_factor_values_from_labels(
+            np.asarray(labels, dtype=np.int32), np.asarray(label_ids, dtype=np.int32)
+        )
+
+    def radius_features_from_labels(
+        self, labels: np.ndarray, label_ids: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Return maximum, mean, and median object radii from dense labels."""
+        return _radius_features_from_labels_numba(
+            np.asarray(labels, dtype=np.int32), np.asarray(label_ids, dtype=np.int32)
+        )
+
+    def feret_diameters(
+        self, labels: np.ndarray, label_ids: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return minimum and maximum Feret diameters."""
+        return feret_diameters_from_labels(labels, label_ids)
+
+    def distance_to_edge(self, labels: np.ndarray) -> np.ndarray:
+        """Return per-pixel distance-to-edge for labeled objects."""
+        label_array = np.asarray(labels, dtype=np.int32)
+        if label_array.ndim != 2:
+            if label_array.ndim < 2:
+                raise ValueError("Distance-to-edge requires at least two dimensions.")
+            distances = np.empty(label_array.shape, dtype=np.float64)
+            plane_count = int(np.prod(label_array.shape[:-2], dtype=np.int64))
+            source_planes = label_array.reshape((plane_count, *label_array.shape[-2:]))
+            target_planes = distances.reshape((plane_count, *label_array.shape[-2:]))
+            for plane_index in range(plane_count):
+                target_planes[plane_index] = self.distance_to_edge(
+                    source_planes[plane_index]
+                )
+            return distances
+        return _distance_to_label_edge_numba(np.ascontiguousarray(label_array))
+
+    def maximum_position_of_labels(
+        self,
+        image: np.ndarray,
+        labels: np.ndarray,
+        label_ids: np.ndarray,
+        *,
+        mask: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, ...]:
+        """Return maximum-value positions for each label."""
+        return _maximum_position_of_labels_scipy_select(
+            np.asarray(image),
+            np.asarray(labels, dtype=np.int32),
+            np.asarray(label_ids, dtype=np.int32),
+            mask=mask,
+        )
+
+    def color_labels(self, labels: np.ndarray) -> np.ndarray:
+        """Return non-touching label color classes."""
+        return _color_labels_numpy(np.asarray(labels, dtype=np.int32))
+
+    @staticmethod
+    def _local_moments_fit_int64(counts: np.ndarray, bounds: np.ndarray) -> bool:
+        """Check one conservative bound before accumulating local moments."""
+        capacity = np.iinfo(np.int64).max
+        for count, region in zip(counts, bounds):
+            extent = max(
+                int(region[axis + 3]) - int(region[axis]) - 1 for axis in range(3)
+            )
+            if int(count) * extent * extent > capacity:
+                return False
+        return True
+
     def feature_arrays_3d(
+        self,
+        labels: np.ndarray,
+        *,
+        calculate_advanced: bool,
+        spacing: tuple[float, ...],
+    ) -> ShapeFeatureArrays:
+        """Measure the full label cohort without per-object binary meshes."""
+        geometry = ShapeMeasurementBackendStrategy._unit_surface_triangles
+        if geometry is None:
+            # Direct public calls retain reference behavior before library READY.
+            return self._feature_arrays_3d_reference(
+                labels, calculate_advanced=calculate_advanced, spacing=spacing
+            )
+        label_array = np.ascontiguousarray(labels, dtype=np.int32)
+        label_ids = np.unique(label_array)
+        label_ids = label_ids[label_ids > 0]
+        counts, bounds = _label_bounds_counts_3d_numba(label_array, label_ids)
+        if not self._local_moments_fit_int64(counts, bounds):
+            return self._feature_arrays_3d_reference(
+                label_array, calculate_advanced=calculate_advanced, spacing=spacing
+            )
+        coefficients = ShapeMeasurementBackendStrategy._cube_euler_coefficients
+        assert coefficients is not None
+        sums, products, surface_cases, euler_scaled = (
+            _label_local_moments_surface_euler_3d_numba(
+                label_array, label_ids, bounds, coefficients
+            )
+        )
+        area = counts.astype(np.float64)
+        centroid = sums / area[:, None] + bounds[:, :3]
+        inertia = np.zeros((label_ids.size, 3, 3), dtype=np.float64)
+        for index, count in enumerate(counts):
+            # Integer central numerators avoid subtracting large float moments.
+            # Python integers also avoid overflow in the derived count products.
+            n = int(count)
+            local_sums = tuple(int(value) for value in sums[index])
+            central = tuple(
+                (n * int(products[index, product]) - local_sums[a] * local_sums[b])
+                / (n * n)
+                for product, (a, b) in enumerate(
+                    ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))
+                )
+            )
+            inertia[index, 0, 0] = central[1] + central[2]
+            inertia[index, 1, 1] = central[0] + central[2]
+            inertia[index, 2, 2] = central[0] + central[1]
+            inertia[index, 0, 1] = inertia[index, 1, 0] = -central[3]
+            inertia[index, 0, 2] = inertia[index, 2, 0] = -central[4]
+            inertia[index, 1, 2] = inertia[index, 2, 1] = -central[5]
+        eigenvalues = np.maximum(np.linalg.eigvalsh(inertia)[:, ::-1], 0.0)
+        if spacing == (1.0, 1.0, 1.0):
+            vertices = geometry
+        else:
+            vertices = geometry * np.asarray(spacing, dtype=np.float64)
+        edge_a = vertices[:, :, 0] - vertices[:, :, 1]
+        edge_b = vertices[:, :, 0] - vertices[:, :, 2]
+        case_areas = (
+            np.sqrt((np.cross(edge_a, edge_b) ** 2).sum(axis=2)).sum(axis=1) / 2.0
+        )
+        surface_areas = surface_cases @ case_areas
+        features, measured_labels = self._feature_arrays_from_3d_statistics(
+            label_ids.astype(np.int64),
+            area,
+            centroid,
+            bounds,
+            eigenvalues,
+            euler_scaled // 8,
+            surface_areas,
+        )
+        if calculate_advanced:
+            convex_volumes = np.empty(label_ids.size, dtype=np.int64)
+            for index, label_id in enumerate(label_ids):
+                lower, upper = bounds[index, :3], bounds[index, 3:]
+                binary = (
+                    label_array[tuple(slice(a, b) for a, b in zip(lower, upper))]
+                    == label_id
+                )
+                convex_volumes[index] = np.count_nonzero(convex_hull_image(binary))
+            features[
+                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
+            ] = area / convex_volumes
+        return features, measured_labels
+
+    def _feature_arrays_3d_reference(
         self,
         labels: np.ndarray,
         *,
@@ -176,48 +371,6 @@ class ShapeMeasurementBackendStrategy(
             ): equivalent_diameter,
         }
         return features, measured_labels
-
-    @abstractmethod
-    def distance_to_edge(self, labels: np.ndarray) -> np.ndarray:
-        """Return per-pixel distance-to-edge for labeled objects."""
-
-    @abstractmethod
-    def maximum_position_of_labels(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        label_ids: np.ndarray,
-        *,
-        mask: np.ndarray | None = None,
-    ) -> tuple[np.ndarray, ...]:
-        """Return maximum-value positions for each label."""
-
-    @abstractmethod
-    def color_labels(self, labels: np.ndarray) -> np.ndarray:
-        """Return non-touching label color classes."""
-
-    @classmethod
-    def for_shape_measurement_backend_strategy_prepare_3d_shape_measurements(cls) -> None:
-        """Handle ShapeMeasurementBackendStrategy presence for NumbaNumpyShapeMeasurementBackendStrategy.prepare_3d_shape_measurements."""
-        if cls._unit_surface_triangles is None:
-            triangles = []
-            euler_coefficients = np.empty(256, dtype=np.int64)
-            for case in range(256):
-                cube = np.asarray([case >> corner & 1 for corner in range(8)], dtype=np.float32).reshape((2, 2, 2))
-                if case in (0, 255):
-                    triangles.append(np.empty((0, 3, 3), dtype=np.float32))
-                else:
-                    vertices, faces, _normals, _values = skimage.measure.marching_cubes(cube, method='lewiner', level=0)
-                    triangles.append(vertices[faces])
-                euler_case = sum((int(value) << corner for corner, value in enumerate(cube[::-1, ::-1, ::-1].transpose((0, 2, 1)).ravel())))
-                euler_coefficients[case] = EULER_COEFS3D_26[euler_case]
-            geometry = np.zeros((len(triangles), max(map(len, triangles)), 3, 3), dtype=np.float32)
-            for case, values in enumerate(triangles):
-                geometry[case, :len(values)] = values
-            geometry.setflags(write=False)
-            euler_coefficients.setflags(write=False)
-            cls._cube_euler_coefficients = euler_coefficients
-            cls._unit_surface_triangles = geometry
 
 
 def shape_measurement_backend(

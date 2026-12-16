@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -142,7 +141,6 @@ class ObjectColocalizationBaseStage(
 class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue):
     """Resolve RWC dense ranks for one object-colocalization channel."""
 
-    @abstractmethod
     def ranks(
         self,
         context: ObjectColocalizationRequestContext,
@@ -151,18 +149,6 @@ class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue):
         channel_index: int,
     ) -> np.ndarray:
         """Return dense CellProfiler RWC ranks for the supplied object pixels."""
-
-
-class DirectObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
-    """Compute RWC ranks directly for one scalar colocalization call."""
-
-    def ranks(
-        self,
-        context: ObjectColocalizationRequestContext,
-        pixels: np.ndarray,
-        *,
-        channel_index: int,
-    ) -> np.ndarray:
         del channel_index
         return UnitIntervalDenseRankSemantics(pixels).ranks(
             preferred_scale=context.options.scale_max,
@@ -194,10 +180,7 @@ class CachedObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
         )
         ranks = self.ranks_by_key.get(key)
         if ranks is None:
-            ranks = UnitIntervalDenseRankSemantics(pixels).ranks(
-                preferred_scale=context.options.scale_max,
-                proven_unit_interval_scale=context.options.unit_interval_intensity_scale,
-            )
+            ranks = super().ranks(context, pixels, channel_index=channel_index)
             self.ranks_by_key[key] = ranks
         return ranks
 

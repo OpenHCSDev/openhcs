@@ -64,7 +64,6 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_object_stages import (
     CachedObjectColocalizationRankProvider,
-    DirectObjectColocalizationRankProvider,
     ObjectColocalizationBaseStage,
     ObjectColocalizationColumnarMeasurements,
     ObjectColocalizationMetricArrays,
@@ -78,7 +77,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
-_DIRECT_OBJECT_COLOCALIZATION_RANK_PROVIDER = DirectObjectColocalizationRankProvider()
+_DIRECT_OBJECT_COLOCALIZATION_RANK_PROVIDER = ObjectColocalizationRankProvider()
 
 
 class _ObjectColocalizationRankProviderRuntimeParameter(KeywordRuntimeParameter):
@@ -243,7 +242,7 @@ def _populate_object_costes_metrics(
 def _measure_colocalization_objects_core(
     context: ObjectColocalizationRequestContext,
     *,
-    rank_provider: ObjectColocalizationRankProvider = DirectObjectColocalizationRankProvider(),
+    rank_provider: ObjectColocalizationRankProvider = _DIRECT_OBJECT_COLOCALIZATION_RANK_PROVIDER,
     threshold_batch: ColocalizationCostesThresholdBatch | None = None,
 ) -> Tuple[RuntimeArrayData, ObjectColocalizationColumnarMeasurements]:
     """Measure colocalization between two channels within labeled objects."""

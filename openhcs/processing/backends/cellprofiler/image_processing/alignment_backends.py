@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,25 +24,12 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 
 
 class AlignmentBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Alignment operations keyed by OpenHCS memory type/provider."""
+    """Numba-accelerated NumPy alignment operations keyed by memory type/provider."""
 
-
-    @abstractmethod
-    def mutual_information_offset(
-        self,
-        reference_pixels: np.ndarray,
-        moving_pixels: np.ndarray,
-        reference_mask: np.ndarray,
-        moving_mask: np.ndarray,
-    ) -> tuple[int, int]:
-        """Return column/row offset maximizing mutual information."""
-
-
-class NumbaNumpyAlignmentBackendStrategy(NumbaNumpyDefaultBackend, AlignmentBackendStrategy):
-    """Numba-accelerated NumPy alignment primitives."""
     def prepare_backend(self) -> None:
         pixels = np.arange(16, dtype=np.float64).reshape((4, 4))
         mask = np.ones(pixels.shape, dtype=np.bool_)
@@ -59,6 +45,7 @@ class NumbaNumpyAlignmentBackendStrategy(NumbaNumpyDefaultBackend, AlignmentBack
         reference_mask: np.ndarray,
         moving_mask: np.ndarray,
     ) -> tuple[int, int]:
+        """Return column/row offset maximizing mutual information."""
         max_shape = np.maximum(reference_pixels.shape, moving_pixels.shape)
         reshaped_reference_pixels = _reshape_image(reference_pixels, max_shape)
         reshaped_moving_pixels = _reshape_image(moving_pixels, max_shape)
