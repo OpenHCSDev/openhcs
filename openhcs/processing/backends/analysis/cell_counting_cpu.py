@@ -42,6 +42,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     DetectionMethod,
     MultiChannelResult,
     ThresholdMethod,
+    run_multi_channel_colocalization,
+    run_single_channel_slices,
 )
 from openhcs.processing.backends.analysis.cell_counting_detectors import _detect_cells_single_method
 
@@ -134,15 +136,8 @@ def count_cells_single_channel(
         cell_count_results: List of CellCountResult objects for each slice
         segmentation_masks: Aligned segmentation labels for each slice
     """
-    if image_stack.ndim != 3:
-        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
-
-    results = []
-    segmentation_masks = []
-
-    # Store parameters for reproducibility (convert enums to values)
-    parameters = CpuCellDetectionParams(
-        detection_method=detection_method.value,
+    parameters = CpuCellDetectionParams.from_cpu_options(
+        detection_method=detection_method,
         min_sigma=min_sigma,
         max_sigma=max_sigma,
         num_sigma=num_sigma,
@@ -150,7 +145,7 @@ def count_cells_single_channel(
         overlap=overlap,
         watershed_footprint_size=watershed_footprint_size,
         watershed_min_distance=watershed_min_distance,
-        watershed_threshold_method=watershed_threshold_method.value,
+        watershed_threshold_method=watershed_threshold_method,
         watershed_max_eccentricity=watershed_max_eccentricity,
         gaussian_sigma=gaussian_sigma,
         median_disk_size=median_disk_size,
@@ -158,42 +153,26 @@ def count_cells_single_channel(
         max_cell_area=max_cell_area,
         remove_border_cells=remove_border_cells,
     )
-
-    logging.info(
-        f"Processing {image_stack.shape[0]} slices with {detection_method.value} method"
+    prepare = (
+        (lambda s: _preprocess_image(s.astype(np.float64), gaussian_sigma, median_disk_size))
+        if enable_preprocessing
+        else (lambda s: s.astype(np.float64))
     )
-
-    # Create output stack (will be preprocessed if enabled, otherwise original)
-    output_stack = np.zeros_like(image_stack, dtype=np.float64)
-
-    for z_idx in range(image_stack.shape[0]):
-        slice_img = image_stack[z_idx].astype(np.float64)
-
-        # Apply preprocessing if enabled
-        if enable_preprocessing:
-            slice_img = _preprocess_image(slice_img, gaussian_sigma, median_disk_size)
-
-        # Store preprocessed (or original) slice in output stack
-        output_stack[z_idx] = slice_img
-
-        # Detect cells using specified method
-        result = _detect_cells_single_method(
-            slice_img, z_idx, detection_method, parameters
-        )
-
-        results.append(result)
-
-        segmentation_mask = _create_segmentation_visualization(
+    processed_slices, results, segmentation_masks = run_single_channel_slices(
+        image_stack,
+        detection_method=detection_method,
+        parameters=parameters,
+        prepare_slice=prepare,
+        detect_slice=_detect_cells_single_method,
+        build_mask=lambda slice_img, result: _create_segmentation_visualization(
             slice_img,
             result.cell_positions,
             max_sigma,
             result.cell_areas,
             result.binary_mask,
-        )
-        segmentation_masks.append(segmentation_mask)
-
-    # Return preprocessed stack if preprocessing was enabled, otherwise original
-    # This ensures consistent return signature for special outputs system
+        ),
+    )
+    output_stack = np.stack(processed_slices) if processed_slices else np.zeros_like(image_stack, dtype=np.float64)
     return (
         output_stack,
         DataclassMeasurementColumnarRows(
@@ -315,120 +294,68 @@ def count_cells_multi_channel(
         output_stack: Original images or colocalization maps
         multi_channel_results: List of MultiChannelResult objects
     """
-    if image_stack.ndim != 3:
-        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
-
-    if chan_1 >= image_stack.shape[0] or chan_2 >= image_stack.shape[0]:
-        raise ValueError(
-            f"Channel indices {chan_1}, {chan_2} exceed stack size {image_stack.shape[0]}"
-        )
-
-    if chan_1 == chan_2:
-        raise ValueError("Channel 1 and Channel 2 must be different")
-
-    # Extract channel images
-    chan_1_img = image_stack[chan_1 : chan_1 + 1]  # Keep 3D shape for consistency
-    chan_2_img = image_stack[chan_2 : chan_2 + 1]
-
-    # Count cells in each channel separately using the single-channel function
-    # Channel 1 parameters (all explicit)
-    chan_1_params = {
-        "detection_method": chan_1_method.value,
-        "min_sigma": chan_1_min_sigma,
-        "max_sigma": chan_1_max_sigma,
-        "num_sigma": chan_1_num_sigma,
-        "threshold": chan_1_threshold,
-        "overlap": chan_1_overlap,
-        "watershed_footprint_size": chan_1_watershed_footprint_size,
-        "watershed_min_distance": chan_1_watershed_min_distance,
-        "watershed_threshold_method": chan_1_watershed_threshold_method.value,
-        "watershed_max_eccentricity": DEFAULT_WATERSHED_MAX_ECCENTRICITY,
-        "gaussian_sigma": chan_1_gaussian_sigma,
-        "median_disk_size": chan_1_median_disk_size,
-        "min_cell_area": chan_1_min_area,
-        "max_cell_area": chan_1_max_area,
-        "remove_border_cells": chan_1_remove_border_cells,
-    }
-
-    # Channel 2 parameters (all explicit)
-    chan_2_params = {
-        "detection_method": chan_2_method.value,
-        "min_sigma": chan_2_min_sigma,
-        "max_sigma": chan_2_max_sigma,
-        "num_sigma": chan_2_num_sigma,
-        "threshold": chan_2_threshold,
-        "overlap": chan_2_overlap,
-        "watershed_footprint_size": chan_2_watershed_footprint_size,
-        "watershed_min_distance": chan_2_watershed_min_distance,
-        "watershed_threshold_method": chan_2_watershed_threshold_method.value,
-        "watershed_max_eccentricity": DEFAULT_WATERSHED_MAX_ECCENTRICITY,
-        "gaussian_sigma": chan_2_gaussian_sigma,
-        "median_disk_size": chan_2_median_disk_size,
-        "min_cell_area": chan_2_min_area,
-        "max_cell_area": chan_2_max_area,
-        "remove_border_cells": chan_2_remove_border_cells,
-    }
-
-    # Keep the detector's canonical result objects for colocalization instead of
-    # round-tripping through the public measurement-row projection.
-    channel_results: list[CellCountResult] = []
-    for channel_image, method, parameters, preprocess, sigma, disk_size in (
-        (
-            chan_1_img,
-            chan_1_method,
-            chan_1_params,
-            chan_1_enable_preprocessing,
-            chan_1_gaussian_sigma,
-            chan_1_median_disk_size,
-        ),
-        (
-            chan_2_img,
-            chan_2_method,
-            chan_2_params,
-            chan_2_enable_preprocessing,
-            chan_2_gaussian_sigma,
-            chan_2_median_disk_size,
-        ),
-    ):
-        channel_slice = channel_image[0].astype(np.float64)
-        if preprocess:
-            channel_slice = _preprocess_image(channel_slice, sigma, disk_size)
-        channel_results.append(
-            _detect_cells_single_method(
-                channel_slice,
-                0,
-                method,
-                parameters,
-            )
-        )
-
-    # Perform colocalization analysis
-    multi_results = []
-    output_stack = image_stack.copy()
-
-    chan_1_result, chan_2_result = channel_results
-
-    # Analyze colocalization
-    coloc_result = analyze_colocalization(
-        chan_1_result,
-        chan_2_result,
-        colocalization_method,
-        max_distance,
-        min_overlap_area,
-        intensity_threshold,
+    chan_1_params = CpuCellDetectionParams.from_cpu_options(
+        detection_method=chan_1_method,
+        min_sigma=chan_1_min_sigma,
+        max_sigma=chan_1_max_sigma,
+        num_sigma=chan_1_num_sigma,
+        threshold=chan_1_threshold,
+        overlap=chan_1_overlap,
+        watershed_footprint_size=chan_1_watershed_footprint_size,
+        watershed_min_distance=chan_1_watershed_min_distance,
+        watershed_threshold_method=chan_1_watershed_threshold_method,
+        watershed_max_eccentricity=DEFAULT_WATERSHED_MAX_ECCENTRICITY,
+        gaussian_sigma=chan_1_gaussian_sigma,
+        median_disk_size=chan_1_median_disk_size,
+        min_cell_area=chan_1_min_area,
+        max_cell_area=chan_1_max_area,
+        remove_border_cells=chan_1_remove_border_cells,
     )
-
-    multi_results.append(coloc_result)
-
-    # Create colocalization visualization if requested
-    if return_colocalization_map:
-        coloc_map = create_colocalization_map(
-            image_stack[chan_1], image_stack[chan_2], coloc_result
-        )
-        # Replace one of the channels with the colocalization map
-        output_stack = np.stack([image_stack[chan_1], image_stack[chan_2], coloc_map])
-
-    return output_stack, multi_results
+    chan_2_params = CpuCellDetectionParams.from_cpu_options(
+        detection_method=chan_2_method,
+        min_sigma=chan_2_min_sigma,
+        max_sigma=chan_2_max_sigma,
+        num_sigma=chan_2_num_sigma,
+        threshold=chan_2_threshold,
+        overlap=chan_2_overlap,
+        watershed_footprint_size=chan_2_watershed_footprint_size,
+        watershed_min_distance=chan_2_watershed_min_distance,
+        watershed_threshold_method=chan_2_watershed_threshold_method,
+        watershed_max_eccentricity=DEFAULT_WATERSHED_MAX_ECCENTRICITY,
+        gaussian_sigma=chan_2_gaussian_sigma,
+        median_disk_size=chan_2_median_disk_size,
+        min_cell_area=chan_2_min_area,
+        max_cell_area=chan_2_max_area,
+        remove_border_cells=chan_2_remove_border_cells,
+    )
+    return run_multi_channel_colocalization(
+        image_stack,
+        chan_1,
+        chan_2,
+        chan_1_method=chan_1_method,
+        chan_1_params=chan_1_params,
+        chan_1_prepare=(
+            (lambda s: _preprocess_image(s.astype(np.float64), chan_1_gaussian_sigma, chan_1_median_disk_size))
+            if chan_1_enable_preprocessing
+            else (lambda s: s.astype(np.float64))
+        ),
+        chan_2_method=chan_2_method,
+        chan_2_params=chan_2_params,
+        chan_2_prepare=(
+            (lambda s: _preprocess_image(s.astype(np.float64), chan_2_gaussian_sigma, chan_2_median_disk_size))
+            if chan_2_enable_preprocessing
+            else (lambda s: s.astype(np.float64))
+        ),
+        detect_slice=_detect_cells_single_method,
+        colocalization_method=colocalization_method,
+        max_distance=max_distance,
+        min_overlap_area=min_overlap_area,
+        intensity_threshold=intensity_threshold,
+        return_colocalization_map=return_colocalization_map,
+        analyze_colocalization_fn=analyze_colocalization,
+        create_colocalization_map_fn=create_colocalization_map,
+        stack_fn=np.stack,
+    )
 
 
 def _preprocess_image(

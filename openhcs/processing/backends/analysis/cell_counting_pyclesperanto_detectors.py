@@ -114,68 +114,62 @@ def _decode_labelled_pixel_stats(stats_dict: dict[str, Any]) -> _LabelledPixelSt
     )
 
 
-def _detect_cells_blob_log(
-    image: np.ndarray, slice_idx: int, params: CellDetectionParams
+def _detect_cells_cle_dog_blob(
+    gpu_image: np.ndarray,
+    slice_idx: int,
+    params: CellDetectionParams,
+    *,
+    sigma1: float,
+    sigma2: float,
+    dilation_steps: int,
+    method_name: str,
 ) -> CellCountResult:
-    """Detect cells using fast LoG-like blob detection."""
-    gpu_image = image
-
-    # Use single scale for speed - average of min and max sigma
-    sigma = (params.min_sigma + params.max_sigma) / 2
-
-    # Fast LoG approximation: Use DoG like blob_dog but with closer scales
-    blurred1 = cle.gaussian_blur(gpu_image, sigma_x=sigma, sigma_y=sigma)
-    blurred2 = cle.gaussian_blur(gpu_image, sigma_x=sigma * 1.6, sigma_y=sigma * 1.6)
-
-    # Difference approximates Laplacian
+    blurred1 = cle.gaussian_blur(gpu_image, sigma_x=sigma1, sigma_y=sigma1)
+    blurred2 = cle.gaussian_blur(gpu_image, sigma_x=sigma2, sigma_y=sigma2)
     edges = cle.subtract_images(blurred1, blurred2)
-
-    # Threshold the edge response
-    max_response = cle.maximum_of_all_pixels(cle.absolute(edges))
-    threshold_val = params.threshold * max_response
-    thresholded = cle.greater_constant(cle.absolute(edges), scalar=threshold_val)
-
-    # Find local maxima
-    maxima = cle.detect_maxima(
-        cle.absolute(edges), radius_x=int(sigma), radius_y=int(sigma)
-    )
-
-    # Combine threshold and maxima
-    valid_maxima = cle.binary_and(thresholded, maxima)
-
-    # Dilate maxima more aggressively to create proper cell-sized regions
-    dilated = valid_maxima
-    for _ in range(6):  # More aggressive dilation
+    abs_edges = cle.absolute(edges)
+    max_response = cle.maximum_of_all_pixels(abs_edges)
+    thresholded = cle.greater_constant(abs_edges, scalar=params.threshold * max_response)
+    maxima = cle.detect_maxima(abs_edges, radius_x=int(sigma1), radius_y=int(sigma1))
+    dilated = cle.binary_and(thresholded, maxima)
+    for _ in range(dilation_steps):
         dilated = cle.dilate_box(dilated)
-
-    # Label connected components
     labels = cle.connected_components_labeling(dilated)
-
-    # Remove small and large objects
     labels = cle.remove_small_labels(labels, minimum_size=params.min_cell_area)
     labels = cle.remove_large_labels(labels, maximum_size=params.max_cell_area)
 
-    # Get statistics
     if cle.maximum_of_all_pixels(labels) > 0:
         stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-
         positions, areas, intensities, confidences = _decode_labelled_pixel_stats(
             stats_dict
-        ).extract_detections(sigma=sigma, max_response=max_response)
+        ).extract_detections(sigma=sigma1, max_response=max_response)
     else:
-        positions = []
-        areas = []
-        intensities = []
-        confidences = []
+        positions, areas, intensities, confidences = [], [], [], []
 
     return CellCountResult.from_measurements(
         slice_idx,
-        "blob_log_pyclesperanto",
+        method_name,
         positions,
         areas,
         intensities,
         confidences,
         params.as_mapping(),
+    )
+
+
+def _detect_cells_blob_log(
+    image: np.ndarray, slice_idx: int, params: CellDetectionParams
+) -> CellCountResult:
+    """Detect cells using fast LoG-like blob detection."""
+    sigma = (params.min_sigma + params.max_sigma) / 2
+    return _detect_cells_cle_dog_blob(
+        image,
+        slice_idx,
+        params,
+        sigma1=sigma,
+        sigma2=sigma * 1.6,
+        dilation_steps=6,
+        method_name="blob_log_pyclesperanto",
     )
 
 
@@ -183,64 +177,14 @@ def _detect_cells_blob_dog(
     image: np.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
     """Detect cells using fast Difference of Gaussians blob detection."""
-    gpu_image = image
-
-    # Use only two scales for speed
-    sigma1 = params.min_sigma
-    sigma2 = params.max_sigma
-
-    # Apply Gaussian blurs
-    blur1 = cle.gaussian_blur(gpu_image, sigma_x=sigma1, sigma_y=sigma1)
-    blur2 = cle.gaussian_blur(gpu_image, sigma_x=sigma2, sigma_y=sigma2)
-
-    # Difference of Gaussians
-    dog = cle.subtract_images(blur1, blur2)
-
-    # Threshold the DoG response
-    max_response = cle.maximum_of_all_pixels(cle.absolute(dog))
-    threshold_val = params.threshold * max_response
-    thresholded = cle.greater_constant(cle.absolute(dog), scalar=threshold_val)
-
-    # Find local maxima
-    maxima = cle.detect_maxima(
-        cle.absolute(dog), radius_x=int(sigma1), radius_y=int(sigma1)
-    )
-
-    # Combine threshold and maxima
-    valid_maxima = cle.binary_and(thresholded, maxima)
-
-    # Dilate maxima to create regions for area calculation
-    dilated = valid_maxima
-    for _ in range(3):  # Moderate dilation
-        dilated = cle.dilate_box(dilated)
-
-    # Label connected components
-    labels = cle.connected_components_labeling(dilated)
-
-    # Remove small and large objects
-    labels = cle.remove_small_labels(labels, minimum_size=params.min_cell_area)
-    labels = cle.remove_large_labels(labels, maximum_size=params.max_cell_area)
-
-    # Get statistics
-    if cle.maximum_of_all_pixels(labels) > 0:
-        stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-        positions, areas, intensities, confidences = _decode_labelled_pixel_stats(
-            stats_dict
-        ).extract_detections(sigma=sigma1, max_response=max_response)
-    else:
-        positions = []
-        areas = []
-        intensities = []
-        confidences = []
-
-    return CellCountResult.from_measurements(
+    return _detect_cells_cle_dog_blob(
+        image,
         slice_idx,
-        "blob_dog_pyclesperanto",
-        positions,
-        areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
+        params,
+        sigma1=params.min_sigma,
+        sigma2=params.max_sigma,
+        dilation_steps=3,
+        method_name="blob_dog_pyclesperanto",
     )
 
 
@@ -295,54 +239,41 @@ def _detect_cells_blob_doh(
     )
 
 
-def _detect_cells_watershed(
-    image: np.ndarray, slice_idx: int, params: CellDetectionParams
+def _finalize_cle_binary_detections(
+    gpu_image: np.ndarray,
+    binary: np.ndarray,
+    slice_idx: int,
+    params: CellDetectionParams,
+    *,
+    method_name: str,
+    confidence_scale: float,
+    filter_large_labels: bool,
+    use_intensity_confidence: bool,
 ) -> CellCountResult:
-    """Detect cells using watershed segmentation with pyclesperanto."""
-    # Assume image is already a pyclesperanto array
-    gpu_image = image
-
-    # Use Otsu thresholding (optimal for microscopy images)
-    binary = cle.threshold_otsu(gpu_image)
-
-    # Remove small and large objects with explicit memory cleanup
     temp_labels = cle.connected_components_labeling(binary)
-
-    # Clean up intermediate arrays to prevent GPU OOM
     temp_labels_filtered = cle.remove_small_labels(
         temp_labels, minimum_size=params.min_cell_area
     )
-    del temp_labels  # Explicit cleanup
+    del temp_labels
+    if filter_large_labels:
+        temp_labels_large = cle.remove_large_labels(
+            temp_labels_filtered, maximum_size=params.max_cell_area
+        )
+        del temp_labels_filtered
+        temp_labels_filtered = temp_labels_large
+    binary = cle.greater_constant(temp_labels_filtered, scalar=0)
+    del temp_labels_filtered
 
-    temp_labels = cle.remove_large_labels(
-        temp_labels_filtered, maximum_size=params.max_cell_area
-    )
-    del temp_labels_filtered  # Explicit cleanup
-
-    binary_filtered = cle.greater_constant(temp_labels, scalar=0)
-    del binary  # Cleanup original binary
-    binary = binary_filtered
-
-    # Remove border objects if requested
     if params.remove_border_cells:
         temp_labels_border = cle.connected_components_labeling(binary)
-        del temp_labels  # Cleanup previous temp_labels
+        temp_labels_no_border = cle.remove_labels_on_edges(temp_labels_border)
+        del temp_labels_border
+        binary = cle.greater_constant(temp_labels_no_border, scalar=0)
+        del temp_labels_no_border
 
-        temp_labels = cle.remove_labels_on_edges(temp_labels_border)
-        del temp_labels_border  # Explicit cleanup
-
-        binary_final = cle.greater_constant(temp_labels, scalar=0)
-        del binary  # Cleanup previous binary
-        binary = binary_final
-
-    # Since pyclesperanto doesn't have watershed, use connected components directly
     labels = cle.connected_components_labeling(binary)
-    del binary  # Cleanup binary mask
-
-    # Get statistics - this returns a dictionary with centroids included
+    del binary
     stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-
-    # Cleanup labels array after getting statistics
     del labels
 
     positions, filtered_areas, intensities, confidences = _decode_labelled_pixel_stats(
@@ -350,20 +281,35 @@ def _detect_cells_watershed(
     ).extract_area_filtered_detections(
         min_cell_area=params.min_cell_area,
         max_cell_area=params.max_cell_area,
-        confidence_scale=float(params.max_cell_area),
+        confidence_scale=confidence_scale,
+        use_intensity_confidence=use_intensity_confidence,
     )
-
-    # Force garbage collection to free GPU memory
     gc.collect()
-
     return CellCountResult.from_measurements(
         slice_idx,
-        "watershed_pyclesperanto",
+        method_name,
         positions,
         filtered_areas,
         intensities,
         confidences,
         params.as_mapping(),
+    )
+
+
+def _detect_cells_watershed(
+    image: np.ndarray, slice_idx: int, params: CellDetectionParams
+) -> CellCountResult:
+    """Detect cells using watershed segmentation with pyclesperanto."""
+    binary = cle.threshold_otsu(image)
+    return _finalize_cle_binary_detections(
+        image,
+        binary,
+        slice_idx,
+        params,
+        method_name="watershed_pyclesperanto",
+        confidence_scale=float(params.max_cell_area),
+        filter_large_labels=True,
+        use_intensity_confidence=False,
     )
 
 
@@ -371,65 +317,17 @@ def _detect_cells_threshold(
     image: np.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
     """Detect cells using simple thresholding and connected components with pyclesperanto."""
-    # Image is already a pyclesperanto array - no conversion needed
-    gpu_image = image
-
-    # Apply threshold (all operations stay on GPU)
-    max_intensity = cle.maximum_of_all_pixels(gpu_image)
-    threshold_val = params.threshold * max_intensity
-    binary = cle.greater_constant(gpu_image, scalar=threshold_val)
-
-    # Remove small objects with explicit memory cleanup
-    temp_labels = cle.connected_components_labeling(binary)
-    temp_labels_filtered = cle.remove_small_labels(
-        temp_labels, minimum_size=params.min_cell_area
-    )
-    del temp_labels  # Explicit cleanup
-
-    binary_filtered = cle.greater_constant(temp_labels_filtered, scalar=0)
-    del binary  # Cleanup original binary
-    del temp_labels_filtered  # Cleanup filtered labels
-    binary = binary_filtered
-
-    # Remove border objects if requested with explicit cleanup
-    if params.remove_border_cells:
-        temp_labels = cle.connected_components_labeling(binary)
-        temp_labels_no_border = cle.remove_labels_on_edges(temp_labels)
-        del temp_labels  # Explicit cleanup
-
-        binary_final = cle.greater_constant(temp_labels_no_border, scalar=0)
-        del binary  # Cleanup previous binary
-        del temp_labels_no_border  # Cleanup no border labels
-        binary = binary_final
-
-    # Label connected components (final labeling on GPU)
-    labels = cle.connected_components_labeling(binary)
-    del binary  # Cleanup binary mask
-
-    # Get statistics (operates on GPU arrays, returns dictionary)
-    stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-    del labels  # Cleanup labels after getting statistics
-
-    positions, filtered_areas, intensities, confidences = _decode_labelled_pixel_stats(
-        stats_dict
-    ).extract_area_filtered_detections(
-        min_cell_area=params.min_cell_area,
-        max_cell_area=params.max_cell_area,
-        confidence_scale=float(max_intensity),
-        use_intensity_confidence=True,
-    )
-
-    # Force garbage collection to free GPU memory
-    gc.collect()
-
-    return CellCountResult.from_measurements(
+    max_intensity = cle.maximum_of_all_pixels(image)
+    binary = cle.greater_constant(image, scalar=params.threshold * max_intensity)
+    return _finalize_cle_binary_detections(
+        image,
+        binary,
         slice_idx,
-        "threshold_pyclesperanto",
-        positions,
-        filtered_areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
+        params,
+        method_name="threshold_pyclesperanto",
+        confidence_scale=float(max_intensity),
+        filter_large_labels=False,
+        use_intensity_confidence=True,
     )
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -91,6 +92,44 @@ class CpuCellDetectionParams(CellDetectionParams):
     """Typed CPU single-channel cell detection parameters with eccentricity control."""
 
     watershed_max_eccentricity: float = 0.95
+
+    @classmethod
+    def from_cpu_options(
+        cls,
+        *,
+        detection_method: DetectionMethod,
+        min_sigma: float,
+        max_sigma: float,
+        num_sigma: int,
+        threshold: float,
+        overlap: float,
+        watershed_footprint_size: int,
+        watershed_min_distance: int | None,
+        watershed_threshold_method: ThresholdMethod,
+        watershed_max_eccentricity: float,
+        gaussian_sigma: float,
+        median_disk_size: int,
+        min_cell_area: int,
+        max_cell_area: int,
+        remove_border_cells: bool,
+    ) -> CpuCellDetectionParams:
+        return cls(
+            detection_method=detection_method.value,
+            min_sigma=min_sigma,
+            max_sigma=max_sigma,
+            num_sigma=num_sigma,
+            threshold=threshold,
+            overlap=overlap,
+            watershed_footprint_size=watershed_footprint_size,
+            watershed_min_distance=watershed_min_distance,
+            watershed_threshold_method=watershed_threshold_method.value,
+            watershed_max_eccentricity=watershed_max_eccentricity,
+            gaussian_sigma=gaussian_sigma,
+            median_disk_size=median_disk_size,
+            min_cell_area=min_cell_area,
+            max_cell_area=max_cell_area,
+            remove_border_cells=remove_border_cells,
+        )
 
 
 def detect_cells_single_method(
@@ -486,3 +525,91 @@ def finalize_blob_detections(
     return CellCountResult.from_measurements(
         slice_idx, method.value, *filtered_data, params.as_mapping()
     )
+
+
+def run_single_channel_slices(
+    image_stack: Any,
+    *,
+    detection_method: DetectionMethod,
+    parameters: CellDetectionParams,
+    prepare_slice: Callable[[Any], Any],
+    detect_slice: Callable[[Any, int, DetectionMethod, Any], CellCountResult],
+    build_mask: Callable[[Any, CellCountResult], Any] | None = None,
+) -> tuple[list[Any], list[CellCountResult], list[Any]]:
+    """Run single-channel cell detection across all slices of a 3D `(Z, Y, X)` stack."""
+    if image_stack.ndim != 3:
+        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
+
+    logging.info(
+        f"Processing {image_stack.shape[0]} slices with {detection_method.value} method"
+    )
+    processed_slices: list[Any] = []
+    results: list[CellCountResult] = []
+    segmentation_masks: list[Any] = []
+
+    for z_idx in range(image_stack.shape[0]):
+        slice_img = prepare_slice(image_stack[z_idx])
+        processed_slices.append(slice_img)
+        result = detect_slice(slice_img, z_idx, detection_method, parameters)
+        results.append(result)
+        if build_mask is not None:
+            segmentation_masks.append(build_mask(slice_img, result))
+
+    return processed_slices, results, segmentation_masks
+
+
+def run_multi_channel_colocalization(
+    image_stack: Any,
+    chan_1: int,
+    chan_2: int,
+    *,
+    chan_1_method: DetectionMethod,
+    chan_1_params: CellDetectionParams,
+    chan_1_prepare: Callable[[Any], Any],
+    chan_2_method: DetectionMethod,
+    chan_2_params: CellDetectionParams,
+    chan_2_prepare: Callable[[Any], Any],
+    detect_slice: Callable[[Any, int, DetectionMethod, Any], CellCountResult],
+    colocalization_method: Any,
+    max_distance: float,
+    min_overlap_area: float,
+    intensity_threshold: float,
+    return_colocalization_map: bool,
+    analyze_colocalization_fn: Callable[..., Any],
+    create_colocalization_map_fn: Callable[..., Any],
+    stack_fn: Callable[[list[Any]], Any],
+) -> tuple[Any, list[Any]]:
+    """Run two-channel cell detection and colocalization analysis on a 3D stack."""
+    if image_stack.ndim != 3:
+        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
+    if chan_1 >= image_stack.shape[0] or chan_2 >= image_stack.shape[0]:
+        raise ValueError(
+            f"Channel indices {chan_1}, {chan_2} exceed stack size {image_stack.shape[0]}"
+        )
+    if chan_1 == chan_2:
+        raise ValueError("Channel 1 and Channel 2 must be different")
+
+    channel_results = [
+        detect_slice(prepare(image_stack[channel_idx]), 0, method, params)
+        for channel_idx, method, params, prepare in (
+            (chan_1, chan_1_method, chan_1_params, chan_1_prepare),
+            (chan_2, chan_2_method, chan_2_params, chan_2_prepare),
+        )
+    ]
+
+    coloc_result = analyze_colocalization_fn(
+        channel_results[0],
+        channel_results[1],
+        colocalization_method,
+        max_distance,
+        min_overlap_area,
+        intensity_threshold,
+    )
+    output_stack = image_stack.copy()
+    if return_colocalization_map:
+        coloc_map = create_colocalization_map_fn(
+            image_stack[chan_1], image_stack[chan_2], coloc_result
+        )
+        output_stack = stack_fn([image_stack[chan_1], image_stack[chan_2], coloc_map])
+
+    return output_stack, [coloc_result]
