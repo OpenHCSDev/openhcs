@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import ClassVar, Protocol
+from collections.abc import Callable
+from typing import ClassVar
 
 import numpy as np
 
@@ -61,19 +62,6 @@ class SingleImageMathOperationMixin:
         return self.scale_initial_output(factors, output)
 
 
-class ImageMathInPlaceOperator(Protocol):
-    """Binary NumPy-compatible operator writing its result into ``out``."""
-
-    def __call__(
-        self,
-        lhs: np.ndarray,
-        rhs: np.ndarray,
-        /,
-        *,
-        out: np.ndarray,
-    ) -> np.ndarray: ...
-
-
 def _logical_subtract_in_place(
     lhs: np.ndarray,
     rhs: np.ndarray,
@@ -101,8 +89,8 @@ def _abs_subtract_in_place(
 class PairwiseNumpyImageMathOperationStrategy(ImageMathOperationStrategy):
     """Template for ImageMath operations that reduce operands with one NumPy op."""
 
-    pairwise_operator: ClassVar[ImageMathInPlaceOperator]
-    logical_pairwise_operator: ClassVar[ImageMathInPlaceOperator | None] = None
+    pairwise_operator: ClassVar[Callable[..., np.ndarray]]
+    logical_pairwise_operator: ClassVar[Callable[..., np.ndarray] | None] = None
 
     def apply(
         self,

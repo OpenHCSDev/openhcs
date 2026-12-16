@@ -1,7 +1,7 @@
 """CellProfiler object-measurement row ownership and completion policies."""
 
 from __future__ import annotations
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -58,7 +58,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_polic
 from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValueStrategy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import ObjectMeasurementIdsByAxis
-from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import ObjectMeasurementRowPolicyContract
 from dataclasses import replace
 
 
@@ -104,10 +103,7 @@ class SourcePairObjectMeasurementInvocation(ObjectMeasurementInvocation):
         }
 
 
-class CellProfilerObjectMeasurementRowPolicy(
-    CellProfilerModuleAuthority,
-    ObjectMeasurementRowPolicyContract,
-):
+class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
     """Nominal export-row policy for object-scoped measurement modules."""
 
     row_identity: ClassVar[MeasurementObjectRowIdentity] = (
@@ -118,6 +114,19 @@ class CellProfilerObjectMeasurementRowPolicy(
     )
     explicit_row_ownership_required: ClassVar[bool] = False
     measurement_record_excluded_fields: ClassVar[frozenset[str]] = frozenset()
+
+    def row_has_measured_object(
+        self,
+        row_mapping: Mapping[str, RuntimeCallableArgument],
+        *,
+        metadata_fields: Collection[str],
+    ) -> bool:
+        """Return whether this source row should consume an object row identity."""
+        return self.measurement_values_have_result_payload(
+            value
+            for field_name, value in row_mapping.items()
+            if field_name not in metadata_fields
+        )
 
     @classmethod
     def runtime_object_measurement_row_policy(cls):

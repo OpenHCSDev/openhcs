@@ -43,64 +43,28 @@ def _resolve_manifest_root_raw_path(name: str, raw: Mapping[object, object]) -> 
     raise ValueError(f"Comparison manifest root {name!r} has no path.")
 
 
-@dataclass(frozen=True, slots=True)
-class ComparisonManifestPathResolver:
-    """Read-only portable paths anchored to the owning knowledge source root."""
+def _resolve_under_root(raw_path: str, root: Path) -> Path:
+    path = Path(os.path.expandvars(raw_path)).expanduser()
+    return (path if path.is_absolute() else root / path).resolve()
 
-    roots: Mapping[str, Path]
-    source_root: Path
 
-    @classmethod
-    def from_payload(
-        cls, payload: Mapping[str, object], *, source_root: Path
-    ) -> ComparisonManifestPathResolver:
-        raw_roots = payload.get("path_roots", {})
-        if not isinstance(raw_roots, Mapping):
-            raise ValueError("Comparison manifest path_roots must be an object.")
-        return cls(
-            roots={
-                str(name): cls._root_path(str(name), value, source_root)
-                for name, value in raw_roots.items()
-            },
-            source_root=source_root.resolve(),
-        )
-
-    @staticmethod
-    def _resolve_under_root(raw_path: str, root: Path) -> Path:
-        path = Path(os.path.expandvars(raw_path)).expanduser()
-        return (path if path.is_absolute() else root / path).resolve()
-
-    @classmethod
-    def _root_path(cls, name: str, value: object, source_root: Path) -> Path:
+def _parse_manifest_roots(
+    payload: Mapping[str, object], *, source_root: Path
+) -> dict[str, Path]:
+    raw_roots = payload.get("path_roots", {})
+    if not isinstance(raw_roots, Mapping):
+        raise ValueError("Comparison manifest path_roots must be an object.")
+    roots: dict[str, Path] = {}
+    for name, value in raw_roots.items():
+        key = str(name)
         if isinstance(value, str):
             raw_path = value
         elif isinstance(value, Mapping):
-            raw_path = _resolve_manifest_root_raw_path(name, value)
+            raw_path = _resolve_manifest_root_raw_path(key, value)
         else:
-            raise ValueError(f"Comparison manifest root {name!r} is invalid.")
-        return cls._resolve_under_root(raw_path, source_root)
-
-    def relative_path_under_root(
-        self, case: Mapping[str, object], path_key: str
-    ) -> Path:
-        """Return the declared root-relative path without resolving local symlinks."""
-        raw_path = case.get(path_key)
-        if raw_path is None or raw_path == "":
-            raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
-        rel_path = Path(str(raw_path))
-        if rel_path.is_absolute() or ".." in rel_path.parts:
-            raise ValueError(
-                f"Comparison manifest path {path_key!r} must be relative: {raw_path!r}."
-            )
-        return rel_path
-
-    def resolve(self, case: Mapping[str, object], path_key: str) -> Path:
-        raw_path = case.get(path_key)
-        if not isinstance(raw_path, str) or not raw_path:
-            raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
-        root_key = case.get(f"{path_key}_root")
-        root = self.source_root if root_key is None else self.roots[str(root_key)]
-        return self._resolve_under_root(raw_path, root)
+            raise ValueError(f"Comparison manifest root {key!r} is invalid.")
+        roots[key] = _resolve_under_root(raw_path, source_root)
+    return roots
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +78,7 @@ class ComparisonManifestSnapshot:
     path: Path
     source_root: Path
     payload: Mapping[str, object]
-    path_resolver: ComparisonManifestPathResolver
+    path_roots: Mapping[str, Path]
     cases: tuple[Mapping[str, object], ...]
 
     @classmethod
@@ -149,9 +113,7 @@ class ComparisonManifestSnapshot:
             path=path.resolve(),
             source_root=source_root.resolve(),
             payload=payload,
-            path_resolver=ComparisonManifestPathResolver.from_payload(
-                payload, source_root=source_root
-            ),
+            path_roots=_parse_manifest_roots(payload, source_root=source_root),
             cases=tuple(cases),
         )
 
@@ -182,8 +144,16 @@ class ComparisonManifestSnapshot:
             f"{name}.cppipe"
         )
 
+    def resolve_case_path(self, case: Mapping[str, object], path_key: str) -> Path:
+        raw_path = case.get(path_key)
+        if not isinstance(raw_path, str) or not raw_path:
+            raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
+        root_key = case.get(f"{path_key}_root")
+        root = self.source_root if root_key is None else self.path_roots[str(root_key)]
+        return _resolve_under_root(raw_path, root)
+
     def native_source_path(self, case: Mapping[str, object]) -> Path:
-        return self.path_resolver.resolve(case, "cppipe_path")
+        return self.resolve_case_path(case, "cppipe_path")
 
     def native_source_projections(self) -> dict[Path, Path]:
         """Resource-relative placement -> original source, with no corpus roster."""

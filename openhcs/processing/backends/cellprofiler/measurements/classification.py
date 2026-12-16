@@ -753,16 +753,18 @@ class ClassifyObjectsSingleMeasurementModule(
 
         def rows(self) -> MeasurementSparseColumnarRows:
             rows: list[dict[str, object]] = []
-            row_schema = self.producer_row_schema(ClassificationResult)
-            slice_field = row_schema.field_annotated_by(
+            slice_field = self.producer_field_annotated_by(
+                ClassificationResult,
                 MeasurementRowAxisField.SLICE_INDEX,
             )
-            total_objects_field = row_schema.field_annotated_by(
+            total_objects_field = self.producer_field_annotated_by(
+                ClassificationResult,
                 _ClassificationResultFieldRole.OBJECT_DOMAIN_SIZE,
             )
             feature_fields = {
                 template: field_spec
-                for field_spec, template in row_schema.fields_annotated_with(
+                for field_spec, template in self.producer_fields_annotated_with(
+                    ClassificationResult,
                     FormattingMeasurementFeatureTemplate,
                 )
             }

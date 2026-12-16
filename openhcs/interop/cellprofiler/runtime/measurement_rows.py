@@ -109,52 +109,6 @@ def measurement_source_image_name_for_unstacked_slice(
 
 
 @dataclass(frozen=True, slots=True)
-class ProducerRowFieldSchema:
-    """Resolved dataclass field annotations for one producer measurement row type."""
-
-    row_type: type[object]
-    annotations: tuple[tuple[FieldSpec, tuple[object, ...]], ...]
-
-    def fields_annotated_with(
-        self,
-        annotation_type: type[FieldAnnotationT],
-    ) -> tuple[tuple[FieldSpec, FieldAnnotationT], ...]:
-        """Return producer fields carrying exactly one annotation of a given type."""
-        selected: list[tuple[FieldSpec, FieldAnnotationT]] = []
-        for field_spec, metadata in self.annotations:
-            matching = tuple(
-                annotation
-                for annotation in metadata
-                if isinstance(annotation, annotation_type)
-            )
-            if len(matching) > 1:
-                raise TypeError(
-                    f"{self.row_type.__name__}.{field_spec.name} declares multiple "
-                    f"{annotation_type.__name__} annotations: {matching!r}."
-                )
-            if matching:
-                selected.append((field_spec, matching[0]))
-        return tuple(selected)
-
-    def field_annotated_by(
-        self,
-        annotation: object,
-    ) -> FieldSpec:
-        """Return the single producer field carrying one exact nominal annotation."""
-        matching = tuple(
-            field_spec
-            for field_spec, metadata in self.annotations
-            if any(declared is annotation for declared in metadata)
-        )
-        if len(matching) != 1:
-            raise TypeError(
-                f"{self.row_type.__name__} must declare exactly one field annotated by "
-                f"{annotation!r}, got {matching!r}."
-            )
-        return matching[0]
-
-
-@dataclass(frozen=True, slots=True)
 class ModuleOwnedResultMeasurementRows(ABC):
     """Result rows whose semantic declarations live on the owning module MRO."""
 
@@ -190,32 +144,69 @@ class ModuleOwnedResultMeasurementRows(ABC):
             )
         return matching[0]
 
-    def producer_row_schema(
+    def _producer_row_annotations(
         self,
         row_type: type[object],
-    ) -> ProducerRowFieldSchema:
-        """Resolve producer dataclass fields and their nominal annotation metadata once."""
+    ) -> tuple[tuple[FieldSpec, tuple[object, ...]], ...]:
+        """Resolve producer dataclass fields and their nominal annotation metadata."""
         if not isinstance(row_type, type) or not is_dataclass(row_type):
             raise TypeError(
                 "Producer measurement row schema must be a dataclass type, got "
                 f"{row_type!r}."
             )
         annotations = get_type_hints(row_type, include_extras=True)
-        return ProducerRowFieldSchema(
-            row_type=row_type,
-            annotations=tuple(
+        return tuple(
+            (
+                self.source_field(row_field.name),
                 (
-                    self.source_field(row_field.name),
-                    (
-                        tuple(get_args(field_annotation)[1:])
-                        if get_origin(field_annotation) is Annotated
-                        else ()
-                    ),
-                )
-                for row_field in dataclass_fields(row_type)
-                for field_annotation in (annotations[row_field.name],)
-            ),
+                    tuple(get_args(field_annotation)[1:])
+                    if get_origin(field_annotation) is Annotated
+                    else ()
+                ),
+            )
+            for row_field in dataclass_fields(row_type)
+            for field_annotation in (annotations[row_field.name],)
         )
+
+    def producer_fields_annotated_with(
+        self,
+        row_type: type[object],
+        annotation_type: type[FieldAnnotationT],
+    ) -> tuple[tuple[FieldSpec, FieldAnnotationT], ...]:
+        """Return producer fields carrying exactly one annotation of a given type."""
+        selected: list[tuple[FieldSpec, FieldAnnotationT]] = []
+        for field_spec, metadata in self._producer_row_annotations(row_type):
+            matching = tuple(
+                annotation
+                for annotation in metadata
+                if isinstance(annotation, annotation_type)
+            )
+            if len(matching) > 1:
+                raise TypeError(
+                    f"{row_type.__name__}.{field_spec.name} declares multiple "
+                    f"{annotation_type.__name__} annotations: {matching!r}."
+                )
+            if matching:
+                selected.append((field_spec, matching[0]))
+        return tuple(selected)
+
+    def producer_field_annotated_by(
+        self,
+        row_type: type[object],
+        annotation: object,
+    ) -> FieldSpec:
+        """Return the single producer field carrying one exact nominal annotation."""
+        matching = tuple(
+            field_spec
+            for field_spec, metadata in self._producer_row_annotations(row_type)
+            if any(declared is annotation for declared in metadata)
+        )
+        if len(matching) != 1:
+            raise TypeError(
+                f"{row_type.__name__} must declare exactly one field annotated by "
+                f"{annotation!r}, got {matching!r}."
+            )
+        return matching[0]
 
     @staticmethod
     def json_object_mapping(
