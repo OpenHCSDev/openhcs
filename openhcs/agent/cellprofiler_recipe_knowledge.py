@@ -81,19 +81,6 @@ class _Official30CaseModuleInventory:
         return tuple(lines)
 
 
-@dataclass(frozen=True, slots=True)
-class _Official30CaseProjection:
-    case: Mapping[str, JsonValue]
-    lines: tuple[str, ...]
-    source_heading_offset: int
-
-
-@dataclass(frozen=True, slots=True)
-class _Official30RecipeProjection:
-    lines: tuple[str, ...]
-    source_cases_by_heading_line: tuple[tuple[int, Mapping[str, JsonValue]], ...]
-
-
 @dataclass(frozen=True)
 class _Official30ManifestHeader:
     manifest_version: JsonValue = "<unknown>"
@@ -134,14 +121,14 @@ class CellProfilerRecipeDocument(ProjectedDocument):
     """The recipe index, with each case's source section bound to its case."""
 
     manifest: ComparisonManifestSnapshot
-    projection: _Official30RecipeProjection
+    source_cases_by_heading_line: tuple[tuple[int, Mapping[str, JsonValue]], ...]
     source_cases: tuple[tuple[str, Mapping[str, JsonValue]], ...] = ()
 
     def with_sections(self, sections) -> CellProfilerRecipeDocument:
         return replace(
             self,
             source_cases=CellProfilerRecipeProjection._source_cases_for_sections(
-                self.projection, sections
+                self.source_cases_by_heading_line, sections
             ),
         )
 
@@ -184,9 +171,11 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
                 f"{cls.projection_name!r} projection but {source_path} is not a "
                 "comparison manifest."
             )
-        projection = cls._recipe_projection(document, manifest)
+        lines, source_cases_by_heading_line = cls._recipe_projection(document, manifest)
         return CellProfilerRecipeDocument(
-            lines=projection.lines, manifest=manifest, projection=projection
+            lines=lines,
+            manifest=manifest,
+            source_cases_by_heading_line=source_cases_by_heading_line,
         )
 
     @staticmethod
@@ -198,7 +187,7 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
     def _recipe_projection(
         document: KnowledgeBaseDocumentSummary,
         manifest: ComparisonManifestSnapshot,
-    ) -> _Official30RecipeProjection:
+    ) -> tuple[tuple[str, ...], tuple[tuple[int, Mapping[str, JsonValue]], ...]]:
         cases = cast(tuple[Mapping[str, JsonValue], ...], manifest.cases)
         payload = cast(Mapping[str, JsonValue], manifest.payload)
 
@@ -247,27 +236,21 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
         for case in cases:
             case_name = CellProfilerRecipeProjection._case_name(case)
             inventory = inventories_by_case.get(case_name)
-            case_projection = CellProfilerRecipeProjection._case_projection(
+            case_lines, source_heading_offset = CellProfilerRecipeProjection._case_projection(
                 case,
                 () if inventory is None else inventory.case_projection_lines(),
             )
             source_cases_by_heading_line.append(
-                (
-                    len(recipe_lines) + case_projection.source_heading_offset + 1,
-                    case_projection.case,
-                )
+                (len(recipe_lines) + source_heading_offset + 1, case)
             )
-            recipe_lines.extend(case_projection.lines)
-        return _Official30RecipeProjection(
-            lines=tuple(recipe_lines),
-            source_cases_by_heading_line=tuple(source_cases_by_heading_line),
-        )
+            recipe_lines.extend(case_lines)
+        return tuple(recipe_lines), tuple(source_cases_by_heading_line)
 
     @staticmethod
     def _case_projection(
         case: Mapping[str, JsonValue],
         inventory_lines: tuple[str, ...],
-    ) -> _Official30CaseProjection:
+    ) -> tuple[tuple[str, ...], int]:
         name = CellProfilerRecipeProjection._case_name(case)
         lines = [
             "",
@@ -311,11 +294,7 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
                 "declarations produced from this manifest case.",
             )
         )
-        return _Official30CaseProjection(
-            case=case,
-            lines=tuple(lines),
-            source_heading_offset=source_heading_offset,
-        )
+        return tuple(lines), source_heading_offset
 
     @staticmethod
     def _source_title(case_name: str) -> str:
@@ -553,12 +532,12 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
 
     @staticmethod
     def _source_cases_for_sections(
-        projection: _Official30RecipeProjection,
+        source_cases_by_heading_line: tuple[tuple[int, Mapping[str, JsonValue]], ...],
         sections: tuple[KnowledgeBaseSectionSummary, ...],
     ) -> tuple[tuple[str, Mapping[str, JsonValue]], ...]:
         sections_by_start_line = {section.span.start_line: section for section in sections}
         source_cases: list[tuple[str, Mapping[str, JsonValue]]] = []
-        for heading_line, case in projection.source_cases_by_heading_line:
+        for heading_line, case in source_cases_by_heading_line:
             section = sections_by_start_line.get(heading_line)
             case_name = CellProfilerRecipeProjection._case_name(case)
             expected_title = CellProfilerRecipeProjection._source_title(case_name)

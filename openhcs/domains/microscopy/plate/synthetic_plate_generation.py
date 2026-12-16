@@ -36,9 +36,11 @@ class SyntheticPlateGenerationParameters:
 
 
 @dataclass(frozen=True, slots=True)
-class SyntheticPlateGenerationBounds:
-    """Validation bounds for synthetic microscopy generator requests."""
+class SyntheticPlateGenerationProfile:
+    """Supported synthetic generation profile shared by agent and transport."""
 
+    default_request: SyntheticPlateGenerationParameters
+    supported_formats: tuple[SyntheticPlateFormat, ...]
     max_grid_rows: int = 8
     max_grid_cols: int = 8
     max_tile_width: int = 2048
@@ -51,20 +53,10 @@ class SyntheticPlateGenerationBounds:
     max_num_cells: int = 10_000
     max_sample_file_limit: int = 10_000
 
-
-@dataclass(frozen=True, slots=True)
-class SyntheticPlateGenerationProfile:
-    """Supported synthetic generation profile shared by agent and transport."""
-
-    default_request: SyntheticPlateGenerationParameters
-    bounds: SyntheticPlateGenerationBounds
-    supported_formats: tuple[SyntheticPlateFormat, ...]
-
     @classmethod
     def default(cls) -> SyntheticPlateGenerationProfile:
         return cls(
             default_request=SyntheticPlateGenerationParameters(),
-            bounds=SyntheticPlateGenerationBounds(),
             supported_formats=tuple(SyntheticPlateFormat),
         )
 
@@ -80,103 +72,40 @@ class SyntheticPlateGenerationProfile:
         return synthetic_format
 
     def validate(self, request: SyntheticPlateGenerationParameters) -> None:
-        self._bounded_int(
-            "grid_rows",
-            request.grid_rows,
-            minimum=1,
-            maximum=self.bounds.max_grid_rows,
-        )
-        self._bounded_int(
-            "grid_cols",
-            request.grid_cols,
-            minimum=1,
-            maximum=self.bounds.max_grid_cols,
-        )
-        self._bounded_int(
-            "tile_width",
-            request.tile_width,
-            minimum=1,
-            maximum=self.bounds.max_tile_width,
-        )
-        self._bounded_int(
-            "tile_height",
-            request.tile_height,
-            minimum=1,
-            maximum=self.bounds.max_tile_height,
-        )
-        self._bounded_int(
-            "overlap_percent",
-            request.overlap_percent,
-            minimum=0,
-            maximum=self.bounds.max_overlap_percent,
-        )
-        self._bounded_int(
-            "stage_error_px",
-            request.stage_error_px,
-            minimum=0,
-            maximum=self.bounds.max_stage_error_px,
-        )
-        self._bounded_int(
-            "wavelengths",
-            request.wavelengths,
-            minimum=1,
-            maximum=self.bounds.max_wavelengths,
-        )
-        self._bounded_int(
-            "z_stack_levels",
-            request.z_stack_levels,
-            minimum=1,
-            maximum=self.bounds.max_z_stack_levels,
-        )
-        self._bounded_int(
-            "num_cells",
-            request.num_cells,
-            minimum=0,
-            maximum=self.bounds.max_num_cells,
-        )
-        self._bounded_float(
-            "shared_cell_fraction",
-            request.shared_cell_fraction,
-            minimum=0.0,
-            maximum=1.0,
-        )
-        self._bounded_int(
-            "sample_file_limit",
-            request.sample_file_limit,
-            minimum=0,
-            maximum=self.bounds.max_sample_file_limit,
-        )
+        for name, value, minimum, maximum in (
+            ("grid_rows", request.grid_rows, 1, self.max_grid_rows),
+            ("grid_cols", request.grid_cols, 1, self.max_grid_cols),
+            ("tile_width", request.tile_width, 1, self.max_tile_width),
+            ("tile_height", request.tile_height, 1, self.max_tile_height),
+            ("overlap_percent", request.overlap_percent, 0, self.max_overlap_percent),
+            ("stage_error_px", request.stage_error_px, 0, self.max_stage_error_px),
+            ("wavelengths", request.wavelengths, 1, self.max_wavelengths),
+            ("z_stack_levels", request.z_stack_levels, 1, self.max_z_stack_levels),
+            ("num_cells", request.num_cells, 0, self.max_num_cells),
+            ("shared_cell_fraction", request.shared_cell_fraction, 0.0, 1.0),
+            ("sample_file_limit", request.sample_file_limit, 0, self.max_sample_file_limit),
+        ):
+            self._bounded_number(name, value, minimum=minimum, maximum=maximum)
         if not request.partition_values:
             raise ValueError("partition_values must contain at least one value.")
-        if len(request.partition_values) > self.bounds.max_partition_values:
+        if len(request.partition_values) > self.max_partition_values:
             raise ValueError(
-                f"partition_values must not contain more than {self.bounds.max_partition_values} entries."
+                f"partition_values must not contain more than {self.max_partition_values} entries."
             )
-        for value in request.partition_values:
-            if not value:
+        for partition_value in request.partition_values:
+            if not partition_value:
                 raise ValueError("partition_values must not contain empty values.")
         self.format_from_value(request.format)
 
     @staticmethod
-    def _bounded_int(
+    def _bounded_number(
         name: str,
-        value: int,
+        value: int | float,
         *,
-        minimum: int,
-        maximum: int,
+        minimum: int | float,
+        maximum: int | float,
     ) -> None:
-        if isinstance(value, bool) or value < minimum or value > maximum:
-            raise ValueError(f"{name} must be between {minimum} and {maximum}.")
-
-    @staticmethod
-    def _bounded_float(
-        name: str,
-        value: float,
-        *,
-        minimum: float,
-        maximum: float,
-    ) -> None:
-        if isinstance(value, bool) or value < minimum or value > maximum:
+        if isinstance(value, bool) or not (minimum <= value <= maximum):
             raise ValueError(f"{name} must be between {minimum} and {maximum}.")
 
 

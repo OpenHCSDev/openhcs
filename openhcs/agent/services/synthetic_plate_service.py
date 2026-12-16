@@ -28,19 +28,30 @@ from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
 class SyntheticPlateGenerationIssueCode(str, Enum):
     """Structured issue codes returned by synthetic plate generation."""
 
-    PATH_POLICY_REJECTED = "synthetic_plate_path_policy_rejected"
-    OUTPUT_PATH_NOT_DIRECTORY = "synthetic_plate_output_path_not_directory"
-    INVALID_ARGUMENT = "synthetic_plate_invalid_argument"
-    GENERATION_FAILED = "synthetic_plate_generation_failed"
+    hint: str
 
+    def __new__(cls, value: str, hint: str) -> SyntheticPlateGenerationIssueCode:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member.hint = hint
+        return member
 
-class SyntheticPlateGenerationText:
-    """Agent-facing hints for synthetic plate generation failures."""
-
-    WRITE_ROOT_HINT = "Pass output_dir under OPENHCS_AGENT_WRITE_ROOTS."
-    DIRECTORY_HINT = "The synthetic plate output path must be a directory or creatable."
-    ARGUMENT_HINT = "Use bounded positive dimensions and at least one well."
-    GENERATION_HINT = "Retry with a smaller plate or inspect the generator arguments."
+    PATH_POLICY_REJECTED = (
+        "synthetic_plate_path_policy_rejected",
+        "Pass output_dir under OPENHCS_AGENT_WRITE_ROOTS.",
+    )
+    OUTPUT_PATH_NOT_DIRECTORY = (
+        "synthetic_plate_output_path_not_directory",
+        "The synthetic plate output path must be a directory or creatable.",
+    )
+    INVALID_ARGUMENT = (
+        "synthetic_plate_invalid_argument",
+        "Use bounded positive dimensions and at least one well.",
+    )
+    GENERATION_FAILED = (
+        "synthetic_plate_generation_failed",
+        "Retry with a smaller plate or inspect the generator arguments.",
+    )
 
 
 class SyntheticPlateGenerationService:
@@ -70,7 +81,7 @@ class SyntheticPlateGenerationService:
                 AgentError.from_exception(
                     SyntheticPlateGenerationIssueCode.PATH_POLICY_REJECTED.value,
                     exc,
-                    hint=SyntheticPlateGenerationText.WRITE_ROOT_HINT,
+                    hint=SyntheticPlateGenerationIssueCode.PATH_POLICY_REJECTED.hint,
                     path=request.output_dir,
                 ),
             )
@@ -84,7 +95,7 @@ class SyntheticPlateGenerationService:
                 AgentError.from_exception(
                     SyntheticPlateGenerationIssueCode.INVALID_ARGUMENT.value,
                     exc,
-                    hint=SyntheticPlateGenerationText.ARGUMENT_HINT,
+                    hint=SyntheticPlateGenerationIssueCode.INVALID_ARGUMENT.hint,
                     path=str(output_dir),
                 ),
                 output_dir=output_dir,
@@ -95,7 +106,7 @@ class SyntheticPlateGenerationService:
                 AgentError.from_exception(
                     SyntheticPlateGenerationIssueCode.OUTPUT_PATH_NOT_DIRECTORY.value,
                     exc,
-                    hint=SyntheticPlateGenerationText.DIRECTORY_HINT,
+                    hint=SyntheticPlateGenerationIssueCode.OUTPUT_PATH_NOT_DIRECTORY.hint,
                     path=str(output_dir),
                 ),
                 output_dir=output_dir,
@@ -106,7 +117,7 @@ class SyntheticPlateGenerationService:
                 AgentError.from_exception(
                     SyntheticPlateGenerationIssueCode.GENERATION_FAILED.value,
                     exc,
-                    hint=SyntheticPlateGenerationText.GENERATION_HINT,
+                    hint=SyntheticPlateGenerationIssueCode.GENERATION_FAILED.hint,
                     path=str(output_dir),
                 ),
                 output_dir=output_dir,
