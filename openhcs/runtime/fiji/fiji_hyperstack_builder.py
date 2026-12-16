@@ -104,7 +104,7 @@ class FijiHyperstackBuilder:
             c=coordinates.c.components,
             z=coordinates.z.components,
             t=coordinates.t.components,
-        ).collect_images(existing_images)
+        ).collect(existing_images)
 
         new_coords_added = []
         for item in new_collection.items:

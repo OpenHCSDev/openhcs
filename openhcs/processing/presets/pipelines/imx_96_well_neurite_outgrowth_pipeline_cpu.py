@@ -1,10 +1,8 @@
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.config.pipeline_config import LazyProcessingConfig
 from arraypipe.steps.function_step import FunctionStep
 
-# Edit this pipeline and save to apply changes
-
-# Automatically collected imports
-from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
+from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.processing.backends.assemblers.assemble_stack_cupy import (
     assemble_stack_cupy,
 )
@@ -20,56 +18,52 @@ from openhcs.processing.backends.processors.numpy_processor import mean_projecti
 from openhcs.processing.backends.processors.torch_processor import (
     stack_percentile_normalize as stack_percentile_normalize_torch_processor,
 )
-from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 
-# Pipeline steps
-pipeline_steps = []
 
-# Step 1: preprocess1
-step_1 = FunctionStep(
-    func=[stack_percentile_normalize_cupy_processor, tophat],
-    name="preprocess1",
-    napari_streaming_config=LazyNapariStreamingConfig(),
+def build_imx_96_well_neurite_outgrowth_pipeline(position_func) -> list[FunctionStep]:
+    """Build the 96-well ImageXpress neurite-outgrowth stitching pipeline."""
+    return [
+        FunctionStep(
+            func=[stack_percentile_normalize_cupy_processor, tophat],
+            name="preprocess1",
+            napari_streaming_config=LazyNapariStreamingConfig(),
+        ),
+        FunctionStep(
+            func=mean_projection,
+            name="z_flatten",
+            processing_config=LazyProcessingConfig(
+                variable_components=[Microscopy.ZIndex],
+            ),
+            napari_streaming_config=LazyNapariStreamingConfig(),
+        ),
+        FunctionStep(
+            func=create_composite,
+            name="composite",
+            processing_config=LazyProcessingConfig(
+                variable_components=[Microscopy.Channel],
+            ),
+            napari_streaming_config=LazyNapariStreamingConfig(),
+        ),
+        FunctionStep(
+            func=(position_func, {"stitch_alpha": 0.2}),
+            name="find_stitch_positions",
+        ),
+        FunctionStep(
+            func=[stack_percentile_normalize_torch_processor, tophat],
+            name="preprocess2",
+            processing_config=LazyProcessingConfig(
+                input_source=ReadPipelineStart,
+            ),
+        ),
+        FunctionStep(
+            func=assemble_stack_cupy,
+            name="assemble",
+            napari_streaming_config=LazyNapariStreamingConfig(),
+        ),
+    ]
+
+
+pipeline_steps = build_imx_96_well_neurite_outgrowth_pipeline(
+    ashlar_compute_tile_positions_cpu
 )
-pipeline_steps.append(step_1)
-
-# Step 2: z_flatten
-step_2 = FunctionStep(
-    func=mean_projection,
-    name="z_flatten",
-    variable_components=[Microscopy.ZIndex],
-    napari_streaming_config=LazyNapariStreamingConfig(),
-)
-pipeline_steps.append(step_2)
-
-# Step 3: composite
-step_3 = FunctionStep(
-    func=create_composite,
-    name="composite",
-    variable_components=[Microscopy.Channel],
-    napari_streaming_config=LazyNapariStreamingConfig(),
-)
-pipeline_steps.append(step_3)
-
-# Step 4: find_stitch_positions
-step_4 = FunctionStep(
-    func=(ashlar_compute_tile_positions_cpu, {"stitch_alpha": 0.2}),
-    name="find_stitch_positions",
-)
-pipeline_steps.append(step_4)
-
-# Step 5: preprocess2
-step_5 = FunctionStep(
-    func=[stack_percentile_normalize_torch_processor, tophat],
-    name="preprocess2",
-    input_source=ReadPipelineStart,
-)
-pipeline_steps.append(step_5)
-
-# Step 6: assemble
-step_6 = FunctionStep(
-    func=assemble_stack_cupy,
-    name="assemble",
-    napari_streaming_config=LazyNapariStreamingConfig(),
-)
-pipeline_steps.append(step_6)

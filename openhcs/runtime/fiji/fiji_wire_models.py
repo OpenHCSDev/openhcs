@@ -52,33 +52,13 @@ class FijiDimensionAxis:
         *,
         name: str,
         components: FijiDimensionComponents,
-        items: Sequence[FijiWireItem],
+        items: Sequence[FijiWireItem | FijiImagePayload],
     ) -> FijiDimensionAxis:
         if not components:
             return cls(name=name, components=components, values=[()])
         values = {
             ViewerDimensionValues.value_tuple(item.metadata, components)
             for item in items
-        }
-        return cls(
-            name=name,
-            components=components,
-            values=sorted(values, key=ViewerComponentValueOrdering.tuple_key),
-        )
-
-    @classmethod
-    def collect_from_images(
-        cls,
-        *,
-        name: str,
-        components: FijiDimensionComponents,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiDimensionAxis:
-        if not components:
-            return cls(name=name, components=components, values=[()])
-        values = {
-            ViewerDimensionValues.value_tuple(image.metadata, components)
-            for image in images
         }
         return cls(
             name=name,
@@ -269,7 +249,9 @@ class FijiHyperstackCoordinateComponents:
     z: FijiDimensionComponents
     t: FijiDimensionComponents
 
-    def collect(self, items: Sequence[FijiWireItem]) -> FijiHyperstackCoordinates:
+    def collect(
+        self, items: Sequence[FijiWireItem | FijiImagePayload]
+    ) -> FijiHyperstackCoordinates:
         return FijiHyperstackCoordinates(
             c=FijiDimensionAxis.collect(
                 name="c",
@@ -285,27 +267,5 @@ class FijiHyperstackCoordinateComponents:
                 name="t",
                 components=self.t,
                 items=items,
-            ),
-        )
-
-    def collect_images(
-        self,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiHyperstackCoordinates:
-        return FijiHyperstackCoordinates(
-            c=FijiDimensionAxis.collect_from_images(
-                name="c",
-                components=self.c,
-                images=images,
-            ),
-            z=FijiDimensionAxis.collect_from_images(
-                name="z",
-                components=self.z,
-                images=images,
-            ),
-            t=FijiDimensionAxis.collect_from_images(
-                name="t",
-                components=self.t,
-                images=images,
             ),
         )

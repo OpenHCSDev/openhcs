@@ -139,24 +139,6 @@ class Decoder3D(nnModule):
         return x
 
 
-def _extract_random_patches(
-    volume: torch.Tensor, patch_size_dhw: Tuple[int, int, int], num_patches: int
-) -> torch.Tensor:  # volume: [1, 1, D, H, W] -> output: [num_patches, 1, pD, pH, pW]
-    _, _, D, H, W = volume.shape
-    pD, pH, pW = patch_size_dhw
-    patches = torch.empty(
-        (num_patches, 1, pD, pH, pW), device=volume.device, dtype=volume.dtype
-    )
-    for i in range(num_patches):
-        d_start = torch.randint(0, D - pD + 1, (1,)).item() if D > pD else 0
-        h_start = torch.randint(0, H - pH + 1, (1,)).item() if H > pH else 0
-        w_start = torch.randint(0, W - pW + 1, (1,)).item() if W > pW else 0
-        patches[i] = volume[
-            0, :, d_start : d_start + pD, h_start : h_start + pH, w_start : w_start + pW
-        ]
-    return patches
-
-
 def _affine_augment_patch(
     patch: torch.Tensor,
 ) -> torch.Tensor:  # patch: [1, pD, pH, pW]
