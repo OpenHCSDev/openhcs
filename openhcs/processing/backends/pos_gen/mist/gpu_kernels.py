@@ -240,13 +240,3 @@ def launch_union_components_kernel(
             num_nodes,
         ),
     )
-
-
-def gpu_component_count(parent: cp.ndarray) -> cp.ndarray:  # type: ignore
-    """
-    Count number of distinct components in flattened union-find - pure GPU.
-    Returns GPU array, no CPU sync.
-    """
-    # After flattening, roots are nodes where parent[i] == i
-    roots = parent == cp.arange(len(parent))
-    return cp.sum(roots)  # Return GPU array, not CPU int

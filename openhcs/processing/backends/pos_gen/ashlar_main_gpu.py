@@ -39,16 +39,6 @@ def _is_cupy_array(value) -> bool:
 _laplace_kernel_gpu = None
 
 
-def _get_laplace_kernel_gpu():
-    """Allocate the Laplacian kernel after a CUDA device is available."""
-    global _laplace_kernel_gpu
-    if _laplace_kernel_gpu is None:
-        _laplace_kernel_gpu = cp.array(
-            [[0, -1, 0], [-1, 4, -1], [0, -1, 0]], dtype=cp.float32
-        )
-    return _laplace_kernel_gpu
-
-
 def _calculate_initial_positions_gpu(
     image_stack, grid_dims: tuple, overlap_ratio: float
 ):

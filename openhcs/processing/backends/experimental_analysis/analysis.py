@@ -16,7 +16,6 @@ Supports:
 from __future__ import annotations
 
 import copy
-import string
 from statistics import fmean, pstdev
 import numpy as np
 import pandas as pd
@@ -32,7 +31,6 @@ from openhcs.processing.backends.experimental_analysis.plate_averaging import (
     average_wells,
     create_well_dict,
     get_features,
-    location_to_value,
     location_values,
     plate_well_ids,
     result_format_strategy,
@@ -98,16 +96,6 @@ def normalize_plate(plate, reference_wells, raw_df, ctrl_avg_name):
                 except (KeyError, TypeError, ZeroDivisionError):
                     normalized_plate[well][feature] = plate[well][feature]
     return normalized_plate
-
-
-def normalize_all_plates(plates_dict, reference_wells, raw_df, ctrl_avg_name):
-    normalized_plates = {replicate: {} for replicate in plates_dict.keys()}
-    for replicate, condition_plates in plates_dict.items():
-        for condition, plate in condition_plates.items():
-            normalized_plates[replicate][condition] = normalize_plate(
-                plate, reference_wells, raw_df, ctrl_avg_name
-            )
-    return normalized_plates
 
 
 def create_duplicate_wells():
@@ -184,22 +172,6 @@ def make_experiment_dict_values(
                     ] = feature_value_dict
 
     return experiment_dict_values
-
-
-def individual_wells(locations, replicate, feature, plates, plate_groups):
-    """Return dict of individual well values instead of averaging.
-
-    Gracefully handles missing wells - only includes wells that exist in the data.
-    """
-    well_values = {}
-    for location in locations:
-        value = location_to_value(location, replicate, feature, plates, plate_groups)
-        if value is not None:  # Skip missing wells
-            well, plate_group = location
-            # Create unique well identifier including plate group
-            well_id = f"{well}_P{plate_group}"
-            well_values[well_id] = value
-    return well_values
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,13 +268,3 @@ def project_plates_without_excluded_positions(
                 plate_identifier = str(plate_identifier)
             projected_plates.get(plate_identifier, {}).pop(well, None)
     return projected_plates
-
-
-def create_reference_wells():
-    rows = [string.ascii_uppercase[i] for i in range(8)]
-    cols = [i + 1 for i in range(6, 12)]
-    wells = []
-    for row in rows:
-        for col in cols:
-            wells.append((str(row) + str(col).zfill(2), 2))
-    return wells

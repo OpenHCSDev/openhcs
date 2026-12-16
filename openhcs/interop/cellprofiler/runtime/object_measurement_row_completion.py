@@ -509,34 +509,6 @@ class ObjectMeasurementRowCompletionSchema:
             object_row_identity=object_row_identity,
         )
 
-    def missing_row(
-        self,
-        *,
-        object_id: int,
-        axis_key: Sequence[RuntimeCallableArgument],
-        label_payload: ObjectLabelValue,
-        row_policy: ObjectMeasurementRowPolicyContract,
-        positive_label_extent: int | None = None,
-    ) -> dict[str, RuntimeCallableArgument]:
-        axis_values = self.axis_values_for_key(axis_key)
-        object_id_field_names = MeasurementRowAxisField.object_id_field_names()
-        row: dict[str, RuntimeCallableArgument] = {}
-        for field_name in self.field_names:
-            if field_name in object_id_field_names or field_name in axis_values:
-                continue
-            missing_value = row_policy.missing_measurement_value(
-                object_id=object_id,
-                label_payload=label_payload,
-                field_name=field_name,
-                positive_label_extent=positive_label_extent,
-            )
-            if missing_value is MISSING_MEASUREMENT_ROW_VALUE:
-                continue
-            row[field_name] = missing_value
-        row.update(axis_values)
-        row[self.object_id_field] = object_id
-        return row
-
     def axis_values_for_key(
         self, axis_key: Sequence[RuntimeCallableArgument]
     ) -> dict[str, RuntimeCallableArgument]:

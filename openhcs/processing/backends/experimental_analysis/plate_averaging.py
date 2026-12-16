@@ -39,29 +39,6 @@ def add_well_to_well_dict(wells, well_dict, raw_df):
     return well_dict
 
 
-def average_plates_all_replicates(plate_groups, plates_dict, raw_df):
-    averaged_plates_dict = {replicate: None for replicate in plate_groups.keys()}
-    for replicate in plate_groups.keys():
-        one_replicate = average_plates_one_replicate(
-            plate_groups[replicate], plates_dict, raw_df
-        )
-        averaged_plates_dict[replicate] = one_replicate
-    return averaged_plates_dict
-
-
-def average_plates_duplicate_rows(
-    plate_groups, plates_dict, raw_df, wells_to_average=None, scope=None
-):
-    features = get_features(raw_df, scope=scope)
-    averaged_plates_dict = {}
-    for plate_name, plate in plates_dict.items():
-        average_plate = create_well_dict(raw_df, scope=scope, wells=wells_to_average)
-        for well in wells_to_average:
-            average_plate = average_rows(plate, average_plate, well, features)
-        averaged_plates_dict[plate_name] = average_plate
-    return plates_dict
-
-
 def average_rows(plate_dict, average_plate, well, features, num_rows_average=2):
     original_well = well
     wells_to_average = []

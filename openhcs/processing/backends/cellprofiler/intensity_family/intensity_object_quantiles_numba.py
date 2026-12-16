@@ -77,19 +77,6 @@ class ObjectIntensityArrays(ObjectIntensityFeatureValues[np.ndarray]):
             },
         )
 
-    def scalar_kwargs(self, index: int) -> dict[str, float]:
-        """Return scalar feature kwargs for one measured object index."""
-        feature_fields = dataclass_fields(ObjectIntensityFeatureValues)
-        feature_values = attrgetter(
-            *(feature_field.name for feature_field in feature_fields)
-        )(self)
-        return {
-            feature_field.name: float(values[index])
-            for feature_field, values in zip(
-                feature_fields, feature_values, strict=True
-            )
-        }
-
     def aligned_feature_columns(
         self,
         align_column: Callable[[np.ndarray], np.ndarray],

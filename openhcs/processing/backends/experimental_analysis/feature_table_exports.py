@@ -8,33 +8,6 @@ from openhcs.processing.backends.experimental_analysis.result_formats import PLA
 _LITERAL_ROSTER_0CCC21: tuple[str, ...] = ('[', ']', ':', '*', '?', '/', '\\')
 
 
-def create_table_for_feature_per_well(feature, experiment_dict_values):
-    """Create feature table with individual wells as columns."""
-    conditions = list(experiment_dict_values.keys())
-    replicates = list(list(experiment_dict_values.values())[0].keys())
-
-    col_names = []
-    values = []
-
-    for condition in conditions:
-        for replicate in replicates:
-            # Get the value from any available dose for this condition-replicate
-            for dose in experiment_dict_values[condition][replicate].keys():
-                feature_data = experiment_dict_values[condition][replicate][dose][
-                    feature
-                ]
-                if isinstance(feature_data, dict):  # Per-well mode
-                    for well_id, value in feature_data.items():
-                        col_names.append(f"{condition}_{replicate}_{well_id}")
-                        values.append(value)
-                else:  # Regular averaged mode (fallback)
-                    col_names.append(f"{condition}_{replicate}")
-                    values.append(feature_data)
-                break  # Use first available dose
-
-    return pd.DataFrame([values], columns=col_names)
-
-
 def create_table_for_feature_per_well_mode(feature, experiment_dict_values):
     """
     Create feature table for per-well mode with:
@@ -105,55 +78,6 @@ def create_all_feature_tables(
                 feature, experiment_dict_values
             )
     return feature_tables
-
-
-def filter_feature_tables_by_plot_config(feature_tables, config_file):
-    """
-    Filter feature tables to only include metrics listed in plot_config sheet.
-
-    Args:
-        feature_tables: Dict of feature name -> DataFrame
-        config_file: Path to config.xlsx with plot_config sheet
-
-    Returns:
-        Filtered dict with only metrics from plot_config
-    """
-    try:
-        # Read plot_config sheet
-        plot_config_df = pd.read_excel(
-            config_file, sheet_name="plot_config", header=None
-        )
-
-        # Get metric names from first column (skip header if present)
-        metrics_to_plot = set()
-        for value in plot_config_df[0].dropna():
-            # Skip header row if it says "Metric" or similar
-            if isinstance(value, str) and value.lower() not in [
-                "metric",
-                "metrics",
-                "name",
-            ]:
-                metrics_to_plot.add(value)
-
-        if not metrics_to_plot:
-            # No plot_config or empty, return all features
-            return feature_tables
-
-        # Filter feature tables
-        filtered_tables = {
-            k: v for k, v in feature_tables.items() if k in metrics_to_plot
-        }
-
-        print(
-            f"Filtered to {len(filtered_tables)} metrics from plot_config (out of {len(feature_tables)} total)"
-        )
-        return filtered_tables
-
-    except (OSError, LookupError, RuntimeError, TypeError, ValueError) as e:
-        # If plot_config doesn't exist or error reading it, return all features
-        print(f"Could not read plot_config sheet: {e}")
-        print("Including all metrics in compiled results")
-        return feature_tables
 
 
 def feature_tables_to_excel(feature_tables, outpath):

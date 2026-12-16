@@ -141,18 +141,6 @@ def summarize_analysis_table(
     return summary
 
 
-def summarize_analysis_file(
-    file_path: str,
-    analysis_type: str,
-) -> dict[str, object]:
-    """Summarize one materialized CSV analysis file."""
-    return summarize_analysis_table(
-        pd.read_csv(file_path),
-        analysis_type,
-        source_name=file_path,
-    )
-
-
 def consolidate_analysis_table_records(
     records: tuple[AnalysisTableRecord, ...],
     analysis_consolidation_config: AnalysisConsolidationConfig,

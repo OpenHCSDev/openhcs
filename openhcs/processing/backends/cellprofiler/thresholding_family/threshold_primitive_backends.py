@@ -323,13 +323,6 @@ def threshold_primitives(
     )
 
 
-def threshold_multiotsu(values: np.ndarray, *, nbins: int) -> np.ndarray:
-    """Compute CP-compatible multi-Otsu thresholds for the observed value range."""
-    if values.size == 0:
-        return np.zeros((2,), dtype=float)
-    return threshold_primitives().multiotsu_thresholds(values, nbins=nbins)
-
-
 def _li_threshold_float32_numpy(values: np.ndarray) -> float:
     """Return Li threshold with NumPy float32 reduction semantics.
 

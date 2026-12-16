@@ -190,16 +190,6 @@ def prepare_spreadsheet_bundle(
     return bundle
 
 
-def render_spreadsheet_bundle(
-    artifact_batch: RuntimeArtifactBatch, **kwargs: object,
-) -> dict[str, str | bytes]:
-    """Realized view of the canonical schema-bearing spreadsheet bundle."""
-    return {
-        path: output.options.render(output.content)
-        for path, output in prepare_spreadsheet_bundle(artifact_batch, **kwargs).items()
-    }
-
-
 def _selected_table_columns(
     tables: OrderedDict[str, ColumnarRows],
     *,
