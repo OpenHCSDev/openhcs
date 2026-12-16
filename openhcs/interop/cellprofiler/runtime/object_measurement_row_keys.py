@@ -256,39 +256,33 @@ class ObjectMeasurementProjectedRowKeys:
         return ObjectMeasurementProjectedRowKeys((*self.entries, *tuple(entries)))
 
 
-@dataclass(frozen=True)
-class ObjectMeasurementRowOrdinalProjectionState:
-    """Declared source-label to row-ordinal mapping for compact projection."""
-
+def ordinal_for_declared_object(
     ordinal_by_axis_label: Mapping[
         tuple[RuntimeCallableArgument, ...],
         Mapping[int, int],
-    ]
-
-    def ordinal_for_declared_object(
-        self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
-        *,
-        axis_key: tuple[RuntimeCallableArgument, ...],
-        object_id_field: str,
-    ) -> int:
-        """Return the ordinal declared for one source object and measurement axis."""
-        source_object_id = measurement_object_label(
-            row_mapping,
-            object_id_field=object_id_field,
+    ],
+    row_mapping: Mapping[str, RuntimeCallableArgument],
+    *,
+    axis_key: tuple[RuntimeCallableArgument, ...],
+    object_id_field: str,
+) -> int:
+    """Return the ordinal declared for one source object and measurement axis."""
+    source_object_id = measurement_object_label(
+        row_mapping,
+        object_id_field=object_id_field,
+    )
+    if source_object_id is None:
+        raise ValueError(
+            "Declared row-ordinal projection requires a source object ID."
         )
-        if source_object_id is None:
-            raise ValueError(
-                "Declared row-ordinal projection requires a source object ID."
-            )
-        if axis_key not in self.ordinal_by_axis_label:
-            raise ValueError(
-                f"Row-ordinal projection axis {axis_key!r} is not declared."
-            )
-        ordinal_by_label = self.ordinal_by_axis_label[axis_key]
-        if source_object_id not in ordinal_by_label:
-            raise ValueError(
-                f"Source object {source_object_id} is absent from the declared "
-                f"row-ordinal domain for axis {axis_key!r}."
-            )
-        return ordinal_by_label[source_object_id]
+    if axis_key not in ordinal_by_axis_label:
+        raise ValueError(
+            f"Row-ordinal projection axis {axis_key!r} is not declared."
+        )
+    ordinal_by_label = ordinal_by_axis_label[axis_key]
+    if source_object_id not in ordinal_by_label:
+        raise ValueError(
+            f"Source object {source_object_id} is absent from the declared "
+            f"row-ordinal domain for axis {axis_key!r}."
+        )
+    return ordinal_by_label[source_object_id]

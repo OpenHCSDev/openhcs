@@ -81,21 +81,6 @@ class _Official30CaseModuleInventory:
         return tuple(lines)
 
 
-@dataclass(frozen=True)
-class _Official30ManifestHeader:
-    manifest_version: JsonValue = "<unknown>"
-    default_pipeline_params: JsonValue = None
-    path_roots: JsonValue = None
-
-    @classmethod
-    def from_mapping(cls, payload: Mapping[str, JsonValue]) -> _Official30ManifestHeader:
-        return cls(
-            manifest_version=payload.get("manifest_version", "<unknown>"),
-            default_pipeline_params=payload.get("default_pipeline_params"),
-            path_roots=payload.get("path_roots"),
-        )
-
-
 def _official30_public_source(
     cppipe_path: str,
     source_root: str,
@@ -191,21 +176,20 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
         cases = cast(tuple[Mapping[str, JsonValue], ...], manifest.cases)
         payload = cast(Mapping[str, JsonValue], manifest.payload)
 
-        _decoded_payload = _Official30ManifestHeader.from_mapping(payload)
         recipe_lines = [
             "Official30 Benchmark Pipeline Recipes",
             "=" * len("Official30 Benchmark Pipeline Recipes"),
             "",
             f"Source manifest: {document.source_path}",
-            f"Manifest version: {_decoded_payload.manifest_version}",
+            f"Manifest version: {payload.get('manifest_version', '<unknown>')}",
             f"Recipe count: {len(cases)}",
             CellProfilerRecipeProjection._mapping_line(
                 "Default pipeline params",
-                _decoded_payload.default_pipeline_params,
+                payload.get("default_pipeline_params"),
             ),
             CellProfilerRecipeProjection._mapping_line(
                 "Path roots",
-                _decoded_payload.path_roots,
+                payload.get("path_roots"),
             ),
             "",
             "Use the case section id with ``knowledge-document "

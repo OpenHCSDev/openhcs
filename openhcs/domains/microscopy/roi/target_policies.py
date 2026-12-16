@@ -8,7 +8,6 @@ from metaclass_registry.strategies import (
     MostDerivedContextStrategyMixin,
 )
 
-from openhcs.domains.microscopy.roi.path_authorities import ROIMaterializationPathContext
 from openhcs.domains.microscopy.roi.targets import (
     ROIMaterializationArchiveIdentity,
     ROIMaterializationTarget,
@@ -91,23 +90,18 @@ class ProjectedROIMaterializationTargetPolicy(CombinedROIMaterializationTargetPo
     ) -> ROIMaterializationTargets:
         items = request.materialization_input.items
         request.validate_projected_targeting()
-        path_context = ROIMaterializationPathContext(
-            source_stems=tuple(
-                request.source_stem_authority.required_source_stem(
-                    item.metadata,
-                    request.artifact_filename_identity,
-                )
-                for item in items
-            ),
-            metadata_items=tuple(item.metadata for item in items),
+        reference_metadata = items[0].metadata
+        reference_source_stem = request.source_stem_authority.required_source_stem(
+            reference_metadata,
+            request.artifact_filename_identity,
         )
         return tuple(
             ROIMaterializationTarget(
                 archive=ROIMaterializationArchiveIdentity.from_metadata(
                     path=request.projected_path(
                         metadata=item.metadata,
-                        reference_source_stem=path_context.reference_source_stem,
-                        reference_metadata=path_context.reference_metadata,
+                        reference_source_stem=reference_source_stem,
+                        reference_metadata=reference_metadata,
                     ),
                     metadata=item.metadata,
                 ),

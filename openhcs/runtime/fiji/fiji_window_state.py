@@ -8,7 +8,7 @@ from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from arraypipe.axes.viewer_component_coordinates import ComponentValue
 from polystore.streaming.receivers.core import GroupedWindowItems
 
-from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiPayloadLocalPlaneExpander
+from openhcs.runtime.fiji.fiji_payload_plane_expander import expand_fiji_payload_items
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDimensionStorage,
     FijiFixedLabels,
@@ -59,9 +59,10 @@ class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
         items: Sequence[FijiWireItem],
         component_axis_semantics: ViewerComponentAxisSemantics,
     ) -> FijiWindowItemProjection:
-        projected_items = FijiPayloadLocalPlaneExpander(
-            component_axis_semantics.layout.declared_axes
-        ).expand_items(items)
+        projected_items = expand_fiji_payload_items(
+            items,
+            declared_axes=component_axis_semantics.layout.declared_axes,
+        )
         layout = component_axis_semantics.layout
         projection = layout.group_window_payload_providers(
             projected_items,
