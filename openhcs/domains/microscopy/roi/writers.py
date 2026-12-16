@@ -31,10 +31,13 @@ from openhcs.domains.microscopy.roi.spatial_graph_writers import (
     write_spatial_graph_roi_zip,
     write_spatial_graph_swc,
 )
-from openhcs.domains.microscopy.roi.target_policies import _ROI_MATERIALIZATION_TARGETS
+from openhcs.domains.microscopy.roi.target_policies import (
+    resolve_roi_materialization_targets,
+)
 from openhcs.domains.microscopy.roi.targets import (
+    roi_item_source_spatial_domain,
     roi_materialization_plane_metadata,
-    ROIMaterializationSourceSpatialDomain,
+    roi_target_source_spatial_domain,
     ROIMaterializationTargetRequest,
     roi_emits_variable_component_planes,
 )
@@ -53,7 +56,7 @@ def _roi_output_path_projection(
     return (
         *(
             target.archive.path
-            for target in _ROI_MATERIALIZATION_TARGETS.targets(request)
+            for target in resolve_roi_materialization_targets(request)
         ),
         request.summary_path,
     )
@@ -85,15 +88,14 @@ def _write_roi_zip(
             )
         ]
 
-    targets = _ROI_MATERIALIZATION_TARGETS.targets(request)
+    targets = resolve_roi_materialization_targets(request)
     outs: list[Output] = []
     total_roi_count = 0
     roi_paths: list[str] = []
-    source_domain_authority = ROIMaterializationSourceSpatialDomain()
     for target in targets:
         target_rois: list = []
         for item in target.items:
-            source_domain = source_domain_authority.domain_for_item(item)
+            source_domain = roi_item_source_spatial_domain(item)
             rois = extract_rois_from_labeled_mask(
                 item.data,
                 min_area=options.min_area,
@@ -144,7 +146,7 @@ def _write_roi_zip(
                     ).with_missing_from(item_metadata.source_provenance)
                 )
             item_metadata = item_metadata.replace_fields(
-                source_spatial_domain=source_domain_authority.domain_for_target(target)
+                source_spatial_domain=roi_target_source_spatial_domain(target)
             )
             outs.append(
                 ROIOutput(

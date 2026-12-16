@@ -132,8 +132,8 @@ class NapariStreamLayerContext(
             if payload_layout_role is None
             else payload_layout_role.route_key(base_layer_key)
         )
-        layer_title = NapariLayerTitles.disambiguate(
-            title=NapariLayerTitles.title(
+        layer_title = _disambiguate_napari_layer_title(
+            title=_napari_layer_title(
                 producer=self.producer,
                 stream_layer_data_type=self.address.stream_layer_data_type,
                 component_info=component_info,
@@ -307,25 +307,16 @@ class NapariImagePayloadLayoutRole(Enum):
         return f"{base_title} {self.title_suffix}"
 
 
-class NapariPayloadDataLoader:
+_SHAPE_LIKE_DATA_TYPES = frozenset(
+    {StreamingDataType.SHAPES, StreamingDataType.POINTS}
+)
+
+
+def load_napari_payload_data(payload: NapariImagePayload) -> LayerData:
     """Load payload data by streaming data kind."""
-
-    SHAPE_LIKE_DATA_TYPES = frozenset(
-        {StreamingDataType.SHAPES, StreamingDataType.POINTS}
-    )
-
-    def load(self, payload: NapariImagePayload) -> LayerData:
-        data_type = payload.address.stream_layer_data_type
-        if data_type in self.SHAPE_LIKE_DATA_TYPES:
-            return payload.shapes
-        return self._image_data(payload)
-
-    def _image_data(self, payload: NapariImagePayload) -> np.ndarray:
-        if payload.shm_name:
-            return self._shared_memory_image(payload)
-        return payload.for_payload_image_data()
-
-    def _shared_memory_image(self, payload: NapariImagePayload) -> np.ndarray:
+    if payload.address.stream_layer_data_type in _SHAPE_LIKE_DATA_TYPES:
+        return payload.shapes
+    if payload.shm_name:
         try:
             return StreamingSharedMemoryAuthority.copy_sender_owned_array(
                 name=payload.shm_name,
@@ -336,6 +327,7 @@ class NapariPayloadDataLoader:
             raise FileNotFoundError(
                 f"Shared memory {payload.shm_name} not found"
             ) from exc
+    return payload.for_payload_image_data()
 
 
 @dataclass(frozen=True)
@@ -355,48 +347,41 @@ class NapariLayerRoute(ViewerComponentAxisSemantics):
     )
 
 
-_NAPARI_PAYLOAD_DATA_LOADER = NapariPayloadDataLoader()
-
-
-class NapariLayerTitles:
+def _napari_layer_title(
+    *,
+    producer: StreamProducerIdentity,
+    stream_layer_data_type: StreamingDataType,
+    component_info: ComponentMap,
+    component_layout: ViewerComponentLayout,
+    payload_layout_role: NapariImagePayloadLayoutRole | None = None,
+) -> str:
     """Build visible titles from producer identity and layer-routed components."""
+    parts = [StreamProducerDisplayNameAuthority.output_label(producer)]
+    for component in component_layout.components_in(NapariSlots.Layer):
+        value = ViewerComponentCoordinates.required_value(
+            component_info,
+            component,
+            context="Napari layer title",
+        )
+        parts.append(f"{component} {value}")
+    suffix = NapariLayerDisplayHandler.for_data_type(
+        stream_layer_data_type
+    ).title_suffix
+    if suffix:
+        parts.append(suffix)
+    title = " ".join(str(part) for part in parts if part)
+    if payload_layout_role is None:
+        return title
+    return payload_layout_role.title(title)
 
-    @classmethod
-    def title(
-        cls,
-        *,
-        producer: StreamProducerIdentity,
-        stream_layer_data_type: StreamingDataType,
-        component_info: ComponentMap,
-        component_layout: ViewerComponentLayout,
-        payload_layout_role: NapariImagePayloadLayoutRole | None = None,
-    ) -> str:
-        parts = [StreamProducerDisplayNameAuthority.output_label(producer)]
-        for component in component_layout.components_in(NapariSlots.Layer):
-            value = ViewerComponentCoordinates.required_value(
-                component_info,
-                component,
-                context="Napari layer title",
-            )
-            parts.append(f"{component} {value}")
-        suffix = NapariLayerDisplayHandler.for_data_type(
-            stream_layer_data_type
-        ).title_suffix
-        if suffix:
-            parts.append(suffix)
-        title = " ".join(str(part) for part in parts if part)
-        if payload_layout_role is None:
-            return title
-        return payload_layout_role.title(title)
 
-    @staticmethod
-    def disambiguate(
-        *,
-        title: str,
-        producer: StreamProducerIdentity,
-        route_key: str,
-        layer_route_state: NapariLayerRouteStateStore,
-    ) -> str:
-        if not layer_route_state.route(route_key).title_collides(title):
-            return title
-        return f"{title} [{StreamProducerDisplayNameAuthority.disambiguation_label(producer)}]"
+def _disambiguate_napari_layer_title(
+    *,
+    title: str,
+    producer: StreamProducerIdentity,
+    route_key: str,
+    layer_route_state: NapariLayerRouteStateStore,
+) -> str:
+    if not layer_route_state.route(route_key).title_collides(title):
+        return title
+    return f"{title} [{StreamProducerDisplayNameAuthority.disambiguation_label(producer)}]"

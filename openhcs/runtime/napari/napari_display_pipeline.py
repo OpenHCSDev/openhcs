@@ -25,7 +25,6 @@ from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerLayerA
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
     NapariAggregateAxisBindingBuilder,
     NapariAggregateAxisBindingSet,
-    NapariImagePayloadAxisLabelPolicy,
 )
 from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation
 from openhcs.runtime.napari.napari_dimension_labels import (
@@ -272,7 +271,6 @@ class NapariLayerDisplayPipeline:
     def __init__(self, server: NapariViewerServerHost) -> None:
         self.server = server
         self.axis_projector = ViewerLayerAxisProjector()
-        self.payload_axis_policy = NapariImagePayloadAxisLabelPolicy()
         route_resolver = NapariDimensionLabelRouteResolver(server)
         self.dimension_label_store = NapariDimensionLabelStore(server)
         self.dimension_label_overlay = NapariDimensionLabelOverlayController(

@@ -66,48 +66,43 @@ class FijiImagePlaneLookup:
         return self.planes[key]
 
 
-class FijiPlaneGeometry:
-    """2D plane extraction and spatial padding for Fiji stacks."""
+def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
+    """Extract a 2D plane from a 2D or 3D Fiji image array."""
+    if np_data.ndim == 3:
+        return np_data[np_data.shape[0] // 2]
+    return np_data
 
-    @staticmethod
-    def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
-        if np_data.ndim == 3:
-            return np_data[np_data.shape[0] // 2]
+
+def pad_plane_to_shape(
+    np_data: np.ndarray,
+    target_height: int,
+    target_width: int,
+) -> np.ndarray:
+    """Zero-pad a 2D Fiji plane to the target spatial shape."""
+    current_height, current_width = np_data.shape[-2:]
+    if current_height == target_height and current_width == target_width:
         return np_data
 
-    @staticmethod
-    def pad_to_shape(
-        np_data: np.ndarray,
-        target_height: int,
-        target_width: int,
-    ) -> np.ndarray:
-        current_height, current_width = np_data.shape[-2:]
-        if current_height == target_height and current_width == target_width:
-            return np_data
+    if current_height > target_height or current_width > target_width:
+        raise ValueError(
+            f"Cannot pad plane {(current_height, current_width)} "
+            f"to smaller target {(target_height, target_width)}"
+        )
 
-        if current_height > target_height or current_width > target_width:
-            raise ValueError(
-                f"Cannot pad plane {(current_height, current_width)} "
-                f"to smaller target {(target_height, target_width)}"
-            )
+    padded = np.zeros((target_height, target_width), dtype=np_data.dtype)
+    padded[:current_height, :current_width] = np_data
+    return padded
 
-        padded = np.zeros((target_height, target_width), dtype=np_data.dtype)
-        padded[:current_height, :current_width] = np_data
-        return padded
 
-    @classmethod
-    def target_spatial_shape(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> tuple[int, int]:
-        max_height = 0
-        max_width = 0
-        for image in FijiImageItemCollection.from_images(images).items:
-            plane = cls.extract_2d_plane(image.data)
-            height, width = plane.shape[-2:]
-            max_height = max(max_height, height)
-            max_width = max(max_width, width)
-        return max_height, max_width
+def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, int]:
+    """Compute the maximum (height, width) across Fiji image payloads."""
+    max_height = 0
+    max_width = 0
+    for image in FijiImageItemCollection.from_images(images).items:
+        height, width = extract_2d_plane(image.data).shape[-2:]
+        max_height = max(max_height, height)
+        max_width = max(max_width, width)
+    return max_height, max_width
 
 
 @dataclass(frozen=True)
@@ -183,8 +178,8 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
         return stack
 
     def _processor_for_key(self, key: FijiCoordinateKey):
-        plane = FijiPlaneGeometry.extract_2d_plane(self.image_lookup.data_for(key))
-        plane = FijiPlaneGeometry.pad_to_shape(plane, self.height, self.width)
+        plane = extract_2d_plane(self.image_lookup.data_for(key))
+        plane = pad_plane_to_shape(plane, self.height, self.width)
         return self.processor_for_padded_plane(plane)
 
     def processor_for_padded_plane(self, plane: np.ndarray):
@@ -238,7 +233,7 @@ class FijiImageIntensityRange:
         minimum = float("inf")
         maximum = float("-inf")
         for image in FijiImageItemCollection.from_images(images).items:
-            plane = FijiPlaneGeometry.extract_2d_plane(image.data)
+            plane = extract_2d_plane(image.data)
             minimum = min(minimum, float(np.min(plane)))
             maximum = max(maximum, float(np.max(plane)))
         return cls(minimum=minimum, maximum=maximum)

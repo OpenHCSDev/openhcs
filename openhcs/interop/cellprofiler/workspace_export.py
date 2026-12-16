@@ -291,23 +291,20 @@ class CPABoxWorkspacePanel(CPASingleAxisWorkspacePanel):
     display_name = "BoxPlot"
 
 
-@dataclass(frozen=True, slots=True)
-class CPAWorkspaceRenderer:
-    """Render the requested workspace through the export's actual table dialect."""
-
-    dialect: CellProfilerDatabaseColumnDialect
-
-    def render(self, panels: tuple[CPAWorkspacePanel, ...]) -> str:
-        """Encode panel meaning without deciding whether an export requested it."""
-        sections = tuple(
-            "\n"
-            + panel.display_name
-            + "\n"
-            + "\n".join(f"\t{key}: {value}" for key, value in panel.rows(self.dialect))
-            + "\n"
-            for panel in panels
-        )
-        return (
-            "CellProfiler Analyst workflow\nversion: 1\nCP version : 4281\n"
-            + "".join(sections)
-        )
+def render_cpa_workspace(
+    dialect: CellProfilerDatabaseColumnDialect,
+    panels: tuple[CPAWorkspacePanel, ...],
+) -> str:
+    """Render the requested CPA workspace through the export's actual table dialect."""
+    sections = tuple(
+        "\n"
+        + panel.display_name
+        + "\n"
+        + "\n".join(f"\t{key}: {value}" for key, value in panel.rows(dialect))
+        + "\n"
+        for panel in panels
+    )
+    return (
+        "CellProfiler Analyst workflow\nversion: 1\nCP version : 4281\n"
+        + "".join(sections)
+    )

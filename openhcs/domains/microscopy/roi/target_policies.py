@@ -149,28 +149,19 @@ def _coalesce_roi_materialization_targets(
     return coalesced
 
 
-class ROIMaterializationTargetAuthority:
+def resolve_roi_materialization_targets(
+    request: ROIMaterializationTargetRequest,
+) -> ROIMaterializationTargets:
     """Resolve ROI archive targets through registered cardinality policies."""
-
-    def targets(
-        self,
-        request: ROIMaterializationTargetRequest,
-    ) -> ROIMaterializationTargets:
-        policy = MostDerivedContextStrategyMixin.for_context(
-            request,
-            error_subject="ROI materialization target",
-        )
-        targets = _coalesce_roi_materialization_targets(
-            policy.targets(request),
-            common_source_identity=request.artifact_source_identity,
-        )
-        self._log_targets(targets)
-        return targets
-
-    @staticmethod
-    def _log_targets(targets: ROIMaterializationTargets) -> None:
-        if len(targets) <= 1:
-            return
+    policy = MostDerivedContextStrategyMixin.for_context(
+        request,
+        error_subject="ROI materialization target",
+    )
+    targets = _coalesce_roi_materialization_targets(
+        policy.targets(request),
+        common_source_identity=request.artifact_source_identity,
+    )
+    if len(targets) > 1:
         logger.info(
             "ROI materialization split into %d addressable archive(s): %s",
             len(targets),
@@ -182,6 +173,4 @@ class ROIMaterializationTargetAuthority:
                 for target in targets
             ],
         )
-
-
-_ROI_MATERIALIZATION_TARGETS = ROIMaterializationTargetAuthority()
+    return targets
