@@ -70,12 +70,6 @@ def _single_slice_value(
     return values[0]
 
 
-class SavedImageContents(Enum):
-    IMAGE = "image"
-    AXES = "axes"
-    FIGURE = "figure"
-
-
 @dataclass(frozen=True, kw_only=True)
 class PlotAxesScaleTitleFields:
     """Shared slice, axis-scale, and title fields for 2D plot outputs."""

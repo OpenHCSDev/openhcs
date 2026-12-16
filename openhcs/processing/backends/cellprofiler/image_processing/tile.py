@@ -136,11 +136,6 @@ class TileModule(DeclaredImageInputOutputBindingsMixin, CellProfilerModule):
         )
 
 
-class TileMethod(Enum):
-    WITHIN_CYCLES = "within_cycles"
-    ACROSS_CYCLES = "across_cycles"
-
-
 class PlaceFirst(Enum):
     TOP_LEFT = "top_left"
     BOTTOM_LEFT = "bottom_left"

@@ -22,7 +22,6 @@ from arraypipe.materialization.options import CsvOptions
 from scipy import ndimage as ndi
 
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import (
-    MetaXpressPixelWidths,
     MetaXpressWavelengthSettings,
     MetaXpressWidthBoundedSettings,
 )
@@ -300,12 +299,9 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     def maximum_width_um(self) -> float:
         return self.approximate_max_width
 
-    def at_scale(self, coordinate_scale: float) -> MetaXpressCellBodyPixelWidths:
-        """Bind this cell-body declaration to one pixel coordinate scale."""
-        return MetaXpressCellBodyPixelWidths(
-            width_settings=self,
-            pixel_coordinate_scale=coordinate_scale,
-        )
+    def minimum_area_px(self, coordinate_scale: float) -> float:
+        """Project this declaration's minimum body area into image pixels."""
+        return self.minimum_area / coordinate_scale**2
 
     @staticmethod
     def _inscribed_disc_support(
@@ -410,13 +406,12 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
         coordinate_scale: float,
     ) -> np.ndarray:
         """Apply this declaration's calibrated and pixel-unit soma gates."""
-        scaled = self.at_scale(coordinate_scale)
         return _cell_body_contract_candidates(
             labels,
             response,
-            minimum_area_px=scaled.minimum_area_px,
+            minimum_area_px=self.minimum_area_px(coordinate_scale),
             minimum_inscribed_diameter_px=self.minimum_inscribed_diameter_px,
-            maximum_width_px=scaled.maximum_width_px,
+            maximum_width_px=self.maximum_width_px(coordinate_scale),
             intensity_threshold=self.intensity_above_local_background,
         )
 
@@ -431,18 +426,6 @@ class MetaXpressCellBodySettings(MetaXpressWidthBoundedSettings):
     def for_cell_body_count_neuronal_cell_bodies_metaxpress(self) -> int:
         """Handle cell_body presence for count_neuronal_cell_bodies_metaxpress."""
         return 0 if self.channel_index is None else int(self.channel_index)
-
-
-@dataclass(frozen=True, slots=True)
-class MetaXpressCellBodyPixelWidths(MetaXpressPixelWidths):
-    """Cell-body detection settings bound to one pixel coordinate scale."""
-
-    width_settings: MetaXpressCellBodySettings
-
-    @property
-    def minimum_area_px(self) -> float:
-        """Project this declaration's minimum body area into image pixels."""
-        return self.width_settings.minimum_area / self.pixel_coordinate_scale**2
 
 
 @dataclass(frozen=True)

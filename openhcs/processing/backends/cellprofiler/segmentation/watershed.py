@@ -378,7 +378,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from arraypipe.callable.processing_contracts import Pure2DContract
 
 from dataclasses import dataclass
-from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
@@ -1235,12 +1235,9 @@ def watershed_resize_labels(
 def log_watershed_profile(label: str, seconds: float, **fields: object) -> None:
     RuntimeProfileLogger.log(logger, label, seconds, **fields)
 
-@dataclass(frozen=True)
-class WatershedProfiler(RuntimePhaseProfiler):
-    """Bound profiler for CellProfiler watershed execution phases."""
+def _record_watershed_profile(label: str, started_at: float, **fields: object) -> None:
+    log_watershed_profile(label, time.perf_counter() - started_at, **fields)
 
-    def record(self, label: str, started_at: float, **fields: object) -> None:
-        log_watershed_profile(label, time.perf_counter() - started_at, **fields)
 
 def cp4_distance_initial_watershed_labels(
     inputs: WatershedInputs,
@@ -1250,7 +1247,6 @@ def cp4_distance_initial_watershed_labels(
     image = inputs.image
     import mahotas
 
-    profiler = WatershedProfiler()
     total_started_at = time.perf_counter()
     input_shape = image.shape
     factor = parameters.downsample
@@ -1259,7 +1255,7 @@ def cp4_distance_initial_watershed_labels(
         phase_started_at = time.perf_counter()
         factors = watershed_xy_downsample_factors(image.ndim, factor)
         x_data = skimage.transform.downscale_local_mean(x_data, factors)
-        profiler.record(
+        _record_watershed_profile(
             "watershed_cp4_distance_downsample",
             phase_started_at,
             factor=factor,
@@ -1268,14 +1264,14 @@ def cp4_distance_initial_watershed_labels(
     phase_started_at = time.perf_counter()
     threshold = skimage.filters.threshold_otsu(x_data)
     x_data = x_data > threshold
-    profiler.record("watershed_cp4_distance_threshold", phase_started_at, factor=factor)
+    _record_watershed_profile("watershed_cp4_distance_threshold", phase_started_at, factor=factor)
     phase_started_at = time.perf_counter()
     distance = scipy.ndimage.distance_transform_edt(x_data)
-    profiler.record("watershed_cp4_distance_edt", phase_started_at, factor=factor)
+    _record_watershed_profile("watershed_cp4_distance_edt", phase_started_at, factor=factor)
     phase_started_at = time.perf_counter()
     distance = mahotas.stretch(distance)
     surface = distance.max() - distance
-    profiler.record("watershed_cp4_distance_surface", phase_started_at, factor=factor)
+    _record_watershed_profile("watershed_cp4_distance_surface", phase_started_at, factor=factor)
     phase_started_at = time.perf_counter()
     peak_footprint = np.ones((parameters.footprint,) * image.ndim)
     seed_connectivity = np.ones((16,) * image.ndim)
@@ -1284,7 +1280,7 @@ def cp4_distance_initial_watershed_labels(
             MemoryType.NUMPY
         ).distance_markers(distance, peak_footprint, seed_connectivity)
     )
-    profiler.record(
+    _record_watershed_profile(
         "watershed_cp4_distance_markers",
         phase_started_at,
         factor=factor,
@@ -1293,13 +1289,13 @@ def cp4_distance_initial_watershed_labels(
     phase_started_at = time.perf_counter()
     y_data = mahotas.cwatershed(surface, seed_markers)
     y_data *= x_data
-    profiler.record("watershed_cp4_distance_cwatershed", phase_started_at, factor=factor)
+    _record_watershed_profile("watershed_cp4_distance_cwatershed", phase_started_at, factor=factor)
     if factor > 1:
         phase_started_at = time.perf_counter()
         y_data = watershed_resize_labels(y_data, input_shape)
         x_data = image > threshold
-        profiler.record("watershed_cp4_distance_upsample", phase_started_at, factor=factor)
-    profiler.record("watershed_cp4_distance_initial_total", total_started_at, factor=factor)
+        _record_watershed_profile("watershed_cp4_distance_upsample", phase_started_at, factor=factor)
+    _record_watershed_profile("watershed_cp4_distance_initial_total", total_started_at, factor=factor)
     return (y_data, x_data)
 
 def cp4_marker_initial_watershed_labels(
@@ -1521,7 +1517,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
 
         image = inputs.image
         morphology = MorphologyBackendStrategy.for_memory_type(MemoryType.NUMPY)
-        profiler = WatershedProfiler()
+        method_name = parameters.watershed_method.value
         phase_started_at = time.perf_counter()
         y_data, x_data = parameters.watershed_method.cp4_initial_labels(
             inputs,
@@ -1529,15 +1525,13 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             distance_labels=cp4_distance_initial_watershed_labels,
             marker_labels=cp4_marker_initial_watershed_labels,
         )
-        profiler.record_method(
-            "watershed_cp4_initial", phase_started_at, parameters.watershed_method
-        )
+        _record_watershed_profile("watershed_cp4_initial", phase_started_at, method=method_name)
         if parameters.use_advanced_settings:
             structuring_element = parameters.structuring_element_for(image.ndim)
             phase_started_at = time.perf_counter()
             peak_image = scipy.ndimage.distance_transform_edt(y_data > 0)
-            profiler.record_method(
-                "watershed_cp4_peak_distance", phase_started_at, parameters.watershed_method
+            _record_watershed_profile(
+                "watershed_cp4_peak_distance", phase_started_at, method=method_name
             )
             if parameters.declump_method.uses_shape:
                 watershed_image = -peak_image
@@ -1551,8 +1545,8 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             watershed_image = skimage.filters.gaussian(
                 watershed_image, sigma=parameters.gaussian_sigma
             )
-            profiler.record_method(
-                "watershed_cp4_gaussian", phase_started_at, parameters.watershed_method
+            _record_watershed_profile(
+                "watershed_cp4_gaussian", phase_started_at, method=method_name
             )
             phase_started_at = time.perf_counter()
             seed_coords = skimage.feature.peak_local_max(
@@ -1564,10 +1558,10 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
                     parameters.max_seeds if parameters.max_seeds != -1 else np.inf
                 ),
             )
-            profiler.record_method(
+            _record_watershed_profile(
                 "watershed_cp4_peak_local_max",
                 phase_started_at,
-                parameters.watershed_method,
+                method=method_name,
                 seeds=len(seed_coords),
             )
             phase_started_at = time.perf_counter()
@@ -1583,10 +1577,10 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             seeds = scipy.ndimage.label(seeds)[0]
             advanced_markers = np.zeros_like(seeds, dtype=seeds_dtype)
             advanced_markers[seeds > 0] = -seeds[seeds > 0]
-            profiler.record_method(
+            _record_watershed_profile(
                 "watershed_cp4_markers",
                 phase_started_at,
-                parameters.watershed_method,
+                method=method_name,
                 objects=number_objects,
             )
             phase_started_at = time.perf_counter()
@@ -1596,21 +1590,21 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
                 x_data != 0,
                 connectivity=parameters.connectivity,
             )
-            profiler.record_method(
-                "watershed_cp4_segmentation", phase_started_at, parameters.watershed_method
+            _record_watershed_profile(
+                "watershed_cp4_segmentation", phase_started_at, method=method_name
             )
             phase_started_at = time.perf_counter()
             y_data = watershed_boundaries.copy()
             zeros = np.where(y_data == 0)
             y_data += np.abs(np.min(y_data)) + 1
             y_data[zeros] = 0
-            profiler.record_method(
-                "watershed_cp4_relabel_prepare", phase_started_at, parameters.watershed_method
+            _record_watershed_profile(
+                "watershed_cp4_relabel_prepare", phase_started_at, method=method_name
             )
         phase_started_at = time.perf_counter()
         labels = morphology.label_equal_values(y_data)
-        profiler.record_method(
-            "watershed_cp4_final_label", phase_started_at, parameters.watershed_method
+        _record_watershed_profile(
+            "watershed_cp4_final_label", phase_started_at, method=method_name
         )
         return labels
 

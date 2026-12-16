@@ -4,10 +4,9 @@ import logging
 import time
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import Callable, Self
 
 import numpy as np
-from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
+from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -286,49 +285,20 @@ def log_threshold_profile(label: str, seconds: float, **fields: object) -> None:
     RuntimeProfileLogger.log(logger, label, seconds, **fields)
 
 
-@dataclass(frozen=True)
-class CellProfilerThresholdProfiler(RuntimePhaseProfiler):
-    """Bound profiler for the CellProfiler threshold execution timeline."""
-
-    sink: Callable[..., None]
-    function_name: str = "cellprofiler_threshold"
-
-    @classmethod
-    def runtime(cls, function_name: str = "cellprofiler_threshold") -> Self:
-        """Return the profiler selected by the runtime profiling declaration."""
-
-        sink = log_threshold_profile if RuntimeProfileLogger.enabled() else cls.discard
-        return cls(sink=sink, function_name=function_name)
-
-    @staticmethod
-    def discard(label: str, seconds: float, **fields: object) -> None:
-        """Drop one threshold profile event."""
-
-    def record(
-        self, phase_name: str, phase_started_at: float, **metadata: object
-    ) -> None:
-        self.sink(
-            phase_name,
-            time.perf_counter() - phase_started_at,
-            function=self.function_name,
-            **metadata,
+def _record_threshold_profile(
+    label: str,
+    started_at: float,
+    *,
+    function: str = "cellprofiler_threshold",
+    **fields: object,
+) -> None:
+    if RuntimeProfileLogger.enabled():
+        log_threshold_profile(
+            label,
+            time.perf_counter() - started_at,
+            function=function,
+            **fields,
         )
-
-    def record_global_raw(
-        self,
-        phase_started_at: float,
-        threshold_method: CellProfilerThresholdMethod,
-        selection_image: np.ndarray,
-    ) -> None:
-        self.record(
-            "threshold_global_raw",
-            phase_started_at,
-            method=threshold_method.value,
-            pixels=np.asarray(selection_image).size,
-        )
-
-    def record_apply(self, phase_started_at: float, smoothing: float) -> None:
-        self.record("threshold_apply", phase_started_at, smoothing=float(smoothing))
 
 
 @lru_cache(maxsize=32)
@@ -521,7 +491,6 @@ class CellProfilerThresholdRequest:
                 guide_threshold=None,
                 threshold_scope=settings.threshold_scope,
             )
-        profiler = CellProfilerThresholdProfiler.runtime()
         total_started_at = time.perf_counter()
         phase_started_at = time.perf_counter()
         threshold_image = np.asarray(self.image)
@@ -534,7 +503,7 @@ class CellProfilerThresholdRequest:
                 context="CellProfiler threshold",
             )
         )
-        profiler.record("threshold_coerce_settings", phase_started_at)
+        _record_threshold_profile("threshold_coerce_settings", phase_started_at)
         if settings.threshold_method.is_measurement:
             raise NotImplementedError(
                 "Measurement-based thresholding requires a prior measurement source."
@@ -552,7 +521,6 @@ class CellProfilerThresholdRequest:
                 method_parameters=method_parameters,
                 threshold_image=threshold_image,
                 threshold_mask=threshold_mask,
-                profiler=profiler,
             )
             final_threshold, original_threshold, guide_threshold = adaptive_thresholds
         else:
@@ -562,7 +530,6 @@ class CellProfilerThresholdRequest:
                 method_parameters=method_parameters,
                 threshold_image=threshold_image,
                 threshold_mask=threshold_mask,
-                profiler=profiler,
             )
         application_smoothing = settings.application_smoothing()
         phase_started_at = time.perf_counter()
@@ -572,7 +539,11 @@ class CellProfilerThresholdRequest:
             mask=threshold_mask,
             smoothing=application_smoothing,
         )
-        profiler.record_apply(phase_started_at, application_smoothing)
+        _record_threshold_profile(
+            "threshold_apply",
+            phase_started_at,
+            smoothing=float(application_smoothing),
+        )
         phase_started_at = time.perf_counter()
         if threshold_mask is not None:
             binary = np.asarray(binary, dtype=bool) & threshold_mask
@@ -583,8 +554,8 @@ class CellProfilerThresholdRequest:
             guide_threshold=None if guide_threshold is None else float(guide_threshold),
             threshold_scope=settings.threshold_scope,
         )
-        profiler.record("threshold_finalize", phase_started_at)
-        profiler.record("threshold_total", total_started_at)
+        _record_threshold_profile("threshold_finalize", phase_started_at)
+        _record_threshold_profile("threshold_total", total_started_at)
         return result
 
     @property
@@ -602,7 +573,6 @@ class CellProfilerThresholdRequest:
         method_parameters: GlobalThresholdMethodParameters,
         threshold_image: np.ndarray,
         threshold_mask: np.ndarray | None,
-        profiler: CellProfilerThresholdProfiler,
     ) -> tuple[float | np.ndarray, float, float]:
         phase_started_at = time.perf_counter()
         final_threshold = cellprofiler_get_adaptive_threshold(
@@ -617,8 +587,8 @@ class CellProfilerThresholdRequest:
             log_transform=settings.log_transform,
             method_parameters=method_parameters,
         )
-        profiler.record_method(
-            "threshold_adaptive_final", phase_started_at, effective_method
+        _record_threshold_profile(
+            "threshold_adaptive_final", phase_started_at, method=effective_method.value
         )
         phase_started_at = time.perf_counter()
         original_threshold = float(
@@ -651,8 +621,10 @@ class CellProfilerThresholdRequest:
                 )
             )
         )
-        profiler.record_method(
-            "threshold_adaptive_original", phase_started_at, effective_method
+        _record_threshold_profile(
+            "threshold_adaptive_original",
+            phase_started_at,
+            method=effective_method.value,
         )
         guide_threshold, _unused_original_threshold = self._global_thresholds(
             settings=settings,
@@ -660,7 +632,6 @@ class CellProfilerThresholdRequest:
             method_parameters=method_parameters,
             threshold_image=threshold_image,
             threshold_mask=threshold_mask,
-            profiler=profiler,
         )
         return (final_threshold, original_threshold, guide_threshold)
 
@@ -672,7 +643,6 @@ class CellProfilerThresholdRequest:
         method_parameters: GlobalThresholdMethodParameters,
         threshold_image: np.ndarray,
         threshold_mask: np.ndarray | None,
-        profiler: CellProfilerThresholdProfiler,
     ) -> tuple[float, float]:
         selection = effective_method.global_threshold_selection(
             log_transform=settings.log_transform,
@@ -693,7 +663,12 @@ class CellProfilerThresholdRequest:
             proven_unit_interval_scale=self.proven_unit_interval_scale,
             method_parameters=selection.method_parameters,
         )
-        profiler.record_global_raw(phase_started_at, effective_method, selection.image)
+        _record_threshold_profile(
+            "threshold_global_raw",
+            phase_started_at,
+            method=effective_method.value,
+            pixels=np.asarray(selection.image).size,
+        )
         phase_started_at = time.perf_counter()
         final_threshold = clip_threshold(
             raw_threshold * settings.threshold_correction_factor,
@@ -705,7 +680,9 @@ class CellProfilerThresholdRequest:
             if not settings.use_advanced_settings
             else clip_threshold(raw_threshold, 0, 1)
         )
-        profiler.record_method("threshold_clip", phase_started_at, effective_method)
+        _record_threshold_profile(
+            "threshold_clip", phase_started_at, method=effective_method.value
+        )
         return (final_threshold, original_threshold)
 
 
@@ -719,9 +696,6 @@ def cellprofiler_threshold_diagnostics(
     proven_unit_interval_scale: int | None = None,
 ) -> CellProfilerThresholdDiagnostics:
     """Return CellProfiler's image-level threshold quality measurements."""
-    log_profile = CellProfilerThresholdProfiler.runtime(
-        "cellprofiler_threshold_diagnostics"
-    ).sink
     total_started_at = time.perf_counter()
     phase_started_at = time.perf_counter()
     measurement_mask = None if mask is None else np.asarray(mask, dtype=bool)
@@ -739,9 +713,9 @@ def cellprofiler_threshold_diagnostics(
             final_threshold=np.asarray(final_threshold, dtype=np.float64),
             original_threshold=np.asarray(original_threshold, dtype=np.float64),
         )
-    log_profile(
+    _record_threshold_profile(
         "threshold_diagnostics_prepare",
-        time.perf_counter() - phase_started_at,
+        phase_started_at,
         function="cellprofiler_threshold_diagnostics",
     )
     phase_started_at = time.perf_counter()
@@ -754,9 +728,9 @@ def cellprofiler_threshold_diagnostics(
         binary_image,
         proven_unit_interval_scale=proven_unit_interval_scale,
     )
-    log_profile(
+    _record_threshold_profile(
         "threshold_diagnostics_backend",
-        time.perf_counter() - phase_started_at,
+        phase_started_at,
         function="cellprofiler_threshold_diagnostics",
         shape=tuple(np.shape(image)),
         proven_unit_interval_scale=proven_unit_interval_scale,
@@ -768,14 +742,14 @@ def cellprofiler_threshold_diagnostics(
         weighted_variance=float(np.mean(np.atleast_1d(weighted_variance))),
         sum_of_entropies=float(np.mean(np.atleast_1d(sum_of_entropies))),
     )
-    log_profile(
+    _record_threshold_profile(
         "threshold_diagnostics_finalize",
-        time.perf_counter() - phase_started_at,
+        phase_started_at,
         function="cellprofiler_threshold_diagnostics",
     )
-    log_profile(
+    _record_threshold_profile(
         "threshold_diagnostics_total",
-        time.perf_counter() - total_started_at,
+        total_started_at,
         function="cellprofiler_threshold_diagnostics",
     )
     return result

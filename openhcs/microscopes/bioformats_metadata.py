@@ -24,7 +24,6 @@ from polystore.virtual_workspace import SourcePixelRef
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.domains.microscopy.geometry import GridIndexFields
 from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsImage,
     BioFormatsNoScalarSourceError,
@@ -33,28 +32,18 @@ from openhcs.microscopes.bioformats_metadata_records import (
 )
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class BioFormatsWellKey(GridIndexFields):
-    """One 1-based plate well coordinate projected to its OpenHCS well key."""
-
-    def __post_init__(self) -> None:
-        if self.row < 1:
-            raise ValueError(f"Well row must be 1-based, got {self.row}.")
-        if self.column < 1:
-            raise ValueError(f"Well column must be 1-based, got {self.column}.")
-
-    @property
-    def row_label(self) -> str:
-        letters = []
-        current = self.row
-        while current:
-            current, remainder = divmod(current - 1, 26)
-            letters.append(chr(ord("A") + remainder))
-        return "".join(reversed(letters))
-
-    @property
-    def key(self) -> str:
-        return f"{self.row_label}{self.column:02d}"
+def _bioformats_well_key(row: int, column: int) -> str:
+    """Project one 1-based plate well coordinate to its OpenHCS well key."""
+    if row < 1:
+        raise ValueError(f"Well row must be 1-based, got {row}.")
+    if column < 1:
+        raise ValueError(f"Well column must be 1-based, got {column}.")
+    letters: list[str] = []
+    current = row
+    while current:
+        current, remainder = divmod(current - 1, 26)
+        letters.append(chr(ord("A") + remainder))
+    return f"{''.join(reversed(letters))}{column:02d}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,10 +150,7 @@ class BioFormatsStoreMetadata:
                     f"Duplicate OME Well.ID {well.well_id!r}."
                 )
             well_ids.add(well.well_id)
-            well_key = BioFormatsWellKey(
-                row=well.row + 1,
-                column=well.column + 1,
-            ).key
+            well_key = _bioformats_well_key(well.row + 1, well.column + 1)
             for sample in well.samples:
                 if sample.sample_id in sample_ids:
                     raise PlaneStoreUnavailableError(

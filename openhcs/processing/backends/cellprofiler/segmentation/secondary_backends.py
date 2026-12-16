@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
@@ -22,21 +21,6 @@ from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba 
     _propagate_labels_and_distances_numba,
 )
 from scipy.ndimage import distance_transform_edt
-
-
-@dataclass(frozen=True)
-class LabelPropagationResult:
-    """Regularized propagation labels and cumulative distances."""
-
-    labels: np.ndarray
-    distances: np.ndarray
-
-    @classmethod
-    def empty_for(cls, label_array: np.ndarray) -> LabelPropagationResult:
-        return cls(
-            labels=label_array.copy(),
-            distances=np.zeros(label_array.shape, dtype=np.float64),
-        )
 
 
 class SecondaryDistanceTransformBackendStrategy(
@@ -134,16 +118,16 @@ class SecondaryPropagationBackendStrategy(
         max_distance: float | None = None,
     ) -> np.ndarray:
         """Propagate seed labels through a mask."""
-        result = self.propagate_result(
+        propagated_raw, distances_raw = self.propagate_result(
             image, labels, mask, regularization, max_distance=max_distance
         )
-        propagated = np.asarray(result.labels, dtype=np.int32)
+        propagated = np.asarray(propagated_raw, dtype=np.int32)
         if max_distance is None:
             return propagated
         filtered = propagated.copy()
         source_labels = np.asarray(labels, dtype=np.int32)
         filtered[
-            np.asarray(result.distances, dtype=np.float64) > float(max_distance)
+            np.asarray(distances_raw, dtype=np.float64) > float(max_distance)
         ] = 0
         filtered[source_labels > 0] = source_labels[source_labels > 0]
         return filtered
@@ -174,7 +158,7 @@ class SecondaryPropagationBackendStrategy(
         regularization: float,
         *,
         max_distance: float | None = None,
-    ) -> LabelPropagationResult:
+    ) -> tuple[np.ndarray, np.ndarray]:
         image_array = np.asarray(image, dtype=np.float64)
         label_array = np.asarray(labels, dtype=np.int32)
         mask_array = np.asarray(mask, dtype=np.bool_)
@@ -185,15 +169,17 @@ class SecondaryPropagationBackendStrategy(
             error_label="image, labels, and mask",
         )
         if np.max(label_array) == 0:
-            return LabelPropagationResult.empty_for(label_array)
-        propagated, distances = _propagate_labels_and_distances_numba(
+            return (
+                label_array.copy(),
+                np.zeros(label_array.shape, dtype=np.float64),
+            )
+        return _propagate_labels_and_distances_numba(
             np.ascontiguousarray(image_array),
             np.ascontiguousarray(label_array),
             np.ascontiguousarray(mask_array),
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
         )
-        return LabelPropagationResult(propagated, distances)
 
     def propagate_zero_image_result(
         self,
@@ -202,7 +188,7 @@ class SecondaryPropagationBackendStrategy(
         regularization: float,
         *,
         max_distance: float | None = None,
-    ) -> LabelPropagationResult:
+    ) -> tuple[np.ndarray, np.ndarray]:
         label_array = np.asarray(labels, dtype=np.int32)
         mask_array = np.asarray(mask, dtype=np.bool_)
         self._validate_2d_arrays(
@@ -211,8 +197,11 @@ class SecondaryPropagationBackendStrategy(
             error_label="labels and mask",
         )
         if np.max(label_array) == 0:
-            return LabelPropagationResult.empty_for(label_array)
-        propagated, distances = _propagate_labels_and_distances_numba(
+            return (
+                label_array.copy(),
+                np.zeros(label_array.shape, dtype=np.float64),
+            )
+        return _propagate_labels_and_distances_numba(
             ZERO_PROPAGATION_IMAGE,
             np.ascontiguousarray(label_array),
             np.ascontiguousarray(mask_array),
@@ -220,7 +209,6 @@ class SecondaryPropagationBackendStrategy(
             -1.0 if max_distance is None else float(max_distance),
             True,
         )
-        return LabelPropagationResult(propagated, distances)
 
 
 class NumbaSecondaryPropagationBackendStrategy(NumbaNumpyDefaultBackend, SecondaryPropagationBackendStrategy):

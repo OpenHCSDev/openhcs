@@ -63,7 +63,7 @@ def _detect_cell_body_candidates_cellprofiler(
 ) -> tuple[ObjectLabelValue, np.ndarray, np.ndarray, np.ndarray, float]:
     """Detect CP IPO candidates and apply the MetaXpress-owned body predicates."""
 
-    maximum_width_px = settings.at_scale(coordinate_scale).maximum_width_px
+    maximum_width_px = settings.maximum_width_px(coordinate_scale)
     _, _, detected_payload, *_ = _raw_processing_leaf(identify_primary_objects)(
         _cellprofiler_foreground_image(image, bright_objects=bright_objects),
         **_ENGINE_DEFAULTS.compact_body_detection_kwargs(
@@ -181,8 +181,8 @@ def _identify_neurites_cellprofiler(
 ) -> NeuriteAdmissionResult:
     """Retain the original consumed evidence alongside detection results."""
 
-    outgrowth_width_px = settings.at_scale(coordinate_scale).maximum_width_px
-    body_width_px = cell_body.at_scale(coordinate_scale).maximum_width_px
+    outgrowth_width_px = settings.maximum_width_px(coordinate_scale)
+    body_width_px = cell_body.maximum_width_px(coordinate_scale)
     response = local_background_response(
         image,
         object_width_px=outgrowth_width_px,
@@ -324,10 +324,9 @@ def _derive_signal_cell_bodies(
     seeds = np.asarray(nuclear_seed_labels, dtype=np.int32)
     if seeds.shape != neurite_image.shape:
         raise ValueError("nuclear seeds and neurite image must share a shape")
-    scaled = settings.at_scale(coordinate_scale)
-    maximum_width_px = scaled.maximum_width_px
+    maximum_width_px = settings.maximum_width_px(coordinate_scale)
     maximum_radius_px = maximum_width_px / 2.0
-    minimum_area_px = scaled.minimum_area_px
+    minimum_area_px = settings.minimum_area_px(coordinate_scale)
     response = local_background_response(
         neurite_image,
         object_width_px=maximum_width_px,

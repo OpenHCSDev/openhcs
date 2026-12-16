@@ -845,9 +845,7 @@ def crop_simple(
 
 
 __all__ = [
-    'CropMaskRequest',
     'CropRequest',
-    'CropShapeMaskStrategy',
     'crop',
     'crop_simple',
     'cropped_image_pixels',
