@@ -555,54 +555,31 @@ def create_linear_weight_mask(
 
     Pure pyclesperanto implementation using GPU operations only.
     """
-    # Create coordinate arrays for X and Y positions
     y_coords = cle.create((height, width), dtype=float)
     x_coords = cle.create((height, width), dtype=float)
-
-    # Fill coordinate arrays
     cle.set_ramp_y(y_coords)
     cle.set_ramp_x(x_coords)
 
-    # Calculate margin sizes
-    margin_h = int(height * margin_ratio)
-    margin_w = int(width * margin_ratio)
-
-    # Create weight mask starting with ones
     mask = cle.create((height, width), dtype=float)
     cle.set(mask, 1.0)
 
-    # Apply fade from top edge: weight = min(1.0, y / margin_h)
-    if margin_h > 0:
-        top_weight = cle.multiply_image_and_scalar(y_coords, scalar=1.0 / margin_h)
-        top_weight = cle.minimum_image_and_scalar(top_weight, scalar=1.0)
-        mask = cle.multiply_images(mask, top_weight)
+    def _apply_axis_fade(coords: cle.Array, extent: int) -> None:
+        nonlocal mask
+        margin = int(extent * margin_ratio)
+        if margin <= 0:
+            return
+        for edge_coords in (
+            coords,
+            cle.absolute(cle.subtract_image_from_scalar(coords, scalar=extent - 1)),
+        ):
+            weight = cle.minimum_image_and_scalar(
+                cle.multiply_image_and_scalar(edge_coords, scalar=1.0 / margin),
+                scalar=1.0,
+            )
+            mask = cle.multiply_images(mask, weight)
 
-    # Apply fade from bottom edge: weight = min(1.0, (height - 1 - y) / margin_h)
-    if margin_h > 0:
-        bottom_coords = cle.subtract_image_from_scalar(y_coords, scalar=height - 1)
-        bottom_coords = cle.absolute(bottom_coords)
-        bottom_weight = cle.multiply_image_and_scalar(
-            bottom_coords, scalar=1.0 / margin_h
-        )
-        bottom_weight = cle.minimum_image_and_scalar(bottom_weight, scalar=1.0)
-        mask = cle.multiply_images(mask, bottom_weight)
-
-    # Apply fade from left edge: weight = min(1.0, x / margin_w)
-    if margin_w > 0:
-        left_weight = cle.multiply_image_and_scalar(x_coords, scalar=1.0 / margin_w)
-        left_weight = cle.minimum_image_and_scalar(left_weight, scalar=1.0)
-        mask = cle.multiply_images(mask, left_weight)
-
-    # Apply fade from right edge: weight = min(1.0, (width - 1 - x) / margin_w)
-    if margin_w > 0:
-        right_coords = cle.subtract_image_from_scalar(x_coords, scalar=width - 1)
-        right_coords = cle.absolute(right_coords)
-        right_weight = cle.multiply_image_and_scalar(
-            right_coords, scalar=1.0 / margin_w
-        )
-        right_weight = cle.minimum_image_and_scalar(right_weight, scalar=1.0)
-        mask = cle.multiply_images(mask, right_weight)
-
+    _apply_axis_fade(y_coords, height)
+    _apply_axis_fade(x_coords, width)
     return mask
 
 

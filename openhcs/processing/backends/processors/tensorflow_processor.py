@@ -118,15 +118,6 @@ def _sorted_percentiles(
     return sorted_vals[low_idx], sorted_vals[high_idx]
 
 
-def _stretch_tf_percentile_range(
-    tensor: Any, p_low: Any, p_high: Any, target_min: float, target_max: float
-) -> Any:
-    if p_high == p_low:
-        return tf.ones_like(tensor, dtype=tf.float32) * target_min
-    clipped = tf.clip_by_value(tf.cast(tensor, tf.float32), p_low, p_high)
-    return (clipped - p_low) * (target_max - target_min) / (p_high - p_low) + target_min
-
-
 @tensorflow_func
 def percentile_normalize(
     image: tf.Tensor,
@@ -151,17 +142,18 @@ def percentile_normalize(
         Normalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-    result_list = [
-        _stretch_tf_percentile_range(
+    planes = [
+        operations.stretch_percentile_range(
             image[z],
             *_sorted_percentiles(image[z], low_percentile, high_percentile),
             target_min,
             target_max,
+            ones_like=lambda plane: tf.ones_like(plane, dtype=tf.float32),
+            clip=lambda plane, lo, hi: tf.clip_by_value(tf.cast(plane, tf.float32), lo, hi),
         )
         for z in range(image.shape[0])
     ]
-    result = tf.stack(result_list, axis=0)
-    return tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
+    return tf.cast(tf.clip_by_value(tf.stack(planes, axis=0), 0, 65535), tf.uint16)
 
 
 @tensorflow_func
@@ -196,11 +188,18 @@ def stack_percentile_normalize(
         p_high = tf.cast(tfp.stats.percentile(stack, high_percentile), tf.float32)
     except ImportError:
         raw_low, raw_high = _sorted_percentiles(stack, low_percentile, high_percentile)
-        p_low = tf.cast(raw_low, tf.float32)
-        p_high = tf.cast(raw_high, tf.float32)
+        p_low, p_high = tf.cast(raw_low, tf.float32), tf.cast(raw_high, tf.float32)
 
     return tf.cast(
-        _stretch_tf_percentile_range(stack, p_low, p_high, target_min, target_max),
+        operations.stretch_percentile_range(
+            stack,
+            p_low,
+            p_high,
+            target_min,
+            target_max,
+            ones_like=lambda arr: tf.ones_like(arr, dtype=tf.float32),
+            clip=lambda arr, lo, hi: tf.clip_by_value(tf.cast(arr, tf.float32), lo, hi),
+        ),
         tf.uint16,
     )
 
@@ -404,49 +403,54 @@ def tophat(
     Returns:
         Filtered 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
-    small_selem_radius = tf.maximum(1, selem_radius // downsample_factor)
-    small_grid_size = 2 * small_selem_radius + 1
-    axis_range = tf.range(-small_selem_radius, small_selem_radius + 1, dtype=tf.float32)
-    small_y_grid, small_x_grid = tf.meshgrid(axis_range, axis_range)
-    small_mask = tf.cast(
-        tf.sqrt(tf.square(small_y_grid) + tf.square(small_x_grid)) <= small_selem_radius,
-        tf.float32,
-    )
-    mask_expanded = tf.reshape(small_mask, [small_grid_size, small_grid_size, 1, 1])
-    mask_kernel = tf.tile(mask_expanded, [1, 1, 1, 1])
-    mask_complement = 1.0 - mask_expanded
-    large_neg = tf.constant(-1e9, dtype=tf.float32)
-    paddings = [[0, 0], [small_selem_radius, small_selem_radius], [small_selem_radius, small_selem_radius], [0, 0]]
-
     def _resize_2d(plane: Any, size: Any) -> Any:
-        plane_4d = tf.expand_dims(tf.expand_dims(plane, 0), -1)
+        plane_4d = tf.expand_dims(tf.expand_dims(tf.cast(plane, tf.float32), 0), -1)
         return tf.squeeze(
             tf.image.resize(plane_4d, size, method=tf.image.ResizeMethod.BILINEAR),
             axis=[0, -1],
         )
 
-    def _depthwise_filter(tensor_4d: Any, *, add_outside_penalty: bool) -> Any:
-        padded = tf.pad(tensor_4d, paddings, mode="SYMMETRIC")
-        if add_outside_penalty:
-            padded = padded + mask_complement * large_neg
-        return tf.nn.depthwise_conv2d(padded, mask_kernel, strides=[1, 1, 1, 1], padding="VALID")
+    def _build_selem(radius: int) -> tuple[Any, Any, Any]:
+        small_radius = max(1, radius)
+        grid_size = 2 * small_radius + 1
+        axis_range = tf.range(-small_radius, small_radius + 1, dtype=tf.float32)
+        y_grid, x_grid = tf.meshgrid(axis_range, axis_range)
+        small_mask = tf.cast(
+            tf.sqrt(tf.square(y_grid) + tf.square(x_grid)) <= small_radius,
+            tf.float32,
+        )
+        mask_expanded = tf.reshape(small_mask, [grid_size, grid_size, 1, 1])
+        paddings = [[0, 0], [small_radius, small_radius], [small_radius, small_radius], [0, 0]]
+        return mask_expanded, 1.0 - mask_expanded, paddings
 
-    result_list = []
-    for z in range(image.shape[0]):
-        plane = image[z]
-        plane_float = tf.cast(plane, tf.float32)
-        plane_shape = tf.shape(plane)
-        small_size = [
-            tf.cast(plane_shape[0] // downsample_factor, tf.int32),
-            tf.cast(plane_shape[1] // downsample_factor, tf.int32),
-        ]
-        image_small = _resize_2d(plane_float, small_size)
+    def _white_tophat(image_small: Any, selem: tuple[Any, Any, Any]) -> Any:
+        mask_kernel, mask_complement, paddings = selem
+        large_neg = tf.constant(-1e9, dtype=tf.float32)
+
+        def _depthwise(tensor_4d: Any, *, add_outside_penalty: bool) -> Any:
+            padded = tf.pad(tensor_4d, paddings, mode="SYMMETRIC")
+            if add_outside_penalty:
+                padded = padded + mask_complement * large_neg
+            return tf.nn.depthwise_conv2d(
+                padded, mask_kernel, strides=[1, 1, 1, 1], padding="VALID"
+            )
+
         neg_small_4d = -tf.expand_dims(tf.expand_dims(image_small, 0), -1)
-        eroded = -_depthwise_filter(neg_small_4d, add_outside_penalty=True)
-        opened = tf.squeeze(_depthwise_filter(eroded, add_outside_penalty=False), axis=[0, -1])
-        background_large = _resize_2d(opened, plane_shape[:2])
-        slice_result = tf.maximum(plane_float - background_large, 0.0)
-        result_list.append(tf.cast(slice_result, plane.dtype))
+        eroded = -_depthwise(neg_small_4d, add_outside_penalty=True)
+        opened = tf.squeeze(_depthwise(eroded, add_outside_penalty=False), axis=[0, -1])
+        return image_small - opened
 
-    return tf.stack(result_list, axis=0)
+    return operations.tophat_planes(
+        OPERATIONS,
+        image,
+        selem_radius,
+        downsample_factor,
+        downsample=_resize_2d,
+        build_selem=_build_selem,
+        white_tophat=_white_tophat,
+        upsample=_resize_2d,
+        subtract_background=lambda plane, bg: tf.cast(
+            tf.maximum(tf.cast(plane, tf.float32) - bg, 0.0), plane.dtype
+        ),
+        stack_planes=lambda planes: tf.stack(planes, axis=0),
+    )
