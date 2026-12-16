@@ -40,7 +40,7 @@ from arraypipe.pipeline.function_contracts import (
 )
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
-from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValueStrategy
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import MeasureObjectIntensityDistributionModule
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_backend import (
     RadialDistributionBackendStrategy,
@@ -272,11 +272,11 @@ def _radial_cv_missing_values(
         and bool(object_has_pixels_by_index[obj_idx])
     ]
     measured_positive_extent = max(measured_ids) if measured_ids else 0
-    strategy = MissingObjectMeasurementValueStrategy.for_enum_member(
+    value_policy = MissingObjectMeasurementValuePolicy(
         MeasureObjectIntensityDistributionModule.missing_value_policy
     )
     return {
-        int(object_id): strategy.missing_value_for(
+        int(object_id): value_policy.missing_value_for(
             object_id=int(object_id),
             label_payload=(),
             field_name=(

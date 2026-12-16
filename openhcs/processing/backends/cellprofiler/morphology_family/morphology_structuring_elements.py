@@ -7,7 +7,6 @@ import numpy as np
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import OpenLineStructuringElement
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (
     ObjectCountTransitionStats,
     PlaneObjectCountStats,
@@ -68,42 +67,6 @@ class DilationStats3D:
 @dataclass(frozen=True)
 class CentroidStats(PlaneObjectCountStats):
     """Per-plane centroid object-count summary."""
-
-
-class HorizontalOpenLineStructuringElement(OpenLineStructuringElement):
-    """Horizontal OPENLINES structuring element."""
-
-    angle = 0
-
-    def structure(self, line_length: int) -> np.ndarray:
-        return np.ones((1, line_length), dtype=bool)
-
-
-class RisingDiagonalOpenLineStructuringElement(OpenLineStructuringElement):
-    """Rising diagonal OPENLINES structuring element."""
-
-    angle = 45
-
-    def structure(self, line_length: int) -> np.ndarray:
-        return np.eye(line_length, dtype=bool)
-
-
-class VerticalOpenLineStructuringElement(OpenLineStructuringElement):
-    """Vertical OPENLINES structuring element."""
-
-    angle = 90
-
-    def structure(self, line_length: int) -> np.ndarray:
-        return np.ones((line_length, 1), dtype=bool)
-
-
-class FallingDiagonalOpenLineStructuringElement(OpenLineStructuringElement):
-    """Falling diagonal OPENLINES structuring element."""
-
-    angle = 135
-
-    def structure(self, line_length: int) -> np.ndarray:
-        return np.fliplr(np.eye(line_length, dtype=bool))
 
 
 def face_connected_component_structure(ndim: int) -> np.ndarray:

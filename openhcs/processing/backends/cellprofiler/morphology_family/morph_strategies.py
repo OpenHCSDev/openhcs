@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
+from arraybridge.types import MemoryType
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
@@ -18,7 +18,6 @@ from arraypipe.payload.array_shapes import (
 )
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-from typing import ClassVar
 
 import numpy as np
 from scipy.ndimage import (
@@ -30,11 +29,10 @@ from scipy.ndimage import (
     minimum_filter,
 )
 from skimage.morphology import remove_small_holes, skeletonize
-from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
     SplitOrMergeIntensityMethod,
     SplitOrMergeMergeMethod,
@@ -168,6 +166,43 @@ class FillMode(Enum):
     HOLES = "holes"
     CONVEX_HULL = MORPH_CONVEX_HULL_OPERATION
 
+    def fill(self, request: FillObjectsRequest) -> np.ndarray:
+        """Return labels transformed by this fill mode."""
+        filled_labels = np.zeros_like(request.label_array)
+        region_props = (
+            LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
+                request.label_array
+            )
+        )
+        if self is FillMode.HOLES:
+            max_hole_area = np.pi * (request.diameter / 2.0) ** 2
+            for label_id in region_props.label:
+                label_int = int(label_id)
+                obj_mask = request.label_array == label_int
+                filled_mask = remove_small_holes(
+                    obj_mask, area_threshold=int(max_hole_area), connectivity=1
+                )
+                filled_labels[filled_mask] = label_int
+            return filled_labels
+        morphology = MorphologyBackendStrategy.for_memory_type(
+            MemoryType.NUMPY,
+            backend_provider=request.morphology_backend_provider,
+        )
+        for index, label_id in enumerate(region_props.label):
+            label_int = int(label_id)
+            obj_mask = request.label_array == label_int
+            minr = int(region_props.bbox_min_y[index])
+            minc = int(region_props.bbox_min_x[index])
+            maxr = int(region_props.bbox_max_y[index])
+            maxc = int(region_props.bbox_max_x[index])
+            obj_crop = obj_mask[minr:maxr, minc:maxc]
+            if obj_crop.sum() > 2:
+                hull = morphology.convex_hull_image(obj_crop)
+                filled_labels[minr:maxr, minc:maxc][hull] = label_int
+            else:
+                filled_labels[obj_mask] = label_int
+        return filled_labels
+
 
 @dataclass(frozen=True, kw_only=True)
 class FillObjectsRequest(ImageDiameterFields):
@@ -175,49 +210,6 @@ class FillObjectsRequest(ImageDiameterFields):
 
     label_array: np.ndarray
     morphology_backend_provider: BackendProviderInput
-
-
-class FillObjectsModeStrategy(
-    EnumKeyedStrategyMixin[FillMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal implementation for one FillObjects mode."""
-
-    __registry_config__ = RegistryConfig(
-        registry_dict=LazyDiscoveryDict(enable_cache=False),
-        key_attribute="strategy_label",
-        key_extractor=enum_key_from_class,
-        skip_if_no_key=True,
-        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
-    )
-    __enum_member_attr__ = "mode"
-    mode: ClassVar[FillMode | None] = None
-
-    @abstractmethod
-    def fill(self, request: FillObjectsRequest) -> np.ndarray:
-        """Return labels transformed by this fill mode."""
-
-
-class FillObjectHolesStrategy(FillObjectsModeStrategy):
-    """Fill holes within each object below the configured area threshold."""
-
-    mode = FillMode.HOLES
-
-    def fill(self, request: FillObjectsRequest) -> np.ndarray:
-        filled_labels = np.zeros_like(request.label_array)
-        max_hole_area = np.pi * (request.diameter / 2.0) ** 2
-        region_props = (
-            LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
-                request.label_array
-            )
-        )
-        for label_id in region_props.label:
-            label_int = int(label_id)
-            obj_mask = request.label_array == label_int
-            filled_mask = remove_small_holes(
-                obj_mask, area_threshold=int(max_hole_area), connectivity=1
-            )
-            filled_labels[filled_mask] = label_int
-        return filled_labels
 
 
 def resize_objects_request_zoom_factors(

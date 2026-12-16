@@ -23,7 +23,6 @@ from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSettin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
 from openhcs.processing.backends.cellprofiler.segmentation.neighbor_measurements import (
     DistanceMethod,
-    NeighborDistancePlanner,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.neighbors_execution import _NeighborsAreSameObjectsRuntimeParameter
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
@@ -420,13 +419,11 @@ class MeasureObjectNeighborsModule(
 
         @classmethod
         def for_request(cls, module_type, request):
-            planner = NeighborDistancePlanner.for_method(
-                request.kwargs["distance_method"]
-            )
+            distance_method = DistanceMethod.require(request.kwargs["distance_method"])
             return cls(
                 request.output_value,
                 module_type=module_type,
-                measurement_scale=planner.measurement_scale(
+                measurement_scale=distance_method.measurement_scale(
                     int(request.kwargs["neighbor_distance"])
                 ),
             )

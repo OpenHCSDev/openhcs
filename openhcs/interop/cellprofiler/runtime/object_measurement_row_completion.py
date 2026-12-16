@@ -447,12 +447,3 @@ class MeasurementObjectRowIdentityProjectionStrategy(
     @abstractmethod
     def object_ids_for_label_ids(self, label_ids: tuple[int, ...]) -> tuple[int, ...]:
         """Return required exported object IDs for a source label-ID domain."""
-
-    def row_with_object_id(
-        self,
-        schema: ObjectMeasurementRowCompletionSchema,
-        row: Mapping[str, RuntimeCallableArgument],
-        object_id: int,
-    ) -> dict[str, RuntimeCallableArgument]:
-        """Return a row projected into this strategy's object identity domain."""
-        return schema.row_with_object_id(row, object_id)

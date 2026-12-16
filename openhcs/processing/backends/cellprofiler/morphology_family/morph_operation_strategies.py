@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
@@ -111,31 +108,21 @@ def _distance(image: np.ndarray, rescale: bool = True) -> np.ndarray:
     return dist.astype(np.float32)
 
 
-class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
-    """Registered structuring-element authority for Morph OPENLINES angles."""
-
-    __registry_config__ = RegistryConfig(
-        registry_dict=LazyDiscoveryDict(enable_cache=False),
-        key_attribute="angle",
-        skip_if_no_key=True,
-        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+def _openlines_structures(line_length: int) -> tuple[np.ndarray, ...]:
+    """Return the four Morph OPENLINES structuring elements (0, 45, 90, 135 deg)."""
+    diagonal = np.eye(line_length, dtype=bool)
+    return (
+        np.ones((1, line_length), dtype=bool),
+        diagonal,
+        np.ones((line_length, 1), dtype=bool),
+        np.fliplr(diagonal),
     )
-    angle: ClassVar[int | None] = None
-
-    @classmethod
-    def registered_elements(cls) -> tuple[OpenLineStructuringElement, ...]:
-        return tuple((strategy_type() for strategy_type in cls.__registry__.values()))
-
-    @abstractmethod
-    def structure(self, line_length: int) -> np.ndarray:
-        """Return this angle's line structuring element."""
 
 
 def _openlines(image: np.ndarray, line_length: int = 3) -> np.ndarray:
     binary = _ensure_binary(image)
     result = np.zeros_like(binary)
-    for element in OpenLineStructuringElement.registered_elements():
-        struct = element.structure(line_length)
+    for struct in _openlines_structures(line_length):
         eroded = binary_erosion(binary, structure=struct)
         dilated = binary_dilation(eroded, structure=struct)
         result = result | dilated
