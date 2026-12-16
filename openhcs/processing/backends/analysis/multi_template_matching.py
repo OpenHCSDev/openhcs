@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 from typing import List, Optional, Tuple
 
-import cv2
 import numpy as np
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
@@ -24,12 +23,53 @@ from openhcs.processing.backends.analysis.multi_template_matching_ops import (
     OpenCVTemplateMatchMethod,
     TemplateMatchResult,
     TemplatePaddingMode,
-    _create_rotated_templates,
+    _apply_reference_crop_to_channels,
+    _load_rotated_templates,
     _process_single_slice,
-    _stack_with_padding,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _match_reference_channel(
+    image_stack: np.ndarray,
+    template_path: DatasetInputFile,
+    reference_channel: int,
+    *,
+    score_threshold: float,
+    max_matches: int,
+    crop_margin: int,
+    method: OpenCVTemplateMatchMethod,
+    use_best_match_only: bool,
+    normalize_input: bool,
+    rotation_range: float,
+    rotation_step: float,
+) -> tuple[np.ndarray, TemplateMatchResult]:
+    """Validate stack + reference channel, load templates, and match the reference slice."""
+    if not isinstance(image_stack, np.ndarray):
+        logger.warning("Converting template-matching input from %s", type(image_stack))
+        image_stack = np.array(image_stack)
+    if image_stack.ndim != 3:
+        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D array")
+    if reference_channel < 0 or reference_channel >= image_stack.shape[0]:
+        raise ValueError(
+            f"reference_channel {reference_channel} is out of range for stack with {image_stack.shape[0]} channels"
+        )
+    template_list = _load_rotated_templates(
+        template_path, rotation_range, rotation_step
+    )
+    reference_result = _process_single_slice(
+        image_stack[reference_channel],
+        template_list,
+        reference_channel,
+        score_threshold,
+        max_matches,
+        crop_margin,
+        use_best_match_only,
+        normalize_input,
+        method=method,
+    )
+    return image_stack, reference_result
 
 
 @numpy_func
@@ -77,96 +117,28 @@ def multi_template_crop_reference_channel(
     ValueError
         If template image cannot be loaded, reference_channel is invalid, or input dimensions are invalid
     """
-
-    # Ensure image_stack is a numpy array
-    if not isinstance(image_stack, np.ndarray):
-        logger.warning("Converting template-matching input from %s", type(image_stack))
-        image_stack = np.array(image_stack)
-
-    if image_stack.ndim != 3:
-        raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D array")
-
-    if reference_channel < 0 or reference_channel >= image_stack.shape[0]:
-        raise ValueError(
-            f"reference_channel {reference_channel} is out of range for stack with {image_stack.shape[0]} channels"
-        )
-
-    # Load template image
-    template = cv2.imread(template_path, cv2.IMREAD_GRAYSCALE)
-    if template is None:
-        raise ValueError(f"Could not load template image from {template_path}")
-
-    logger.info(f"Loaded template of size {template.shape} from {template_path}")
-    logger.info(f"Using channel {reference_channel} as reference for template matching")
-
-    # Generate rotated templates if rotation is enabled
-    if rotation_range > 0:
-        template_list = _create_rotated_templates(
-            template, rotation_range, rotation_step
-        )
-        logger.info(
-            f"Generated {len(template_list)} rotated templates (range: {rotation_range}°, step: {rotation_step}°)"
-        )
-    else:
-        template_list = [("template_0", template)]
-
-    # Process ONLY the reference channel for template matching
-    reference_slice = image_stack[reference_channel]
-    reference_result = _process_single_slice(
-        reference_slice,
-        template_list,
+    image_stack, reference_result = _match_reference_channel(
+        image_stack,
+        template_path,
         reference_channel,
-        score_threshold,
-        max_matches,
-        crop_margin,
-        use_best_match_only,
-        normalize_input,
+        score_threshold=score_threshold,
+        max_matches=max_matches,
+        crop_margin=crop_margin,
         method=method,
+        use_best_match_only=use_best_match_only,
+        normalize_input=normalize_input,
+        rotation_range=rotation_range,
+        rotation_step=rotation_step,
     )
-
-    logger.info(
-        f"Reference channel {reference_channel} matching: {reference_result.num_matches} matches, "
-        f"best score: {reference_result.match_score:.3f}"
+    return _apply_reference_crop_to_channels(
+        image_stack,
+        reference_result,
+        reference_channel,
+        list(range(image_stack.shape[0])),
+        crop_enabled=crop_enabled,
+        rotate_result=rotate_result,
+        pad_mode=pad_mode,
     )
-
-    # Apply the reference channel's crop to ALL channels
-    cropped_slices = []
-    match_results = []
-
-    for z_idx in range(image_stack.shape[0]):
-        slice_img = image_stack[z_idx]
-
-        if z_idx == reference_channel:
-            # Use the actual matching result for reference channel
-            match_results.append(reference_result)
-        else:
-            applied_result = reference_result.applied_from_reference(
-                slice_index=z_idx,
-                reference_channel=reference_channel,
-            )
-            match_results.append(applied_result)
-
-        # Apply the same crop to all channels
-        cropped_slice = reference_result.apply_crop(
-            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
-        )
-
-        cropped_slices.append(cropped_slice)
-
-    # Stack slices with consistent dimensions (only pad if cropping was enabled)
-    if crop_enabled:
-        cropped_stack = _stack_with_padding(cropped_slices, pad_mode)
-        logger.info(
-            f"Reference-based template matching complete. Cropped output shape: {cropped_stack.shape}"
-        )
-    else:
-        # Return original stack when cropping is disabled
-        cropped_stack = image_stack
-        logger.info(
-            f"Reference-based template matching complete. Original stack shape preserved: {cropped_stack.shape}"
-        )
-
-    return cropped_stack, match_results
 
 
 @numpy_func
@@ -220,82 +192,41 @@ def multi_template_crop_subset(
         target_channels=[1, 2]
     )
     """
-
     if target_channels is None:
-        # Default: crop all channels
         target_channels = list(range(image_stack.shape[0]))
-
-    # Validate target channels
     for ch in target_channels:
         if ch < 0 or ch >= image_stack.shape[0]:
             raise ValueError(
                 f"target_channel {ch} is out of range for stack with {image_stack.shape[0]} channels"
             )
-
     if reference_channel not in target_channels:
         logger.warning(
             f"Reference channel {reference_channel} is not in target_channels {target_channels}. "
             f"Template matching will be performed but reference channel won't be in output."
         )
 
-    # Use the reference-channel function to get crop coordinates
-    _, full_results = multi_template_crop_reference_channel(
+    image_stack, reference_result = _match_reference_channel(
         image_stack,
         template_path,
         reference_channel,
-        score_threshold,
-        max_matches,
-        crop_margin,
+        score_threshold=score_threshold,
+        max_matches=max_matches,
+        crop_margin=crop_margin,
         method=method,
         use_best_match_only=use_best_match_only,
         normalize_input=normalize_input,
-        pad_mode=pad_mode,
         rotation_range=rotation_range,
         rotation_step=rotation_step,
-        rotate_result=rotate_result,
-        crop_enabled=crop_enabled,
     )
-
-    # Extract only the target channels
-    target_slices = []
-    target_results = []
-
-    reference_result = full_results[reference_channel]
-
-    for target_ch in target_channels:
-        slice_img = image_stack[target_ch]
-
-        # Apply the reference channel's crop
-        cropped_slice = reference_result.apply_crop(
-            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
-        )
-
-        target_slices.append(cropped_slice)
-
-        # Create result for this target channel
-        if target_ch == reference_channel:
-            target_results.append(reference_result)
-        else:
-            applied_result = reference_result.applied_from_reference(
-                slice_index=target_ch,
-                reference_channel=reference_channel,
-            )
-            target_results.append(applied_result)
-
-    # Stack target slices
-    if crop_enabled and target_slices:
-        cropped_stack = _stack_with_padding(target_slices, pad_mode)
-        logger.info(
-            f"Subset template matching complete. Output shape: {cropped_stack.shape} "
-            f"(channels {target_channels})"
-        )
-    else:
-        # Return subset of original stack
-        cropped_stack = image_stack[target_channels]
-        logger.info(
-            f"Subset template matching complete. Original subset shape: {cropped_stack.shape}"
-        )
-
+    cropped_stack, target_results = _apply_reference_crop_to_channels(
+        image_stack,
+        reference_result,
+        reference_channel,
+        target_channels,
+        crop_enabled=crop_enabled,
+        rotate_result=rotate_result,
+        pad_mode=pad_mode,
+    )
     return (
         SelectedPlaneImageOutput(cropped_stack, tuple(target_channels)),
         target_results,

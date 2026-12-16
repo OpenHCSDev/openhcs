@@ -277,24 +277,15 @@ def stack_percentile_normalize(
     Returns:
         Normalized 3D JAX array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, stack)
-
-    # Calculate global percentiles across the entire stack
-    p_low = jnp.percentile(stack, low_percentile)
-    p_high = jnp.percentile(stack, high_percentile)
-
-    # Avoid division by zero
-    if p_high == p_low:
-        return jnp.ones_like(stack) * target_min
-
-    # Clip and normalize to target range (match NumPy implementation exactly)
-    clipped = jnp.clip(stack, p_low, p_high)
-    normalized = (clipped - p_low) * (target_max - target_min) / (
-        p_high - p_low
-    ) + target_min
-    normalized = normalized.astype(jnp.uint16)
-
-    return normalized
+    return operations.percentile_normalize_stack(
+        OPERATIONS,
+        stack,
+        low_percentile,
+        high_percentile,
+        target_min,
+        target_max,
+        output_dtype=jnp.uint16,
+    )
 
 
 @jax_func
@@ -531,42 +522,21 @@ def tophat(
         # JAX doesn't have built-in morphological operations
         # This is a simplified implementation that approximates the behavior
 
-        # Pad the image for convolution
         pad_size = small_selem_radius
-        padded = jnp.pad(image_small, pad_size, mode="reflect")
 
-        # Implement erosion (minimum filter)
-        # For each pixel, find the minimum value in the neighborhood defined by the structuring element
-        eroded = jnp.zeros_like(image_small)
+        def morph_filter(source, fill_value, reducer):
+            padded = jnp.pad(source, pad_size, mode="reflect")
+            filtered = jnp.zeros_like(source)
+            window = 2 * pad_size + 1
+            for y in range(new_h):
+                for x in range(new_w):
+                    neighborhood = padded[y : y + window, x : x + window]
+                    masked_values = jnp.where(small_selem, neighborhood, fill_value)
+                    filtered = filtered.at[y, x].set(reducer(masked_values))
+            return filtered
 
-        # This is a simplified approach - in a real implementation, we would use a more efficient method
-        for y in range(new_h):
-            for x in range(new_w):
-                # Extract neighborhood
-                neighborhood = padded[
-                    y : y + 2 * pad_size + 1, x : x + 2 * pad_size + 1
-                ]
-                # Apply structuring element and find minimum
-                masked_values = jnp.where(small_selem, neighborhood, jnp.inf)
-                eroded = eroded.at[y, x].set(jnp.min(masked_values))
-
-        # Implement dilation (maximum filter)
-        # For each pixel, find the maximum value in the neighborhood defined by the structuring element
-        opened = jnp.zeros_like(image_small)
-
-        # Pad the eroded image
-        padded_eroded = jnp.pad(eroded, pad_size, mode="reflect")
-
-        # This is a simplified approach - in a real implementation, we would use a more efficient method
-        for y in range(new_h):
-            for x in range(new_w):
-                # Extract neighborhood
-                neighborhood = padded_eroded[
-                    y : y + 2 * pad_size + 1, x : x + 2 * pad_size + 1
-                ]
-                # Apply structuring element and find maximum
-                masked_values = jnp.where(small_selem, neighborhood, -jnp.inf)
-                opened = opened.at[y, x].set(jnp.max(masked_values))
+        eroded = morph_filter(image_small, jnp.inf, jnp.min)
+        opened = morph_filter(eroded, -jnp.inf, jnp.max)
 
         # White top-hat is original minus opening
         tophat_small = image_small - opened

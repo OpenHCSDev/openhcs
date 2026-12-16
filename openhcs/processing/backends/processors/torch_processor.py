@@ -546,50 +546,23 @@ def tophat(
         # White top-hat is opening subtracted from the original image
         # Opening is erosion followed by dilation
 
-        # Implement erosion using min pooling with custom kernel
-        # First, pad the image to handle boundary conditions
         pad_size = small_selem_radius
-        padded = F.pad(
-            image_small.unsqueeze(0).unsqueeze(0),
-            (pad_size, pad_size, pad_size, pad_size),
-            mode="reflect",
-        )
-
-        # Unfold the padded image into patches
-        patches = F.unfold(padded, kernel_size=small_grid_size, stride=1)
-
-        # Reshape patches for processing
+        selem_weights = small_selem.reshape(-1, 1, 1)
         patch_size = small_grid_size * small_grid_size
-        patches = patches.reshape(1, patch_size, new_h, new_w)
 
-        # Apply the structuring element as a mask
-        masked_patches = patches * small_selem.reshape(-1, 1, 1)
+        def masked_patches(plane):
+            padded = F.pad(
+                plane.unsqueeze(0).unsqueeze(0),
+                (pad_size, pad_size, pad_size, pad_size),
+                mode="reflect",
+            )
+            patches = F.unfold(padded, kernel_size=small_grid_size, stride=1)
+            return patches.reshape(1, patch_size, new_h, new_w) * selem_weights
 
-        # Perform erosion (min pooling)
         eroded = torch.min(
-            masked_patches + (1 - small_selem.reshape(-1, 1, 1)) * 1e9, dim=1
+            masked_patches(image_small) + (1 - selem_weights) * 1e9, dim=1
         )[0]
-
-        # Implement dilation using max pooling with custom kernel
-        # Pad the eroded image
-        padded_eroded = F.pad(
-            eroded.unsqueeze(0).unsqueeze(0),
-            (pad_size, pad_size, pad_size, pad_size),
-            mode="reflect",
-        )
-
-        # Unfold the padded eroded image into patches
-        patches_eroded = F.unfold(padded_eroded, kernel_size=small_grid_size, stride=1)
-
-        # Reshape patches for processing
-        patch_size = small_grid_size * small_grid_size
-        patches_eroded = patches_eroded.reshape(1, patch_size, new_h, new_w)
-
-        # Apply the structuring element as a mask
-        masked_patches_eroded = patches_eroded * small_selem.reshape(-1, 1, 1)
-
-        # Perform dilation (max pooling)
-        opened = torch.max(masked_patches_eroded, dim=1)[0]
+        opened = torch.max(masked_patches(eroded), dim=1)[0]
 
         # White top-hat is original minus opening
         tophat_small = image_small - opened

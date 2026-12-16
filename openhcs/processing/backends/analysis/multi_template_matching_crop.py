@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import List, Tuple
 
-import cv2
 import numpy as np
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.payload.vfs_protocol import DatasetInputFile
@@ -16,7 +15,7 @@ from openhcs.processing.backends.analysis.multi_template_matching_ops import (
     OpenCVTemplateMatchMethod,
     TemplateMatchResult,
     TemplatePaddingMode,
-    _create_rotated_templates,
+    _load_rotated_templates,
     _process_single_slice,
     _stack_with_padding,
 )
@@ -95,31 +94,13 @@ def multi_template_crop(
     if image_stack.ndim != 3:
         raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D array")
 
-    # Load template image
-    template = cv2.imread(template_path, cv2.IMREAD_GRAYSCALE)
-    if template is None:
-        raise ValueError(f"Could not load template image from {template_path}")
-
-    logger.info(f"Loaded template of size {template.shape} from {template_path}")
-
-    # Generate rotated templates if rotation is enabled
-    if rotation_range > 0:
-        template_list = _create_rotated_templates(
-            template, rotation_range, rotation_step
-        )
-        logger.info(
-            f"Generated {len(template_list)} rotated templates (range: {rotation_range}°, step: {rotation_step}°)"
-        )
-    else:
-        template_list = [("template_0", template)]
-
-    # Results storage
+    template_list = _load_rotated_templates(
+        template_path, rotation_range, rotation_step
+    )
     cropped_slices = []
     match_results = []
 
     logger.info(f"Processing {image_stack.shape[0]} slices with template matching")
-
-    # Process each slice
     for z_idx in range(image_stack.shape[0]):
         slice_img = image_stack[z_idx]
         result = _process_single_slice(
@@ -133,27 +114,14 @@ def multi_template_crop(
             normalize_input,
             method=method,
         )
-
         match_results.append(result)
-
-        # Extract cropped slice from result or use original slice
-        cropped_slice = result.apply_crop(
-            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
+        cropped_slices.append(
+            result.apply_crop(
+                slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
+            )
         )
 
-        cropped_slices.append(cropped_slice)
-
-    # Stack slices with consistent dimensions (only pad if cropping was enabled)
-    if crop_enabled:
-        cropped_stack = _stack_with_padding(cropped_slices, pad_mode)
-        logger.info(
-            f"Template matching complete. Cropped output shape: {cropped_stack.shape}"
-        )
-    else:
-        # Return original stack when cropping is disabled
-        cropped_stack = image_stack
-        logger.info(
-            f"Template matching complete. Original stack shape preserved: {cropped_stack.shape}"
-        )
-
+    cropped_stack = (
+        _stack_with_padding(cropped_slices, pad_mode) if crop_enabled else image_stack
+    )
     return cropped_stack, match_results
