@@ -32,7 +32,10 @@ from openhcs.processing.backends.cellprofiler.enhancement.illumination_polynomia
     fit_polynomial_surface_masked,
     fit_polynomial_surface_unmasked,
 )
-from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import MaskedLinearFilterRequest
+from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import (
+    masked_linear_filter,
+    unmasked_linear_filter,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -54,20 +57,6 @@ CORRECT_ILLUMINATION_CALCULATE_NAME = "correct_illumination_calculate"
 
 
 runtime_profiler = RuntimeProfiler(logger)
-
-
-def illumination_gaussian_filter(
-    pixel_data: np.ndarray, mask: np.ndarray | None, sigma: float
-) -> np.ndarray:
-    """Apply CellProfiler Gaussian filtering with an implicit all-valid mask."""
-
-    return MaskedLinearFilterRequest(
-        pixels=pixel_data,
-        mask=mask,
-        operation=lambda image: gaussian_filter(
-            image, sigma, mode=NDIMAGE_CONSTANT_MODE, cval=0
-        ),
-    ).apply()
 
 
 IlluminationCalculationResult = RuntimeArrayData | AlignedImageStack
@@ -200,13 +189,22 @@ class IlluminationCalculationRequest:
             self.image_data, self.mask, self.block_size
         )
 
+    def gaussian_filter_plane(self, pixel_data: np.ndarray, sigma: float) -> np.ndarray:
+        """Apply CellProfiler Gaussian filtering with this request's mask."""
+        operation = lambda image: gaussian_filter(
+            image, sigma, mode=NDIMAGE_CONSTANT_MODE, cval=0
+        )
+        if self.mask is None:
+            return unmasked_linear_filter(pixel_data, operation)
+        return masked_linear_filter(pixel_data, self.mask, operation)
+
     def apply_dilation(self, pixel_data: np.ndarray) -> np.ndarray:
         phase_started_at = time.perf_counter()
         if not self.dilate_objects:
             result = pixel_data
         else:
-            result = illumination_gaussian_filter(
-                pixel_data, self.mask, self.object_dilation_radius
+            result = self.gaussian_filter_plane(
+                pixel_data, self.object_dilation_radius
             )
             if self.mask is not None:
                 result[~self.mask] = 0
@@ -517,9 +515,7 @@ class GaussianFilterSmoothingPlaneStrategy(SmoothingPlaneStrategy):
         pixel_data: np.ndarray,
         filter_size: float,
     ) -> np.ndarray:
-        return illumination_gaussian_filter(
-            pixel_data, request.mask, filter_size / 2.35
-        )
+        return request.gaussian_filter_plane(pixel_data, filter_size / 2.35)
 
 
 class MedianFilterSmoothingPlaneStrategy(SmoothingPlaneStrategy):

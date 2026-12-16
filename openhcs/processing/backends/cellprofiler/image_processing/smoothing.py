@@ -25,8 +25,11 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 )
 from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import (
     gaussian_kernel_1d,
-    MaskedLinearFilterRequest,
-    OpenCVMaskedGaussianFilterRequest,
+    masked_linear_filter,
+    opencv_gaussian_filter,
+    opencv_masked_gaussian_filter,
+    opencv_masked_gaussian_filter_stack,
+    unmasked_linear_filter,
     _fit_polynomial,
     _masked_separable_gaussian_constant_2d_numba,
     _native_circular_average_filter,
@@ -199,6 +202,12 @@ class SmoothingRequest(SmoothingObjectSizeFields, SmoothingStrategyKeyFields):
         return _masked_separable_gaussian_constant_2d_numba(
             contiguous_image, np.ascontiguousarray(mask_array), kernel
         )
+
+    def apply_gaussian_opencv(self) -> np.ndarray:
+        """Run the OpenCV 2-D constant-boundary Gaussian filter on this request."""
+        if self.mask is None:
+            return opencv_gaussian_filter(self.pixel_data, self.sigma)
+        return opencv_masked_gaussian_filter(self.pixel_data, self.mask, self.sigma)
 
 
 @dataclass(frozen=True, slots=True)
@@ -393,13 +402,13 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
 
     def smooth(self) -> np.ndarray:
         request = self.request
-        return MaskedLinearFilterRequest(
-            pixels=request.pixel_data,
-            mask=request.mask,
-            operation=lambda image: gaussian_filter(
+        return masked_linear_filter(
+            request.pixel_data,
+            request.boolean_mask(),
+            lambda image: gaussian_filter(
                 image, request.sigma, mode="constant", cval=0
             ),
-        ).apply()
+        )
 
     @classmethod
     def smooth_stack(
@@ -409,36 +418,28 @@ class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
         sigma: float,
     ) -> np.ndarray:
 
-        mask_stack = (
-            np.stack(
-                [
-                    np.ones(pixel_stack.shape[1:], dtype=bool)
-                    if mask is None
-                    else np.asarray(mask, dtype=bool)
-                    for mask in masks
-                ],
-                axis=0,
-            )
-            if any(mask is not None for mask in masks)
-            else None
+        operation = lambda image: gaussian_filter(
+            image, (0.0, sigma, sigma), mode="constant", cval=0
         )
-        return MaskedLinearFilterRequest(
-            pixels=pixel_stack,
-            mask=mask_stack,
-            operation=lambda image: gaussian_filter(
-                image, (0.0, sigma, sigma), mode="constant", cval=0
-            ),
-        ).apply()
+        if not any(mask is not None for mask in masks):
+            return unmasked_linear_filter(pixel_stack, operation)
+        mask_stack = np.stack(
+            [
+                np.ones(pixel_stack.shape[1:], dtype=bool)
+                if mask is None
+                else np.asarray(mask, dtype=bool)
+                for mask in masks
+            ],
+            axis=0,
+        )
+        return masked_linear_filter(pixel_stack, mask_stack, operation)
 
 
 class OpenCVGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
     backend_provider = OpencvBackendProvider
 
     def smooth(self) -> np.ndarray:
-        request = self.request
-        return OpenCVMaskedGaussianFilterRequest(
-            request.pixel_data, request.mask, request.sigma
-        ).apply()
+        return self.request.apply_gaussian_opencv()
 
     @classmethod
     def smooth_stack(
@@ -447,9 +448,7 @@ class OpenCVGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
         masks: Sequence[np.ndarray | None],
         sigma: float,
     ) -> np.ndarray:
-        return OpenCVMaskedGaussianFilterRequest.apply_stack(
-            pixel_stack, masks, sigma
-        )
+        return opencv_masked_gaussian_filter_stack(pixel_stack, masks, sigma)
 
 
 class MedianSmoothingStrategy(SmoothingStrategyLeaf):

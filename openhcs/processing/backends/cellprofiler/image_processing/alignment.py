@@ -184,55 +184,38 @@ class AlignShiftMeasurement:
         )
 
 
-@dataclass(frozen=True, kw_only=True)
-class AlignMethodBackendFields:
-    """Shared alignment method and backend-provider selection."""
-
-    method: AlignModule.Method
-    alignment_backend_provider: BackendProviderInput
-
-
-@dataclass(frozen=True, kw_only=True)
-class TranslationOffsetRequest(AlignMethodBackendFields):
-    """Inputs for Align translation-offset computation."""
-
-    reference_image: np.ndarray
-    moving_image: np.ndarray
-    first_mask: np.ndarray | None
-    second_mask: np.ndarray | None
-
-    def offset(self) -> tuple[int, int]:
-        """Return integer row/column offsets in CellProfiler's native convention."""
-        reference_pixels = np.asarray(self.reference_image, dtype=float)
-        moving_pixels = np.asarray(self.moving_image, dtype=float)
-        if reference_pixels.ndim != 2 or moving_pixels.ndim != 2:
-            raise ValueError(
-                "Align offset computation requires explicitly projected 2-D "
-                "registration images."
-            )
-        if self.method is AlignModule.Method.NORMALIZED_CROSS_CORRELATION:
-            column_offset, row_offset = cross_correlation_offset(
-                reference_pixels, moving_pixels
-            )
-        else:
-            selected_backend = AlignmentBackendStrategy.for_memory_type(
-                backend_provider=self.alignment_backend_provider
-            )
-            column_offset, row_offset = selected_backend.mutual_information_offset(
-                reference_pixels,
-                moving_pixels,
-                (
-                    np.ones(reference_pixels.shape, dtype=bool)
-                    if self.first_mask is None
-                    else np.asarray(self.first_mask, dtype=bool)
-                ),
-                (
-                    np.ones(moving_pixels.shape, dtype=bool)
-                    if self.second_mask is None
-                    else np.asarray(self.second_mask, dtype=bool)
-                ),
-            )
-        return (int(row_offset), int(column_offset))
+def _translation_offset(
+    reference_image: np.ndarray,
+    moving_image: np.ndarray,
+    *,
+    method: AlignModule.Method,
+    first_mask: np.ndarray,
+    second_mask: np.ndarray,
+    alignment_backend_provider: BackendProviderInput,
+) -> tuple[int, int]:
+    """Return integer row/column offsets in CellProfiler's native convention."""
+    reference_pixels = np.asarray(reference_image, dtype=float)
+    moving_pixels = np.asarray(moving_image, dtype=float)
+    if reference_pixels.ndim != 2 or moving_pixels.ndim != 2:
+        raise ValueError(
+            "Align offset computation requires explicitly projected 2-D "
+            "registration images."
+        )
+    if method is AlignModule.Method.NORMALIZED_CROSS_CORRELATION:
+        column_offset, row_offset = cross_correlation_offset(
+            reference_pixels, moving_pixels
+        )
+    else:
+        selected_backend = AlignmentBackendStrategy.for_memory_type(
+            backend_provider=alignment_backend_provider
+        )
+        column_offset, row_offset = selected_backend.mutual_information_offset(
+            reference_pixels,
+            moving_pixels,
+            np.asarray(first_mask, dtype=bool),
+            np.asarray(second_mask, dtype=bool),
+        )
+    return (int(row_offset), int(column_offset))
 
 
 def _similarly_aligned_output_geometry(
@@ -330,203 +313,42 @@ class CropToOverlapAlignCropModeStrategy(AlignCropModeStrategy):
         )
 
 
-@dataclass(frozen=True, kw_only=True)
-class AlignExecution(AlignMethodBackendFields):
-    """Execute legacy CellProfiler Align semantics for stacked image payloads."""
-
-    image: object
-    crop_mode: AlignModule.CropMode
-    additional_alignment_modes: AlignAdditionalModes
-
-    def execute(
-        self,
-    ) -> tuple[AlignedImageStack, DataclassMeasurementColumnarRows]:
-        """Return aligned image payloads followed by shift measurements."""
-        input_data = np.asarray(self.image.data)
-        input_metadata = self.image.metadata
-        input_metadata.plane_axis.require_leading_data(
-            "Align requires a declared input image plane axis."
-        )
-        plane_count = input_metadata.source_provenance.source_plane_count
-        if plane_count < 2:
+def _align_registration_image(
+    image: np.ndarray,
+    metadata: ImagePayloadMetadata,
+) -> np.ndarray:
+    """Return 2-D registration pixels from declared channel semantics."""
+    channel_axis = metadata.axis_index(ColourAxis, image)
+    if channel_axis is None:
+        if image.ndim != 2:
             raise ValueError(
-                "Align requires at least two declared source image planes."
+                "Align image planes without a source channel axis must be 2-D."
             )
-        plane_projection = RuntimePlaneAxisValueProjection.preserve(
-            axis=input_metadata.plane_axis,
-            axis_size=plane_count,
+        return np.asarray(image, dtype=float)
+    projected = np.mean(np.asarray(image, dtype=float), axis=channel_axis)
+    if projected.ndim != 2:
+        raise ValueError(
+            "Align source channel projection must produce a 2-D image."
         )
-        plane_projection.validate_shape(input_data.shape, value_name="Align input")
-        image_payloads = tuple(
-            RuntimeSliceProjection.value_for_slice(
-                self.image,
-                plane_projection.selected_plane(index),
-            )
-            for index in range(plane_count)
-        )
-        images = tuple(
-            np.asarray(payload.data) for payload in image_payloads
-        )
-        first_image, second_image = images[:2]
-        metadata = tuple(payload.metadata for payload in image_payloads)
-        masks = tuple(
-            self.spatial_mask(payload, image, plane_metadata)
-            for payload, image, plane_metadata in zip(
-                image_payloads,
-                images,
-                metadata,
-                strict=True,
-            )
-        )
-        registration_images = tuple(
-            self.registration_image(image, plane_metadata)
-            for image, plane_metadata in zip(images, metadata, strict=True)
-        )
-        additional_count = len(images) - 2
-        if additional_count == 0:
-            if self.additional_alignment_modes:
-                raise ValueError(
-                    "Align got additional alignment modes without extra images."
-                )
-            additional_modes: tuple[AlignModule.AdditionalMode, ...] = ()
-        elif not self.additional_alignment_modes:
-            additional_modes = (
-                AlignModule.AdditionalMode.SIMILARLY,
-            ) * additional_count
-        else:
-            additional_modes = tuple(
-                AlignModule.AdditionalMode.from_literal(mode)
-                for mode in self.additional_alignment_modes
-            )
-            if len(additional_modes) != additional_count:
-                raise ValueError(
-                    "Align additional alignment mode count must match additional "
-                    f"image count; got {len(additional_modes)} modes for "
-                    f"{additional_count} images."
-                )
-        row_offset, column_offset = TranslationOffsetRequest(
-            reference_image=registration_images[0],
-            moving_image=registration_images[1],
-            method=self.method,
-            first_mask=masks[0],
-            second_mask=masks[1],
-            alignment_backend_provider=self.alignment_backend_provider,
-        ).offset()
-        normalized_crop_mode = self.crop_mode
-        offsets, shapes = AlignCropModeStrategy.for_enum_member(
-            normalized_crop_mode
-        ).apply(
-            ((0, 0), (row_offset, column_offset)),
-            (first_image.shape[:2], second_image.shape[:2]),
-        )
-        outputs = [
-            AlignOutputRequest.payload_for(
-                image=first_image,
-                mask=masks[0],
-                metadata=metadata[0],
-                offset=offsets[0],
-                shape=shapes[0],
-            ),
-            AlignOutputRequest.payload_for(
-                image=second_image,
-                mask=masks[1],
-                metadata=metadata[1],
-                offset=offsets[1],
-                shape=shapes[1],
-            ),
-        ]
-        additional_measurements: list[AlignShiftMeasurement] = []
-        for output_index, (
-            additional_image,
-            additional_mask,
-            additional_metadata,
-            mode,
-        ) in enumerate(
-            zip(images[2:], masks[2:], metadata[2:], additional_modes, strict=True),
-            start=2,
-        ):
-            if mode is not AlignModule.AdditionalMode.SIMILARLY:
-                raise ValueError(
-                    f"Unsupported Align additional-image mode {mode.value!r}."
-                )
-            additional_offset, additional_shape = _similarly_aligned_output_geometry(
-                additional_image=additional_image,
-                second_image=second_image,
-                second_offset=offsets[1],
-                second_shape=shapes[1],
-                crop_mode=normalized_crop_mode,
-            )
-            outputs.append(
-                AlignOutputRequest.payload_for(
-                    image=additional_image,
-                    mask=additional_mask,
-                    metadata=additional_metadata,
-                    offset=additional_offset,
-                    shape=additional_shape,
-                )
-            )
-            additional_measurements.append(
-                AlignShiftMeasurement.from_offset(
-                    output_index=output_index,
-                    offset=additional_offset,
-                )
-            )
-        measurements = (
-            AlignShiftMeasurement.from_offset(
-                output_index=0,
-                offset=offsets[0],
-            ),
-            AlignShiftMeasurement.from_offset(
-                output_index=1,
-                offset=offsets[1],
-            ),
-            *additional_measurements,
-        )
-        return (
-            AlignedImageStack(tuple(outputs)),
-            DataclassMeasurementColumnarRows(
-                measurements,
-                row_type=AlignShiftMeasurement,
-            ),
-        )
+    return projected
 
-    @staticmethod
-    def registration_image(
-        image: np.ndarray,
-        metadata: ImagePayloadMetadata,
-    ) -> np.ndarray:
-        """Return 2-D registration pixels from declared channel semantics."""
-        channel_axis = metadata.axis_index(ColourAxis, image)
-        if channel_axis is None:
-            if image.ndim != 2:
-                raise ValueError(
-                    "Align image planes without a source channel axis must be 2-D."
-                )
-            return np.asarray(image, dtype=float)
-        projected = np.mean(np.asarray(image, dtype=float), axis=channel_axis)
-        if projected.ndim != 2:
-            raise ValueError(
-                "Align source channel projection must produce a 2-D image."
-            )
-        return projected
 
-    @staticmethod
-    def spatial_mask(
-        payload: object,
-        image: np.ndarray,
-        metadata: ImagePayloadMetadata,
-    ) -> np.ndarray | None:
-        """Return a 2-D mask using the image plane's declared channel axis."""
-        mask = payload.mask
-        if mask is None:
-            return None
-        mask_array = metadata.mask_domain(image).broadcast_to_data(mask)
-        channel_axis = metadata.axis_index(ColourAxis, image)
-        if channel_axis is not None:
-            mask_array = np.all(mask_array, axis=channel_axis)
-        if mask_array.ndim != 2:
-            raise ValueError("Align image-plane masks must resolve to 2-D.")
-        return np.asarray(mask_array, dtype=bool)
+def _align_spatial_mask(
+    payload: ImagePayload,
+    image: np.ndarray,
+    metadata: ImagePayloadMetadata,
+) -> np.ndarray | None:
+    """Return a 2-D mask using the image plane's declared channel axis."""
+    mask = payload.mask
+    if mask is None:
+        return None
+    mask_array = metadata.mask_domain(image).broadcast_to_data(mask)
+    channel_axis = metadata.axis_index(ColourAxis, image)
+    if channel_axis is not None:
+        mask_array = np.all(mask_array, axis=channel_axis)
+    if mask_array.ndim != 2:
+        raise ValueError("Align image-plane masks must resolve to 2-D.")
+    return np.asarray(mask_array, dtype=bool)
 
 
 def prepare_align() -> None:
@@ -535,14 +357,15 @@ def prepare_align() -> None:
     moving = np.zeros((32, 32), dtype=np.float32)
     reference[8:20, 9:21] = 1.0
     moving[9:21, 8:20] = 1.0
-    TranslationOffsetRequest(
-        reference_image=reference,
-        moving_image=moving,
+    full_mask = np.ones(reference.shape, dtype=bool)
+    _translation_offset(
+        reference,
+        moving,
         method=AlignModule.Method.MUTUAL_INFORMATION,
-        first_mask=None,
-        second_mask=None,
+        first_mask=full_mask,
+        second_mask=full_mask,
         alignment_backend_provider=DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    ).offset()
+    )
 
 
 @required_axis_roles(ColourAxis)
@@ -556,20 +379,162 @@ def align(
     alignment_backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 ) -> tuple[AlignedImageStack, DataclassMeasurementColumnarRows]:
     """Align primary images and apply declared additional-image shifts."""
-    return AlignExecution(
-        image=image,
+    input_data = np.asarray(image.data)
+    input_metadata = image.metadata
+    input_metadata.plane_axis.require_leading_data(
+        "Align requires a declared input image plane axis."
+    )
+    plane_count = input_metadata.source_provenance.source_plane_count
+    if plane_count < 2:
+        raise ValueError(
+            "Align requires at least two declared source image planes."
+        )
+    plane_projection = RuntimePlaneAxisValueProjection.preserve(
+        axis=input_metadata.plane_axis,
+        axis_size=plane_count,
+    )
+    plane_projection.validate_shape(input_data.shape, value_name="Align input")
+    image_payloads = tuple(
+        RuntimeSliceProjection.value_for_slice(
+            image,
+            plane_projection.selected_plane(index),
+        )
+        for index in range(plane_count)
+    )
+    images = tuple(np.asarray(payload.data) for payload in image_payloads)
+    first_image, second_image = images[:2]
+    metadata = tuple(payload.metadata for payload in image_payloads)
+    masks = tuple(
+        _align_spatial_mask(payload, plane_image, plane_metadata)
+        for payload, plane_image, plane_metadata in zip(
+            image_payloads,
+            images,
+            metadata,
+            strict=True,
+        )
+    )
+    registration_images = tuple(
+        _align_registration_image(plane_image, plane_metadata)
+        for plane_image, plane_metadata in zip(images, metadata, strict=True)
+    )
+    additional_count = len(images) - 2
+    if additional_count == 0:
+        if additional_alignment_modes:
+            raise ValueError(
+                "Align got additional alignment modes without extra images."
+            )
+        additional_modes: tuple[AlignModule.AdditionalMode, ...] = ()
+    elif not additional_alignment_modes:
+        additional_modes = (
+            AlignModule.AdditionalMode.SIMILARLY,
+        ) * additional_count
+    else:
+        additional_modes = tuple(
+            AlignModule.AdditionalMode.from_literal(mode)
+            for mode in additional_alignment_modes
+        )
+        if len(additional_modes) != additional_count:
+            raise ValueError(
+                "Align additional alignment mode count must match additional "
+                f"image count; got {len(additional_modes)} modes for "
+                f"{additional_count} images."
+            )
+    row_offset, column_offset = _translation_offset(
+        registration_images[0],
+        registration_images[1],
         method=method,
-        crop_mode=crop_mode,
-        additional_alignment_modes=additional_alignment_modes,
+        first_mask=(
+            np.ones(registration_images[0].shape, dtype=bool)
+            if masks[0] is None
+            else masks[0]
+        ),
+        second_mask=(
+            np.ones(registration_images[1].shape, dtype=bool)
+            if masks[1] is None
+            else masks[1]
+        ),
         alignment_backend_provider=alignment_backend_provider,
-    ).execute()
+    )
+    offsets, shapes = AlignCropModeStrategy.for_enum_member(crop_mode).apply(
+        ((0, 0), (row_offset, column_offset)),
+        (first_image.shape[:2], second_image.shape[:2]),
+    )
+    outputs = [
+        AlignOutputRequest.payload_for(
+            image=first_image,
+            mask=masks[0],
+            metadata=metadata[0],
+            offset=offsets[0],
+            shape=shapes[0],
+        ),
+        AlignOutputRequest.payload_for(
+            image=second_image,
+            mask=masks[1],
+            metadata=metadata[1],
+            offset=offsets[1],
+            shape=shapes[1],
+        ),
+    ]
+    additional_measurements: list[AlignShiftMeasurement] = []
+    for output_index, (
+        additional_image,
+        additional_mask,
+        additional_metadata,
+        mode,
+    ) in enumerate(
+        zip(images[2:], masks[2:], metadata[2:], additional_modes, strict=True),
+        start=2,
+    ):
+        if mode is not AlignModule.AdditionalMode.SIMILARLY:
+            raise ValueError(
+                f"Unsupported Align additional-image mode {mode.value!r}."
+            )
+        additional_offset, additional_shape = _similarly_aligned_output_geometry(
+            additional_image=additional_image,
+            second_image=second_image,
+            second_offset=offsets[1],
+            second_shape=shapes[1],
+            crop_mode=crop_mode,
+        )
+        outputs.append(
+            AlignOutputRequest.payload_for(
+                image=additional_image,
+                mask=additional_mask,
+                metadata=additional_metadata,
+                offset=additional_offset,
+                shape=additional_shape,
+            )
+        )
+        additional_measurements.append(
+            AlignShiftMeasurement.from_offset(
+                output_index=output_index,
+                offset=additional_offset,
+            )
+        )
+    measurements = (
+        AlignShiftMeasurement.from_offset(
+            output_index=0,
+            offset=offsets[0],
+        ),
+        AlignShiftMeasurement.from_offset(
+            output_index=1,
+            offset=offsets[1],
+        ),
+        *additional_measurements,
+    )
+    return (
+        AlignedImageStack(tuple(outputs)),
+        DataclassMeasurementColumnarRows(
+            measurements,
+            row_type=AlignShiftMeasurement,
+        ),
+    )
 
 
 align.__arraypipe_prepare__ = prepare_align
 
 
 __all__ = public_names_from_objects(
-    AlignExecution,
     AlignShiftMeasurement,
     align,
     prepare_align,

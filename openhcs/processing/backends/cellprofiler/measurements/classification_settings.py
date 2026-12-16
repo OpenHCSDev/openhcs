@@ -41,23 +41,59 @@ from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
     parse_cellprofiler_bool,
 )
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+    RuntimeInputBindingRequest,
+)
+from openhcs.interop.cellprofiler.runtime.object_input_policies import (
+    LabelsObjectInputPolicy,
+)
+from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
+    ObjectLabelDrivenPrimaryImageInputPolicy,
+)
 from openhcs.processing.backends.cellprofiler.measurements.classification_types import (
     ClassificationBinChoice,
     ClassificationThresholdMethod,
     ClassifiedImageOutput,
-    ClassifyObjectsMeasurementInputPolicy,
     SingleMeasurementClassificationRule,
+    _ClassificationRuntimeInputParameter,
 )
 
 
 class ClassifyObjectsSettingsMixin(
     NoObjectNameMeasurementRecordMixin,
-    ClassifyObjectsMeasurementInputPolicy,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
+    LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
     PriorMeasurementArtifactInputModule,
     ObjectMeasurementArtifactOutputModule,
 ):
     """Declared ClassifyObjects settings, parsing, and repeated-rule helpers."""
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        object_inputs = request.object_inputs
+        object_spec = object_inputs[0]
+        special_inputs = super().bind_runtime_inputs(request)
+        if len(special_inputs) != 1:
+            raise ValueError(
+                f"{request.adapter.request.require_callable_contract().module_name} requires one special object-label "
+                f"parameter, got {tuple(special_inputs)!r}."
+            )
+        labels_parameter, labels = next(iter(special_inputs.items()))
+        measurement_labels = request.label_payload_for(object_spec)
+        bound_values = {
+            name: value
+            for parameter_type in request.adapter.request.require_callable_contract().runtime_bound_parameter_types
+            if issubclass(parameter_type, _ClassificationRuntimeInputParameter)
+            for name, value in parameter_type(
+                request, object_spec, measurement_labels
+            ).bind_runtime_inputs().items()
+        }
+        return {labels_parameter: labels, **bound_values}
 
     validated = True
     aliases = ("ClassifyObjects", "ClassifyObjectsTwoMeasurements")

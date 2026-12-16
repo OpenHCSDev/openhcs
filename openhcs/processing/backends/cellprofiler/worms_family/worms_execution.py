@@ -32,7 +32,7 @@ from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection i
     WormClusterPathSelectionPolicy,
     WormControlPointGeometry,
     WormLabelCandidates,
-    WormShapeCostRequest,
+    worm_shape_cost,
     _worm_label_outputs,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worms_graph import (
@@ -206,15 +206,18 @@ def _execute_untangle_worms(
             if len(path_coords) < 2:
                 continue
             cumul_lengths = calculate_cumulative_lengths(path_coords)
-            if not WormShapeCostRequest(
-                geometry=WormControlPointGeometry.from_path_coords(
-                    path_coords,
-                    cumul_lengths,
-                    num_control_points=num_control_points,
-                ),
-                mean_angles=mean_angles_array,
-                inv_angles_covariance_matrix=inv_angles_covariance_array,
-            ).passes(cost_threshold):
+            if not (
+                worm_shape_cost(
+                    WormControlPointGeometry.from_path_coords(
+                        path_coords,
+                        cumul_lengths,
+                        num_control_points=num_control_points,
+                    ),
+                    mean_angles=mean_angles_array,
+                    inv_angles_covariance_matrix=inv_angles_covariance_array,
+                )
+                < cost_threshold
+            ):
                 continue
             all_path_coords.append(
                 _offset_path_coords(

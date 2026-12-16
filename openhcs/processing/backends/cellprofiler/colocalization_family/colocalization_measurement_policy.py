@@ -74,11 +74,14 @@ from openhcs.processing.backends.cellprofiler.colocalization_family.colocalizati
 )
 
 
-class MeasureColocalizationMeasurementRowPolicy(
-    CellProfilerObjectMeasurementRowPolicy
+class MeasureColocalizationThresholdMaskMixin(
+    BlankObjectGateIgnoredSettingsModule,
+    NoObjectNameMeasurementRecordMixin,
+    CellProfilerObjectMeasurementRowPolicy,
+    PerObjectMeasurementExecutionModule,
+    SourceQualifiedMeasurementFeatureModule,
+    ScopedMeasurementModule,
 ):
-    """Project image and object results to declared source-pair features."""
-
     @classmethod
     @abstractmethod
     def _project_source_pair_columnar_rows(
@@ -173,16 +176,6 @@ class MeasureColocalizationMeasurementRowPolicy(
                 return source_pair.source_image_name
             case _:
                 return None
-
-
-class MeasureColocalizationThresholdMaskMixin(
-    BlankObjectGateIgnoredSettingsModule,
-    NoObjectNameMeasurementRecordMixin,
-    MeasureColocalizationMeasurementRowPolicy,
-    PerObjectMeasurementExecutionModule,
-    SourceQualifiedMeasurementFeatureModule,
-    ScopedMeasurementModule,
-):
     """Threshold-mask settings, artifact bindings, and runtime Costes batch wiring."""
 
     threshold_percent_setting: ClassVar[SettingNameFamily] = SettingNameFamily(

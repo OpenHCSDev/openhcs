@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Tuple, Union
 
 from arraypipe.util.lazy_gpu_imports import torch
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
-from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
-from openhcs.processing.backends.torch_projections import TorchVolumeProjectionFields
 
 nn = optional_import_or_none("torch.nn") if torch else None
 
@@ -21,35 +18,6 @@ nnModule = create_placeholder_class(
     base_class=nn.Module if nn else None,
     required_library="PyTorch",
 )
-
-
-@dataclass(frozen=True, slots=True)
-class SegmentationVolumeProjection(
-    SpatialExtentYXFields,
-    TorchVolumeProjectionFields,
-):
-    """Normalize supported 3D/4D/5D volumes to [B, C, D, H, W]."""
-
-    depth: int
-
-    @classmethod
-    def from_volume(cls, image_volume: torch.Tensor) -> SegmentationVolumeProjection:
-        volume = cls._normalize_tensor(image_volume)
-        depth, height, width = volume.shape[-3:]
-        return cls(
-            original_ndim=image_volume.ndim,
-            depth=depth,
-            height=height,
-            width=width,
-            volume=volume,
-        )
-
-    def restore_mask_shape(self, segmentation_mask: torch.Tensor) -> torch.Tensor:
-        if self.original_ndim == 3:
-            return segmentation_mask
-        if self.original_ndim == 4:
-            return segmentation_mask.unsqueeze(0)
-        return segmentation_mask.unsqueeze(0).unsqueeze(0)
 
 
 class Encoder3D(nnModule):

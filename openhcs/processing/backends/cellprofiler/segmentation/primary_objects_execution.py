@@ -22,7 +22,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
     filter_physical_border_objects_numba,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import (
-    DeclumpingMaximaGeometry,
+    declumping_maxima_geometry,
     FillHolesOption,
     filter_labels_by_diameter_range,
     filter_masked_border_objects,
@@ -337,14 +337,12 @@ def identify_primary_objects(
         else:
             smooth_size = manual_declumping_size(smoothing_filter_size)
         declump_backend_method = unclump_method.declump_backend_method
-        maxima_geometry = DeclumpingMaximaGeometry.from_cellprofiler_settings(
+        image_resize_factor, suppress_size = declumping_maxima_geometry(
             min_diameter=min_diameter,
             low_res_maxima=low_res_maxima,
             automatic_suppression=automatic_suppression,
             maxima_suppression_size=maxima_suppression_size,
         )
-        image_resize_factor = maxima_geometry.image_resize_factor
-        suppress_size = maxima_geometry.suppress_size
         maxima_mask = np.asarray(
             morphology.declumping_suppression_footprint(
                 suppress_size,

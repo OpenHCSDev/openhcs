@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 from enum import Enum
 from typing import List, Tuple
 
 from arraypipe.memory import torch as torch_func
 
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
-from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 
 # --- Backend Imports as optional dependencies ---
 # PyTorch
@@ -36,46 +34,20 @@ class DxfMaskingMode(Enum):
         return torch.where(mask_to_apply.bool(), masked_img_float, nans)
 
 
-@dataclass(frozen=True)
-class ZHeightMixin(SpatialExtentYXFields):
-    """Shared z, height, width declarations."""
-
-    __slots__ = ()
-
-    z: int
-
-
-@dataclass(frozen=True, slots=True)
-class DXFMaskStackProjection(ZHeightMixin):
-    """Registration view of a 3D or 4D image stack."""
-
-    registration_stack: object
-
-    @classmethod
-    def from_stack(cls, image_stack) -> DXFMaskStackProjection:
-        if image_stack.ndim == 4:
-            z, channels, height, width = image_stack.shape
-            if channels > 1:
-                logger.warning(
-                    "Multi-channel image stack provided, using first channel for registration."
-                )
-            return cls(
-                z=z,
-                height=height,
-                width=width,
-                registration_stack=image_stack[:, 0, :, :],
+def _project_registration_stack(image_stack):
+    if image_stack.ndim == 4:
+        z, channels, height, width = image_stack.shape
+        if channels > 1:
+            logger.warning(
+                "Multi-channel image stack provided, using first channel for registration."
             )
-        if image_stack.ndim == 3:
-            z, height, width = image_stack.shape
-            return cls(
-                z=z,
-                height=height,
-                width=width,
-                registration_stack=image_stack,
-            )
-        raise ValueError(
-            f"image_stack has unsupported ndim: {image_stack.ndim}. Expected 3 or 4."
-        )
+        return (z, height, width, image_stack[:, 0, :, :])
+    if image_stack.ndim == 3:
+        z, height, width = image_stack.shape
+        return (z, height, width, image_stack)
+    raise ValueError(
+        f"image_stack has unsupported ndim: {image_stack.ndim}. Expected 3 or 4."
+    )
 
 
 # --- PyTorch Specific Helpers ---
@@ -309,11 +281,7 @@ def dxf_mask_pipeline(
         smoothing_sigma_z: Standard deviation of Gaussian smoothing along the stack axis; zero disables cross-plane smoothing.
     """
 
-    stack_projection = DXFMaskStackProjection.from_stack(image_stack)
-    Z = stack_projection.z
-    H = stack_projection.height
-    W = stack_projection.width
-    image_stack_reg = stack_projection.registration_stack
+    Z, H, W, image_stack_reg = _project_registration_stack(image_stack)
 
     device = image_stack.device  # image_stack is now expected to be a torch.Tensor
     polygons_gpu = [

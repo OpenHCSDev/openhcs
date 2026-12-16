@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass
 from types import MappingProxyType
 
 import numpy as np
@@ -22,7 +21,6 @@ from arraypipe.object_labels.runtime_object_label_domains import (
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import (
@@ -134,57 +132,78 @@ class ShapeObjectMeasurementRows(
         return self._rows
 
 
-@dataclass(frozen=True)
-class ObjectSizeShapeMeasurementRowsRequest(
-    ObjectSizeShapeFeatureArrayOwner,
-):
-    """Backend-owned AreaShape row request for dense and sparse label payloads."""
-
-    owner_key = "object_size_shape_rows"
-    labels: ObjectLabelValue
-
-    def measurement_rows(self) -> ShapeObjectMeasurementRows:
-        if self.labels.representation.is_sparse_ijv:
-            rows = SparseIJVObjectSizeShapeMeasurement(
-                labels=self.labels,
-                calculate_advanced=self.calculate_advanced,
-                calculate_zernikes=self.calculate_zernikes,
-                shape_backend_provider=self.shape_backend_provider,
-                zernike_backend_provider=self.zernike_backend_provider,
-                regionprops_backend_provider=self.regionprops_backend_provider,
-                feature_source_voxel_spacing=self.feature_source_voxel_spacing,
-            ).rows()
-            measurement_dimensions = 2
-        else:
-            measurement_planes = self.labels.measurement_planes()
-            rows = DenseObjectSizeShapeMeasurement(
-                measurement_planes=measurement_planes,
-                calculate_advanced=self.calculate_advanced,
-                calculate_zernikes=self.calculate_zernikes,
-                shape_backend_provider=self.shape_backend_provider,
-                zernike_backend_provider=self.zernike_backend_provider,
-                regionprops_backend_provider=self.regionprops_backend_provider,
-                feature_source_voxel_spacing=self.feature_source_voxel_spacing,
-            ).rows()
-            dimensions = tuple(
-                dict.fromkeys(
-                    object_label_dense_array(plane).ndim for plane in measurement_planes
-                )
-            )
-            if len(dimensions) != 1:
-                raise ValueError(
-                    "AreaShape measurement planes require one common dimensionality, "
-                    f"got {dimensions!r}."
-                )
-            measurement_dimensions = dimensions[0]
-        return ShapeObjectMeasurementRows.from_rows(
-            rows,
-            declared_field_names=MeasureObjectSizeShapeModule.measurement_field_names(
-                dimensions=measurement_dimensions,
-                calculate_advanced=self.calculate_advanced,
-                calculate_zernikes=self.calculate_zernikes,
-            ),
+def _dense_size_shape_rows(
+    owner: ObjectSizeShapeFeatureArrayOwner,
+    measurement_planes: tuple[ObjectLabelValue, ...],
+) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    for slice_index, labels in enumerate(measurement_planes):
+        labels_nd = object_label_dense_array(labels, dtype=np.int32)
+        if not np.any(labels_nd > 0):
+            continue
+        feature_values, measured_labels, object_domain = owner.feature_arrays_for_labels(
+            labels_nd,
+            object_domain=dense_object_label_measurement_row_domain(labels, labels_nd),
         )
+        plane_rows = ShapeObjectFeatureValueTable.from_feature_arrays(
+            feature_values,
+            measured_labels,
+            object_domain=object_domain,
+        ).rows()
+        for row in plane_rows:
+            row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
+        rows.extend(plane_rows)
+    return rows
+
+
+def _sparse_ijv_plane_rows(
+    owner: ObjectSizeShapeFeatureArrayOwner, ijv: np.ndarray
+) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    for object_id in np.unique(ijv[:, 2]).astype(np.int32, copy=False):
+        oid = int(object_id)
+        object_pixels = ijv[ijv[:, 2] == oid]
+        pixel_y = object_pixels[:, 0]
+        pixel_x = object_pixels[:, 1]
+        min_y, min_x = int(pixel_y.min()), int(pixel_x.min())
+        local = np.zeros(
+            (int(pixel_y.max()) + 1 - min_y, int(pixel_x.max()) + 1 - min_x),
+            dtype=np.int32,
+        )
+        local[pixel_y - min_y, pixel_x - min_x] = oid
+        feature_values, _measured_labels, object_domain = (
+            owner.feature_arrays_for_labels(local, object_domain=(oid,))
+        )
+        apply_local_patch_offset(feature_values, local_offset_yx=(min_y, min_x))
+        rows.append(
+            ShapeObjectFeatureValueTable.from_feature_arrays(
+                feature_values,
+                np.asarray([oid], dtype=np.int32),
+                object_domain=object_domain,
+            ).rows()[0]
+        )
+    return rows
+
+
+def _sparse_ijv_size_shape_rows(
+    owner: ObjectSizeShapeFeatureArrayOwner, labels: ObjectLabelValue
+) -> list[dict[str, object]]:
+    sparse_rows = object_label_sparse_ijv_rows(labels)
+    if sparse_rows.as_array().size == 0:
+        return []
+    if not sparse_rows.has_slice_index:
+        return _sparse_ijv_plane_rows(
+            owner, np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32)
+        )
+    rows: list[dict[str, object]] = []
+    for slice_index in sparse_rows.slice_indices():
+        slice_ijv = np.asarray(
+            sparse_rows.slice(slice_index).as_array(), dtype=np.int32
+        )
+        for row in _sparse_ijv_plane_rows(owner, slice_ijv):
+            row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
+            rows.append(row)
+    return rows
 
 
 @numpy_decorator(contract=FlexibleContract)
@@ -214,8 +233,7 @@ def measure_object_size_shape(
     """
     total_started_at = time.perf_counter()
     del slice_index
-    measurement_rows = ObjectSizeShapeMeasurementRowsRequest(
-        labels=labels,
+    owner = ObjectSizeShapeFeatureArrayOwner(
         calculate_advanced=calculate_advanced,
         calculate_zernikes=calculate_zernikes,
         shape_backend_provider=shape_backend_provider,
@@ -224,7 +242,32 @@ def measure_object_size_shape(
         feature_source_voxel_spacing=(
             ImagePayload.of(labels).object_label_parent_voxel_spacing()
         ),
-    ).measurement_rows()
+    )
+    if labels.representation.is_sparse_ijv:
+        rows = _sparse_ijv_size_shape_rows(owner, labels)
+        measurement_dimensions = 2
+    else:
+        measurement_planes = labels.measurement_planes()
+        rows = _dense_size_shape_rows(owner, measurement_planes)
+        dimensions = tuple(
+            dict.fromkeys(
+                object_label_dense_array(plane).ndim for plane in measurement_planes
+            )
+        )
+        if len(dimensions) != 1:
+            raise ValueError(
+                "AreaShape measurement planes require one common dimensionality, "
+                f"got {dimensions!r}."
+            )
+        measurement_dimensions = dimensions[0]
+    measurement_rows = ShapeObjectMeasurementRows.from_rows(
+        rows,
+        declared_field_names=MeasureObjectSizeShapeModule.measurement_field_names(
+            dimensions=measurement_dimensions,
+            calculate_advanced=calculate_advanced,
+            calculate_zernikes=calculate_zernikes,
+        ),
+    )
     runtime_profiler.log(
         "moss_total",
         time.perf_counter() - total_started_at,
@@ -263,98 +306,3 @@ class ObjectSizeShapeKernelPreparation(
 measure_object_size_shape.__arraypipe_prepare__ = (
     ObjectSizeShapeKernelPreparation().execute
 )
-
-
-@dataclass(frozen=True)
-class DenseObjectSizeShapeMeasurement(
-    ObjectSizeShapeFeatureArrayOwner,
-):
-    """Size/shape measurement over nominally decomposed dense label planes."""
-
-    owner_key = "dense_plane_stack"
-    measurement_planes: tuple[ObjectLabelValue, ...]
-
-    def rows(self) -> list[dict[str, object]]:
-        rows: list[dict[str, object]] = []
-        for slice_index in range(len(self.measurement_planes)):
-            rows.extend(self.slice_rows(slice_index))
-        return rows
-
-    def slice_rows(self, slice_index: int) -> list[dict[str, object]]:
-        labels = self.measurement_planes[slice_index]
-        labels_nd = object_label_dense_array(labels, dtype=np.int32)
-        if not np.any(labels_nd > 0):
-            return []
-        feature_values, measured_labels, object_domain = self.feature_arrays_for_labels(
-            labels_nd,
-            object_domain=dense_object_label_measurement_row_domain(labels, labels_nd),
-        )
-        rows = ShapeObjectFeatureValueTable.from_feature_arrays(
-            feature_values,
-            measured_labels,
-            object_domain=object_domain,
-        ).rows()
-        for row in rows:
-            row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
-        return rows
-
-
-@dataclass(frozen=True)
-class SparseIJVObjectSizeShapeMeasurement(
-    ObjectSizeShapeFeatureArrayOwner,
-):
-    """AreaShape rows for sparse IJV object-label payloads."""
-
-    owner_key = "sparse_ijv"
-    labels: ObjectLabelValue
-
-    def _plane_rows(self, ijv: np.ndarray) -> list[dict[str, object]]:
-        rows: list[dict[str, object]] = []
-        for object_id in np.unique(ijv[:, 2]).astype(np.int32, copy=False):
-            oid = int(object_id)
-            object_pixels = ijv[ijv[:, 2] == oid]
-            pixel_y = object_pixels[:, 0]
-            pixel_x = object_pixels[:, 1]
-            min_y, min_x = int(pixel_y.min()), int(pixel_x.min())
-            local = np.zeros(
-                (int(pixel_y.max()) + 1 - min_y, int(pixel_x.max()) + 1 - min_x),
-                dtype=np.int32,
-            )
-            local[pixel_y - min_y, pixel_x - min_x] = oid
-            feature_values, _measured_labels, object_domain = (
-                self.feature_arrays_for_labels(local, object_domain=(oid,))
-            )
-            apply_local_patch_offset(
-                feature_values, local_offset_yx=(min_y, min_x)
-            )
-            rows.append(
-                ShapeObjectFeatureValueTable.from_feature_arrays(
-                    feature_values,
-                    np.asarray([oid], dtype=np.int32),
-                    object_domain=object_domain,
-                ).rows()[0]
-            )
-        return rows
-
-    def rows(self) -> list[dict[str, object]]:
-        sparse_rows = object_label_sparse_ijv_rows(self.labels)
-        if sparse_rows.as_array().size == 0:
-            return []
-        if sparse_rows.has_slice_index:
-            return self.slice_stack_rows(sparse_rows)
-        return self._plane_rows(
-            np.asarray(sparse_rows.as_yx_label_array(), dtype=np.int32)
-        )
-
-    def slice_stack_rows(
-        self, sparse_rows: SparseIJVLabelRows
-    ) -> list[dict[str, object]]:
-        rows: list[dict[str, object]] = []
-        for slice_index in sparse_rows.slice_indices():
-            slice_ijv = np.asarray(
-                sparse_rows.slice(slice_index).as_array(), dtype=np.int32
-            )
-            for row in self._plane_rows(slice_ijv):
-                row[MeasurementRowAxisField.SLICE_INDEX.value] = int(slice_index)
-                rows.append(row)
-        return rows

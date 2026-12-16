@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.util.numba_runtime import njit
@@ -24,125 +22,109 @@ def gaussian_kernel_1d(sigma: float) -> np.ndarray:
     return kernel.astype(np.float64, copy=False)
 
 
-@dataclass(frozen=True, slots=True)
-class MaskedFilterRequest(ABC):
-    """Shared pixel/mask state for mask-normalized filtering."""
-
-    pixels: np.ndarray
-    mask: np.ndarray | None
-
-    @property
-    def resolved_mask(self) -> np.ndarray:
-        if self.mask is None:
-            return np.ones(self.pixels.shape, dtype=bool)
-        return np.asarray(self.mask, dtype=bool)
-
-
-@dataclass(frozen=True, slots=True)
-class MaskedLinearFilterRequest(MaskedFilterRequest):
-    """Mask-normalized linear filtering request."""
-
-    operation: Callable[[np.ndarray], np.ndarray]
-
-    def apply(self) -> np.ndarray:
-        mask = self.resolved_mask
-        masked_image = np.zeros(self.pixels.shape, dtype=self.pixels.dtype)
-        masked_image[mask] = self.pixels[mask]
-        weights = self.operation(mask.astype(float))
-        filtered = self.operation(masked_image)
-        return filtered / (weights + np.finfo(float).eps)
+def masked_linear_filter(
+    pixels: np.ndarray,
+    mask: np.ndarray,
+    operation: Callable[[np.ndarray], np.ndarray],
+) -> np.ndarray:
+    """Apply mask-normalized linear filtering with an explicit boolean mask."""
+    resolved_mask = np.asarray(mask, dtype=bool)
+    masked_image = np.zeros(pixels.shape, dtype=pixels.dtype)
+    masked_image[resolved_mask] = pixels[resolved_mask]
+    weights = operation(resolved_mask.astype(float))
+    filtered = operation(masked_image)
+    return filtered / (weights + np.finfo(float).eps)
 
 
-@dataclass(frozen=True, slots=True)
-class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
-    """OpenCV implementation of mask-normalized Gaussian smoothing."""
+def unmasked_linear_filter(
+    pixels: np.ndarray,
+    operation: Callable[[np.ndarray], np.ndarray],
+) -> np.ndarray:
+    """Apply constant-boundary normalized linear filtering over full pixel support."""
+    return masked_linear_filter(pixels, np.ones(pixels.shape, dtype=bool), operation)
 
-    sigma: float
 
-    @property
-    def image_array(self) -> np.ndarray:
-        return np.ascontiguousarray(self.pixels, dtype=np.float32)
-
-    @property
-    def mask_array(self) -> np.ndarray:
-        image_array = self.image_array
-        if self.mask is None:
-            return np.ones(image_array.shape, dtype=np.float32)
-        mask_bool = np.asarray(self.mask, dtype=bool)
-        if mask_bool.shape != image_array.shape:
-            raise ValueError(
-                f"Smoothing mask must match image shape; got {mask_bool.shape!r} for image {image_array.shape!r}."
-            )
-        return np.ascontiguousarray(mask_bool.astype(np.float32))
-
-    def apply(self) -> np.ndarray:
-
-        image_array = self.image_array
-        mask_array = None if self.mask is None else self.mask_array
-        kernel = gaussian_kernel_1d(self.sigma).astype(np.float32, copy=False)
-        if mask_array is None:
-            filtered = cv2.sepFilter2D(
-                image_array, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
-            )
-            return self._normalize_full_support(filtered, kernel)
-        masked_image = np.zeros(image_array.shape, dtype=np.float32)
-        np.copyto(masked_image, image_array, where=mask_array.astype(bool, copy=False))
-        filtered = cv2.sepFilter2D(
-            masked_image, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
+def _normalize_opencv_full_support(
+    filtered: np.ndarray, kernel: np.ndarray
+) -> np.ndarray:
+    width = filtered.shape[1]
+    radius = kernel.size // 2
+    # Full-support interior columns repeat. Filter only the two boundaries
+    # and one interior column, retaining OpenCV's constant-border weights.
+    shape = (filtered.shape[0], min(width, kernel.size), *filtered.shape[2:])
+    weights = cv2.sepFilter2D(
+        np.ones(shape, dtype=np.float32),
+        cv2.CV_32F,
+        kernel,
+        kernel,
+        borderType=cv2.BORDER_CONSTANT,
+    )
+    weights += np.finfo(np.float32).eps
+    if width <= kernel.size:
+        np.divide(filtered, weights, out=filtered)
+    else:
+        np.divide(filtered[:, :radius], weights[:, :radius], out=filtered[:, :radius])
+        np.divide(
+            filtered[:, radius : width - radius],
+            weights[:, radius : radius + 1],
+            out=filtered[:, radius : width - radius],
         )
-        weights = cv2.sepFilter2D(
-            mask_array, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
-        )
-        return filtered / (weights + np.finfo(np.float32).eps)
-
-    def _normalize_full_support(
-        self, filtered: np.ndarray, kernel: np.ndarray
-    ) -> np.ndarray:
-
-        width = filtered.shape[1]
-        radius = kernel.size // 2
-        # Full-support interior columns repeat. Filter only the two boundaries
-        # and one interior column, retaining OpenCV's constant-border weights.
-        shape = (filtered.shape[0], min(width, kernel.size), *filtered.shape[2:])
-        weights = cv2.sepFilter2D(
-            np.ones(shape, dtype=np.float32),
-            cv2.CV_32F,
-            kernel,
-            kernel,
-            borderType=cv2.BORDER_CONSTANT,
-        )
-        weights += np.finfo(np.float32).eps
-        if width <= kernel.size:
-            np.divide(filtered, weights, out=filtered)
-        else:
-            np.divide(filtered[:, :radius], weights[:, :radius], out=filtered[:, :radius])
+        if radius:
             np.divide(
-                filtered[:, radius : width - radius],
-                weights[:, radius : radius + 1],
-                out=filtered[:, radius : width - radius],
+                filtered[:, width - radius :],
+                weights[:, radius + 1 :],
+                out=filtered[:, width - radius :],
             )
-            if radius:
-                np.divide(
-                    filtered[:, width - radius :],
-                    weights[:, radius + 1 :],
-                    out=filtered[:, width - radius :],
-                )
-        return filtered
+    return filtered
 
-    @classmethod
-    def apply_stack(
-        cls,
-        pixel_stack: np.ndarray,
-        slice_masks: Sequence[np.ndarray | None],
-        sigma: float,
-    ) -> np.ndarray:
-        return np.stack(
-            [
-                cls(pixel_stack[index], slice_masks[index], sigma).apply()
-                for index in range(pixel_stack.shape[0])
-            ],
-            axis=0,
+
+def opencv_gaussian_filter(pixels: np.ndarray, sigma: float) -> np.ndarray:
+    """OpenCV constant-boundary normalized Gaussian smoothing over full support."""
+    image_array = np.ascontiguousarray(pixels, dtype=np.float32)
+    kernel = gaussian_kernel_1d(sigma).astype(np.float32, copy=False)
+    filtered = cv2.sepFilter2D(
+        image_array, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
+    )
+    return _normalize_opencv_full_support(filtered, kernel)
+
+
+def opencv_masked_gaussian_filter(
+    pixels: np.ndarray, mask: np.ndarray, sigma: float
+) -> np.ndarray:
+    """OpenCV implementation of mask-normalized Gaussian smoothing."""
+    image_array = np.ascontiguousarray(pixels, dtype=np.float32)
+    kernel = gaussian_kernel_1d(sigma).astype(np.float32, copy=False)
+    mask_bool = np.asarray(mask, dtype=bool)
+    if mask_bool.shape != image_array.shape:
+        raise ValueError(
+            f"Smoothing mask must match image shape; got {mask_bool.shape!r} for image {image_array.shape!r}."
         )
+    mask_array = np.ascontiguousarray(mask_bool.astype(np.float32))
+    masked_image = np.zeros(image_array.shape, dtype=np.float32)
+    np.copyto(masked_image, image_array, where=mask_bool)
+    filtered = cv2.sepFilter2D(
+        masked_image, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
+    )
+    weights = cv2.sepFilter2D(
+        mask_array, cv2.CV_32F, kernel, kernel, borderType=cv2.BORDER_CONSTANT
+    )
+    return filtered / (weights + np.finfo(np.float32).eps)
+
+
+def opencv_masked_gaussian_filter_stack(
+    pixel_stack: np.ndarray,
+    slice_masks: Sequence[np.ndarray | None],
+    sigma: float,
+) -> np.ndarray:
+    return np.stack(
+        [
+            opencv_gaussian_filter(slice_pixels, sigma)
+            if slice_mask is None
+            else opencv_masked_gaussian_filter(slice_pixels, slice_mask, sigma)
+            for slice_pixels, slice_mask in zip(pixel_stack, slice_masks, strict=True)
+        ],
+        axis=0,
+    )
 
 
 def _cellprofiler_octagon(radius: float) -> np.ndarray:

@@ -52,7 +52,6 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
     _intensity_distribution_heatmap,
 )
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
-    BinCountWantsScaledMixin,
     CenterChoice,
     IndexedRadialDistributionFeature,
     IntensityDistributionHeatmapGroup,
@@ -61,7 +60,7 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
     ZernikeMode,
     _IntensityDistributionHeatmapOutputsRuntimeParameter,
 )
-from openhcs.processing.backends.cellprofiler.measurements.zernike import IntensityZernikeMeasurementRowsRequest
+from openhcs.processing.backends.cellprofiler.measurements.zernike import intensity_zernike_measurement_rows
 from openhcs.processing.backends.cellprofiler.measurements.zernike_descriptors import SourceImageNameSliceIndexMixin
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -307,79 +306,77 @@ class IntensityDistributionProfiler(RuntimePhaseProfiler):
         self.record(label, started_at, rows=row_count)
 
 
-@dataclass(frozen=True, kw_only=True)
-class IntensityDistributionMeasurementRequest(BinCountWantsScaledMixin):
-    """Executable intensity-distribution request for one aligned slice."""
-
-    slice_input: IntensityDistributionSliceInput
-    source_image_name: str
-    wants_zernikes: ZernikeMode
-    zernike_degree: int
-    radial_backend: RadialDistributionBackendStrategy
-    zernike_backend_provider: BackendProviderInput
-    profiler: IntensityDistributionProfiler
-
-    def rows(self) -> ColumnarRows:
-        labels_2d = self.slice_input.radial_labels
-        object_ids = self.slice_input.object_domain
-        if not object_ids:
-            return ObjectIntensityDistributionMeasurementColumnarRows.empty(
-                source_image_name=self.source_image_name,
-                slice_index=self.slice_input.slice_index,
-            )
-        phase_started_at = time.perf_counter()
-        radial_arrays = self.radial_backend.measure_self_centered(
-            self.slice_input.image,
-            labels_2d,
-            bin_count=self.bin_count,
-            wants_scaled=self.wants_scaled,
-            maximum_radius=self.maximum_radius,
+def _measure_intensity_distribution_rows(
+    *,
+    slice_input: IntensityDistributionSliceInput,
+    source_image_name: str,
+    bin_count: int,
+    wants_scaled: bool,
+    maximum_radius: int,
+    wants_zernikes: ZernikeMode,
+    zernike_degree: int,
+    radial_backend: RadialDistributionBackendStrategy,
+    zernike_backend_provider: BackendProviderInput,
+    profiler: IntensityDistributionProfiler,
+) -> ColumnarRows:
+    labels_2d = slice_input.radial_labels
+    object_ids = slice_input.object_domain
+    if not object_ids:
+        return ObjectIntensityDistributionMeasurementColumnarRows.empty(
+            source_image_name=source_image_name,
+            slice_index=slice_input.slice_index,
         )
-        self.profiler.record(
-            "idist_radial_backend",
-            phase_started_at,
-            nobjects=len(object_ids),
-            bins=radial_arrays.n_bins,
-        )
+    phase_started_at = time.perf_counter()
+    radial_arrays = radial_backend.measure_self_centered(
+        slice_input.image,
+        labels_2d,
+        bin_count=bin_count,
+        wants_scaled=wants_scaled,
+        maximum_radius=maximum_radius,
+    )
+    profiler.record(
+        "idist_radial_backend",
+        phase_started_at,
+        nobjects=len(object_ids),
+        bins=radial_arrays.n_bins,
+    )
+    phase_started_at = time.perf_counter()
+    measurements: ColumnarRows = ObjectIntensityDistributionMeasurementColumnarRows(
+        radial_arrays=radial_arrays,
+        object_ids=object_ids,
+        source_image_name=source_image_name,
+        bin_count=bin_count,
+        slice_index=slice_input.slice_index,
+    )
+    profiler.record_rows("idist_radial_rows", phase_started_at, len(measurements))
+    if wants_zernikes != ZernikeMode.NONE:
         phase_started_at = time.perf_counter()
-        measurements = ObjectIntensityDistributionMeasurementColumnarRows(
-            radial_arrays=radial_arrays,
+        zernike_measurements = intensity_zernike_measurement_rows(
+            slice_input.image,
+            slice_input.labels,
+            image_mask=slice_input.image_mask,
+            max_order=zernike_degree,
             object_ids=object_ids,
-            source_image_name=self.source_image_name,
-            bin_count=self.bin_count,
-            slice_index=self.slice_input.slice_index,
+            source_image_name=source_image_name,
+            include_phase=wants_zernikes == ZernikeMode.MAGNITUDES_AND_PHASE,
+            slice_index=slice_input.slice_index,
+            row_identity=MeasurementObjectRowIdentity.LABEL_ID,
+            backend_provider=zernike_backend_provider,
         )
-        self.profiler.record_rows(
-            "idist_radial_rows", phase_started_at, len(measurements)
+        measurements = MeasurementProjectedColumnarRows(
+            MappingProxyType(
+                {**measurements.columns, **zernike_measurements.columns}
+            ),
+            fields=FieldSpec.merge_exact(
+                (measurements.fields, zernike_measurements.fields)
+            ),
+            declared_object_measurement_domain_covered=True,
+            object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
         )
-        if self.wants_zernikes != ZernikeMode.NONE:
-            phase_started_at = time.perf_counter()
-            zernike_measurements = IntensityZernikeMeasurementRowsRequest(
-                image=self.slice_input.image,
-                labels=self.slice_input.labels,
-                image_mask=self.slice_input.image_mask,
-                max_order=self.zernike_degree,
-                object_ids=object_ids,
-                source_image_name=self.source_image_name,
-                include_phase=self.wants_zernikes == ZernikeMode.MAGNITUDES_AND_PHASE,
-                slice_index=self.slice_input.slice_index,
-                row_identity=MeasurementObjectRowIdentity.LABEL_ID,
-                backend_provider=self.zernike_backend_provider,
-            ).rows()
-            measurements = MeasurementProjectedColumnarRows(
-                MappingProxyType(
-                    {**measurements.columns, **zernike_measurements.columns}
-                ),
-                fields=FieldSpec.merge_exact(
-                    (measurements.fields, zernike_measurements.fields)
-                ),
-                declared_object_measurement_domain_covered=True,
-                object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
-            )
-            self.profiler.record_rows(
-                "idist_zernike_rows", phase_started_at, len(measurements)
-            )
-        return measurements
+        profiler.record_rows(
+            "idist_zernike_rows", phase_started_at, len(measurements)
+        )
+    return measurements
 
 
 @numpy(contract=Pure2DContract)
@@ -447,7 +444,7 @@ def measure_object_intensity_distribution(
         labels=labels,
         slice_index=0 if slice_index is None else int(slice_index),
     )
-    measurements = IntensityDistributionMeasurementRequest(
+    measurements = _measure_intensity_distribution_rows(
         slice_input=slice_input,
         source_image_name=source_image_name,
         bin_count=bin_count,
@@ -458,7 +455,7 @@ def measure_object_intensity_distribution(
         radial_backend=radial_backend,
         zernike_backend_provider=zernike_backend_provider,
         profiler=profiler,
-    ).rows()
+    )
     profiler.record_rows("idist_total", total_started_at, len(measurements))
     active_heatmap_groups = tuple(
         group for group in heatmap_groups if group.save_display

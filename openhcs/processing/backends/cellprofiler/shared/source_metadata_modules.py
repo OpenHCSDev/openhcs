@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from enum import Enum
 from pathlib import Path
 
@@ -128,31 +128,17 @@ class CellProfilerPathMetadataSource(Enum):
             )
         return pattern
 
-
-@dataclass(frozen=True, slots=True)
-class CellProfilerMetadataPatternBlock:
-    """Typed access to one CellProfiler path-metadata regex block."""
-
-    block: Sequence[ModuleSetting]
-    source: CellProfilerPathMetadataSource
-
-    @property
-    def pattern(self) -> str:
+    def required_metadata_pattern(self, block: Sequence[ModuleSetting]) -> str:
         value = block_setting_value(
-            self.block, self.source.metadata_setting_name
-        ) or _legacy_regex_value(
-            self.block, index=self.source.legacy_regex_index
-        )
-        return decode_cellprofiler_setting_literal(value)
-
-    @property
-    def required_pattern(self) -> str:
-        if not self.pattern:
+            block, self.metadata_setting_name
+        ) or _legacy_regex_value(block, index=self.legacy_regex_index)
+        pattern = decode_cellprofiler_setting_literal(value)
+        if not pattern:
             raise ValueError(
                 "CellProfiler path metadata extraction requires a non-empty "
-                f"{self.source.source.name} regular expression."
+                f"{self.source.name} regular expression."
             )
-        return self.pattern
+        return pattern
 
 
 def _legacy_regex_value(
@@ -387,7 +373,6 @@ class MetadataModule(SourceSetupCellProfilerModule):
             path_source = cls.ExtractionSource(
                 block_setting_value(block, "Metadata source").strip()
             )
-            pattern_block = CellProfilerMetadataPatternBlock(block, path_source)
             extraction_scope = cls.ExtractionScope(
                 decode_cellprofiler_setting_literal(
                     block_setting_value(block, "Extract metadata from")
@@ -396,7 +381,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
             rules.append(
                 MetadataExtractionRule(
                     source=path_source.source,
-                    pattern=pattern_block.required_pattern,
+                    pattern=path_source.required_metadata_pattern(block),
                     filters=(
                         _source_filter_clauses(
                             block_setting_value(

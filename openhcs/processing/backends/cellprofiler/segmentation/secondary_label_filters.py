@@ -37,46 +37,28 @@ def normalize_secondary_inputs(
     )
 
 
-@dataclass(frozen=True)
-class SecondaryObjectLabels:
-    """CellProfiler object-container label variants for secondary objects."""
-
-    segmented: np.ndarray
-    unedited_segmented: np.ndarray
-    small_removed_segmented: np.ndarray
-
-    @classmethod
-    def from_raw_labels(
-        cls,
-        labels: np.ndarray,
-        *,
-        fill_holes: bool,
-        discard_edge_objects: bool,
-        primary_labels: np.ndarray,
-        morphology: MorphologyBackendStrategy,
-    ) -> SecondaryObjectLabels:
-        small_removed = labels
-        if fill_holes and small_removed.max() > 0:
-            small_removed = morphology.fill_labeled_holes(
-                small_removed,
-                mask=small_removed == 0,
-            )
-        segmented = _filter_labels(small_removed, primary_labels)
-        if discard_edge_objects and segmented.max() > 0:
-            segmented = _discard_edge_objects(segmented, morphology)
-        segmented = segmented.astype(np.int32, copy=False)
-        small_removed = small_removed.astype(np.int32, copy=False)
-        return cls(
-            segmented=segmented,
-            unedited_segmented=small_removed,
-            small_removed_segmented=small_removed,
+def filter_secondary_object_labels(
+    labels: np.ndarray,
+    *,
+    fill_holes: bool,
+    discard_edge_objects: bool,
+    primary_labels: np.ndarray,
+    morphology: MorphologyBackendStrategy,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return filtered segmented and small-removed secondary object label arrays."""
+    small_removed = labels
+    if fill_holes and small_removed.max() > 0:
+        small_removed = morphology.fill_labeled_holes(
+            small_removed,
+            mask=small_removed == 0,
         )
-
-    @property
-    def object_count(self) -> int:
-        if not self.segmented.size:
-            return 0
-        return int(np.max(self.segmented))
+    segmented = _filter_labels(small_removed, primary_labels)
+    if discard_edge_objects and segmented.max() > 0:
+        segmented = _discard_edge_objects(segmented, morphology)
+    return (
+        segmented.astype(np.int32, copy=False),
+        small_removed.astype(np.int32, copy=False),
+    )
 
 
 def _secondary_seed_labels(

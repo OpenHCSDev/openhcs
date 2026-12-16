@@ -40,7 +40,6 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     ObjectIntensityFeatureValues,
 )
 from openhcs.processing.backends.cellprofiler.intensity_family.object_intensity_backend import (
-    ImageIntensityOutput,
     ObjectIntensityBackendStrategy,
     ObjectIntensityLabelInput,
     ObjectIntensityPreparedLabels,
@@ -301,99 +300,50 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
             ("slice_index", self.slice_index),
         )
 
-    def for_context_measure_object_intensity(self, image: ImagePayload) -> tuple[np.ndarray, ObjectIntensityMeasurementRows]:
+    def for_context_measure_object_intensity(
+        self, image: ImagePayload
+    ) -> tuple[np.ndarray, ObjectIntensityMeasurementRows]:
         """Handle context presence for measure_object_intensity."""
+        image_array = np.asarray(image.data)
+        mask = image.mask
+        if mask is not None:
+            mask_array = np.asarray(mask, dtype=bool)
+            if mask_array.shape != image_array.shape:
+                raise ValueError(
+                    "Object-intensity image mask must match the measurement domain; "
+                    f"got {mask_array.shape!r} and {image_array.shape!r}."
+                )
+            measurement_image = np.where(mask_array, image_array, np.nan)
+        else:
+            measurement_image = image_array
         if self.prepared_labels is not None:
-            object_domain = self.object_domain
+            prepared_labels = self.prepared_labels
+            object_domain = (
+                self.object_domain
+                if self.object_domain is not None
+                else prepared_labels.object_domain
+            )
             object_row_identity = self.object_row_identity
         else:
-            measurement_label_array = object_label_dense_array(self.labels, dtype=np.int32)
+            dense_labels = object_label_dense_array(self.labels, dtype=np.int32)
+            prepared_labels = ObjectIntensityPreparedLabels.from_source(
+                self.labels, dense_labels
+            )
             object_domain = dense_object_label_measurement_row_domain(
-                self.labels, measurement_label_array
+                self.labels, dense_labels
             )
             object_row_identity = None
-        return (
-            image,
-            ObjectIntensityMeasurementRequest.for_context(
-                self,
-                image=image,
-                object_domain=object_domain,
-                object_row_identity=object_row_identity,
-            ).measurements(),
-        )
-
-
-@dataclass(frozen=True, kw_only=True)
-class ObjectIntensityMeasurementRequest(ObjectIntensityMeasurementContext):
-    """Executable request for one object-intensity image/label plane."""
-
-    image: ImageIntensityOutput
-
-    @classmethod
-    def for_context(
-        cls,
-        context: ObjectIntensityMeasurementContext,
-        *,
-        image: ImageIntensityOutput,
-        object_domain: tuple[int, ...] | None,
-        object_row_identity: MeasurementObjectRowIdentity | None,
-    ) -> ObjectIntensityMeasurementRequest:
-        return cls(
-            image=image,
-            labels=context.labels,
-            backend_provider=context.backend_provider,
-            slice_index=context.slice_index,
-            object_domain=object_domain,
-            object_row_identity=object_row_identity,
-            prepared_labels=context.prepared_labels,
-        )
-
-    @property
-    def measurement_image(self) -> np.ndarray:
-        image = np.asarray(self.image.data)
-        mask = self.image.mask
-        if mask is None:
-            return image
-        mask_array = np.asarray(mask, dtype=bool)
-        if mask_array.shape != image.shape:
-            raise ValueError(
-                "Object-intensity image mask must match the measurement domain; "
-                f"got {mask_array.shape!r} and {image.shape!r}."
-            )
-        return np.where(mask_array, image, np.nan)
-
-    @property
-    def dense_labels(self) -> np.ndarray:
-        if self.prepared_labels is not None:
-            return self.prepared_labels.dense_labels
-        return object_label_dense_array(self.labels, dtype=np.int32)
-
-    @property
-    def measurement_object_domain(self) -> tuple[int, ...]:
-        """Return the object-intensity row domain without fabricating sparse IDs."""
-        if self.object_domain is not None:
-            return self.object_domain
-        if self.prepared_labels is not None:
-            return self.prepared_labels.object_domain
-        return dense_object_label_measurement_row_domain(self.labels, self.dense_labels)
-
-    def measurements(self) -> ObjectIntensityMeasurementRows:
-        """Measure this image/label plane through the selected backend."""
-        prepared_labels = (
-            self.prepared_labels
-            if self.prepared_labels is not None
-            else ObjectIntensityPreparedLabels.from_source(
-                self.labels, self.dense_labels
-            )
-        )
         intensity_arrays = object_intensity_backend(
             backend_provider=self.backend_provider
-        ).measure_prepared(self.measurement_image, prepared_labels)
-        return ObjectIntensityMeasurementRows.from_arrays(
-            intensity_arrays,
-            slice_index=self.slice_index,
-            object_domain=self.measurement_object_domain,
-            object_row_identity=self.object_row_identity,
+        ).measure_prepared(measurement_image, prepared_labels)
+        return (
+            image,
+            ObjectIntensityMeasurementRows.from_arrays(
+                intensity_arrays,
+                slice_index=self.slice_index,
+                object_domain=object_domain,
+                object_row_identity=object_row_identity,
+            ),
         )
 
 

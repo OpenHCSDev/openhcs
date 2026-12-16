@@ -26,7 +26,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     GridRuntimeDefinitionRequest,
     GridShapeStrategy,
-    IdentifyObjectsInGridRequest,
+    identify_objects_in_grid_runtime,
     ShapeChoice,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.grid_spatial_definitions import (
@@ -201,7 +201,7 @@ def identify_objects_in_grid(
         if shape_strategy.requires_guides
         else None
     )
-    return IdentifyObjectsInGridRequest.from_runtime(
+    return identify_objects_in_grid_runtime(
         image=image,
         grid_definition=GridRuntimeDefinitionRequest(
             image_shape=image.shape,
@@ -217,7 +217,7 @@ def identify_objects_in_grid(
         diameter_choice=diameter_choice,
         circle_diameter=circle_diameter,
         guiding_labels=guiding_labels,
-    ).execute()
+    )
 
 
 class GridKernelPreparation(
