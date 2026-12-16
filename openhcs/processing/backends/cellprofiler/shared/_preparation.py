@@ -51,6 +51,27 @@ def warmup_image_and_labels(
     return image, labels
 
 
+def warmup_image_and_label_payload(
+    shape: tuple[int, ...],
+    regions: tuple[tuple[slice, ...], ...],
+    *,
+    declared_object_ids: tuple[int, ...] | None = None,
+    dtype: type[np.floating] | np.dtype = np.float32,
+    zero_image: bool = False,
+) -> tuple[np.ndarray, ObjectLabelPayload]:
+    """Build a synthetic warmup image and wrapped ``ObjectLabelPayload``."""
+    image, labels = warmup_image_and_labels(
+        shape,
+        regions,
+        dtype=dtype,
+        zero_image=zero_image,
+    )
+    return image, warmup_label_payload(
+        labels,
+        declared_object_ids=declared_object_ids,
+    )
+
+
 class CellProfilerCallableKernelPreparation(RegisteredNumbaKernelPreparation):
     """Keep CellProfiler fixture capture in the parent processing hook."""
 

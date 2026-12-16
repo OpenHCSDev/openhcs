@@ -19,9 +19,9 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
-    warmup_image_and_labels,
-    warmup_label_payload,
+    warmup_image_and_label_payload,
 )
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
@@ -469,23 +469,20 @@ def measure_object_intensity_distribution(
     return (output, measurements)
 
 
+@processing_prepare(measure_object_intensity_distribution)
 def _prepare_measure_object_intensity_distribution() -> None:
     """Compile radial-distribution and intensity-Zernike kernels before execution."""
-    image, labels = warmup_image_and_labels(
+    image, label_payload = warmup_image_and_label_payload(
         (64, 64),
         ((slice(8, 24), slice(8, 24)), (slice(32, 56), slice(32, 56))),
+        declared_object_ids=(1, 2),
     )
     measure_object_intensity_distribution.__wrapped__(
         ImagePayloadMetadata(source_image_names=("prepare_image",)).attach_to(image),
-        warmup_label_payload(labels, declared_object_ids=(1, 2)),
+        label_payload,
         bin_count=4,
         wants_scaled=True,
         maximum_radius=100,
         wants_zernikes=ZernikeMode.MAGNITUDES_AND_PHASE,
         zernike_degree=9,
     )
-
-
-measure_object_intensity_distribution.__arraypipe_prepare__ = (
-    _prepare_measure_object_intensity_distribution
-)

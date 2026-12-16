@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
@@ -325,13 +326,13 @@ def medianfilter(
     return image.with_pixels(filtered)
 
 
+@processing_prepare(medianfilter)
 def prepare_medianfilter() -> None:
     """Warm the median-filter module path before timed execution."""
     MedianFilterBackendStrategy.prepare_registered_family()
 
 
 pure_2d_batch_executor(median_filter_backend().filter_batch)(medianfilter)
-medianfilter.__arraypipe_prepare__ = prepare_medianfilter
 __all__ = public_names_from_objects(
     MedianFilterBackendStrategy,
     median_filter_backend,

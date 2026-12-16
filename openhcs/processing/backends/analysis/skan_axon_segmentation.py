@@ -32,8 +32,6 @@ def _segment_otsu(
 def _segment_manual(
     image_stack: np.ndarray, threshold_value: float | None
 ) -> np.ndarray:
-    if threshold_value is None:
-        raise ValueError("threshold_value required when threshold_method=MANUAL")
     binary_stack = image_stack > threshold_value
     logger.debug(f"Manual threshold: {threshold_value}")
     return binary_stack
@@ -81,6 +79,7 @@ class ThresholdMethod(Enum):
         self, image_stack: np.ndarray, threshold_value: float | None = None
     ) -> np.ndarray:
         """Segment axons from grayscale image using this thresholding method."""
+        self.validate_threshold_value(threshold_value)
         return self._segment(image_stack, threshold_value)
 
 

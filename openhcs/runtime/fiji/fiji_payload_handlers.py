@@ -1487,198 +1487,6 @@ class FijiPayloadHandler(
 ):
     """Executable handler for one Fiji streaming payload kind."""
 
-@dataclass(slots=True)
-class FijiBatchDispatcher:
-    """Own Fiji batch ingestion, debouncing, and window dispatch."""
-
-    server: object
-    engine: DebouncedBatchEngine = field(init=False)
-    settlement: FijiBatchSettlementState = field(
-        default_factory=FijiBatchSettlementState
-    )
-    processing_lock: threading.Lock = field(default_factory=threading.Lock)
-    hyperstack_lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def __post_init__(self) -> None:
-        self.engine = DebouncedBatchEngine(
-            process_fn=self.process_items_with_context,
-            debounce_delay_ms=self.server.DEBOUNCE_DELAY_MS,
-            max_debounce_wait_ms=self.server.MAX_DEBOUNCE_WAIT_MS,
-        )
-
-    def _send_error_ack(
-        self,
-        transfer: ImageTransferIdentity | None,
-        error: str,
-    ) -> None:
-        self.server.send_ack(transfer, status=_ACK_ERROR, error=error)
-
-    def flush(self) -> None:
-        """Force immediate processing of the pending batch."""
-        self.engine.flush()
-
-    def process_items_with_context(
-        self,
-        items: list[FijiWireItem],
-        context: Mapping[str, FijiBatchProcessingContext],
-    ) -> None:
-        """Batch-engine callback that unpacks context into arguments."""
-        if not items:
-            return
-        logger.info(f"🔄 FIJI SERVER: Processing debounced batch of {len(items)} items")
-        with self.processing_lock:
-            active_route = self.settlement.begin_pending_update(len(items))
-            try:
-                batch_context = context.get("batch_context")
-                if not isinstance(batch_context, FijiBatchProcessingContext):
-                    raise TypeError(
-                        "Fiji debounced batch context missing "
-                        "FijiBatchProcessingContext."
-                    )
-                self._process_item_batch(items, batch_context, active_route)
-            except Exception as error:
-                self.settlement.fail_route(active_route, error)
-                raise
-            self.settlement.complete_route(active_route)
-
-    def _process_item_batch(
-        self,
-        items: list[FijiWireItem],
-        batch_context: FijiBatchProcessingContext,
-        settlement_route: str | None = None,
-    ) -> None:
-        """Project a copied batch into Fiji window groups and dispatch handlers."""
-        if not items:
-            return
-        projection = FijiWindowItemProjection.from_items(items, batch_context)
-        projection.log_summary()
-        work_unit_completed = (
-            None
-            if settlement_route is None
-            else lambda: self.settlement.complete_work_unit(settlement_route)
-        )
-        for window_key in projection.windows:
-            self.process_window_group(
-                FijiWindowProcessingRequest(
-                    window_key=window_key,
-                    viewer_display_config=batch_context.viewer_display_config,
-                    projection=projection,
-                    store=batch_context.store,
-                    declared_axes=batch_context.declared_axes,
-                    entries=batch_context.entries,
-                    layout=batch_context.layout,
-                ),
-                work_unit_completed=work_unit_completed,
-            )
-
-    def process_image_message(self, message: bytes) -> dict:
-        """Parse, copy, and queue one incoming Fiji batch message."""
-
-        try:
-            data = json.loads(message.decode("utf-8"))
-            batch_message = parse_fiji_batch_wire_message(data)
-
-            logger.info(
-                "📨 FIJI SERVER: Received batch message with %d items",
-                len(batch_message.items),
-            )
-
-            if not batch_message.items:
-                return {
-                    "status": ViewerProtocolStatus.SUCCESS.value,
-                    "message": "Empty batch",
-                }
-
-            copied_items = copy_fiji_shared_memory_items(
-                batch_message.items,
-                self._send_error_ack,
-            )
-            self.settlement.queue_items(len(copied_items))
-            self.engine.enqueue(
-                items=copied_items,
-                context={"batch_context": batch_message.processing_context()},
-            )
-
-            return {
-                "status": ViewerProtocolStatus.SUCCESS.value,
-                "message": "Data copied, queued for processing",
-            }
-
-        except (json.JSONDecodeError, UnicodeDecodeError, LookupError, OSError, RuntimeError, TypeError, ValueError) as e:
-            logger.error(
-                f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
-            )
-            return {"status": "error", "message": str(e)}
-
-    def process_window_group(
-        self,
-        request: FijiWindowProcessingRequest,
-        *,
-        work_unit_completed: Callable[[], None] | None = None,
-    ) -> None:
-        """Process all items for one Fiji window group."""
-        with self.hyperstack_lock:
-            self.process_window_group_locked(
-                request,
-                work_unit_completed=work_unit_completed,
-            )
-
-    def process_window_group_locked(
-        self,
-        request: FijiWindowProcessingRequest,
-        *,
-        work_unit_completed: Callable[[], None] | None = None,
-    ) -> None:
-        """Process a Fiji window group while the hyperstack lock is held."""
-        window = self.server.windows.state(request.window_key)
-        coordinates = window.resolve_coordinates(
-            FijiHyperstackCoordinates.collect(
-                request.coordinate_components, request.items
-            ),
-            logger,
-        )
-
-        window.store_fixed_labels(request.fixed_labels)
-        window.store_dimensions(coordinates)
-
-        groups: dict[object, list[FijiWireItem]] = {
-            data_type: []
-            for data_type in FijiPayloadHandler.registered_data_types()
-        }
-        for item in request.items:
-            payload_kind = item.payload_kind
-            if payload_kind is None:
-                logger.warning(
-                    "🔬 FIJI SERVER: Unknown data type string: %s",
-                    item.payload_kind_text,
-                )
-                continue
-            bucket = groups.get(payload_kind.streaming_data_type)
-            if bucket is None:
-                raise ValueError(
-                    f"No Fiji handler bucket for payload kind {payload_kind!r}."
-                )
-            bucket.append(item)
-        for data_type in FijiPayloadHandler.registered_data_types():
-            group_items = groups[data_type]
-            if not group_items:
-                continue
-            FijiPayloadHandler.for_data_type(data_type).handle(
-                FijiPayloadHandlerRequest(
-                    server=self.server,
-                    window_key=request.window_key,
-                    items=group_items,
-                    viewer_display_config=request.viewer_display_config,
-                    coordinates=coordinates,
-                    store=request.store,
-                    declared_axes=request.declared_axes,
-                    entries=request.entries,
-                    layout=request.layout,
-                    work_unit_completed=work_unit_completed,
-                )
-            )
-
-
 def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
     """Extract a 2D plane from a 2D or 3D Fiji image array."""
     if np_data.ndim == 3:
@@ -2167,10 +1975,17 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
         self.ij = None
         self._shutdown_requested = False
         self.windows = FijiWindowRegistry()
-        self.batch_processor = FijiBatchDispatcher(self)
+        self.settlement = FijiBatchSettlementState()
+        self._processing_lock = threading.Lock()
+        self.hyperstack_lock = threading.Lock()
+        self._batch_engine = DebouncedBatchEngine(
+            process_fn=self.process_items_with_context,
+            debounce_delay_ms=self.DEBOUNCE_DELAY_MS,
+            max_debounce_wait_ms=self.MAX_DEBOUNCE_WAIT_MS,
+        )
         self._overlays = FijiDimensionOverlayController(
             windows=self.windows,
-            hyperstack_lock=self.batch_processor.hyperstack_lock,
+            hyperstack_lock=self.hyperstack_lock,
             ij_gateway=lambda: self.ij,
         )
 
@@ -2283,14 +2098,186 @@ class FijiViewerServer(ViewerServerPort, ApplicationViewerServerABC):
             "🔬 FIJI SERVER: Clearing dimension values (had %d windows)",
             self.windows.count_with_dimensions(),
         )
-        self.batch_processor.settlement.reset()
+        self.settlement.reset()
         self.windows.clear_dimensions_and_labels()
 
     def settle_progress(self) -> ViewerSettleProgress:
-        return self.batch_processor.settlement.progress()
+        return self.settlement.progress()
 
     def settle_failure_message(self) -> str | None:
-        return self.batch_processor.settlement.failure_message()
+        return self.settlement.failure_message()
+
+    def _send_error_ack(
+        self,
+        transfer: ImageTransferIdentity | None,
+        error: str,
+    ) -> None:
+        self.send_ack(transfer, status=_ACK_ERROR, error=error)
+
+    def flush(self) -> None:
+        """Force immediate processing of the pending batch."""
+        self._batch_engine.flush()
+
+    def process_items_with_context(
+        self,
+        items: list[FijiWireItem],
+        context: Mapping[str, FijiBatchProcessingContext],
+    ) -> None:
+        """Batch-engine callback that unpacks context into arguments."""
+        if not items:
+            return
+        logger.info(f"🔄 FIJI SERVER: Processing debounced batch of {len(items)} items")
+        with self._processing_lock:
+            active_route = self.settlement.begin_pending_update(len(items))
+            try:
+                batch_context = context.get("batch_context")
+                if not isinstance(batch_context, FijiBatchProcessingContext):
+                    raise TypeError(
+                        "Fiji debounced batch context missing "
+                        "FijiBatchProcessingContext."
+                    )
+                self._process_item_batch(items, batch_context, active_route)
+            except Exception as error:
+                self.settlement.fail_route(active_route, error)
+                raise
+            self.settlement.complete_route(active_route)
+
+    def _process_item_batch(
+        self,
+        items: list[FijiWireItem],
+        batch_context: FijiBatchProcessingContext,
+        settlement_route: str | None = None,
+    ) -> None:
+        """Project a copied batch into Fiji window groups and dispatch handlers."""
+        if not items:
+            return
+        projection = FijiWindowItemProjection.from_items(items, batch_context)
+        projection.log_summary()
+        work_unit_completed = (
+            None
+            if settlement_route is None
+            else lambda: self.settlement.complete_work_unit(settlement_route)
+        )
+        for window_key in projection.windows:
+            self.process_window_group(
+                FijiWindowProcessingRequest(
+                    window_key=window_key,
+                    viewer_display_config=batch_context.viewer_display_config,
+                    projection=projection,
+                    store=batch_context.store,
+                    declared_axes=batch_context.declared_axes,
+                    entries=batch_context.entries,
+                    layout=batch_context.layout,
+                ),
+                work_unit_completed=work_unit_completed,
+            )
+
+    def process_image_message(self, message: bytes) -> dict:
+        """Parse, copy, and queue one incoming Fiji batch message."""
+
+        try:
+            data = json.loads(message.decode("utf-8"))
+            batch_message = parse_fiji_batch_wire_message(data)
+
+            logger.info(
+                "📨 FIJI SERVER: Received batch message with %d items",
+                len(batch_message.items),
+            )
+
+            if not batch_message.items:
+                return {
+                    "status": ViewerProtocolStatus.SUCCESS.value,
+                    "message": "Empty batch",
+                }
+
+            copied_items = copy_fiji_shared_memory_items(
+                batch_message.items,
+                self._send_error_ack,
+            )
+            self.settlement.queue_items(len(copied_items))
+            self._batch_engine.enqueue(
+                items=copied_items,
+                context={"batch_context": batch_message.processing_context()},
+            )
+
+            return {
+                "status": ViewerProtocolStatus.SUCCESS.value,
+                "message": "Data copied, queued for processing",
+            }
+
+        except (json.JSONDecodeError, UnicodeDecodeError, LookupError, OSError, RuntimeError, TypeError, ValueError) as e:
+            logger.error(
+                f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
+            )
+            return {"status": "error", "message": str(e)}
+
+    def process_window_group(
+        self,
+        request: FijiWindowProcessingRequest,
+        *,
+        work_unit_completed: Callable[[], None] | None = None,
+    ) -> None:
+        """Process all items for one Fiji window group."""
+        with self.hyperstack_lock:
+            self.process_window_group_locked(
+                request,
+                work_unit_completed=work_unit_completed,
+            )
+
+    def process_window_group_locked(
+        self,
+        request: FijiWindowProcessingRequest,
+        *,
+        work_unit_completed: Callable[[], None] | None = None,
+    ) -> None:
+        """Process a Fiji window group while the hyperstack lock is held."""
+        window = self.windows.state(request.window_key)
+        coordinates = window.resolve_coordinates(
+            FijiHyperstackCoordinates.collect(
+                request.coordinate_components, request.items
+            ),
+            logger,
+        )
+
+        window.store_fixed_labels(request.fixed_labels)
+        window.store_dimensions(coordinates)
+
+        groups: dict[object, list[FijiWireItem]] = {
+            data_type: []
+            for data_type in FijiPayloadHandler.registered_data_types()
+        }
+        for item in request.items:
+            payload_kind = item.payload_kind
+            if payload_kind is None:
+                logger.warning(
+                    "🔬 FIJI SERVER: Unknown data type string: %s",
+                    item.payload_kind_text,
+                )
+                continue
+            bucket = groups.get(payload_kind.streaming_data_type)
+            if bucket is None:
+                raise ValueError(
+                    f"No Fiji handler bucket for payload kind {payload_kind!r}."
+                )
+            bucket.append(item)
+        for data_type in FijiPayloadHandler.registered_data_types():
+            group_items = groups[data_type]
+            if not group_items:
+                continue
+            FijiPayloadHandler.for_data_type(data_type).handle(
+                FijiPayloadHandlerRequest(
+                    server=self,
+                    window_key=request.window_key,
+                    items=group_items,
+                    viewer_display_config=request.viewer_display_config,
+                    coordinates=coordinates,
+                    store=request.store,
+                    declared_axes=request.declared_axes,
+                    entries=request.entries,
+                    layout=request.layout,
+                    work_unit_completed=work_unit_completed,
+                )
+            )
 
     def handle_data_message(self, message: Mapping[str, FijiWireValue]):
         """Handle incoming image data - called by process_messages()."""
@@ -2504,7 +2491,7 @@ def fiji_viewer_server_process(
                     # Step 2: We received a message, so we MUST send a response
                     try:
                         # Process the message and get acknowledgment
-                        ack_response = server.batch_processor.process_image_message(
+                        ack_response = server.process_image_message(
                             message
                         )
                     except Exception as e:

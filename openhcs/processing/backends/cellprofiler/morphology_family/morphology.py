@@ -8,6 +8,7 @@ behavior when explicitly requested.
 from __future__ import annotations
 
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.callable_request_decorators import attach_processing_prepare
 from arraypipe.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
@@ -274,7 +275,7 @@ def morphologicalskeleton(image: np.ndarray) -> np.ndarray:
     return skeletonize(image > 0).astype(np.float32)
 
 
-expand_or_shrink_objects.__arraypipe_prepare__ = prepare_expand_or_shrink_objects
+attach_processing_prepare(expand_or_shrink_objects, prepare_expand_or_shrink_objects)
 
 
 class MorphModule(StandardImageTransformSettingsMixin, CellProfilerModule):

@@ -9,6 +9,7 @@ from arraypipe.artifacts.payload_kinds import (
 )
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.callable_contract import CallableProjection
+from arraypipe.callable.callable_request_decorators import attach_processing_prepare
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from python_introspect import public_names_from_objects
@@ -229,8 +230,9 @@ class IdentifyPrimaryObjectsModule(
         return (cls.threshold_advanced_setting_binding, *inherited)
 
 
-identify_primary_objects.__arraypipe_prepare__ = (
-    IdentifyPrimaryObjectsKernelPreparation().execute
+attach_processing_prepare(
+    identify_primary_objects,
+    IdentifyPrimaryObjectsKernelPreparation().execute,
 )
 __all__ = public_names_from_objects(
     FillHolesOption,

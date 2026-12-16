@@ -4,6 +4,7 @@ import re
 from enum import Enum
 
 import numpy as np
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
@@ -258,12 +259,7 @@ class GridKernelPreparation(
                 )
 
 
+@processing_prepare(define_grid_automatic, identify_objects_in_grid)
 def prepare_grid_kernels() -> None:
     """Prepare the kernels through their declared registry obligation."""
     GridKernelPreparation().prepare()
-
-
-define_grid_automatic.__arraypipe_prepare__ = prepare_grid_kernels
-
-
-identify_objects_in_grid.__arraypipe_prepare__ = prepare_grid_kernels

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 import numpy as np
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -290,11 +291,9 @@ def measure_image_quality(
     )
 
 
+@processing_prepare(measure_image_quality)
 def _prepare_measure_image_quality() -> None:
     sample = (
         (np.arange(64 * 64, dtype=np.uint16) % 256).astype(np.float32).reshape((64, 64))
     )
     measure_image_quality.__wrapped__(sample)
-
-
-measure_image_quality.__arraypipe_prepare__ = _prepare_measure_image_quality

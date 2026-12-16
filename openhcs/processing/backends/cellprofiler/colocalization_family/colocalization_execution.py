@@ -7,6 +7,7 @@ from typing import Tuple
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.memory import numpy
@@ -319,6 +320,7 @@ def measure_colocalization(
     return (output, _colocalization_image_measurement_rows(measurements))
 
 
+@processing_prepare(measure_colocalization)
 def _prepare_measure_colocalization() -> None:
     """Compile image-colocalization kernels before measured execution."""
     first_pixels = np.linspace(0.0, 1.0, 64, dtype=np.float32)
@@ -335,4 +337,3 @@ def _prepare_measure_colocalization() -> None:
         scale_max=255,
     )
     _colocalization_measurement(first_pixels, second_pixels, options=options)
-measure_colocalization.__arraypipe_prepare__ = _prepare_measure_colocalization

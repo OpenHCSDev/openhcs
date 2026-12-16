@@ -166,13 +166,13 @@ class NapariShapeLayerPayload:
             result_metadata[ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE] = (
                 subject_ids[start:stop]
             )
-        return NapariShapeLayerPayload(
+        return replace(
+            self,
             data=self.data[start:stop],
             shape_types=self.shape_types[start:stop],
             features={
                 name: values[start:stop] for name, values in self.features.items()
             },
-            ndim=self.ndim,
             result_metadata=result_metadata,
         )
 
@@ -182,14 +182,12 @@ class NapariShapeLayerPayload:
     ) -> NapariShapeLayerPayload:
         """Project every ROI into the viewer's declaration-owned axis slots."""
 
-        return NapariShapeLayerPayload(
+        return replace(
+            self,
             data=[
                 presentation.align_coordinates(coordinates) for coordinates in self.data
             ],
-            shape_types=self.shape_types,
-            features=self.features,
             ndim=len(presentation.display_axis_components) + 2,
-            result_metadata=self.result_metadata,
         )
 
     @classmethod

@@ -27,8 +27,7 @@ from arraypipe.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
-    warmup_image_and_labels,
-    warmup_label_payload,
+    warmup_image_and_label_payload,
 )
 from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -384,15 +383,15 @@ def identify_tertiary_objects(
 @processing_prepare(identify_tertiary_objects)
 def _prepare_identify_tertiary_objects() -> None:
     """Compile tertiary-object kernels before benchmarked execution."""
-    image, primary = warmup_image_and_labels(
-        (32, 32), ((slice(10, 20), slice(10, 20)),), zero_image=True
+    image, primary = warmup_image_and_label_payload(
+        (32, 32), ((slice(10, 20), slice(10, 20)),), declared_object_ids=(1,), zero_image=True
     )
-    _, secondary = warmup_image_and_labels(
-        (32, 32), ((slice(6, 24), slice(6, 24)),), zero_image=True
+    _, secondary = warmup_image_and_label_payload(
+        (32, 32), ((slice(6, 24), slice(6, 24)),), declared_object_ids=(1,), zero_image=True
     )
     identify_tertiary_objects.__wrapped__(
         image,
-        warmup_label_payload(secondary, declared_object_ids=(1,)),
-        warmup_label_payload(primary, declared_object_ids=(1,)),
+        secondary,
+        primary,
         shrink_primary=True,
     )
