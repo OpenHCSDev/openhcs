@@ -72,8 +72,10 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementS
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.measurements.measurement_image_alignment import ObjectLabelsReference
-from openhcs.interop.cellprofiler.runtime.measurement_execution_support import ObjectMeasurementOutputRecorder
-from openhcs.interop.cellprofiler.runtime.measurement_execution_support import PreparedObjectMeasurementInvocation
+from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
+    PreparedObjectMeasurementInvocation,
+    execute_and_record_object_measurements,
+)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -717,19 +719,8 @@ class CellProfilerModuleExecutor:
         )
         label_payload_seconds = 0.0
         label_align_seconds = 0.0
-        contract_execute_seconds = 0.0
         columnar_rows: list[ColumnarRows] = []
         processing_contract = self.callable_contract.require_processing_contract()
-        output_recorder = ObjectMeasurementOutputRecorder(
-            callable_contract=self.callable_contract,
-            measurement_output_plan=measurement_output_plan,
-            row_policy=measurement_row_policy,
-            module_type=module_type,
-            measurement_images=measurement_images,
-            object_inputs=object_inputs,
-            image_measurement_rows=image_measurement_rows,
-            columnar_rows=columnar_rows,
-        )
         measurement_invocations = tuple(
             measurement_row_policy.invocations(measurement_image, kwargs)
             for measurement_image in measurement_images
@@ -808,7 +799,22 @@ class CellProfilerModuleExecutor:
                             completion_label_payload=completion_label_payload,
                         )
                     )
-        contract_execute_seconds = output_recorder.execute(tuple(prepared_invocations))
+        (
+            contract_execute_seconds,
+            split_seconds,
+            complete_rows_seconds,
+            annotate_seconds,
+        ) = execute_and_record_object_measurements(
+            tuple(prepared_invocations),
+            callable_contract=self.callable_contract,
+            measurement_output_plan=measurement_output_plan,
+            row_policy=measurement_row_policy,
+            module_type=module_type,
+            measurement_images=measurement_images,
+            object_inputs=object_inputs,
+            image_measurement_rows=image_measurement_rows,
+            columnar_rows=columnar_rows,
+        )
         if profile_enabled:
             profile_events.extend(
                 (
@@ -822,15 +828,15 @@ class CellProfilerModuleExecutor:
                         "cp_per_object_contract_execute", contract_execute_seconds
                     ),
                     CellProfilerRuntimeProfileEvent(
-                        "cp_per_object_split_output", output_recorder.split_seconds
+                        "cp_per_object_split_output", split_seconds
                     ),
                     CellProfilerRuntimeProfileEvent(
                         "cp_per_object_complete_rows",
-                        output_recorder.complete_rows_seconds,
+                        complete_rows_seconds,
                     ),
                     CellProfilerRuntimeProfileEvent(
                         "cp_per_object_annotate_rows",
-                        output_recorder.annotate_seconds,
+                        annotate_seconds,
                         (
                             (
                                 "rows",
