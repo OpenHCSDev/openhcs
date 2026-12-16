@@ -135,45 +135,56 @@ def _detect_cells_watershed(
 
     # Apply watershed
     labels = _watershed_with_cpu_partition(-distance, markers, mask=binary)
+    return _finalize_cupy_region_detections(
+        labels,
+        image,
+        slice_idx,
+        DetectionMethod.WATERSHED,
+        params,
+        use_intensity_confidence=False,
+    )
 
-    # Extract region properties
+
+def _finalize_cupy_region_detections(
+    labels: cp.ndarray,
+    image: cp.ndarray,
+    slice_idx: int,
+    method: DetectionMethod,
+    params: CellDetectionParams,
+    *,
+    use_intensity_confidence: bool,
+) -> CellCountResult:
     regions = regionprops(labels, intensity_image=image)
-
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-    valid_labels = []  # Track which labels pass the size filter
+    positions: list[tuple[float, float]] = []
+    areas: list[float] = []
+    intensities: list[float] = []
+    confidences: list[float] = []
+    valid_labels = []
+    image_max = float(image.max()) if use_intensity_confidence else 1.0
 
     for region in regions:
-        # Filter by area
         if params.min_cell_area <= region.area <= params.max_cell_area:
-            # Centroid (note: regionprops returns (row, col) = (y, x))
             y, x = region.centroid
             positions.append((float(x), float(y)))
-
             areas.append(float(region.area))
             intensities.append(float(region.mean_intensity))
-
-            # Use area as confidence measure (normalized)
-            confidence = min(1.0, region.area / params.max_cell_area)
-            confidences.append(confidence)
-
-            # Track this label as valid
+            confidences.append(
+                float(region.mean_intensity / image_max)
+                if use_intensity_confidence
+                else min(1.0, region.area / params.max_cell_area)
+            )
             valid_labels.append(region.label)
 
-    # Create filtered binary mask with only cells that passed size filter
     filtered_binary_mask = cp.isin(labels, cp.array(valid_labels))
-
     return CellCountResult.from_measurements(
         slice_idx,
-        DetectionMethod.WATERSHED.value,
+        method.value,
         positions,
         areas,
         intensities,
         confidences,
         params.as_mapping(),
-        binary_mask=filtered_binary_mask,  # Only cells that passed all filters
+        binary_mask=filtered_binary_mask,
     )
 
 
@@ -191,42 +202,13 @@ def _detect_cells_threshold(
 
     # Label connected components
     labels = label(binary)
-    regions = regionprops(labels, intensity_image=image)
-
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-    valid_labels = []  # Track which labels pass the size filter
-
-    for region in regions:
-        # Filter by area
-        if params.min_cell_area <= region.area <= params.max_cell_area:
-            y, x = region.centroid
-            positions.append((float(x), float(y)))
-
-            areas.append(float(region.area))
-            intensities.append(float(region.mean_intensity))
-
-            # Use intensity as confidence measure
-            confidence = float(region.mean_intensity / image.max())
-            confidences.append(confidence)
-
-            # Track this label as valid
-            valid_labels.append(region.label)
-
-    # Create filtered binary mask with only cells that passed size filter
-    filtered_binary_mask = cp.isin(labels, cp.array(valid_labels))
-
-    return CellCountResult.from_measurements(
+    return _finalize_cupy_region_detections(
+        labels,
+        image,
         slice_idx,
-        DetectionMethod.THRESHOLD.value,
-        positions,
-        areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
-        binary_mask=filtered_binary_mask,  # Only cells that passed all filters
+        DetectionMethod.THRESHOLD,
+        params,
+        use_intensity_confidence=True,
     )
 
 

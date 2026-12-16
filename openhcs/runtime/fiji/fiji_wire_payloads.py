@@ -105,9 +105,6 @@ class FijiWireItem(ImageIdMixin, WindowProjectionPayloadProvider):
     def from_payloads(cls, payloads: Sequence[FijiWireValue]) -> list[FijiWireItem]:
         return [cls.from_payload(payload) for payload in payloads]
 
-    def window_projection_payload(self) -> Mapping[str, FijiWireValue]:
-        return self.payload
-
     @property
     def payload_kind(self) -> FijiPayloadKind | None:
         raw = self.payload.get("data_type")

@@ -92,12 +92,6 @@ class RobustBackgroundCenterStrategy(
     averaging_method: ClassVar[CellProfilerAveragingMethod | None] = None
     averaging_method_label: ClassVar[str | None] = None
 
-    @classmethod
-    def for_averaging_method(
-        cls, averaging_method: CellProfilerAveragingMethod
-    ) -> RobustBackgroundCenterStrategy:
-        return cls.for_enum_member(averaging_method)
-
     def center(self, values: np.ndarray) -> float:
         """Return the robust-background center for trimmed values."""
         return float(type(self)._center(values))
@@ -133,12 +127,6 @@ class RobustBackgroundSpreadStrategy(
     __enum_member_attr__ = "variance_method"
     variance_method: ClassVar[CellProfilerVarianceMethod | None] = None
     variance_method_label: ClassVar[str | None] = None
-
-    @classmethod
-    def for_variance_method(
-        cls, variance_method: CellProfilerVarianceMethod
-    ) -> RobustBackgroundSpreadStrategy:
-        return cls.for_enum_member(variance_method)
 
     @abstractmethod
     def spread(self, values: np.ndarray) -> float:
@@ -233,10 +221,6 @@ VarianceMethod = CellProfilerVarianceMethod
 @dataclass(frozen=True)
 class ThresholdMeasurementFeatureRecord(MeasurementFeatureRecord):
     """Record that can expose its threshold-diagnostic measurement fields."""
-
-    def threshold_measurement_record(self) -> MeasurementFeatureRecord:
-        """Return the row whose fields are emitted as Threshold measurements."""
-        return self
 
 
 

@@ -400,10 +400,6 @@ class ResizeGeometry:
             )
         return (resizing_factors[-spatial_rank:], specific_shape[-spatial_rank:])
 
-    @staticmethod
-    def resolve_interpolation_order(interpolation: InterpolationMethod) -> int:
-        return interpolation.order
-
     def resize_pixels(self, pixels: Any) -> np.ndarray:
 
         return skimage.transform.resize(

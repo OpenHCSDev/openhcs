@@ -12,11 +12,6 @@ from arraypipe.axes.viewer_component_system import (
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
-from arraypipe.runtime.viewer.viewer_protocol import (
-    ViewerBatchContextWireField,
-    ViewerBatchMessageType,
-    ViewerBatchWireField,
-)
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
@@ -40,7 +35,6 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiPayloadKindItemGroup,
     FijiWireItem,
-    FijiWireValue,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 import json
@@ -319,35 +313,6 @@ class FijiBatchDispatcher:
                 f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
             )
             return {"status": "error", "message": str(e)}
-
-    def process_wire_items(
-        self,
-        *,
-        items: Sequence[FijiWireValue],
-        display_config: Mapping[str, FijiWireValue],
-        images_dir: str | None,
-        component_names_metadata: Mapping[str, FijiWireValue],
-        component_value_domain: Mapping[str, Sequence[FijiWireValue]],
-    ) -> None:
-        """Convert raw receiver batch fields into nominal Fiji processing context."""
-        batch_message = FijiBatchWireParser(
-            {
-                ViewerBatchWireField.TYPE.value: ViewerBatchMessageType.BATCH.value,
-                ViewerBatchWireField.IMAGES.value: tuple(items),
-                ViewerBatchWireField.DISPLAY_CONFIG.value: dict(display_config),
-                ViewerBatchContextWireField.IMAGES_DIR.value: images_dir,
-                ViewerBatchWireField.COMPONENT_NAMES_METADATA.value: dict(
-                    component_names_metadata
-                ),
-                ViewerBatchWireField.COMPONENT_VALUE_DOMAIN.value: {
-                    key: tuple(values)
-                    for key, values in component_value_domain.items()
-                },
-            }
-        ).batch_message()
-        _FijiItemBatch(self, batch_message.items).process(
-            batch_message.processing_context(),
-        )
 
     def process_window_group(
         self,

@@ -271,10 +271,6 @@ class AlignCropModeStrategy(
     crop_mode: ClassVar[AlignModule.CropMode | None] = None
     crop_mode_label: ClassVar[str | None] = None
 
-    @classmethod
-    def for_crop_mode(cls, crop_mode: AlignModule.CropMode) -> AlignCropModeStrategy:
-        return cls.for_enum_member(crop_mode)
-
     @abstractmethod
     def apply(
         self,
@@ -424,7 +420,7 @@ class AlignExecution(AlignMethodBackendFields):
             alignment_backend_provider=self.alignment_backend_provider,
         ).offset()
         normalized_crop_mode = self.crop_mode
-        offsets, shapes = AlignCropModeStrategy.for_crop_mode(
+        offsets, shapes = AlignCropModeStrategy.for_enum_member(
             normalized_crop_mode
         ).apply(
             ((0, 0), (row_offset, column_offset)),

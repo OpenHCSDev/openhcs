@@ -147,14 +147,6 @@ class PlaceFirst(Enum):
     TOP_RIGHT = "top_right"
     BOTTOM_RIGHT = "bottom_right"
 
-    @property
-    def row_from_bottom(self) -> bool:
-        return self.value.startswith("bottom_")
-
-    @property
-    def column_from_right(self) -> bool:
-        return self.value.endswith("_right")
-
     def orient_tile(
         self, tile_i: int, tile_j: int, rows: int, columns: int
     ) -> tuple[int, int]:

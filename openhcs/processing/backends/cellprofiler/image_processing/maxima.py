@@ -95,7 +95,7 @@ class MaximaRequest(MinDistanceIntensityFieldsMixin):
     ) -> MaximaRequest:
         """Build a maxima request after applying the CP exclusion strategy."""
         return cls(
-            image=MaximaInputStrategy.for_exclude_mode(exclude_mode).image(image),
+            image=MaximaInputStrategy.for_enum_member(exclude_mode).image(image),
             min_distance=min_distance,
             min_intensity=min_intensity,
             label_maxima=label_maxima,
@@ -136,10 +136,6 @@ class MaximaInputStrategy(
     __enum_member_attr__ = "exclude_mode"
     exclude_mode: ClassVar[ExcludeMode | None] = None
     exclude_mode_label: ClassVar[str | None] = None
-
-    @classmethod
-    def for_exclude_mode(cls, exclude_mode: ExcludeMode) -> MaximaInputStrategy:
-        return cls.for_enum_member(exclude_mode)
 
     @abstractmethod
     def image(self, image: np.ndarray) -> np.ndarray:

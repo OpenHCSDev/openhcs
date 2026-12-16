@@ -4,11 +4,10 @@ import numpy as np
 from skimage.feature import blob_dog, blob_doh, blob_log
 
 from openhcs.processing.backends.analysis.cell_counting_common import (
-    AreaFilter,
-    AreaFilterRequest,
     CellCountResult,
     CpuCellDetectionParams,
     DetectionMethod,
+    finalize_blob_detections,
 )
 
 
@@ -24,48 +23,8 @@ def _detect_cells_blob_log(
         threshold=params.threshold,
         overlap=params.overlap,
     )
-
-    # Extract positions, areas, and intensities
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        # Estimate area from sigma (blob radius ≈ sigma * sqrt(2))
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        # Sample intensity at blob center
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        # Use sigma as confidence measure (larger blobs = higher confidence)
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    # Filter by area constraints
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_LOG.value, *filtered_data, params.as_mapping()
+    return finalize_blob_detections(
+        image, blobs, slice_idx, DetectionMethod.BLOB_LOG, params
     )
 
 
@@ -80,44 +39,8 @@ def _detect_cells_blob_dog(
         threshold=params.threshold,
         overlap=params.overlap,
     )
-
-    # Process similar to blob_log
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOG.value, *filtered_data, params.as_mapping()
+    return finalize_blob_detections(
+        image, blobs, slice_idx, DetectionMethod.BLOB_DOG, params
     )
 
 
@@ -133,42 +56,6 @@ def _detect_cells_blob_doh(
         threshold=params.threshold,
         overlap=params.overlap,
     )
-
-    # Process similar to other blob methods
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOH.value, *filtered_data, params.as_mapping()
+    return finalize_blob_detections(
+        image, blobs, slice_idx, DetectionMethod.BLOB_DOH, params
     )

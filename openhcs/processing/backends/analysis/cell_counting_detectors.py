@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 _LABEL_CENTROID_AREA_MEAN_INTENSITY_ROSTER: tuple[str, ...] = ('label', 'centroid', 'area', 'mean_intensity')
+_REGIONPROPS_TABLE_COLUMNS: tuple[str, ...] = ('label', 'centroid-0', 'centroid-1', 'area', 'mean_intensity')
 
 
 WATERSHED_THRESHOLD_BACKEND = WatershedThresholdBackend(
@@ -166,42 +167,59 @@ def _detect_cells_watershed(
         # No round objects, just use elongated labels
         combined_labels = elongated_labels
 
-    # Extract region properties from combined labels
-    # For dense cultures, regionprops is extremely slow because it calculates
-    # many properties we don't need. Use regionprops_table for better performance.
-    props = regionprops_table(
+    return _finalize_region_table_detections(
         combined_labels,
+        image,
+        slice_idx,
+        DetectionMethod.WATERSHED,
+        params,
+        use_intensity_confidence=False,
+    )
+
+
+def _finalize_region_table_detections(
+    labels: np.ndarray,
+    image: np.ndarray,
+    slice_idx: int,
+    method: DetectionMethod,
+    params: CpuCellDetectionParams,
+    *,
+    use_intensity_confidence: bool,
+) -> CellCountResult:
+    props = regionprops_table(
+        labels,
         intensity_image=image,
         properties=_LABEL_CENTROID_AREA_MEAN_INTENSITY_ROSTER,
     )
-
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-    valid_labels = []
-
-    for i in range(len(props["label"])):
-        area = props["area"][i]
-        # Filter by area
-        if params.min_cell_area <= area <= params.max_cell_area:
-            x = float(props["centroid-1"][i])  # centroid-1 is x (column)
-            y = float(props["centroid-0"][i])  # centroid-0 is y (row)
-            positions.append((x, y))
-            areas.append(float(area))
-            intensities.append(float(props["mean_intensity"][i]))
-            confidence = min(1.0, area / params.max_cell_area)
-            confidences.append(confidence)
-            valid_labels.append(props["label"][i])
-
-    # Create filtered labeled mask
-    filtered_labeled_mask = np.where(
-        np.isin(combined_labels, valid_labels), combined_labels, 0
+    label_col, y_col, x_col, area_col, intensity_col = (
+        props[key] for key in _REGIONPROPS_TABLE_COLUMNS
     )
+    positions: list[tuple[float, float]] = []
+    areas: list[float] = []
+    intensities: list[float] = []
+    confidences: list[float] = []
+    valid_labels = []
+    image_max = float(image.max()) if use_intensity_confidence else 1.0
 
+    for lbl, y_val, x_val, area, mean_int in zip(
+        label_col, y_col, x_col, area_col, intensity_col, strict=True
+    ):
+        if params.min_cell_area <= area <= params.max_cell_area:
+            positions.append((float(x_val), float(y_val)))
+            areas.append(float(area))
+            mean_intensity = float(mean_int)
+            intensities.append(mean_intensity)
+            confidences.append(
+                float(mean_intensity / image_max)
+                if use_intensity_confidence
+                else min(1.0, area / params.max_cell_area)
+            )
+            valid_labels.append(lbl)
+
+    filtered_labeled_mask = np.where(np.isin(labels, valid_labels), labels, 0)
     return CellCountResult.from_measurements(
         slice_idx,
-        DetectionMethod.WATERSHED.value,
+        method.value,
         positions,
         areas,
         intensities,
@@ -225,50 +243,13 @@ def _detect_cells_threshold(
 
     # Label connected components
     labels = label(binary)
-
-    # Use regionprops_table for better performance with dense cultures
-    props = regionprops_table(
+    return _finalize_region_table_detections(
         labels,
-        intensity_image=image,
-        properties=_LABEL_CENTROID_AREA_MEAN_INTENSITY_ROSTER,
-    )
-
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-    valid_labels = []  # Track which labels pass the size filter
-
-    for i in range(len(props["label"])):
-        area = props["area"][i]
-        # Filter by area
-        if params.min_cell_area <= area <= params.max_cell_area:
-            x = float(props["centroid-1"][i])  # centroid-1 is x (column)
-            y = float(props["centroid-0"][i])  # centroid-0 is y (row)
-            positions.append((x, y))
-            areas.append(float(area))
-            intensities.append(float(props["mean_intensity"][i]))
-
-            # Use intensity as confidence measure
-            confidence = float(props["mean_intensity"][i] / image.max())
-            confidences.append(confidence)
-
-            # Track this label as valid
-            valid_labels.append(props["label"][i])
-
-    # Create filtered labeled mask with only cells that passed size filter
-    # Keep the connected component labels instead of converting to binary
-    filtered_labeled_mask = np.where(np.isin(labels, valid_labels), labels, 0)
-
-    return CellCountResult.from_measurements(
+        image,
         slice_idx,
-        DetectionMethod.THRESHOLD.value,
-        positions,
-        areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
-        binary_mask=filtered_labeled_mask,  # Labeled mask with only cells that passed all filters
+        DetectionMethod.THRESHOLD,
+        params,
+        use_intensity_confidence=True,
     )
 
 

@@ -258,10 +258,6 @@ class PlateDimensionStrategy(
     plate_type_label: ClassVar[str | None] = None
     __enum_member_attr__ = "plate_type"
 
-    @classmethod
-    def for_plate_type(cls, plate_type: PlateType) -> PlateDimensionStrategy:
-        return cls.for_enum_member(plate_type)
-
     @abstractmethod
     def dimensions(self) -> Tuple[int, int]:
         """Return row and column count for this plate type."""

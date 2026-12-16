@@ -101,7 +101,7 @@ def test_no_openhcs_module_writes_a_family_registry_directly() -> None:
 
 def test_every_exclude_mode_has_its_own_maxima_input_strategy() -> None:
     strategy_types = {
-        mode: type(MaximaInputStrategy.for_exclude_mode(mode)) for mode in ExcludeMode
+        mode: type(MaximaInputStrategy.for_enum_member(mode)) for mode in ExcludeMode
     }
 
     assert len(set(strategy_types.values())) == len(ExcludeMode)

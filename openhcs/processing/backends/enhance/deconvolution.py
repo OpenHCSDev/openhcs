@@ -35,10 +35,6 @@ class DeconvolutionBlurMode(Enum):
     FFT = "fft"
     GAUSSIAN = "gaussian"
 
-    @property
-    def uses_fixed_kernel(self) -> bool:
-        return self in {self.FFT, self.GAUSSIAN}
-
     def create_operator(
         self,
         *,

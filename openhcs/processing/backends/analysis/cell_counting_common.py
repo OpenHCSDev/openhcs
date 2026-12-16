@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
@@ -443,3 +444,45 @@ class ManualWatershedThresholdMethodStrategy(WatershedThresholdMethodStrategy):
         raw_method: str,
     ) -> float:
         return float(raw_method)
+
+
+def finalize_blob_detections(
+    image: Any,
+    blobs: Any,
+    slice_idx: int,
+    method: DetectionMethod,
+    params: CellDetectionParams,
+) -> CellCountResult:
+    """Convert raw `(y, x, sigma)` blob detections into an area-filtered `CellCountResult`."""
+    positions: list[tuple[float, float]] = []
+    areas: list[float] = []
+    intensities: list[float] = []
+    confidences: list[float] = []
+
+    sqrt2 = math.sqrt(2.0)
+    for blob in blobs:
+        y, x, sigma = blob
+        positions.append((float(x), float(y)))
+        radius = float(sigma) * sqrt2
+        areas.append(float(math.pi * radius**2))
+        intensities.append(float(image[int(y), int(x)]))
+        confidences.append(float(sigma / params.max_sigma))
+
+    filtered_data = (
+        AreaFilter()
+        .apply(
+            AreaFilterRequest.from_measurements(
+                positions,
+                areas,
+                intensities,
+                confidences,
+                min_area=params.min_cell_area,
+                max_area=params.max_cell_area,
+            )
+        )
+        .as_measurement_args()
+    )
+
+    return CellCountResult.from_measurements(
+        slice_idx, method.value, *filtered_data, params.as_mapping()
+    )

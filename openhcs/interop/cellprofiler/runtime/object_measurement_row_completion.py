@@ -509,16 +509,6 @@ class ObjectMeasurementRowCompletionSchema:
             object_row_identity=object_row_identity,
         )
 
-    def axis_values_for_key(
-        self, axis_key: Sequence[RuntimeCallableArgument]
-    ) -> dict[str, RuntimeCallableArgument]:
-        if len(axis_key) != len(self.axis_fields):
-            raise ValueError(
-                "Measurement axis key cardinality must match declared axis fields; got "
-                f"{tuple(axis_key)!r} for fields {tuple(self.axis_fields)!r}."
-            )
-        return dict(zip(self.axis_fields, axis_key, strict=True))
-
 
 class MeasurementObjectRowIdentityProjectionStrategy(
     EnumKeyedStrategyMixin,

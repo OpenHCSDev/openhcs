@@ -78,12 +78,6 @@ class ProjectionStrategy(
     projection_type: ClassVar[ProjectionType | None] = None
     projection_type_label: ClassVar[str | None] = None
 
-    @classmethod
-    def for_projection_type(
-        cls, projection_type: ProjectionType
-    ) -> ProjectionStrategy:
-        return cls.for_enum_member(projection_type)
-
     @abstractmethod
     def apply(self, request: ProjectionRequest) -> np.ndarray:
         """Return the projected image."""
@@ -188,7 +182,7 @@ def make_projection(
     request = ProjectionRequest(
         image=image, projection_type=projection_type, frequency=frequency
     )
-    result = ProjectionStrategy.for_projection_type(projection_type).apply(request)
+    result = ProjectionStrategy.for_enum_member(projection_type).apply(request)
     return (
         result,
         DataclassMeasurementColumnarRows(

@@ -187,10 +187,6 @@ class MathOperationStrategy(
 ):
     """Nominal strategy for the closed CalculateMath operation family."""
 
-    @classmethod
-    def for_operation(cls, operation: MathOperation) -> MathOperationStrategy:
-        return cls.for_enum_member(operation)
-
     @abstractmethod
     def apply(self, request: MathCalculationRequest) -> Any:
         """Return the raw operation result before post-processing."""
@@ -245,10 +241,6 @@ class RoundingStrategy(
     __enum_member_attr__ = "rounding"
     rounding: ClassVar[RoundingMethod | None] = None
     rounding_label: ClassVar[str | None] = None
-
-    @classmethod
-    def for_rounding(cls, rounding: RoundingMethod) -> RoundingStrategy:
-        return cls.for_enum_member(rounding)
 
     @abstractmethod
     def apply(self, value: Any, request: MathCalculationRequest) -> Any:
@@ -407,12 +399,12 @@ class CalculateMathExecution:
 
     @staticmethod
     def scalar_result(request: MathCalculationRequest) -> Any:
-        result = MathOperationStrategy.for_operation(request.operation).apply(request)
+        result = MathOperationStrategy.for_enum_member(request.operation).apply(request)
         if request.take_log10:
             result = np.where(result > 0, np.log10(result), np.nan)
         result = request.final.apply(
             result,
             apply_power=request.operation is not MathOperation.NONE,
         )
-        result = RoundingStrategy.for_rounding(request.rounding).apply(result, request)
+        result = RoundingStrategy.for_enum_member(request.rounding).apply(result, request)
         return request.bounds.apply(result)

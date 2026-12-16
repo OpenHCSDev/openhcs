@@ -55,13 +55,6 @@ class StructuringElementFactory(
     structuring_element_label: ClassVar[str | None] = None
     structuring_element: ClassVar[StructuringElement | None] = None
 
-    @classmethod
-    def for_structuring_element(
-        cls,
-        structuring_element: StructuringElement,
-    ) -> StructuringElementFactory:
-        return cls.for_enum_member(structuring_element)
-
     @abstractmethod
     def build(self, size: int) -> np.ndarray:
         """Return the skimage structuring element for one closed case."""
@@ -140,7 +133,7 @@ def build_structuring_element(
         raise ValueError(f"Structuring element size must be positive: {size!r}")
     if not isinstance(structuring_element, StructuringElement):
         raise TypeError("Structuring element must be a StructuringElement member")
-    return StructuringElementFactory.for_structuring_element(structuring_element).build(
+    return StructuringElementFactory.for_enum_member(structuring_element).build(
         size
     )
 

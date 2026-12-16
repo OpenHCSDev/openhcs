@@ -282,7 +282,7 @@ class ImageMathModule(CellProfilerModule):
         )
         operation_value = optional_setting_value(module, cls.operation_setting)
         if operation_value is not None:
-            operation_strategy = ImageMathOperationStrategy.for_operation(
+            operation_strategy = ImageMathOperationStrategy.for_enum_member(
                 ImageMathOperation.from_cellprofiler_literal(operation_value)
             )
             return operation_strategy.select_active_image_operand_bindings(
@@ -328,7 +328,7 @@ class ImageMathModule(CellProfilerModule):
             raise ValueError(f"ImageMath declares multiple operation rows: {values!r}.")
         if not values:
             return None
-        return ImageMathOperationStrategy.for_operation(
+        return ImageMathOperationStrategy.for_enum_member(
             ImageMathOperation.from_cellprofiler_literal(values[0])
         )
 
@@ -423,10 +423,6 @@ class ImageMathOperationStrategy(
     @staticmethod
     def operands_are_logical(pixel_data: list[np.ndarray]) -> bool:
         return all((pd.dtype == bool for pd in pixel_data if not np.isscalar(pd)))
-
-    @classmethod
-    def for_operation(cls, value: MathOperation) -> ImageMathOperationStrategy:
-        return cls.for_enum_member(value)
 
     @staticmethod
     def select_multi_image_operand_bindings(
@@ -650,7 +646,7 @@ def image_math(
         factors: Multipliers for the ordered input images; omitted trailing
             factors default to 1 and binary-output operations ignore them.
     """
-    operation_strategy = ImageMathOperationStrategy.for_operation(operation)
+    operation_strategy = ImageMathOperationStrategy.for_enum_member(operation)
     mask_policy = ImageMathMaskPolicy(ignore_masks=ignore_masks)
     prepared_operands = ImageMathPreparedOperands.from_inputs(
         image=image,

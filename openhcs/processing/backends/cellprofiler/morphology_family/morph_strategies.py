@@ -130,10 +130,6 @@ class FillObjectsModeStrategy(
     __enum_member_attr__ = "mode"
     mode: ClassVar[FillMode | None] = None
 
-    @classmethod
-    def for_mode(cls, mode: FillMode) -> FillObjectsModeStrategy:
-        return cls.for_enum_member(mode)
-
     @abstractmethod
     def fill(self, request: FillObjectsRequest) -> np.ndarray:
         """Return labels transformed by this fill mode."""
@@ -225,10 +221,6 @@ class ExpandShrinkOperationStrategy(
     cellprofiler_operations: ClassVar[
         tuple[CellProfilerExpandShrinkOperation, ...]
     ] = ()
-
-    @classmethod
-    def for_mode(cls, mode: ExpandShrinkMode) -> ExpandShrinkOperationStrategy:
-        return cls.for_enum_member(mode)
 
     @classmethod
     def mode_for_cellprofiler_operation(
@@ -496,7 +488,7 @@ def _execute_split_or_merge_objects(
         parent_labels=parent_array,
         morphology_backend_provider=morphology_backend_provider,
     )
-    output_labels = SplitOrMergeOperationStrategy.for_operation(
+    output_labels = SplitOrMergeOperationStrategy.for_enum_member(
         request.operation
     ).execute(request)
     stats = SplitOrMergeStats(

@@ -268,7 +268,3 @@ class CPPipeParser:
     def _csv_image_plane_row(self, line: str) -> list[str]:
 
         return next(csv.reader([line]))
-
-    def get_enabled_modules(self) -> list[ModuleBlock]:
-        """Get only enabled modules."""
-        return [m for m in self.modules if m.enabled]
