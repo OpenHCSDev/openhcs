@@ -60,55 +60,12 @@ WELL_METADATA_TAG = "Well"
 """CellProfiler's default metadata tag naming an image's well."""
 
 
-@dataclass(frozen=True, kw_only=True)
-class _DatabaseExportParameterMapping:
-    add_table_prefix: bool
-    access_images_via_url: bool
-    wants_group_fields: bool
-    write_image_thumbnails: bool
-    table_prefix: str | None = None
-    image_url_prepend: str | None = None
-    group_fields: tuple[str, ...] | None = None
-    thumbnail_image_names: tuple[str, ...] | None = None
-
-    @classmethod
-    def from_mapping(cls, parameters: Mapping[str, Any]) -> _DatabaseExportParameterMapping:
-        return cls(
-            add_table_prefix=parameters["add_table_prefix"],
-            access_images_via_url=parameters["access_images_via_url"],
-            wants_group_fields=parameters["wants_group_fields"],
-            write_image_thumbnails=parameters["write_image_thumbnails"],
-            table_prefix=parameters.get("table_prefix"),
-            image_url_prepend=parameters.get("image_url_prepend"),
-            group_fields=parameters.get("group_fields"),
-            thumbnail_image_names=parameters.get("thumbnail_image_names"),
-        )
-
-    def apply_conditional_defaults(self, values: dict[str, Any]) -> None:
-        if self.add_table_prefix:
-            if self.table_prefix is None:
-                raise KeyError("table_prefix")
-            values["table_prefix"] = self.table_prefix
-        else:
-            values["table_prefix"] = ""
-        if self.access_images_via_url:
-            if self.image_url_prepend is None:
-                raise KeyError("image_url_prepend")
-            values["image_url_prepend"] = self.image_url_prepend
-        else:
-            values["image_url_prepend"] = ""
-        if self.wants_group_fields:
-            if self.group_fields is None:
-                raise KeyError("group_fields")
-            values["group_fields"] = self.group_fields
-        else:
-            values["group_fields"] = ()
-        if self.write_image_thumbnails:
-            if self.thumbnail_image_names is None:
-                raise KeyError("thumbnail_image_names")
-            values["thumbnail_image_names"] = self.thumbnail_image_names
-        else:
-            values["thumbnail_image_names"] = ()
+_CONDITIONAL_EXPORT_DEFAULTS: tuple[tuple[str, str, object], ...] = (
+    ("add_table_prefix", "table_prefix", ""),
+    ("access_images_via_url", "image_url_prepend", ""),
+    ("wants_group_fields", "group_fields", ()),
+    ("write_image_thumbnails", "thumbnail_image_names", ()),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +107,14 @@ class CellProfilerDatabaseExportSettings:
             for field in fields(cls)
             if field.name in parameters
         }
-        _DatabaseExportParameterMapping.from_mapping(parameters).apply_conditional_defaults(values)
+        for flag_key, value_key, default in _CONDITIONAL_EXPORT_DEFAULTS:
+            if parameters[flag_key]:
+                value = parameters.get(value_key)
+                if value is None:
+                    raise KeyError(value_key)
+                values[value_key] = value
+            else:
+                values[value_key] = default
         return cls(**values)
 
     def __post_init__(self) -> None:
@@ -172,13 +136,6 @@ class CellProfilerDatabaseExportSettings:
                 "CellProfilerDatabaseExportSettings.maximum_column_name_length "
                 "must be between 10 and 64."
             )
-        object.__setattr__(
-            self,
-            "object_table_mode",
-            (
-                self.object_table_mode
-            ),
-        )
         if self.selected_objects is not None:
             normalized = tuple(str(name) for name in self.selected_objects)
             if any(not name for name in normalized):

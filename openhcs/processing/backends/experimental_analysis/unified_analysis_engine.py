@@ -1,6 +1,5 @@
 """Declaration-configured standalone experimental analysis."""
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
@@ -29,37 +28,6 @@ from openhcs.processing.backends.experimental_analysis.result_formats import (
 
 class DataProcessingError(RuntimeError):
     """Raised when standalone experimental analysis cannot complete."""
-
-
-@dataclass(frozen=True)
-class _ParsedExperimentConfig:
-    scope: str
-    plate_groups: dict[str, Any]
-    plate_layout: dict[str, Any]
-    conditions: dict[str, Any]
-    ctrl_positions: dict[str, Any] | None
-    excluded_positions: dict[str, Any]
-    per_well_datapoints: bool
-
-    @classmethod
-    def from_mapping(cls, config: dict[str, Any]) -> "_ParsedExperimentConfig":
-        return cls(
-            scope=config["scope"],
-            plate_groups=config["plate_groups"],
-            plate_layout=config["plate_layout"],
-            conditions=config["conditions"],
-            ctrl_positions=config["ctrl_positions"],
-            excluded_positions=config["excluded_positions"],
-            per_well_datapoints=config["per_well_datapoints"],
-        )
-
-    def for_decoded_experiment_config_run_analysis(self, experiment_dict_values, owner, processed_data):
-        """Handle _decoded_experiment_config presence for ExperimentalAnalysisEngine.run_analysis."""
-        if self.ctrl_positions is not None:
-            experiment_dict_values_normalized = owner._normalize_experiment(experiment_dict_values, self.ctrl_positions, processed_data['features'], processed_data['plates_dict'], self.plate_groups)
-        else:
-            experiment_dict_values_normalized = experiment_dict_values
-        return experiment_dict_values_normalized
 
 
 class ExperimentalAnalysisEngine:
@@ -95,28 +63,31 @@ class ExperimentalAnalysisEngine:
         try:
             # Parse the workbook declaration that owns result format.
             experiment_config = self._parse_experiment_config(config_file)
-            _decoded_experiment_config = _ParsedExperimentConfig.from_mapping(
-                experiment_config
-            )
+            plate_groups = experiment_config["plate_groups"]
+            plate_layout = experiment_config["plate_layout"]
+            conditions = experiment_config["conditions"]
+            ctrl_positions = experiment_config["ctrl_positions"]
+            excluded_positions = experiment_config["excluded_positions"]
+            per_well_datapoints = experiment_config["per_well_datapoints"]
             result_format = ExperimentalResultFormatStrategy.for_scope(
-                _decoded_experiment_config.scope
+                experiment_config["scope"]
             )
             processed_data = result_format.from_results(results_path).process()
             format_name = result_format.scope_name
 
             # Create the experiment data structure.
             experiment_dict_locations = self._make_experiment_dict_locations(
-                _decoded_experiment_config.plate_groups,
-                _decoded_experiment_config.plate_layout,
-                _decoded_experiment_config.conditions,
+                plate_groups,
+                plate_layout,
+                conditions,
             )
 
             # Apply the workbook's replicate-scoped exclusions before values,
             # controls, or visual projections consume those locations.
             self._apply_exclusions(
                 experiment_dict_locations,
-                _decoded_experiment_config.ctrl_positions,
-                _decoded_experiment_config.excluded_positions,
+                ctrl_positions,
+                excluded_positions,
             )
 
             # Map experimental design to measured values.
@@ -124,18 +95,28 @@ class ExperimentalAnalysisEngine:
                 processed_data["plates_dict"],
                 experiment_dict_locations,
                 processed_data["features"],
-                _decoded_experiment_config.plate_groups,
-                _decoded_experiment_config.per_well_datapoints,
+                plate_groups,
+                per_well_datapoints,
             )
 
             # Apply normalization if controls are defined.
-            experiment_dict_values_normalized = _decoded_experiment_config.for_decoded_experiment_config_run_analysis(experiment_dict_values, self, processed_data)
+            experiment_dict_values_normalized = (
+                self._normalize_experiment(
+                    experiment_dict_values,
+                    ctrl_positions,
+                    processed_data["features"],
+                    processed_data["plates_dict"],
+                    plate_groups,
+                )
+                if ctrl_positions is not None
+                else experiment_dict_values
+            )
 
             # Generate results tables.
             feature_tables = self._create_all_feature_tables(
                 experiment_dict_values_normalized,
                 processed_data["features"],
-                _decoded_experiment_config.per_well_datapoints,
+                per_well_datapoints,
             )
 
             # Export normalized results.
@@ -153,7 +134,7 @@ class ExperimentalAnalysisEngine:
                 feature_tables_raw = self._create_all_feature_tables(
                     experiment_dict_values,
                     processed_data["features"],
-                    _decoded_experiment_config.per_well_datapoints,
+                    per_well_datapoints,
                 )
                 self._export_results(feature_tables_raw, raw_results_path)
 
@@ -162,15 +143,15 @@ class ExperimentalAnalysisEngine:
                 self._export_heatmaps(
                     processed_data["plates_dict"],
                     processed_data["features"],
-                    _decoded_experiment_config.excluded_positions,
-                    _decoded_experiment_config.plate_groups,
+                    excluded_positions,
+                    plate_groups,
                     heatmap_path,
                 )
 
             return {
                 "format_name": format_name,
                 "features": processed_data["features"],
-                "conditions": _decoded_experiment_config.conditions,
+                "conditions": conditions,
                 "feature_tables": feature_tables,
                 "experiment_values": experiment_dict_values_normalized,
                 "experiment_config": experiment_config,
