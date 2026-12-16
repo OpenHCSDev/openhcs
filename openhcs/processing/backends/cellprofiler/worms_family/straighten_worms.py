@@ -14,7 +14,6 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
-from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.callable.function_pattern_syntax import (
     FunctionInvocationKey,
@@ -90,8 +89,17 @@ class _StraightenWormControlPointsRuntimeParameter(OptionalArrayRuntimeParameter
     parameter_name = "control_points"
 
 
-class StraightenWormsSpecialInputPolicy(CellProfilerModuleCallableABI):
-    """Resolve worm labels plus producer-derived control points."""
+class StraightenWormsModule(
+    WormTrainingFileSettingsMixin,
+    DeclaredObjectsInputOutputBindingsMixin,
+    DeclaredImageInputOutputBindingsMixin,
+    ObjectArtifactInputModule,
+    LabelDimensionObjectArtifactOutputModule,
+    MeasurementArtifactOutputModule,
+):
+    module_name = "StraightenWorms"
+    function_name = "straighten_worms"
+    group_by_role = TileAxis
 
     @classmethod
     def bind_runtime_inputs(
@@ -124,20 +132,6 @@ class StraightenWormsSpecialInputPolicy(CellProfilerModuleCallableABI):
                 _StraightenWormControlPointsRuntimeParameter.require_parameter_name()
             ] = control_points
         return bound
-
-
-class StraightenWormsModule(
-    WormTrainingFileSettingsMixin,
-    DeclaredObjectsInputOutputBindingsMixin,
-    DeclaredImageInputOutputBindingsMixin,
-    StraightenWormsSpecialInputPolicy,
-    ObjectArtifactInputModule,
-    LabelDimensionObjectArtifactOutputModule,
-    MeasurementArtifactOutputModule,
-):
-    module_name = "StraightenWorms"
-    function_name = "straighten_worms"
-    group_by_role = TileAxis
 
     input_objects_setting = "Select the input untangled worm objects"
     output_objects_setting = "Name the output straightened worm objects"

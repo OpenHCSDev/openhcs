@@ -39,57 +39,57 @@ class RadialCenterDistanceFields(CenterLabelsCentersIMixin):
     d_from_center: np.ndarray
 
 
-@dataclass(frozen=True, kw_only=True)
-class RadialCenterPropagationRequest(CenterLabelsCentersIMixin):
-    """Nearest-center propagation for radial intensity-distribution geometry."""
-
-    object_labels: np.ndarray
-    propagation_backend: SecondaryPropagationBackendStrategy
-
-    def fields(self) -> tuple[np.ndarray, np.ndarray]:
-        """Use exact octile paths where unobstructed; propagate obstructed labels."""
-        labels = np.ascontiguousarray(self.object_labels, dtype=np.int32)
-        (
-            d_from_center,
-            propagated_center_labels,
-            obstructed,
-            min_rows,
-            min_columns,
-            max_rows,
-            max_columns,
-        ) = _radial_unobstructed_center_fields(
-            labels,
-            np.asarray(self.centers_i, dtype=np.float64),
-            np.asarray(self.centers_j, dtype=np.float64),
+def propagate_radial_center_fields(
+    object_labels: np.ndarray,
+    *,
+    center_labels: np.ndarray,
+    centers_i: np.ndarray,
+    centers_j: np.ndarray,
+    propagation_backend: SecondaryPropagationBackendStrategy,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Use exact octile paths where unobstructed; propagate obstructed labels."""
+    labels = np.ascontiguousarray(object_labels, dtype=np.int32)
+    (
+        d_from_center,
+        propagated_center_labels,
+        obstructed,
+        min_rows,
+        min_columns,
+        max_rows,
+        max_columns,
+    ) = _radial_unobstructed_center_fields(
+        labels,
+        np.asarray(centers_i, dtype=np.float64),
+        np.asarray(centers_j, dtype=np.float64),
+    )
+    seed_labels = np.asarray(center_labels, dtype=np.int32)
+    for label in np.flatnonzero(obstructed):
+        if min_rows[label] > max_rows[label]:
+            continue
+        row_start, row_stop = int(min_rows[label]), int(max_rows[label]) + 1
+        column_start, column_stop = (
+            int(min_columns[label]),
+            int(max_columns[label]) + 1,
         )
-        seed_labels = np.asarray(self.center_labels, dtype=np.int32)
-        for label in np.flatnonzero(obstructed):
-            if min_rows[label] > max_rows[label]:
-                continue
-            row_start, row_stop = int(min_rows[label]), int(max_rows[label]) + 1
-            column_start, column_stop = (
-                int(min_columns[label]),
-                int(max_columns[label]) + 1,
-            )
-            local_labels = labels[row_start:row_stop, column_start:column_stop]
-            mask = np.ascontiguousarray(local_labels == label)
-            local_seeds = np.where(
-                mask,
-                seed_labels[row_start:row_stop, column_start:column_stop],
-                0,
-            ).astype(np.int32, copy=False)
-            propagation = self.propagation_backend.propagate_zero_image_result(
-                local_seeds, mask, 1
-            )
-            local_distances = d_from_center[
-                row_start:row_stop, column_start:column_stop
-            ]
-            local_propagated = propagated_center_labels[
-                row_start:row_stop, column_start:column_stop
-            ]
-            local_distances[mask] = propagation.distances[mask]
-            local_propagated[mask] = propagation.labels[mask]
-        return (d_from_center, propagated_center_labels)
+        local_labels = labels[row_start:row_stop, column_start:column_stop]
+        mask = np.ascontiguousarray(local_labels == label)
+        local_seeds = np.where(
+            mask,
+            seed_labels[row_start:row_stop, column_start:column_stop],
+            0,
+        ).astype(np.int32, copy=False)
+        propagation = propagation_backend.propagate_zero_image_result(
+            local_seeds, mask, 1
+        )
+        local_distances = d_from_center[
+            row_start:row_stop, column_start:column_stop
+        ]
+        local_propagated = propagated_center_labels[
+            row_start:row_stop, column_start:column_stop
+        ]
+        local_distances[mask] = propagation.distances[mask]
+        local_propagated[mask] = propagation.labels[mask]
+    return (d_from_center, propagated_center_labels)
 
 
 @njit(cache=True)

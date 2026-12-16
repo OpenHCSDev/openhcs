@@ -19,7 +19,6 @@ from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from arraypipe.registry import KeyedAutoRegistry
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
@@ -277,20 +276,13 @@ class GridObjectStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRec
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GridShapeContext(KeyedAutoRegistry, registry_key="registry_key"):
-    """Shared grid-shape execution state carried through nominal requests."""
+class GridShapeRequest:
+    """Inputs needed to materialize one grid object shape strategy."""
 
     grid: GridDefinition
     guiding_labels: np.ndarray | None = None
     diameter_choice: DiameterChoice = DiameterChoice.MANUAL
     circle_diameter: int = 20
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class GridShapeRequest(GridShapeContext):
-    """Inputs needed to materialize one grid object shape strategy."""
-
-    registry_key = "shape_request"
     filtered_guides: np.ndarray | None = None
 
     def labels(self, shape_choice: ShapeChoice) -> np.ndarray:
@@ -322,82 +314,48 @@ class GridShapeRequest(GridShapeContext):
         return self.circle_diameter / 2.0
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class IdentifyObjectsInGridRequest(GridShapeContext):
-    """Executable request for CellProfiler IdentifyObjectsInGrid semantics."""
-
-    registry_key = "identify_objects"
-    image: RuntimeArrayData
-    shape_choice: ShapeChoice
-
-    @classmethod
-    def from_runtime(
-        cls,
-        *,
-        image: RuntimeArrayData,
-        grid_definition: GridRuntimeDefinitionRequest,
-        shape_choice: ShapeChoice,
-        diameter_choice: DiameterChoice,
-        circle_diameter: int,
-        guiding_labels: np.ndarray | None = None,
-    ) -> IdentifyObjectsInGridRequest:
-        """Bind CP/runtime inputs into one nominal executable request."""
-        return cls(
+def identify_objects_in_grid_runtime(
+    *,
+    image: RuntimeArrayData,
+    grid_definition: GridRuntimeDefinitionRequest,
+    shape_choice: ShapeChoice,
+    diameter_choice: DiameterChoice,
+    circle_diameter: int,
+    guiding_labels: np.ndarray | None = None,
+) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelPayload]:
+    """Execute CellProfiler IdentifyObjectsInGrid semantics for runtime inputs."""
+    grid = GridDefinition.from_runtime_request(grid_definition)
+    filtered_guides = (
+        None if guiding_labels is None else grid.filtered_guides(guiding_labels)
+    )
+    labels = GridShapeRequest(
+        grid=grid,
+        guiding_labels=guiding_labels,
+        filtered_guides=filtered_guides,
+        diameter_choice=diameter_choice,
+        circle_diameter=circle_diameter,
+    ).labels(shape_choice)
+    if shape_choice is not ShapeChoice.NATURAL:
+        labels = grid.labels_as_grid_ids(labels)
+    object_count = grid.rows * grid.columns
+    declared_object_extent = max(object_count, int(labels.max()) if labels.size else 0)
+    stats = GridObjectStats(
+        slice_index=0,
+        object_count=object_count,
+        grid_rows=grid.rows,
+        grid_columns=grid.columns,
+        shape_type=shape_choice.value,
+    )
+    return (
+        image,
+        DataclassMeasurementColumnarRows((stats,), row_type=GridObjectStats),
+        SourceImageObjectLabelBuildRequest(
             image=image,
-            grid=GridDefinition.from_runtime_request(grid_definition),
-            shape_choice=shape_choice,
-            diameter_choice=diameter_choice,
-            circle_diameter=circle_diameter,
-            guiding_labels=guiding_labels,
-        )
-
-    @property
-    def object_count(self) -> int:
-        return self.grid.rows * self.grid.columns
-
-    @property
-    def filtered_guides(self) -> np.ndarray | None:
-        if self.guiding_labels is None:
-            return None
-        return self.grid.filtered_guides(self.guiding_labels)
-
-    def stats(self) -> GridObjectStats:
-        return GridObjectStats(
-            slice_index=0,
-            object_count=self.object_count,
-            grid_rows=self.grid.rows,
-            grid_columns=self.grid.columns,
-            shape_type=self.shape_choice.value,
-        )
-
-    def execute(
-        self,
-    ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelPayload]:
-        labels = GridShapeRequest(
-            grid=self.grid,
-            guiding_labels=self.guiding_labels,
-            filtered_guides=self.filtered_guides,
-            diameter_choice=self.diameter_choice,
-            circle_diameter=self.circle_diameter,
-        ).labels(self.shape_choice)
-        if self.shape_choice is not ShapeChoice.NATURAL:
-            labels = self.grid.labels_as_grid_ids(labels)
-        declared_object_extent = max(
-            self.object_count, int(labels.max()) if labels.size else 0
-        )
-        return (
-            self.image,
-            DataclassMeasurementColumnarRows(
-                (self.stats(),),
-                row_type=GridObjectStats,
-            ),
-            SourceImageObjectLabelBuildRequest(
-                image=self.image,
-                labels=labels.astype(np.int32, copy=False),
-                declared_object_count=declared_object_extent,
-                declared_object_ids=tuple(range(1, declared_object_extent + 1)),
-            ).payload(),
-        )
+            labels=labels.astype(np.int32, copy=False),
+            declared_object_count=declared_object_extent,
+            declared_object_ids=tuple(range(1, declared_object_extent + 1)),
+        ).payload(),
+    )
 
 
 @numpy(contract=Pure2DContract)

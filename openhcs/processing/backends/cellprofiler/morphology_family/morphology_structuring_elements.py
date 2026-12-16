@@ -151,37 +151,28 @@ class FillHolesOption(CellProfilerEnumAttributeMixin, Enum):
 CELLPROFILER_LOW_RES_AUTO_MAXIMA_SUPPRESSION_SIZE = 7.0
 
 
-@dataclass(frozen=True)
-class DeclumpingMaximaGeometry:
-    """CellProfiler declumping maxima resize and suppression geometry."""
-
-    image_resize_factor: float
-    suppress_size: float
-
-    @classmethod
-    def from_cellprofiler_settings(
-        cls,
-        *,
-        min_diameter: int,
-        low_res_maxima: bool,
-        automatic_suppression: bool,
-        maxima_suppression_size: float,
-    ) -> DeclumpingMaximaGeometry:
-        if min_diameter > 10 and low_res_maxima:
-            image_resize_factor = 10.0 / float(min_diameter)
-            if automatic_suppression:
-                return cls(
-                    image_resize_factor,
-                    CELLPROFILER_LOW_RES_AUTO_MAXIMA_SUPPRESSION_SIZE,
-                )
-            return cls(
-                image_resize_factor,
-                manual_declumping_size(maxima_suppression_size) * image_resize_factor
-                + 0.5,
-            )
+def declumping_maxima_geometry(
+    *,
+    min_diameter: int,
+    low_res_maxima: bool,
+    automatic_suppression: bool,
+    maxima_suppression_size: float,
+) -> tuple[float, float]:
+    """Return CellProfiler declumping maxima resize factor and suppression size."""
+    if min_diameter > 10 and low_res_maxima:
+        image_resize_factor = 10.0 / float(min_diameter)
         if automatic_suppression:
-            return cls(1.0, float(min_diameter) / 1.5)
-        return cls(1.0, manual_declumping_size(maxima_suppression_size))
+            return (
+                image_resize_factor,
+                CELLPROFILER_LOW_RES_AUTO_MAXIMA_SUPPRESSION_SIZE,
+            )
+        return (
+            image_resize_factor,
+            manual_declumping_size(maxima_suppression_size) * image_resize_factor + 0.5,
+        )
+    if automatic_suppression:
+        return (1.0, float(min_diameter) / 1.5)
+    return (1.0, manual_declumping_size(maxima_suppression_size))
 
 
 def manual_declumping_size(size: float) -> float:

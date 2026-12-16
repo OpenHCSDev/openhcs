@@ -20,8 +20,6 @@ from metaclass_registry.strategies import enum_member_with_payload
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
-from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
-from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,38 +73,6 @@ class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter):
         if not self._runtime_input_value_present():
             return {}
         return {self.require_parameter_name(): self._runtime_input_value()}
-
-
-class ClassifyObjectsMeasurementInputPolicy(
-    ObjectLabelDrivenPrimaryImageInputPolicy,
-    LabelsObjectInputPolicy,
-):
-    """Resolve ClassifyObjects label and measurement-vector inputs."""
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        object_inputs = request.object_inputs
-        object_spec = object_inputs[0]
-        special_inputs = super().bind_runtime_inputs(request)
-        if len(special_inputs) != 1:
-            raise ValueError(
-                f"{request.adapter.request.require_callable_contract().module_name} requires one special object-label "
-                f"parameter, got {tuple(special_inputs)!r}."
-            )
-        labels_parameter, labels = next(iter(special_inputs.items()))
-        measurement_labels = request.label_payload_for(object_spec)
-        bound_values = {
-            name: value
-            for parameter_type in request.adapter.request.require_callable_contract().runtime_bound_parameter_types
-            if issubclass(parameter_type, _ClassificationRuntimeInputParameter)
-            for name, value in parameter_type(
-                request, object_spec, measurement_labels
-            ).bind_runtime_inputs().items()
-        }
-        return {labels_parameter: labels, **bound_values}
 
 
 class ClassificationThresholdMethod(CellProfilerLiteralEnumMixin, Enum):

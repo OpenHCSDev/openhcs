@@ -15,7 +15,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import RadialDistributionArrays
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_requests import (
     RadialCenterDistanceFields,
-    RadialCenterPropagationRequest,
+    propagate_radial_center_fields,
     RadialDistributionMeasureRequest,
     RadialLabelGeometry,
     RadialLabelGeometryCache,
@@ -180,13 +180,13 @@ class RadialDistributionBackendStrategy(
                 centers_i_int[valid_centers], centers_j_int[valid_centers]
             ] = labels_array[centers_i_int[valid_centers], centers_j_int[valid_centers]]
         phase_started_at = time.perf_counter()
-        d_from_center, propagated_center_labels = RadialCenterPropagationRequest(
-            object_labels=labels_array,
+        d_from_center, propagated_center_labels = propagate_radial_center_fields(
+            labels_array,
             center_labels=center_labels,
             centers_i=centers_i,
             centers_j=centers_j,
             propagation_backend=self.center_propagation_backend(),
-        ).fields()
+        )
         runtime_profiler.log(
             "idist_center_propagate",
             time.perf_counter() - phase_started_at,

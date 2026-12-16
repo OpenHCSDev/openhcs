@@ -204,30 +204,14 @@ def _texture_scales(scale: TextureScale) -> tuple[int, ...]:
     return (int(scale),)
 
 
-@dataclass(frozen=True)
-class CellProfilerTexturePixelDataRequest:
-    """Quantize image data the same way CellProfiler MeasureTexture does."""
-
-    image: np.ndarray
-    gray_levels: int
-
-    def pixel_data(self) -> np.ndarray:
-
-        pixel_data = (
-            self.image.copy()
-            if self.image.dtype == np.uint8
-            else img_as_ubyte(self.image)
-        )
-        if self.gray_levels != 256:
-            pixel_data = rescale_intensity(
-                pixel_data, in_range=(0, 255), out_range=(0, self.gray_levels - 1)
-            ).astype(np.uint8)
-        return pixel_data
-
-    @classmethod
-    def quantize(cls, image: np.ndarray, *, gray_levels: int) -> np.ndarray:
-        """Quantize an image plane to the configured Haralick gray-level count."""
-        return cls(image=image, gray_levels=gray_levels).pixel_data()
+def quantize_texture_pixel_data(image: np.ndarray, *, gray_levels: int) -> np.ndarray:
+    """Quantize an image plane to the configured Haralick gray-level count."""
+    pixel_data = image.copy() if image.dtype == np.uint8 else img_as_ubyte(image)
+    if gray_levels != 256:
+        pixel_data = rescale_intensity(
+            pixel_data, in_range=(0, 255), out_range=(0, gray_levels - 1)
+        ).astype(np.uint8)
+    return pixel_data
 
 
 def _zero_feature_matrix() -> np.ndarray:
@@ -240,47 +224,28 @@ def _clean_feature_vector(features: np.ndarray) -> np.ndarray:
     return clean
 
 
-@dataclass(frozen=True)
-class HaralickFeatureMatrixRequest:
-    """Request for CP-compatible Haralick rows using an explicit backend."""
-
-    pixel_data: np.ndarray
-    scale: int
-    ignore_zeros: bool
-    backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION
-
-    @classmethod
-    def compute(
-        cls,
-        pixel_data: np.ndarray,
-        *,
-        scale: int,
-        ignore_zeros: bool,
-        backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    ) -> np.ndarray:
-        """Compute one Haralick feature matrix from quantized pixel data."""
-        return cls(
-            pixel_data=pixel_data,
-            scale=scale,
-            ignore_zeros=ignore_zeros,
-            backend_provider=backend_provider,
-        ).feature_matrix()
-
-    def feature_matrix(self) -> np.ndarray:
-        pixel_data = np.asarray(self.pixel_data)
-        if not _haralick_has_valid_domain(
-            pixel_data, scale=self.scale, ignore_zeros=self.ignore_zeros
-        ):
-            return _zero_feature_matrix()
-        backend = HaralickTextureBackendStrategy.for_memory_type(
-            backend_provider=self.backend_provider
-        )
-        return np.asarray(
-            backend.haralick_features(
-                pixel_data, scale=self.scale, ignore_zeros=self.ignore_zeros
-            ),
-            dtype=float,
-        )
+def haralick_feature_matrix(
+    pixel_data: np.ndarray,
+    *,
+    scale: int,
+    ignore_zeros: bool,
+    backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+) -> np.ndarray:
+    """Compute one Haralick feature matrix from quantized pixel data."""
+    pixel_array = np.asarray(pixel_data)
+    if not _haralick_has_valid_domain(
+        pixel_array, scale=scale, ignore_zeros=ignore_zeros
+    ):
+        return _zero_feature_matrix()
+    backend = HaralickTextureBackendStrategy.for_memory_type(
+        backend_provider=backend_provider
+    )
+    return np.asarray(
+        backend.haralick_features(
+            pixel_array, scale=scale, ignore_zeros=ignore_zeros
+        ),
+        dtype=float,
+    )
 
 
 def _haralick_has_valid_domain(
@@ -423,9 +388,7 @@ def measure_texture(
 ) -> tuple[np.ndarray, MeasurementProjectedColumnarRows]:
     """Measure Haralick texture features on a grayscale image."""
     gray_levels = _normalize_gray_levels(gray_levels)
-    pixel_data = CellProfilerTexturePixelDataRequest.quantize(
-        image, gray_levels=gray_levels
-    )
+    pixel_data = quantize_texture_pixel_data(image, gray_levels=gray_levels)
     return (
         image,
         _image_texture_measurements(
@@ -448,7 +411,7 @@ def _image_texture_measurements(
     axes: list[TextureMeasurementAxis] = []
     feature_vectors: list[HaralickFeatureVector] = []
     for texture_scale in _texture_scales(scale):
-        feature_matrix = HaralickFeatureMatrixRequest.compute(
+        feature_matrix = haralick_feature_matrix(
             pixel_data,
             scale=texture_scale,
             ignore_zeros=False,
@@ -504,9 +467,7 @@ def measure_texture_objects(
             "MeasureTexture objects requires runtime-projected 2-D image and label planes."
         )
     gray_levels = _normalize_gray_levels(gray_levels)
-    pixel_data = CellProfilerTexturePixelDataRequest.quantize(
-        image, gray_levels=gray_levels
-    )
+    pixel_data = quantize_texture_pixel_data(image, gray_levels=gray_levels)
     image_measurements = (
         _image_texture_measurements(
             pixel_data,
@@ -536,7 +497,7 @@ def measure_texture_objects(
         strict=True,
     ):
         for texture_scale in _texture_scales(scale):
-            feature_matrix = HaralickFeatureMatrixRequest.compute(
+            feature_matrix = haralick_feature_matrix(
                 intensity_crop,
                 scale=texture_scale,
                 ignore_zeros=True,
@@ -586,8 +547,8 @@ measure_texture_objects.__arraypipe_prepare__ = _prepare_measure_texture_objects
 
 
 __all__ = public_names_from_objects(
-    CellProfilerTexturePixelDataRequest,
-    HaralickFeatureMatrixRequest,
+    quantize_texture_pixel_data,
+    haralick_feature_matrix,
     measure_texture,
     measure_texture_objects,
     extra_names=('F_HARALICK', 'N_DIRECTIONS_2D'),

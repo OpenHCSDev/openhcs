@@ -8,7 +8,6 @@ from typing import Optional
 # Import torch modules as optional dependencies
 from arraypipe.memory import torch as torch_decorator
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.processing.backends.analysis.dxf_mask_pipeline import ZHeightMixin
 from openhcs.processing.backends.torch_projections import TorchImageProjectionFields
 from arraypipe.util.import_utils import optional_import_placeholder
 
@@ -55,22 +54,6 @@ class LaplacianImageProjection(TorchImageProjectionFields):
         return self.image.shape[1] == 1
 
 
-@dataclass(frozen=True, slots=True)
-class FocusStackProjection(ZHeightMixin):
-    """Validate and expose the focus-stack dimensional contract."""
-
-    image_stack: torch.Tensor
-
-    @classmethod
-    def from_stack(cls, image_stack: torch.Tensor) -> FocusStackProjection:
-        if image_stack.ndim != 3 or image_stack.device.type != "cuda":
-            raise ValueError(
-                f"Input must be 3D tensor [Z,H,W]. Got {image_stack.ndim}D"
-            )
-        z, height, width = image_stack.shape
-        return cls(z=z, height=height, width=width, image_stack=image_stack)
-
-
 def laplacian(image: torch.Tensor) -> torch.Tensor:
     """Applies a 2D Laplacian filter."""
     # Input image is expected to be [N, C, H, W] or [C, H, W] or [H, W]
@@ -110,11 +93,11 @@ def focus_stack_max_sharpness(
     Returns:
         Composite image of shape [1, H, W] with maximal sharpness regions
     """
-    stack_projection = FocusStackProjection.from_stack(image_stack)
-    Z = stack_projection.z
-    H = stack_projection.height
-    W = stack_projection.width
-    image_stack = stack_projection.image_stack
+    if image_stack.ndim != 3 or image_stack.device.type != "cuda":
+        raise ValueError(
+            f"Input must be 3D tensor [Z,H,W]. Got {image_stack.ndim}D"
+        )
+    Z, H, W = image_stack.shape
     device = image_stack.device
     dtype = image_stack.dtype
 

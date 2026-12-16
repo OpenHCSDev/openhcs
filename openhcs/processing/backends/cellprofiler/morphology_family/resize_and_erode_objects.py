@@ -57,7 +57,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import MidpointPreservationPolicy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
     ResizeObjectsMethod,
-    ResizeObjectsRequest,
+    resize_objects_request_zoom_factors,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import runtime_profiler
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_module_bases import ObjectLineageTransformModule
@@ -332,17 +332,19 @@ def resize_objects(
     """
     source_labels = labels
     dense = object_label_dense_array(source_labels, dtype=np.int32)
-    request = ResizeObjectsRequest(
-        labels=dense,
-        method=method,
-        factor_x=factor_x,
-        factor_y=factor_y,
-        factor_z=factor_z,
-        width=width,
-        height=height,
-        planes=planes,
+    resized_labels = resize_object_labels_nearest(
+        dense,
+        resize_objects_request_zoom_factors(
+            dense,
+            method=method,
+            factor_x=factor_x,
+            factor_y=factor_y,
+            factor_z=factor_z,
+            width=width,
+            height=height,
+            planes=planes,
+        ),
     )
-    resized_labels = resize_object_labels_nearest(dense, request.zoom_factors())
     unique_labels = np.unique(resized_labels)
     stats = ResizeObjectsStats(
         slice_index=0,
@@ -388,17 +390,19 @@ def resize_objects_3d(
     """
     source_labels = labels
     dense = object_label_dense_array(source_labels, dtype=np.int32)
-    request = ResizeObjectsRequest(
-        labels=dense,
-        method=method,
-        factor_x=factor_x,
-        factor_y=factor_y,
-        factor_z=factor_z,
-        width=width,
-        height=height,
-        planes=planes,
+    resized_labels = resize_object_labels_nearest(
+        dense,
+        resize_objects_request_zoom_factors(
+            dense,
+            method=method,
+            factor_x=factor_x,
+            factor_y=factor_y,
+            factor_z=factor_z,
+            width=width,
+            height=height,
+            planes=planes,
+        ),
     )
-    resized_labels = resize_object_labels_nearest(dense, request.zoom_factors())
     output_ids = ObjectLabelIdDomainStrategy.for_value(resized_labels).present_ids(
         resized_labels
     )

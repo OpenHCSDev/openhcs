@@ -23,7 +23,6 @@ from typing import TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
 from openhcs.processing.backends.cellprofiler.measurements.zernike_descriptors import (
     IntensityZernikeFeatureAuthority,
     IntensityZernikeMeasurementFeature,
@@ -152,58 +151,58 @@ class ZernikeIntensityDebugTrace(_ZernikeLabelCoordinatesFields):
         return path
 
 
-@dataclass(frozen=True, slots=True)
-class IntensityZernikeMeasurementRowsRequest(ImageLabelsFieldsMixin):
-    """Backend request for wide intensity-Zernike measurement columns."""
-
-    max_order: int
-    include_phase: bool
-    source_image_name: str
-    image_mask: np.ndarray | None = None
-    object_ids: Sequence[int] | None = None
-    slice_index: int | None = None
-    row_identity: MeasurementObjectRowIdentity | None = None
-    backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION
-
-    def rows(self) -> ColumnarRows:
-        labels_array = np.asarray(self.labels, dtype=np.int32)
-        object_ids = (
-            np.asarray(
-                tuple(int(object_id) for object_id in self.object_ids), dtype=np.int32
-            )
-            if self.object_ids is not None
-            else np.arange(
-                1,
-                (int(labels_array.max()) if labels_array.size else 0) + 1,
-                dtype=np.int32,
-            )
+def intensity_zernike_measurement_rows(
+    image: np.ndarray,
+    labels: np.ndarray,
+    *,
+    max_order: int,
+    include_phase: bool,
+    source_image_name: str,
+    image_mask: np.ndarray | None = None,
+    object_ids: Sequence[int] | None = None,
+    slice_index: int | None = None,
+    row_identity: MeasurementObjectRowIdentity | None = None,
+    backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+) -> ColumnarRows:
+    """Return wide intensity-Zernike measurement columns for one image/label plane."""
+    labels_array = np.asarray(labels, dtype=np.int32)
+    resolved_object_ids = (
+        np.asarray(
+            tuple(int(object_id) for object_id in object_ids), dtype=np.int32
         )
-        if object_ids.size <= 0:
-            return ObjectIntensityZernikeMeasurementColumnarRows.empty(
-                source_image_name=self.source_image_name,
-                slice_index=self.slice_index,
-                object_row_identity=self.row_identity,
-            )
+        if object_ids is not None
+        else np.arange(
+            1,
+            (int(labels_array.max()) if labels_array.size else 0) + 1,
+            dtype=np.int32,
+        )
+    )
+    if resolved_object_ids.size <= 0:
+        return ObjectIntensityZernikeMeasurementColumnarRows.empty(
+            source_image_name=source_image_name,
+            slice_index=slice_index,
+            object_row_identity=row_identity,
+        )
 
-        zernike_indexes, magnitudes, phases = intensity_zernike_moments(
-            self.image,
-            labels_array,
-            object_ids,
-            image_mask=self.image_mask,
-            max_order=int(self.max_order),
-            backend_provider=self.backend_provider,
-        )
-        return ObjectIntensityZernikeMeasurementColumnarRows(
-            object_ids=object_ids,
-            zernike_indexes=zernike_indexes,
-            magnitudes=magnitudes,
-            phases=phases,
-            include_phase=self.include_phase,
-            source_image_name=self.source_image_name,
-            phase_zero_extent=int(labels_array.max(initial=0)),
-            slice_index=self.slice_index,
-            object_row_identity=self.row_identity,
-        )
+    zernike_indexes, magnitudes, phases = intensity_zernike_moments(
+        image,
+        labels_array,
+        resolved_object_ids,
+        image_mask=image_mask,
+        max_order=int(max_order),
+        backend_provider=backend_provider,
+    )
+    return ObjectIntensityZernikeMeasurementColumnarRows(
+        object_ids=resolved_object_ids,
+        zernike_indexes=zernike_indexes,
+        magnitudes=magnitudes,
+        phases=phases,
+        include_phase=include_phase,
+        source_image_name=source_image_name,
+        phase_zero_extent=int(labels_array.max(initial=0)),
+        slice_index=slice_index,
+        object_row_identity=row_identity,
+    )
 
 
 @dataclass

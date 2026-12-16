@@ -80,3 +80,10 @@ class TorchVolumeProjectionFields(OriginalNdimProjectionFields):
             original_ndim=image_volume.ndim,
             volume=cls._normalize_tensor(image_volume),
         )
+
+    def restore_mask_shape(self, segmentation_mask: torch.Tensor) -> torch.Tensor:
+        if self.original_ndim == 3:
+            return segmentation_mask
+        if self.original_ndim == 4:
+            return segmentation_mask.unsqueeze(0)
+        return segmentation_mask.unsqueeze(0).unsqueeze(0)

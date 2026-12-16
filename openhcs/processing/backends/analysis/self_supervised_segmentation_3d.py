@@ -10,11 +10,11 @@ from openhcs.processing.backends.analysis.self_supervised_segmentation_3d_model 
     Decoder3D,
     Encoder3D,
     F,
-    SegmentationVolumeProjection,
     _affine_augment_patch,
     _kmeans_torch,
     _nt_xent_loss,
 )
+from openhcs.processing.backends.torch_projections import TorchVolumeProjectionFields
 from openhcs.processing.backends.enhance.deconvolution import (
     _extract_random_patches_nd_torch,
 )
@@ -73,11 +73,9 @@ def self_supervised_segmentation_3d(
     device = image_volume.device
     original_dtype = image_volume.dtype
 
-    volume_projection = SegmentationVolumeProjection.from_volume(image_volume)
-    Z_orig = volume_projection.depth
-    H_orig = volume_projection.height
-    W_orig = volume_projection.width
+    volume_projection = TorchVolumeProjectionFields.from_volume(image_volume)
     img_vol_proc = volume_projection.volume
+    Z_orig, H_orig, W_orig = img_vol_proc.shape[-3:]
 
     min_val_norm = float(min_val)
     max_val_norm = float(max_val)

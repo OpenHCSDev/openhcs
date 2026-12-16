@@ -30,7 +30,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary_label_filte
     IdentifySecondaryObjectsOutput,
     IdentifySecondaryObjectsReplacementPrimaryOutput,
     normalize_secondary_inputs,
-    SecondaryObjectLabels,
+    filter_secondary_object_labels,
     _replacement_primary_output_from_relationship,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import (
@@ -187,7 +187,7 @@ def _execute_identify_secondary_objects(
         method=method.value,
     )
     phase_started_at = time.perf_counter()
-    object_labels = SecondaryObjectLabels.from_raw_labels(
+    segmented_labels, small_removed_labels = filter_secondary_object_labels(
         raw_labels,
         fill_holes=fill_holes,
         discard_edge_objects=discard_edge_objects,
@@ -203,12 +203,12 @@ def _execute_identify_secondary_objects(
     phase_started_at = time.perf_counter()
     secondary_output = SourceImageObjectLabelBuildRequest(
         image=image,
-        labels=object_labels.segmented,
+        labels=segmented_labels,
         variants={
-            UneditedLabels: object_labels.unedited_segmented,
-            SmallRemovedLabels: object_labels.small_removed_segmented,
+            UneditedLabels: small_removed_labels,
+            SmallRemovedLabels: small_removed_labels,
         },
-        declared_object_count=object_labels.object_count,
+        declared_object_count=int(np.max(segmented_labels)) if segmented_labels.size else 0,
     ).payload()
     primary_secondary_relationship = object_label_parent_child_payload(
         primary_labels,

@@ -33,7 +33,6 @@ from skimage.morphology import remove_small_holes, skeletonize
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin, enum_key_from_class
 
-from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
@@ -158,33 +157,29 @@ class FillObjectHolesStrategy(FillObjectsModeStrategy):
         return filled_labels
 
 
-@dataclass(frozen=True)
-class ResizeObjectsRequest(SpatialExtentYXFields):
-    """Runtime resize configuration independent of public module signature shape."""
-
-    labels: np.ndarray
-    method: ResizeObjectsMethod
-    factor_x: float
-    factor_y: float
-    factor_z: float
-    planes: int
-
-    def target_shape(self) -> tuple[int, ...]:
-        return resize_objects_target_shape(
-            self.labels.shape, planes=self.planes, height=self.height, width=self.width
+def resize_objects_request_zoom_factors(
+    labels: np.ndarray,
+    *,
+    method: ResizeObjectsMethod,
+    factor_x: float,
+    factor_y: float,
+    factor_z: float,
+    width: int,
+    height: int,
+    planes: int,
+) -> tuple[float, ...]:
+    """Return nearest-neighbor zoom factors for a ResizeObjects runtime request."""
+    if method == ResizeObjectsMethod.DIMENSIONS:
+        target_shape = resize_objects_target_shape(
+            labels.shape, planes=planes, height=height, width=width
         )
-
-    def zoom_factors(self) -> tuple[float, ...]:
-        if self.method == ResizeObjectsMethod.DIMENSIONS:
-            return tuple(
-                np.divide(np.multiply(1.0, self.target_shape()), self.labels.shape)
-            )
-        return resize_objects_zoom_factors(
-            self.labels.ndim,
-            factor_z=self.factor_z,
-            factor_y=self.factor_y,
-            factor_x=self.factor_x,
-        )
+        return tuple(np.divide(np.multiply(1.0, target_shape), labels.shape))
+    return resize_objects_zoom_factors(
+        labels.ndim,
+        factor_z=factor_z,
+        factor_y=factor_y,
+        factor_x=factor_x,
+    )
 
 
 class ExpandShrinkOperationStrategy(

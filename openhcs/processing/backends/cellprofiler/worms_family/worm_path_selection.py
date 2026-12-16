@@ -80,31 +80,14 @@ class WormLabelCandidates:
     nonoverlapping: ObjectLabelPayload
 
 
-@dataclass(frozen=True, kw_only=True)
-class WormPathWeightFields:
-    """Shared overlap and leftover penalty weights for worm path selection."""
-
-    __slots__ = ()
-    overlap_weight: float
-    leftover_weight: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class WormAngleCovarianceFields:
-    """Shared worm angle mean and inverse covariance parameters."""
-
-    __slots__ = ()
-    mean_angles: np.ndarray
-    inv_angles_covariance_matrix: np.ndarray
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WormClusterPathSelectionPolicy(
-    WormAngleCovarianceFields,
-    WormPathWeightFields,
-):
+class WormClusterPathSelectionPolicy:
     """Shape and coverage policy for selecting candidate paths in a worm cluster."""
 
+    mean_angles: np.ndarray
+    inv_angles_covariance_matrix: np.ndarray
+    overlap_weight: float
+    leftover_weight: float
     median_worm_area: float | None
     component_area: int
     num_control_points: int
@@ -123,15 +106,15 @@ class WormClusterPathSelectionPolicy(
                 or total_length < self.min_path_length
             ):
                 continue
-            cost = WormShapeCostRequest(
-                geometry=WormControlPointGeometry.from_path_coords(
+            cost = worm_shape_cost(
+                WormControlPointGeometry.from_path_coords(
                     coords,
                     cumulative_lengths,
                     num_control_points=self.num_control_points,
                 ),
                 mean_angles=self.mean_angles,
                 inv_angles_covariance_matrix=self.inv_angles_covariance_matrix,
-            ).cost
+            )
             if cost < self.cost_threshold:
                 paths_costs_and_coords.append((path, cost, coords))
         if not paths_costs_and_coords:
@@ -148,7 +131,7 @@ class WormClusterPathSelectionPolicy(
         for column, ordered_index in enumerate(order):
             path = paths_costs_and_coords[int(ordered_index)][0]
             path_segment_matrix[list(path.segments), column] = True
-        selected_indexes = WormPathSubsetSelectionContext(
+        selected_indexes = _select_worm_path_subset(
             costs=costs,
             path_segment_matrix=path_segment_matrix,
             segment_lengths=graph.segment_lengths,
@@ -161,7 +144,7 @@ class WormClusterPathSelectionPolicy(
                     self.component_area, median_worm_area=self.median_worm_area
                 )
             ),
-        ).select()
+        )
         return [
             paths_costs_and_coords[int(order[selected_index])][2]
             for selected_index in selected_indexes
@@ -176,95 +159,60 @@ def _cluster_max_worms(
     return max(1, int(np.ceil(component_area / median_worm_area)))
 
 
-@dataclass(frozen=True, slots=True)
-class WormPathSelectionState:
-    """Mutable-search state returned immutably between path selection levels."""
-
-    best_subset: list[int]
-    best_cost: float
-    path_segment_matrix: np.ndarray
-    path_choices: np.ndarray
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class WormPathSubsetSelectionContext(WormPathWeightFields):
+def _select_worm_path_subset(
+    *,
+    costs: np.ndarray,
+    path_segment_matrix: np.ndarray,
+    segment_lengths: np.ndarray,
+    overlap_weight: float,
+    leftover_weight: float,
+    max_worms: int,
+) -> list[int]:
     """CP path coverage objective for selecting non-overlapping worm paths."""
-
-    costs: np.ndarray
-    path_segment_matrix: np.ndarray
-    segment_lengths: np.ndarray
-    max_worms: int
-
-    def select(self) -> list[int]:
-        state = WormPathSelectionState(
-            best_subset=[],
-            best_cost=float(np.sum(self.segment_lengths) * self.leftover_weight),
-            path_segment_matrix=self.path_segment_matrix.astype(int),
-            path_choices=np.eye(len(self.costs), dtype=bool),
-        )
-        for _level in range(min(self.max_worms, len(self.costs))):
-            state = self._select_one_level(state)
-            if np.prod(state.path_choices.shape) == 0:
-                break
-        return state.best_subset
-
-    def _select_one_level(
-        self, state: WormPathSelectionState
-    ) -> WormPathSelectionState:
+    best_subset: list[int] = []
+    best_cost = float(np.sum(segment_lengths) * leftover_weight)
+    level_segments = path_segment_matrix.astype(int)
+    path_choices = np.eye(len(costs), dtype=bool)
+    num_paths = len(costs)
+    for _level in range(min(max_worms, num_paths)):
         partial_costs = (
-            np.sum(self.costs[:, np.newaxis] * state.path_choices, axis=0)
+            np.sum(costs[:, np.newaxis] * path_choices, axis=0)
             + np.sum(
-                np.maximum(state.path_segment_matrix - 1, 0)
-                * self.segment_lengths[:, np.newaxis],
+                np.maximum(level_segments - 1, 0) * segment_lengths[:, np.newaxis],
                 axis=0,
             )
-            * self.overlap_weight
+            * overlap_weight
         )
         total_costs = (
             partial_costs
             + np.sum(
-                (state.path_segment_matrix == 0) * self.segment_lengths[:, np.newaxis],
+                (level_segments == 0) * segment_lengths[:, np.newaxis],
                 axis=0,
             )
-            * self.leftover_weight
+            * leftover_weight
         )
         order = np.lexsort([total_costs])
-        best_subset = state.best_subset
-        best_cost = state.best_cost
         if len(order) and total_costs[order[0]] < best_cost:
-            best_subset = np.flatnonzero(state.path_choices[:, order[0]]).tolist()
+            best_subset = np.flatnonzero(path_choices[:, order[0]]).tolist()
             best_cost = float(total_costs[order[0]])
         mask = partial_costs < best_cost
         if not np.any(mask):
-            return self._empty_state(best_subset, best_cost)
+            break
         order = order[mask[order]]
-        if len(order) * len(self.costs) > MAX_CLUSTER_PATH_SETS_CONSIDERED:
-            order = order[: 1 + MAX_CLUSTER_PATH_SETS_CONSIDERED // len(self.costs)]
-        path_segment_matrix = state.path_segment_matrix[:, order]
-        path_choices = state.path_choices[:, order]
-        i, j = np.mgrid[0 : len(self.costs), 0 : len(self.costs)]
-        disallow = i >= j
-        allowed = np.dot(disallow, path_choices) == 0
+        if len(order) * num_paths > MAX_CLUSTER_PATH_SETS_CONSIDERED:
+            order = order[: 1 + MAX_CLUSTER_PATH_SETS_CONSIDERED // num_paths]
+        level_segments = level_segments[:, order]
+        path_choices = path_choices[:, order]
+        i, j = np.mgrid[0:num_paths, 0:num_paths]
+        allowed = np.dot(i >= j, path_choices) == 0
         if not np.any(allowed):
-            return self._empty_state(best_subset, best_cost)
+            break
         i, j = np.argwhere(allowed).transpose()
-        return WormPathSelectionState(
-            best_subset=best_subset,
-            best_cost=best_cost,
-            path_segment_matrix=self.path_segment_matrix[:, i]
-            + path_segment_matrix[:, j],
-            path_choices=np.eye(len(self.costs), dtype=bool)[:, i] | path_choices[:, j],
-        )
-
-    def _empty_state(
-        self, best_subset: list[int], best_cost: float
-    ) -> WormPathSelectionState:
-        return WormPathSelectionState(
-            best_subset=best_subset,
-            best_cost=best_cost,
-            path_segment_matrix=np.zeros((len(self.costs), 0), dtype=int),
-            path_choices=np.zeros((len(self.costs), 0), dtype=bool),
-        )
+        level_segments = path_segment_matrix[:, i] + level_segments[:, j]
+        path_choices = np.eye(num_paths, dtype=bool)[:, i] | path_choices[:, j]
+        if np.prod(path_choices.shape) == 0:
+            break
+    return best_subset
 
 
 def _worm_label_outputs(
@@ -333,27 +281,20 @@ def _reconstructed_worm_pixels(
     )
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class WormShapeCostRequest(WormAngleCovarianceFields):
+def worm_shape_cost(
+    geometry: WormControlPointGeometry,
+    *,
+    mean_angles: np.ndarray,
+    inv_angles_covariance_matrix: np.ndarray,
+) -> float:
     """Mahalanobis-style CP worm shape cost for one candidate path."""
-
-    geometry: WormControlPointGeometry
-
-    @property
-    def cost(self) -> float:
-        num_control_points = len(self.geometry.control_coords)
-        if len(self.mean_angles) != num_control_points - 1:
-            return 0.0
-        expected_shape = (num_control_points - 1, num_control_points - 1)
-        if self.inv_angles_covariance_matrix.shape != expected_shape:
-            return 0.0
-        feature_vector = (
-            np.hstack((self.geometry.angles, [self.geometry.path_length]))
-            - self.mean_angles
-        )
-        return float(
-            feature_vector @ self.inv_angles_covariance_matrix @ feature_vector
-        )
-
-    def passes(self, cost_threshold: float) -> bool:
-        return self.cost < cost_threshold
+    num_control_points = len(geometry.control_coords)
+    if len(mean_angles) != num_control_points - 1:
+        return 0.0
+    expected_shape = (num_control_points - 1, num_control_points - 1)
+    if inv_angles_covariance_matrix.shape != expected_shape:
+        return 0.0
+    feature_vector = (
+        np.hstack((geometry.angles, [geometry.path_length])) - mean_angles
+    )
+    return float(feature_vector @ inv_angles_covariance_matrix @ feature_vector)
