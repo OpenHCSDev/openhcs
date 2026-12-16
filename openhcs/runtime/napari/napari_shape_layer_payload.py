@@ -56,19 +56,24 @@ def _declared_shape_label(shape_dict: ShapePayloadMap) -> int | None:
 
 
 @dataclass(frozen=True)
-class NapariShapeColorProjection:
-    """One authoritative label-to-color projection for a Shapes payload."""
+class NapariShapeLayerPayload:
+    """Native N-D Napari Shapes data assembled from streamed ROI payloads."""
 
-    cycle: list[tuple[float, float, float, float]]
-    member_colors: list[tuple[float, float, float, float]]
+    data: list[np.ndarray]
+    shape_types: list[ShapeType]
+    features: dict[str, list[object]]
+    ndim: int
+    result_metadata: dict[str, object] = field(default_factory=dict)
 
-    @classmethod
-    def from_labels(
-        cls,
-        labels: Sequence[object],
-    ) -> NapariShapeColorProjection:
-        """Build the cycle and member projection in one label-domain pass."""
-
+    @property
+    def color_projection(
+        self,
+    ) -> tuple[
+        list[tuple[float, float, float, float]],
+        list[tuple[float, float, float, float]],
+    ]:
+        """Project the payload's authoritative labels to (cycle, member_colors)."""
+        labels = self.features.get(VisualMetadataField.LABEL.value, ())
         label_order = tuple(dict.fromkeys(labels))
         golden_ratio_conjugate = 0.618033988749895
         cycle = [
@@ -83,28 +88,7 @@ class NapariShapeColorProjection:
             for label in label_order
         ]
         colors_by_label = dict(zip(label_order, cycle))
-        return cls(
-            cycle=cycle,
-            member_colors=[colors_by_label[label] for label in labels],
-        )
-
-
-@dataclass(frozen=True)
-class NapariShapeLayerPayload:
-    """Native N-D Napari Shapes data assembled from streamed ROI payloads."""
-
-    data: list[np.ndarray]
-    shape_types: list[ShapeType]
-    features: dict[str, list[object]]
-    ndim: int
-    result_metadata: dict[str, object] = field(default_factory=dict)
-
-    @property
-    def color_projection(self) -> NapariShapeColorProjection:
-        """Project the payload's authoritative labels to one color domain."""
-
-        labels = self.features.get(VisualMetadataField.LABEL.value, ())
-        return NapariShapeColorProjection.from_labels(labels)
+        return cycle, [colors_by_label[label] for label in labels]
 
     def chunks(
         self,

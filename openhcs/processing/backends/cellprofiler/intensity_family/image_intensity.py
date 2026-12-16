@@ -215,50 +215,34 @@ class MeasureImageIntensityModule(
         )
 
 
-@dataclass(frozen=True)
-class ImageIntensityPercentileSpec:
-    """Percentile calculation policy for image-intensity rows."""
-
-    enabled: bool = False
-    percentiles: tuple[int, ...] = (10, 90)
-
-    @classmethod
-    def from_options(
-        cls,
-        *,
-        calculate_percentiles: bool = False,
-        percentiles: tuple[int, ...] = (10, 90),
-    ) -> ImageIntensityPercentileSpec:
-        return cls(enabled=calculate_percentiles, percentiles=percentiles)
-
-    def __post_init__(self) -> None:
-        if any(
-            isinstance(percentile, bool)
-            or not isinstance(percentile, int)
-            or not 0 <= percentile <= 100
-            for percentile in self.percentiles
-        ):
-            raise ValueError(
-                "Image intensity percentiles must be integers from 0 to 100."
-            )
-
-    @property
-    def values(self) -> tuple[int, ...]:
-        return tuple(sorted(set(self.percentiles)))
-
-    def measurements_for(self, pixels: np.ndarray) -> dict[int, float]:
-        if not self.enabled:
-            return {}
-        parsed_percentiles = self.values
-        if pixels.size == 0:
-            return {percentile: 0.0 for percentile in parsed_percentiles}
-        if not parsed_percentiles:
-            return {}
-        percentile_results = np.percentile(pixels, parsed_percentiles)
-        return {
-            percentile: float(value)
-            for percentile, value in zip(parsed_percentiles, percentile_results)
-        }
+def _image_intensity_percentiles(
+    pixels: np.ndarray,
+    *,
+    calculate_percentiles: bool = False,
+    percentiles: tuple[int, ...] = (10, 90),
+) -> dict[int, float]:
+    """Validate percentile options and compute requested image-intensity percentiles."""
+    if any(
+        isinstance(percentile, bool)
+        or not isinstance(percentile, int)
+        or not 0 <= percentile <= 100
+        for percentile in percentiles
+    ):
+        raise ValueError(
+            "Image intensity percentiles must be integers from 0 to 100."
+        )
+    if not calculate_percentiles:
+        return {}
+    parsed_percentiles = tuple(sorted(set(percentiles)))
+    if not parsed_percentiles:
+        return {}
+    if pixels.size == 0:
+        return {percentile: 0.0 for percentile in parsed_percentiles}
+    percentile_results = np.percentile(pixels, parsed_percentiles)
+    return {
+        percentile: float(value)
+        for percentile, value in zip(parsed_percentiles, percentile_results)
+    }
 
 
 @dataclass(frozen=True)
@@ -282,12 +266,20 @@ class ImageIntensityMeasurement(
 
     @classmethod
     def from_pixels(
-        cls, pixels: np.ndarray, *, percentile_spec: ImageIntensityPercentileSpec
+        cls,
+        pixels: np.ndarray,
+        *,
+        calculate_percentiles: bool = False,
+        percentiles: tuple[int, ...] = (10, 90),
     ) -> ImageIntensityMeasurement:
         """Build the authoritative image-intensity measurement row."""
         pixels = pixels[np.isfinite(pixels)]
         pixel_count = pixels.size
-        percentile_dict = percentile_spec.measurements_for(pixels)
+        percentile_dict = _image_intensity_percentiles(
+            pixels,
+            calculate_percentiles=calculate_percentiles,
+            percentiles=percentiles,
+        )
         if pixel_count == 0:
             pixel_sum = 0.0
             pixel_mean = 0.0
@@ -340,10 +332,8 @@ def measure_image_intensity(
     image_array = np.asarray(image)
     measurements = ImageIntensityMeasurement.from_pixels(
         image_array.flatten(),
-        percentile_spec=ImageIntensityPercentileSpec.from_options(
-            calculate_percentiles=calculate_percentiles,
-            percentiles=percentiles,
-        ),
+        calculate_percentiles=calculate_percentiles,
+        percentiles=percentiles,
     )
     return (
         image_array,
@@ -384,10 +374,8 @@ def measure_image_intensity_objects(
         )
     measurements = ImageIntensityMeasurement.from_pixels(
         image_array[label_array > 0].flatten(),
-        percentile_spec=ImageIntensityPercentileSpec.from_options(
-            calculate_percentiles=calculate_percentiles,
-            percentiles=percentiles,
-        ),
+        calculate_percentiles=calculate_percentiles,
+        percentiles=percentiles,
     )
     return (
         image_array,

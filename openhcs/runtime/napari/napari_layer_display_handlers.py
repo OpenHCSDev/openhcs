@@ -37,7 +37,6 @@ from openhcs.runtime.napari.napari_layer_kinds import (
     NapariPointsLayer,
 )
 from openhcs.runtime.napari.napari_shape_layer_payload import (
-    NapariShapeColorProjection,
     NapariShapeLayerPayload,
     VisualMetadataField,
 )
@@ -189,7 +188,8 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
     request: NapariLayerDisplayRequest
     payload: NapariShapeLayerPayload
     chunks: tuple[NapariShapeLayerPayload, ...]
-    color_projection: NapariShapeColorProjection
+    color_cycle: list[tuple[float, float, float, float]]
+    member_colors: list[tuple[float, float, float, float]]
     common_layer_kwargs: dict[str, LayerKwargValue]
     next_chunk_index: int = 0
     next_member_index: int = 0
@@ -201,7 +201,7 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
 
         chunk = self.chunks[self.next_chunk_index]
         next_member_index = self.next_member_index + len(chunk.data)
-        member_colors = self.color_projection.member_colors[
+        member_colors = self.member_colors[
             self.next_member_index : next_member_index
         ]
         if self.layer is None:
@@ -248,8 +248,8 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
         if self.layer is None:
             raise RuntimeError("Napari Shapes display completed without a layer.")
         self.layer.features = self.payload.features
-        self.layer.edge_color_cycle = self.color_projection.cycle
-        self.layer.face_color_cycle = self.color_projection.cycle
+        self.layer.edge_color_cycle = self.color_cycle
+        self.layer.face_color_cycle = self.color_cycle
         if self.layer.edge_color_mode != "cycle":
             self.layer.edge_color_mode = "cycle"
         if self.layer.face_color_mode != "cycle":
@@ -298,7 +298,7 @@ class NapariShapesLayerDisplayHandler(NapariSelectablePresentationRetention):
             axis_projection=presentation.projection,
             aggregate_axis_bindings=presentation.aggregate_axis_bindings,
         ).align_display_axes(presentation)
-        color_projection = shape_payload.color_projection
+        color_cycle, member_colors = shape_payload.color_projection
         chunks = shape_payload.chunks(
             max_shape_count=self.MAX_SHAPES_PER_WORK_UNIT,
             max_vertex_count=self.MAX_VERTICES_PER_WORK_UNIT,
@@ -313,8 +313,8 @@ class NapariShapesLayerDisplayHandler(NapariSelectablePresentationRetention):
             )
 
         layer_kwargs: dict[str, LayerKwargValue] = {
-            "edge_color_cycle": color_projection.cycle,
-            "face_color_cycle": color_projection.cycle,
+            "edge_color_cycle": color_cycle,
+            "face_color_cycle": color_cycle,
             "opacity": 0.7,
             "ndim": shape_payload.ndim,
             "visible": False,
@@ -328,7 +328,8 @@ class NapariShapesLayerDisplayHandler(NapariSelectablePresentationRetention):
             request=request,
             payload=shape_payload,
             chunks=chunks,
-            color_projection=color_projection,
+            color_cycle=color_cycle,
+            member_colors=member_colors,
             common_layer_kwargs=layer_kwargs,
         )
 

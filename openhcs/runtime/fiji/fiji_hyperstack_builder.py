@@ -11,10 +11,9 @@ from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.fiji.fiji_batch_dispatch import FijiViewerServerHost
 from openhcs.runtime.fiji.fiji_dimension_overlays import FijiDimensionOverlayController
 from openhcs.runtime.fiji.fiji_image_stacks import (
-    FijiImageIntensityRange,
-    FijiImageItemCollection,
     FijiImageStackBuilder,
     extract_2d_plane,
+    fiji_image_intensity_range,
     fiji_target_spatial_shape,
     pad_plane_to_shape,
 )
@@ -93,9 +92,9 @@ class FijiHyperstackBuilder:
         """Incrementally replace slices in an existing hyperstack or rebuild on dimension growth."""
         window = self._server.windows.state(window_key)
         existing_images = window.image_list()
-        existing_collection = FijiImageItemCollection.from_images(existing_images)
-        new_collection = FijiImageItemCollection.from_images(new_images)
-        existing_lookup = existing_collection.coordinate_payload_lookup(coordinates)
+        existing_lookup = {
+            coordinates.key(item.metadata): item for item in existing_images
+        }
 
         stack = existing_imp.getStack()
         stack_width = stack.getWidth()
@@ -109,7 +108,7 @@ class FijiHyperstackBuilder:
         ).collect(existing_images)
 
         new_coords_added = []
-        for item in new_collection.items:
+        for item in new_images:
             coord = coordinates.key(item.metadata)
             if coord not in existing_lookup:
                 new_coords_added.append(coord)
@@ -121,7 +120,7 @@ class FijiHyperstackBuilder:
         )
         spatial_dimensions_changed = False
         if not dimensions_changed:
-            for item in new_collection.items:
+            for item in new_images:
                 np_data = extract_2d_plane(item.data)
                 height, width = np_data.shape[-2:]
                 if height > stack_height or width > stack_width:
@@ -139,7 +138,7 @@ class FijiHyperstackBuilder:
                 width=stack_width,
                 height=stack_height,
             )
-            for item in new_collection.items:
+            for item in new_images:
                 np_data = extract_2d_plane(item.data)
                 np_data = pad_plane_to_shape(
                     np_data,
@@ -264,11 +263,11 @@ class FijiHyperstackBuilder:
         logger.info(
             f"🔬 FIJI SERVER: Calculating global min/max from {len(all_images)} images"
         )
-        intensity_range = FijiImageIntensityRange.from_images(all_images)
+        min_intensity, max_intensity = fiji_image_intensity_range(all_images)
         logger.info(
             "🔬 FIJI SERVER: Global min/max: %s - %s",
-            intensity_range.minimum,
-            intensity_range.maximum,
+            min_intensity,
+            max_intensity,
         )
 
         stack = FijiImageStackBuilder.from_images(
@@ -280,7 +279,7 @@ class FijiHyperstackBuilder:
 
         ImagePlus = sj.jimport("ij.ImagePlus")
         imp = ImagePlus(window_key, stack)
-        imp.setDisplayRange(intensity_range.minimum, intensity_range.maximum)
+        imp.setDisplayRange(min_intensity, max_intensity)
         imp = self._convert_to_hyperstack(imp, coordinates, window_key)
 
         logger.info(

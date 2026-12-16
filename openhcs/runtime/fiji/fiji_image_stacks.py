@@ -15,32 +15,6 @@ from openhcs.runtime.fiji.fiji_wire_models import (
 from openhcs.runtime.fiji.fiji_wire_payloads import FijiImagePayload
 
 
-@dataclass(frozen=True)
-class FijiImageItemCollection:
-    """Typed collection of Fiji image item payloads."""
-
-    items: tuple[FijiImagePayload, ...]
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiImageItemCollection:
-        return cls(tuple(images))
-
-    def coordinate_payload_lookup(
-        self,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> dict[FijiCoordinateKey, FijiImagePayload]:
-        return {coordinates.key(item.metadata): item for item in self.items}
-
-    def coordinate_data_lookup(
-        self,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> dict[FijiCoordinateKey, np.ndarray]:
-        return {coordinates.key(item.metadata): item.data for item in self.items}
-
-
 def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
     """Extract a 2D plane from a 2D or 3D Fiji image array."""
     if np_data.ndim == 3:
@@ -73,7 +47,7 @@ def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, 
     """Compute the maximum (height, width) across Fiji image payloads."""
     max_height = 0
     max_width = 0
-    for image in FijiImageItemCollection.from_images(images).items:
+    for image in images:
         height, width = extract_2d_plane(image.data).shape[-2:]
         max_height = max(max_height, height)
         max_width = max(max_width, width)
@@ -100,9 +74,9 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
     ) -> FijiImageStackBuilder:
         """Build a stack builder directly from raw image items and hyperstack coordinates."""
         return cls(
-            image_planes=FijiImageItemCollection.from_images(
-                images
-            ).coordinate_data_lookup(coordinates),
+            image_planes={
+                coordinates.key(item.metadata): item.data for item in images
+            },
             coordinates=coordinates,
             width=width,
             height=height,
@@ -185,22 +159,14 @@ class FijiImageStackBuilder(SpatialExtentYXFields):
         return ShortProcessor(self.width, self.height)
 
 
-@dataclass(frozen=True)
-class FijiImageIntensityRange:
-    """Global display range across typed Fiji image payloads."""
-
-    minimum: float
-    maximum: float
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiImageIntensityRange:
-        minimum = float("inf")
-        maximum = float("-inf")
-        for image in FijiImageItemCollection.from_images(images).items:
-            plane = extract_2d_plane(image.data)
-            minimum = min(minimum, float(np.min(plane)))
-            maximum = max(maximum, float(np.max(plane)))
-        return cls(minimum=minimum, maximum=maximum)
+def fiji_image_intensity_range(
+    images: Sequence[FijiImagePayload],
+) -> tuple[float, float]:
+    """Compute global (min, max) display range across typed Fiji image payloads."""
+    minimum = float("inf")
+    maximum = float("-inf")
+    for image in images:
+        plane = extract_2d_plane(image.data)
+        minimum = min(minimum, float(np.min(plane)))
+        maximum = max(maximum, float(np.max(plane)))
+    return minimum, maximum

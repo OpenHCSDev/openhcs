@@ -282,124 +282,8 @@ def _positive_label_mean_area(labels: np.ndarray) -> tuple[int, float]:
     return (int(positive_areas.size), float(np.mean(positive_areas)))
 
 
-@dataclass(frozen=True)
-class TertiaryLabelPlane:
-    """Shared 2-D label plane and positive-label count for tertiary segmentation."""
-
-    plane: np.ndarray
-
-    @property
-    def object_count(self) -> int:
-        return int(np.count_nonzero(np.bincount(np.asarray(self.plane).ravel())[1:]))
-
-
-@dataclass(frozen=True)
-class TertiaryPrimaryMaskPlane(TertiaryLabelPlane):
-    """Primary-object label plane as the mask authority for tertiary segmentation."""
-
-    def retained_secondary_mask(
-        self, *, shrink_primary: bool, outline_backend_provider: BackendProviderInput
-    ) -> np.ndarray:
-        if not shrink_primary:
-            return self.plane == 0
-        primary_outline = ObjectOutlineBackendStrategy.for_memory_type(
-            backend_provider=outline_backend_provider
-        ).outline(self.plane)
-        return np.logical_or(self.plane == 0, primary_outline > 0)
-
-
-@dataclass(frozen=True)
-class TertiarySecondaryRegionPlane(TertiaryLabelPlane):
-    """Secondary-object label plane that supplies tertiary region identities."""
-
-    def initial_tertiary_labels(self) -> np.ndarray:
-        return self.plane.copy()
-
-
-@dataclass(frozen=True)
-class TertiaryObjectInputs:
-    """Dense aligned label inputs and source payloads for tertiary segmentation."""
-
-    secondary_source: ObjectLabelSource
-    primary_plane: TertiaryPrimaryMaskPlane
-    region_labels: TertiarySecondaryRegionPlane
-
-    @classmethod
-    def from_labels(
-        cls, primary_labels: ObjectLabelValue, secondary_labels: ObjectLabelValue
-    ) -> TertiaryObjectInputs:
-        if not isinstance(primary_labels, ObjectLabelValue) or not isinstance(
-            secondary_labels, ObjectLabelValue
-        ):
-            raise TypeError(
-                "IdentifyTertiaryObjects requires runtime-projected ObjectLabelValue inputs."
-            )
-        aligned_values, _adapters = SourceSpatialDomainAdapter.aligned_values(
-            (primary_labels, secondary_labels)
-        )
-        primary_label_plane, secondary_label_plane = aligned_values
-        primary_label_plane = np.asarray(primary_label_plane, dtype=np.int32)
-        secondary_label_plane = np.asarray(secondary_label_plane, dtype=np.int32)
-        if primary_label_plane.ndim != 2 or secondary_label_plane.ndim != 2:
-            raise ValueError(
-                "IdentifyTertiaryObjects requires runtime-projected 2-D label planes."
-            )
-        if primary_label_plane.shape != secondary_label_plane.shape:
-            raise ValueError(
-                f"Primary and secondary label shapes must match. Got {primary_label_plane.shape} vs {secondary_label_plane.shape}"
-            )
-        return cls(
-            secondary_source=secondary_labels,
-            primary_plane=TertiaryPrimaryMaskPlane(primary_label_plane),
-            region_labels=TertiarySecondaryRegionPlane(secondary_label_plane),
-        )
-
-    def restore_secondary_labels(self, labels: np.ndarray) -> np.ndarray:
-        """Return derived labels in the secondary object's native XY domain."""
-        adapter = SourceSpatialDomainAdapter.for_value(self.secondary_source)
-        if adapter is None:
-            raise TypeError(
-                "IdentifyTertiaryObjects requires a registered source-spatial "
-                "adapter for its secondary object labels."
-            )
-        return np.asarray(
-            adapter.extract_source_array(
-                labels,
-                spatial_axes_yx=adapter.spatial_axes_yx,
-            )
-        )
-
-
-def _segment_tertiary_objects(
-    inputs: TertiaryObjectInputs,
-    *,
-    shrink_primary: bool,
-    outline_backend_provider: BackendProviderInput,
-) -> np.ndarray:
-    """Apply IdentifyTertiaryObjects segmentation policy."""
-    tertiary_labels = inputs.region_labels.initial_tertiary_labels()
-    primary_mask = inputs.primary_plane.retained_secondary_mask(
-        shrink_primary=shrink_primary,
-        outline_backend_provider=outline_backend_provider,
-    )
-    tertiary_labels[~primary_mask] = 0
-    return tertiary_labels
-
-
-def _tertiary_object_stats(
-    inputs: TertiaryObjectInputs,
-    tertiary_labels: np.ndarray,
-    *,
-    slice_index: int = 0,
-) -> TertiaryObjectStats:
-    object_count, mean_area = _positive_label_mean_area(tertiary_labels)
-    return TertiaryObjectStats(
-        slice_index=slice_index,
-        object_count=object_count,
-        mean_area=float(mean_area),
-        primary_parent_count=inputs.primary_plane.object_count,
-        secondary_parent_count=inputs.region_labels.object_count,
-    )
+def _positive_label_count(plane: np.ndarray) -> int:
+    return int(np.count_nonzero(np.bincount(np.asarray(plane).ravel())[1:]))
 
 
 @numpy(contract=Pure2DContract)
@@ -425,29 +309,72 @@ def identify_tertiary_objects(
         primary_labels: Inner object labels removed from each corresponding
             secondary object.
     """
-    inputs = TertiaryObjectInputs.from_labels(primary_labels, secondary_labels)
-    tertiary_labels = _segment_tertiary_objects(
-        inputs,
-        shrink_primary=shrink_primary,
-        outline_backend_provider=outline_backend_provider,
+    if not isinstance(primary_labels, ObjectLabelValue) or not isinstance(
+        secondary_labels, ObjectLabelValue
+    ):
+        raise TypeError(
+            "IdentifyTertiaryObjects requires runtime-projected ObjectLabelValue inputs."
+        )
+    aligned_values, _adapters = SourceSpatialDomainAdapter.aligned_values(
+        (primary_labels, secondary_labels)
     )
-    output_labels = inputs.restore_secondary_labels(tertiary_labels)
+    primary_plane = np.asarray(aligned_values[0], dtype=np.int32)
+    secondary_plane = np.asarray(aligned_values[1], dtype=np.int32)
+    if primary_plane.ndim != 2 or secondary_plane.ndim != 2:
+        raise ValueError(
+            "IdentifyTertiaryObjects requires runtime-projected 2-D label planes."
+        )
+    if primary_plane.shape != secondary_plane.shape:
+        raise ValueError(
+            f"Primary and secondary label shapes must match. Got {primary_plane.shape} vs {secondary_plane.shape}"
+        )
+
+    tertiary_labels = secondary_plane.copy()
+    if shrink_primary:
+        primary_outline = ObjectOutlineBackendStrategy.for_memory_type(
+            backend_provider=outline_backend_provider
+        ).outline(primary_plane)
+        primary_mask = np.logical_or(primary_plane == 0, primary_outline > 0)
+    else:
+        primary_mask = primary_plane == 0
+    tertiary_labels[~primary_mask] = 0
+
+    adapter = SourceSpatialDomainAdapter.for_value(secondary_labels)
+    if adapter is None:
+        raise TypeError(
+            "IdentifyTertiaryObjects requires a registered source-spatial "
+            "adapter for its secondary object labels."
+        )
+    output_labels = np.asarray(
+        adapter.extract_source_array(
+            tertiary_labels,
+            spatial_axes_yx=adapter.spatial_axes_yx,
+        )
+    )
     tertiary_output = object_label_value_with_dense_labels(
-        inputs.secondary_source,
+        secondary_labels,
         output_labels,
         domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
         representation=ObjectLabelRepresentation.DENSE_LABELS,
     )
+    object_count, mean_area = _positive_label_mean_area(tertiary_labels)
+    stats = TertiaryObjectStats(
+        slice_index=0,
+        object_count=object_count,
+        mean_area=float(mean_area),
+        primary_parent_count=_positive_label_count(primary_plane),
+        secondary_parent_count=_positive_label_count(secondary_plane),
+    )
     return (
         image,
-        object_label_parent_child_payload(inputs.region_labels.plane, tertiary_labels),
+        object_label_parent_child_payload(secondary_plane, tertiary_labels),
         object_label_parent_child_payload(
-            inputs.primary_plane.plane,
+            primary_plane,
             tertiary_labels,
-            child_region_labels=inputs.region_labels.plane,
+            child_region_labels=secondary_plane,
         ),
         DataclassMeasurementColumnarRows(
-            (_tertiary_object_stats(inputs, tertiary_labels),),
+            (stats,),
             row_type=TertiaryObjectStats,
         ),
         tertiary_output,
