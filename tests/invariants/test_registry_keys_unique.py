@@ -12,11 +12,6 @@ from pathlib import Path
 
 from arraypipe.config.streaming_config_base import StreamingConfig
 
-import openhcs
-from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
-    ExcludeMode,
-    MaximaInputStrategy,
-)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -99,17 +94,6 @@ def test_no_openhcs_module_writes_a_family_registry_directly() -> None:
     assert offenders == []
 
 
-def test_every_exclude_mode_has_its_own_maxima_input_strategy() -> None:
-    strategy_types = {
-        mode: type(MaximaInputStrategy.for_enum_member(mode)) for mode in ExcludeMode
-    }
-
-    assert len(set(strategy_types.values())) == len(ExcludeMode)
-    assert all(
-        strategy_type.exclude_mode is mode for mode, strategy_type in strategy_types.items()
-    )
-
-
 def test_streaming_config_registry_holds_the_declared_lazy_replacement() -> None:
     for viewer_family, config_type in StreamingConfig.__registry__.items():
         replaced = vars(config_type)["__replaces_registered__"]
@@ -145,18 +129,6 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
     assert to_jsonable(Survey.Site) == to_jsonable(Microscopy.Site) == "site"
     assert to_jsonable(Ungrouped) == "none"
     assert not hasattr(GroupingDeclaration, "__registry__")
-
-
-def test_mask_and_object_maxima_strategies_are_registered_under_their_own_modes() -> None:
-    from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
-        MaskMaximaInputStrategy,
-        ObjectMaximaInputStrategy,
-    )
-
-    registry = MaximaInputStrategy.__registry__
-
-    assert registry[ExcludeMode.MASK.value] is MaskMaximaInputStrategy
-    assert registry[ExcludeMode.OBJECTS.value] is ObjectMaximaInputStrategy
 
 
 def test_same_named_feature_templates_of_two_modules_are_both_registered() -> None:

@@ -21,7 +21,6 @@ from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofi
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_display import (
     TrackingDisplayMode,
-    TrackingImageDisplayStrategy,
 )
 
 TrackingObjectFrameKey = tuple[int, int]
@@ -131,10 +130,9 @@ class TrackObjectsResult(RuntimeOutputBundle):
             raise ValueError("TrackObjects requires a declared 3-D timepoint stack.")
         output_image = image
         if save_color_coded_image:
-            display = TrackingImageDisplayStrategy.for_enum_member(display_mode)
             rendered = np.stack(
                 tuple(
-                    display.render_frame(
+                    display_mode.render_frame(
                         frame,
                         np.array(
                             [row.label for row in frame_result.object_rows],

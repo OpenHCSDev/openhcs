@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
@@ -24,7 +23,6 @@ from arraypipe.pipeline.function_contracts import (
     required_axis_roles,
 )
 from arraypipe.steps.function_runtime import RuntimeCallableKwargs
-from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -127,6 +125,60 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
                     channels=self.indexed_channels_for(),
                 )
             return GrayToColorModule.stack_scheme_kwargs(module, binder, scheme=self)
+
+        def run(self, request: GrayToColorRequest) -> np.ndarray:
+            """Execute one GrayToColor request for this color scheme."""
+            scheme_cls = GrayToColorModule.Scheme
+            image = request.image
+            if self is scheme_cls.STACK:
+                return np.transpose(image, (1, 2, 0)).astype(np.float32)
+            height, width = (image.shape[1], image.shape[2])
+            if self is scheme_cls.RGB:
+                red_img = _channel_or_black(image, request.red_channel, height, width, request.rescale_intensity)
+                green_img = _channel_or_black(image, request.green_channel, height, width, request.rescale_intensity)
+                blue_img = _channel_or_black(image, request.blue_channel, height, width, request.rescale_intensity)
+                rgb_image = np.dstack(
+                    [
+                        red_img * request.red_weight,
+                        green_img * request.green_weight,
+                        blue_img * request.blue_weight,
+                    ]
+                )
+                return _final_rgb(rgb_image, request.rescale_intensity)
+            if self is scheme_cls.CMYK:
+                cyan_img = _channel_or_black(image, request.cyan_channel, height, width, request.rescale_intensity)
+                magenta_img = _channel_or_black(image, request.magenta_channel, height, width, request.rescale_intensity)
+                yellow_img = _channel_or_black(image, request.yellow_channel, height, width, request.rescale_intensity)
+                gray_img = _channel_or_black(image, request.gray_channel, height, width, request.rescale_intensity)
+                rgb_image = np.zeros((height, width, 3), dtype=np.float64)
+                rgb_image[:, :, 1] += cyan_img * request.cyan_weight * 0.5
+                rgb_image[:, :, 2] += cyan_img * request.cyan_weight * 0.5
+                rgb_image[:, :, 0] += magenta_img * request.magenta_weight * 0.5
+                rgb_image[:, :, 2] += magenta_img * request.magenta_weight * 0.5
+                rgb_image[:, :, 0] += yellow_img * request.yellow_weight * 0.5
+                rgb_image[:, :, 1] += yellow_img * request.yellow_weight * 0.5
+                rgb_image[:, :, 0] += gray_img * request.gray_weight * (1.0 / 3.0)
+                rgb_image[:, :, 1] += gray_img * request.gray_weight * (1.0 / 3.0)
+                rgb_image[:, :, 2] += gray_img * request.gray_weight * (1.0 / 3.0)
+                return _final_rgb(rgb_image, request.rescale_intensity)
+            if self is scheme_cls.COMPOSITE:
+                colors = list(request.channel_colors) or [
+                    _DEFAULT_COMPOSITE_COLORS[index % len(_DEFAULT_COMPOSITE_COLORS)]
+                    for index in range(image.shape[0])
+                ]
+                weights = list(request.channel_weights) or [1.0] * image.shape[0]
+                rgb_image = np.zeros((height, width, 3), dtype=np.float64)
+                for index in range(image.shape[0]):
+                    channel_img = image[index].astype(np.float64)
+                    if request.rescale_intensity:
+                        channel_img = _rescale_positive_channel(channel_img)
+                    red, green, blue = coerce_rgb_color(colors[index])
+                    weight = weights[index]
+                    rgb_image[:, :, 0] += channel_img * red * weight
+                    rgb_image[:, :, 1] += channel_img * green * weight
+                    rgb_image[:, :, 2] += channel_img * blue * weight
+                return _final_rgb(rgb_image, request.rescale_intensity)
+            raise ValueError(f"Unsupported GrayToColor scheme: {self.value!r}")
 
     @dataclass(frozen=True, slots=True)
     class IndexedChannel:
@@ -537,135 +589,38 @@ class GrayToColorRequest:
         object.__setattr__(self, "channel_weights", tuple(self.channel_weights))
 
 
-class GrayToColorSchemeRunner(ABC, metaclass=AutoRegisterMeta):
-    """Nominal closed family for GrayToColor scheme dispatch."""
-
-    __registry_key__ = "scheme_literal"
-    __skip_if_no_key__ = True
-    scheme_literal: ClassVar[str | None] = None
-
-    @classmethod
-    def for_scheme(cls, scheme: GrayToColorModule.Scheme) -> GrayToColorSchemeRunner:
-        runner_type = cls.__registry__.get(scheme.value)
-        if runner_type is None:
-            raise ValueError(f"Unsupported GrayToColor scheme: {scheme.value!r}")
-        return runner_type()
-
-    @abstractmethod
-    def run(self, request: GrayToColorRequest) -> np.ndarray:
-        """Execute one GrayToColor request for the scheme owned by this runner."""
-
-    def channel_or_black(
-        self, image: np.ndarray, channel_index: int, height: int, width: int
-    ) -> np.ndarray:
-        if channel_index < 0 or channel_index >= image.shape[0]:
-            return np.zeros((height, width), dtype=np.float64)
-        return image[channel_index].astype(np.float64)
-
-    def rescale_positive_channel(self, channel: np.ndarray) -> np.ndarray:
-        maximum = np.max(channel)
-        if maximum > 0:
-            return channel / maximum
-        return channel
-
-    def final_rgb(
-        self, rgb_image: np.ndarray, request: GrayToColorRequest
-    ) -> np.ndarray:
-        if request.rescale_intensity:
-            rgb_image = np.clip(rgb_image, 0, 1)
-        return rgb_image.astype(np.float32)
+_DEFAULT_COMPOSITE_COLORS: tuple[str, ...] = (
+    "#ff0000",
+    "#00ff00",
+    "#0000ff",
+    "#808000",
+    "#800080",
+    "#008080",
+)
 
 
-class RGBGrayToColorRunner(GrayToColorSchemeRunner):
-    scheme_literal = GrayToColorModule.Scheme.RGB.value
-
-    def run(self, request: GrayToColorRequest) -> np.ndarray:
-        image = request.image
-        height, width = (image.shape[1], image.shape[2])
-        red_img = self.channel_or_black(image, request.red_channel, height, width)
-        green_img = self.channel_or_black(image, request.green_channel, height, width)
-        blue_img = self.channel_or_black(image, request.blue_channel, height, width)
-        if request.rescale_intensity:
-            red_img = self.rescale_positive_channel(red_img)
-            green_img = self.rescale_positive_channel(green_img)
-            blue_img = self.rescale_positive_channel(blue_img)
-        rgb_image = np.dstack(
-            [
-                red_img * request.red_weight,
-                green_img * request.green_weight,
-                blue_img * request.blue_weight,
-            ]
-        )
-        return self.final_rgb(rgb_image, request)
+def _rescale_positive_channel(channel: np.ndarray) -> np.ndarray:
+    maximum = np.max(channel)
+    return channel / maximum if maximum > 0 else channel
 
 
-class CMYKGrayToColorRunner(GrayToColorSchemeRunner):
-    scheme_literal = GrayToColorModule.Scheme.CMYK.value
-
-    def run(self, request: GrayToColorRequest) -> np.ndarray:
-        image = request.image
-        height, width = (image.shape[1], image.shape[2])
-        cyan_img = self.channel_or_black(image, request.cyan_channel, height, width)
-        magenta_img = self.channel_or_black(
-            image, request.magenta_channel, height, width
-        )
-        yellow_img = self.channel_or_black(image, request.yellow_channel, height, width)
-        gray_img = self.channel_or_black(image, request.gray_channel, height, width)
-        if request.rescale_intensity:
-            cyan_img = self.rescale_positive_channel(cyan_img)
-            magenta_img = self.rescale_positive_channel(magenta_img)
-            yellow_img = self.rescale_positive_channel(yellow_img)
-            gray_img = self.rescale_positive_channel(gray_img)
-        rgb_image = np.zeros((height, width, 3), dtype=np.float64)
-        rgb_image[:, :, 1] += cyan_img * request.cyan_weight * 0.5
-        rgb_image[:, :, 2] += cyan_img * request.cyan_weight * 0.5
-        rgb_image[:, :, 0] += magenta_img * request.magenta_weight * 0.5
-        rgb_image[:, :, 2] += magenta_img * request.magenta_weight * 0.5
-        rgb_image[:, :, 0] += yellow_img * request.yellow_weight * 0.5
-        rgb_image[:, :, 1] += yellow_img * request.yellow_weight * 0.5
-        rgb_image[:, :, 0] += gray_img * request.gray_weight * (1.0 / 3.0)
-        rgb_image[:, :, 1] += gray_img * request.gray_weight * (1.0 / 3.0)
-        rgb_image[:, :, 2] += gray_img * request.gray_weight * (1.0 / 3.0)
-        return self.final_rgb(rgb_image, request)
+def _channel_or_black(
+    image: np.ndarray,
+    channel_index: int,
+    height: int,
+    width: int,
+    rescale_intensity: bool,
+) -> np.ndarray:
+    if channel_index < 0 or channel_index >= image.shape[0]:
+        return np.zeros((height, width), dtype=np.float64)
+    channel = image[channel_index].astype(np.float64)
+    return _rescale_positive_channel(channel) if rescale_intensity else channel
 
 
-class StackGrayToColorRunner(GrayToColorSchemeRunner):
-    scheme_literal = GrayToColorModule.Scheme.STACK.value
-
-    def run(self, request: GrayToColorRequest) -> np.ndarray:
-        return np.transpose(request.image, (1, 2, 0)).astype(np.float32)
-
-
-class CompositeGrayToColorRunner(GrayToColorSchemeRunner):
-    scheme_literal = GrayToColorModule.Scheme.COMPOSITE.value
-    default_colors: ClassVar[tuple[str, ...]] = (
-        "#ff0000",
-        "#00ff00",
-        "#0000ff",
-        "#808000",
-        "#800080",
-        "#008080",
-    )
-
-    def run(self, request: GrayToColorRequest) -> np.ndarray:
-        image = request.image
-        colors = list(request.channel_colors) or [
-            self.default_colors[index % len(self.default_colors)]
-            for index in range(image.shape[0])
-        ]
-        weights = list(request.channel_weights) or [1.0] * image.shape[0]
-        height, width = (image.shape[1], image.shape[2])
-        rgb_image = np.zeros((height, width, 3), dtype=np.float64)
-        for index in range(image.shape[0]):
-            channel_img = image[index].astype(np.float64)
-            if request.rescale_intensity:
-                channel_img = self.rescale_positive_channel(channel_img)
-            red, green, blue = coerce_rgb_color(colors[index])
-            weight = weights[index]
-            rgb_image[:, :, 0] += channel_img * red * weight
-            rgb_image[:, :, 1] += channel_img * green * weight
-            rgb_image[:, :, 2] += channel_img * blue * weight
-        return self.final_rgb(rgb_image, request)
+def _final_rgb(rgb_image: np.ndarray, rescale_intensity: bool) -> np.ndarray:
+    if rescale_intensity:
+        rgb_image = np.clip(rgb_image, 0, 1)
+    return rgb_image.astype(np.float32)
 
 
 @creates_payload_axis(ColourAxis)
@@ -732,7 +687,7 @@ def gray_to_color(
         channel_colors=channel_colors,
         channel_weights=channel_weights,
     )
-    output = GrayToColorSchemeRunner.for_scheme(scheme).run(request)
+    output = scheme.run(request)
     metadata = image.metadata
 
     parent_image, output_metadata = metadata.plane_axis.gray_to_color_parent_image(

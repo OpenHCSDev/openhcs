@@ -14,19 +14,16 @@ from arraypipe.callable.processing_contracts import (
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 
 from arraypipe.memory.decorators import numpy
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
-from typing import Annotated, ClassVar
-from metaclass_registry import AutoRegisterMeta
+from typing import Annotated
 import numpy as np
 import scipy.ndimage
 from skimage.feature import peak_local_max
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -57,6 +54,14 @@ class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     MASK = "mask"
     OBJECTS = "objects"
 
+    def effective_image(self, image: np.ndarray) -> np.ndarray:
+        """Return the effective image for peak detection."""
+        if self is ExcludeMode.THRESHOLD:
+            return image.copy()
+        intensity_image = image[0].copy()
+        intensity_image[~image[1].astype(bool)] = 0
+        return intensity_image
+
 
 ExcludeMode.THRESHOLD.cellprofiler_literals = ("Threshold",)
 ExcludeMode.MASK.cellprofiler_literals = ("Mask",)
@@ -82,7 +87,7 @@ def _detect_maxima(
     label_maxima: bool,
 ) -> tuple[np.ndarray, MaximaResult]:
     """Detect local maxima after applying the CP exclusion strategy."""
-    effective_image = MaximaInputStrategy.for_enum_member(exclude_mode).image(image)
+    effective_image = exclude_mode.effective_image(image)
     threshold_abs = min_intensity if min_intensity > 0 else None
     maxima_coords = peak_local_max(
         effective_image, min_distance=min_distance, threshold_abs=threshold_abs
@@ -101,41 +106,6 @@ def _detect_maxima(
             threshold_used=threshold_abs if threshold_abs is not None else 0.0,
         ),
     )
-
-
-class MaximaInputStrategy(
-    EnumKeyedStrategyMixin[ExcludeMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Build the effective maxima source image for one CP exclusion mode."""
-
-    __registry_key__ = "exclude_mode_label"
-    __enum_member_attr__ = "exclude_mode"
-    exclude_mode: ClassVar[ExcludeMode | None] = None
-    exclude_mode_label: ClassVar[str | None] = None
-
-    @abstractmethod
-    def image(self, image: np.ndarray) -> np.ndarray:
-        """Return the effective image for peak detection."""
-
-
-class ThresholdMaximaInputStrategy(MaximaInputStrategy):
-    exclude_mode = ExcludeMode.THRESHOLD
-
-    def image(self, image: np.ndarray) -> np.ndarray:
-        return image.copy()
-
-
-class MaskMaximaInputStrategy(MaximaInputStrategy):
-    exclude_mode = ExcludeMode.MASK
-
-    def image(self, image: np.ndarray) -> np.ndarray:
-        intensity_image = image[0].copy()
-        intensity_image[~image[1].astype(bool)] = 0
-        return intensity_image
-
-
-class ObjectMaximaInputStrategy(MaskMaximaInputStrategy):
-    exclude_mode = ExcludeMode.OBJECTS
 
 
 @numpy(contract=Pure2DContract)
@@ -300,11 +270,7 @@ class FindMaximaModule(
 
 __all__ = public_names_from_objects(
     ExcludeMode,
-    MaskMaximaInputStrategy,
-    MaximaInputStrategy,
     MaximaResult,
-    ObjectMaximaInputStrategy,
-    ThresholdMaximaInputStrategy,
     find_maxima,
     find_maxima_with_mask,
 )

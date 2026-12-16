@@ -97,7 +97,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_backend import (
     TrackingMethod,
-    TrackObjectsMethodStrategy,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_display import (
     TrackingDisplayMode,
@@ -344,7 +343,7 @@ class TrackObjectsModule(
             TrackingMethod,
             required_setting_value(module, cls.tracking_method_setting),
         )
-        TrackObjectsMethodStrategy.require_supported_method(method)
+        method.require_supported()
         return method
 
     @classmethod
@@ -701,7 +700,6 @@ def track_objects(
     )
     label_frames = _label_frames(labels)
     tracking_state = _initial_tracking_state()
-    tracking_strategy = TrackObjectsMethodStrategy.for_method(tracking_method)
     frame_results: TrackingFrameResults = []
     relationship_parent_ids: list[int] = []
     relationship_child_ids: list[int] = []
@@ -719,13 +717,13 @@ def track_objects(
             pixel_radius=pixel_radius,
         )
         new_labels, parent_obj_nums, parent_img_nums, max_object_number = (
-            tracking_strategy.track(
+            tracking_method.track(
                 frame_request,
                 tracking_backend_provider,
             )
         )
         parent_img_nums = np.where(parent_obj_nums > 0, image_number - 1, 0)
-        relationship_pairs = tracking_strategy.relationship_pairs(
+        relationship_pairs = tracking_method.relationship_pairs(
             frame_request,
             parent_obj_nums,
             tracking_backend_provider,

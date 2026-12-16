@@ -20,8 +20,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     CpuCellDetectionParams,
     DetectionMethod,
+    ThresholdMethod,
     WatershedThresholdBackend,
-    WatershedThresholdMethodStrategy,
     build_region_detections,
     detect_cells_single_method,
     detection_method_catalog,
@@ -59,9 +59,7 @@ def _detect_cells_watershed(
     Only applies watershed splitting to round objects (low eccentricity).
     Elongated objects (high eccentricity) are kept as single cells.
     """
-    threshold_val = WatershedThresholdMethodStrategy.for_method_value(
-        params.watershed_threshold_method,
-    ).threshold(
+    threshold_val = ThresholdMethod.resolve_threshold(
         WATERSHED_THRESHOLD_BACKEND,
         image,
         params.watershed_threshold_method,

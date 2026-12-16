@@ -1,17 +1,14 @@
-"""Tracking overlay image display strategies and Agg canvas helpers."""
+"""Tracking overlay image display rendering and Agg canvas helpers."""
 
 from __future__ import annotations
 
 import math
-from abc import ABC, abstractmethod
 from enum import Enum
 
 import numpy as np
 from matplotlib import colormaps, colors, font_manager, transforms
 from matplotlib.backends.backend_agg import FigureCanvasAgg, RendererAgg
 from matplotlib.figure import Figure
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler._font_raster_native import rasterize
 
@@ -21,6 +18,53 @@ class TrackingDisplayMode(Enum):
 
     COLOR = "Color"
     COLOR_AND_NUMBER = "Color and Number"
+
+    def render_frame(
+        self,
+        labels: np.ndarray,
+        object_numbers: np.ndarray,
+        centers: tuple[np.ndarray, np.ndarray],
+    ) -> np.ndarray:
+        """Draw one label plane with CellProfiler's stable ID palette."""
+        if labels.ndim != 2:
+            raise ValueError("Tracked-image rendering requires a 2-D label plane.")
+        if len(object_numbers) != len(centers[0]) or len(object_numbers) != len(centers[1]):
+            raise ValueError("Tracked-image IDs and centers must share one label domain.")
+        indexer = np.zeros(len(object_numbers) + 1, dtype=int)
+        indexer[1:] = object_numbers
+        powers = 2 ** np.mgrid[0:8, 0:len(indexer)][0]
+        bits = (indexer & powers).astype(bool)
+        indexer = np.sum(bits.transpose() * (2 ** np.arange(7, -1, -1)), axis=1)
+        figure = Figure()
+        canvas = CellProfilerFigureCanvasAgg(figure)
+        axes = figure.add_subplot(1, 1, 1)
+        colormap = colormaps.get_cmap("jet").with_extremes(bad=(0, 0, 0))
+        axes.imshow(
+            np.ma.array(indexer[labels], mask=labels == 0),
+            cmap=colormap,
+            norm=colors.BoundaryNorm(list(range(256)), 256),
+        )
+        if self is TrackingDisplayMode.COLOR_AND_NUMBER:
+            y_centers, x_centers = centers
+            for number, x, y in zip(object_numbers, x_centers, y_centers, strict=True):
+                if np.isnan(x) or np.isnan(y):
+                    continue
+                axes.annotate(
+                    str(number), xy=(x, y), color="white", arrowprops={"visible": False}
+                )
+        figure.set_frameon(False)
+        axes.set_axis_off()
+        figure.subplots_adjust(0, 0, 1, 1, 0, 0)
+        dpi = figure.dpi
+        width, height = float(labels.shape[1]) / dpi, float(labels.shape[0]) / dpi
+        figure.set_figheight(height)
+        figure.set_figwidth(width)
+        figure.bbox = transforms.TransformedBbox(
+            transforms.Bbox(np.array([[0.0, 0.0], [width, height]])),
+            transforms.Affine2D(np.array([[dpi, 0, 0], [0, dpi, 0], [0, 0, 1]])),
+        )
+        canvas.draw()
+        return np.asarray(canvas.buffer_rgba())[:, :, :3].copy()
 
 
 class CellProfilerRendererAgg(RendererAgg):
@@ -59,77 +103,3 @@ class CellProfilerFigureCanvasAgg(FigureCanvasAgg):
             self.renderer = CellProfilerRendererAgg(width, height, self.figure.dpi)
             self._lastKey = key
         return self.renderer
-
-
-class TrackingImageDisplayStrategy(
-    EnumKeyedStrategyMixin[TrackingDisplayMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Render stable track identities independently of correspondence methods."""
-
-    def render_frame(
-        self,
-        labels: np.ndarray,
-        object_numbers: np.ndarray,
-        centers: tuple[np.ndarray, np.ndarray],
-    ) -> np.ndarray:
-        """Draw one label plane with CellProfiler's stable ID palette."""
-        if labels.ndim != 2:
-            raise ValueError("Tracked-image rendering requires a 2-D label plane.")
-        if len(object_numbers) != len(centers[0]) or len(object_numbers) != len(centers[1]):
-            raise ValueError("Tracked-image IDs and centers must share one label domain.")
-        indexer = np.zeros(len(object_numbers) + 1, dtype=int)
-        indexer[1:] = object_numbers
-        powers = 2 ** np.mgrid[0:8, 0:len(indexer)][0]
-        bits = (indexer & powers).astype(bool)
-        indexer = np.sum(bits.transpose() * (2 ** np.arange(7, -1, -1)), axis=1)
-        figure = Figure()
-        canvas = CellProfilerFigureCanvasAgg(figure)
-        axes = figure.add_subplot(1, 1, 1)
-        colormap = colormaps.get_cmap("jet").with_extremes(bad=(0, 0, 0))
-        axes.imshow(
-            np.ma.array(indexer[labels], mask=labels == 0),
-            cmap=colormap,
-            norm=colors.BoundaryNorm(list(range(256)), 256),
-        )
-        self.annotate_numbers(axes, object_numbers, centers)
-        figure.set_frameon(False)
-        axes.set_axis_off()
-        figure.subplots_adjust(0, 0, 1, 1, 0, 0)
-        dpi = figure.dpi
-        width, height = float(labels.shape[1]) / dpi, float(labels.shape[0]) / dpi
-        figure.set_figheight(height)
-        figure.set_figwidth(width)
-        figure.bbox = transforms.TransformedBbox(
-            transforms.Bbox(np.array([[0.0, 0.0], [width, height]])),
-            transforms.Affine2D(np.array([[dpi, 0, 0], [0, dpi, 0], [0, 0, 1]])),
-        )
-        canvas.draw()
-        return np.asarray(canvas.buffer_rgba())[:, :, :3].copy()
-
-    @abstractmethod
-    def annotate_numbers(self, axes, object_numbers, centers) -> None:
-        """Apply this display mode's tracked-number annotation behavior."""
-
-
-class ColorTrackingImageDisplayStrategy(TrackingImageDisplayStrategy):
-    """Retain colored object regions without number annotations."""
-
-    strategy_key = TrackingDisplayMode.COLOR
-
-    def annotate_numbers(self, axes, object_numbers, centers) -> None:
-        del axes, object_numbers, centers
-
-
-class NumberedTrackingImageDisplayStrategy(TrackingImageDisplayStrategy):
-    """Annotate stable track IDs at the existing backend's label centroids."""
-
-    strategy_key = TrackingDisplayMode.COLOR_AND_NUMBER
-
-    def annotate_numbers(self, axes, object_numbers, centers) -> None:
-        y_centers, x_centers = centers
-        for number, x, y in zip(object_numbers, x_centers, y_centers, strict=True):
-            if np.isnan(x) or np.isnan(y):
-                continue
-            axes.annotate(
-                str(number), xy=(x, y), color="white", arrowprops={"visible": False}
-            )

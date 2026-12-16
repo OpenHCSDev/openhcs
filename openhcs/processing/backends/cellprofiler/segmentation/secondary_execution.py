@@ -36,7 +36,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary_label_filte
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import (
     SecondaryMethod,
     SecondarySegmentationRequest,
-    SecondarySegmentationStrategy,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -166,8 +165,7 @@ def _execute_identify_secondary_objects(
         method=method.value,
     )
     phase_started_at = time.perf_counter()
-    raw_labels = SecondarySegmentationStrategy.for_request(
-        method,
+    raw_labels = method.segment(
         SecondarySegmentationRequest(
             inputs=SourceImageObjectLabelBuildRequest(
                 image=img, labels=inputs.labels, variants=inputs.variants
@@ -178,8 +176,8 @@ def _execute_identify_secondary_objects(
             watershed_backend_provider=watershed_backend_provider,
             distance_backend_provider=distance_backend_provider,
             propagation_backend_provider=propagation_backend_provider,
-        ),
-    ).segment()
+        )
+    )
     runtime_profiler.log(
         "iso_segment",
         time.perf_counter() - phase_started_at,

@@ -9,8 +9,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     CellDetectionParams,
     DetectionMethod,
+    ThresholdMethod,
     WatershedThresholdBackend,
-    WatershedThresholdMethodStrategy,
     build_region_detections,
     detect_cells_single_method,
     detection_method_catalog,
@@ -107,9 +107,7 @@ def _detect_cells_watershed(
     image: cp.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
     """Detect cells using watershed segmentation."""
-    threshold_val = WatershedThresholdMethodStrategy.for_method_value(
-        params.watershed_threshold_method,
-    ).threshold(
+    threshold_val = ThresholdMethod.resolve_threshold(
         WATERSHED_THRESHOLD_BACKEND,
         image,
         params.watershed_threshold_method,

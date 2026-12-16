@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from arraypipe.measurements.measurement_feature_queries import measurement_values_for_feature
@@ -14,7 +12,6 @@ from arraypipe.object_labels.runtime_relationships import (
     ObjectRelationship,
 )
 from arraypipe.util.numba_runtime import njit
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import (
@@ -50,6 +47,41 @@ class FilterMethod(Enum):
 
         return self in {self.MINIMAL_PER_OBJECT, self.MAXIMAL_PER_OBJECT}
 
+    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
+        """Return one-indexed primary object labels retained by this measurement method."""
+        if self is FilterMethod.LIMITS:
+            if request.measurement_features:
+                return request.matching_measurement_rule_ids()
+            values = request.measurement_values
+            if values is None:
+                values = request.first_measurement_values()
+            return FilterObjectsMeasurementLimitWindow(
+                values=values,
+                min_value=request.min_value,
+                max_value=request.max_value,
+                use_minimum=request.use_minimum,
+                use_maximum=request.use_maximum,
+            ).retained_ids
+        if self in (FilterMethod.MINIMAL, FilterMethod.MAXIMAL):
+            values = request.measurement_values
+            if values is None:
+                values = request.first_measurement_values()
+            return keep_one_object(values, keep_max=self is FilterMethod.MAXIMAL)
+        if self in (FilterMethod.MINIMAL_PER_OBJECT, FilterMethod.MAXIMAL_PER_OBJECT):
+            values = request.first_measurement_values().dense_label_indexed(
+                max_label=int(request.labels.max()) if request.labels.size else 0
+            )
+            return request.per_object_assignment.indexes_to_keep(
+                PerObjectAssignmentRequest(
+                    child_labels=request.labels,
+                    enclosing_labels=require_enclosing_labels(request),
+                    measurement_values=values,
+                    child_count=request.num_objects_pre,
+                    keep_max=self is FilterMethod.MAXIMAL_PER_OBJECT,
+                )
+            )
+        raise ValueError(f"Unsupported FilterObjects method {self.value!r}.")
+
 
 class FilterMode(Enum):
     """CellProfiler FilterObjects top-level filter modes."""
@@ -57,12 +89,42 @@ class FilterMode(Enum):
     MEASUREMENTS = "measurements"
     BORDER = "border"
 
+    def indexes_to_keep(
+        self,
+        method: FilterMethod,
+        request: FilterObjectsSelectionRequest,
+    ) -> list[int]:
+        """Return one-indexed primary object labels to retain."""
+        if self is FilterMode.BORDER:
+            return discard_border_objects(request.labels)
+        if self is FilterMode.MEASUREMENTS:
+            return method.indexes_to_keep(request)
+        raise ValueError(f"Unsupported FilterObjects mode {self.value!r}.")
+
 
 class PerObjectAssignment(Enum):
     """How per-object FilterObjects assigns child objects to parents."""
 
     BOTH_PARENTS = "both_parents"
     PARENT_WITH_MOST_OVERLAP = "parent_with_most_overlap"
+
+    def indexes_to_keep(self, request: PerObjectAssignmentRequest) -> list[int]:
+        """Return child IDs selected by this exact assignment policy."""
+        if self is PerObjectAssignment.BOTH_PARENTS:
+            return best_child_indexes_both_parents(
+                request.child_labels,
+                request.enclosing_labels,
+                request.measurement_values,
+                request.keep_max,
+            )
+        if self is PerObjectAssignment.PARENT_WITH_MOST_OVERLAP:
+            return best_child_indexes_parent_with_most_overlap(
+                request.child_labels,
+                request.enclosing_labels,
+                request.measurement_values,
+                request.keep_max,
+            )
+        raise ValueError(f"Unsupported FilterObjects per-object assignment {self.value!r}.")
 
 
 FilterObjectsParentChildRelationship = (
@@ -250,165 +312,15 @@ class FilterObjectsSelectionRequest(MeasurementLimitBoundsFields):
         raise ValueError('FilterObjects per-object filtering requires enclosing object labels.')
 
 
-@dataclass(frozen=True, slots=True)
-class FilterSelectionKey:
-    """Nominal retained-object selection identity."""
-
-    mode: FilterMode
-    method: FilterMethod | None = None
-
-    @property
-    def label(self) -> str:
-        if self.method is None:
-            return self.mode.value
-        return f"{self.mode.value}:{self.method.value}"
-
-    @classmethod
-    def from_mode_and_method(
-        cls,
-        mode: FilterMode,
-        method: FilterMethod,
-    ) -> FilterSelectionKey:
-        """Return the single selection identity defined by the public mode."""
-
-        if mode is FilterMode.BORDER:
-            return cls(mode)
-        return cls(mode, method)
-
-    def for_selection_key_indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        """Handle selection_key presence for PerObjectFilterSelectionStrategy.indexes_to_keep."""
-        if self.method is None:
-            raise TypeError('PerObjectFilterSelectionStrategy must define method.')
-        values = request.first_measurement_values().dense_label_indexed(max_label=int(request.labels.max()) if request.labels.size else 0)
-        return PerObjectAssignmentStrategy.for_assignment(request.per_object_assignment).indexes_to_keep(PerObjectAssignmentRequest(child_labels=request.labels, enclosing_labels=require_enclosing_labels(request), measurement_values=values, child_count=request.num_objects_pre, keep_max=self.method is FilterMethod.MAXIMAL_PER_OBJECT))
-
-
-class FilterSelectionStrategy(ABC, metaclass=AutoRegisterMeta):
-    """Nominal retained-object selection for each FilterObjects behavior."""
-
-    __registry_key__ = "selection_label"
-    __skip_if_no_key__ = True
-    selection_label: ClassVar[str | None] = None
-    selection_key: ClassVar[FilterSelectionKey | None] = None
-
-    @classmethod
-    def for_mode_and_method(
-        cls, mode: FilterMode, method: FilterMethod
-    ) -> FilterSelectionStrategy:
-        requested_key = FilterSelectionKey.from_mode_and_method(mode, method)
-        strategy_type = cls.__registry__.get(requested_key.label)
-        if strategy_type is not None:
-            return strategy_type()
-        raise ValueError(
-            f"Unsupported FilterObjects selection {requested_key.label!r}."
-        )
-
-    @abstractmethod
-    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        """Return one-indexed primary object labels to retain."""
-
-
-class BorderFilterSelectionStrategy(FilterSelectionStrategy):
-    """Remove primary objects touching the image border."""
-
-    selection_key = FilterSelectionKey(FilterMode.BORDER)
-    selection_label = selection_key.label
-
-    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        return self.discard_border_objects(request.labels)
-
-    @staticmethod
-    def discard_border_objects(labels: np.ndarray) -> list[int]:
-
-        interior_pixels = ndi.binary_erosion(np.ones_like(labels, dtype=bool))
-        border_labels = set(labels[~interior_pixels])
-        keep_labels = list(set(labels.ravel()).difference(border_labels))
-        if 0 in keep_labels:
-            keep_labels.remove(0)
-        keep_labels.sort()
-        return keep_labels
-
-
-class LimitsFilterSelectionStrategy(FilterSelectionStrategy):
-    """Keep objects whose measurement falls within configured limits."""
-
-    selection_key = FilterSelectionKey(FilterMode.MEASUREMENTS, FilterMethod.LIMITS)
-    selection_label = selection_key.label
-
-    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        if request.measurement_features:
-            return request.matching_measurement_rule_ids()
-        values = request.measurement_values
-        if values is None:
-            values = request.first_measurement_values()
-        return FilterObjectsMeasurementLimitWindow(
-            values=values,
-            min_value=request.min_value,
-            max_value=request.max_value,
-            use_minimum=request.use_minimum,
-            use_maximum=request.use_maximum,
-        ).retained_ids
-
-
-class ExtremumFilterSelectionStrategy(FilterSelectionStrategy):
-    """Keep one object selected by a measurement extremum."""
-
-    keep_max: ClassVar[bool | None] = None
-
-    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        keep_max = type(self).keep_max
-        if keep_max is None:
-            raise TypeError("ExtremumFilterSelectionStrategy must define keep_max.")
-        values = request.measurement_values
-        if values is None:
-            values = request.first_measurement_values()
-        return keep_one_object(values, keep_max=keep_max)
-
-
-class MinimalFilterSelectionStrategy(ExtremumFilterSelectionStrategy):
-    """Keep the object with the minimum measurement value."""
-
-    selection_key = FilterSelectionKey(FilterMode.MEASUREMENTS, FilterMethod.MINIMAL)
-    selection_label = selection_key.label
-    keep_max = False
-
-
-class MaximalFilterSelectionStrategy(ExtremumFilterSelectionStrategy):
-    """Keep the object with the maximum measurement value."""
-
-    selection_key = FilterSelectionKey(FilterMode.MEASUREMENTS, FilterMethod.MAXIMAL)
-    selection_label = selection_key.label
-    keep_max = True
-
-
-class PerObjectFilterSelectionStrategy(FilterSelectionStrategy):
-    """Keep one child object per enclosing parent object."""
-
-    selection_key: ClassVar[FilterSelectionKey | None] = None
-
-    def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
-        selection_key = type(self).selection_key
-        if selection_key is None:
-            raise TypeError('PerObjectFilterSelectionStrategy must define method.')
-        return selection_key.for_selection_key_indexes_to_keep(request)
-
-
-class MinimalPerObjectFilterSelectionStrategy(PerObjectFilterSelectionStrategy):
-    """Fail loudly for minimal-per-parent filtering until relationships exist."""
-
-    selection_key = FilterSelectionKey(
-        FilterMode.MEASUREMENTS, FilterMethod.MINIMAL_PER_OBJECT
-    )
-    selection_label = selection_key.label
-
-
-class MaximalPerObjectFilterSelectionStrategy(PerObjectFilterSelectionStrategy):
-    """Fail loudly for maximal-per-parent filtering until relationships exist."""
-
-    selection_key = FilterSelectionKey(
-        FilterMode.MEASUREMENTS, FilterMethod.MAXIMAL_PER_OBJECT
-    )
-    selection_label = selection_key.label
+def discard_border_objects(labels: np.ndarray) -> list[int]:
+    """Return sorted positive labels not touching the image border."""
+    interior_pixels = ndi.binary_erosion(np.ones_like(labels, dtype=bool))
+    border_labels = set(labels[~interior_pixels])
+    keep_labels = list(set(labels.ravel()).difference(border_labels))
+    if 0 in keep_labels:
+        keep_labels.remove(0)
+    keep_labels.sort()
+    return keep_labels
 
 
 @dataclass(frozen=True, slots=True)
@@ -426,60 +338,6 @@ class PerObjectAssignmentRequest:
             raise ValueError(
                 f"FilterObjects per-object child and enclosing labels must have matching shape, got {self.child_labels.shape} and {self.enclosing_labels.shape}."
             )
-
-
-class PerObjectAssignmentStrategy(ABC, metaclass=AutoRegisterMeta):
-    """Nominal parent-assignment strategy for per-object filtering."""
-
-    __registry_key__ = "assignment_label"
-    __skip_if_no_key__ = True
-    assignment_label: ClassVar[str | None] = None
-    assignment: ClassVar[PerObjectAssignment | None] = None
-
-    @classmethod
-    def for_assignment(
-        cls, assignment: PerObjectAssignment
-    ) -> PerObjectAssignmentStrategy:
-        strategy_type = cls.__registry__.get(assignment.value)
-        if strategy_type is None:
-            raise ValueError(
-                f"Unsupported FilterObjects per-object assignment {assignment.value!r}."
-            )
-        return strategy_type()
-
-    @abstractmethod
-    def indexes_to_keep(self, request: PerObjectAssignmentRequest) -> list[int]:
-        """Return child IDs selected by this exact assignment policy."""
-
-
-class BothParentsAssignmentStrategy(PerObjectAssignmentStrategy):
-    """Assign an overlapping child as a candidate for every touched parent."""
-
-    assignment = PerObjectAssignment.BOTH_PARENTS
-    assignment_label = assignment.value
-
-    def indexes_to_keep(self, request: PerObjectAssignmentRequest) -> list[int]:
-        return best_child_indexes_both_parents(
-            request.child_labels,
-            request.enclosing_labels,
-            request.measurement_values,
-            request.keep_max,
-        )
-
-
-class ParentWithMostOverlapAssignmentStrategy(PerObjectAssignmentStrategy):
-    """Assign each child only to its most-overlapped enclosing parent."""
-
-    assignment = PerObjectAssignment.PARENT_WITH_MOST_OVERLAP
-    assignment_label = assignment.value
-
-    def indexes_to_keep(self, request: PerObjectAssignmentRequest) -> list[int]:
-        return best_child_indexes_parent_with_most_overlap(
-            request.child_labels,
-            request.enclosing_labels,
-            request.measurement_values,
-            request.keep_max,
-        )
 
 
 def keep_one_object(

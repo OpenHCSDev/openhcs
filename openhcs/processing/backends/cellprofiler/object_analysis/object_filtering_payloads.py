@@ -19,7 +19,7 @@ from arraypipe.pipeline.function_contracts import special_inputs
 
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_strategies import (
-    BorderFilterSelectionStrategy,
+    discard_border_objects,
     FilterObjectsMeasurementLimitWindow,
 )
 
@@ -181,6 +181,6 @@ def filter_border_objects(
         labels,
         lambda label_array: (
             len(ObjectLabelIdDomainStrategy.for_value(label_array).present_ids()),
-            BorderFilterSelectionStrategy.discard_border_objects(label_array),
+            discard_border_objects(label_array),
         ),
     )
