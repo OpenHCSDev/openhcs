@@ -12,11 +12,15 @@ from formbridge.contracts import (
 from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
+    SyntheticPlateGenerationParameters,
 )
 
 
-@dataclass(frozen=True)
-class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
+@dataclass(frozen=True, kw_only=True)
+class SyntheticPlateGenerationRequest(
+    AgentDataclassCliRequest,
+    SyntheticPlateGenerationParameters,
+):
     """Request a bounded synthetic microscopy plate for MCP-driven workflows."""
 
     output_dir: str = field(
@@ -27,24 +31,6 @@ class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
             ),
         },
     )
-    grid_rows: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.grid_rows
-    grid_cols: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.grid_cols
-    tile_width: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.tile_width
-    tile_height: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.tile_height
-    overlap_percent: int = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.overlap_percent
-    )
-    stage_error_px: int = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.stage_error_px
-    )
-    wavelengths: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.wavelengths
-    z_stack_levels: int = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.z_stack_levels
-    )
-    num_cells: int = SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.num_cells
-    shared_cell_fraction: float = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.shared_cell_fraction
-    )
     partition_values: tuple[str, ...] = field(
         default=SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.partition_values,
         metadata={
@@ -54,9 +40,6 @@ class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
                 help="Partition value to generate. Repeat for several.",
             ),
         },
-    )
-    format: SyntheticPlateFormat = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.format
     )
     openhcs_format: bool = field(
         default=SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.openhcs_format,
@@ -77,12 +60,6 @@ class SyntheticPlateGenerationRequest(AgentDataclassCliRequest):
                 help="Let the generator omit singleton filename components.",
             ),
         },
-    )
-    random_seed: int | None = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.random_seed
-    )
-    sample_file_limit: int = (
-        SYNTHETIC_PLATE_GENERATION_PROFILE.default_request.sample_file_limit
     )
 
 

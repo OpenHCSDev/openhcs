@@ -42,7 +42,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 
 
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
@@ -212,41 +212,23 @@ class IdentifySecondaryObjectsModule(
         return cls.require_callable()
 
     @classmethod
-    def _derived_identity_setting_records(
+    def _collect_leading_derived_identity_settings(
         cls,
+        records,
         *,
         invocation,
-        block_position,
         existing_records,
-        step_context,
+        existing_names,
     ):
         """Reconstruct replacement-primary topology from the explicit callable."""
-
-
-        setting_key = cls.normalize_setting_name(
-            cls.discard_associated_primary_objects_setting
-        )
-        own_records = (
-            (
-                ModuleSetting(
-                    cls.discard_associated_primary_objects_setting,
-                    "Yes",
-                ),
+        del existing_records
+        if invocation.contract.function_name == cls.function_variants[0]:
+            cls._append_missing_setting_record(
+                records,
+                cls.discard_associated_primary_objects_setting,
+                "Yes",
+                existing_names=existing_names,
             )
-            if invocation.contract.function_name == cls.function_variants[0]
-            and setting_key
-            not in cls._normalized_record_setting_names(existing_records)
-            else ()
-        )
-        return (
-            *own_records,
-            *super()._derived_identity_setting_records(
-                invocation=invocation,
-                block_position=block_position,
-                existing_records=(*existing_records, *own_records),
-                step_context=step_context,
-            ),
-        )
 
     @staticmethod
     def segmentation_inputs(

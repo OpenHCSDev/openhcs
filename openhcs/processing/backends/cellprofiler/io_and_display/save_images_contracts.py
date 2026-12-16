@@ -34,7 +34,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     PreservesMainFlowOutputModule,
 )
-from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -197,39 +197,25 @@ class SaveImagesContractMixin(
         )
 
     @classmethod
-    def _derived_identity_setting_records(
+    def _collect_leading_derived_identity_settings(
         cls,
+        records,
         *,
         invocation,
-        block_position,
         existing_records,
-        step_context,
+        existing_names,
     ):
         """Reconstruct file-recording topology from the public callable variant."""
-
-        setting_key = cls.normalize_setting_name(cls.record_file_setting.canonical)
-        own_records = (
-            ()
-            if setting_key in cls._normalized_record_setting_names(existing_records)
-            else (
-                ModuleSetting(
-                    cls.record_file_setting.canonical,
-                    (
-                        "Yes"
-                        if invocation.contract.function_name == cls.function_variants[0]
-                        else "No"
-                    ),
-                ),
-            )
-        )
-        return (
-            *own_records,
-            *super()._derived_identity_setting_records(
-                invocation=invocation,
-                block_position=block_position,
-                existing_records=(*existing_records, *own_records),
-                step_context=step_context,
+        del existing_records
+        cls._append_missing_setting_record(
+            records,
+            cls.record_file_setting.canonical,
+            (
+                "Yes"
+                if invocation.contract.function_name == cls.function_variants[0]
+                else "No"
             ),
+            existing_names=existing_names,
         )
 
     @classmethod

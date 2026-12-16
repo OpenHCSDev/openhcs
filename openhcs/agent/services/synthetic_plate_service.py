@@ -21,7 +21,6 @@ from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
-    SyntheticPlateGenerationParameters,
     SyntheticPlateGenerationProfile,
 )
 
@@ -164,30 +163,7 @@ class SyntheticPlateGenerationService:
         output_dir.mkdir(parents=True, exist_ok=True)
 
     def _validate_request(self, request: SyntheticPlateGenerationRequest) -> None:
-        self._profile.validate(self._parameters_from_request(request))
-
-    @staticmethod
-    def _parameters_from_request(
-        request: SyntheticPlateGenerationRequest,
-    ) -> SyntheticPlateGenerationParameters:
-        return SyntheticPlateGenerationParameters(
-            grid_rows=request.grid_rows,
-            grid_cols=request.grid_cols,
-            tile_width=request.tile_width,
-            tile_height=request.tile_height,
-            overlap_percent=request.overlap_percent,
-            stage_error_px=request.stage_error_px,
-            wavelengths=request.wavelengths,
-            z_stack_levels=request.z_stack_levels,
-            num_cells=request.num_cells,
-            shared_cell_fraction=request.shared_cell_fraction,
-            partition_values=request.partition_values,
-            format=request.format,
-            openhcs_format=request.openhcs_format,
-            include_all_components=request.include_all_components,
-            random_seed=request.random_seed,
-            sample_file_limit=request.sample_file_limit,
-        )
+        self._profile.validate(request)
 
     @staticmethod
     def _sampled_image_paths_from_inspection(

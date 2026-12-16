@@ -20,14 +20,15 @@ from arraypipe.memory import numpy
 from arraypipe.object_labels.label_declarations import ObjectLabelRepresentation
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from arraypipe.object_labels.runtime_object_label_domains import (
-    ObjectLabelDomain,
     PresentObjectLabelIdsDomainDeclaration,
 )
 from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
     ObjectLabelValue,
-    ObjectLabelVariantData,
     object_label_value_with_dense_labels,
+)
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    warmup_image_and_labels,
+    warmup_label_payload,
 )
 from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -486,20 +487,15 @@ def identify_tertiary_objects(
 @processing_prepare(identify_tertiary_objects)
 def _prepare_identify_tertiary_objects() -> None:
     """Compile tertiary-object kernels before benchmarked execution."""
-    image = np.zeros((32, 32), dtype=np.float32)
-    primary = np.zeros((32, 32), dtype=np.int32)
-    secondary = np.zeros((32, 32), dtype=np.int32)
-    primary[10:20, 10:20] = 1
-    secondary[6:24, 6:24] = 1
+    image, primary = warmup_image_and_labels(
+        (32, 32), ((slice(10, 20), slice(10, 20)),), zero_image=True
+    )
+    _, secondary = warmup_image_and_labels(
+        (32, 32), ((slice(6, 24), slice(6, 24)),), zero_image=True
+    )
     identify_tertiary_objects.__wrapped__(
         image,
-        ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=secondary),
-            domain=ObjectLabelDomain(declared_object_ids=(1,)),
-        ),
-        ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=primary),
-            domain=ObjectLabelDomain(declared_object_ids=(1,)),
-        ),
+        warmup_label_payload(secondary, declared_object_ids=(1,)),
+        warmup_label_payload(primary, declared_object_ids=(1,)),
         shrink_primary=True,
     )

@@ -4,9 +4,7 @@ import time
 from collections.abc import Callable
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import GroupLineageSourceRelation
-from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
 from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
@@ -166,39 +164,10 @@ class ResizeObjectsModule(
         return cls.require_callable(function_name)
 
     @classmethod
-    def artifact_output_relations(
-        cls,
-        module,
-        *,
-        binding,
-        name,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
-        output_position,
-    ):
-        inherited = super().artifact_output_relations(
-            module,
-            binding=binding,
-            name=name,
-            invocation_key=invocation_key,
-            step_context=step_context,
-            artifact_inputs=artifact_inputs,
-            output_position=output_position,
-        )
-        if not cls.uses_volumetric_resize(module) or not cls.changes_stack_depth(
-            module
-        ):
-            return inherited
-        (source_name,) = cls.artifact_names_for_binding(
-            module,
-            cls.input_objects_binding,
-        )
-        source = artifact_inputs.require_by_name_and_artifact_type(
-            source_name,
-            ObjectLabelsArtifactType,
-        )
-        return (GroupLineageSourceRelation(source=source.ref()),)
+    def _output_objects_lineage_relation_type(cls, module):
+        if cls.uses_volumetric_resize(module) and cls.changes_stack_depth(module):
+            return GroupLineageSourceRelation
+        return super()._output_objects_lineage_relation_type(module)
 
 
 @numpy_decorator(contract=Pure2DContract)

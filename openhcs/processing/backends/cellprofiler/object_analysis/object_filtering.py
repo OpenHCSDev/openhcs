@@ -436,64 +436,56 @@ class FilterObjectsModule(
         return cls._finalize_bound_settings(module, binder=binder, bound=bound)
 
     @classmethod
-    def _derived_identity_setting_records(
+    def _collect_leading_derived_identity_settings(
         cls,
+        records,
         *,
         invocation,
-        block_position,
         existing_records,
-        step_context,
+        existing_names,
     ):
         """Reconstruct interleaved measurement-limit rows from public tuples."""
 
-        existing_names = cls._normalized_record_setting_names(existing_records)
+        del existing_records
         rule_setting_names = {
             normalize_cellprofiler_setting_name(name)
             for binding in cls.measurement_rule_bindings
             for name in setting_names(binding.setting_name)
         }
-        own_records: tuple[ModuleSetting, ...] = ()
-        if not existing_names.intersection(rule_setting_names):
-            columns = tuple(
-                tuple(value if isinstance(value, (tuple, list)) else (value,))
-                for binding in cls.measurement_rule_bindings
-                if (
-                    value := invocation.kwargs_dict.get(
-                        binding.require_parameter_name(), ()
-                    )
+        if existing_names.intersection(rule_setting_names):
+            return
+        columns = tuple(
+            tuple(value if isinstance(value, (tuple, list)) else (value,))
+            for binding in cls.measurement_rule_bindings
+            if (
+                value := invocation.kwargs_dict.get(
+                    binding.require_parameter_name(), ()
                 )
             )
-            if columns:
-                cardinalities = {len(column) for column in columns}
-                if (
-                    len(columns) != len(cls.measurement_rule_bindings)
-                    or len(cardinalities) != 1
-                ):
-                    raise ValueError(
-                        "FilterObjects measurement-rule kwargs must declare equal-length tuples."
-                    )
-                own_records = tuple(
-                    ModuleSetting(
-                        setting_names(binding.setting_name)[0],
-                        (
-                            ""
-                            if column[row_index] is None
-                            else cellprofiler_setting_literal(column[row_index])
-                        ),
-                    )
-                    for row_index in range(len(columns[0]))
-                    for binding, column in zip(
-                        cls.measurement_rule_bindings, columns, strict=True
-                    )
-                )
-        return (
-            *own_records,
-            *super()._derived_identity_setting_records(
-                invocation=invocation,
-                block_position=block_position,
-                existing_records=(*existing_records, *own_records),
-                step_context=step_context,
-            ),
+        )
+        if not columns:
+            return
+        cardinalities = {len(column) for column in columns}
+        if (
+            len(columns) != len(cls.measurement_rule_bindings)
+            or len(cardinalities) != 1
+        ):
+            raise ValueError(
+                "FilterObjects measurement-rule kwargs must declare equal-length tuples."
+            )
+        records.extend(
+            ModuleSetting(
+                setting_names(binding.setting_name)[0],
+                (
+                    ""
+                    if column[row_index] is None
+                    else cellprofiler_setting_literal(column[row_index])
+                ),
+            )
+            for row_index in range(len(columns[0]))
+            for binding, column in zip(
+                cls.measurement_rule_bindings, columns, strict=True
+            )
         )
 
     @classmethod

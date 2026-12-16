@@ -18,11 +18,10 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementIndexedDescriptorDeclaration,
 )
 from arraypipe.memory.decorators import numpy
-from arraypipe.object_labels.runtime_object_label_domains import ObjectLabelDomain
-from arraypipe.object_labels.runtime_object_labels import (
-    ObjectLabelPayload,
-    ObjectLabelValue,
-    ObjectLabelVariantData,
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from openhcs.processing.backends.cellprofiler.shared._preparation import (
+    warmup_image_and_labels,
+    warmup_label_payload,
 )
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
@@ -523,16 +522,13 @@ def measure_object_intensity_distribution(
 
 def _prepare_measure_object_intensity_distribution() -> None:
     """Compile radial-distribution and intensity-Zernike kernels before execution."""
-    image = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32).reshape((64, 64))
-    labels = np.zeros((64, 64), dtype=np.int32)
-    labels[8:24, 8:24] = 1
-    labels[32:56, 32:56] = 2
+    image, labels = warmup_image_and_labels(
+        (64, 64),
+        ((slice(8, 24), slice(8, 24)), (slice(32, 56), slice(32, 56))),
+    )
     measure_object_intensity_distribution.__wrapped__(
         ImagePayloadMetadata(source_image_names=("prepare_image",)).attach_to(image),
-        ObjectLabelPayload(
-            variant_data=ObjectLabelVariantData(labels=labels),
-            domain=ObjectLabelDomain(declared_object_ids=(1, 2)),
-        ),
+        warmup_label_payload(labels, declared_object_ids=(1, 2)),
         bin_count=4,
         wants_scaled=True,
         maximum_radius=100,
