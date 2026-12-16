@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from enum import Enum
 
 import numpy as np
@@ -18,19 +17,12 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 class ObjectOutlineBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
     """Object outline operations keyed by OpenHCS memory type/provider."""
 
-
-    @abstractmethod
-    def outline(self, labels: np.ndarray) -> np.ndarray:
-        """Return a labeled inner outline image."""
-
-
-class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOutlineBackendStrategy):
-    """Numba-accelerated NumPy object outline primitives."""
     def prepare_backend(self) -> None:
         labels = np.array([[0, 1, 1], [0, 1, 0], [2, 2, 0]], dtype=np.int32)
         self.outline(labels)
@@ -47,7 +39,7 @@ class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOut
 class CentrosomeNumpyObjectOutlineBackendStrategy(
     CentrosomeNumpyBackend,
     NumpyNonDefaultBackend,
-    NumbaNumpyObjectOutlineBackendStrategy,
+    ObjectOutlineBackendStrategy,
 ):
     """Compatibility provider backed by the absorbed outline primitive."""
 

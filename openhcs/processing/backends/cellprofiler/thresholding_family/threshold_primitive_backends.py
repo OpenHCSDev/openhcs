@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
@@ -221,86 +220,12 @@ class ThresholdPrimitiveBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Small threshold helper primitives supplied by an explicit provider."""
-
-
-    @abstractmethod
-    def log_transform(self, values: np.ndarray) -> tuple[np.ndarray, object]:
-        """Return CP-compatible log-transformed values and conversion state."""
-
-    @abstractmethod
-    def inverse_log_transform(
-        self, values: float | np.ndarray, conversion: object
-    ) -> float | np.ndarray:
-        """Map CP-compatible log-threshold values back to image space."""
-
-    @abstractmethod
-    def binned_mode(self, values: np.ndarray) -> float:
-        """Return CP-compatible binned mode."""
-
-    @abstractmethod
-    def mad(self, values: np.ndarray) -> float:
-        """Return CP-compatible median absolute deviation."""
-
-    @abstractmethod
-    def otsu_threshold(self, values: np.ndarray) -> float:
-        """Return CP-compatible Otsu threshold."""
-
-    @abstractmethod
-    def weighted_otsu_threshold(self, values: np.ndarray) -> float:
-        """Return CellProfiler's two-class weighted-variance Otsu threshold."""
-
-    @abstractmethod
-    def li_threshold(self, values: np.ndarray) -> float:
-        """Return Li's minimum cross-entropy threshold."""
-
-    @abstractmethod
-    def triangle_threshold(self, values: np.ndarray) -> float:
-        """Return triangle-method threshold."""
-
-    @abstractmethod
-    def isodata_threshold(self, values: np.ndarray) -> float:
-        """Return iterative intermeans threshold."""
-
-    @abstractmethod
-    def mean_threshold(self, values: np.ndarray) -> float:
-        """Return arithmetic mean threshold."""
-
-    @abstractmethod
-    def yen_threshold(self, values: np.ndarray) -> float:
-        """Return Yen threshold."""
-
-    @abstractmethod
-    def minimum_threshold(self, values: np.ndarray) -> float:
-        """Return histogram minimum threshold."""
-
-    @abstractmethod
-    def multiotsu_thresholds(self, values: np.ndarray, *, nbins: int) -> np.ndarray:
-        """Return two thresholds for CP-compatible three-class Otsu."""
-
-    @abstractmethod
-    def sauvola_threshold_image(
-        self, image: np.ndarray, *, window_size: int
-    ) -> np.ndarray:
-        """Return per-pixel Sauvola thresholds."""
-
-    @abstractmethod
-    def minimum_cross_entropy_threshold(
-        self,
-        image: np.ndarray,
-        mask: np.ndarray | None = None,
-        *,
-        proven_unit_interval_scale: int | None = None,
-    ) -> float:
-        """Return CP-compatible minimum cross-entropy threshold."""
-
-
-class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
-    """Threshold primitives for NumPy-memory images, shared by every NumPy provider.
+    """Small threshold helper primitives supplied by an explicit provider.
 
     Declares no memory type, so it is not registered itself; each provider
     subclass adds its own provider mixin and default flag.
     """
+
     def prepare_backend(self) -> None:
         values = np.linspace(0.01, 1.0, 32, dtype=np.float64)
         image = values[:25].reshape((5, 5))
@@ -458,11 +383,11 @@ class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
         return float(_li_threshold_numba(values, _li_tolerance_numba(values)))
 
 
-class NumbaNumpyThresholdPrimitiveBackendStrategy(NumbaNumpyDefaultBackend, NumpyThresholdPrimitives):
+class NumbaNumpyThresholdPrimitiveBackendStrategy(NumbaNumpyDefaultBackend, ThresholdPrimitiveBackendStrategy):
     """Numba-backed threshold primitives for NumPy-memory images."""
 
 
-class CentrosomeNumpyThresholdPrimitiveBackendStrategy(CentrosomeNumpyBackend, NumpyThresholdPrimitives):
+class CentrosomeNumpyThresholdPrimitiveBackendStrategy(CentrosomeNumpyBackend, ThresholdPrimitiveBackendStrategy):
     """Centrosome provider backed by the same absorbed threshold primitives."""
 
 

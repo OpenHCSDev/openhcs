@@ -269,20 +269,12 @@ class SmoothingMethod(CellProfilerEnumAttributeMixin, Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SmoothingMethodFields:
-    """Shared CellProfiler smoothing method field."""
-
-    __slots__ = ()
-
-    method: SmoothingMethod
-
-
-@dataclass(frozen=True, kw_only=True)
-class SmoothingObjectSizeFields(SmoothingMethodFields):
+class SmoothingObjectSizeFields:
     """Shared smoothing method and object-size fields."""
 
     __slots__ = ()
 
+    method: SmoothingMethod
     object_size: float
 
 

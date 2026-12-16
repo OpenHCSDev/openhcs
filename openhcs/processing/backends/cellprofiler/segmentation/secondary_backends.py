@@ -118,20 +118,11 @@ class SecondaryPropagationBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Regularized label propagation backend for secondary segmentation."""
+    """Regularized label propagation backend for secondary segmentation.
 
-
-    @abstractmethod
-    def propagate_result(
-        self,
-        image: np.ndarray,
-        labels: np.ndarray,
-        mask: np.ndarray,
-        regularization: float,
-        *,
-        max_distance: float | None = None,
-    ) -> LabelPropagationResult:
-        """Propagate seed labels through a mask and retain cumulative distances."""
+    Declares no memory type, so it is not registered itself; each provider
+    subclass adds its own provider mixin and default flag.
+    """
 
     def propagate(
         self,
@@ -157,31 +148,6 @@ class SecondaryPropagationBackendStrategy(
         filtered[source_labels > 0] = source_labels[source_labels > 0]
         return filtered
 
-    def propagate_zero_image_result(
-        self,
-        labels: np.ndarray,
-        mask: np.ndarray,
-        regularization: float,
-        *,
-        max_distance: float | None = None,
-    ) -> LabelPropagationResult:
-        """Propagate seed labels when the propagation image has uniform intensity."""
-        label_array = np.asarray(labels, dtype=np.int32)
-        return self.propagate_result(
-            np.zeros(label_array.shape, dtype=np.float64),
-            label_array,
-            mask,
-            regularization,
-            max_distance=max_distance,
-        )
-
-
-class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
-    """Regularized secondary-label propagation shared by every NumPy provider.
-
-    Declares no memory type, so it is not registered itself; each provider
-    subclass adds its own provider mixin and default flag.
-    """
     def prepare_backend(self) -> None:
         image = np.arange(9, dtype=np.float64).reshape((3, 3))
         labels = np.array([[1, 0, 0], [0, 0, 2], [0, 0, 0]], dtype=np.int32)
@@ -257,11 +223,11 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
         return LabelPropagationResult(propagated, distances)
 
 
-class NumbaSecondaryPropagationBackendStrategy(NumbaNumpyDefaultBackend, NumpySecondaryPropagation):
+class NumbaSecondaryPropagationBackendStrategy(NumbaNumpyDefaultBackend, SecondaryPropagationBackendStrategy):
     """Numba implementation of regularized secondary-label propagation."""
 
 
-class NativeSecondaryPropagationBackendStrategy(NativeNumpyBackend, NumpySecondaryPropagation):
+class NativeSecondaryPropagationBackendStrategy(NativeNumpyBackend, SecondaryPropagationBackendStrategy):
     """Native provider backed by the same absorbed propagation semantics."""
 
 
