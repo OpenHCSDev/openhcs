@@ -54,7 +54,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.cellprofiler.image_processing.image_math_mask_policy import (
     ImageMathMask,
-    ImageMathMaskPolicy,
+    apply_image_math_output_mask,
+    operand_image_math_masks,
+    output_image_math_mask,
 )
 
 
@@ -547,7 +549,6 @@ class ImageMathPreparedOperands:
         image: RuntimeArrayData,
         operation_strategy: ImageMathOperationStrategy,
         factors: tuple[float, ...],
-        mask_policy: ImageMathMaskPolicy,
     ) -> ImageMathPreparedOperands:
         source_payloads = cls._source_payloads(image)
         operation_strategy.validate_source_payload_count(len(source_payloads))
@@ -558,7 +559,7 @@ class ImageMathPreparedOperands:
             source_image=image,
             source_payloads=source_payloads,
             operand_pixels=operand_pixels,
-            operand_masks=mask_policy.operand_masks(source_payloads),
+            operand_masks=operand_image_math_masks(source_payloads),
             factors=cls._factors_for_operands(factors, len(operand_pixels)),
         )
 
@@ -647,12 +648,10 @@ def image_math(
             factors default to 1 and binary-output operations ignore them.
     """
     operation_strategy = ImageMathOperationStrategy.for_enum_member(operation)
-    mask_policy = ImageMathMaskPolicy(ignore_masks=ignore_masks)
     prepared_operands = ImageMathPreparedOperands.from_inputs(
         image=image,
         operation_strategy=operation_strategy,
         factors=factors,
-        mask_policy=mask_policy,
     )
     pixel_data = []
     operand_count = operation_strategy.active_operand_count(prepared_operands)
@@ -671,9 +670,12 @@ def image_math(
         prepared_operands.factors,
     )
     output_pixel_data = operation_strategy.apply_post_operation_adjustments(exponent, output_pixel_data, after_factor, addend, truncate_low, truncate_high, replace_nan)
-    output_mask = mask_policy.output_mask(prepared_operands.operand_masks)
+    output_mask = output_image_math_mask(
+        prepared_operands.operand_masks,
+        ignore_masks=ignore_masks,
+    )
     output_metadata = prepared_operands.output_metadata()
-    output_pixel_data = mask_policy.apply_output_mask(
+    output_pixel_data = apply_image_math_output_mask(
         output_pixel_data,
         output_mask,
         metadata=output_metadata,

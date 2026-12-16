@@ -73,57 +73,34 @@ class MaximaResult(MeasurementFeatureRecord):
     threshold_used: float
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class MaximaRequest:
-    """Normalized maxima detection request."""
-
-    image: np.ndarray
-    min_distance: int
-    min_intensity: float
-    label_maxima: bool
-
-    @classmethod
-    def for_exclude_mode(
-        cls,
-        image: np.ndarray,
-        *,
-        exclude_mode: ExcludeMode,
-        min_distance: int,
-        min_intensity: float,
-        label_maxima: bool,
-    ) -> MaximaRequest:
-        """Build a maxima request after applying the CP exclusion strategy."""
-        return cls(
-            image=MaximaInputStrategy.for_enum_member(exclude_mode).image(image),
-            min_distance=min_distance,
-            min_intensity=min_intensity,
-            label_maxima=label_maxima,
-        )
-
-    @property
-    def threshold_abs(self) -> float | None:
-        return self.min_intensity if self.min_intensity > 0 else None
-
-    def detect(self) -> tuple[np.ndarray, MaximaResult]:
-        maxima_coords = peak_local_max(
-            self.image, min_distance=self.min_distance, threshold_abs=self.threshold_abs
-        )
-        output = np.zeros(self.image.shape, dtype=np.float32)
-        if len(maxima_coords) > 0:
-            output[tuple(maxima_coords.T)] = 1.0
-        if self.label_maxima:
-            output = scipy.ndimage.label(output > 0)[0].astype(np.float32)
-        return (
-            output,
-            MaximaResult(
-                slice_index=0,
-                maxima_count=len(maxima_coords),
-                min_distance_used=self.min_distance,
-                threshold_used=(
-                    self.threshold_abs if self.threshold_abs is not None else 0.0
-                ),
-            ),
-        )
+def _detect_maxima(
+    image: np.ndarray,
+    *,
+    exclude_mode: ExcludeMode,
+    min_distance: int,
+    min_intensity: float,
+    label_maxima: bool,
+) -> tuple[np.ndarray, MaximaResult]:
+    """Detect local maxima after applying the CP exclusion strategy."""
+    effective_image = MaximaInputStrategy.for_enum_member(exclude_mode).image(image)
+    threshold_abs = min_intensity if min_intensity > 0 else None
+    maxima_coords = peak_local_max(
+        effective_image, min_distance=min_distance, threshold_abs=threshold_abs
+    )
+    output = np.zeros(effective_image.shape, dtype=np.float32)
+    if len(maxima_coords) > 0:
+        output[tuple(maxima_coords.T)] = 1.0
+    if label_maxima:
+        output = scipy.ndimage.label(output > 0)[0].astype(np.float32)
+    return (
+        output,
+        MaximaResult(
+            slice_index=0,
+            maxima_count=len(maxima_coords),
+            min_distance_used=min_distance,
+            threshold_used=threshold_abs if threshold_abs is not None else 0.0,
+        ),
+    )
 
 
 class MaximaInputStrategy(
@@ -180,13 +157,13 @@ def find_maxima(
         label_maxima: Assign a distinct positive label to each peak instead of a
             binary peak mask.
     """
-    maxima, result = MaximaRequest.for_exclude_mode(
+    maxima, result = _detect_maxima(
         image,
         exclude_mode=exclude_mode,
         min_distance=min_distance,
         min_intensity=min_intensity,
         label_maxima=label_maxima,
-    ).detect()
+    )
     return (
         maxima,
         DataclassMeasurementColumnarRows((result,), row_type=MaximaResult),
@@ -201,13 +178,13 @@ def find_maxima_with_mask(
     label_maxima: bool = True,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows]:
     """Find local maxima within a stacked mask input."""
-    maxima, result = MaximaRequest.for_exclude_mode(
+    maxima, result = _detect_maxima(
         image,
         exclude_mode=ExcludeMode.MASK,
         min_distance=min_distance,
         min_intensity=min_intensity,
         label_maxima=label_maxima,
-    ).detect()
+    )
     return (
         maxima[np.newaxis, ...],
         DataclassMeasurementColumnarRows((result,), row_type=MaximaResult),
@@ -325,7 +302,6 @@ __all__ = public_names_from_objects(
     ExcludeMode,
     MaskMaximaInputStrategy,
     MaximaInputStrategy,
-    MaximaRequest,
     MaximaResult,
     ObjectMaximaInputStrategy,
     ThresholdMaximaInputStrategy,

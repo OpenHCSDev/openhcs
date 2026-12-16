@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, ClassVar, Self
 
+import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, JsonOptions
 from metaclass_registry import AutoRegisterMeta
@@ -141,31 +142,226 @@ def detection_method_catalog(
     }
 
 
+_OVERLAP_DISTANCE_THRESHOLD = 2.0
+_INTENSITY_PAIRING_DISTANCE_THRESHOLD = 5.0
+
+
+def _colocalization_empty_result(
+    chan_1_result: CellCountResult,
+    chan_2_result: CellCountResult,
+    method: ColocalizationMethod,
+) -> MultiChannelResult:
+    return MultiChannelResult.from_channels(
+        chan_1_result,
+        chan_2_result,
+        colocalization_method=method,
+        colocalization_metrics={},
+        overlap_positions=[],
+    )
+
+
+def _point_distance(
+    first_position: tuple[float, float],
+    second_position: tuple[float, float],
+) -> float:
+    return math.sqrt(
+        (first_position[0] - second_position[0]) ** 2
+        + (first_position[1] - second_position[1]) ** 2
+    )
+
+
+def _average_position(
+    first_position: tuple[float, float],
+    second_position: tuple[float, float],
+) -> tuple[float, float]:
+    return (
+        (first_position[0] + second_position[0]) / 2,
+        (first_position[1] + second_position[1]) / 2,
+    )
+
+
+def _nearest_colocalization_pairs(
+    positions_1: list[tuple[float, float]],
+    positions_2: list[tuple[float, float]],
+    max_distance: float,
+) -> list[tuple[int, int]]:
+    pairs: list[tuple[int, int]] = []
+    used_second_indices: set[int] = set()
+    for first_index, first_position in enumerate(positions_1):
+        candidate_distances = [
+            _point_distance(first_position, second_position)
+            for second_position in positions_2
+        ]
+        second_index = min(
+            range(len(candidate_distances)),
+            key=candidate_distances.__getitem__,
+        )
+        if (
+            candidate_distances[second_index] <= max_distance
+            and second_index not in used_second_indices
+        ):
+            pairs.append((first_index, second_index))
+            used_second_indices.add(second_index)
+    return pairs
+
+
+def _colocalization_distance_based(
+    chan_1_result: CellCountResult,
+    chan_2_result: CellCountResult,
+    max_distance: float,
+) -> MultiChannelResult:
+    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
+        return _colocalization_empty_result(
+            chan_1_result, chan_2_result, ColocalizationMethod.DISTANCE_BASED
+        )
+
+    colocalized_pairs = _nearest_colocalization_pairs(
+        chan_1_result.cell_positions,
+        chan_2_result.cell_positions,
+        max_distance,
+    )
+    pair_distances = [
+        _point_distance(
+            chan_1_result.cell_positions[first_index],
+            chan_2_result.cell_positions[second_index],
+        )
+        for first_index, second_index in colocalized_pairs
+    ]
+    colocalization_metrics = {
+        "average_colocalization_distance": (
+            sum(pair_distances) / len(pair_distances) if pair_distances else 0.0
+        ),
+        "max_colocalization_distance": max(pair_distances) if pair_distances else 0.0,
+        "distance_threshold_used": max_distance,
+    }
+    return MultiChannelResult.from_channels(
+        chan_1_result,
+        chan_2_result,
+        colocalization_method=ColocalizationMethod.DISTANCE_BASED,
+        colocalization_metrics=colocalization_metrics,
+        overlap_positions=[
+            _average_position(
+                chan_1_result.cell_positions[first_index],
+                chan_2_result.cell_positions[second_index],
+            )
+            for first_index, second_index in colocalized_pairs
+        ],
+    )
+
+
+def _colocalization_overlap_based(
+    chan_1_result: CellCountResult,
+    chan_2_result: CellCountResult,
+    min_overlap_area: float,
+) -> MultiChannelResult:
+    result = _colocalization_distance_based(
+        chan_1_result, chan_2_result, _OVERLAP_DISTANCE_THRESHOLD
+    )
+    result.colocalization_method = ColocalizationMethod.OVERLAP_AREA
+    result.colocalization_metrics["min_overlap_threshold"] = min_overlap_area
+    result.colocalization_metrics["note"] = "Approximated using distance-based method"
+    return result
+
+
+def _colocalization_intensity_based(
+    chan_1_result: CellCountResult,
+    chan_2_result: CellCountResult,
+    intensity_threshold: float,
+) -> MultiChannelResult:
+    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
+        return _colocalization_empty_result(
+            chan_1_result, chan_2_result, ColocalizationMethod.INTENSITY_CORRELATION
+        )
+
+    overlap_positions: list[tuple[float, float]] = []
+    for first_index, first_position in enumerate(chan_1_result.cell_positions):
+        for second_index, second_position in enumerate(chan_2_result.cell_positions):
+            if (
+                _point_distance(first_position, second_position)
+                > _INTENSITY_PAIRING_DISTANCE_THRESHOLD
+            ):
+                continue
+            if (
+                chan_1_result.cell_intensities[first_index] >= intensity_threshold
+                and chan_2_result.cell_intensities[second_index] >= intensity_threshold
+            ):
+                overlap_positions.append(
+                    _average_position(first_position, second_position)
+                )
+                break
+
+    return MultiChannelResult.from_channels(
+        chan_1_result,
+        chan_2_result,
+        colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
+        colocalization_metrics={
+            "intensity_threshold_used": intensity_threshold,
+            "correlation_method": "threshold_based",
+        },
+        overlap_positions=overlap_positions,
+    )
+
+
+def _colocalization_manders(
+    chan_1_result: CellCountResult,
+    chan_2_result: CellCountResult,
+    intensity_threshold: float,
+) -> MultiChannelResult:
+    if not (chan_1_result.cell_positions and chan_2_result.cell_positions):
+        return _colocalization_empty_result(
+            chan_1_result, chan_2_result, ColocalizationMethod.MANDERS_COEFFICIENTS
+        )
+
+    result = _colocalization_intensity_based(
+        chan_1_result, chan_2_result, intensity_threshold
+    )
+    total_intensity_1 = sum(chan_1_result.cell_intensities)
+    total_intensity_2 = sum(chan_2_result.cell_intensities)
+    coloc_intensity_1 = (
+        chan_1_result.cell_intensities[0]
+        if chan_1_result.cell_intensities and chan_2_result.cell_positions
+        else 0.0
+    )
+    result.colocalization_method = ColocalizationMethod.MANDERS_COEFFICIENTS
+    result.colocalization_metrics.update(
+        {
+            "manders_m1": (
+                coloc_intensity_1 / total_intensity_1 if total_intensity_1 > 0 else 0
+            ),
+            "manders_m2": (
+                coloc_intensity_1 / total_intensity_2 if total_intensity_2 > 0 else 0
+            ),
+            "note": "Simplified cell-based Manders calculation",
+        }
+    )
+    return result
+
+
 class ColocalizationMethod(Enum):
     """Methods for multi-channel colocalization analysis."""
 
     OVERLAP_AREA = (
         "overlap_area",
-        lambda analysis, _max_distance, min_overlap_area, _intensity_threshold: analysis.overlap_based(
-            min_overlap_area
+        lambda c1, c2, _max_dist, min_overlap, _thr: _colocalization_overlap_based(
+            c1, c2, min_overlap
         ),
     )
     DISTANCE_BASED = (
         "distance_based",
-        lambda analysis, max_distance, _min_overlap_area, _intensity_threshold: analysis.distance_based(
-            max_distance
+        lambda c1, c2, max_dist, _min_overlap, _thr: _colocalization_distance_based(
+            c1, c2, max_dist
         ),
     )
     INTENSITY_CORRELATION = (
         "intensity_correlation",
-        lambda analysis, _max_distance, _min_overlap_area, intensity_threshold: analysis.intensity_based(
-            intensity_threshold
+        lambda c1, c2, _max_dist, _min_overlap, thr: _colocalization_intensity_based(
+            c1, c2, thr
         ),
     )
     MANDERS_COEFFICIENTS = (
         "manders_coefficients",
-        lambda analysis, _max_distance, _min_overlap_area, intensity_threshold: analysis.manders(
-            intensity_threshold
+        lambda c1, c2, _max_dist, _min_overlap, thr: _colocalization_manders(
+            c1, c2, thr
         ),
     )
 
@@ -181,17 +377,42 @@ class ColocalizationMethod(Enum):
 
     def analyze(
         self,
-        analysis: object,
+        chan_1_result: CellCountResult,
+        chan_2_result: CellCountResult,
         max_distance: float,
         min_overlap_area: float,
         intensity_threshold: float,
     ) -> MultiChannelResult:
         return self._analyzer(
-            analysis,
+            chan_1_result,
+            chan_2_result,
             max_distance,
             min_overlap_area,
             intensity_threshold,
         )
+
+
+def create_colocalization_map(
+    chan_1_img,
+    chan_2_img,
+    coloc_result: MultiChannelResult,
+    *,
+    xp=np,
+):
+    """Create colocalization visualization map using the caller's array module."""
+    del chan_2_img
+    coloc_map = xp.zeros_like(chan_1_img)
+    for x, y in coloc_result.overlap_positions:
+        rr, cc = xp.ogrid[: chan_1_img.shape[0], : chan_1_img.shape[1]]
+        mask = (
+            ((rr - y) ** 2 + (cc - x) ** 2 <= 25)
+            & (rr >= 0)
+            & (rr < chan_1_img.shape[0])
+            & (cc >= 0)
+            & (cc < chan_1_img.shape[1])
+        )
+        coloc_map[mask] = chan_1_img.max()
+    return coloc_map
 
 
 class ThresholdMethod(Enum):
@@ -486,14 +707,13 @@ def run_multi_channel_colocalization(
     chan_2_params: CellDetectionParams,
     chan_2_prepare: Callable[[Any], Any],
     detect_slice: Callable[[Any, int, DetectionMethod, Any], CellCountResult],
-    colocalization_method: Any,
+    colocalization_method: ColocalizationMethod,
     max_distance: float,
     min_overlap_area: float,
     intensity_threshold: float,
     return_colocalization_map: bool,
-    analyze_colocalization_fn: Callable[..., Any],
-    create_colocalization_map_fn: Callable[..., Any],
     stack_fn: Callable[[list[Any]], Any],
+    xp=np,
 ) -> tuple[Any, list[Any]]:
     """Run two-channel cell detection and colocalization analysis on a 3D stack."""
     if image_stack.ndim != 3:
@@ -513,18 +733,17 @@ def run_multi_channel_colocalization(
         )
     ]
 
-    coloc_result = analyze_colocalization_fn(
+    coloc_result = colocalization_method.analyze(
         channel_results[0],
         channel_results[1],
-        colocalization_method,
         max_distance,
         min_overlap_area,
         intensity_threshold,
     )
     output_stack = image_stack.copy()
     if return_colocalization_map:
-        coloc_map = create_colocalization_map_fn(
-            image_stack[chan_1], image_stack[chan_2], coloc_result
+        coloc_map = create_colocalization_map(
+            image_stack[chan_1], image_stack[chan_2], coloc_result, xp=xp
         )
         output_stack = stack_fn([image_stack[chan_1], image_stack[chan_2], coloc_map])
 

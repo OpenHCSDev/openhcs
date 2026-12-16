@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import cast
 
 import numpy as np
@@ -63,7 +62,7 @@ def _measurement_image_operand_axis_field(
     )
 
 
-def _axis_scope_measurement_tables(
+def resolve_measurement_image_operand_tables(
     adapter: CellProfilerRuntimeAdapter,
     feature_name: str,
     *,
@@ -94,95 +93,70 @@ def _axis_scope_measurement_tables(
     )
 
 
-@dataclass(frozen=True, slots=True)
-class MeasurementImageOperandVectorResolution:
+def resolve_measurement_image_operand_vectors(
+    measurement_tables: tuple[MeasurementTable, ...],
+    feature_name: str,
+) -> tuple[np.ndarray, ...] | None:
     """Resolve image-level CalculateMath operands into slice-aligned values."""
-
-    measurement_tables: tuple[MeasurementTable, ...]
-    feature_name: str
-
-    @classmethod
-    def from_runtime_feature(
-        cls,
-        adapter: CellProfilerRuntimeAdapter,
-        feature_name: str,
-        *,
-        group_key: str | None = None,
-    ) -> MeasurementImageOperandVectorResolution:
-        """Build an image-operand resolver from runtime measurement tables."""
-        return cls(
-            measurement_tables=_axis_scope_measurement_tables(
-                adapter,
-                feature_name,
-                group_key=group_key,
-            ),
-            feature_name=feature_name,
-        )
-
-    @property
-    def query(self) -> MeasurementFeatureQuery:
-        return MeasurementFeatureQuery(
-            self.feature_name,
-            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
-        )
-
-    def resolve(self) -> tuple[np.ndarray, ...] | None:
-        matched: list[tuple[Mapping[str, RuntimeCallableArgument], float, str]] = []
-        query = self.query
-        axis_name = MeasurementRowAxisField.SLICE_INDEX.value
-        for table in self.measurement_tables:
-            declared_fields = {field.name for field in table.rows.fields}
-            declares_slice_axis = axis_name in declared_fields
-            for row in measurement_rows((table,)):
-                row_mapping = measurement_row_mapping(row)
-                if measurement_row_has_object_identity(row_mapping):
-                    continue
-                value = query.row_value(row)
-                if value is None:
-                    continue
-                row_has_slice_axis = axis_name in row_mapping
-                if declared_fields and row_has_slice_axis is not declares_slice_axis:
-                    raise ValueError(
-                        f"Measurement table {table.name!r} rows disagree with its "
-                        "declared slice_index schema."
-                    )
-                matched.append(
-                    (
-                        row_mapping,
-                        float(value),
-                        _operand_row_source_text(table.name, row_mapping),
-                    )
-                )
-        if not matched:
-            raise ValueError(
-                f"Measurement feature {self.feature_name!r} has no declared rows."
-            )
-        if _measurement_image_operand_axis_field(self.measurement_tables) is None:
-            return None
-
-        rows_by_slice: dict[int, list[tuple[float, str]]] = {}
-        for row_mapping, value, source in matched:
-            raw_slice = row_mapping.get(axis_name)
-            if raw_slice in (None, ""):
-                raise ValueError(f"Measurement row does not declare axis {axis_name!r}.")
-            rows_by_slice.setdefault(int(float(raw_slice)), []).append((value, source))
-
-        expected_indices = set(range(len(rows_by_slice)))
-        if set(rows_by_slice) != expected_indices:
-            raise ValueError(
-                f"Measurement feature {self.feature_name!r} has non-contiguous "
-                f"slice_index projection values {sorted(rows_by_slice)}; "
-                f"expected {sorted(expected_indices)}."
-            )
-
-        slice_values: list[np.ndarray] = []
-        for slice_index in range(len(expected_indices)):
-            rows = rows_by_slice[slice_index]
-            if len(rows) != 1:
+    matched: list[tuple[Mapping[str, RuntimeCallableArgument], float, str]] = []
+    query = MeasurementFeatureQuery(
+        feature_name,
+        dialect=CELLPROFILER_MEASUREMENT_DIALECT,
+    )
+    axis_name = MeasurementRowAxisField.SLICE_INDEX.value
+    for table in measurement_tables:
+        declared_fields = {field.name for field in table.rows.fields}
+        declares_slice_axis = axis_name in declared_fields
+        for row in measurement_rows((table,)):
+            row_mapping = measurement_row_mapping(row)
+            if measurement_row_has_object_identity(row_mapping):
+                continue
+            value = query.row_value(row)
+            if value is None:
+                continue
+            row_has_slice_axis = axis_name in row_mapping
+            if declared_fields and row_has_slice_axis is not declares_slice_axis:
                 raise ValueError(
-                    f"Measurement feature {self.feature_name!r} resolved to "
-                    f"{len(rows)} values on slice {slice_index}; expected exactly "
-                    f"one scalar value. Sources: {[source for _, source in rows]!r}."
+                    f"Measurement table {table.name!r} rows disagree with its "
+                    "declared slice_index schema."
                 )
-            slice_values.append(np.asarray(rows[0][0], dtype=float))
-        return tuple(slice_values)
+            matched.append(
+                (
+                    row_mapping,
+                    float(value),
+                    _operand_row_source_text(table.name, row_mapping),
+                )
+            )
+    if not matched:
+        raise ValueError(
+            f"Measurement feature {feature_name!r} has no declared rows."
+        )
+    if _measurement_image_operand_axis_field(measurement_tables) is None:
+        return None
+
+    rows_by_slice: dict[int, list[tuple[float, str]]] = {}
+    for row_mapping, value, source in matched:
+        raw_slice = row_mapping.get(axis_name)
+        if raw_slice in (None, ""):
+            raise ValueError(f"Measurement row does not declare axis {axis_name!r}.")
+        rows_by_slice.setdefault(int(float(raw_slice)), []).append((value, source))
+
+    expected_indices = set(range(len(rows_by_slice)))
+    if set(rows_by_slice) != expected_indices:
+        raise ValueError(
+            f"Measurement feature {feature_name!r} has non-contiguous "
+            f"slice_index projection values {sorted(rows_by_slice)}; "
+            f"expected {sorted(expected_indices)}."
+        )
+
+    slice_values: list[np.ndarray] = []
+    for slice_index in range(len(expected_indices)):
+        rows = rows_by_slice[slice_index]
+        if len(rows) != 1:
+            raise ValueError(
+                f"Measurement feature {feature_name!r} resolved to "
+                f"{len(rows)} values on slice {slice_index}; expected exactly "
+                f"one scalar value. Sources: {[source for _, source in rows]!r}."
+            )
+        slice_values.append(np.asarray(rows[0][0], dtype=float))
+    return tuple(slice_values)

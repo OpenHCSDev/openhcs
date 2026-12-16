@@ -45,7 +45,8 @@ import numpy as np
 from polystore.constants import Backend
 from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_artifact_profile,
+    log_measurement_artifact_profile,
 )
 
 RelationshipIdVector = np.ndarray | Sequence[int]
@@ -253,7 +254,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
                 name=object_name,
                 kind=ObjectLabelsArtifactType,
             )
-        CellProfilerRuntimeProfileLogger.measurement_artifact(
+        log_measurement_artifact_profile(
             "adapter_measurement_subject_validation",
             time.perf_counter() - validation_started_at,
             artifact_name=name,
@@ -265,7 +266,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             MeasurementsArtifactType,
             table,
         )
-        CellProfilerRuntimeProfileLogger.measurement_artifact(
+        log_measurement_artifact_profile(
             "adapter_measurement_record_native",
             time.perf_counter() - record_started_at,
             artifact_name=name,
@@ -375,7 +376,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             if self.request.group_key is None
             else raw_output_plan.for_invocation_group(self.request.group_key)
         )
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_require_output_plan",
             time.perf_counter() - plan_started_at,
             artifact_name=name,
@@ -389,7 +390,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             execution_scope=self.request.axis_scope,
             materialization_source_metadata=materialization_source_metadata,
         )
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_normalize_artifact_value",
             time.perf_counter() - normalize_started_at,
             artifact_name=name,
@@ -400,7 +401,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
         save_started_at = time.perf_counter()
         runtime_path = output_plan.path
         self._save_payload(runtime_value, runtime_path)
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_save_payload",
             time.perf_counter() - save_started_at,
             artifact_name=name,
@@ -413,20 +414,20 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             path=runtime_path,
             backend=self.backend,
         )
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_runtime_store_replace_only",
             time.perf_counter() - replace_started_at,
             artifact_name=name,
             kind=expected_kind,
             group_key=self.request.group_key,
         )
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_runtime_store_replace",
             time.perf_counter() - store_started_at,
             artifact_name=name,
             kind=expected_kind,
         )
-        CellProfilerRuntimeProfileLogger.artifact(
+        log_artifact_profile(
             "adapter_record_native_value",
             time.perf_counter() - total_started_at,
             artifact_name=name,

@@ -65,7 +65,7 @@ from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     RepeatedSettingSequence,
@@ -854,7 +854,7 @@ class FilterObjectsModule(
         measurement_values = bound.get(
             _FilterMeasurementValuesRuntimeParameter.require_parameter_name()
         )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "filterobjects_bound_measurements",
             0.0,
             module=contract.module_name,

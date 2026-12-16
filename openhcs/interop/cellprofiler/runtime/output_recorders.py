@@ -40,7 +40,11 @@ from openhcs.interop.cellprofiler.runtime.output_recording import (
     CellProfilerArtifactInputBinding,
     CellProfilerOutputRecorder,
 )
-from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
+from openhcs.interop.cellprofiler.runtime.runtime_profile import (
+    log_module_profile,
+    log_object_label_artifact_profile,
+    runtime_profile_enabled,
+)
 
 
 class ImageArtifactInputBinding(CellProfilerArtifactInputBinding):
@@ -179,7 +183,7 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
             source_image_names=request.source.source_aliases,
         )
         source_context.for_source_context_record(object_labels, request)
-        CellProfilerRuntimeProfileLogger.object_label_artifact(
+        log_object_label_artifact_profile(
             "recorder_construct_object_labels",
             time.perf_counter() - construct_started_at,
             artifact_name=request.spec.name,
@@ -225,12 +229,12 @@ class MeasurementsOutputRecorder(CellProfilerOutputRecorder):
         )
         module_name = module_type.require_module_name()
         function_name = request.callable_contract.function_name
-        profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
+        profile_enabled = runtime_profile_enabled()
         if profile_enabled:
             build_started_at = time.perf_counter()
         measurement_table = CellProfilerModule.measurement_table_for_request(request)
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_measurement_record_build",
                 time.perf_counter() - build_started_at,
                 module=module_name,
@@ -244,7 +248,7 @@ class MeasurementsOutputRecorder(CellProfilerOutputRecorder):
             materialize_started_at = time.perf_counter()
         request.adapter.add_measurements(measurement_table)
         if profile_enabled:
-            CellProfilerRuntimeProfileLogger.log_module_profile(
+            log_module_profile(
                 "cp_measurement_record_materialize",
                 time.perf_counter() - materialize_started_at,
                 module=module_name,

@@ -20,59 +20,19 @@ _PER_WELL_DATAPOINT_LABELS = (
 
 
 
-@dataclass(frozen=True, slots=True)
-class ExcludedWellSet:
-    """Replicate-local well exclusion matcher for nested analysis structures."""
+def _excluded_wells_for_replicate(excluded_positions, replicate) -> frozenset[str]:
+    if not excluded_positions or replicate not in excluded_positions:
+        return frozenset()
+    return frozenset(
+        str(well).upper() for well, _plate_group in excluded_positions[replicate]
+    )
 
-    wells: frozenset[str]
 
-    @classmethod
-    def from_wells(cls, wells) -> ExcludedWellSet:
-        if wells is None:
-            return cls(frozenset())
-        return cls(frozenset(str(well).upper() for well in wells))
-
-    @classmethod
-    def from_positions(cls, excluded_positions, replicate) -> ExcludedWellSet:
-        if not excluded_positions or replicate not in excluded_positions:
-            return cls(frozenset())
-        return cls.from_wells(
-            well for well, _plate_group in excluded_positions[replicate]
-        )
-
-    @property
-    def empty(self) -> bool:
-        return not self.wells
-
-    def allows_well_id(self, well_id) -> bool:
-        return str(well_id).upper() not in self.wells
-
-    def allows_well_tuple(self, well_tuple) -> bool:
-        return self.allows_well_id(well_tuple[0])
-
-    def filter_nested(self, data):
-        if self.empty:
-            return data
-        if not isinstance(data, dict):
-            return data
-
-        filtered = {}
-        for key, value in data.items():
-            if isinstance(value, dict):
-                if is_well_key(key):
-                    if self.allows_well_id(key):
-                        filtered[key] = self.filter_nested(value)
-                else:
-                    filtered[key] = self.filter_nested(value)
-            elif isinstance(value, list):
-                filtered[key] = [
-                    item
-                    for item in value
-                    if not is_well_tuple(item) or self.allows_well_tuple(item)
-                ]
-            else:
-                filtered[key] = value
-        return filtered
+def _row_marker_matches(row_content: str, row_name: str, *labels: str) -> bool:
+    return any(
+        sanitize_compare(row_content, label) or sanitize_compare(row_name, label)
+        for label in labels
+    )
 
 
 def is_well_key(key) -> bool:
@@ -188,7 +148,9 @@ class PlateLayoutRoleState:
 
     def read_role_row(
         self,
-        row: PlateLayoutRow,
+        row_values: list,
+        row_content: str,
+        row_name: str,
         *,
         well_labels: tuple[str, ...],
         content_match: bool,
@@ -196,63 +158,30 @@ class PlateLayoutRoleState:
     ) -> bool:
         """Consume a plate-group, well, or replicate-alignment row for this role."""
         is_plate_group = (
-            row.marker_is("plate group") if content_match else row.name_is("plate group")
+            _row_marker_matches(row_content, row_name, "plate group")
+            if content_match
+            else sanitize_compare(row_name, "plate group")
         )
         if is_plate_group and self.has_wells:
-            self.append_groups(row.values)
+            self.append_groups(row_values)
             return True
         is_well_row = (
-            any(row.name_is(label) for label in well_labels)
+            any(sanitize_compare(row_name, label) for label in well_labels)
             if well_name_match_only
-            else row.marker_is(*well_labels)
+            else _row_marker_matches(row_content, row_name, *well_labels)
         )
-        if is_well_row and row.has_values:
-            self.append_wells(row.values)
+        if is_well_row and row_values:
+            self.append_wells(row_values)
             return True
         is_group_row = (
-            row.marker_is("group n") if content_match else row.name_is("group n")
+            _row_marker_matches(row_content, row_name, "group n")
+            if content_match
+            else sanitize_compare(row_name, "group n")
         )
         if is_group_row and self.has_wells:
-            self.align_current_wells(row.values)
+            self.align_current_wells(row_values)
             return True
         return False
-
-
-@dataclass(frozen=True, slots=True)
-class PlateLayoutRow:
-    row: object
-    row_content: str
-    row_name: str
-
-    @classmethod
-    def from_pandas_row(cls, row) -> PlateLayoutRow:
-        return cls(
-            row=row,
-            row_content=str(row.iloc[0]) if pd.notna(row.iloc[0]) else "",
-            row_name=str(row.name) if pd.notna(row.name) else "",
-        )
-
-    @property
-    def values(self):
-        return self.row.dropna().tolist()
-
-    @property
-    def has_values(self) -> bool:
-        return bool(self.values)
-
-    def name_is(self, label: str) -> bool:
-        return sanitize_compare(self.row_name, label)
-
-    def content_is(self, label: str) -> bool:
-        return sanitize_compare(self.row_content, label)
-
-    def marker_is(self, *labels: str) -> bool:
-        return any(self.content_is(label) or self.name_is(label) for label in labels)
-
-    def parameter_value(self):
-        if any(self.name_is(label) for label in ("scope", "microscope")):
-            return self.row.iloc[0]
-        return self.row.iloc[1]
 
 
 def parse_plate_layout(df):
@@ -270,58 +199,68 @@ def parse_plate_layout(df):
     excluded = PlateLayoutRoleState()
 
     for _index, pandas_row in df.iterrows():
-        row = PlateLayoutRow.from_pandas_row(pandas_row)
-        name_role = ExperimentalLayoutRowRole(row.row_name)
-        if ExperimentalLayoutRowRole(row.row_content).is_replicate_count or name_role.is_replicate_count:
+        row_content = str(pandas_row.iloc[0]) if pd.notna(pandas_row.iloc[0]) else ""
+        row_name = str(pandas_row.name) if pd.notna(pandas_row.name) else ""
+        row_values = pandas_row.dropna().tolist()
+        name_role = ExperimentalLayoutRowRole(row_name)
+        if ExperimentalLayoutRowRole(row_content).is_replicate_count or name_role.is_replicate_count:
             replicate_count = int(
-                row.row.iloc[0] if name_role.is_replicate_count else row.row.iloc[1]
+                pandas_row.iloc[0] if name_role.is_replicate_count else pandas_row.iloc[1]
             )
             for replicate_index in range(replicate_count):
                 layout[f"N{replicate_index + 1}"] = {}
             continue
-        if row.marker_is("scope", "microscope"):
-            scope = row.parameter_value()
-        if row.marker_is(*_PER_WELL_DATAPOINT_LABELS):
+        if _row_marker_matches(row_content, row_name, "scope", "microscope"):
+            scope = (
+                pandas_row.iloc[0]
+                if any(sanitize_compare(row_name, label) for label in ("scope", "microscope"))
+                else pandas_row.iloc[1]
+            )
+        if _row_marker_matches(row_content, row_name, *_PER_WELL_DATAPOINT_LABELS):
             value = (
-                row.row.iloc[0]
-                if any(row.name_is(label) for label in _PER_WELL_DATAPOINT_LABELS)
-                else row.row.iloc[1]
+                pandas_row.iloc[0]
+                if any(sanitize_compare(row_name, label) for label in _PER_WELL_DATAPOINT_LABELS)
+                else pandas_row.iloc[1]
             )
             per_well_datapoints = str(value).lower().strip() in _PER_WELL_TRUE_STRINGS
         if control.read_role_row(
-            row,
+            row_values,
+            row_content,
+            row_name,
             well_labels=("control", "control well"),
             content_match=False,
             well_name_match_only=True,
         ) or excluded.read_role_row(
-            row,
+            row_values,
+            row_content,
+            row_name,
             well_labels=("exclude wells", "excluded wells", "exclude"),
             content_match=True,
         ):
             continue
-        if row.marker_is("condition"):
+        if _row_marker_matches(row_content, row_name, "condition"):
             control.finalize_control_positions(replicate_count)
             excluded.finalize_excluded_positions(replicate_count)
-            condition = row.row.iloc[0]
+            condition = pandas_row.iloc[0]
             for replicate_index in range(replicate_count):
                 layout[f"N{replicate_index + 1}"].setdefault(condition, {})
             conditions.append(condition)
-        if row.name_is("dose"):
-            doses = row.values
+        if sanitize_compare(row_name, "dose"):
+            doses = row_values
         if name_role.is_well_all_replicates:
-            wells = row.values
+            wells = row_values
             specific_n = None
         specific_replicate = name_role.specific_replicate
         if specific_replicate is not None:
             if replicate_count is None or not 1 <= specific_replicate <= replicate_count:
                 raise ValueError(
-                    f"well row {row.row_name!r} selects replicate "
+                    f"well row {row_name!r} selects replicate "
                     f"{specific_replicate} outside 1..{replicate_count}"
                 )
             specific_n = specific_replicate
-            wells = row.values
-        if row.name_is("plate group"):
-            plate_groups = row.values
+            wells = row_values
+        if sanitize_compare(row_name, "plate group"):
+            plate_groups = row_values
             if specific_n is not None:
                 replicates: tuple[int, ...] | range = (specific_n,)
             elif replicate_count is not None:
@@ -364,17 +303,14 @@ def apply_excluded_positions_to_experiment_locations(
 
     for condition_locations in experiment_dict_locations.values():
         for replicate, dose_locations in condition_locations.items():
-            excluded = ExcludedWellSet.from_positions(
-                excluded_positions,
-                replicate,
-            )
-            if excluded.empty:
+            excluded = _excluded_wells_for_replicate(excluded_positions, replicate)
+            if not excluded:
                 continue
             for dose, locations in dose_locations.items():
                 dose_locations[dose] = [
                     location
                     for location in locations
-                    if excluded.allows_well_tuple(location)
+                    if str(location[0]).upper() not in excluded
                 ]
 
 
@@ -387,10 +323,10 @@ def apply_excluded_positions_to_control_positions(
         return
 
     for replicate, ctrl_wells in ctrl_positions.items():
-        excluded = ExcludedWellSet.from_positions(excluded_positions, replicate)
-        if not excluded.empty:
+        excluded = _excluded_wells_for_replicate(excluded_positions, replicate)
+        if excluded:
             ctrl_positions[replicate] = [
                 well_tuple
                 for well_tuple in ctrl_wells
-                if excluded.allows_well_tuple(well_tuple)
+                if str(well_tuple[0]).upper() not in excluded
             ]

@@ -40,44 +40,28 @@ class CropSpatialBounds:
         return physical_edges
 
 
-@dataclass(frozen=True, slots=True)
-class CropImageRequest:
-    """Nominal request for CellProfiler Crop row/column projection."""
-
-    image: np.ndarray
-    crop_mask: np.ndarray
-    crop_internal: bool = False
-
-    @classmethod
-    def crop(
-        cls,
-        image: np.ndarray,
-        *,
-        crop_mask: np.ndarray,
-        crop_internal: bool = False,
-    ) -> np.ndarray:
-        return cls(
-            image=image,
-            crop_mask=crop_mask,
-            crop_internal=crop_internal,
-        ).cropped_pixels()
-
-    def cropped_pixels(self) -> np.ndarray:
-        i_histogram = self.crop_mask.sum(axis=1)
-        i_cumsum = np.cumsum(i_histogram != 0)
-        j_histogram = self.crop_mask.sum(axis=0)
-        j_cumsum = np.cumsum(j_histogram != 0)
-        if i_cumsum[-1] == 0:
-            return np.zeros((0, 0), dtype=self.image.dtype)
-        if self.crop_internal:
-            i_keep = np.argwhere(i_histogram > 0).flatten()
-            j_keep = np.argwhere(j_histogram > 0).flatten()
-            return self.image[i_keep, :][:, j_keep].copy()
-        i_first = int(np.argwhere(i_cumsum == 1)[0][0])
-        i_last = int(np.argwhere(i_cumsum == i_cumsum.max())[0][0])
-        j_first = int(np.argwhere(j_cumsum == 1)[0][0])
-        j_last = int(np.argwhere(j_cumsum == j_cumsum.max())[0][0])
-        return self.image[i_first : i_last + 1, j_first : j_last + 1].copy()
+def crop_image_pixels(
+    image: np.ndarray,
+    *,
+    crop_mask: np.ndarray,
+    crop_internal: bool = False,
+) -> np.ndarray:
+    """Crop an image array according to CellProfiler row/column mask projection."""
+    i_histogram = crop_mask.sum(axis=1)
+    i_cumsum = np.cumsum(i_histogram != 0)
+    j_histogram = crop_mask.sum(axis=0)
+    j_cumsum = np.cumsum(j_histogram != 0)
+    if i_cumsum[-1] == 0:
+        return np.zeros((0, 0), dtype=image.dtype)
+    if crop_internal:
+        i_keep = np.argwhere(i_histogram > 0).flatten()
+        j_keep = np.argwhere(j_histogram > 0).flatten()
+        return image[i_keep, :][:, j_keep].copy()
+    i_first = int(np.argwhere(i_cumsum == 1)[0][0])
+    i_last = int(np.argwhere(i_cumsum == i_cumsum.max())[0][0])
+    j_first = int(np.argwhere(j_cumsum == 1)[0][0])
+    j_last = int(np.argwhere(j_cumsum == j_cumsum.max())[0][0])
+    return image[i_first : i_last + 1, j_first : j_last + 1].copy()
 
 
 def ellipse_cropping(

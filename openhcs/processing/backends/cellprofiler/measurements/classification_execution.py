@@ -77,8 +77,7 @@ def _classify_single_measurement(
     labels: np.ndarray,
     backend: ObjectClassificationBackendStrategy,
 ) -> tuple[np.ndarray, ClassificationResult]:
-    bound_labels = backend.for_labels(labels)
-    unique_labels = bound_labels.positive_label_ids()
+    unique_labels = backend.positive_label_ids(labels)
     num_objects = len(unique_labels)
     if rule.bin_choice is ClassificationBinChoice.EVEN:
         low_threshold, high_threshold = rule.low_threshold, rule.high_threshold
@@ -103,7 +102,7 @@ def _classify_single_measurement(
             np.zeros_like(labels, dtype=np.int32),
             classification_result_from_bins(unique_labels, np.zeros(0, dtype=np.int32), names),
         )
-    values = values_for_labels(bound_labels, unique_labels)
+    values = values_for_labels(unique_labels)
     object_bins = np.zeros(num_objects, dtype=np.int32)
     for index, value in enumerate(values):
         if not np.isnan(value):
@@ -112,7 +111,7 @@ def _classify_single_measurement(
                     object_bins[index] = bin_index + 1
                     break
     return (
-        bound_labels.apply_object_bins(unique_labels, object_bins),
+        backend.apply_object_bins(labels, unique_labels, object_bins),
         classification_result_from_bins(unique_labels, object_bins, names),
     )
 
@@ -209,17 +208,19 @@ def classify_objects_single_measurement(
                 if rule_index < len(measurement_values_by_rule)
                 else None
             )
-            values_for_labels = (
-                (lambda bl, uq: bl.mean_intensity_values(image, uq))
-                if rule_values is None
-                else (
-                    lambda _bl, uq, rv=rule_values: ClassificationMeasurementVector.from_value(
-                        rv
-                    ).aligned_to_labels(uq)
+            def _values_for_labels(
+                unique_labels: np.ndarray,
+                *,
+                rv: np.ndarray | None = rule_values,
+            ) -> np.ndarray:
+                if rv is None:
+                    return backend.mean_intensity_values(labels, image, unique_labels)
+                return ClassificationMeasurementVector.from_value(rv).aligned_to_labels(
+                    unique_labels
                 )
-            )
+
             classified_labels, result = _classify_single_measurement(
-                rule, values_for_labels, labels, backend
+                rule, _values_for_labels, labels, backend
             )
             classified_images.append(
                 image.with_pixels(classification_rgb_image(classified_labels),
@@ -247,15 +248,13 @@ def classify_objects_single_measurement(
             else labels
         )
         return (output, ClassificationResult.columnar(tuple(results)))
-    values_for_labels = (
-        (lambda bl, uq: bl.mean_intensity_values(image, uq))
-        if measurement_values is None
-        else (
-            lambda _bl, uq: ClassificationMeasurementVector.from_value(
-                measurement_values
-            ).aligned_to_labels(uq)
-        )
-    )
+    def _single_values_for_labels(unique_labels: np.ndarray) -> np.ndarray:
+        if measurement_values is None:
+            return backend.mean_intensity_values(labels, image, unique_labels)
+        return ClassificationMeasurementVector.from_value(
+            measurement_values
+        ).aligned_to_labels(unique_labels)
+
     classified_labels, result = _classify_single_measurement(
         SingleMeasurementClassificationRule(
             measurement_feature=measurement_feature,
@@ -269,7 +268,7 @@ def classify_objects_single_measurement(
             bin_names=bin_names,
             retained_image_name=retained_image_name,
         ),
-        values_for_labels,
+        _single_values_for_labels,
         labels,
         backend,
     )
@@ -335,8 +334,7 @@ def classify_objects_two_measurements(
         image, labels, require_image=measurement1_values is None
     )
     backend = object_classification_backend(backend_provider=classification_backend_provider)
-    bound_labels = backend.for_labels(label_array)
-    unique_labels = bound_labels.positive_label_ids()
+    unique_labels = backend.positive_label_ids(label_array)
     num_objects = len(unique_labels)
     names = [low_low_name, high_low_name, low_high_name, high_high_name]
     if num_objects == 0:
@@ -347,7 +345,7 @@ def classify_objects_two_measurements(
             ),
         )
     if measurement1_values is None:
-        values1 = bound_labels.mean_intensity_values(image_array, unique_labels)
+        values1 = backend.mean_intensity_values(label_array, image_array, unique_labels)
     else:
         values1 = ClassificationMeasurementVector.from_value(
             measurement1_values
@@ -391,8 +389,7 @@ def classify_objects_by_intensity_bins(
         image, labels, require_image=True
     )
     backend = object_classification_backend(backend_provider=classification_backend_provider)
-    bound_labels = backend.for_labels(label_array)
-    unique_labels = bound_labels.positive_label_ids()
+    unique_labels = backend.positive_label_ids(label_array)
     num_objects = len(unique_labels)
     bin_names = [f"Intensity_Bin_{index + 1}" for index in range(num_bins)]
     if num_objects == 0:
@@ -402,7 +399,7 @@ def classify_objects_by_intensity_bins(
                 classification_result_from_bins(unique_labels, np.zeros(0, dtype=np.int32), bin_names)
             ),
         )
-    values = bound_labels.mean_intensity_values(image_array, unique_labels)
+    values = backend.mean_intensity_values(label_array, image_array, unique_labels)
     valid_values = values[~np.isnan(values)]
     if len(valid_values) == 0:
         return (

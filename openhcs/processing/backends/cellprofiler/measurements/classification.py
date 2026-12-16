@@ -879,7 +879,7 @@ class ClassifyObjectsSingleMeasurementModule(
     def _classification_method(
         cls,
         module: ModuleBlock,
-    ) -> _ModuleClassificationMethod:
+    ) -> ClassificationMethod:
         return coerce_cellprofiler_enum(
             ClassificationMethod,
             cls.indexed_setting_value(
@@ -887,13 +887,13 @@ class ClassifyObjectsSingleMeasurementModule(
                 cls.classification_decision_count_setting,
                 default=cls.classification_decision_default,
             ),
-        ).for_module_type(cls)
+        )
 
     @classmethod
     def _classification_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> Mapping[str, object]:
-        return cls._classification_method(module).bind_settings(module, binder)
+        return cls._classification_method(module).bind_settings(cls, module, binder)
 
     @classmethod
     def bind_settings(cls, module, *, binder):
@@ -941,7 +941,7 @@ class ClassifyObjectsSingleMeasurementModule(
         source_bindings: StepSourceBindingsConfig,
     ) -> Callable[..., object]:
         del contract, source_bindings
-        return cls._classification_method(module).require_callable()
+        return cls._classification_method(module).require_callable(cls)
 
     @classmethod
     def finalize_module_blocks_for_invocation(
@@ -960,7 +960,7 @@ class ClassifyObjectsSingleMeasurementModule(
         )
         return ClassificationMethod.from_callable_contract(
             invocation.contract
-        ).for_module_type(cls).finalize_module_blocks(blocks, invocation)
+        ).finalize_module_blocks(cls, blocks, invocation)
 
     @classmethod
     def active_artifact_bindings(cls, module=None, *, invocation_key=None):
@@ -984,7 +984,7 @@ class ClassifyObjectsSingleMeasurementModule(
     ) -> tuple[ClassifiedImageOutput, ...]:
         """Return every active repeated classified-image row in rule order."""
 
-        return cls._classification_method(module).classified_image_outputs(module)
+        return cls._classification_method(module).classified_image_outputs(cls, module)
 
     @classmethod
     def artifact_names_for_binding(cls, module, binding):
@@ -1174,53 +1174,45 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
             )
         return next(iter(methods))
 
-    def for_module_type(
-        self,
-        module_type: type[ClassifyObjectsSingleMeasurementModule],
-    ) -> _ModuleClassificationMethod:
-        return _ModuleClassificationMethod(module_type=module_type, method=self)
-
-
-@dataclass(frozen=True, slots=True)
-class _ModuleClassificationMethod:
-    """Classification mode bound to one ClassifyObjects module declaration."""
-
-    module_type: type[ClassifyObjectsSingleMeasurementModule]
-    method: ClassificationMethod
-
     def bind_settings(
         self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
         module: ModuleBlock,
         binder: SettingsBinder,
     ) -> Mapping[str, object]:
-        return self.method._behavior.bind_settings(self.module_type, module, binder)
+        return self._behavior.bind_settings(module_type, module, binder)
 
     def classified_image_outputs(
         self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
         module: ModuleBlock,
     ) -> tuple[ClassifiedImageOutput, ...]:
-        return self.method._behavior.classified_image_outputs(self.module_type, module)
+        return self._behavior.classified_image_outputs(module_type, module)
 
-    def require_callable(self) -> Callable[..., object]:
+    def require_callable(
+        self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
+    ) -> Callable[..., object]:
         matches = tuple(
             func
-            for name in self.module_type.declared_function_names()
+            for name in module_type.declared_function_names()
             if ClassificationMethod.from_callable_contract(
                 CallableContract.from_callable(
-                    func := self.module_type.require_callable(name)
+                    func := module_type.require_callable(name)
                 )
             )
-            is self.method
+            is self
         )
         if len(matches) != 1:
             raise ValueError(
-                f"{self.module_type.module_name} requires one callable for "
-                f"{self.method.value!r}, got {matches!r}."
+                f"{module_type.module_name} requires one callable for "
+                f"{self.value!r}, got {matches!r}."
             )
         return matches[0]
 
     def finalize_module_blocks(
         self,
+        module_type: type[ClassifyObjectsSingleMeasurementModule],
         blocks: tuple[ModuleBlock, ...],
         invocation: NormalizedFunctionItem,
     ) -> tuple[ModuleBlock, ...]:
@@ -1229,26 +1221,22 @@ class _ModuleClassificationMethod:
                 block,
                 setting_records=[
                     ModuleSetting(
-                        self.module_type.classification_decision_count_setting.canonical,
-                        cellprofiler_setting_literal(
-                            self.method.cellprofiler_literals[1]
-                        ),
+                        module_type.classification_decision_count_setting.canonical,
+                        cellprofiler_setting_literal(self.cellprofiler_literals[1]),
                     ),
                     *(
                         record
                         for record in block.iter_settings()
                         if not setting_name_matches(
                             record.name,
-                            self.module_type.classification_decision_count_setting,
+                            module_type.classification_decision_count_setting,
                         )
                     ),
                 ],
             )
             for block in blocks
         )
-        return self.method._behavior.finalize_mode_blocks(
-            self.module_type, blocks, invocation
-        )
+        return self._behavior.finalize_mode_blocks(module_type, blocks, invocation)
 
 
 @dataclass(frozen=True, slots=True)

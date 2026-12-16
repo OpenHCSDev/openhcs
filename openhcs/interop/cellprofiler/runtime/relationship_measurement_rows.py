@@ -28,7 +28,7 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     ChildCountFeatureName,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_module_profile,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
@@ -74,7 +74,7 @@ class RelationshipMeasurementRows:
                     payload=payload,
                 )
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "relationship_measurement_rows",
             time.perf_counter() - rows_started_at,
             function=callable_contract.function_name,
@@ -146,7 +146,7 @@ class RelationshipMeasurementRows:
             for object_number, label_id in enumerate(label_ids, start=1)
         }
         self._object_number_cache[cache_key] = numbers
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "relationship_object_numbers_by_label_id",
             time.perf_counter() - started_at,
             function=self.request.callable_contract.function_name,
@@ -266,7 +266,7 @@ class RelationshipMeasurementRows:
                 ),
                 slice_axis_fields={},
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "relationship_child_count_rows",
             time.perf_counter() - rows_started_at,
             function=self.request.callable_contract.function_name,
@@ -400,7 +400,7 @@ class RelationshipMeasurementRows:
                 ),
                 slice_axis_fields={},
             )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "relationship_parent_rows",
             time.perf_counter() - rows_started_at,
             function=self.request.callable_contract.function_name,

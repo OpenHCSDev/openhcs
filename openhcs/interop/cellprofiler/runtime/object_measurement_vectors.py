@@ -33,7 +33,7 @@ from openhcs.interop.cellprofiler.runtime.object_label_measurements import (
     ObjectLabelMeasurementSliceRequest,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
-    CellProfilerRuntimeProfileLogger,
+    log_label_batch_profile,
 )
 
 @dataclass(slots=True)
@@ -183,7 +183,7 @@ def _query_runtime_batch_vectors(
         for table in binding.measurement_tables():
             measurement_tables_by_identity.setdefault(id(table), table)
     measurement_tables = tuple(measurement_tables_by_identity.values())
-    CellProfilerRuntimeProfileLogger.label_batch(
+    log_label_batch_profile(
         "adapter_object_label_batch_tables",
         time.perf_counter() - table_started_at,
         feature_name=feature_name,
@@ -204,7 +204,7 @@ def _query_runtime_batch_vectors(
         plane_projector=adapter,
         dialect=CELLPROFILER_MEASUREMENT_DIALECT,
     ).values_by_object()
-    CellProfilerRuntimeProfileLogger.label_batch(
+    log_label_batch_profile(
         "adapter_object_label_batch_query",
         time.perf_counter() - query_started_at,
         feature_name=feature_name,
@@ -214,7 +214,7 @@ def _query_runtime_batch_vectors(
     store_cache = _runtime_batch_query_cache(bindings)
     for binding in bindings:
         store_cache.store_value(binding.measurement_query(), vectors[binding.object_name])
-    CellProfilerRuntimeProfileLogger.label_batch(
+    log_label_batch_profile(
         "adapter_object_label_batch_cache",
         time.perf_counter() - cache_started_at,
         feature_name=feature_name,
@@ -264,7 +264,7 @@ def resolve_object_measurement_vector_batch(
         binding.vector_from_slices(vectors[binding.object_name])
         for binding in bindings
     )
-    CellProfilerRuntimeProfileLogger.label_batch(
+    log_label_batch_profile(
         "adapter_object_label_batch_values",
         time.perf_counter() - started_at,
         feature_name=feature_name,

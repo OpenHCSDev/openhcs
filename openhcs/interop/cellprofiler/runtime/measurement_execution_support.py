@@ -26,7 +26,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_requests import Cell
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     measurement_table_rows,
 )
-from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
+from openhcs.interop.cellprofiler.runtime.runtime_profile import log_module_profile
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
@@ -104,7 +104,7 @@ def execute_and_record_object_measurements(
         split_seconds += time.perf_counter() - split_started_at
         _output_plan, _output_spec, output_value = matched_outputs[0]
         emitted_measurement_rows = measurement_table_rows(output_value)
-        CellProfilerRuntimeProfileLogger.log_module_profile(
+        log_module_profile(
             "cp_per_object_output_rows",
             0.0,
             artifact_count=len(matched_outputs),

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass
 
 import numpy as np
 from arraybridge.types import MemoryType
@@ -16,40 +15,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class NumbaNumpyObjectClassificationLabels:
-    """Numba-backed NumPy classification primitives bound to int32 labels."""
-
-    labels: np.ndarray
-
-    def positive_label_ids(self) -> np.ndarray:
-        if self.labels.size == 0:
-            return np.zeros(0, dtype=np.int32)
-        max_label = int(self.labels.max())
-        if max_label <= 0:
-            return np.zeros(0, dtype=np.int32)
-        present = np.bincount(self.labels.ravel(), minlength=max_label + 1) > 0
-        return np.flatnonzero(present[1:]).astype(np.int32) + 1
-
-    def mean_intensity_values(
-        self, image: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        return _mean_intensity_values_numba(
-            self.labels,
-            np.asarray(image, dtype=np.float64),
-            np.asarray(label_ids, dtype=np.int32),
-        )
-
-    def apply_object_bins(
-        self, label_ids: np.ndarray, object_bins: np.ndarray
-    ) -> np.ndarray:
-        return _apply_object_bins_numba(
-            self.labels,
-            np.asarray(label_ids, dtype=np.int32),
-            np.asarray(object_bins, dtype=np.int32),
-        )
-
-
 class ObjectClassificationBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
@@ -57,8 +22,20 @@ class ObjectClassificationBackendStrategy(
     """Object classification primitives keyed by memory type/provider."""
 
     @abstractmethod
-    def for_labels(self, labels: np.ndarray) -> NumbaNumpyObjectClassificationLabels:
-        """Bind backend classification primitives to one label array."""
+    def positive_label_ids(self, labels: np.ndarray) -> np.ndarray:
+        """Return sorted positive integer object IDs present in ``labels``."""
+
+    @abstractmethod
+    def mean_intensity_values(
+        self, labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
+    ) -> np.ndarray:
+        """Return per-object mean intensity for ``label_ids``."""
+
+    @abstractmethod
+    def apply_object_bins(
+        self, labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
+    ) -> np.ndarray:
+        """Map each pixel in ``labels`` to its assigned bin index."""
 
 
 class NumbaNumpyObjectClassificationBackendStrategy(
@@ -71,12 +48,36 @@ class NumbaNumpyObjectClassificationBackendStrategy(
         image = np.array([[0.0, 1.0], [2.0, 3.0]], dtype=np.float64)
         label_ids = np.array([1, 2], dtype=np.int32)
         object_bins = np.array([1, 2], dtype=np.int32)
-        bound = self.for_labels(labels)
-        bound.mean_intensity_values(image, label_ids)
-        bound.apply_object_bins(label_ids, object_bins)
+        self.mean_intensity_values(labels, image, label_ids)
+        self.apply_object_bins(labels, label_ids, object_bins)
 
-    def for_labels(self, labels: np.ndarray) -> NumbaNumpyObjectClassificationLabels:
-        return NumbaNumpyObjectClassificationLabels(np.asarray(labels, dtype=np.int32))
+    def positive_label_ids(self, labels: np.ndarray) -> np.ndarray:
+        label_array = np.asarray(labels, dtype=np.int32)
+        if label_array.size == 0:
+            return np.zeros(0, dtype=np.int32)
+        max_label = int(label_array.max())
+        if max_label <= 0:
+            return np.zeros(0, dtype=np.int32)
+        present = np.bincount(label_array.ravel(), minlength=max_label + 1) > 0
+        return np.flatnonzero(present[1:]).astype(np.int32) + 1
+
+    def mean_intensity_values(
+        self, labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
+    ) -> np.ndarray:
+        return _mean_intensity_values_numba(
+            np.asarray(labels, dtype=np.int32),
+            np.asarray(image, dtype=np.float64),
+            np.asarray(label_ids, dtype=np.int32),
+        )
+
+    def apply_object_bins(
+        self, labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
+    ) -> np.ndarray:
+        return _apply_object_bins_numba(
+            np.asarray(labels, dtype=np.int32),
+            np.asarray(label_ids, dtype=np.int32),
+            np.asarray(object_bins, dtype=np.int32),
+        )
 
 
 def object_classification_backend(
