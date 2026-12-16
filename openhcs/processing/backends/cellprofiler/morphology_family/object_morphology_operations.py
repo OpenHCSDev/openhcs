@@ -16,11 +16,7 @@ from arraypipe.pipeline.function_contracts import (
     special_inputs,
 )
 
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ObjectArtifactInputModule,
-    StandardImageInputOutputSettingsMixin,
-    StandardObjectsInputOutputSettingsMixin,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule, StandardImageInputOutputSettingsMixin
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
@@ -72,6 +68,8 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
 )
 from scipy.ndimage import grey_dilation
 from skimage.measure import regionprops
+from typing import ClassVar
+from openhcs.interop.cellprofiler.module_artifact_declarations import StandardObjectsInputSettingMixin
 
 
 class FillObjectConvexHullStrategy(FillObjectsModeStrategy):
@@ -417,12 +415,15 @@ def shrink_to_object_centers_3d(
 
 
 class FillObjectsModule(
-    StandardObjectsInputOutputSettingsMixin,
+    StandardObjectsInputSettingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
 ):
+    output_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
+        "Name the output objects"
+    )
     module_name = "FillObjects"
     function_name = "fill_objects"
 

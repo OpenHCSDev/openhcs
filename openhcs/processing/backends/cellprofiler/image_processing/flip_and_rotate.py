@@ -195,7 +195,37 @@ def flip_and_rotate(
     )
 
 
+class MeasurementOutputRelationsMixin:
+    """Own the measurement_output_relations declarations."""
+
+    @classmethod
+    def measurement_output_relations(
+        cls,
+        module,
+        *,
+        invocation_key,
+        step_context,
+        artifact_inputs: ArtifactSpecCollection,
+    ):
+        inherited = super().measurement_output_relations(
+            module,
+            invocation_key=invocation_key,
+            step_context=step_context,
+            artifact_inputs=artifact_inputs,
+        )
+        output_name = optional_setting_value(module, cls.output_image_setting)
+        if output_name is None:
+            return inherited
+        return (
+            *inherited,
+            ImageMeasurementSubjectRelation(
+                source=ArtifactSpec.output(output_name, ImageArtifactType).ref()
+            ),
+        )
+
+
 class FlipAndRotateModule(
+    MeasurementOutputRelationsMixin,
     StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
@@ -326,30 +356,3 @@ class FlipAndRotateModule(
             cls.second_pixel_setting,
         )
         return cls._finalize_bound_settings(module, binder=binder, bound=bound)
-
-    @classmethod
-    def measurement_output_relations(
-        cls,
-        module,
-        *,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
-    ):
-        """Declare the transformed image as the native rotation subject."""
-
-        inherited = super().measurement_output_relations(
-            module,
-            invocation_key=invocation_key,
-            step_context=step_context,
-            artifact_inputs=artifact_inputs,
-        )
-        output_name = optional_setting_value(module, cls.output_image_setting)
-        if output_name is None:
-            return inherited
-        return (
-            *inherited,
-            ImageMeasurementSubjectRelation(
-                source=ArtifactSpec.output(output_name, ImageArtifactType).ref()
-            ),
-        )

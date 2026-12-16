@@ -110,7 +110,18 @@ class NapariDimensionLabelStore:
         return dimension_labels
 
 
-class NapariDimensionLabelRouteResolver:
+class ViewerNdimMixin:
+    """Own the _viewer_ndim declarations."""
+
+    def _viewer_ndim(self) -> int:
+        ndim = self.server.viewer.dims.ndim
+        try:
+            return int(ndim)
+        except (TypeError, ValueError):
+            raise TypeError(f"Napari viewer dims.ndim must be int-like, got {ndim!r}.")
+
+
+class NapariDimensionLabelRouteResolver(ViewerNdimMixin):
     """Resolve which route currently owns Napari dimension labels."""
 
     def __init__(self, server: NapariViewerServerHost) -> None:
@@ -199,18 +210,11 @@ class NapariDimensionLabelRouteResolver:
                 return route_key
         return None
 
-    def _viewer_ndim(self) -> int:
-        ndim = self.server.viewer.dims.ndim
-        try:
-            return int(ndim)
-        except (TypeError, ValueError):
-            raise TypeError(f"Napari viewer dims.ndim must be int-like, got {ndim!r}.")
-
     def _viewer_current_step(self) -> tuple[int, ...]:
         return tuple(int(step) for step in self.server.viewer.dims.current_step)
 
 
-class NapariDimensionLabelOverlayController:
+class NapariDimensionLabelOverlayController(ViewerNdimMixin):
     """Apply resolved dimension labels and overlay text to the viewer."""
 
     def __init__(
@@ -331,13 +335,6 @@ class NapariDimensionLabelOverlayController:
             return False
         self.server.viewer.dims.axis_labels = axis_labels
         return True
-
-    def _viewer_ndim(self) -> int:
-        ndim = self.server.viewer.dims.ndim
-        try:
-            return int(ndim)
-        except (TypeError, ValueError):
-            raise TypeError(f"Napari viewer dims.ndim must be int-like, got {ndim!r}.")
 
     def _dimension_label_text(self, state: NapariDimensionLayerState) -> str:
         current_step = tuple(int(step) for step in self.server.viewer.dims.current_step)

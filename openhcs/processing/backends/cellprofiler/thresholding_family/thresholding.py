@@ -29,10 +29,7 @@ from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
-    NoObjectNameMeasurementRecordMixin,
-    ProducedImagePayloadMeasurementRecordMixin,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     normalize_cellprofiler_setting_name,
@@ -41,10 +38,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_appl
     CellProfilerThresholdRequest,
     ThresholdSmoothingBackendStrategy,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
-    ProducedImageThresholdMeasurementRecordRowsMixin,
-    ThresholdSettingsModule,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import ThresholdSettingsModule
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_diagnostics import ThresholdDiagnosticsBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import ThresholdPrimitiveBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
@@ -71,6 +65,9 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
     CellProfilerThresholdScope,
     ThresholdScope,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import ThresholdMeasurementRecordRowsMixin
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import PayloadOnlyMeasurementRecordMixin
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import ProducedImageMeasurementRecordMixin
 
 logger = logging.getLogger(__name__)
 
@@ -275,9 +272,10 @@ threshold.__arraypipe_prepare__ = prepare_threshold
 
 
 class ThresholdModule(
-    ProducedImageThresholdMeasurementRecordRowsMixin,
+    ThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
-    ProducedImagePayloadMeasurementRecordMixin,
+    PayloadOnlyMeasurementRecordMixin,
+    ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
     ThresholdSettingsModule,
 ):
@@ -371,5 +369,9 @@ class ThresholdModule(
             bound.unmapped_kwargs,
             bound.setting_coverage,
         )
+
+    @classmethod
+    def threshold_measurement_object_name(cls, request) -> str:
+        return cls.require_primary_image_output_spec(request).name
 
 

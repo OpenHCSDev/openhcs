@@ -342,11 +342,3 @@ class OutputObjectThresholdMeasurementRecordRowsMixin(
         return request.single_output_object_name()
 
 
-class ProducedImageThresholdMeasurementRecordRowsMixin(
-    ThresholdMeasurementRecordRowsMixin
-):
-    """Qualify threshold rows by the emitted image artifact."""
-
-    @classmethod
-    def threshold_measurement_object_name(cls, request) -> str:
-        return cls.require_primary_image_output_spec(request).name

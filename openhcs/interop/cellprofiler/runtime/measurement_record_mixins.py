@@ -8,7 +8,6 @@ from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
@@ -157,70 +156,8 @@ class ProducedImageMeasurementRecordMixin(CellProfilerMeasurementTableModule):
             else request.artifact_output_value(source_spec)).metadata
 
 
-class ProducedImagePayloadMeasurementRecordMixin(
-    PayloadOnlyMeasurementRecordMixin,
-    ProducedImageMeasurementRecordMixin,
-):
-    """Uses a declared image output payload without an image-source name."""
 
 
-class DeclaredImageOutputPayloadMeasurementRecordMixin(
-    PayloadOnlyMeasurementRecordMixin,
-):
-    """Uses exact declared image-output provenance as measurement context."""
-
-    @classmethod
-    def measurement_record_source_metadata(
-        cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
-    ) -> ImagePayloadMetadata:
-
-        del rows
-        image_output_specs = tuple(
-            primary
-            for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType)
-            for primary in spec.as_primary_spec_tuple()
-        )
-        if not image_output_specs:
-            raise ValueError(
-                f"{cls.__name__} requires at least one declared image output."
-            )
-        source_payloads = tuple(
-            request.artifact_output_value(spec) for spec in image_output_specs
-        )
-        identity_policy = request.adapter.request.source_binding_plan.image_set_identity_policy()
-        identity_axes = tuple(
-            payload.metadata.source_provenance.image_set_axis(
-                identity_policy
-            )
-            for payload in source_payloads
-        )
-        missing_identity_specs = tuple(
-            image_output_specs[index].ref()
-            for index, identity_axis in enumerate(identity_axes)
-            if not identity_axis
-        )
-        if missing_identity_specs:
-            raise ValueError(
-                f"{cls.__name__} image outputs do not carry producer-declared "
-                f"source identity: {missing_identity_specs!r}."
-            )
-        unaligned_indexes = SourcePlaneIdentitySequenceAlignment.unaligned_axis_indexes(
-            identity_axes
-        )
-        if unaligned_indexes:
-            raise ValueError(
-                f"{cls.__name__} image outputs do not share one source image-set "
-                "axis: "
-                f"reference={image_output_specs[0].ref()!r}; "
-                f"unaligned={tuple(image_output_specs[index].ref() for index in unaligned_indexes)!r}."
-            )
-        source_metadata = ImagePayloadMetadata.compose(
-            source_payloads,
-            source_metadata=tuple(
-                payload.metadata for payload in source_payloads
-            ),
-        ).collapse_leading_plane_axis()
-        return source_metadata
 
 
 class SourceQualifiedInputPayloadMeasurementRecordMixin(

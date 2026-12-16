@@ -239,11 +239,6 @@ class ThresholdMeasurementFeatureRecord(MeasurementFeatureRecord):
         return self
 
 
-@dataclass(frozen=True)
-class GuideThresholdMeasurementField:
-    """The measurement field present only for adaptive thresholding."""
-
-    guide_threshold: float = 0.0
 
 
 class _ThresholdEmbeddedMaskRuntimeParameter(OptionalArrayRuntimeParameter):

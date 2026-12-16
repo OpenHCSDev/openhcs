@@ -54,24 +54,19 @@ measurement_image_batch_executor(measure_object_intensity_measurement_image_batc
 pure_2d_batch_executor(measure_object_intensity_batch)(measure_object_intensity)
 
 
-class MeasureObjectIntensityObjectMeasurementRowPolicy(
-    DeclaredObjectMeasurementRowPolicy
-):
-    """Object-intensity rows are dense columnar rows over the declared domain."""
-
-    missing_value_policy = (
-        MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
-    )
 
 
 class MeasureObjectIntensityModule(
-    MeasureObjectIntensityObjectMeasurementRowPolicy,
+    DeclaredObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
     SourceQualifiedWideMeasurementRowsModule,
     IntensityFeature,
 ):
+    missing_value_policy = (
+        MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
+    )
     module_name = "MeasureObjectIntensity"
     function_name = "measure_object_intensity"
     measurement_category_prefixes = (("intensity",), ("location",))

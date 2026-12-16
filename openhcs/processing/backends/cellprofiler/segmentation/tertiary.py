@@ -46,7 +46,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.object_input_policies import PairedPrimarySecondaryObjectInputPolicy
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.setting_names import required_setting_value
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -58,16 +57,22 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
+from typing import ClassVar
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 
 
 class IdentifyTertiaryObjectsModule(
     ObjectLabelDrivenPrimaryImageInputPolicy,
-    PairedPrimarySecondaryObjectInputPolicy,
+    CellProfilerObjectInputPolicyMixin,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     MeasurementArtifactOutputModule,
 ):
+    smaller_label_kwarg: ClassVar[str] = "primary_labels"
+    larger_label_kwarg: ClassVar[str] = "secondary_labels"
     module_name = "IdentifyTertiaryObjects"
     function_name = "identify_tertiary_objects"
 
@@ -217,6 +222,43 @@ class IdentifyTertiaryObjectsModule(
             output,
         ]
         return tuple(outputs)
+
+    @classmethod
+    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
+        """Use the larger-object input as the paired-label invocation domain."""
+
+        return cls.larger_objects_binding
+
+    @classmethod
+    def _bind_validated_object_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+        object_inputs: tuple[ArtifactSpec, ...],
+        bound: dict[str, RuntimeCallableArgument],
+    ) -> None:
+        larger, smaller = object_inputs
+        bound[cls.smaller_label_kwarg] = request.label_argument_for(
+            smaller,
+            cls.smaller_label_kwarg,
+        )
+        bound[cls.larger_label_kwarg] = request.label_argument_for(
+            larger,
+            cls.larger_label_kwarg,
+        )
+
+    @classmethod
+    def validate_declared_object_inputs(
+        cls,
+        *,
+        module_name: str,
+        object_inputs: tuple[ArtifactSpec, ...],
+    ) -> None:
+        del cls
+        if len(object_inputs) != 2:
+            raise ValueError(
+                f"{module_name} requires 2 object runtime inputs, "
+                f"got {[spec.name for spec in object_inputs]}."
+            )
 
 
 ObjectLabelSource: TypeAlias = ObjectLabelValue

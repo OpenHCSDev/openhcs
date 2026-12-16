@@ -89,27 +89,14 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 
 
-class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPolicy):
-    """TrackObjects emits object rows and image-level tracking counts together."""
-
-    explicit_row_ownership_required = True
-
-    def row_is_object_scoped(self, row: RuntimeCallableArgument) -> bool:
-        row_mapping = measurement_row_mapping(row)
-        return measurement_row_has_object_identity(row_mapping)
-
-    def image_row_source_image_name(self, source_image_name: str | None) -> str:
-        """Own image-level counts without qualifying them by an input channel."""
-
-        del source_image_name
-        return CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold()
 
 
 class TrackObjectsModule(
     StandardImageOutputSettingMixin,
-    TrackObjectsObjectMeasurementRowPolicy,
+    CellProfilerObjectMeasurementRowPolicy,
     TrackObjectsContractMixin,
 ):
+    explicit_row_ownership_required = True
     module_name = "TrackObjects"
     function_name = "track_objects"
 
@@ -269,6 +256,16 @@ class TrackObjectsModule(
 
         del cls, request
         return rows
+
+    def row_is_object_scoped(self, row: RuntimeCallableArgument) -> bool:
+        row_mapping = measurement_row_mapping(row)
+        return measurement_row_has_object_identity(row_mapping)
+
+    def image_row_source_image_name(self, source_image_name: str | None) -> str:
+        """Own image-level counts without qualifying them by an input channel."""
+
+        del source_image_name
+        return CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold()
 
 
 @dataclass
