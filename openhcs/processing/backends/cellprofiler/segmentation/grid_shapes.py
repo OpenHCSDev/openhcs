@@ -1,11 +1,10 @@
-"""Grid geometric definitions, Numba kernels, and grid shape strategies."""
+"""Grid geometric definitions, Numba kernels, and grid shape modes."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from arraypipe.callable.processing_contracts import Pure2DContract
@@ -19,8 +18,6 @@ from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
@@ -35,11 +32,62 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels im
 )
 
 
+def _rectangle_grid_labels(request: GridShapeRequest) -> np.ndarray:
+    return request.grid.filled_labels()
+
+
+def _forced_circle_grid_labels(request: GridShapeRequest) -> np.ndarray:
+    return request.grid.forced_circle_labels(request.circle_diameter / 2.0)
+
+
+def _natural_circle_grid_labels(request: GridShapeRequest) -> np.ndarray:
+    guiding_labels = request.required_guiding_labels
+    filtered_guides = request.required_filtered_guides
+    labels = request.grid.filled_labels()
+    labels[filtered_guides[0 : labels.shape[0], 0 : labels.shape[1]] == 0] = 0
+    centers_i, centers_j = centers_of_labels(labels)
+    nmissing = np.max(request.grid.spot_table) - len(centers_i)
+    if nmissing > 0:
+        centers_i = np.hstack((centers_i, [np.nan] * nmissing))
+        centers_j = np.hstack((centers_j, [np.nan] * nmissing))
+    spot_centers_i = centers_i[request.grid.spot_table - 1]
+    spot_centers_j = centers_j[request.grid.spot_table - 1]
+    return request.grid.circle_labels(
+        center_i=spot_centers_i,
+        center_j=spot_centers_j,
+        radius=request.circle_radius(),
+        guiding_labels=guiding_labels,
+    )
+
+
+def _natural_grid_labels(request: GridShapeRequest) -> np.ndarray:
+    return request.grid.labels_from_filtered_guides(request.required_filtered_guides)
+
+
 class ShapeChoice(Enum):
-    RECTANGLE = "rectangle_forced_location"
-    CIRCLE_FORCED = "circle_forced_location"
-    CIRCLE_NATURAL = "circle_natural_location"
-    NATURAL = "natural_shape_and_location"
+    requires_guides: bool
+    _labels_fn: Callable[[GridShapeRequest], np.ndarray]
+
+    def __new__(
+        cls,
+        value: str,
+        requires_guides: bool,
+        labels_fn: Callable[[GridShapeRequest], np.ndarray],
+    ) -> ShapeChoice:
+        member = object.__new__(cls)
+        member._value_ = value
+        member.requires_guides = requires_guides
+        member._labels_fn = labels_fn
+        return member
+
+    RECTANGLE = ("rectangle_forced_location", False, _rectangle_grid_labels)
+    CIRCLE_FORCED = ("circle_forced_location", False, _forced_circle_grid_labels)
+    CIRCLE_NATURAL = ("circle_natural_location", True, _natural_circle_grid_labels)
+    NATURAL = ("natural_shape_and_location", True, _natural_grid_labels)
+
+    def labels(self, request: GridShapeRequest) -> np.ndarray:
+        """Return dense labels for this grid shape mode."""
+        return self._labels_fn(request)
 
 
 class DiameterChoice(Enum):
@@ -286,9 +334,8 @@ class GridShapeRequest:
     filtered_guides: np.ndarray | None = None
 
     def labels(self, shape_choice: ShapeChoice) -> np.ndarray:
-        """Materialize labels through the registered strategy family."""
-        strategy = GridShapeStrategy.for_enum_member(shape_choice)
-        return strategy.labels(self)
+        """Materialize labels for the requested grid shape mode."""
+        return shape_choice.labels(self)
 
     @property
     def required_guiding_labels(self) -> np.ndarray:
@@ -393,75 +440,3 @@ def draw_grid_overlay(
                 if 0 <= y + dy < height:
                     result[y + dy, x_start:x_end] = 1.0
     return result
-
-
-class GridShapeStrategy(
-    EnumKeyedStrategyMixin[ShapeChoice],
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Nominal strategy for materializing grid object labels."""
-
-    __enum_member_attr__ = "shape_choice"
-    shape_choice: ClassVar[ShapeChoice | None] = None
-    requires_guides: ClassVar[bool] = False
-
-    @abstractmethod
-    def labels(self, request: GridShapeRequest) -> np.ndarray:
-        """Return dense labels for one grid shape mode."""
-
-
-class RectangleGridShapeStrategy(GridShapeStrategy):
-    """Fill each grid rectangle with its object label."""
-
-    shape_choice = ShapeChoice.RECTANGLE
-
-    def labels(self, request: GridShapeRequest) -> np.ndarray:
-        return request.grid.filled_labels()
-
-
-class ForcedCircleGridShapeStrategy(GridShapeStrategy):
-    """Draw fixed-diameter circles at grid centers."""
-
-    shape_choice = ShapeChoice.CIRCLE_FORCED
-
-    def labels(self, request: GridShapeRequest) -> np.ndarray:
-        return request.grid.forced_circle_labels(request.circle_diameter / 2.0)
-
-
-class NaturalCircleGridShapeStrategy(GridShapeStrategy):
-    """Draw automatic circles using accepted guide objects for centers/area."""
-
-    shape_choice = ShapeChoice.CIRCLE_NATURAL
-    requires_guides = True
-
-    def labels(self, request: GridShapeRequest) -> np.ndarray:
-        guiding_labels = request.required_guiding_labels
-        filtered_guides = request.required_filtered_guides
-        labels = request.grid.filled_labels()
-        labels[filtered_guides[0 : labels.shape[0], 0 : labels.shape[1]] == 0] = 0
-        centers_i, centers_j = centers_of_labels(labels)
-        nmissing = np.max(request.grid.spot_table) - len(centers_i)
-        if nmissing > 0:
-            centers_i = np.hstack((centers_i, [np.nan] * nmissing))
-            centers_j = np.hstack((centers_j, [np.nan] * nmissing))
-        spot_centers_i = centers_i[request.grid.spot_table - 1]
-        spot_centers_j = centers_j[request.grid.spot_table - 1]
-        return request.grid.circle_labels(
-            center_i=spot_centers_i,
-            center_j=spot_centers_j,
-            radius=request.circle_radius(),
-            guiding_labels=guiding_labels,
-        )
-
-
-class NaturalGridShapeStrategy(GridShapeStrategy):
-    """Preserve accepted guide-object shapes and relabel by center grid cell."""
-
-    shape_choice = ShapeChoice.NATURAL
-    requires_guides = True
-
-    def labels(self, request: GridShapeRequest) -> np.ndarray:
-        return request.grid.labels_from_filtered_guides(
-            request.required_filtered_guides
-        )

@@ -26,7 +26,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.cellprofiler.segmentation.grid import FragmentMatchedLiteral
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
-    GridShapeStrategy,
     ShapeChoice,
 )
 
@@ -145,7 +144,7 @@ class IdentifyObjectsInGridModule(
             cls.setting_value(module, cls.shape_choice_setting)
             or ShapeChoice.RECTANGLE.value
         )
-        if not GridShapeStrategy.for_enum_member(shape_choice).requires_guides:
+        if not shape_choice.requires_guides:
             return tuple(
                 binding
                 for binding in bindings
@@ -172,7 +171,7 @@ class IdentifyObjectsInGridModule(
             cls.setting_value(module, cls.shape_choice_setting)
             or ShapeChoice.RECTANGLE.value
         )
-        if GridShapeStrategy.for_enum_member(shape_choice).requires_guides:
+        if shape_choice.requires_guides:
             return declared_inputs
         spatial_grids = ArtifactSpecCollection(declared_inputs).of_artifact_type(
             SpatialGridArtifactType

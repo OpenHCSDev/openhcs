@@ -1,7 +1,7 @@
 """Alignment backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, Any, ClassVar
@@ -27,9 +27,7 @@ from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.pipeline.function_contracts import required_axis_roles
 from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
-from metaclass_registry import AutoRegisterMeta
 from python_introspect import public_names_from_objects
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
 )
@@ -70,6 +68,66 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+
+
+AlignImageGeometry = tuple[tuple[int, int], tuple[int, int]]
+AlignGeometryPair = tuple[AlignImageGeometry, AlignImageGeometry]
+
+
+def _align_keep_size(
+    offsets: AlignImageGeometry,
+    shapes: AlignImageGeometry,
+) -> AlignGeometryPair:
+    return (offsets, shapes)
+
+
+def _shift_and_bound_alignment_geometry(
+    offsets: AlignImageGeometry,
+    shapes: AlignImageGeometry,
+    *,
+    offset_reducer: Callable[..., np.ndarray],
+    shape_reducer: Callable[..., np.ndarray],
+) -> AlignGeometryPair:
+    offsets_array = np.asarray(offsets, dtype=int)
+    shapes_array = np.asarray(shapes, dtype=int)
+    offsets_array = offsets_array - offset_reducer(offsets_array, axis=0)[np.newaxis, :]
+    shapes_array = shapes_array + offsets_array
+    output_shape = shape_reducer(shapes_array, axis=0)
+    output_shapes = np.tile(output_shape, (len(shapes), 1))
+    return (
+        (
+            (int(offsets_array[0, 0]), int(offsets_array[0, 1])),
+            (int(offsets_array[1, 0]), int(offsets_array[1, 1])),
+        ),
+        (
+            (int(output_shapes[0, 0]), int(output_shapes[0, 1])),
+            (int(output_shapes[1, 0]), int(output_shapes[1, 1])),
+        ),
+    )
+
+
+def _align_pad_images(
+    offsets: AlignImageGeometry,
+    shapes: AlignImageGeometry,
+) -> AlignGeometryPair:
+    return _shift_and_bound_alignment_geometry(
+        offsets,
+        shapes,
+        offset_reducer=np.min,
+        shape_reducer=np.max,
+    )
+
+
+def _align_crop_to_overlap(
+    offsets: AlignImageGeometry,
+    shapes: AlignImageGeometry,
+) -> AlignGeometryPair:
+    return _shift_and_bound_alignment_geometry(
+        offsets,
+        shapes,
+        offset_reducer=np.max,
+        shape_reducer=np.min,
+    )
 
 
 class _AlignShiftFieldRole(str, Enum):
@@ -139,9 +197,29 @@ class AlignModule(
         SIMILARLY = "Similarly"
 
     class CropMode(CellProfilerLiteralEnumMixin, str, Enum):
-        KEEP_SIZE = "Keep size"
-        CROP_TO_ALIGNED_REGION = "Crop to aligned region"
-        PAD_IMAGES = "Pad images"
+        _apply_fn: Callable[[AlignImageGeometry, AlignImageGeometry], AlignGeometryPair]
+
+        def __new__(
+            cls,
+            value: str,
+            apply_fn: Callable[[AlignImageGeometry, AlignImageGeometry], AlignGeometryPair],
+        ) -> AlignModule.CropMode:
+            member = str.__new__(cls, value)
+            member._value_ = value
+            member._apply_fn = apply_fn
+            return member
+
+        KEEP_SIZE = ("Keep size", _align_keep_size)
+        CROP_TO_ALIGNED_REGION = ("Crop to aligned region", _align_crop_to_overlap)
+        PAD_IMAGES = ("Pad images", _align_pad_images)
+
+        def apply(
+            self,
+            offsets: AlignImageGeometry,
+            shapes: AlignImageGeometry,
+        ) -> AlignGeometryPair:
+            """Return first/second image outputs for this crop mode."""
+            return self._apply_fn(offsets, shapes)
 
         @classmethod
         def _literal_aliases(
@@ -504,8 +582,6 @@ class AlignModule(
 
 
 AlignAdditionalModes = tuple[AlignModule.AdditionalMode, ...]
-AlignImageGeometry = tuple[tuple[int, int], tuple[int, int]]
-AlignGeometryPair = tuple[AlignImageGeometry, AlignImageGeometry]
 
 
 @dataclass(frozen=True)
@@ -584,82 +660,6 @@ def _similarly_aligned_output_geometry(
             "Align additional images with non-keep-size crop modes must share the second input image spatial shape."
         )
     return (second_offset, second_shape)
-
-
-class AlignCropModeStrategy(
-    EnumKeyedStrategyMixin[AlignModule.CropMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal strategy family for legacy Align crop modes."""
-
-    __registry_key__ = "crop_mode_label"
-    __enum_member_attr__ = "crop_mode"
-    crop_mode: ClassVar[AlignModule.CropMode | None] = None
-    crop_mode_label: ClassVar[str | None] = None
-
-    @abstractmethod
-    def apply(
-        self,
-        offsets: AlignImageGeometry,
-        shapes: AlignImageGeometry,
-    ) -> AlignGeometryPair:
-        """Return first/second image outputs for one crop mode."""
-
-
-class KeepSizeAlignCropModeStrategy(AlignCropModeStrategy):
-    """Keep aligned images in their original shape."""
-
-    crop_mode = AlignModule.CropMode.KEEP_SIZE
-
-    def apply(
-        self,
-        offsets: AlignImageGeometry,
-        shapes: AlignImageGeometry,
-    ) -> AlignGeometryPair:
-        return (offsets, shapes)
-
-
-class PadImagesAlignCropModeStrategy(AlignCropModeStrategy):
-    """Pad both images to preserve all shifted content."""
-
-    crop_mode = AlignModule.CropMode.PAD_IMAGES
-
-    def apply(
-        self,
-        offsets: AlignImageGeometry,
-        shapes: AlignImageGeometry,
-    ) -> AlignGeometryPair:
-        offsets_array = np.asarray(offsets, dtype=int)
-        shapes_array = np.asarray(shapes, dtype=int)
-        offsets_array = offsets_array - np.min(offsets_array, axis=0)[np.newaxis, :]
-        shapes_array = shapes_array + offsets_array
-        output_shape = np.max(shapes_array, axis=0)
-        output_shapes = np.tile(output_shape, (len(shapes), 1))
-        return (
-            tuple(tuple(int(value) for value in row) for row in offsets_array),
-            tuple(tuple(int(value) for value in row) for row in output_shapes),
-        )
-
-
-class CropToOverlapAlignCropModeStrategy(AlignCropModeStrategy):
-    """Crop both images to the overlapping aligned region."""
-
-    crop_mode = AlignModule.CropMode.CROP_TO_ALIGNED_REGION
-
-    def apply(
-        self,
-        offsets: AlignImageGeometry,
-        shapes: AlignImageGeometry,
-    ) -> AlignGeometryPair:
-        offsets_array = np.asarray(offsets, dtype=int)
-        shapes_array = np.asarray(shapes, dtype=int)
-        offsets_array = offsets_array - np.max(offsets_array, axis=0)[np.newaxis, :]
-        shapes_array = shapes_array + offsets_array
-        output_shape = np.min(shapes_array, axis=0)
-        output_shapes = np.tile(output_shape, (len(shapes), 1))
-        return (
-            tuple(tuple(int(value) for value in row) for row in offsets_array),
-            tuple(tuple(int(value) for value in row) for row in output_shapes),
-        )
 
 
 def _align_registration_image(
@@ -804,7 +804,7 @@ def align(
         ),
         alignment_backend_provider=alignment_backend_provider,
     )
-    offsets, shapes = AlignCropModeStrategy.for_enum_member(crop_mode).apply(
+    offsets, shapes = crop_mode.apply(
         ((0, 0), (row_offset, column_offset)),
         (first_image.shape[:2], second_image.shape[:2]),
     )

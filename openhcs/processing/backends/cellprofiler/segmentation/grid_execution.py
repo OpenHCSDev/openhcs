@@ -25,7 +25,6 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     GridRuntimeDefinitionRequest,
-    GridShapeStrategy,
     identify_objects_in_grid_runtime,
     ShapeChoice,
 )
@@ -177,12 +176,11 @@ def identify_objects_in_grid(
         y_origin: Compatibility vertical center coordinate of the first spot;
             the supplied ``SpatialGrid`` takes precedence.
     """
-    shape_strategy = GridShapeStrategy.for_enum_member(shape_choice)
-    expected_input_count = 2 if shape_strategy.requires_guides else 1
+    expected_input_count = 2 if shape_choice.requires_guides else 1
     if len(topology_inputs) != expected_input_count:
         required_inputs = (
             "a spatial grid and one guiding object-label value"
-            if shape_strategy.requires_guides
+            if shape_choice.requires_guides
             else "a spatial grid"
         )
         raise ValueError(
@@ -198,7 +196,7 @@ def identify_objects_in_grid(
         )
     guiding_labels = (
         object_label_dense_array(topology_inputs[1], dtype=np.int32)
-        if shape_strategy.requires_guides
+        if shape_choice.requires_guides
         else None
     )
     return identify_objects_in_grid_runtime(
@@ -250,9 +248,8 @@ class GridKernelPreparation(
             guide_labels.setflags(write=writable)
             define_grid_automatic.__wrapped__(image, labels=guide_payload)
             for shape_choice in ShapeChoice:
-                strategy = GridShapeStrategy.for_enum_member(shape_choice)
                 topology_inputs = (
-                    (grid, guide_payload) if strategy.requires_guides else (grid,)
+                    (grid, guide_payload) if shape_choice.requires_guides else (grid,)
                 )
                 identify_objects_in_grid.__wrapped__(
                     image,
