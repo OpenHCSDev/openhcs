@@ -11,7 +11,7 @@ from arraypipe.payload.roi_point_metadata import ROIFractionalZ
 from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet
 from openhcs.runtime.napari.napari_shape_layer_payload import VisualMetadataField
-from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
+from openhcs.runtime.napari.napari_shape_payloads import shape_payload_parts
 from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
 
@@ -50,12 +50,9 @@ def _build_nd_points(
         )
 
         for member_index, shape_dict in enumerate(points_data):
-            shape_payload = ShapePayload(shape_dict)
-            if shape_payload.shape_type != "points":
+            shape_type, coordinates, metadata = shape_payload_parts(shape_dict)
+            if shape_type != "points":
                 continue
-
-            coordinates = shape_payload.coordinates
-            metadata = shape_payload.metadata
             fractional_z = ROIFractionalZ.decode(metadata)
             z_axis_index = None
             if fractional_z is not None:

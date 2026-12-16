@@ -76,50 +76,32 @@ class SyntheticPlateGenerationService:
         try:
             output_dir = self._path_policy.assert_writable(request.output_dir)
         except AgentPathPolicyError as exc:
-            return self._error_result(
-                request,
-                AgentError.from_exception(
-                    SyntheticPlateGenerationIssueCode.PATH_POLICY_REJECTED.value,
-                    exc,
-                    hint=SyntheticPlateGenerationIssueCode.PATH_POLICY_REJECTED.hint,
-                    path=request.output_dir,
-                ),
+            return self._issue_result(
+                request, SyntheticPlateGenerationIssueCode.PATH_POLICY_REJECTED, exc
             )
         try:
-            self._validate_request(request)
+            self._profile.validate(request)
             self._prepare_output_dir(output_dir)
             self._generate_dataset(request, output_dir)
         except ValueError as exc:
-            return self._error_result(
+            return self._issue_result(
                 request,
-                AgentError.from_exception(
-                    SyntheticPlateGenerationIssueCode.INVALID_ARGUMENT.value,
-                    exc,
-                    hint=SyntheticPlateGenerationIssueCode.INVALID_ARGUMENT.hint,
-                    path=str(output_dir),
-                ),
+                SyntheticPlateGenerationIssueCode.INVALID_ARGUMENT,
+                exc,
                 output_dir=output_dir,
             )
         except NotADirectoryError as exc:
-            return self._error_result(
+            return self._issue_result(
                 request,
-                AgentError.from_exception(
-                    SyntheticPlateGenerationIssueCode.OUTPUT_PATH_NOT_DIRECTORY.value,
-                    exc,
-                    hint=SyntheticPlateGenerationIssueCode.OUTPUT_PATH_NOT_DIRECTORY.hint,
-                    path=str(output_dir),
-                ),
+                SyntheticPlateGenerationIssueCode.OUTPUT_PATH_NOT_DIRECTORY,
+                exc,
                 output_dir=output_dir,
             )
         except Exception as exc:
-            return self._error_result(
+            return self._issue_result(
                 request,
-                AgentError.from_exception(
-                    SyntheticPlateGenerationIssueCode.GENERATION_FAILED.value,
-                    exc,
-                    hint=SyntheticPlateGenerationIssueCode.GENERATION_FAILED.hint,
-                    path=str(output_dir),
-                ),
+                SyntheticPlateGenerationIssueCode.GENERATION_FAILED,
+                exc,
                 output_dir=output_dir,
             )
 
@@ -173,9 +155,6 @@ class SyntheticPlateGenerationService:
             raise NotADirectoryError(str(output_dir))
         output_dir.mkdir(parents=True, exist_ok=True)
 
-    def _validate_request(self, request: SyntheticPlateGenerationRequest) -> None:
-        self._profile.validate(request)
-
     @staticmethod
     def _sampled_image_paths_from_inspection(
         inspection: DatasetPathInspectionResult,
@@ -223,19 +202,23 @@ class SyntheticPlateGenerationService:
             warnings=warnings,
         )
 
-    def _error_result(
+    def _issue_result(
         self,
         request: SyntheticPlateGenerationRequest,
-        error: AgentError,
+        code: SyntheticPlateGenerationIssueCode,
+        exc: Exception,
         *,
         output_dir: Path | None = None,
     ) -> SyntheticPlateGenerationResult:
+        resolved_dir = str(output_dir) if output_dir is not None else request.output_dir
         return self._result_from_request(
             request,
-            output_dir=(
-                str(output_dir) if output_dir is not None else request.output_dir
+            output_dir=resolved_dir,
+            errors=(
+                AgentError.from_exception(
+                    code.value, exc, hint=code.hint, path=resolved_dir
+                ),
             ),
-            errors=(error,),
         )
 
     def _result_format(

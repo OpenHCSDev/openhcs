@@ -24,7 +24,6 @@ Usage:
     generator.generate_dataset()
 """
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Tuple, List, Dict, Any
 
@@ -51,31 +50,20 @@ from arraypipe.source.source_metadata_records import source_metadata_dict
 import tifffile
 
 
-@dataclass(frozen=True)
-class _WavelengthCellParams:
-    num_cells: int
-    cell_size_range: tuple[float, float]
-    cell_intensity_range: tuple[float, float]
-    noise_level: float
-
-    @classmethod
-    def from_mapping(
-        cls,
-        w_params: dict[str, object],
-        *,
-        default_num_cells: int,
-        default_size_range: tuple[float, float],
-        default_intensity_range: tuple[float, float],
-        default_noise_level: float,
-    ) -> "_WavelengthCellParams":
-        return cls(
-            num_cells=int(w_params.get("num_cells", default_num_cells)),
-            cell_size_range=w_params.get("cell_size_range", default_size_range),
-            cell_intensity_range=w_params.get(
-                "cell_intensity_range", default_intensity_range
-            ),
-            noise_level=float(w_params.get("noise_level", default_noise_level)),
-        )
+def _wavelength_cell_params(
+    w_params: dict[str, object],
+    *,
+    default_num_cells: int,
+    default_size_range: tuple[float, float],
+    default_intensity_range: tuple[float, float],
+    default_noise_level: float,
+) -> tuple[int, tuple[float, float], tuple[float, float], float]:
+    return (
+        int(w_params.get("num_cells", default_num_cells)),
+        w_params.get("cell_size_range", default_size_range),
+        w_params.get("cell_intensity_range", default_intensity_range),
+        float(w_params.get("noise_level", default_noise_level)),
+    )
 
 
 class SyntheticMicroscopyGenerator:
@@ -360,7 +348,7 @@ class SyntheticMicroscopyGenerator:
 
             # Get wavelength-specific parameters or use defaults
             w_params = self.wavelength_params.get(wavelength_idx, {})
-            decoded_w_params = _WavelengthCellParams.from_mapping(
+            num_cells, cell_size_range, cell_intensity_range, _ = _wavelength_cell_params(
                 w_params,
                 default_num_cells=self.num_cells,
                 default_size_range=self.cell_size_range,
@@ -371,9 +359,9 @@ class SyntheticMicroscopyGenerator:
             self.wavelength_specific_params.append(
                 {
                     "wavelength_idx": wavelength_idx,
-                    "num_cells": decoded_w_params.num_cells,
-                    "cell_size_range": decoded_w_params.cell_size_range,
-                    "cell_intensity_range": decoded_w_params.cell_intensity_range,
+                    "num_cells": num_cells,
+                    "cell_size_range": cell_size_range,
+                    "cell_intensity_range": cell_intensity_range,
                 }
             )
 
@@ -399,7 +387,7 @@ class SyntheticMicroscopyGenerator:
         w_params = self.wavelength_params.get(wavelength_idx, {})
 
         # Generate cells for this well and wavelength if not already generated
-        decoded_w_params = _WavelengthCellParams.from_mapping(
+        w_num_cells, w_cell_size_range, _, w_noise_level = _wavelength_cell_params(
             w_params,
             default_num_cells=self.num_cells,
             default_size_range=self.cell_size_range,
@@ -407,8 +395,6 @@ class SyntheticMicroscopyGenerator:
             default_noise_level=self.noise_level,
         )
         if key not in self.cell_params:
-            w_num_cells = decoded_w_params.num_cells
-            w_cell_size_range = decoded_w_params.cell_size_range
 
             # Generate cells for this wavelength
             cells: list[tuple[int, int, float, float, float, int]] = []
@@ -497,7 +483,6 @@ class SyntheticMicroscopyGenerator:
         image = np.clip(image, 0, 65535).astype(np.uint16)
 
         # Use wavelength-specific noise level if provided (add noise AFTER blur)
-        w_noise_level = decoded_w_params.noise_level
         if w_noise_level > 0:
             noise = self._random.normal(0, w_noise_level, self.image_shape)
             noisy_image = image.astype(np.float64) + noise
