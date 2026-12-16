@@ -70,17 +70,6 @@ class ObjectIntensityMeasurement(
 ):
     """Per-object CellProfiler-compatible intensity measurements."""
 
-    @classmethod
-    def from_backend_arrays(
-        cls, arrays: ObjectIntensityArrays, *, index: int, label: int, slice_index: int
-    ) -> ObjectIntensityMeasurement:
-        """Materialize one CellProfiler object-intensity row from backend arrays."""
-        return cls(
-            slice_index=slice_index,
-            object_label=int(label),
-            **arrays.scalar_kwargs(index),
-        )
-
 
 @dataclass(frozen=True, kw_only=True)
 class ObjectIntensityMeasurementAxisContext:

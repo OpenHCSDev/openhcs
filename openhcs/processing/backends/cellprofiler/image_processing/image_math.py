@@ -350,16 +350,6 @@ class ImageMathModule(CellProfilerModule):
         )
 
     @classmethod
-    def active_image_operand_names(cls, module) -> tuple[str, ...]:
-        return tuple(
-            dict.fromkeys(
-                name
-                for binding in cls._active_image_operand_bindings(module)
-                for name in cls.artifact_names_for_binding(module, binding)
-            )
-        )
-
-    @classmethod
     def postprocess_bound_settings(
         cls, module: ModuleBlock, bound: BoundModuleSettings
     ) -> BoundModuleSettings:

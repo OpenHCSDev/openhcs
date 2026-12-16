@@ -26,13 +26,6 @@ class CellProfilerRelationshipProjectionName(str, Enum):
     ROWS = "Per_Relationships"
     VIEW = "Per_RelationshipsView"
 
-    @classmethod
-    def image_identity_fields(cls, table_name: str) -> tuple[str, ...] | None:
-        """Declare the two image endpoints of CellProfiler's saved edge tables."""
-        if table_name not in (cls.ROWS.value, cls.VIEW.value):
-            return None
-        return tuple(f"image_number{endpoint}" for endpoint in (1, 2))
-
 
 class CPAExperimentPropertyColumn(str, Enum):
     """Canonical columns in CellProfiler's Experiment_Properties table."""

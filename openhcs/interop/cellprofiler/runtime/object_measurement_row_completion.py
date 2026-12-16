@@ -451,29 +451,6 @@ class ObjectMeasurementRowCompletionSchema:
             for axis_key in unique_axis_keys
         }
 
-    def missing_rows(
-        self,
-        *,
-        missing_row_keys: Sequence[tuple[int, tuple[RuntimeCallableArgument, ...]]],
-        label_payload: ObjectLabelValue,
-        row_policy: ObjectMeasurementRowPolicyContract,
-    ) -> tuple[dict[str, RuntimeCallableArgument], ...]:
-        positive_extent_by_axis = self.positive_extent_by_axis(
-            label_payload=label_payload,
-            row_policy=row_policy,
-            row_keys=missing_row_keys,
-        )
-        return tuple(
-            self.missing_row(
-                object_id=object_id,
-                axis_key=axis_key,
-                label_payload=label_payload,
-                row_policy=row_policy,
-                positive_label_extent=positive_extent_by_axis[axis_key],
-            )
-            for object_id, axis_key in missing_row_keys
-        )
-
     def missing_columnar_rows(
         self,
         *,

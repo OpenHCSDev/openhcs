@@ -135,11 +135,6 @@ class WatershedProfiler(RuntimePhaseProfiler):
     def record(self, label: str, started_at: float, **fields: object) -> None:
         log_watershed_profile(label, time.perf_counter() - started_at, **fields)
 
-    def record_factor(
-        self, label: str, started_at: float, factor: int, **fields: object
-    ) -> None:
-        self.record(label, started_at, factor=factor, **fields)
-
 
 @dataclass(frozen=True, slots=True)
 class WatershedFactorProfiler:

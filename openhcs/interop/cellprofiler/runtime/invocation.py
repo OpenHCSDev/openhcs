@@ -54,15 +54,6 @@ class CellProfilerSourceIdentityMixin(RuntimeImageExecutionContext):
             if first_index < second_index
         )
 
-    @property
-    def source_surface_count(self) -> int:
-        """Return how many CellProfiler source-image surfaces this record names."""
-        if len(self.source_aliases) > 1:
-            return len(self.source_aliases)
-        if self.source_image_name is not None or self.source_aliases:
-            return 1
-        return 0
-
     def validate_source_identity(self) -> None:
         """Validate source alias declarations without module-level helper escape."""
         if not isinstance(self.source_aliases, tuple):

@@ -267,12 +267,6 @@ class CellProfilerMeasurementFeatureOwner(
     threshold_sensitive_pair_feature_names: ClassVar[frozenset[str]] = frozenset()
 
     @classmethod
-    def database_measurement_field(cls, field: FieldSpec) -> FieldSpec:
-        """Project a runtime field through its module-owned database declaration."""
-
-        return cls.database_measurement_field_projection()(field)
-
-    @classmethod
     def database_measurement_field_projection(cls) -> Callable[[FieldSpec], FieldSpec]:
         """Bind current declarations for one table's ordered field admission.
 

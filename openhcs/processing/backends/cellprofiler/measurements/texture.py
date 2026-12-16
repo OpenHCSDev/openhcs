@@ -19,7 +19,6 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
 )
 from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
@@ -162,14 +161,6 @@ class MeasureTextureModule(
             parse_cellprofiler_int,
         ),
     )
-
-    @classmethod
-    def haralick_feature_prefixes(cls) -> tuple[str, ...]:
-        del cls
-        return tuple(
-            f"{normalize_runtime_identifier(feature_name)}_"
-            for feature_name in F_HARALICK
-        )
 
     @classmethod
     def bind_settings(

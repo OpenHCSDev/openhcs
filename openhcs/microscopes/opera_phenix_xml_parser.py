@@ -8,7 +8,7 @@ import logging
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Dict, Optional, Tuple, Union
 
 import numpy as np
 
@@ -130,45 +130,6 @@ class OperaPhenixXmlParser:
             )
         return text
 
-    def get_plate_info(self) -> Dict[str, Any]:
-        """
-        Extract plate information from the XML.
-
-        Returns:
-            Dict containing plate information
-
-        Raises:
-            OperaPhenixXmlParseError: If XML is not parsed
-            OperaPhenixXmlContentError: If Plate element is missing or required elements are missing
-        """
-        root = self.require_root("retrieve plate information")
-
-        plate_elem = root.find(f".//{self.namespace}Plate")
-        if plate_elem is None:
-            raise OperaPhenixXmlContentError("No Plate element found in XML")
-
-        plate_rows_text = self._require_element_text(
-            plate_elem, "PlateRows", context="in XML"
-        )
-        plate_columns_text = self._require_element_text(
-            plate_elem, "PlateColumns", context="in XML"
-        )
-
-        plate_info: Dict[str, Any] = {
-            "plate_id": self._get_element_text(plate_elem, "PlateID"),
-            "measurement_id": self._get_element_text(plate_elem, "MeasurementID"),
-            "plate_type": self._get_element_text(plate_elem, "PlateTypeName"),
-            "rows": int(plate_rows_text),
-            "columns": int(plate_columns_text),
-        }
-
-        # Get well IDs
-        well_elems = plate_elem.findall(f"{self.namespace}Well")
-        plate_info["wells"] = [well.get("id") for well in well_elems if well.get("id")]
-
-        logger.debug("Plate info: %s", plate_info)
-        return plate_info
-
     def get_grid_size(self) -> Tuple[int, int]:
         """
         Determine the grid size (number of fields per well) by analyzing image positions.
@@ -261,75 +222,6 @@ class OperaPhenixXmlParser:
         raise OperaPhenixXmlContentError(
             "Pixel size not found or could not be parsed in XML"
         )
-
-    def get_image_info(self) -> Dict[str, Dict[str, Any]]:
-        """
-        Extract image information from the XML.
-
-        Returns:
-            Dictionary mapping image IDs to dictionaries containing image information
-
-        Raises:
-            OperaPhenixXmlParseError: If XML is not parsed
-            OperaPhenixXmlContentError: If no Image elements are found or required elements are missing
-        """
-        root = self.require_root("retrieve image information")
-
-        # Look for Image elements
-        image_elems = root.findall(f".//{self.namespace}Image[@Version]")
-        if not image_elems:
-            raise OperaPhenixXmlContentError(
-                "No Image elements with Version attribute found in XML"
-            )
-
-        image_info = {}
-        for image in image_elems:
-            image_id = self._get_element_text(image, "id")
-            if image_id:
-                context = f"for image {image_id}"
-                image_data = {
-                    "url": self._get_element_text(image, "URL"),
-                    "row": int(self._require_element_text(image, "Row", context=context)),
-                    "col": int(self._require_element_text(image, "Col", context=context)),
-                    "field_id": int(self._require_element_text(image, "FieldID", context=context)),
-                    "plane_id": int(self._require_element_text(image, "PlaneID", context=context)),
-                    "channel_id": int(self._require_element_text(image, "ChannelID", context=context)),
-                    "position_x": self._get_element_text(image, "PositionX"),
-                    "position_y": self._get_element_text(image, "PositionY"),
-                    "position_z": self._get_element_text(image, "PositionZ"),
-                }
-                image_info[image_id] = image_data
-
-        logger.debug("Found %d images in XML", len(image_info))
-        return image_info
-
-    def get_well_positions(self) -> Dict[str, Tuple[int, int]]:
-        """
-        Extract well positions from the XML.
-
-        Returns:
-            Dictionary mapping well IDs to (row, column) tuples
-
-        Raises:
-            OperaPhenixXmlParseError: If XML is not parsed
-            OperaPhenixXmlContentError: If no Well elements are found
-        """
-        root = self.require_root("retrieve well positions")
-
-        # Look for Well elements
-        well_elems = root.findall(f".//{self.namespace}Wells/{self.namespace}Well")
-        if not well_elems:
-            raise OperaPhenixXmlContentError("No Well elements found in XML")
-
-        well_positions: Dict[str, Tuple[int, int]] = {}
-        for well in well_elems:
-            parsed = self._well_position_entry(well)
-            if parsed is not None:
-                well_id, coords = parsed
-                well_positions[well_id] = coords
-
-        logger.debug("Well positions: %s", well_positions)
-        return well_positions
 
     def _well_position_entry(
         self, well: ET.Element
@@ -545,28 +437,3 @@ class OperaPhenixXmlParser:
 
         # Create mapping from original to new field IDs
         return {field_id: i + 1 for i, field_id in enumerate(sorted_field_ids)}
-
-    def remap_field_id(
-        self, field_id: int, mapping: Optional[Dict[int, int]] = None
-    ) -> int:
-        """
-        Remap a field ID using the position-based mapping.
-
-        Args:
-            field_id: Original field ID
-            mapping: Mapping to use. If None, generates a new mapping.
-
-        Returns:
-            int: New field ID
-
-        Raises:
-            OperaPhenixXmlContentError: If field_id is not found in the mapping
-        """
-        if mapping is None:
-            mapping = self.get_field_id_mapping()
-
-        if field_id not in mapping:
-            raise OperaPhenixXmlContentError(
-                f"Field ID {field_id} not found in remapping dictionary"
-            )
-        return mapping[field_id]

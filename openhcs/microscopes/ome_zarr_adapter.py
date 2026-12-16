@@ -32,15 +32,6 @@ class OmeZarrStoreAdapter(SourcePlaneStoreAdapter):
     registry_key = Backend.OME_ZARR.value
 
     @classmethod
-    def declares_store(cls, path: Path) -> bool:
-        """Return whether ``path`` is an explicit top-level NGFF image or plate."""
-        if not path.is_dir():
-            return False
-
-        location = OmeZarrLocation(path, mode="r")
-        return location.exists() and location.is_dataset
-
-    @classmethod
     def owned_store_roots(cls, root: Path) -> tuple[Path, ...]:
         return tuple(Path(location.path) for location in OmeZarrLocation.discover(root))
 

@@ -56,12 +56,6 @@ class ModuleBlock:
             {setting.name: setting.value for setting in self.setting_records}
         )
 
-    @property
-    def library_module_name(self) -> str:
-        """Convert module name to library module filename (lowercase with underscore prefix)."""
-        # IdentifyPrimaryObjects -> _identifyprimaryobjects
-        return f"_{self.name.lower()}"
-
     def get_setting(self, key: str, default: str = "") -> str:
         """Get a setting value by key."""
         return self.settings.get(key, default)

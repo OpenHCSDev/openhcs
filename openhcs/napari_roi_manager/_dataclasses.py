@@ -68,15 +68,6 @@ class RoiData:
             features=features,
         )
 
-    def iter_shapes(self):
-        """Iterate over shapes and their types."""
-        for i in range(len(self.data)):
-            yield RoiTuple(
-                data=self.data[i],
-                shape_type=self.shape_type[i],
-                name=self.names[i] if self.names is not None else None,
-            )
-
 
 @dataclass
 class RoiTuple:
