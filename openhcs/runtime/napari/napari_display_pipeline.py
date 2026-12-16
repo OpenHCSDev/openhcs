@@ -636,12 +636,12 @@ class NapariLayerDisplayPipeline:
                 partial(self._execute_scheduled_layer_update, layer_key),
             )
         )
-        self.server.layer_batch_processor_debounce_policy.start_timer(timer_handle)
+        timer_handle.start(self.server.layer_batch_debounce_delay_ms)
         route_handle.set_pending_update(update)
         logger.debug(
             "🔬 NAPARI PROCESS: Scheduled update for %s in %sms",
             layer_key,
-            self.server.layer_batch_processor_debounce_policy.delay_ms,
+            self.server.layer_batch_debounce_delay_ms,
         )
 
     def _execute_scheduled_layer_update(
@@ -752,10 +752,7 @@ class NapariLayerDisplayPipeline:
                 )
                 return NapariImmediateLayerDisplayWork(lambda: None)
 
-            batch_processor = self.server.batch_processors.get_or_create(
-                layer_key=layer_key,
-                napari_server=self.server,
-            )
+            batch_processor = self.server.get_or_create_batch_processor(layer_key)
             work = batch_processor.add_items(
                 layer_key=layer_key,
                 items=layer_items,

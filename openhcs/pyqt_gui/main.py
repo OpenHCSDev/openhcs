@@ -6,11 +6,21 @@ from collections.abc import Callable
 import logging
 from pathlib import Path
 
+from arraypipe.authoring.ui_identities import DatasetListWidgetIdentity
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.desktop.restart_session import DesktopRestartError
 from arraypipe.desktop.update import DesktopUpdate
 from arraypipe.qt.main_window import ArrayPipeMainWindow
 from arraypipe.qt.services.main_window_workflows import MainWindowSpecDefinition
+from arraypipe.qt.services.ui_bridge_dataset_manager import (
+    DatasetManagerBridgeProviderSet,
+    DatasetManagerStateSurfaceProvider,
+    dataset_manager_state_identity,
+)
+from arraypipe.qt.services.ui_bridge_live_measurements import (
+    LiveMeasurementsStateSurfaceProvider,
+    live_measurements_state_identity,
+)
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from objectstate import get_live_global_config
@@ -35,7 +45,6 @@ from openhcs.processing.backends.analysis.consolidate_plate_summaries import (
     consolidate_multi_plate_summaries,
 )
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
-import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
 from openhcs.pyqt_gui.config import ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
@@ -49,6 +58,35 @@ from openhcs.pyqt_gui.windows.synthetic_plate_generator_window import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class PlateManagerStateSurfaceProvider(DatasetManagerStateSurfaceProvider):
+    """OpenHCS state surface provider with plate-manager identity and metrics."""
+
+    widget_class = PlateManagerWidget
+    overview_count_key = "plates"
+    overview_count_label = "plates"
+    identity = dataset_manager_state_identity(PlateManagerWidget)
+
+
+class OpenHCSLiveMeasurementsStateSurfaceProvider(
+    LiveMeasurementsStateSurfaceProvider
+):
+    """OpenHCS live measurements surface provider with OpenHCS payload schema."""
+
+    widget_class = PlateManagerWidget
+    identity = live_measurements_state_identity(PlateManagerWidget)
+
+
+class PlateManagerBridgeProviderSet(DatasetManagerBridgeProviderSet):
+    """Register all PlateManager surfaces with OpenHCS payload schemas."""
+
+    registry_key = DatasetListWidgetIdentity.require_value()
+    __replaces_registered__ = DatasetManagerBridgeProviderSet
+    widget_class = PlateManagerWidget
+    state_surface_provider_class = PlateManagerStateSurfaceProvider
+    live_measurements_provider_class = OpenHCSLiveMeasurementsStateSurfaceProvider
+    actions_title = "Plate manager actions"
 
 
 class OpenHCSMainWindow(ArrayPipeMainWindow):

@@ -40,7 +40,7 @@ from openhcs.runtime.napari.napari_shape_layer_payload import (
     NapariShapeLayerPayload,
     VisualMetadataField,
 )
-from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
+from openhcs.runtime.napari.napari_shape_payloads import shape_payload_parts
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerKwargValue,
     NapariStreamLayerItem,
@@ -359,8 +359,8 @@ class NapariPointsLayerDisplayHandler(NapariSelectablePresentationRetention):
             (item, fractional_z)
             for item in items
             for shape in item.data
-            if (payload := ShapePayload(shape)).shape_type == "points"
-            if (fractional_z := ROIFractionalZ.decode(payload.metadata))
+            if (parts := shape_payload_parts(shape))[0] == "points"
+            if (fractional_z := ROIFractionalZ.decode(parts[2]))
             is not None
         )
         if not coordinates:

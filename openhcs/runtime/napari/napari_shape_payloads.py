@@ -70,31 +70,16 @@ class PayloadMap:
         return value
 
 
-@dataclass(frozen=True)
-class ShapePayload:
-    """Typed view of one Napari ROI shape payload."""
-
-    payload: Mapping[str, NapariWireValue]
-
-    @property
-    def shape_type(self) -> str:
-        return str(
-            PayloadMap(self.payload, "Napari shape payload").required(
-                ViewerBatchWireField.TYPE
-            )
-        )
-
-    @property
-    def coordinates(self) -> LayerData:
-        return PayloadMap(self.payload, "Napari shape payload").required(
-            NapariWireField.COORDINATES
-        )
-
-    @property
-    def metadata(self) -> Mapping[str, NapariWireValue]:
-        return PayloadMap(self.payload, "Napari shape payload").optional_mapping(
-            ViewerWireField.METADATA
-        )
+def shape_payload_parts(
+    payload: Mapping[str, NapariWireValue],
+) -> tuple[str, LayerData, Mapping[str, NapariWireValue]]:
+    """Return ``(shape_type, coordinates, metadata)`` for one Napari ROI shape payload."""
+    fields = PayloadMap(payload, "Napari shape payload")
+    return (
+        str(fields.required(ViewerBatchWireField.TYPE)),
+        fields.required(NapariWireField.COORDINATES),
+        fields.optional_mapping(ViewerWireField.METADATA),
+    )
 
 
 @dataclass(frozen=True)

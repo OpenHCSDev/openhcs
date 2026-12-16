@@ -122,7 +122,7 @@ class NapariComponentAwareDisplayCoordinator:
         server.display_pipeline.purge_display_work(route_key)
         server.component_groups.purge(route_key)
         server.component_values.purge(route_key)
-        server.batch_processors.purge(route_key)
+        server.purge_batch_processor(route_key)
 
     def retire_layers(
         self,

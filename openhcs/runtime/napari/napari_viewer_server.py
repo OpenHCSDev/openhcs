@@ -91,13 +91,13 @@ from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerRouteComponentValueTracker
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import (
+    DEFAULT_LAYER_BATCH_DEBOUNCE_DELAY_MS,
     LayerData,
-    NapariBatchProcessorStore,
     NapariComponentGroupStore,
     NapariNativeWindowPresentation,
-    NapariLayerBatchDebouncePolicy,
     NapariStreamLayerItem,
 )
+from polystore.streaming.receivers.napari import NapariBatchProcessor
 from openhcs.application import OpenHCS
 
 # Optional napari import - this module should only be imported if napari is available
@@ -238,10 +238,9 @@ class NapariViewerServer(
         self.component_values = ViewerRouteComponentValueTracker()
         # Debouncing + locking for layer updates to prevent race conditions
         self.layer_update_lock = threading.Lock()  # Prevent concurrent updates
-        self.layer_batch_processor_debounce_policy = NapariLayerBatchDebouncePolicy()
-        self.batch_processors = NapariBatchProcessorStore(
-            debounce_policy=self.layer_batch_processor_debounce_policy,
-        )
+        self.layer_batch_debounce_delay_ms = DEFAULT_LAYER_BATCH_DEBOUNCE_DELAY_MS
+        self._batch_processors: dict[str, NapariBatchProcessor] = {}
+        self._batch_processors_lock = threading.Lock()
         self.display_pipeline = NapariLayerDisplayPipeline(self)
         self.result_selection_controller = NapariResultSelectionController(self)
         self.accepted_stream_batches: queue.Queue[NapariAcceptedStreamBatch] = (
@@ -439,9 +438,24 @@ class NapariViewerServer(
         if not retained_routes:
             self.component_name_metadata.clear()
         self.layer_route_state.clear_update_errors()
-        self.batch_processors = NapariBatchProcessorStore(
-            debounce_policy=self.layer_batch_processor_debounce_policy,
-        )
+        with self._batch_processors_lock:
+            self._batch_processors.clear()
+
+    def get_or_create_batch_processor(self, layer_key: str) -> NapariBatchProcessor:
+        with self._batch_processors_lock:
+            if layer_key not in self._batch_processors:
+                self._batch_processors[layer_key] = NapariBatchProcessor(
+                    napari_server=self,
+                )
+                logger.info(
+                    "NapariViewerServer: Created batch processor for layer '%s'",
+                    layer_key,
+                )
+            return self._batch_processors[layer_key]
+
+    def purge_batch_processor(self, layer_key: str) -> None:
+        with self._batch_processors_lock:
+            self._batch_processors.pop(layer_key, None)
 
     def display_image(self, image_data: np.ndarray, metadata: ComponentMap) -> None:
         """Display a single image payload (best-effort helper)."""

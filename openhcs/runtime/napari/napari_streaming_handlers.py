@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, TypeAlias
@@ -12,7 +11,6 @@ import numpy as np
 from arraypipe.axes.viewer_component_coordinates import ComponentMap
 from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
 from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerNativeWindowGeometry,
     ViewerNativeWindowPresentation,
@@ -22,7 +20,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
 
-from polystore.streaming.receivers.napari import NapariBatchProcessor
 from qtpy.QtCore import QRect
 from qtpy.QtWidgets import QWidget
 
@@ -165,52 +162,4 @@ class NapariComponentGroupStore:
         return iter(self.groups)
 
 
-@dataclass(slots=True)
-class NapariLayerBatchDebouncePolicy:
-    """Shared debounce policy for Napari layer updates and batch processors."""
-
-    delay_ms: int = 1000
-
-    def start_timer(self, timer: object) -> None:
-        timer.start(self.delay_ms)
-
-    def create_processor(
-        self,
-        *,
-        napari_server: ApplicationViewerServerABC,
-    ) -> NapariBatchProcessor:
-        return NapariBatchProcessor(
-            napari_server=napari_server,
-        )
-
-
-@dataclass(slots=True)
-class NapariBatchProcessorStore:
-    """Own lazy NapariBatchProcessor instances by layer key."""
-
-    debounce_policy: NapariLayerBatchDebouncePolicy = field(
-        default_factory=NapariLayerBatchDebouncePolicy
-    )
-    processors: dict[str, NapariBatchProcessor] = field(default_factory=dict)
-    lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def purge(self, layer_key: str) -> None:
-        with self.lock:
-            self.processors.pop(layer_key, None)
-
-    def get_or_create(
-        self,
-        *,
-        layer_key: str,
-        napari_server: ApplicationViewerServerABC,
-    ) -> NapariBatchProcessor:
-        with self.lock:
-            if layer_key not in self.processors:
-                self.processors[layer_key] = self.debounce_policy.create_processor(
-                    napari_server=napari_server,
-                )
-                logger.info(
-                    "NapariViewerServer: Created batch processor for layer '%s'",
-                    layer_key,
-                )
-            return self.processors[layer_key]
+DEFAULT_LAYER_BATCH_DEBOUNCE_DELAY_MS = 1000

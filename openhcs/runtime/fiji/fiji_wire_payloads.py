@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from enum import Enum
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, TypeAlias
@@ -26,6 +27,7 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerControlResponseField,
 )
 from polystore.streaming.receivers.core import WindowProjectionPayloadProvider
+from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import ZMQConfig
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
@@ -35,10 +37,34 @@ from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
-from openhcs.runtime.fiji.fiji_payload_kind import FijiPayloadKind
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 
 logger = logging.getLogger(__name__)
+
+
+class FijiPayloadKind(Enum):
+    """Payload strings sent to the Fiji viewer process."""
+
+    IMAGE = ("image", StreamingDataType.IMAGE, True)
+    ROIS = ("rois", StreamingDataType.ROIS, False)
+
+    def __init__(
+        self,
+        wire_value: str,
+        streaming_data_type: StreamingDataType,
+        uses_shared_memory: bool,
+    ) -> None:
+        self.wire_value = wire_value
+        self.streaming_data_type = streaming_data_type
+        self.uses_shared_memory = uses_shared_memory
+
+    @classmethod
+    def from_payload(cls, payload: str) -> FijiPayloadKind | None:
+        wire_value = str(payload)
+        for kind in cls:
+            if kind.wire_value == wire_value:
+                return kind
+        return None
 
 
 FijiWireScalar: TypeAlias = str | int | float | bool | None
