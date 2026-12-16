@@ -110,7 +110,6 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
-from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 
 from arraypipe.object_labels.object_label_storage import dense_label_centers_2d_numba
@@ -588,93 +587,72 @@ class TrackingFrameResult(NamedTuple):
 
 TrackingFrameResults = list[TrackingFrameResult]
 
-@dataclass(frozen=True, slots=True)
-class TrackObjectsResult(RuntimeOutputBundle):
-    """Nominal TrackObjects result with its temporal CP relationship."""
-
-    output_image: RuntimeArrayData
-    parent_relationship: DirectedObjectRelationshipPayload
-    tracking_measurements: ConcatenatedColumnarRows
-
-    @classmethod
-    def from_frames(
-        cls,
-        *,
-        image: RuntimeArrayData,
-        labels: ObjectLabelValue,
-        frame_results: TrackingFrameResults,
-        measurement_scale: int,
-        parent_relationship: DirectedObjectRelationshipPayload,
-        save_color_coded_image: bool,
-        display_mode: TrackingDisplayMode,
-    ) -> TrackObjectsResult:
-        """Assemble the image and measurement ABI from completed tracking frames."""
-        _apply_final_age_measurements(frame_results)
-        object_measurements = []
-        image_measurements = []
-        for frame_result in frame_results:
-            object_measurements.extend(frame_result.object_rows)
-            image_measurements.append(
-                TrackingImageMeasurement(
-                    slice_index=frame_result.slice_index,
-                    scale=measurement_scale,
-                    new_object_count=frame_result.new_object_count,
-                    lost_object_count=frame_result.lost_object_count,
-                    split_object_count=frame_result.split_count,
-                    merged_object_count=frame_result.merge_count,
+def _assemble_track_objects_result(
+    *,
+    image: RuntimeArrayData,
+    labels: ObjectLabelValue,
+    frame_results: TrackingFrameResults,
+    measurement_scale: int,
+    parent_relationship: DirectedObjectRelationshipPayload,
+    save_color_coded_image: bool,
+    display_mode: TrackingDisplayMode,
+) -> tuple[
+    RuntimeArrayData,
+    DirectedObjectRelationshipPayload,
+    ConcatenatedColumnarRows,
+]:
+    """Assemble the image, relationship, and measurement ABI from tracking frames."""
+    _apply_final_age_measurements(frame_results)
+    object_measurements = []
+    image_measurements = []
+    for frame_result in frame_results:
+        object_measurements.extend(frame_result.object_rows)
+        image_measurements.append(
+            TrackingImageMeasurement(
+                slice_index=frame_result.slice_index,
+                scale=measurement_scale,
+                new_object_count=frame_result.new_object_count,
+                lost_object_count=frame_result.lost_object_count,
+                split_object_count=frame_result.split_count,
+                merged_object_count=frame_result.merge_count,
+            )
+        )
+    if np.asarray(image).ndim != 3:
+        raise ValueError("TrackObjects requires a declared 3-D timepoint stack.")
+    output_image = image
+    if save_color_coded_image:
+        rendered = np.stack(
+            tuple(
+                display_mode.render_frame(
+                    frame,
+                    np.array(
+                        [row.label for row in frame_result.object_rows],
+                        dtype=np.int64,
+                    ),
+                    frame_result.centers,
+                )
+                for frame, frame_result in zip(
+                    _label_frames(labels), frame_results, strict=True
                 )
             )
-        if np.asarray(image).ndim != 3:
-            raise ValueError("TrackObjects requires a declared 3-D timepoint stack.")
-        output_image = image
-        if save_color_coded_image:
-            rendered = np.stack(
-                tuple(
-                    display_mode.render_frame(
-                        frame,
-                        np.array(
-                            [row.label for row in frame_result.object_rows],
-                            dtype=np.int64,
-                        ),
-                        frame_result.centers,
-                    )
-                    for frame, frame_result in zip(
-                        _label_frames(labels), frame_results, strict=True
-                    )
-                )
+        )
+        normalized = normalize_cellprofiler_image_payload(rendered)
+        metadata = normalized.metadata.with_axis(ColourSampleAxisSpec(), -1).with_source_context_from(labels.metadata)
+        output_image = metadata.payload_with(normalized.data, None)
+    return (
+        output_image,
+        parent_relationship,
+        ConcatenatedColumnarRows(
+            (
+                DataclassMeasurementColumnarRows(
+                    tuple(object_measurements), row_type=TrackingObjectMeasurement
+                ),
+                DataclassMeasurementColumnarRows(
+                    tuple(image_measurements), row_type=TrackingImageMeasurement
+                ),
             )
-            normalized = normalize_cellprofiler_image_payload(rendered)
-            metadata = normalized.metadata.with_axis(ColourSampleAxisSpec(), -1).with_source_context_from(labels.metadata)
-            output_image = metadata.payload_with(normalized.data, None)
-        return cls(
-            output_image=output_image,
-            parent_relationship=parent_relationship,
-            tracking_measurements=ConcatenatedColumnarRows(
-                (
-                    DataclassMeasurementColumnarRows(
-                        tuple(object_measurements), row_type=TrackingObjectMeasurement
-                    ),
-                    DataclassMeasurementColumnarRows(
-                        tuple(image_measurements), row_type=TrackingImageMeasurement
-                    ),
-                )
-            ),
-        )
-
-    def as_runtime_tuple(
-        self,
-    ) -> tuple[
-        RuntimeArrayData,
-        DirectedObjectRelationshipPayload,
-        ConcatenatedColumnarRows,
-    ]:
-        """Lower to the canonical image, relationship, and measurement ABI."""
-
-        return (
-            self.output_image,
-            self.parent_relationship,
-            self.tracking_measurements,
-        )
+        ),
+    )
 
 def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
     if not isinstance(labels, ObjectLabelValue):
@@ -1510,7 +1488,7 @@ def track_objects(
         tracking_state.old_labels = current_labels.copy()
         tracking_state.old_object_numbers = new_labels.copy()
         tracking_state.max_object_number = max_object_number
-    return TrackObjectsResult.from_frames(
+    return _assemble_track_objects_result(
         image=image,
         labels=labels,
         frame_results=frame_results,

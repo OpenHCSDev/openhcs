@@ -13,9 +13,6 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     CellProfilerMeasurementFeatureKind,
-    ChildCountFeatureName,
-    ObjectCountFeatureName,
-    OtherFeatureName,
     child_count_feature_child_name,
     count_feature_object_name,
 )

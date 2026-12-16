@@ -25,7 +25,7 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     DirectParentReferenceMeasurementFeature,
 )
 from openhcs.interop.cellprofiler.measurement_lookup import (
-    ChildCountFeatureName,
+    CellProfilerMeasurementFeatureKind,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     log_module_profile,
@@ -295,7 +295,7 @@ class RelationshipMeasurementRows:
                 )
             parent_number = parent_numbers[parent_id]
             counts[parent_number] = counts[parent_number] + 1
-        feature_name = ChildCountFeatureName.feature(child_spec.name).name
+        feature_name = CellProfilerMeasurementFeatureKind.CHILD_COUNT.feature(child_spec.name).name
         rows = tuple(
             {
                 MeasurementRowAxisField.OBJECT_NAME.value: parent_spec.name,

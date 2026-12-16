@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
+from enum import Enum
 
 from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
 from arraypipe.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
 
 
 from python_introspect import declared_public_names
-from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,84 +79,54 @@ class ChildCountFeatureDeclaration(RuntimeMeasurementFeatureDeclaration):
 
 
 
-class CellProfilerMeasurementFeatureKind(KeyedAutoRegistry, registry_key="name"):
-    """A CellProfiler measurement feature-name convention.
+_OBJECT_COUNT_PREFIX = "Count_"
 
-    Each convention is a subclass that parses and renders its names. A kind
-    whose names target an object set reads the object name out of them.
-    """
 
-    __registry__: ClassVar[dict[str, type[CellProfilerMeasurementFeatureKind]]] = {}
+class CellProfilerMeasurementFeatureKind(Enum):
+    """CellProfiler measurement-name conventions."""
 
-    name: ClassVar[str | None]
-    needs_prior_measurement_rows: ClassVar[bool] = True
-    """Its values come from earlier measurement rows, not from object labels."""
+    OBJECT_COUNT = ("object_count", False)
+    CHILD_COUNT = ("child_count", True)
+    OTHER = ("other", True)
 
-    @classmethod
-    def object_name_in(cls, feature_name: str) -> str | None:
+    def __init__(self, kind_name: str, needs_prior_measurement_rows: bool) -> None:
+        self.kind_name = kind_name
+        self.needs_prior_measurement_rows = needs_prior_measurement_rows
+
+    def object_name_in(self, feature_name: str) -> str | None:
         """Return the object name ``feature_name`` targets in this convention."""
+        if self is CellProfilerMeasurementFeatureKind.OBJECT_COUNT:
+            if not feature_name.startswith(_OBJECT_COUNT_PREFIX):
+                return None
+            return feature_name[len(_OBJECT_COUNT_PREFIX) :].strip() or None
+        if self is CellProfilerMeasurementFeatureKind.CHILD_COUNT:
+            return ChildCountFeatureDeclaration.from_feature_name(feature_name)
         return None
 
-    @classmethod
-    def feature(cls, object_name: str) -> CellProfilerMeasurementFeature:
+    def feature(self, object_name: str) -> CellProfilerMeasurementFeature:
         """Return the feature this convention names for ``object_name``."""
-        raise TypeError(f"{cls.__name__} does not name features after object sets.")
+        if self is CellProfilerMeasurementFeatureKind.OBJECT_COUNT:
+            normalized = object_name.strip()
+            if not normalized:
+                raise ValueError("Object-count feature requires a non-empty object name.")
+            return CellProfilerMeasurementFeature(
+                name=f"{_OBJECT_COUNT_PREFIX}{normalized}",
+                kind=self,
+                object_name=normalized,
+            )
+        if self is CellProfilerMeasurementFeatureKind.CHILD_COUNT:
+            return CellProfilerMeasurementFeature(
+                name=ChildCountFeatureDeclaration.feature_name(object_name),
+                kind=self,
+                object_name=object_name.strip(),
+            )
+        raise TypeError(f"{self.name} does not name features after object sets.")
 
-    @classmethod
-    def answer_needs_prior_measurement_rows(cls, feature_name):
-        """Answer needs_prior_measurement_rows branch on openhcs.interop.cellprofiler.measurement_lookup.CellProfilerMeasurementFeatureKind."""
+    def answer_needs_prior_measurement_rows(self, feature_name: str) -> tuple[str, ...]:
+        """Answer whether ``feature_name`` requires prior measurement rows."""
+        if not self.needs_prior_measurement_rows:
+            return ()
         return (feature_name,)
-
-
-class ObjectCountFeatureName(CellProfilerMeasurementFeatureKind):
-    """CellProfiler ``Count_<object>`` image-level object counts."""
-
-    name = "object_count"
-    needs_prior_measurement_rows = False
-    prefix: ClassVar[str] = "Count_"
-
-    @classmethod
-    def object_name_in(cls, feature_name: str) -> str | None:
-        if not feature_name.startswith(cls.prefix):
-            return None
-        return feature_name[len(cls.prefix) :].strip() or None
-
-    @classmethod
-    def feature(cls, object_name: str) -> CellProfilerMeasurementFeature:
-        normalized = object_name.strip()
-        if not normalized:
-            raise ValueError("Object-count feature requires a non-empty object name.")
-        return CellProfilerMeasurementFeature(
-            name=f"{cls.prefix}{normalized}", kind=cls, object_name=normalized
-        )
-
-    @classmethod
-    def answer_needs_prior_measurement_rows(cls, feature_name):
-        return ()
-
-
-class ChildCountFeatureName(CellProfilerMeasurementFeatureKind):
-    """CellProfiler ``Children_<object>_Count`` relationship counts."""
-
-    name = "child_count"
-
-    @classmethod
-    def object_name_in(cls, feature_name: str) -> str | None:
-        return ChildCountFeatureDeclaration.from_feature_name(feature_name)
-
-    @classmethod
-    def feature(cls, object_name: str) -> CellProfilerMeasurementFeature:
-        return CellProfilerMeasurementFeature(
-            name=ChildCountFeatureDeclaration.feature_name(object_name),
-            kind=cls,
-            object_name=object_name.strip(),
-        )
-
-
-class OtherFeatureName(CellProfilerMeasurementFeatureKind):
-    """Any other feature name; it names no object set."""
-
-    name = "other"
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,7 +134,7 @@ class CellProfilerMeasurementFeature:
     """Structured view of one CellProfiler measurement feature name."""
 
     name: str
-    kind: type[CellProfilerMeasurementFeatureKind]
+    kind: CellProfilerMeasurementFeatureKind
     object_name: str | None = None
 
     @classmethod
@@ -174,11 +143,11 @@ class CellProfilerMeasurementFeature:
         normalized = feature_name.strip()
         if not normalized:
             return None
-        for kind in CellProfilerMeasurementFeatureKind.__registry__.values():
+        for kind in CellProfilerMeasurementFeatureKind:
             object_name = kind.object_name_in(normalized)
             if object_name is not None:
                 return cls(normalized, kind, object_name)
-        return cls(normalized, OtherFeatureName)
+        return cls(normalized, CellProfilerMeasurementFeatureKind.OTHER)
 
     @classmethod
     def child_count_object_names(
@@ -187,7 +156,9 @@ class CellProfilerMeasurementFeature:
     ) -> tuple[str, ...]:
         """Return ordered unique child object names referenced by count features."""
         child_names = (
-            ChildCountFeatureName.object_name_in(str(feature_name).strip())
+            CellProfilerMeasurementFeatureKind.CHILD_COUNT.object_name_in(
+                str(feature_name).strip()
+            )
             for feature_name in feature_names
         )
         return tuple(dict.fromkeys(name for name in child_names if name is not None))
@@ -200,12 +171,16 @@ class CellProfilerMeasurementFeature:
 
 def count_feature_object_name(feature_name: str) -> str | None:
     """Return the object-set name encoded by a CellProfiler Count_* feature."""
-    return ObjectCountFeatureName.object_name_in(feature_name.strip())
+    return CellProfilerMeasurementFeatureKind.OBJECT_COUNT.object_name_in(
+        feature_name.strip()
+    )
 
 
 def child_count_feature_child_name(feature_name: str) -> str | None:
     """Return the child object name encoded by Children_<object>_Count."""
-    return ChildCountFeatureName.object_name_in(feature_name.strip())
+    return CellProfilerMeasurementFeatureKind.CHILD_COUNT.object_name_in(
+        feature_name.strip()
+    )
 
 
 __all__ = declared_public_names(
