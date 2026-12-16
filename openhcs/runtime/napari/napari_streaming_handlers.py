@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping, Sequence, Sized
+from collections.abc import Mapping, Sequence, Sized
 from dataclasses import dataclass, field
 from typing import ClassVar, TypeAlias
 
@@ -102,28 +102,6 @@ class NapariLayerHandle(ABC):
         """Refresh displayed geometry synchronously on a native layer."""
 
 
-class NapariHighlightEmitterABC(ABC):
-    """Native Napari highlight event used by selectable layers."""
-
-    @abstractmethod
-    def connect(self, callback: Callable[[object], None]) -> None:
-        """Connect one selection-change callback."""
-
-    @abstractmethod
-    def disconnect(self, callback: Callable[[object], None]) -> None:
-        """Disconnect one previously connected selection-change callback."""
-
-    @abstractmethod
-    def __call__(self) -> None:
-        """Request a native selection-highlight redraw."""
-
-
-class NapariSelectableLayerEventsABC(ABC):
-    """Native event collection exposed by a selectable Napari layer."""
-
-    highlight: NapariHighlightEmitterABC
-
-
 class NapariShapesLayerHandle(NapariLayerHandle):
     """Public mutation surface used for incremental native Shapes updates."""
 
@@ -137,7 +115,7 @@ class NapariShapesLayerHandle(NapariLayerHandle):
     face_color_mode: str
     edge_color_cycle: Sequence[tuple[float, float, float, float]]
     face_color_cycle: Sequence[tuple[float, float, float, float]]
-    events: NapariSelectableLayerEventsABC
+    events: object
 
     @abstractmethod
     def add(
@@ -151,47 +129,11 @@ class NapariShapesLayerHandle(NapariLayerHandle):
         """Append one bounded batch of Shapes data."""
 
 
-class NapariLayerSelectionController(ABC):
-    """Minimal layer-selection contract used by OpenHCS streaming."""
-
-    @property
-    @abstractmethod
-    def active(self) -> NapariLayerHandle | None:
-        """Return the currently selected Napari layer."""
-
-    @active.setter
-    @abstractmethod
-    def active(self, layer: NapariLayerHandle | None) -> None:
-        """Set the currently selected Napari layer."""
-
-
-class NapariLayerCollection(ABC):
-    """Minimal layer collection contract used by OpenHCS streaming."""
-
-    selection: NapariLayerSelectionController
-
-    @abstractmethod
-    def remove(self, layer: NapariLayerHandle) -> None:
-        """Remove a concrete Napari layer from the viewer."""
-
-    @abstractmethod
-    def __contains__(self, layer: NapariLayerHandle) -> bool:
-        """Return whether the concrete Napari layer is still mounted."""
-
-
-class NapariDimsController(ABC):
-    """Subset of napari dims state mutated by streaming updates."""
-
-    axis_labels: tuple[str, ...]
-    current_step: Sequence[int]
-    ndim: int
-
-
 class NapariViewerLayerCreator(ABC):
     """Explicit layer creation contract instead of reflective add_* lookup."""
 
-    layers: NapariLayerCollection
-    dims: NapariDimsController
+    layers: object
+    dims: object
 
     @abstractmethod
     def add_layer(self, layer: NapariLayerHandle) -> NapariLayerHandle:

@@ -71,22 +71,15 @@ class ProjectionRequest:
 class ProjectionStrategy(
     EnumKeyedStrategyMixin[ProjectionType], ABC, metaclass=AutoRegisterMeta
 ):
-    """Apply one CellProfiler MakeProjection operation."""
+    """Apply one CellProfiler MakeProjection operation, materializing float32 output."""
 
     __registry_key__ = "projection_type_label"
     __enum_member_attr__ = "projection_type"
     projection_type: ClassVar[ProjectionType | None] = None
     projection_type_label: ClassVar[str | None] = None
 
-    @abstractmethod
     def apply(self, request: ProjectionRequest) -> np.ndarray:
-        """Return the projected image."""
-
-
-class Float32ProjectionStrategy(ProjectionStrategy):
-    """Template for projection algorithms that materialize float32 output."""
-
-    def apply(self, request: ProjectionRequest) -> np.ndarray:
+        """Return the projected float32 image."""
         return self.compute(request).astype(np.float32)
 
     @abstractmethod
@@ -94,42 +87,42 @@ class Float32ProjectionStrategy(ProjectionStrategy):
         """Return the projection before final CellProfiler float32 materialization."""
 
 
-class AverageProjectionStrategy(Float32ProjectionStrategy):
+class AverageProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.AVERAGE
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
         return np.mean(request.stack, axis=0)
 
 
-class MaximumProjectionStrategy(Float32ProjectionStrategy):
+class MaximumProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.MAXIMUM
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
         return np.max(request.stack, axis=0)
 
 
-class MinimumProjectionStrategy(Float32ProjectionStrategy):
+class MinimumProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.MINIMUM
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
         return np.min(request.stack, axis=0)
 
 
-class SumProjectionStrategy(Float32ProjectionStrategy):
+class SumProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.SUM
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
         return np.sum(request.stack, axis=0)
 
 
-class VarianceProjectionStrategy(Float32ProjectionStrategy):
+class VarianceProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.VARIANCE
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
         return np.var(request.stack.astype(np.float64), axis=0)
 
 
-class PowerProjectionStrategy(Float32ProjectionStrategy):
+class PowerProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.POWER
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
@@ -146,7 +139,7 @@ class PowerProjectionStrategy(Float32ProjectionStrategy):
         return (power_image * np.conj(power_image)).real
 
 
-class BrightfieldProjectionStrategy(Float32ProjectionStrategy):
+class BrightfieldProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.BRIGHTFIELD
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:
@@ -165,7 +158,7 @@ class BrightfieldProjectionStrategy(Float32ProjectionStrategy):
         return bright_max - bright_min
 
 
-class MaskProjectionStrategy(Float32ProjectionStrategy):
+class MaskProjectionStrategy(ProjectionStrategy):
     projection_type = ProjectionType.MASK
 
     def compute(self, request: ProjectionRequest) -> np.ndarray:

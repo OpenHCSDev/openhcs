@@ -33,7 +33,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
     CellProfilerObjectMeasurementRowPolicy,
     ObjectMeasurementInvocation,
 )
-from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
 ObjectMeasurementBatchExecutor = Callable[
     [
         Callable[..., RuntimeFunctionOutput],
@@ -70,116 +69,39 @@ class PreparedObjectMeasurementInvocation(RuntimeBatchInvocationRequest):
         return self.completion_label_payload
 
 
-@dataclass(slots=True)
-class ObjectMeasurementOutputRecorder:
-    """Execute and record an ordered object-measurement roster."""
+def execute_and_record_object_measurements(
+    invocations: tuple[PreparedObjectMeasurementInvocation, ...],
+    *,
+    callable_contract: CallableContract,
+    measurement_output_plan: ArtifactOutputPlan,
+    row_policy: CellProfilerObjectMeasurementRowPolicy,
+    module_type: type[CellProfilerModule],
+    measurement_images: tuple[CellProfilerMeasurementImage, ...],
+    object_inputs: tuple[ArtifactSpec, ...],
+    image_measurement_rows: list[ColumnarRows],
+    columnar_rows: list[ColumnarRows],
+) -> tuple[float, float, float, float]:
+    """Execute an ordered object-measurement roster and record its outputs.
 
-    callable_contract: CallableContract
-    measurement_output_plan: ArtifactOutputPlan
-    row_policy: CellProfilerObjectMeasurementRowPolicy
-    module_type: type[CellProfilerModule]
-    measurement_images: tuple[CellProfilerMeasurementImage, ...]
-    object_inputs: tuple[ArtifactSpec, ...]
-    image_measurement_rows: list[ColumnarRows]
-    columnar_rows: list[ColumnarRows]
-    split_seconds: float = 0.0
-    complete_rows_seconds: float = 0.0
-    annotate_seconds: float = 0.0
+    Returns ``(contract_execute_seconds, split_seconds, complete_rows_seconds, annotate_seconds)``.
+    """
+    split_seconds = 0.0
+    complete_rows_seconds = 0.0
+    annotate_seconds = 0.0
 
-    def execute(
-        self,
-        invocations: tuple[PreparedObjectMeasurementInvocation, ...],
-    ) -> float:
-        """Execute all invocations, record outputs, and return contract seconds."""
-        batch_executor = self.callable_contract.runtime_batch_executor(
-            RuntimeBatchExecutionDomain.MEASUREMENT_IMAGES
-        )
-        if batch_executor is not None:
-            return self._execute_batched(invocations, batch_executor)
-        return self._execute_serial(invocations)
-
-    def _execute_serial(
-        self,
-        invocations: tuple[PreparedObjectMeasurementInvocation, ...],
-    ) -> float:
-        func = self.callable_contract.resolve_canonical_raw_callable()
-        contract_execute_seconds = 0.0
-        for prepared_invocation in invocations:
-            contract_started_at = time.perf_counter()
-            raw_output = _execute_runtime_batch_invocation(
-                self.callable_contract,
-                func,
-                prepared_invocation,
-            )
-            contract_execute_seconds += time.perf_counter() - contract_started_at
-            self.record(raw_output, prepared_invocation)
-        return contract_execute_seconds
-
-    def _execute_batched(
-        self,
-        invocations: tuple[PreparedObjectMeasurementInvocation, ...],
-        batch_executor: ObjectMeasurementBatchExecutor,
-    ) -> float:
-        func = self.callable_contract.resolve_canonical_raw_callable()
-        processing_contract = self.callable_contract.require_processing_contract()
-        batch_requests = tuple(
-            invocation.batch_executor_request(
-                processing_contract=processing_contract,
-            )
-            for invocation in invocations
-        )
-        if any(request is None for request in batch_requests):
-            return self._execute_serial(invocations)
-        executable_requests = tuple(
-            request for request in batch_requests if request is not None
-        )
-        contract_started_at = time.perf_counter()
-        raw_outputs = tuple(
-            batch_executor(
-                func,
-                executable_requests,
-                partial(
-                    _execute_runtime_batch_invocation,
-                    self.callable_contract,
-                ),
-            )
-        )
-        contract_execute_seconds = time.perf_counter() - contract_started_at
-        if len(raw_outputs) != len(invocations):
-            raise ValueError(
-                f"{self.callable_contract.function_name} measurement-image batch executor returned "
-                f"{len(raw_outputs)} outputs for {len(invocations)} requests."
-            )
-
-        ordered_batch_outputs = {
-            prepared_invocation.batch_index: (
-                raw_output,
-                prepared_invocation,
-            )
-            for raw_output, prepared_invocation in zip(
-                raw_outputs,
-                invocations,
-                strict=True,
-            )
-        }
-        for order_index in range(len(ordered_batch_outputs)):
-            raw_output, prepared_invocation = ordered_batch_outputs[order_index]
-            self.record(raw_output, prepared_invocation)
-        return contract_execute_seconds
-
-    def record(
-        self,
+    def _record(
         raw_output: RuntimeCallableArgument,
         prepared_invocation: PreparedObjectMeasurementInvocation,
     ) -> None:
+        nonlocal split_seconds, complete_rows_seconds, annotate_seconds
         split_started_at = time.perf_counter()
         _returned_values, matched_outputs = (
-            self.callable_contract.resolve_returned_plan_values(
+            callable_contract.resolve_returned_plan_values(
                 raw_output,
-                (self.measurement_output_plan,),
+                (measurement_output_plan,),
             )
         )
-        self.split_seconds += time.perf_counter() - split_started_at
+        split_seconds += time.perf_counter() - split_started_at
         _output_plan, _output_spec, output_value = matched_outputs[0]
         emitted_measurement_rows = measurement_table_rows(output_value)
         CellProfilerRuntimeProfileLogger.log_module_profile(
@@ -189,91 +111,102 @@ class ObjectMeasurementOutputRecorder:
             emitted_type=type(emitted_measurement_rows).__name__,
             emitted_rows=len(emitted_measurement_rows),
         )
-        raw_measurement_rows = self.row_policy.project_rows(
+        raw_measurement_rows = row_policy.project_rows(
             emitted_measurement_rows,
             prepared_invocation.invocation,
         )
         object_measurement_rows, non_object_measurement_rows = (
-            self.row_policy.split_scoped_rows(raw_measurement_rows)
+            row_policy.split_scoped_rows(raw_measurement_rows)
         )
-        measurement_rows = self.completed_measurement_rows(
-            object_measurement_rows,
-            prepared_invocation.completion_label_payload,
-        )
-        self.record_non_object_rows(
-            non_object_measurement_rows,
-            prepared_invocation.measurement_image,
-        )
-        self.record_object_rows(
-            measurement_rows,
-            prepared_invocation.object_spec,
-            prepared_invocation.measurement_image,
-        )
-
-    def completed_measurement_rows(
-        self,
-        object_measurement_rows: ColumnarRows,
-        completion_label_payload: RuntimeCallableArgument,
-    ) -> ColumnarRows:
         complete_rows_started_at = time.perf_counter()
-        measurement_rows = self.row_policy.complete_rows(
+        measurement_rows = row_policy.complete_rows(
             object_measurement_rows,
-            label_payload=completion_label_payload,
+            label_payload=prepared_invocation.completion_label_payload,
         )
-        self.complete_rows_seconds += time.perf_counter() - complete_rows_started_at
-        return measurement_rows
-
-    def _finalize_owned_rows(
-        self,
-        rows: ColumnarRows,
-        *,
-        ownership: MeasurementRowOwnership,
-        measurement_image: CellProfilerMeasurementImage,
-    ) -> ColumnarRows:
-        owned_rows = ownership.annotate_rows(rows)
-        return self.module_type.prepare_measurement_record_rows(
-            owned_rows,
-            source_image_name=measurement_image.source_image_name,
-        )
-
-    def record_non_object_rows(
-        self,
-        rows: ColumnarRows,
-        measurement_image: CellProfilerMeasurementImage,
-    ) -> None:
-        if not rows.row_count():
-            return
+        complete_rows_seconds += time.perf_counter() - complete_rows_started_at
+        measurement_image = prepared_invocation.measurement_image
+        if non_object_measurement_rows.row_count():
+            annotate_started_at = time.perf_counter()
+            ownership = row_policy.row_ownership_for_image(
+                measurement_image=measurement_image,
+                measurement_images=measurement_images,
+            )
+            image_measurement_rows.append(
+                module_type.prepare_measurement_record_rows(
+                    ownership.annotate_rows(non_object_measurement_rows),
+                    source_image_name=measurement_image.source_image_name,
+                )
+            )
+            annotate_seconds += time.perf_counter() - annotate_started_at
         annotate_started_at = time.perf_counter()
-        ownership = self.row_policy.row_ownership_for_image(
+        ownership = row_policy.row_ownership(
             measurement_image=measurement_image,
-            measurement_images=self.measurement_images,
+            measurement_images=measurement_images,
+            object_name=prepared_invocation.object_spec.name,
+            object_inputs=object_inputs,
+            contains_image_measurement_rows=bool(image_measurement_rows),
         )
-        projected_rows = self._finalize_owned_rows(
-            rows,
-            ownership=ownership,
-            measurement_image=measurement_image,
+        columnar_rows.append(
+            module_type.prepare_measurement_record_rows(
+                ownership.annotate_rows(measurement_rows),
+                source_image_name=measurement_image.source_image_name,
+            )
         )
-        self.image_measurement_rows.append(projected_rows)
-        self.annotate_seconds += time.perf_counter() - annotate_started_at
+        annotate_seconds += time.perf_counter() - annotate_started_at
 
-    def record_object_rows(
-        self,
-        rows: ColumnarRows,
-        object_spec: ArtifactSpec,
-        measurement_image: CellProfilerMeasurementImage,
-    ) -> None:
-        annotate_started_at = time.perf_counter()
-        ownership = self.row_policy.row_ownership(
-            measurement_image=measurement_image,
-            measurement_images=self.measurement_images,
-            object_name=object_spec.name,
-            object_inputs=self.object_inputs,
-            contains_image_measurement_rows=bool(self.image_measurement_rows),
+    func = callable_contract.resolve_canonical_raw_callable()
+    batch_executor = callable_contract.runtime_batch_executor(
+        RuntimeBatchExecutionDomain.MEASUREMENT_IMAGES
+    )
+    executable_requests = None
+    if batch_executor is not None:
+        processing_contract = callable_contract.require_processing_contract()
+        batch_requests = tuple(
+            invocation.batch_executor_request(processing_contract=processing_contract)
+            for invocation in invocations
         )
-        projected_rows = self._finalize_owned_rows(
-            rows,
-            ownership=ownership,
-            measurement_image=measurement_image,
+        if all(request is not None for request in batch_requests):
+            executable_requests = tuple(
+                request for request in batch_requests if request is not None
+            )
+
+    if batch_executor is not None and executable_requests is not None:
+        contract_started_at = time.perf_counter()
+        raw_outputs = tuple(
+            batch_executor(
+                func,
+                executable_requests,
+                partial(_execute_runtime_batch_invocation, callable_contract),
+            )
         )
-        self.columnar_rows.append(projected_rows)
-        self.annotate_seconds += time.perf_counter() - annotate_started_at
+        contract_execute_seconds = time.perf_counter() - contract_started_at
+        if len(raw_outputs) != len(invocations):
+            raise ValueError(
+                f"{callable_contract.function_name} measurement-image batch executor returned "
+                f"{len(raw_outputs)} outputs for {len(invocations)} requests."
+            )
+        ordered_batch_outputs = {
+            prepared_invocation.batch_index: (raw_output, prepared_invocation)
+            for raw_output, prepared_invocation in zip(
+                raw_outputs, invocations, strict=True
+            )
+        }
+        for order_index in range(len(ordered_batch_outputs)):
+            raw_output, prepared_invocation = ordered_batch_outputs[order_index]
+            _record(raw_output, prepared_invocation)
+    else:
+        contract_execute_seconds = 0.0
+        for prepared_invocation in invocations:
+            contract_started_at = time.perf_counter()
+            raw_output = _execute_runtime_batch_invocation(
+                callable_contract, func, prepared_invocation
+            )
+            contract_execute_seconds += time.perf_counter() - contract_started_at
+            _record(raw_output, prepared_invocation)
+
+    return (
+        contract_execute_seconds,
+        split_seconds,
+        complete_rows_seconds,
+        annotate_seconds,
+    )
