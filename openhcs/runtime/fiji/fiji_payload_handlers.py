@@ -27,7 +27,6 @@ from arraypipe.runtime.viewer.viewer_control_actions import ViewerServerPort
 from arraypipe.runtime.viewer.viewer_control_protocol import ApplicationViewerServerABC
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from openhcs.application import OpenHCS
-from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiControlAction,
     FijiWireValue,
@@ -37,12 +36,6 @@ from collections.abc import Sequence
 from dataclasses import field
 import numpy as np
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
-from openhcs.runtime.fiji.fiji_wire_models import (
-    FijiCoordinateKey,
-)
-from openhcs.runtime.fiji.fiji_wire_models import (
-    FijiDisplayRanges,
-)
 
 import json
 import threading
@@ -52,9 +45,6 @@ from arraypipe.axes.viewer_component_system import (
 )
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 from zmqruntime.messages import ImageTransferIdentity
-from openhcs.runtime.fiji.fiji_payload_plane_expander import (
-    copy_fiji_shared_memory_items,
-)
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiBatchProcessingContext,
     parse_fiji_batch_wire_message,
@@ -75,13 +65,384 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
 from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from arraypipe.axes.viewer_component_coordinates import ComponentValue
 from polystore.streaming.receivers.core import GroupedWindowItems
-from openhcs.runtime.fiji.fiji_payload_plane_expander import expand_fiji_payload_items
-from openhcs.runtime.fiji.fiji_wire_models import (
-    FijiDimensionComponents,
-    FijiDimensionValues,
-    FijiFixedLabels,
-)
 from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
+
+from arraypipe.axes.declared_axes import DeclaredAxes
+from arraypipe.axes.viewer_component_domain import ViewerComponentValueDomainPayload
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxis
+from polystore.streaming import StreamingSharedMemoryAuthority
+from zmqruntime.viewer_protocol import ViewerWireField
+
+from typing import TypeAlias
+from arraypipe.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from arraypipe.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
+
+FijiDimensionComponents: TypeAlias = list[str]
+
+FijiDimensionValues: TypeAlias = list[tuple]
+
+FijiCoordinateKey: TypeAlias = tuple[tuple, tuple, tuple]
+
+FijiFixedLabels: TypeAlias = tuple[tuple[str, ComponentValue], ...]
+
+@dataclass(frozen=True)
+class FijiDimensionAxis:
+    """One ImageJ hyperstack axis backed by one or more OpenHCS components."""
+
+    name: str
+    components: FijiDimensionComponents
+    values: FijiDimensionValues
+
+    @classmethod
+    def collect(
+        cls,
+        *,
+        name: str,
+        components: FijiDimensionComponents,
+        items: Sequence[FijiWireItem | FijiImagePayload],
+    ) -> FijiDimensionAxis:
+        if not components:
+            return cls(name=name, components=components, values=[()])
+        values = {
+            ViewerDimensionValues.value_tuple(item.metadata, components)
+            for item in items
+        }
+        return cls(
+            name=name,
+            components=components,
+            values=sorted(values, key=ViewerComponentValueOrdering.tuple_key),
+        )
+
+    def with_values(self, values: FijiDimensionValues) -> FijiDimensionAxis:
+        return FijiDimensionAxis(
+            name=self.name,
+            components=self.components,
+            values=values,
+        )
+
+    def merge_values(self, values: FijiDimensionValues) -> FijiDimensionAxis:
+        return self.with_values(
+            ViewerDimensionValues.merge(
+                self.values,
+                values,
+            )
+        )
+
+    def value_tuple(self, metadata: Mapping[str, ComponentValue]) -> tuple:
+        return ViewerDimensionValues.value_tuple(metadata, self.components)
+
+    def index(self, metadata: Mapping[str, ComponentValue]) -> int:
+        return ViewerDimensionValues.index(
+            metadata,
+            self.components,
+            self.values,
+        )
+
+    def label_for_value(
+        self,
+        axis_value: Sequence[ComponentValue],
+        component_names_metadata: ViewerComponentNameMetadata,
+        *,
+        fallback_label: str,
+    ) -> str:
+        labels = component_names_metadata.compact_tuple_labels(
+            self.components,
+            axis_value,
+            context=f"Fiji {self.name!r} axis",
+        )
+        if labels:
+            return " | ".join(labels)
+        return fallback_label
+
+    def labels_for_position(
+        self,
+        one_based_position: int,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> list[str]:
+        if not self.components or not self.values:
+            return []
+        if one_based_position <= 0 or one_based_position > len(self.values):
+            return []
+        return component_names_metadata.compact_tuple_labels(
+            self.components,
+            self.values[one_based_position - 1],
+            context=f"Fiji {self.name!r} axis",
+        )
+
+@dataclass(frozen=True)
+class FijiHyperstackCoordinates:
+    """Complete ImageJ C/Z/T coordinate domain for one Fiji window."""
+
+    c: FijiDimensionAxis
+    z: FijiDimensionAxis
+    t: FijiDimensionAxis
+
+    @classmethod
+    def collect(
+        cls,
+        components: tuple[
+            FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+        ],
+        items: Sequence[FijiWireItem | FijiImagePayload],
+    ) -> FijiHyperstackCoordinates:
+        c_components, z_components, t_components = components
+        return cls(
+            c=FijiDimensionAxis.collect(name="c", components=c_components, items=items),
+            z=FijiDimensionAxis.collect(name="z", components=z_components, items=items),
+            t=FijiDimensionAxis.collect(name="t", components=t_components, items=items),
+        )
+
+    def components(
+        self,
+    ) -> tuple[
+        FijiDimensionComponents, FijiDimensionComponents, FijiDimensionComponents
+    ]:
+        return (self.c.components, self.z.components, self.t.components)
+
+    def axes(self) -> tuple[FijiDimensionAxis, FijiDimensionAxis, FijiDimensionAxis]:
+        """The hyperstack dimensions in ImageJ's C, Z, T order."""
+
+        return (self.c, self.z, self.t)
+
+    def merge_storage(
+        self,
+        stored: tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues],
+    ) -> FijiHyperstackCoordinates:
+        c_vals, z_vals, t_vals = stored
+        return FijiHyperstackCoordinates(
+            c=self.c.merge_values(c_vals),
+            z=self.z.merge_values(z_vals),
+            t=self.t.merge_values(t_vals),
+        )
+
+    def storage(
+        self,
+    ) -> tuple[FijiDimensionValues, FijiDimensionValues, FijiDimensionValues]:
+        return (self.c.values, self.z.values, self.t.values)
+
+    def dimensions(self) -> tuple[int, int, int]:
+        return tuple(len(axis.values) for axis in self.axes())
+
+    def requires_hyperstack_conversion(self) -> bool:
+        """Whether any C/Z/T axis spans more than one plane."""
+        return any(size > 1 for size in self.dimensions())
+
+    def single_channel_title_suffix(
+        self,
+        component_names_metadata: ViewerComponentNameMetadata,
+    ) -> str:
+        """Return the ``[channel]`` window-title suffix for single-channel stacks."""
+        if not component_names_metadata or len(self.c.values) != 1:
+            return ""
+        if not self.c.components:
+            return ""
+        channel_name = component_names_metadata.display_name(
+            self.c.components[0],
+            self.c.values[0][0],
+        )
+        return f" [{channel_name}]" if channel_name is not None else ""
+
+    def key(self, metadata: Mapping[str, ComponentValue]) -> FijiCoordinateKey:
+        return tuple(axis.value_tuple(metadata) for axis in self.axes())
+
+    def imagej_position(
+        self,
+        metadata: Mapping[str, ComponentValue],
+    ) -> tuple[int, int, int]:
+        return tuple(axis.index(metadata) + 1 for axis in self.axes())
+
+    def stack_index(self, key: FijiCoordinateKey) -> int:
+        """Return the 1-based ImageJ stack position for a C/Z/T key."""
+        c_key, z_key, t_key = key
+        c_idx = self.c.values.index(c_key)
+        z_idx = self.z.values.index(z_key)
+        t_idx = self.t.values.index(t_key)
+        n_channels, n_slices, _ = self.dimensions()
+        return (t_idx * n_slices * n_channels) + (z_idx * n_channels) + c_idx + 1
+
+    def contains_axis_values(self, key: FijiCoordinateKey) -> bool:
+        return all(
+            axis_key in axis.values
+            for axis_key, axis in zip(key, self.axes(), strict=True)
+        )
+
+    def label_text_for_position(
+        self,
+        *,
+        imp,
+        component_names_metadata: ViewerComponentNameMetadata,
+        fixed_labels: FijiFixedLabels,
+    ) -> str | None:
+        labels = [
+            component_names_metadata.compact_label(component, value)
+            for component, value in fixed_labels
+        ]
+        labels.extend(
+            self.c.labels_for_position(
+                imp.getChannel(),
+                component_names_metadata,
+            )
+        )
+        labels.extend(
+            self.z.labels_for_position(
+                imp.getSlice(),
+                component_names_metadata,
+            )
+        )
+        labels.extend(
+            self.t.labels_for_position(
+                imp.getFrame(),
+                component_names_metadata,
+            )
+        )
+        if not labels:
+            return None
+        return " | ".join(labels)
+
+logger = logging.getLogger(__name__)
+
+FijiDisplayRange: TypeAlias = tuple[float, float]
+
+FijiDisplayRanges: TypeAlias = list[FijiDisplayRange]
+
+
+logger = logging.getLogger(__name__)
+
+def expand_fiji_payload_items(
+    items: Sequence[FijiWireItem],
+    *,
+    declared_axes: DeclaredAxes,
+) -> list[FijiWireItem]:
+    """Project one ordered payload-local plane axis into scalar Fiji items."""
+    return [
+        projected
+        for item in items
+        for projected in _expand_fiji_payload_item(item, declared_axes=declared_axes)
+    ]
+
+def _expand_fiji_payload_item(
+    item: FijiWireItem,
+    *,
+    declared_axes: DeclaredAxes,
+) -> tuple[FijiWireItem, ...]:
+    raw_domain = item.payload.get(ViewerWireField.PLANE_COMPONENT_VALUES.value)
+    if raw_domain is None:
+        return (item,)
+    if not isinstance(raw_domain, Mapping):
+        raise TypeError("Fiji item plane_component_values field must be a mapping.")
+    domain = ViewerComponentValueDomainPayload.from_ordered_wire_mapping(
+        raw_domain,
+        declared_axes=declared_axes,
+        context="Fiji image plane component values",
+    )
+    if not domain.entries:
+        return (item,)
+    if len(domain.entries) != 1:
+        raise ValueError(
+            "Fiji payload-local plane projection requires exactly one "
+            "component declaration."
+        )
+    raw_axis = item.payload.get(ViewerWireField.PLANE_AXIS.value)
+    if raw_axis is None:
+        raise ValueError(
+            "Fiji payload-local plane component declaration requires plane_axis."
+        )
+    try:
+        RuntimePlaneAxis.named(raw_axis)
+    except (TypeError, ValueError) as error:
+        raise ValueError(
+            f"Unsupported Fiji payload-local plane axis {raw_axis!r}."
+        ) from error
+    entry = domain.entries[0]
+    if not entry.values:
+        raise ValueError(
+            "Fiji payload-local plane projection requires at least one "
+            f"coordinate for component {entry.component!r}."
+        )
+    if entry.component in item.metadata:
+        normalized = declared_axes.normalize_value(entry.component, item.metadata[entry.component])
+        if len(entry.values) != 1 or normalized != entry.values[0]:
+            raise ValueError(
+                "Fiji item scalar metadata conflicts with its payload-local "
+                f"plane component {entry.component!r}."
+            )
+
+    if ViewerWireField.DATA.value not in item.payload:
+        if len(entry.values) != 1:
+            raise ValueError(
+                "Fiji cannot project a multi-plane component declaration "
+                "without an image payload."
+            )
+        return (
+            FijiWireItem(
+                _projected_fiji_payload(item, component=entry.component, value=entry.values[0])
+            ),
+        )
+
+    data = item.data
+    if data.ndim < 3:
+        raise ValueError(
+            "Fiji payload-local plane projection requires an image with a "
+            f"leading plane axis, got shape {data.shape!r}."
+        )
+    if data.shape[0] != len(entry.values):
+        raise ValueError(
+            "Fiji payload-local plane coordinate count does not match the "
+            f"leading image axis: {len(entry.values)} != {data.shape[0]}."
+        )
+    result: list[FijiWireItem] = []
+    for index, value in enumerate(entry.values):
+        payload = _projected_fiji_payload(item, component=entry.component, value=value)
+        payload[ViewerWireField.DATA.value] = data[index]
+        result.append(FijiWireItem(payload))
+    return tuple(result)
+
+def _projected_fiji_payload(
+    item: FijiWireItem,
+    *,
+    component: str,
+    value: ComponentValue,
+) -> dict[str, FijiWireValue]:
+    payload = item.payload.copy()
+    metadata = dict(item.metadata)
+    metadata[component] = value
+    payload[ViewerWireField.METADATA.value] = metadata
+    payload.pop(ViewerWireField.PLANE_AXIS.value, None)
+    payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
+    return payload
+
+def copy_fiji_shared_memory_items(
+    items: Sequence[FijiWireItem],
+    send_error_ack: Callable[[ImageTransferIdentity | None, str], None],
+) -> list[FijiWireItem]:
+    """Copy shared-memory Fiji image payloads into local process memory."""
+    copied_items = []
+    for item in items:
+        shared_memory_spec = item.shared_memory
+        if shared_memory_spec is None:
+            copied_items.append(item)
+            continue
+
+        try:
+            data = StreamingSharedMemoryAuthority.copy_sender_owned_array(
+                name=shared_memory_spec.name,
+                shape=shared_memory_spec.shape,
+                dtype=shared_memory_spec.dtype,
+            )
+            copied_items.append(item.with_local_data(data))
+            logger.debug(
+                "📋 FIJI SERVER: Copied image data from shared memory %s",
+                shared_memory_spec.name,
+            )
+        except Exception as error:
+            logger.error(
+                "📋 FIJI SERVER: Failed to copy from shared memory %s: %s",
+                shared_memory_spec.name,
+                error,
+            )
+            send_error_ack(item.transfer, str(error))
+    return copied_items
+
 
 logger = logging.getLogger(__name__)
 
