@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import replace
 from enum import Enum
 from typing import Any, ClassVar
@@ -14,7 +14,6 @@ from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.pipeline.function_contracts import special_inputs
-from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -30,12 +29,54 @@ from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
     parse_cellprofiler_bool,
 )
-from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
+
+
+def _divide_illumination(
+    image_pixels: np.ndarray, illumination_function: np.ndarray
+) -> np.ndarray:
+    output_dtype = np.result_type(image_pixels, illumination_function, 1e-10)
+    output = np.empty(image_pixels.shape, dtype=output_dtype)
+    nonzero = illumination_function != 0
+    np.divide(image_pixels, illumination_function, out=output, where=nonzero)
+    if not np.all(nonzero):
+        np.divide(
+            image_pixels, output_dtype.type(1e-10), out=output, where=~nonzero
+        )
+    return output
+
+
+def _subtract_illumination(
+    image_pixels: np.ndarray, illumination_function: np.ndarray
+) -> np.ndarray:
+    output = np.empty(
+        image_pixels.shape,
+        dtype=np.result_type(image_pixels, illumination_function, 0.0),
+    )
+    np.subtract(image_pixels, illumination_function, out=output)
+    return output
 
 
 class IlluminationCorrectionMethod(Enum):
-    DIVIDE = "divide"
-    SUBTRACT = "subtract"
+    _apply_fn: Callable[[np.ndarray, np.ndarray], np.ndarray]
+
+    def __new__(
+        cls,
+        value: str,
+        apply_fn: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    ) -> IlluminationCorrectionMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._apply_fn = apply_fn
+        return member
+
+    DIVIDE = ("divide", _divide_illumination)
+    SUBTRACT = ("subtract", _subtract_illumination)
+
+    def apply(
+        self, image_pixels: np.ndarray, illumination_function: np.ndarray
+    ) -> np.ndarray:
+        """Apply this illumination correction method."""
+        return self._apply_fn(image_pixels, illumination_function)
 
 
 class CorrectIlluminationApplyModule(
@@ -248,52 +289,6 @@ class CorrectIlluminationApplyModule(
         }
 
 
-class IlluminationCorrectionStrategy(
-    MethodKeyedStrategy[IlluminationCorrectionMethod], ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Nominal correction implementation for one CellProfiler method."""
-
-    method: ClassVar[IlluminationCorrectionMethod]
-
-    @abstractmethod
-    def apply(
-        self, image_pixels: np.ndarray, illumination_function: np.ndarray
-    ) -> np.ndarray:
-        """Apply the correction method."""
-
-
-class DivideIlluminationCorrectionStrategy(IlluminationCorrectionStrategy):
-    method = IlluminationCorrectionMethod.DIVIDE
-
-    def apply(
-        self, image_pixels: np.ndarray, illumination_function: np.ndarray
-    ) -> np.ndarray:
-        output_dtype = np.result_type(image_pixels, illumination_function, 1e-10)
-        output = np.empty(image_pixels.shape, dtype=output_dtype)
-        nonzero = illumination_function != 0
-        np.divide(image_pixels, illumination_function, out=output, where=nonzero)
-        if not np.all(nonzero):
-            np.divide(
-                image_pixels, output_dtype.type(1e-10), out=output, where=~nonzero
-            )
-        return output
-
-
-class SubtractIlluminationCorrectionStrategy(IlluminationCorrectionStrategy):
-    method = IlluminationCorrectionMethod.SUBTRACT
-
-    def apply(
-        self, image_pixels: np.ndarray, illumination_function: np.ndarray
-    ) -> np.ndarray:
-        output = np.empty(
-            image_pixels.shape,
-            dtype=np.result_type(image_pixels, illumination_function, 0.0),
-        )
-        np.subtract(image_pixels, illumination_function, out=output)
-        return output
-
-
 @numpy(contract=Pure2DContract)
 @special_inputs("illumination_function")
 def correct_illumination_apply(
@@ -318,9 +313,7 @@ def correct_illumination_apply(
             f"Input image shape {image_pixels.shape} and illumination function "
             f"shape {illumination_pixels.shape} must be equal."
         )
-    output_pixels = IlluminationCorrectionStrategy.for_enum_member(method).apply(
-        image_pixels, illumination_pixels
-    )
+    output_pixels = method.apply(image_pixels, illumination_pixels)
     if truncate_low:
         np.maximum(output_pixels, 0.0, out=output_pixels)
     if truncate_high:

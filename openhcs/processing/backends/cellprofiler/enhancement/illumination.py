@@ -17,6 +17,7 @@ from arraypipe.steps.function_runtime import (
 )
 
 
+from collections.abc import Callable
 from enum import Enum
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
@@ -53,25 +54,127 @@ class IntensityChoice(Enum):
     REGULAR = "regular"
     BACKGROUND = "background"
 
+_SmoothingPlaneFn = Callable[
+    [
+        np.ndarray,
+        float,
+        Callable[[np.ndarray], np.ndarray],
+        Callable[[np.ndarray, float], np.ndarray],
+        Callable[[np.ndarray, float], np.ndarray],
+        Callable[[np.ndarray], np.ndarray],
+        Callable[[np.ndarray, float], np.ndarray],
+        Callable[[np.ndarray], np.ndarray],
+    ],
+    np.ndarray,
+]
+
+
 class SmoothingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler CorrectIlluminationCalculate smoothing method."""
 
-    NONE = "none"
-    CONVEX_HULL = "convex_hull"
-    FIT_POLYNOMIAL = "fit_polynomial"
-    MEDIAN_FILTER = "median_filter"
-    GAUSSIAN_FILTER = "gaussian_filter"
-    TO_AVERAGE = "to_average"
-    SPLINES = "splines"
+    _smooth_fn: _SmoothingPlaneFn
+
+    def __new__(cls, value: str, smooth_fn: _SmoothingPlaneFn) -> SmoothingMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._smooth_fn = smooth_fn
+        return member
+
+    NONE = ("none", lambda px, _fs, _fp, _g, _m, _a, _c, _s: px)
+    CONVEX_HULL = ("convex_hull", lambda px, fs, _fp, _g, _m, _a, c, _s: c(px, fs))
+    FIT_POLYNOMIAL = ("fit_polynomial", lambda px, _fs, fp, _g, _m, _a, _c, _s: fp(px))
+    MEDIAN_FILTER = ("median_filter", lambda px, fs, _fp, _g, m, _a, _c, _s: m(px, fs))
+    GAUSSIAN_FILTER = (
+        "gaussian_filter",
+        lambda px, fs, _fp, g, _m, _a, _c, _s: g(px, fs / 2.35),
+    )
+    TO_AVERAGE = ("to_average", lambda px, _fs, _fp, _g, _m, a, _c, _s: a(px))
+    SPLINES = ("splines", lambda px, _fs, _fp, _g, _m, _a, _c, s: s(px))
+
+    def smooth(
+        self,
+        pixel_data: np.ndarray,
+        filter_size: float,
+        *,
+        fit_polynomial: Callable[[np.ndarray], np.ndarray],
+        gaussian_plane: Callable[[np.ndarray, float], np.ndarray],
+        median_plane: Callable[[np.ndarray, float], np.ndarray],
+        average_plane: Callable[[np.ndarray], np.ndarray],
+        convex_hull_plane: Callable[[np.ndarray, float], np.ndarray],
+        splines_plane: Callable[[np.ndarray], np.ndarray],
+    ) -> np.ndarray:
+        """Return the smoothed illumination plane for this mode."""
+        return self._smooth_fn(
+            pixel_data,
+            filter_size,
+            fit_polynomial,
+            gaussian_plane,
+            median_plane,
+            average_plane,
+            convex_hull_plane,
+            splines_plane,
+        )
+
 
 SmoothingMethod.NONE.cellprofiler_literals = ("No smoothing",)
+
+
+def _filter_size_automatic(
+    _manual_filter_size: int,
+    _object_width: int,
+    spatial_image_shape: tuple[int, ...],
+) -> float:
+    return min(30.0, float(np.max(spatial_image_shape)) / 40.0)
+
+
+def _filter_size_object_size(
+    _manual_filter_size: int,
+    object_width: int,
+    _spatial_image_shape: tuple[int, ...],
+) -> float:
+    return object_width * 2.35 / 3.5
+
+
+def _filter_size_manual(
+    manual_filter_size: int,
+    _object_width: int,
+    _spatial_image_shape: tuple[int, ...],
+) -> float:
+    return float(manual_filter_size)
+
 
 class FilterSizeMethod(Enum):
     """CellProfiler CorrectIlluminationCalculate filter-size mode."""
 
-    AUTOMATIC = "automatic"
-    OBJECT_SIZE = "object_size"
-    MANUALLY = "manually"
+    _calculate_fn: Callable[[int, int, tuple[int, ...]], float]
+
+    def __new__(
+        cls,
+        value: str,
+        calculate_fn: Callable[[int, int, tuple[int, ...]], float],
+    ) -> FilterSizeMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._calculate_fn = calculate_fn
+        return member
+
+    AUTOMATIC = ("automatic", _filter_size_automatic)
+    OBJECT_SIZE = ("object_size", _filter_size_object_size)
+    MANUALLY = ("manually", _filter_size_manual)
+
+    def calculate(
+        self,
+        *,
+        manual_filter_size: int,
+        object_width: int,
+        spatial_image_shape: tuple[int, ...],
+    ) -> float:
+        """Return the smoothing filter size for this mode."""
+        return self._calculate_fn(
+            manual_filter_size,
+            object_width,
+            spatial_image_shape,
+        )
 
 class RescaleOption(Enum):
     """CellProfiler CorrectIlluminationCalculate output rescale mode."""
