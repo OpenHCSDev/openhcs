@@ -11,10 +11,6 @@ from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_image_values import ImagePayload
 
-import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
-import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
-import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing_ops
-import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
 
 import re
 from dataclasses import dataclass

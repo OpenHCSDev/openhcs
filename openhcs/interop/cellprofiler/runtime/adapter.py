@@ -43,8 +43,8 @@ from arraypipe.util.artifact_key_selection import AdapterRecordedArtifactOutputP
 
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, cast
+from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 

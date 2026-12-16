@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.object_labels.object_label_storage import ObjectLabelStorageStrategy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue

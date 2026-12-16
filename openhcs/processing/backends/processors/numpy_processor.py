@@ -11,7 +11,6 @@ from enum import Enum
 from typing import Annotated, List, Optional, Tuple
 
 from arraybridge import MemoryType
-from arraybridge.libraries import ArrayLibrary
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
@@ -282,7 +281,6 @@ def stack_percentile_normalize(
 
 
 from openhcs.processing.backends.processors.weighted_projection import (
-    NumpyWeightedProjectionKernelPreparation,
     _indexed_weighted_projection,
 )
 from skimage.restoration import denoise_nl_means

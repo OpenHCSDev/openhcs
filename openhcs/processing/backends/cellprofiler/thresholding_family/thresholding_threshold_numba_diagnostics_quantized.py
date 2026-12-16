@@ -123,19 +123,6 @@ def quantized_threshold_diagnostic_context(
     )
 
 
-def exact_quantized_threshold_codes(image: np.ndarray, scale: int) -> np.ndarray | None:
-    """Return quantized codes only when image values exactly match ``scale``."""
-    scale_value = int(scale)
-    if scale_value <= 0:
-        return None
-    scaled = np.asarray(image) * scale_value
-    rounded = np.rint(scaled)
-    if not np.array_equal(scaled, rounded):
-        return None
-    code_dtype = np.uint8 if scale_value <= int(np.iinfo(np.uint8).max) else np.uint16
-    return np.ascontiguousarray(rounded.astype(code_dtype, copy=False))
-
-
 @njit(cache=True, inline="always")
 def _numpy_uniform_histogram_bin_index_numba(
     value: float,

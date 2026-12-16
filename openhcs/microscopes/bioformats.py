@@ -32,7 +32,6 @@ from arraypipe.io.virtual_workspace_metadata_schema import (
 )
 from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.bioformats_storage import BioFormatsStorageBackend
 from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
@@ -125,14 +124,6 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
     def get_metadata_pixel_size(self) -> float:
         """Retain the dataset's numeric view without asserting physical units."""
         return self.source_dataset().pixel_size
-
-    def _source_voxel_spacings(
-        self
-    ) -> tuple[SourceVoxelSpacing, ...]:
-        return tuple(
-            SourceVoxelSpacing.from_source_metadata(candidate.metadata)
-            for candidate in self.source_dataset().candidates
-        )
 
     def component_value_set(
         self,

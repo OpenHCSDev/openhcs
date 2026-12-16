@@ -36,14 +36,11 @@ from arraypipe.pipeline.function_contracts import (
     object_label_input_execution_mode,
     special_inputs,
 )
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureObjectSizeShapeModule
-from openhcs.processing.backends.cellprofiler.measurements.shape_backend import ShapeFeatureArrays
 from openhcs.processing.backends.cellprofiler.measurements.shape_feature_measurements import (
     ObjectSizeShapeFeatureArrayOwner,
-    ObjectSizeShapeFeatureMeasurement,
     RegionpropsBackendProviderInput,
     ShapeCoordinateFeatureFields,
     ShapeObjectFeatureValueTable,
@@ -134,33 +131,6 @@ class ShapeObjectMeasurementRows(
 
     def row_mappings(self) -> tuple[Mapping[str, object], ...]:
         return self._rows
-
-
-def measure_object_size_shape_feature_arrays(
-    labels: np.ndarray,
-    *,
-    calculate_advanced: bool,
-    calculate_zernikes: bool,
-    shape_backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    zernike_backend_provider: BackendProviderInput = (
-        MeasureObjectSizeShapeModule.zernike_backend_provider
-    ),
-    regionprops_backend_provider: RegionpropsBackendProviderInput = (
-        MeasureObjectSizeShapeModule.regionprops_backend_provider
-    ),
-    source_voxel_spacing: SourceVoxelSpacing = SourceVoxelSpacing(),
-) -> ShapeFeatureArrays:
-    """Return CellProfiler AreaShape feature arrays for dense labels."""
-    return ObjectSizeShapeFeatureMeasurement(
-        labels=np.asarray(labels, dtype=np.int32),
-        object_domain=None,
-        calculate_advanced=calculate_advanced,
-        calculate_zernikes=calculate_zernikes,
-        shape_backend_provider=shape_backend_provider,
-        zernike_backend_provider=zernike_backend_provider,
-        regionprops_backend_provider=regionprops_backend_provider,
-        feature_source_voxel_spacing=source_voxel_spacing,
-    ).feature_arrays()
 
 
 @dataclass(frozen=True)

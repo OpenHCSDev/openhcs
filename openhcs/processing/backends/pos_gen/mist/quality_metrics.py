@@ -7,11 +7,9 @@ from __future__ import annotations
 
 
 import logging
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
-from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from arraypipe.util.import_utils import optional_import_placeholder
-import time
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
@@ -131,65 +129,6 @@ def compute_correlation_quality_gpu_aligned(region1: cp.ndarray, region2: cp.nda
     return compute_correlation_quality_gpu(aligned_region1, aligned_region2)
 
 
-def compute_adaptive_threshold(correlations: cp.ndarray) -> float:  # type: ignore
-    """
-    Compute threshold using permutation test like ASHLAR.
-
-    Args:
-        correlations: Array of correlation values (CuPy array)
-
-    Returns:
-        Adaptive threshold value as float
-    """
-    validate_cupy_array(correlations, "correlations")
-
-    # Sample random non-adjacent pairs for null distribution
-    # Use 99th percentile as threshold (following ASHLAR approach)
-    if len(correlations) == 0:
-        return 0.0
-
-    # For small arrays, use all values
-    if len(correlations) <= 100:
-        sample_correlations = correlations
-    else:
-        # Sample random subset for efficiency
-        n_samples = min(1000, len(correlations))
-        indices = cp.random.choice(len(correlations), size=n_samples, replace=False)
-        sample_correlations = correlations[indices]
-
-    # Use 99th percentile as adaptive threshold
-    threshold = cp.percentile(sample_correlations, 99.0)
-
-    return float(threshold)
-
-
-def estimate_stage_parameters(
-    displacements: cp.ndarray, expected_spacing: float  # type: ignore
-) -> tuple[float, float]:
-    """
-    Estimate repeatability and backlash from measured displacements.
-
-    This implements MIST's key innovation for stage model estimation.
-
-    Args:
-        displacements: Array of measured displacements (CuPy array)
-        expected_spacing: Expected spacing between tiles
-
-    Returns:
-        Tuple of (repeatability, backlash) as floats
-    """
-    validate_cupy_array(displacements, "displacements")
-
-    # Estimate repeatability as MAD (Median Absolute Deviation) of displacements
-    median_displacement = cp.median(displacements)
-    repeatability = cp.median(cp.abs(displacements - median_displacement))
-
-    # Estimate systematic bias (backlash)
-    backlash = cp.mean(displacements) - expected_spacing
-
-    return float(repeatability), float(backlash)
-
-
 def compute_adaptive_quality_threshold(
     all_qualities: List[float],
     base_threshold: float = 0.3,
@@ -249,46 +188,6 @@ def validate_translation_consistency(
     return valid_flags
 
 
-def debug_phase_correlation_matrix(
-    correlation_matrix: cp.ndarray,
-    peaks: List[Tuple[int, int, float]],
-    save_path: str = None,
-) -> None:
-    """
-    Create visualization of phase correlation matrix with detected peaks.
-    """
-    try:
-        import matplotlib.pyplot as plt
-    except ImportError:
-        logging.warning(
-            "matplotlib not available, skipping correlation matrix visualization"
-        )
-        return
-
-    # Convert to CPU for visualization
-    corr_cpu = cp.asnumpy(correlation_matrix)
-
-    plt.figure(figsize=(10, 8))
-    plt.imshow(corr_cpu, cmap="hot", interpolation="nearest")
-    plt.colorbar(label="Correlation Value")
-
-    # Mark detected peaks
-    for i, (y, x, value) in enumerate(peaks):
-        plt.plot(x, y, "bo", markersize=8, label=f"Peak {i+1}: {value:.3f}")
-
-    plt.legend()
-    plt.title("Phase Correlation Matrix with Detected Peaks")
-    plt.xlabel("X Coordinate")
-    plt.ylabel("Y Coordinate")
-
-    if save_path:
-        plt.savefig(save_path, dpi=150, bbox_inches="tight")
-    else:
-        plt.show()
-
-    plt.close()
-
-
 def log_coordinate_transformation(
     original_dy: float,
     original_dx: float,
@@ -308,58 +207,3 @@ def log_coordinate_transformation(
     logging.info(
         f"  Delta: dy_delta={tile_dy-original_dy:.2f}, dx_delta={tile_dx-original_dx:.2f}"
     )
-
-
-def benchmark_phase_correlation_methods(
-    test_images: List[Tuple["cp.ndarray", "cp.ndarray"]],
-    methods: Dict[str, callable],
-    num_iterations: int = 10,
-) -> Dict[str, Dict[str, float]]:
-    """
-    Benchmark different phase correlation methods for performance and accuracy.
-    """
-
-    results = {}
-
-    for method_name, method_func in methods.items():
-        print(f"Benchmarking {method_name}...")
-
-        times = []
-        accuracies = []
-
-        for iteration in range(num_iterations):
-            start_time = time.time()
-
-            total_error = 0.0
-            num_pairs = 0
-
-            for img1, img2 in test_images:
-                try:
-                    dy, dx = method_func(img1, img2)
-                    # Compute error against known ground truth if available
-                    # For now, just measure consistency
-                    total_error += abs(dy) + abs(dx)  # Placeholder
-                    num_pairs += 1
-                except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
-                    print(f"Error in {method_name}: {e}")
-                    continue
-
-            elapsed_time = time.time() - start_time
-            times.append(elapsed_time)
-
-            if num_pairs > 0:
-                avg_error = total_error / num_pairs
-                accuracies.append(avg_error)
-
-        results[method_name] = {
-            "avg_time": sum(times) / len(times),
-            "std_time": cp.std(cp.array(times)),
-            "avg_accuracy": (
-                sum(accuracies) / len(accuracies) if accuracies else float("inf")
-            ),
-            "std_accuracy": (
-                cp.std(cp.array(accuracies)) if len(accuracies) > 1 else 0.0
-            ),
-        }
-
-    return results
