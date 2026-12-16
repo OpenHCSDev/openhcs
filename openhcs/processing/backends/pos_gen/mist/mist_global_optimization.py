@@ -9,8 +9,8 @@ from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import (
     TileDirection,
     phase_correlation_nist_gpu,
 )
+from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 from openhcs.processing.backends.pos_gen.mist.position_reconstruction import (
-    build_mst_gpu,
     rebuild_positions_from_mst_gpu,
 )
 from openhcs.processing.backends.pos_gen.mist.quality_metrics import (
@@ -462,7 +462,7 @@ def _global_optimization_gpu_only(
         connection_quality = connection_quality[:conn_idx]
 
         # Build MST using refactored GPU Borůvka's algorithm
-        mst_edges = build_mst_gpu(
+        mst_edges = build_mst_gpu_boruvka(
             connection_from,
             connection_to,
             connection_dx,

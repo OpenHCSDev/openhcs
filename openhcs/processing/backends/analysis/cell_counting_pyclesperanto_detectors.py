@@ -1,7 +1,9 @@
 """Single-channel pyclesperanto cell-detection methods."""
 
+from __future__ import annotations
+
 import gc
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,32 +37,53 @@ class _LabelledPixelStats:
     area: Sequence[float] = ()
     mean_intensity: Sequence[float] = ()
 
-    def extract_detections(
+    @classmethod
+    def from_dict(cls, stats_dict: dict[str, Any]) -> _LabelledPixelStats:
+        return cls(
+            label=stats_dict.get("label", ()),
+            centroid_x=stats_dict.get("centroid_x"),
+            centroid_y=stats_dict.get("centroid_y"),
+            area=stats_dict.get("area", ()),
+            mean_intensity=stats_dict.get("mean_intensity", ()),
+        )
+
+    def _collect(
         self,
-        *,
-        sigma: float,
-        max_response: float,
+        count: int,
+        area_for_index: Callable[[int], float],
+        confidence_for_item: Callable[[float, float], float],
+        accept_area: Callable[[float], bool],
     ) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
+        assert self.centroid_x is not None and self.centroid_y is not None
         positions: list[tuple[float, float]] = []
         areas: list[float] = []
         intensities: list[float] = []
         confidences: list[float] = []
+        for i in range(count):
+            area = area_for_index(i)
+            if not accept_area(area):
+                continue
+            positions.append((float(self.centroid_x[i]), float(self.centroid_y[i])))
+            areas.append(area)
+            intensity = float(self.mean_intensity[i]) if i < len(self.mean_intensity) else 1.0
+            intensities.append(intensity)
+            confidences.append(confidence_for_item(area, intensity))
+        return positions, areas, intensities, confidences
+
+    def extract_detections(
+        self, *, sigma: float, max_response: float
+    ) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
         if self.centroid_x is None or len(self.centroid_x) == 0:
-            return positions, areas, intensities, confidences
+            return [], [], [], []
         if self.centroid_y is None:
             raise KeyError("centroid_y")
-        for i, (x, y) in enumerate(zip(self.centroid_x, self.centroid_y)):
-            positions.append((float(x), float(y)))
-            area = float(self.area[i]) if i < len(self.area) else sigma**2
-            intensity = (
-                float(self.mean_intensity[i])
-                if i < len(self.mean_intensity)
-                else 1.0
-            )
-            areas.append(area)
-            intensities.append(intensity)
-            confidences.append(min(1.0, intensity / max_response))
-        return positions, areas, intensities, confidences
+        default_area = sigma**2
+        return self._collect(
+            min(len(self.centroid_x), len(self.centroid_y)),
+            lambda i: float(self.area[i]) if i < len(self.area) else default_area,
+            lambda _area, intensity: min(1.0, intensity / max_response),
+            lambda _area: True,
+        )
 
     def extract_area_filtered_detections(
         self,
@@ -70,48 +93,33 @@ class _LabelledPixelStats:
         confidence_scale: float,
         use_intensity_confidence: bool = False,
     ) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
-        positions: list[tuple[float, float]] = []
-        filtered_areas: list[float] = []
-        intensities: list[float] = []
-        confidences: list[float] = []
         if not self.label or self.centroid_x is None or self.centroid_y is None:
-            return positions, filtered_areas, intensities, confidences
-        for i in range(len(self.label)):
-            if (
-                i < len(self.centroid_x)
-                and i < len(self.centroid_y)
-                and i < len(self.area)
-            ):
-                area = float(self.area[i])
-                if min_cell_area <= area <= max_cell_area:
-                    positions.append((float(self.centroid_x[i]), float(self.centroid_y[i])))
-                    filtered_areas.append(area)
-                    intensity = (
-                        float(self.mean_intensity[i])
-                        if i < len(self.mean_intensity)
-                        else 1.0
-                    )
-                    intensities.append(intensity)
-                    if use_intensity_confidence:
-                        confidence = (
-                            intensity / confidence_scale
-                            if confidence_scale > 0
-                            else 1.0
-                        )
-                    else:
-                        confidence = min(1.0, area / confidence_scale)
-                    confidences.append(confidence)
-        return positions, filtered_areas, intensities, confidences
+            return [], [], [], []
+        count = min(len(self.label), len(self.centroid_x), len(self.centroid_y), len(self.area))
+        score_fn: Callable[[float, float], float] = (
+            (lambda _area, intensity: intensity / confidence_scale if confidence_scale > 0 else 1.0)
+            if use_intensity_confidence
+            else (lambda area, _intensity: min(1.0, area / confidence_scale))
+        )
+        return self._collect(
+            count,
+            lambda i: float(self.area[i]),
+            score_fn,
+            lambda area: min_cell_area <= area <= max_cell_area,
+        )
 
 
-def _decode_labelled_pixel_stats(stats_dict: dict[str, Any]) -> _LabelledPixelStats:
-    return _LabelledPixelStats(
-        label=stats_dict.get("label", ()),
-        centroid_x=stats_dict.get("centroid_x"),
-        centroid_y=stats_dict.get("centroid_y"),
-        area=stats_dict.get("area", ()),
-        mean_intensity=stats_dict.get("mean_intensity", ()),
-    )
+def _label_and_filter_cle(
+    binary: np.ndarray,
+    params: CellDetectionParams,
+    *,
+    filter_large_labels: bool = True,
+):
+    labels = cle.connected_components_labeling(binary)
+    labels = cle.remove_small_labels(labels, minimum_size=params.min_cell_area)
+    if filter_large_labels:
+        labels = cle.remove_large_labels(labels, maximum_size=params.max_cell_area)
+    return labels
 
 
 def _detect_cells_cle_dog_blob(
@@ -126,34 +134,23 @@ def _detect_cells_cle_dog_blob(
 ) -> CellCountResult:
     blurred1 = cle.gaussian_blur(gpu_image, sigma_x=sigma1, sigma_y=sigma1)
     blurred2 = cle.gaussian_blur(gpu_image, sigma_x=sigma2, sigma_y=sigma2)
-    edges = cle.subtract_images(blurred1, blurred2)
-    abs_edges = cle.absolute(edges)
+    abs_edges = cle.absolute(cle.subtract_images(blurred1, blurred2))
     max_response = cle.maximum_of_all_pixels(abs_edges)
     thresholded = cle.greater_constant(abs_edges, scalar=params.threshold * max_response)
     maxima = cle.detect_maxima(abs_edges, radius_x=int(sigma1), radius_y=int(sigma1))
     dilated = cle.binary_and(thresholded, maxima)
     for _ in range(dilation_steps):
         dilated = cle.dilate_box(dilated)
-    labels = cle.connected_components_labeling(dilated)
-    labels = cle.remove_small_labels(labels, minimum_size=params.min_cell_area)
-    labels = cle.remove_large_labels(labels, maximum_size=params.max_cell_area)
-
+    labels = _label_and_filter_cle(dilated, params)
     if cle.maximum_of_all_pixels(labels) > 0:
         stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-        positions, areas, intensities, confidences = _decode_labelled_pixel_stats(
-            stats_dict
-        ).extract_detections(sigma=sigma1, max_response=max_response)
+        detections = _LabelledPixelStats.from_dict(stats_dict).extract_detections(
+            sigma=sigma1, max_response=max_response
+        )
     else:
-        positions, areas, intensities, confidences = [], [], [], []
-
+        detections = ([], [], [], [])
     return CellCountResult.from_measurements(
-        slice_idx,
-        method_name,
-        positions,
-        areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
+        slice_idx, method_name, *detections, params.as_mapping()
     )
 
 
@@ -192,48 +189,23 @@ def _detect_cells_blob_doh(
     image: np.ndarray, slice_idx: int, params: CellDetectionParams
 ) -> CellCountResult:
     """Detect cells using Hessian-like detection with pyclesperanto."""
-    # Assume image is already a pyclesperanto array
-    gpu_image = image
-
-    # Apply Gaussian blur for smoothing
     sigma = (params.min_sigma + params.max_sigma) / 2
-    blurred = cle.gaussian_blur(gpu_image, sigma_x=sigma, sigma_y=sigma)
-
-    # Apply edge detection (approximates Hessian determinant)
-    edges = cle.binary_edge_detection(blurred)
-
-    # Apply threshold to original image for valid regions
-    threshold_val = params.threshold * cle.maximum_of_all_pixels(gpu_image)
-    thresholded = cle.greater_constant(gpu_image, scalar=threshold_val)
-
-    # Detect local maxima in edge response
+    edges = cle.binary_edge_detection(cle.gaussian_blur(image, sigma_x=sigma, sigma_y=sigma))
+    threshold_val = params.threshold * cle.maximum_of_all_pixels(image)
+    thresholded = cle.greater_constant(image, scalar=threshold_val)
     maxima = cle.detect_maxima_box(
         edges, radius_x=int(params.min_sigma), radius_y=int(params.min_sigma)
     )
-
-    # Combine threshold and maxima
-    combined = cle.binary_and(thresholded, maxima)
-
-    # Dilate the maxima points to create proper regions
-    dilated = cle.dilate_box(combined)
-
-    # Label the dilated regions
-    labels = cle.connected_components_labeling(dilated)
-
-    # Remove small and large objects (same as simple baseline)
-    labels = cle.remove_small_labels(labels, minimum_size=params.min_cell_area)
-    labels = cle.remove_large_labels(labels, maximum_size=params.max_cell_area)
-
-    # Get statistics - this returns a dictionary with centroids included
-    stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
-    filtered_data = _decode_labelled_pixel_stats(
+    dilated = cle.dilate_box(cle.binary_and(thresholded, maxima))
+    labels = _label_and_filter_cle(dilated, params)
+    stats_dict = cle.statistics_of_labelled_pixels(image, labels)
+    filtered_data = _LabelledPixelStats.from_dict(
         stats_dict
     ).extract_area_filtered_detections(
         min_cell_area=params.min_cell_area,
         max_cell_area=params.max_cell_area,
         confidence_scale=float(np.pi * params.max_sigma**2),
     )
-
     return CellCountResult.from_measurements(
         slice_idx, "blob_doh_pyclesperanto", *filtered_data, params.as_mapping()
     )
@@ -250,33 +222,22 @@ def _finalize_cle_binary_detections(
     filter_large_labels: bool,
     use_intensity_confidence: bool,
 ) -> CellCountResult:
-    temp_labels = cle.connected_components_labeling(binary)
-    temp_labels_filtered = cle.remove_small_labels(
-        temp_labels, minimum_size=params.min_cell_area
+    temp_labels_filtered = _label_and_filter_cle(
+        binary, params, filter_large_labels=filter_large_labels
     )
-    del temp_labels
-    if filter_large_labels:
-        temp_labels_large = cle.remove_large_labels(
-            temp_labels_filtered, maximum_size=params.max_cell_area
-        )
-        del temp_labels_filtered
-        temp_labels_filtered = temp_labels_large
     binary = cle.greater_constant(temp_labels_filtered, scalar=0)
     del temp_labels_filtered
-
     if params.remove_border_cells:
-        temp_labels_border = cle.connected_components_labeling(binary)
-        temp_labels_no_border = cle.remove_labels_on_edges(temp_labels_border)
-        del temp_labels_border
+        temp_labels_no_border = cle.remove_labels_on_edges(
+            cle.connected_components_labeling(binary)
+        )
         binary = cle.greater_constant(temp_labels_no_border, scalar=0)
         del temp_labels_no_border
-
     labels = cle.connected_components_labeling(binary)
     del binary
     stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
     del labels
-
-    positions, filtered_areas, intensities, confidences = _decode_labelled_pixel_stats(
+    filtered_data = _LabelledPixelStats.from_dict(
         stats_dict
     ).extract_area_filtered_detections(
         min_cell_area=params.min_cell_area,
@@ -286,13 +247,7 @@ def _finalize_cle_binary_detections(
     )
     gc.collect()
     return CellCountResult.from_measurements(
-        slice_idx,
-        method_name,
-        positions,
-        filtered_areas,
-        intensities,
-        confidences,
-        params.as_mapping(),
+        slice_idx, method_name, *filtered_data, params.as_mapping()
     )
 
 

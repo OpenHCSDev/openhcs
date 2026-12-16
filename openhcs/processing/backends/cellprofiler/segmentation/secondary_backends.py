@@ -22,10 +22,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import (
+    ZERO_PROPAGATION_IMAGE,
     _distance_to_positive_labels_numba,
     _nearest_label_expansion_numba,
     _propagate_labels_and_distances_numba,
-    _propagate_labels_and_distances_zero_image_numba,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
     ThresholdPrimitiveBackendStrategy,
@@ -268,11 +268,13 @@ class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
         )
         if np.max(label_array) == 0:
             return LabelPropagationResult.empty_for(label_array)
-        propagated, distances = _propagate_labels_and_distances_zero_image_numba(
+        propagated, distances = _propagate_labels_and_distances_numba(
+            ZERO_PROPAGATION_IMAGE,
             np.ascontiguousarray(label_array),
             np.ascontiguousarray(mask_array),
             float(regularization),
             -1.0 if max_distance is None else float(max_distance),
+            True,
         )
         return LabelPropagationResult(propagated, distances)
 

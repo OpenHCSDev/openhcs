@@ -3,6 +3,11 @@ from __future__ import annotations
 import numpy as np
 from arraypipe.util.numba_runtime import njit
 
+from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import (
+    _cross_label_hull_points_numba,
+    _monotone_label_hull_numba,
+)
+
 
 
 @njit(cache=True)
@@ -29,8 +34,8 @@ def _convex_hull_image_numba(mask: np.ndarray) -> np.ndarray:
     )
     if point_count == 0:
         return output
-    hull_count = _monotone_chain_hull_numba(
-        point_y, point_x, point_count, hull_y, hull_x
+    hull_count = _monotone_label_hull_numba(
+        point_y, point_x, 0, point_count, hull_y, hull_x
     )
     _paint_convex_hull_mask_numba(output, hull_y, hull_x, hull_count)
     return output
@@ -93,71 +98,6 @@ def _add_convex_hull_diamond_vertex_numba(
 
 
 @njit(cache=True)
-def _cross_convex_hull_points_numba(
-    ay: int, ax: int, by: int, bx: int, cy: int, cx: int
-) -> int:
-    return (by - ay) * (cx - ax) - (bx - ax) * (cy - ay)
-
-
-@njit(cache=True)
-def _monotone_chain_hull_numba(
-    point_y: np.ndarray,
-    point_x: np.ndarray,
-    point_count: int,
-    hull_y: np.ndarray,
-    hull_x: np.ndarray,
-) -> int:
-    if point_count <= 1:
-        if point_count == 1:
-            hull_y[0] = point_y[0]
-            hull_x[0] = point_x[0]
-        return point_count
-    hull_count = 0
-    for index in range(point_count):
-        py = point_y[index]
-        px = point_x[index]
-        while (
-            hull_count >= 2
-            and _cross_convex_hull_points_numba(
-                hull_y[hull_count - 2],
-                hull_x[hull_count - 2],
-                hull_y[hull_count - 1],
-                hull_x[hull_count - 1],
-                py,
-                px,
-            )
-            <= 0
-        ):
-            hull_count -= 1
-        hull_y[hull_count] = py
-        hull_x[hull_count] = px
-        hull_count += 1
-    lower_count = hull_count
-    for index in range(point_count - 2, -1, -1):
-        py = point_y[index]
-        px = point_x[index]
-        while (
-            hull_count > lower_count
-            and _cross_convex_hull_points_numba(
-                hull_y[hull_count - 2],
-                hull_x[hull_count - 2],
-                hull_y[hull_count - 1],
-                hull_x[hull_count - 1],
-                py,
-                px,
-            )
-            <= 0
-        ):
-            hull_count -= 1
-        hull_y[hull_count] = py
-        hull_x[hull_count] = px
-        hull_count += 1
-    if hull_count > 1:
-        hull_count -= 1
-    return hull_count
-
-
-@njit(cache=True)
 def _paint_convex_hull_mask_numba(
     output: np.ndarray, hull_y: np.ndarray, hull_x: np.ndarray, hull_count: int
 ) -> None:
@@ -217,7 +157,7 @@ def _paint_convex_hull_mask_numba(
             inside = True
             for index in range(hull_count):
                 next_index = 0 if index == hull_count - 1 else index + 1
-                cross = _cross_convex_hull_points_numba(
+                cross = _cross_label_hull_points_numba(
                     hull_y[index],
                     hull_x[index],
                     hull_y[next_index],

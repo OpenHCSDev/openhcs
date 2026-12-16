@@ -39,12 +39,27 @@ def log_profile(label: str, seconds: float, **fields: object) -> None:
     runtime_profiler.log(label, seconds, **fields)
 
 
+def _validate_radius_one_pair(
+    seed: np.ndarray,
+    mask: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    seed_array = np.asarray(seed)
+    mask_array = np.asarray(mask)
+    if seed_array.ndim != 2 or mask_array.ndim != 2:
+        raise ValueError("Granularity reconstruction requires 2-D arrays.")
+    if seed_array.shape != mask_array.shape:
+        raise ValueError(
+            "Granularity reconstruction seed and mask shapes must match, "
+            f"got {seed_array.shape!r} and {mask_array.shape!r}."
+        )
+    return seed_array, mask_array
+
+
 class GranularityReconstructionBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
     """Exact grayscale reconstruction backend used by MeasureGranularity."""
-
 
     @abstractmethod
     def reconstruct_radius_one(
@@ -54,30 +69,42 @@ class GranularityReconstructionBackendStrategy(
     ) -> np.ndarray:
         """Return reconstruction-by-dilation for the fixed CP granularity footprint."""
 
+    def _series_reconstruct_step(self, pixels_array: np.ndarray):
+        return lambda ero: self.reconstruct_radius_one(ero, pixels_array)
+
+    def _prepare_series_pixels(self, pixels: np.ndarray) -> np.ndarray:
+        pixels_array = np.ascontiguousarray(np.asarray(pixels))
+        if pixels_array.ndim != 2:
+            raise ValueError("Granularity reconstruction requires 2-D arrays.")
+        return pixels_array
+
     def reconstruct_series(
         self,
         pixels: np.ndarray,
         spectrum_length: int,
     ) -> tuple[np.ndarray, ...]:
         """Return the erosion/reconstruction images for one granularity spectrum."""
-        ero = pixels.copy()
+        pixels_array = self._prepare_series_pixels(pixels)
+        reconstruct_step = self._series_reconstruct_step(pixels_array)
+        ero = pixels_array.copy()
         footprint = morphology.disk(1, dtype=np.uint8)
         reconstructions = []
         erosion_seconds = 0.0
         reconstruction_seconds = 0.0
+        shape = tuple(int(value) for value in pixels_array.shape)
         for index in range(int(spectrum_length)):
             phase_started_at = time.perf_counter()
             ero = granularity_grey_erosion(ero, footprint)
             erosion_seconds += time.perf_counter() - phase_started_at
             phase_started_at = time.perf_counter()
-            reconstruction = self.reconstruct_radius_one(ero, pixels)
+            reconstruction = reconstruct_step(ero)
             reconstruction_seconds += time.perf_counter() - phase_started_at
             log_profile(
                 "granularity_reconstruction_iteration",
                 time.perf_counter() - phase_started_at,
                 function="measure_granularity_objects",
                 iteration=index + 1,
-                shape=tuple((int(value) for value in pixels.shape)),
+                shape=shape,
             )
             reconstructions.append(reconstruction)
         log_profile(
@@ -99,6 +126,10 @@ class NativeGranularityReconstructionBackendStrategy(
     NativeNumpyBackend, GranularityReconstructionBackendStrategy
 ):
     """Reference skimage reconstruction backend for granularity."""
+
+    def _prepare_series_pixels(self, pixels: np.ndarray) -> np.ndarray:
+        return pixels
+
     def reconstruct_radius_one(
         self,
         seed: np.ndarray,
@@ -127,70 +158,23 @@ class NumbaGranularityReconstructionBackendStrategy(
         seed: np.ndarray,
         mask: np.ndarray,
     ) -> np.ndarray:
-        seed_array = np.asarray(seed)
-        mask_array = np.asarray(mask)
-        if seed_array.ndim != 2 or mask_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        if seed_array.shape != mask_array.shape:
-            raise ValueError(
-                "Granularity reconstruction seed and mask shapes must match, "
-                f"got {seed_array.shape!r} and {mask_array.shape!r}."
-            )
+        seed_array, mask_array = _validate_radius_one_pair(seed, mask)
         return _granularity_reconstruction_radius_one_numba(
             np.ascontiguousarray(seed_array),
             np.ascontiguousarray(mask_array),
         )
 
-    def reconstruct_series(
-        self,
-        pixels: np.ndarray,
-        spectrum_length: int,
-    ) -> tuple[np.ndarray, ...]:
-        pixels_array = np.ascontiguousarray(np.asarray(pixels))
-        if pixels_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        ero = pixels_array.copy()
-        footprint = morphology.disk(1, dtype=np.uint8)
+    def _series_reconstruct_step(self, pixels_array: np.ndarray):
         queue_rows = np.empty(pixels_array.size, dtype=np.int64)
         queue_cols = np.empty(pixels_array.size, dtype=np.int64)
         queued = np.empty(pixels_array.shape, dtype=np.bool_)
-        reconstructions = []
-        erosion_seconds = 0.0
-        reconstruction_seconds = 0.0
-        for index in range(int(spectrum_length)):
-            phase_started_at = time.perf_counter()
-            ero = granularity_grey_erosion(ero, footprint)
-            erosion_seconds += time.perf_counter() - phase_started_at
-            phase_started_at = time.perf_counter()
-            reconstruction = _granularity_reconstruction_radius_one_numba_with_queue(
-                np.ascontiguousarray(ero),
-                pixels_array,
-                queue_rows,
-                queue_cols,
-                queued,
-            )
-            reconstruction_seconds += time.perf_counter() - phase_started_at
-            log_profile(
-                "granularity_reconstruction_iteration",
-                time.perf_counter() - phase_started_at,
-                function="measure_granularity_objects",
-                iteration=index + 1,
-                shape=tuple((int(value) for value in pixels_array.shape)),
-            )
-            reconstructions.append(reconstruction)
-        log_profile(
-            "granularity_reconstruction_erosion_total",
-            erosion_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
+        return lambda ero: _granularity_reconstruction_radius_one_numba_with_queue(
+            np.ascontiguousarray(ero),
+            pixels_array,
+            queue_rows,
+            queue_cols,
+            queued,
         )
-        log_profile(
-            "granularity_reconstruction_dilation_total",
-            reconstruction_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
-        )
-        return tuple(reconstructions)
 
 
 class CppGranularityReconstructionBackendStrategy(
@@ -206,20 +190,10 @@ class CppGranularityReconstructionBackendStrategy(
         seed: np.ndarray,
         mask: np.ndarray,
     ) -> np.ndarray:
-        seed_array = np.asarray(seed)
-        mask_array = np.asarray(mask)
-        if seed_array.ndim != 2 or mask_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        if seed_array.shape != mask_array.shape:
-            raise ValueError(
-                "Granularity reconstruction seed and mask shapes must match, "
-                f"got {seed_array.shape!r} and {mask_array.shape!r}."
-            )
+        seed_array, mask_array = _validate_radius_one_pair(seed, mask)
         if seed_array.dtype != np.float32 or mask_array.dtype != np.float32:
-            return (
-                NumbaGranularityReconstructionBackendStrategy().reconstruct_radius_one(
-                    seed_array, mask_array
-                )
+            return NumbaGranularityReconstructionBackendStrategy().reconstruct_radius_one(
+                seed_array, mask_array
             )
         seed_array = np.ascontiguousarray(seed_array)
         mask_array = np.ascontiguousarray(mask_array)
@@ -235,32 +209,13 @@ class CppGranularityReconstructionBackendStrategy(
         )
         return output
 
-    def reconstruct_series(
-        self,
-        pixels: np.ndarray,
-        spectrum_length: int,
-    ) -> tuple[np.ndarray, ...]:
-        pixels_array = np.ascontiguousarray(np.asarray(pixels))
-        if pixels_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        if pixels_array.dtype != np.float32:
-            return NumbaGranularityReconstructionBackendStrategy().reconstruct_series(
-                pixels_array, spectrum_length
-            )
-        ero = pixels_array.copy()
-        footprint = morphology.disk(1, dtype=np.uint8)
+    def _series_reconstruct_step(self, pixels_array: np.ndarray):
         capacity = pixels_array.size
         queue_rows = np.empty(capacity, dtype=np.uint32)
         queue_cols = np.empty(capacity, dtype=np.uint32)
         queued = np.empty(capacity, dtype=np.uint8)
-        reconstructions = []
-        erosion_seconds = 0.0
-        reconstruction_seconds = 0.0
-        for index in range(int(spectrum_length)):
-            phase_started_at = time.perf_counter()
-            ero = granularity_grey_erosion(ero, footprint)
-            erosion_seconds += time.perf_counter() - phase_started_at
-            phase_started_at = time.perf_counter()
+
+        def _step(ero: np.ndarray) -> np.ndarray:
             reconstruction = np.empty_like(pixels_array)
             _reconstruct_f32(
                 np.ascontiguousarray(ero),
@@ -270,28 +225,21 @@ class CppGranularityReconstructionBackendStrategy(
                 queue_cols,
                 queued,
             )
-            reconstruction_seconds += time.perf_counter() - phase_started_at
-            log_profile(
-                "granularity_reconstruction_iteration",
-                time.perf_counter() - phase_started_at,
-                function="measure_granularity_objects",
-                iteration=index + 1,
-                shape=tuple((int(value) for value in pixels_array.shape)),
+            return reconstruction
+
+        return _step
+
+    def reconstruct_series(
+        self,
+        pixels: np.ndarray,
+        spectrum_length: int,
+    ) -> tuple[np.ndarray, ...]:
+        pixels_array = self._prepare_series_pixels(pixels)
+        if pixels_array.dtype != np.float32:
+            return NumbaGranularityReconstructionBackendStrategy().reconstruct_series(
+                pixels_array, spectrum_length
             )
-            reconstructions.append(reconstruction)
-        log_profile(
-            "granularity_reconstruction_erosion_total",
-            erosion_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
-        )
-        log_profile(
-            "granularity_reconstruction_dilation_total",
-            reconstruction_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
-        )
-        return tuple(reconstructions)
+        return super().reconstruct_series(pixels_array, spectrum_length)
 
 
 class OpenCVGranularityReconstructionBackendStrategy(
@@ -305,64 +253,17 @@ class OpenCVGranularityReconstructionBackendStrategy(
         seed: np.ndarray,
         mask: np.ndarray,
     ) -> np.ndarray:
-        seed_array = np.asarray(seed)
-        mask_array = np.asarray(mask)
-        if seed_array.ndim != 2 or mask_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        if seed_array.shape != mask_array.shape:
-            raise ValueError(
-                "Granularity reconstruction seed and mask shapes must match, "
-                f"got {seed_array.shape!r} and {mask_array.shape!r}."
-            )
+        seed_array, mask_array = _validate_radius_one_pair(seed, mask)
         return _granularity_reconstruction_radius_one_opencv(
             np.ascontiguousarray(seed_array),
             np.ascontiguousarray(mask_array),
         )
 
-    def reconstruct_series(
-        self,
-        pixels: np.ndarray,
-        spectrum_length: int,
-    ) -> tuple[np.ndarray, ...]:
-        pixels_array = np.ascontiguousarray(np.asarray(pixels))
-        if pixels_array.ndim != 2:
-            raise ValueError("Granularity reconstruction requires 2-D arrays.")
-        ero = pixels_array.copy()
-        footprint = morphology.disk(1, dtype=np.uint8)
-        reconstructions = []
-        erosion_seconds = 0.0
-        reconstruction_seconds = 0.0
-        for index in range(int(spectrum_length)):
-            phase_started_at = time.perf_counter()
-            ero = granularity_grey_erosion(ero, footprint)
-            erosion_seconds += time.perf_counter() - phase_started_at
-            phase_started_at = time.perf_counter()
-            reconstruction = _granularity_reconstruction_radius_one_opencv(
-                np.ascontiguousarray(ero),
-                pixels_array,
-            )
-            reconstruction_seconds += time.perf_counter() - phase_started_at
-            log_profile(
-                "granularity_reconstruction_iteration",
-                time.perf_counter() - phase_started_at,
-                function="measure_granularity_objects",
-                iteration=index + 1,
-                shape=tuple((int(value) for value in pixels_array.shape)),
-            )
-            reconstructions.append(reconstruction)
-        log_profile(
-            "granularity_reconstruction_erosion_total",
-            erosion_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
+    def _series_reconstruct_step(self, pixels_array: np.ndarray):
+        return lambda ero: _granularity_reconstruction_radius_one_opencv(
+            np.ascontiguousarray(ero),
+            pixels_array,
         )
-        log_profile(
-            "granularity_reconstruction_dilation_total",
-            reconstruction_seconds,
-            function="measure_granularity_objects",
-            reconstructions=len(reconstructions),
-        )
-        return tuple(reconstructions)
 
 
 def granularity_reconstruction_backend(

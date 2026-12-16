@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import dataclasses
 import math
 from dataclasses import dataclass
 
@@ -58,29 +57,6 @@ def create_colocalization_map(
 
 
 @dataclass(frozen=True, slots=True)
-class DistanceColocalizationMetrics:
-    """Metrics reported by distance-based colocalization."""
-
-    average_colocalization_distance: float
-    max_colocalization_distance: float
-    distance_threshold_used: float
-
-    def as_dict(self) -> dict[str, float]:
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
-
-
-@dataclass(frozen=True, slots=True)
-class IntensityColocalizationMetrics:
-    """Metrics reported by intensity-threshold colocalization."""
-
-    intensity_threshold_used: float
-    correlation_method: str = "threshold_based"
-
-    def as_dict(self) -> dict[str, float | str]:
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
-
-
-@dataclass(frozen=True, slots=True)
 class ColocalizationAnalysis:
     """Shared cell-counting colocalization semantics for CPU and GPU callers."""
 
@@ -112,19 +88,19 @@ class ColocalizationAnalysis:
             )
             for first_index, second_index in colocalized_pairs
         ]
-        metrics = DistanceColocalizationMetrics(
-            average_colocalization_distance=(
+        colocalization_metrics = {
+            "average_colocalization_distance": (
                 sum(pair_distances) / len(pair_distances) if pair_distances else 0.0
             ),
-            max_colocalization_distance=max(pair_distances) if pair_distances else 0.0,
-            distance_threshold_used=max_distance,
-        )
+            "max_colocalization_distance": max(pair_distances) if pair_distances else 0.0,
+            "distance_threshold_used": max_distance,
+        }
 
         return MultiChannelResult.from_channels(
             self.chan_1_result,
             self.chan_2_result,
             colocalization_method=ColocalizationMethod.DISTANCE_BASED,
-            colocalization_metrics=metrics.as_dict(),
+            colocalization_metrics=colocalization_metrics,
             overlap_positions=[
                 self.average_position(
                     self.chan_1_result.cell_positions[first_index],
@@ -168,14 +144,14 @@ class ColocalizationAnalysis:
                     )
                     break
 
-        metrics = IntensityColocalizationMetrics(
-            intensity_threshold_used=intensity_threshold,
-        )
         return MultiChannelResult.from_channels(
             self.chan_1_result,
             self.chan_2_result,
             colocalization_method=ColocalizationMethod.INTENSITY_CORRELATION,
-            colocalization_metrics=metrics.as_dict(),
+            colocalization_metrics={
+                "intensity_threshold_used": intensity_threshold,
+                "correlation_method": "threshold_based",
+            },
             overlap_positions=overlap_positions,
         )
 

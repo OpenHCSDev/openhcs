@@ -11,11 +11,76 @@ import skimage
 from skimage.feature import blob_dog as local_max, canny
 from skimage.filters import median
 
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import (
+    CsvOptions,
+    JsonOptions,
+    TextOptions,
+    TiffStackOptions,
+)
+from polystore.constants import Backend
 from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
     VisualizationMode,
     extract_graph,
     normalize,
 )
+
+
+HMM_TRACE_ARTIFACT_OUTPUTS = (
+    (
+        "hmm_analysis",
+        MaterializationSpec(
+            JsonOptions(source="summary", filename_suffix=".json"),
+            TextOptions(source="graphml", filename_suffix="_graph.graphml"),
+            CsvOptions(source="edges", filename_suffix="_edges.csv"),
+            primary=0,
+            allowed_backends=[Backend.DISK.value],
+        ),
+    ),
+    (
+        "trace_visualizations",
+        MaterializationSpec(
+            TiffStackOptions(
+                normalize_uint8=True,
+                summary_suffix="_trace_summary.txt",
+            )
+        ),
+    ),
+)
+
+
+def run_alva_hmm_seeding(
+    image,
+    seed_xx,
+    seed_yy,
+    *,
+    hmm_cls,
+    branch_module,
+    chain_method: str,
+    chain_level: float = 1.05,
+    total_node: int | None = 8,
+    node_r: int | None = None,
+    line_length_min: int = 32,
+    hmm_kwargs: dict[str, Any] | None = None,
+):
+    """Run AlvaHmm chain tracing and branch connection for CPU or Torbi backends."""
+    alva_hmm = hmm_cls(
+        np.copy(image),
+        total_node=total_node,
+        total_path=None,
+        node_r=node_r,
+        node_angle_max=None,
+        **(hmm_kwargs or {}),
+    )
+    chain_hmm_1st, pair_chain_hmm, _pair_seed_xx, _pair_seed_yy = getattr(
+        alva_hmm, chain_method
+    )(seed_xx=seed_xx, seed_yy=seed_yy, chain_level=chain_level)
+    chain_im_fine = alva_hmm.chain_image(chain_hmm_1st, pair_chain_hmm)
+    return branch_module.connect_way(
+        chain_im_fine,
+        line_length_min=line_length_min,
+        free_zone_from_y0=None,
+    )
 
 
 def _seed_random(

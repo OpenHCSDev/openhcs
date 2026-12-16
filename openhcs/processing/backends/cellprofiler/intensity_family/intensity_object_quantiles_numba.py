@@ -141,15 +141,16 @@ class ObjectIntensityArrays(ObjectIntensityFeatureValues[np.ndarray]):
         )
 
     @classmethod
-    def from_2d_scan_result(
+    def _from_scan_result(
         cls,
         *,
         object_labels: np.ndarray,
         scan_result: tuple[np.ndarray, ...],
         quantile_result: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+        center_mass_intensity_z: np.ndarray,
     ) -> ObjectIntensityArrays:
-        """Build dense intensity arrays from the 2-D scan kernel ABI."""
         lower, median, upper, mad = quantile_result
+        zeros = np.zeros(object_labels.size, dtype=np.float64)
         return cls(
             object_labels=object_labels.astype(np.int32, copy=False),
             integrated_intensity=scan_result[1],
@@ -169,11 +170,27 @@ class ObjectIntensityArrays(ObjectIntensityFeatureValues[np.ndarray]):
             upper_quartile_intensity=upper,
             center_mass_intensity_x=scan_result[12],
             center_mass_intensity_y=scan_result[13],
-            center_mass_intensity_z=np.zeros(object_labels.size, dtype=np.float64),
-            max_intensity_x=np.zeros(object_labels.size, dtype=np.float64),
-            max_intensity_y=np.zeros(object_labels.size, dtype=np.float64),
-            max_intensity_z=np.zeros(object_labels.size, dtype=np.float64),
+            center_mass_intensity_z=center_mass_intensity_z,
+            max_intensity_x=zeros,
+            max_intensity_y=zeros.copy(),
+            max_intensity_z=zeros.copy(),
         ).with_unmeasured_object_semantics(scan_result[0])
+
+    @classmethod
+    def from_2d_scan_result(
+        cls,
+        *,
+        object_labels: np.ndarray,
+        scan_result: tuple[np.ndarray, ...],
+        quantile_result: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    ) -> ObjectIntensityArrays:
+        """Build dense intensity arrays from the 2-D scan kernel ABI."""
+        return cls._from_scan_result(
+            object_labels=object_labels,
+            scan_result=scan_result,
+            quantile_result=quantile_result,
+            center_mass_intensity_z=np.zeros(object_labels.size, dtype=np.float64),
+        )
 
     @classmethod
     def from_3d_scan_result(
@@ -184,31 +201,12 @@ class ObjectIntensityArrays(ObjectIntensityFeatureValues[np.ndarray]):
         quantile_result: ObjectIntensity3DQuantileResult,
     ) -> ObjectIntensityArrays:
         """Build dense intensity arrays from the 3-D scan kernel ABI."""
-        lower, median, upper, mad = quantile_result
-        return cls(
-            object_labels=object_labels.astype(np.int32, copy=False),
-            integrated_intensity=scan_result[1],
-            mean_intensity=scan_result[2],
-            std_intensity=scan_result[3],
-            min_intensity=scan_result[4],
-            max_intensity=scan_result[5],
-            integrated_intensity_edge=scan_result[6],
-            mean_intensity_edge=scan_result[7],
-            std_intensity_edge=scan_result[8],
-            min_intensity_edge=scan_result[9],
-            max_intensity_edge=scan_result[10],
-            mass_displacement=scan_result[11],
-            lower_quartile_intensity=lower,
-            median_intensity=median,
-            mad_intensity=mad,
-            upper_quartile_intensity=upper,
-            center_mass_intensity_x=scan_result[12],
-            center_mass_intensity_y=scan_result[13],
+        return cls._from_scan_result(
+            object_labels=object_labels,
+            scan_result=scan_result,
+            quantile_result=quantile_result,
             center_mass_intensity_z=scan_result[14],
-            max_intensity_x=np.zeros(object_labels.size, dtype=np.float64),
-            max_intensity_y=np.zeros(object_labels.size, dtype=np.float64),
-            max_intensity_z=np.zeros(object_labels.size, dtype=np.float64),
-        ).with_unmeasured_object_semantics(scan_result[0])
+        )
 
     @classmethod
     def from_3d_scan_batch_result(

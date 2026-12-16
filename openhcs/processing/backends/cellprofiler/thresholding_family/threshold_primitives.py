@@ -273,68 +273,41 @@ def _numpy_threshold_sum_of_entropies(
     image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
 ) -> float:
     image_array = np.asarray(image)
-    mask_array = np.asarray(mask, dtype=bool).copy()
+    mask_array = np.asarray(mask, dtype=bool)
     binary_array = np.asarray(binary_image, dtype=bool)
-    if (
+    full_finite = (
         mask_array.shape == image_array.shape
         and bool(np.all(mask_array))
         and bool(np.all(np.isfinite(image_array)))
-    ):
-        return _numpy_threshold_sum_of_entropies_full_finite(
-            image_array,
-            binary_array,
-        )
-    mask_array[np.isnan(image_array)] = False
-    if not np.any(mask_array):
-        return 0.0
-    minval = float(np.max(image_array[mask_array]) / 256)
-    if minval == 0:
-        return 0.0
-    clamped_image = image_array.copy()
-    clamped_image[clamped_image < minval] = minval
-    smoothed_image = smooth_with_deterministic_noise(clamped_image, bits=8)
-    im_min = np.min(smoothed_image)
-    im_max = np.max(smoothed_image)
-    upper = np.log2(im_max)
-    lower = np.log2(im_min)
-    if upper == lower:
-        return float(math.log(np.sum(mask_array), 2))
-    fg = smoothed_image[binary_image & mask_array]
-    bg = smoothed_image[~binary_image & mask_array]
-    if len(fg) == 0 or len(bg) == 0:
-        return 0.0
-    hfg = np.histogram(np.log2(fg), 256, range=(lower, upper), weights=None)[0]
-    hbg = np.histogram(np.log2(bg), 256, range=(lower, upper), weights=None)[0]
-    hfg = hfg[hfg > 0]
-    hbg = hbg[hbg > 0]
-    if hfg.size == 0:
-        hfg = np.ones((1,), int)
-    if hbg.size == 0:
-        hbg = np.ones((1,), int)
-    hfg = hfg.astype(float) / float(np.sum(hfg))
-    hbg = hbg.astype(float) / float(np.sum(hbg))
-    return float(np.sum(hfg * np.log2(hfg)) + np.sum(hbg * np.log2(hbg)))
-
-
-def _numpy_threshold_sum_of_entropies_full_finite(
-    image: np.ndarray, binary_image: np.ndarray
-) -> float:
-    """Return exact CellProfiler entropy for a full finite image domain."""
-    minval = float(np.max(image) / 256)
-    if minval == 0:
-        return 0.0
-    smoothed_image = smooth_with_deterministic_noise(
-        np.maximum(image, minval),
-        bits=8,
     )
-    im_min = np.min(smoothed_image)
-    im_max = np.max(smoothed_image)
-    upper = np.log2(im_max)
-    lower = np.log2(im_min)
+    if full_finite:
+        minval = float(np.max(image_array) / 256)
+        if minval == 0:
+            return 0.0
+        clamped_image = np.maximum(image_array, minval)
+        masked_count = image_array.size
+    else:
+        mask_array = mask_array.copy()
+        mask_array[np.isnan(image_array)] = False
+        if not np.any(mask_array):
+            return 0.0
+        minval = float(np.max(image_array[mask_array]) / 256)
+        if minval == 0:
+            return 0.0
+        clamped_image = image_array.copy()
+        clamped_image[clamped_image < minval] = minval
+        masked_count = int(np.sum(mask_array))
+    smoothed_image = smooth_with_deterministic_noise(clamped_image, bits=8)
+    upper = np.log2(np.max(smoothed_image))
+    lower = np.log2(np.min(smoothed_image))
     if upper == lower:
-        return float(math.log(image.size, 2))
-    fg = smoothed_image[binary_image]
-    bg = smoothed_image[~binary_image]
+        return float(math.log(masked_count, 2))
+    if full_finite:
+        fg = smoothed_image[binary_array]
+        bg = smoothed_image[~binary_array]
+    else:
+        fg = smoothed_image[binary_array & mask_array]
+        bg = smoothed_image[~binary_array & mask_array]
     if len(fg) == 0 or len(bg) == 0:
         return 0.0
     hfg = np.histogram(np.log2(fg), 256, range=(lower, upper), weights=None)[0]

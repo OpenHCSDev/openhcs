@@ -8,19 +8,13 @@ following OpenHCS patterns.
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from arraypipe.materialization.contracts import MaterializationSpec
-from arraypipe.materialization.options import (
-    CsvOptions,
-    JsonOptions,
-    TextOptions,
-    TiffStackOptions,
-)
 from arraypipe.memory import numpy
 from arraypipe.pipeline.function_contracts import artifact_outputs
 
-from polystore.constants import Backend
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
+    HMM_TRACE_ARTIFACT_OUTPUTS,
     SeedingMethod,
+    run_alva_hmm_seeding,
     run_hmm_trace_stack,
 )
 from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
@@ -43,51 +37,21 @@ def selected_seeding(
     node_r=None,
     line_length_min=32,
 ):
-    im_copy = np.copy(image)
-    alva_HMM = alva_MCMC.AlvaHmm(
-        im_copy,
-        total_node=total_node,
-        total_path=None,
-        node_r=node_r,
-        node_angle_max=None,
-    )
-    chain_HMM_1st, pair_chain_HMM, _pair_seed_xx, _pair_seed_yy = alva_HMM.pair_HMM_chain(
-        seed_xx=seed_xx,
-        seed_yy=seed_yy,
+    return run_alva_hmm_seeding(
+        image,
+        seed_xx,
+        seed_yy,
+        hmm_cls=alva_MCMC.AlvaHmm,
+        branch_module=alva_branch,
+        chain_method="pair_HMM_chain",
         chain_level=chain_level,
-    )
-    chain_im_fine = alva_HMM.chain_image(
-        chain_HMM_1st,
-        pair_chain_HMM,
-    )
-    return alva_branch.connect_way(
-        chain_im_fine,
+        total_node=total_node,
+        node_r=node_r,
         line_length_min=line_length_min,
-        free_zone_from_y0=None,
     )
 
 
-@artifact_outputs(
-    (
-        "hmm_analysis",
-        MaterializationSpec(
-            JsonOptions(source="summary", filename_suffix=".json"),
-            TextOptions(source="graphml", filename_suffix="_graph.graphml"),
-            CsvOptions(source="edges", filename_suffix="_edges.csv"),
-            primary=0,
-            allowed_backends=[Backend.DISK.value],
-        ),
-    ),
-    (
-        "trace_visualizations",
-        MaterializationSpec(
-            TiffStackOptions(
-                normalize_uint8=True,
-                summary_suffix="_trace_summary.txt",
-            )
-        ),
-    ),
-)
+@artifact_outputs(*HMM_TRACE_ARTIFACT_OUTPUTS)
 @numpy
 def trace_neurites_rrs_alva(
     image_stack: np.ndarray,

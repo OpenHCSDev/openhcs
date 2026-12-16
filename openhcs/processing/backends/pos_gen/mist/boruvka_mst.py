@@ -73,15 +73,6 @@ class MstNeighborEdge:
 class MstEdge(MstNeighborEdge):
     from_: int
 
-    @classmethod
-    def from_mapping(cls, edge: dict[str, object]) -> MstEdge:
-        return cls(
-            from_=int(edge["from"]),
-            to=int(edge["to"]),
-            dx=float(edge["dx"]),
-            dy=float(edge["dy"]),
-        )
-
 
 def build_mst_gpu_boruvka(
     connection_from: cp.ndarray,  # type: ignore
@@ -90,7 +81,7 @@ def build_mst_gpu_boruvka(
     connection_dy: cp.ndarray,  # type: ignore
     connection_quality: cp.ndarray,  # type: ignore
     num_nodes: int,
-) -> dict:
+) -> list[MstEdge]:
     """
     Full GPU Borůvka's algorithm for minimum spanning tree.
 
@@ -109,7 +100,7 @@ def build_mst_gpu_boruvka(
     )
 
     if len(connection_from) == 0:
-        return {"edges": []}
+        return []
 
     # Initialize GPU data structures
     num_edges = len(connection_from)
@@ -189,7 +180,7 @@ def build_mst_gpu_boruvka(
 
     # Convert result to expected format
     final_mst_count = int(mst_count[0])
-    selected_edges = []
+    selected_edges: list[MstEdge] = []
 
     # Debug: Print MST construction results
     print(f"Borůvka MST: {final_mst_count} edges constructed (expected: {num_nodes-1})")
@@ -207,14 +198,9 @@ def build_mst_gpu_boruvka(
         to_idx = int(mst_edges_to[i])
         dx_val = float(mst_edges_dx[i])
         dy_val = float(mst_edges_dy[i])
-        edge = {
-            "from": from_idx,
-            "to": to_idx,
-            "dx": dx_val,
-            "dy": dy_val,
-            "quality": 0.0,  # Could be stored if needed
-        }
-        selected_edges.append(edge)
+        selected_edges.append(
+            MstEdge(from_=from_idx, to=to_idx, dx=dx_val, dy=dy_val)
+        )
 
         # Debug: Print first few edges
         if i < 3:
@@ -222,4 +208,4 @@ def build_mst_gpu_boruvka(
                 f"  Edge {i}: {from_idx} -> {to_idx}, dx={dx_val:.3f}, dy={dy_val:.3f}"
             )
 
-    return {"edges": selected_edges}
+    return selected_edges

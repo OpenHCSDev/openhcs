@@ -115,6 +115,87 @@ def mutual_information_offset_unmasked_numba(
 
 
 @njit(cache=True)
+def _mutual_information_overlap_bounds_numba(
+    rows: int, cols: int, row_offset: int, column_offset: int
+) -> tuple[int, int, int, int, int, int]:
+    if row_offset < 0:
+        moving_row_start, reference_row_start, height = -row_offset, 0, rows + row_offset
+    else:
+        moving_row_start, reference_row_start, height = 0, row_offset, rows - row_offset
+    if column_offset < 0:
+        moving_col_start, reference_col_start, width = -column_offset, 0, cols + column_offset
+    else:
+        moving_col_start, reference_col_start, width = 0, column_offset, cols - column_offset
+    return reference_row_start, reference_col_start, moving_row_start, moving_col_start, height, width
+
+
+@njit(cache=True)
+def _quantize_byte_bin_numba(value: float, minimum: float, span: float) -> int:
+    if span <= 0.0:
+        return 0
+    bin_value = int((value - minimum) * 255.0 / span)
+    if bin_value < 0:
+        return 0
+    if bin_value > 255:
+        return 255
+    return bin_value
+
+
+@njit(cache=True)
+def _record_histogram_pair_numba(
+    ref_bin: int,
+    moving_bin: int,
+    ref_hist: np.ndarray,
+    moving_hist: np.ndarray,
+    joint_hist: np.ndarray,
+    used_ref_bins: np.ndarray,
+    used_moving_bins: np.ndarray,
+    used_joint_bins: np.ndarray,
+    used_ref_count: int,
+    used_moving_count: int,
+    used_joint_count: int,
+) -> tuple[int, int, int]:
+    if ref_hist[ref_bin] == 0:
+        used_ref_bins[used_ref_count] = ref_bin
+        used_ref_count += 1
+    ref_hist[ref_bin] += 1
+    if moving_hist[moving_bin] == 0:
+        used_moving_bins[used_moving_count] = moving_bin
+        used_moving_count += 1
+    moving_hist[moving_bin] += 1
+    joint_bin = ref_bin * 256 + moving_bin
+    if joint_hist[joint_bin] == 0:
+        used_joint_bins[used_joint_count] = joint_bin
+        used_joint_count += 1
+    joint_hist[joint_bin] += 1
+    return used_ref_count, used_moving_count, used_joint_count
+
+
+@njit(cache=True)
+def _finish_mutual_information_histograms_numba(
+    ref_hist: np.ndarray,
+    moving_hist: np.ndarray,
+    joint_hist: np.ndarray,
+    used_ref_bins: np.ndarray,
+    used_moving_bins: np.ndarray,
+    used_joint_bins: np.ndarray,
+    used_ref_count: int,
+    used_moving_count: int,
+    used_joint_count: int,
+    count: int,
+) -> float:
+    information = (
+        _used_histogram_entropy_numba(ref_hist, used_ref_bins, used_ref_count, count)
+        + _used_histogram_entropy_numba(moving_hist, used_moving_bins, used_moving_count, count)
+        - _used_histogram_entropy_numba(joint_hist, used_joint_bins, used_joint_count, count)
+    )
+    _clear_used_histogram_bins_numba(ref_hist, used_ref_bins, used_ref_count)
+    _clear_used_histogram_bins_numba(moving_hist, used_moving_bins, used_moving_count)
+    _clear_used_histogram_bins_numba(joint_hist, used_joint_bins, used_joint_count)
+    return information
+
+
+@njit(cache=True)
 def _mutual_information_for_offset_unmasked_numba(
     workspace: MutualInformationOffsetWorkspace,
     reference_bins: np.ndarray,
@@ -124,24 +205,19 @@ def _mutual_information_for_offset_unmasked_numba(
     moving_global_min: float,
     moving_global_max: float,
 ) -> float:
-    rows = workspace.reference_pixels.shape[0]
-    cols = workspace.reference_pixels.shape[1]
-    if workspace.row_offset < 0:
-        moving_row_start = -workspace.row_offset
-        reference_row_start = 0
-        height = rows + workspace.row_offset
-    else:
-        moving_row_start = 0
-        reference_row_start = workspace.row_offset
-        height = rows - workspace.row_offset
-    if workspace.column_offset < 0:
-        moving_col_start = -workspace.column_offset
-        reference_col_start = 0
-        width = cols + workspace.column_offset
-    else:
-        moving_col_start = 0
-        reference_col_start = workspace.column_offset
-        width = cols - workspace.column_offset
+    (
+        reference_row_start,
+        reference_col_start,
+        moving_row_start,
+        moving_col_start,
+        height,
+        width,
+    ) = _mutual_information_overlap_bounds_numba(
+        workspace.reference_pixels.shape[0],
+        workspace.reference_pixels.shape[1],
+        workspace.row_offset,
+        workspace.column_offset,
+    )
     if height <= 0 or width <= 0:
         return 0.0
 
@@ -196,80 +272,38 @@ def _mutual_information_for_offset_unmasked_numba(
         ref_y = reference_row_start + y
         mov_y = moving_row_start + y
         for x in range(width):
-            ref_x = reference_col_start + x
-            mov_x = moving_col_start + x
-            ref_bin = 0
-            moving_bin = 0
-            if ref_span > 0.0:
-                ref_bin = int(
-                    (workspace.reference_pixels[ref_y, ref_x] - ref_min)
-                    * 255.0
-                    / ref_span
-                )
-                if ref_bin < 0:
-                    ref_bin = 0
-                elif ref_bin > 255:
-                    ref_bin = 255
-            if moving_span > 0.0:
-                moving_bin = int(
-                    (workspace.moving_pixels[mov_y, mov_x] - moving_min)
-                    * 255.0
-                    / moving_span
-                )
-                if moving_bin < 0:
-                    moving_bin = 0
-                elif moving_bin > 255:
-                    moving_bin = 255
-            if workspace.ref_hist[ref_bin] == 0:
-                workspace.used_ref_bins[used_ref_count] = ref_bin
-                used_ref_count += 1
-            workspace.ref_hist[ref_bin] += 1
-            if workspace.moving_hist[moving_bin] == 0:
-                workspace.used_moving_bins[used_moving_count] = moving_bin
-                used_moving_count += 1
-            workspace.moving_hist[moving_bin] += 1
-            joint_bin = ref_bin * 256 + moving_bin
-            if workspace.joint_hist[joint_bin] == 0:
-                workspace.used_joint_bins[used_joint_count] = joint_bin
-                used_joint_count += 1
-            workspace.joint_hist[joint_bin] += 1
+            ref_bin = _quantize_byte_bin_numba(
+                workspace.reference_pixels[ref_y, reference_col_start + x], ref_min, ref_span
+            )
+            moving_bin = _quantize_byte_bin_numba(
+                workspace.moving_pixels[mov_y, moving_col_start + x], moving_min, moving_span
+            )
+            used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                ref_bin,
+                moving_bin,
+                workspace.ref_hist,
+                workspace.moving_hist,
+                workspace.joint_hist,
+                workspace.used_ref_bins,
+                workspace.used_moving_bins,
+                workspace.used_joint_bins,
+                used_ref_count,
+                used_moving_count,
+                used_joint_count,
+            )
 
-    information = (
-        _used_histogram_entropy_numba(
-            workspace.ref_hist,
-            workspace.used_ref_bins,
-            used_ref_count,
-            count,
-        )
-        + _used_histogram_entropy_numba(
-            workspace.moving_hist,
-            workspace.used_moving_bins,
-            used_moving_count,
-            count,
-        )
-        - _used_histogram_entropy_numba(
-            workspace.joint_hist,
-            workspace.used_joint_bins,
-            used_joint_count,
-            count,
-        )
-    )
-    _clear_used_histogram_bins_numba(
+    return _finish_mutual_information_histograms_numba(
         workspace.ref_hist,
-        workspace.used_ref_bins,
-        used_ref_count,
-    )
-    _clear_used_histogram_bins_numba(
         workspace.moving_hist,
-        workspace.used_moving_bins,
-        used_moving_count,
-    )
-    _clear_used_histogram_bins_numba(
         workspace.joint_hist,
+        workspace.used_ref_bins,
+        workspace.used_moving_bins,
         workspace.used_joint_bins,
+        used_ref_count,
+        used_moving_count,
         used_joint_count,
+        count,
     )
-    return information
 
 
 @njit(cache=True)
@@ -297,41 +331,32 @@ def _mutual_information_for_offset_prebinned_unmasked_numba(
         ref_y = reference_row_start + y
         mov_y = moving_row_start + y
         for x in range(width):
-            ref_bin = int(reference_bins[ref_y, reference_col_start + x])
-            moving_bin = int(moving_bins[mov_y, moving_col_start + x])
-            if ref_hist[ref_bin] == 0:
-                used_ref_bins[used_ref_count] = ref_bin
-                used_ref_count += 1
-            ref_hist[ref_bin] += 1
-            if moving_hist[moving_bin] == 0:
-                used_moving_bins[used_moving_count] = moving_bin
-                used_moving_count += 1
-            moving_hist[moving_bin] += 1
-            joint_bin = ref_bin * 256 + moving_bin
-            if joint_hist[joint_bin] == 0:
-                used_joint_bins[used_joint_count] = joint_bin
-                used_joint_count += 1
-            joint_hist[joint_bin] += 1
+            used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                int(reference_bins[ref_y, reference_col_start + x]),
+                int(moving_bins[mov_y, moving_col_start + x]),
+                ref_hist,
+                moving_hist,
+                joint_hist,
+                used_ref_bins,
+                used_moving_bins,
+                used_joint_bins,
+                used_ref_count,
+                used_moving_count,
+                used_joint_count,
+            )
 
-    information = (
-        _used_histogram_entropy_numba(ref_hist, used_ref_bins, used_ref_count, count)
-        + _used_histogram_entropy_numba(
-            moving_hist,
-            used_moving_bins,
-            used_moving_count,
-            count,
-        )
-        - _used_histogram_entropy_numba(
-            joint_hist,
-            used_joint_bins,
-            used_joint_count,
-            count,
-        )
+    return _finish_mutual_information_histograms_numba(
+        ref_hist,
+        moving_hist,
+        joint_hist,
+        used_ref_bins,
+        used_moving_bins,
+        used_joint_bins,
+        used_ref_count,
+        used_moving_count,
+        used_joint_count,
+        count,
     )
-    _clear_used_histogram_bins_numba(ref_hist, used_ref_bins, used_ref_count)
-    _clear_used_histogram_bins_numba(moving_hist, used_moving_bins, used_moving_count)
-    _clear_used_histogram_bins_numba(joint_hist, used_joint_bins, used_joint_count)
-    return information
 
 
 @njit(cache=True)
@@ -370,14 +395,7 @@ def _global_uint8_bins_numba(
     span = pixel_max - pixel_min
     for y in range(rows):
         for x in range(cols):
-            bin_value = 0
-            if span > 0.0:
-                bin_value = int((pixels[y, x] - pixel_min) * 255.0 / span)
-                if bin_value < 0:
-                    bin_value = 0
-                elif bin_value > 255:
-                    bin_value = 255
-            bins[y, x] = bin_value
+            bins[y, x] = _quantize_byte_bin_numba(pixels[y, x], pixel_min, span)
     return bins
 
 
@@ -455,24 +473,19 @@ def _mutual_information_for_offset_numba(
     reference_mask: np.ndarray,
     moving_mask: np.ndarray,
 ) -> float:
-    rows = workspace.reference_pixels.shape[0]
-    cols = workspace.reference_pixels.shape[1]
-    if workspace.row_offset < 0:
-        moving_row_start = -workspace.row_offset
-        reference_row_start = 0
-        height = rows + workspace.row_offset
-    else:
-        moving_row_start = 0
-        reference_row_start = workspace.row_offset
-        height = rows - workspace.row_offset
-    if workspace.column_offset < 0:
-        moving_col_start = -workspace.column_offset
-        reference_col_start = 0
-        width = cols + workspace.column_offset
-    else:
-        moving_col_start = 0
-        reference_col_start = workspace.column_offset
-        width = cols - workspace.column_offset
+    (
+        reference_row_start,
+        reference_col_start,
+        moving_row_start,
+        moving_col_start,
+        height,
+        width,
+    ) = _mutual_information_overlap_bounds_numba(
+        workspace.reference_pixels.shape[0],
+        workspace.reference_pixels.shape[1],
+        workspace.row_offset,
+        workspace.column_offset,
+    )
     if height <= 0 or width <= 0:
         return 0.0
 
@@ -522,78 +535,38 @@ def _mutual_information_for_offset_numba(
             ref_x = reference_col_start + x
             mov_x = moving_col_start + x
             if reference_mask[ref_y, ref_x] and moving_mask[mov_y, mov_x]:
-                ref_bin = 0
-                moving_bin = 0
-                if ref_span > 0.0:
-                    ref_bin = int(
-                        (workspace.reference_pixels[ref_y, ref_x] - ref_min)
-                        * 255.0
-                        / ref_span
-                    )
-                    if ref_bin < 0:
-                        ref_bin = 0
-                    elif ref_bin > 255:
-                        ref_bin = 255
-                if moving_span > 0.0:
-                    moving_bin = int(
-                        (workspace.moving_pixels[mov_y, mov_x] - moving_min)
-                        * 255.0
-                        / moving_span
-                    )
-                    if moving_bin < 0:
-                        moving_bin = 0
-                    elif moving_bin > 255:
-                        moving_bin = 255
-                if workspace.ref_hist[ref_bin] == 0:
-                    workspace.used_ref_bins[used_ref_count] = ref_bin
-                    used_ref_count += 1
-                workspace.ref_hist[ref_bin] += 1
-                if workspace.moving_hist[moving_bin] == 0:
-                    workspace.used_moving_bins[used_moving_count] = moving_bin
-                    used_moving_count += 1
-                workspace.moving_hist[moving_bin] += 1
-                joint_bin = ref_bin * 256 + moving_bin
-                if workspace.joint_hist[joint_bin] == 0:
-                    workspace.used_joint_bins[used_joint_count] = joint_bin
-                    used_joint_count += 1
-                workspace.joint_hist[joint_bin] += 1
+                ref_bin = _quantize_byte_bin_numba(
+                    workspace.reference_pixels[ref_y, ref_x], ref_min, ref_span
+                )
+                moving_bin = _quantize_byte_bin_numba(
+                    workspace.moving_pixels[mov_y, mov_x], moving_min, moving_span
+                )
+                used_ref_count, used_moving_count, used_joint_count = _record_histogram_pair_numba(
+                    ref_bin,
+                    moving_bin,
+                    workspace.ref_hist,
+                    workspace.moving_hist,
+                    workspace.joint_hist,
+                    workspace.used_ref_bins,
+                    workspace.used_moving_bins,
+                    workspace.used_joint_bins,
+                    used_ref_count,
+                    used_moving_count,
+                    used_joint_count,
+                )
 
-    information = (
-        _used_histogram_entropy_numba(
-            workspace.ref_hist,
-            workspace.used_ref_bins,
-            used_ref_count,
-            count,
-        )
-        + _used_histogram_entropy_numba(
-            workspace.moving_hist,
-            workspace.used_moving_bins,
-            used_moving_count,
-            count,
-        )
-        - _used_histogram_entropy_numba(
-            workspace.joint_hist,
-            workspace.used_joint_bins,
-            used_joint_count,
-            count,
-        )
-    )
-    _clear_used_histogram_bins_numba(
+    return _finish_mutual_information_histograms_numba(
         workspace.ref_hist,
-        workspace.used_ref_bins,
-        used_ref_count,
-    )
-    _clear_used_histogram_bins_numba(
         workspace.moving_hist,
-        workspace.used_moving_bins,
-        used_moving_count,
-    )
-    _clear_used_histogram_bins_numba(
         workspace.joint_hist,
+        workspace.used_ref_bins,
+        workspace.used_moving_bins,
         workspace.used_joint_bins,
+        used_ref_count,
+        used_moving_count,
         used_joint_count,
+        count,
     )
-    return information
 
 
 @njit(cache=True)

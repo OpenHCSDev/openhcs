@@ -6,7 +6,10 @@ import numpy as np
 import scipy.ndimage
 from scipy.ndimage import label
 
-from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _propagate_labels_and_distances_zero_image_numba
+from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import (
+    ZERO_PROPAGATION_IMAGE,
+    _propagate_labels_and_distances_numba,
+)
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import calculate_cumulative_lengths
 from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import (
     eight_connectivity,
@@ -174,11 +177,13 @@ class WormSegmentTrace:
         else:
             traced_segments = segments
 
-        _propagated, distances = _propagate_labels_and_distances_zero_image_numba(
+        _propagated, distances = _propagate_labels_and_distances_numba(
+            ZERO_PROPAGATION_IMAGE,
             np.ascontiguousarray(endpoint_labels, dtype=np.int32),
             np.ascontiguousarray(traced_segments, dtype=np.bool_),
             1.0,
             -1.0,
+            True,
         )
         if np.any(loops):
             distances[loop_endpoints[:, 0], loop_endpoints[:, 1]] = np.inf

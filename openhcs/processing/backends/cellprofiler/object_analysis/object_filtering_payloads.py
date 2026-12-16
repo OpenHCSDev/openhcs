@@ -111,6 +111,37 @@ def filtered_object_payload(
     )
 
 
+def _filter_dense_labels(
+    image: np.ndarray,
+    labels: ObjectLabelValue,
+    select_ids,
+) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
+    label_array = object_label_dense_array(labels, dtype=np.int32)
+    max_label = label_array.max()
+    if max_label == 0:
+        stats = FilterObjectsStats.from_counts(
+            objects_pre_filter=0, objects_post_filter=0
+        )
+        return (
+            image,
+            DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
+            filtered_object_payload(labels, label_array),
+        )
+    pre_count, indexes_to_keep = select_ids(label_array)
+    label_mapping = np.zeros(max_label + 1, dtype=np.int32)
+    for new_idx, old_idx in enumerate(indexes_to_keep, start=1):
+        if old_idx <= max_label:
+            label_mapping[old_idx] = new_idx
+    stats = FilterObjectsStats.from_counts(
+        objects_pre_filter=pre_count, objects_post_filter=len(indexes_to_keep)
+    )
+    return (
+        image,
+        DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
+        filtered_object_payload(labels, label_mapping[label_array]),
+    )
+
+
 @numpy(contract=Pure2DContract)
 @special_inputs("labels")
 def filter_objects_by_size(
@@ -122,41 +153,21 @@ def filter_objects_by_size(
     use_maximum: bool = True,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Filter objects based on area measurements."""
-    source_labels = labels
-    label_array = object_label_dense_array(source_labels, dtype=np.int32)
-    max_label = label_array.max()
-    if max_label == 0:
-        stats = FilterObjectsStats.from_counts(
-            objects_pre_filter=0, objects_post_filter=0
+
+    def _select(label_array: np.ndarray):
+        region_props = LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
+            label_array
         )
-        return (
-            image,
-            DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
-            filtered_object_payload(source_labels, label_array),
-        )
-    region_props = LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
-        label_array
-    )
-    indexes_to_keep = FilterObjectsMeasurementLimitWindow.from_label_indexed_values(
-        region_props.area,
-        min_value=min_area,
-        max_value=max_area,
-        use_minimum=use_minimum,
-        use_maximum=use_maximum,
-    ).retained_ids
-    label_mapping = np.zeros(max_label + 1, dtype=np.int32)
-    for new_idx, old_idx in enumerate(indexes_to_keep, start=1):
-        if old_idx <= max_label:
-            label_mapping[old_idx] = new_idx
-    stats = FilterObjectsStats.from_counts(
-        objects_pre_filter=len(region_props.label),
-        objects_post_filter=len(indexes_to_keep),
-    )
-    return (
-        image,
-        DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
-        filtered_object_payload(source_labels, label_mapping[label_array]),
-    )
+        indexes_to_keep = FilterObjectsMeasurementLimitWindow.from_label_indexed_values(
+            region_props.area,
+            min_value=min_area,
+            max_value=max_area,
+            use_minimum=use_minimum,
+            use_maximum=use_maximum,
+        ).retained_ids
+        return len(region_props.label), indexes_to_keep
+
+    return _filter_dense_labels(image, labels, _select)
 
 
 @numpy(contract=Pure2DContract)
@@ -165,31 +176,11 @@ def filter_border_objects(
     image: np.ndarray, labels: ObjectLabelValue
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Remove objects touching the image border."""
-    source_labels = labels
-    label_array = object_label_dense_array(source_labels, dtype=np.int32)
-    max_label = label_array.max()
-    if max_label == 0:
-        stats = FilterObjectsStats.from_counts(
-            objects_pre_filter=0, objects_post_filter=0
-        )
-        return (
-            image,
-            DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
-            filtered_object_payload(source_labels, label_array),
-        )
-    object_ids = ObjectLabelIdDomainStrategy.for_value(label_array).present_ids(
-        label_array
-    )
-    indexes_to_keep = BorderFilterSelectionStrategy.discard_border_objects(label_array)
-    label_mapping = np.zeros(max_label + 1, dtype=np.int32)
-    for new_idx, old_idx in enumerate(indexes_to_keep, start=1):
-        if old_idx <= max_label:
-            label_mapping[old_idx] = new_idx
-    stats = FilterObjectsStats.from_counts(
-        objects_pre_filter=len(object_ids), objects_post_filter=len(indexes_to_keep)
-    )
-    return (
+    return _filter_dense_labels(
         image,
-        DataclassMeasurementColumnarRows((stats,), row_type=FilterObjectsStats),
-        filtered_object_payload(source_labels, label_mapping[label_array]),
+        labels,
+        lambda label_array: (
+            len(ObjectLabelIdDomainStrategy.for_value(label_array).present_ids()),
+            BorderFilterSelectionStrategy.discard_border_objects(label_array),
+        ),
     )
