@@ -27,7 +27,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     InputObjectsDomainBindingMixin,
 )
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 class CellProfilerObjectInputPolicyMixin(
     CellProfilerModuleCallableABI,
     CellProfilerModuleAuthority,
@@ -124,59 +123,10 @@ class SingleObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):
         )
 
 
-class PrimaryObjectLabelInputPolicy(SingleObjectLabelInputPolicy):
-    """Bind one primary-object label input."""
-
-    label_kwarg = "primary_labels"
 
 
-class TwoObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):
-    """Require the exact pair consumed by two-object binding policies."""
-
-    @classmethod
-    def validate_declared_object_inputs(
-        cls,
-        *,
-        module_name: str,
-        object_inputs: tuple[ArtifactSpec, ...],
-    ) -> None:
-        del cls
-        if len(object_inputs) != 2:
-            raise ValueError(
-                f"{module_name} requires 2 object runtime inputs, "
-                f"got {[spec.name for spec in object_inputs]}."
-            )
 
 
-class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
-    """Bind two object-label inputs as primary/secondary label kwargs."""
-
-    smaller_label_kwarg: ClassVar[str] = "primary_labels"
-    larger_label_kwarg: ClassVar[str] = "secondary_labels"
-    larger_objects_binding: ClassVar[SettingToKeywordBinding]
-
-    @classmethod
-    def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
-        """Use the larger-object input as the paired-label invocation domain."""
-
-        return cls.larger_objects_binding
-
-    @classmethod
-    def _bind_validated_object_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-        object_inputs: tuple[ArtifactSpec, ...],
-        bound: dict[str, RuntimeCallableArgument],
-    ) -> None:
-        larger, smaller = object_inputs
-        bound[cls.smaller_label_kwarg] = request.label_argument_for(
-            smaller,
-            cls.smaller_label_kwarg,
-        )
-        bound[cls.larger_label_kwarg] = request.label_argument_for(
-            larger,
-            cls.larger_label_kwarg,
-        )
 
 
 class LabelsObjectInputPolicy(

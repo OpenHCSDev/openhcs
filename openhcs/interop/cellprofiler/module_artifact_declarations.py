@@ -262,12 +262,6 @@ class StandardObjectsInputSettingMixin(DeclaredObjectsInputOutputBindingsMixin):
     )
 
 
-class StandardObjectsInputOutputSettingsMixin(StandardObjectsInputSettingMixin):
-    """Shared standard input/output objects setting names and bindings."""
-
-    output_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Name the output objects"
-    )
 
 
 class ArtifactExportModule(DirectCallableCellProfilerModule):

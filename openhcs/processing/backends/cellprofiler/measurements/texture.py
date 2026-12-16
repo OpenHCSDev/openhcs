@@ -70,29 +70,6 @@ from skimage.exposure import rescale_intensity
 from skimage.util import img_as_ubyte
 
 
-class MeasureTextureObjectMeasurementRowPolicy(
-    DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy
-):
-    """Complete texture rows against the exact projected nominal label domain."""
-
-    row_identity = MeasurementObjectRowIdentity.ROW_SEQUENCE
-
-    def row_identity_axis_fields(
-        self,
-        axis_fields: Sequence[str],
-        *,
-        label_payload: RuntimeCallableArgument | None = None,
-    ) -> tuple[str, ...]:
-        """Use every field of the nominal texture axis as row identity."""
-        del label_payload
-        return tuple(
-            dict.fromkeys(
-                (
-                    *axis_fields,
-                    *(field.name for field in fields(TextureMeasurementAxis)),
-                )
-            )
-        )
 
 
 def _measure_texture_scope(value: str) -> CellProfilerMeasurementTargetScope:
@@ -109,11 +86,12 @@ def _measure_texture_scope(value: str) -> CellProfilerMeasurementTargetScope:
 
 
 class MeasureTextureModule(
-    MeasureTextureObjectMeasurementRowPolicy,
+    DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ScopedMeasurementModule,
     SourceQualifiedWideMeasurementRowsModule,
 ):
+    row_identity = MeasurementObjectRowIdentity.ROW_SEQUENCE
     module_name = "MeasureTexture"
     function_name = "measure_texture"
     function_variants = ("measure_texture_objects",)
@@ -189,6 +167,23 @@ class MeasureTextureModule(
             bound=cls.postprocess_bound_settings(
                 module, BoundModuleSettings(kwargs, unmapped_kwargs)
             ),
+        )
+
+    def row_identity_axis_fields(
+        self,
+        axis_fields: Sequence[str],
+        *,
+        label_payload: RuntimeCallableArgument | None = None,
+    ) -> tuple[str, ...]:
+        """Use every field of the nominal texture axis as row identity."""
+        del label_payload
+        return tuple(
+            dict.fromkeys(
+                (
+                    *axis_fields,
+                    *(field.name for field in fields(TextureMeasurementAxis)),
+                )
+            )
         )
 
 

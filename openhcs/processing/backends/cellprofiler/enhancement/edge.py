@@ -154,17 +154,14 @@ class NumbaSobelStrategy(EdgeEnhancementStrategyLeaf):
             request.direction.includes_vertical_response,
         )
 
-
-class NumbaSobelAllStrategy(NumbaSobelStrategy):
-    direction = EdgeDirection.ALL
-
-
-class NumbaSobelHorizontalStrategy(NumbaSobelStrategy):
-    direction = EdgeDirection.HORIZONTAL
+    def __init__(self, *, direction: object) -> None:
+        self.direction = direction
 
 
-class NumbaSobelVerticalStrategy(NumbaSobelStrategy):
-    direction = EdgeDirection.VERTICAL
+
+
+
+
 
 
 class NativeEdgeStrategy(EdgeEnhancementStrategyLeaf):
@@ -207,17 +204,14 @@ class NumpySobelEdgeStrategy(NativeDirectionalEdgeStrategy):
 
         return filters.sobel_h, filters.sobel_v
 
-
-class NumpySobelAllStrategy(NumpySobelEdgeStrategy):
-    direction = EdgeDirection.ALL
-
-
-class NumpySobelHorizontalStrategy(NumpySobelEdgeStrategy):
-    direction = EdgeDirection.HORIZONTAL
+    def __init__(self, *, direction: object) -> None:
+        self.direction = direction
 
 
-class NumpySobelVerticalStrategy(NumpySobelEdgeStrategy):
-    direction = EdgeDirection.VERTICAL
+
+
+
+
 
 
 class NumpyPrewittEdgeStrategy(NativeDirectionalEdgeStrategy):
@@ -230,17 +224,14 @@ class NumpyPrewittEdgeStrategy(NativeDirectionalEdgeStrategy):
 
         return filters.prewitt_h, filters.prewitt_v
 
-
-class NumpyPrewittAllStrategy(NumpyPrewittEdgeStrategy):
-    direction = EdgeDirection.ALL
-
-
-class NumpyPrewittHorizontalStrategy(NumpyPrewittEdgeStrategy):
-    direction = EdgeDirection.HORIZONTAL
+    def __init__(self, *, direction: object) -> None:
+        self.direction = direction
 
 
-class NumpyPrewittVerticalStrategy(NumpyPrewittEdgeStrategy):
-    direction = EdgeDirection.VERTICAL
+
+
+
+
 
 
 class NumpyLaplacianOfGaussianStrategy(NativeAllDirectionEdgeStrategy):
@@ -270,7 +261,7 @@ class NumpyCannyStrategy(NativeAllDirectionEdgeStrategy):
                 method=EdgeMethod.SOBEL,
                 direction=EdgeDirection.ALL,
             )
-            sobel_image = NumpySobelAllStrategy().enhance(sobel_request)
+            sobel_image = NumpySobelEdgeStrategy(direction=EdgeDirection.ALL).enhance(sobel_request)
             low, high = sorted_three_class_otsu_thresholds(sobel_image[request.mask])
             if request.automatic_threshold:
                 high_threshold = high * request.threshold_adjustment_factor

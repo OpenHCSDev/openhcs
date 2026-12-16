@@ -14,10 +14,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
-    GuideThresholdMeasurementField,
-    ThresholdMeasurementFeatureRecord,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import ThresholdMeasurementFeatureRecord
 
 
 class CellProfilerThresholdScope(Enum):
@@ -39,12 +36,6 @@ class CellProfilerThresholdScope(Enum):
         return coerce_cellprofiler_enum(cls, value)
 
 
-@dataclass(frozen=True, kw_only=True)
-class ThresholdValuePairFields:
-    """Shared final and original threshold scalar pair."""
-
-    final_threshold: float
-    original_threshold: float
 
 
 @dataclass(frozen=True)
@@ -56,11 +47,11 @@ class ThresholdDiagnosticFields:
 
 
 @dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdDiagnostics(
-    ThresholdValuePairFields,
-    ThresholdDiagnosticFields,
-):
+class CellProfilerThresholdDiagnostics(ThresholdDiagnosticFields):
     """CellProfiler threshold measurements emitted as runtime facts."""
+
+    final_threshold: float
+    original_threshold: float
 
 
 def threshold_mask_for_image_domain(
@@ -137,11 +128,10 @@ class ObjectThresholdResult(ThresholdMeasurementFields):
 
 
 @dataclass(frozen=True)
-class AdaptiveObjectThresholdResult(
-    GuideThresholdMeasurementField,
-    ThresholdMeasurementFields,
-):
+class AdaptiveObjectThresholdResult(ThresholdMeasurementFields):
     """Threshold measurement row emitted only by adaptive thresholding."""
+
+    guide_threshold: float = 0.0
 
 
 class ThresholdMethodRowSelectionPolicy(

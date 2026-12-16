@@ -17,10 +17,6 @@ from metaclass_registry.strategies import enum_member_with_payload
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
-from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
-    DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
-)
 from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
 )
@@ -256,14 +252,6 @@ def parse_intensity_distribution_center_choice(value: str) -> str:
     return coerce_cellprofiler_enum(IntensityDistributionCenterChoice, value).value
 
 
-class MeasureObjectIntensityDistributionObjectMeasurementRowPolicy(
-    DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
-):
-    """Intensity-distribution rows export CP's compact object row identity."""
-
-    missing_value_policy = (
-        MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
-    )
 
 
 @dataclass(frozen=True)

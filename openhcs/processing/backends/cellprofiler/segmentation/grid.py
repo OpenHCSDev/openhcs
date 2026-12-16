@@ -38,7 +38,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
-from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -259,34 +258,9 @@ def _grid_cycle_scope(value: str) -> DefineGridCycleScope:
     )
 
 
-class GridCycleScopeExecutionModePolicy(CellProfilerModuleCallableABI):
-    """Honor DefineGrid's per-cycle versus once-only grid definition scope."""
-
-    @classmethod
-    def execution_mode(
-        cls,
-        default: type[ImagePayloadExecutionMode],
-        *,
-        image: RuntimeCallableArgument,
-        kwargs: RuntimeCallableKwargs,
-        variable_components: tuple[type[Axis], ...],
-    ) -> type[ImagePayloadExecutionMode]:
-        del cls, image, variable_components
-        parameter_name = (
-            DefineGridManualModule.cycle_scope_binding.require_parameter_name()
-        )
-        cycle_scope = DefineGridCycleScope.from_setting(
-            kwargs[parameter_name] if parameter_name in kwargs else None
-        )
-        if cycle_scope is DefineGridCycleScope.ONCE:
-            return FullStackExecution
-        return default
 
 
-class DefineGridManualModule(
-    GridCycleScopeExecutionModePolicy,
-    ObjectArtifactInputModule,
-):
+class DefineGridManualModule(ObjectArtifactInputModule):
     module_name = "DefineGridManual"
     function_name = "define_grid_manual"
     validated = True
@@ -488,6 +462,26 @@ class DefineGridManualModule(
                 f"grid-domain source, got {tuple(spec.ref() for spec in sources)!r}."
             )
         return (SourceStackLineageSourceRelation(source=sources[0].ref()),)
+
+    @classmethod
+    def execution_mode(
+        cls,
+        default: type[ImagePayloadExecutionMode],
+        *,
+        image: RuntimeCallableArgument,
+        kwargs: RuntimeCallableKwargs,
+        variable_components: tuple[type[Axis], ...],
+    ) -> type[ImagePayloadExecutionMode]:
+        del cls, image, variable_components
+        parameter_name = (
+            DefineGridManualModule.cycle_scope_binding.require_parameter_name()
+        )
+        cycle_scope = DefineGridCycleScope.from_setting(
+            kwargs[parameter_name] if parameter_name in kwargs else None
+        )
+        if cycle_scope is DefineGridCycleScope.ONCE:
+            return FullStackExecution
+        return default
 
 
 GridInfo = SpatialGrid

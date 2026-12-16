@@ -71,13 +71,8 @@ class _FijiSharedMemoryWireFields:
         )
 
 
-@dataclass(frozen=True)
-class FijiImagePayload:
-    """Typed image payload used inside Fiji hyperstack construction."""
-
-    data: np.ndarray
-    metadata: Mapping[str, ComponentValue]
-    transfer: ImageTransferIdentity | None = None
+class ImageIdMixin:
+    """Own the image_id declarations."""
 
     @property
     def image_id(self) -> str | None:
@@ -85,7 +80,16 @@ class FijiImagePayload:
 
 
 @dataclass(frozen=True)
-class FijiWireItem(WindowProjectionPayloadProvider):
+class FijiImagePayload(ImageIdMixin):
+    """Typed image payload used inside Fiji hyperstack construction."""
+
+    data: np.ndarray
+    metadata: Mapping[str, ComponentValue]
+    transfer: ImageTransferIdentity | None = None
+
+
+@dataclass(frozen=True)
+class FijiWireItem(ImageIdMixin, WindowProjectionPayloadProvider):
     """Nominal Fiji stream item with all raw wire-key semantics localized."""
 
     payload: dict[str, FijiWireValue]
@@ -115,10 +119,6 @@ class FijiWireItem(WindowProjectionPayloadProvider):
         if value is None:
             return None
         return str(value)
-
-    @property
-    def image_id(self) -> str | None:
-        return None if self.transfer is None else self.transfer.image_id
 
     @property
     def metadata(self) -> Mapping[str, ComponentValue]:
@@ -206,11 +206,6 @@ class FijiBatchProcessingContext(FijiDisplayItemContext):
     images_dir: str | None
 
 
-@dataclass(frozen=True)
-class FijiItemBatch(FijiDisplayItemContext):
-    """Shared Fiji item batch payload after display/config normalization."""
-
-    items: list[FijiWireItem]
 
 
 class FijiControlAction(ViewerControlAction, family_root=True):
@@ -289,9 +284,10 @@ class FijiBatchWireParser:
 
 
 @dataclass(frozen=True)
-class FijiBatchMessage(FijiItemBatch):
+class FijiBatchMessage(FijiDisplayItemContext):
     """Validated Fiji stream batch payload."""
 
+    items: list[FijiWireItem]
     images_dir: str | None
 
     def processing_context(self) -> FijiBatchProcessingContext:

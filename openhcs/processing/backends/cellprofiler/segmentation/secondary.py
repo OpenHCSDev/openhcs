@@ -32,7 +32,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
-from openhcs.interop.cellprofiler.runtime.object_input_policies import PrimaryObjectLabelInputPolicy
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
 )
@@ -50,6 +49,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modu
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ThresholdSettingsModule,
 )
+from openhcs.interop.cellprofiler.runtime.object_input_policies import SingleObjectLabelInputPolicy
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ set_signature_analysis_target(
 
 class IdentifySecondaryObjectsModule(
     AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
-    PrimaryObjectLabelInputPolicy,
+    SingleObjectLabelInputPolicy,
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
@@ -87,6 +87,7 @@ class IdentifySecondaryObjectsModule(
     MeasurementArtifactOutputModule,
     ThresholdSettingsModule,
 ):
+    label_kwarg = "primary_labels"
     module_name = "IdentifySecondaryObjects"
     function_name = "identify_secondary_objects"
     function_variants = ("identify_secondary_objects_with_replacement_primary",)

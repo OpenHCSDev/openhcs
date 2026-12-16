@@ -44,17 +44,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import CellProfile
 
 
 
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
-    _HeatmapRelationCollector,
-    IntensityDistributionBinGroup,
-    IntensityDistributionHeatmapMeasurement,
-    IntensityDistributionHeatmapObjectRelation,
-    IntensityDistributionHeatmapSourceRelation,
-    IntensityDistributionSettingSchema,
-    MeasureObjectIntensityDistributionObjectMeasurementRowPolicy,
-    parse_intensity_distribution_center_choice,
-    parse_intensity_distribution_zernike_mode,
-)
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import _HeatmapRelationCollector, IntensityDistributionBinGroup, IntensityDistributionHeatmapMeasurement, IntensityDistributionHeatmapObjectRelation, IntensityDistributionHeatmapSourceRelation, IntensityDistributionSettingSchema, parse_intensity_distribution_center_choice, parse_intensity_distribution_zernike_mode
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
     IntensityDistributionHeatmapGroup,
     IntensityDistributionHeatmapRuntimeOutput,
@@ -64,17 +54,21 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
 
 import logging
 
-from openhcs.processing.backends.cellprofiler.shared._backend import CellProfilerBackendProvider
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy
+from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 
 
 class MeasureObjectIntensityDistributionModule(
-    MeasureObjectIntensityDistributionObjectMeasurementRowPolicy,
+    DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
     SourceQualifiedMeasurementFeatureModule,
     IntensityZernikeFeatureAuthority,
 ):
+    missing_value_policy = (
+        MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
+    )
     module_name = "MeasureObjectIntensityDistribution"
     function_name = "measure_object_intensity_distribution"
     zernike_backend_provider = CellProfilerBackendProvider.LEGACY_FAST

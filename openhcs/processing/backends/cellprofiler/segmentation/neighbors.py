@@ -82,96 +82,16 @@ class MeasureObjectNeighborsInputPolicy(CellProfilerModuleCallableABI):
         return bound
 
 
-class MeasureObjectNeighborsMeasurementRecordRowsMixin(
-    FieldDerivedMeasurementFeatureModule
-):
-    """Project nominal neighbor records to CellProfiler feature identities."""
-
-    measurement_feature_family = "Neighbors"
-
-    @dataclass(frozen=True, slots=True)
-    class MeasurementRows(ModuleOwnedResultMeasurementRows):
-        measurement_scale: int | str
-
-        @classmethod
-        def for_request(cls, module_type, request):
-            planner = NeighborDistancePlanner.for_method(
-                request.kwargs["distance_method"]
-            )
-            return cls(
-                request.output_value,
-                module_type=module_type,
-                measurement_scale=planner.measurement_scale(
-                    int(request.kwargs["neighbor_distance"])
-                ),
-            )
-
-        def rows(self) -> MeasurementSparseColumnarRows:
-            source_rows = self.results
-            source_fields = {
-                field_spec.name: field_spec for field_spec in source_rows.fields
-            }
-            axis_names = MeasurementRowAxisField.field_names()
-            feature_fields = tuple(
-                field_spec
-                for field_spec in source_rows.fields
-                if field_spec.name not in axis_names
-            )
-            projected_feature_names = {
-                field_spec.name: self.module_type.measurement_feature_name(
-                    field_spec.name,
-                    self.measurement_scale,
-                )
-                for field_spec in feature_fields
-            }
-            projected_rows: list[dict[str, object]] = []
-            projected_fields = (
-                source_fields[MeasurementRowAxisField.SLICE_INDEX.value],
-                source_fields[MeasurementRowAxisField.OBJECT_ID.value],
-                *(
-                    FieldSpec(
-                        projected_feature_names[field_spec.name],
-                        field_spec.dtype,
-                        required=False,
-                    )
-                    for field_spec in feature_fields
-                ),
-            )
-            for source_row in source_rows.iter_row_mappings():
-                scale = source_row[MeasurementRowAxisField.SCALE.value]
-                if scale != self.measurement_scale:
-                    raise ValueError(
-                        "MeasureObjectNeighbors row scale does not match its "
-                        f"invocation contract: {scale!r} != "
-                        f"{self.measurement_scale!r}."
-                    )
-                projected_row = {
-                    MeasurementRowAxisField.SLICE_INDEX.value: source_row[
-                        MeasurementRowAxisField.SLICE_INDEX.value
-                    ],
-                    MeasurementRowAxisField.OBJECT_ID.value: source_row[
-                        MeasurementRowAxisField.OBJECT_ID.value
-                    ],
-                }
-                for field_spec in feature_fields:
-                    feature_name = projected_feature_names[field_spec.name]
-                    projected_row[feature_name] = source_row[field_spec.name]
-                projected_rows.append(projected_row)
-            return MeasurementSparseColumnarRows.from_rows(
-                projected_rows,
-                fields=projected_fields,
-                declared_object_measurement_domain_covered=True,
-                object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
-            )
 
 
 class MeasureObjectNeighborsModule(
     ObjectLabelDrivenPrimaryImageInputPolicy,
     MeasureObjectNeighborsInputPolicy,
-    MeasureObjectNeighborsMeasurementRecordRowsMixin,
+    FieldDerivedMeasurementFeatureModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
 ):
+    measurement_feature_family = "Neighbors"
     module_name = "MeasureObjectNeighbors"
     function_name = "measure_object_neighbors"
     measurement_category_prefixes = (("neighbors",),)
@@ -515,5 +435,80 @@ class MeasureObjectNeighborsModule(
             )
         )
         return tuple(outputs)
+
+    @dataclass(frozen=True, slots=True)
+    class MeasurementRows(ModuleOwnedResultMeasurementRows):
+        measurement_scale: int | str
+
+        @classmethod
+        def for_request(cls, module_type, request):
+            planner = NeighborDistancePlanner.for_method(
+                request.kwargs["distance_method"]
+            )
+            return cls(
+                request.output_value,
+                module_type=module_type,
+                measurement_scale=planner.measurement_scale(
+                    int(request.kwargs["neighbor_distance"])
+                ),
+            )
+
+        def rows(self) -> MeasurementSparseColumnarRows:
+            source_rows = self.results
+            source_fields = {
+                field_spec.name: field_spec for field_spec in source_rows.fields
+            }
+            axis_names = MeasurementRowAxisField.field_names()
+            feature_fields = tuple(
+                field_spec
+                for field_spec in source_rows.fields
+                if field_spec.name not in axis_names
+            )
+            projected_feature_names = {
+                field_spec.name: self.module_type.measurement_feature_name(
+                    field_spec.name,
+                    self.measurement_scale,
+                )
+                for field_spec in feature_fields
+            }
+            projected_rows: list[dict[str, object]] = []
+            projected_fields = (
+                source_fields[MeasurementRowAxisField.SLICE_INDEX.value],
+                source_fields[MeasurementRowAxisField.OBJECT_ID.value],
+                *(
+                    FieldSpec(
+                        projected_feature_names[field_spec.name],
+                        field_spec.dtype,
+                        required=False,
+                    )
+                    for field_spec in feature_fields
+                ),
+            )
+            for source_row in source_rows.iter_row_mappings():
+                scale = source_row[MeasurementRowAxisField.SCALE.value]
+                if scale != self.measurement_scale:
+                    raise ValueError(
+                        "MeasureObjectNeighbors row scale does not match its "
+                        f"invocation contract: {scale!r} != "
+                        f"{self.measurement_scale!r}."
+                    )
+                projected_row = {
+                    MeasurementRowAxisField.SLICE_INDEX.value: source_row[
+                        MeasurementRowAxisField.SLICE_INDEX.value
+                    ],
+                    MeasurementRowAxisField.OBJECT_ID.value: source_row[
+                        MeasurementRowAxisField.OBJECT_ID.value
+                    ],
+                }
+                for field_spec in feature_fields:
+                    feature_name = projected_feature_names[field_spec.name]
+                    projected_row[feature_name] = source_row[field_spec.name]
+                projected_rows.append(projected_row)
+            return MeasurementSparseColumnarRows.from_rows(
+                projected_rows,
+                fields=projected_fields,
+                declared_object_measurement_domain_covered=True,
+                object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
+            )
 
 

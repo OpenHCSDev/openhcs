@@ -6,8 +6,6 @@ from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
-from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.processing_contracts import (
     Pure2DContract,
@@ -42,7 +40,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
-    optional_setting_value,
     setting_values,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -53,6 +50,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
+from openhcs.processing.backends.cellprofiler.image_processing.flip_and_rotate import MeasurementOutputRelationsMixin
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     MinDistanceIntensityFieldsMixin,
 )
@@ -222,6 +220,7 @@ def find_maxima_with_mask(
 
 
 class FindMaximaModule(
+    MeasurementOutputRelationsMixin,
     StandardImageInputOutputSettingsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
@@ -324,33 +323,6 @@ class FindMaximaModule(
             module,
             contract=contract,
             source_bindings=source_bindings,
-        )
-
-    @classmethod
-    def measurement_output_relations(
-        cls,
-        module,
-        *,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
-    ):
-        """Declare the maxima image as the diagnostic measurement subject."""
-
-        inherited = super().measurement_output_relations(
-            module,
-            invocation_key=invocation_key,
-            step_context=step_context,
-            artifact_inputs=artifact_inputs,
-        )
-        output_name = optional_setting_value(module, cls.output_image_setting)
-        if output_name is None:
-            return inherited
-        return (
-            *inherited,
-            ImageMeasurementSubjectRelation(
-                source=ArtifactSpec.output(output_name, ImageArtifactType).ref()
-            ),
         )
 
 

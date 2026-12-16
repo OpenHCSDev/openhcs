@@ -52,11 +52,14 @@ class _AlignShiftFieldRole(str, Enum):
     IMAGE_OUTPUT_INDEX = "image_output_index"
 
 
-class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
-    """Declares Align measurement rows on the module MRO."""
 
+
+class AlignModule(FieldDerivedMeasurementFeatureModule, AlignModuleContractMixin):
     measurement_feature_family = "Align"
     measurement_feature_token_aliases = (("shift", "shift"),)
+    module_name = "Align"
+    function_name = "align"
+    group_by_role = TileAxis
 
     class MeasurementFeature(RuntimeMeasurementFeature):
         """Shift features emitted from producer-annotated Align result fields."""
@@ -149,15 +152,6 @@ class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule
                 records,
                 fields=fields,
             )
-
-
-class AlignModule(
-    AlignOutputMeasurementRecordRowsMixin,
-    AlignModuleContractMixin,
-):
-    module_name = "Align"
-    function_name = "align"
-    group_by_role = TileAxis
 
 
 AlignAdditionalModes = tuple[AlignModule.AdditionalMode, ...]

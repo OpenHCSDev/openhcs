@@ -33,7 +33,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PreservesMainFlowOutputModule,
     StandardImageInputOutputSettingsMixin,
 )
-from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -169,27 +168,9 @@ class CalculationScope(Enum):
         ]
         return np.mean(np.stack(averaged_inputs, axis=0), axis=0)
 
-class IlluminationCalculationScopeExecutionModePolicy(CellProfilerModuleCallableABI):
-    """Run all-image illumination calculation once over the full image stack."""
-
-    @classmethod
-    def execution_mode(
-        cls,
-        default: type[ImagePayloadExecutionMode],
-        *,
-        image: RuntimeCallableArgument,
-        kwargs: RuntimeCallableKwargs,
-        variable_components: tuple[type[Axis], ...],
-    ) -> type[ImagePayloadExecutionMode]:
-        del cls, image, variable_components
-        scope = kwargs.get("calculation_scope", CalculationScope.EACH)
-        if scope.uses_all_images:
-            return FullStackExecution
-        return default
 
 class CorrectIlluminationCalculateModule(
     StandardImageInputOutputSettingsMixin,
-    IlluminationCalculationScopeExecutionModePolicy,
     PreservesMainFlowOutputModule,
 ):
     module_name = "CorrectIlluminationCalculate"
@@ -368,6 +349,21 @@ class CorrectIlluminationCalculateModule(
             else SourceStackLineageSourceRelation
         )
         return (relation_type(source=image_inputs[0].ref()),)
+
+    @classmethod
+    def execution_mode(
+        cls,
+        default: type[ImagePayloadExecutionMode],
+        *,
+        image: RuntimeCallableArgument,
+        kwargs: RuntimeCallableKwargs,
+        variable_components: tuple[type[Axis], ...],
+    ) -> type[ImagePayloadExecutionMode]:
+        del cls, image, variable_components
+        scope = kwargs.get("calculation_scope", CalculationScope.EACH)
+        if scope.uses_all_images:
+            return FullStackExecution
+        return default
 ROBUST_FACTOR = 0.02
 logger = logging.getLogger(__name__)
 
