@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import PurePosixPath
@@ -151,28 +152,65 @@ class SaveImagesFileFormat(CellProfilerLiteralEnumMixin, str, Enum):
     JPEG = ".jpeg"
     HDF5 = ".h5"
 
+def _bit_depth_native(data: np.ndarray) -> np.ndarray:
+    return data
+
+
+def _bit_depth_uint8(data: np.ndarray) -> np.ndarray:
+    return ImagePayloadUint8Strategy.for_dtype(data.dtype).prepare(data)
+
+
+def _image_payload_as_uint16(payload: object) -> np.ndarray:
+    array = np.asarray(payload)
+    if array.dtype == np.uint16:
+        return array
+    if array.dtype == np.bool_:
+        return array.astype(np.uint16) * np.uint16(65535)
+    if np.issubdtype(array.dtype, np.integer):
+        minimum = int(array.min(initial=0))
+        maximum = int(array.max(initial=0))
+        if minimum >= 0 and maximum <= 1:
+            converted = array.astype(np.uint16, copy=False)
+            converted *= np.uint16(65535)
+            return converted
+        if minimum >= 0 and maximum <= np.iinfo(np.uint16).max:
+            return array.astype(np.uint16, copy=False)
+        return np.clip(array, 0, np.iinfo(np.uint16).max).astype(np.uint16)
+    values = array.astype(np.float64, copy=False)
+    finite = values[np.isfinite(values)]
+    if finite.size == 0 or (float(finite.min()) >= 0.0 and float(finite.max()) <= 1.0):
+        values = values * 65535.0
+    sanitized = np.nan_to_num(values, nan=0.0, posinf=65535.0, neginf=0.0)
+    return np.rint(np.clip(sanitized, 0.0, 65535.0)).astype(np.uint16)
+
+
+def _bit_depth_float32(data: np.ndarray) -> np.ndarray:
+    return data.astype(np.float32, copy=False)
+
+
 class SaveImagesBitDepth(CellProfilerLiteralEnumMixin, str, Enum):
     """Pixel conversion performed on the materialized SaveImages copy."""
 
-    NATIVE = "native"
-    UINT8 = "uint8"
-    UINT16 = "uint16"
-    FLOAT32 = "float32"
+    _convert_pixels: Callable[[np.ndarray], np.ndarray]
+
+    def __new__(
+        cls, value: str, converter: Callable[[np.ndarray], np.ndarray]
+    ) -> SaveImagesBitDepth:
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._convert_pixels = converter
+        return obj
+
+    NATIVE = ("native", _bit_depth_native)
+    UINT8 = ("uint8", _bit_depth_uint8)
+    UINT16 = ("uint16", _image_payload_as_uint16)
+    FLOAT32 = ("float32", _bit_depth_float32)
 
     def convert(self, payload: RuntimeArrayData) -> RuntimeArrayData:
         """Return a converted payload while retaining image provenance."""
 
         payload = ImagePayload.of(payload)
-        data = np.asarray(payload.data)
-        if self is SaveImagesBitDepth.NATIVE:
-            converted = data
-        elif self is SaveImagesBitDepth.UINT8:
-            converted = ImagePayloadUint8Strategy.for_dtype(data.dtype).prepare(data)
-        elif self is SaveImagesBitDepth.UINT16:
-            converted = _image_payload_as_uint16(data)
-        else:
-            converted = data.astype(np.float32, copy=False)
-        return payload.with_pixels(converted)
+        return payload.with_pixels(self._convert_pixels(np.asarray(payload.data)))
 
 class SaveImagesWhen(CellProfilerLiteralEnumMixin, str, Enum):
     """Cycle selection declared by a SaveImages module."""
@@ -268,30 +306,6 @@ def _relative_template(directory: str, filename: str) -> str:
     if not filename:
         raise ValueError("SaveImages filename cannot be empty.")
     return filename if not directory else str(PurePosixPath(directory) / filename)
-
-def _image_payload_as_uint16(payload: object) -> np.ndarray:
-    array = np.asarray(payload)
-    if array.dtype == np.uint16:
-        return array
-    if array.dtype == np.bool_:
-        return array.astype(np.uint16) * np.uint16(65535)
-    if np.issubdtype(array.dtype, np.integer):
-        minimum = int(array.min(initial=0))
-        maximum = int(array.max(initial=0))
-        if minimum >= 0 and maximum <= 1:
-            converted = array.astype(np.uint16, copy=False)
-            converted *= np.uint16(65535)
-            return converted
-        if minimum >= 0 and maximum <= np.iinfo(np.uint16).max:
-            return array.astype(np.uint16, copy=False)
-        return np.clip(array, 0, np.iinfo(np.uint16).max).astype(np.uint16)
-    values = array.astype(np.float64, copy=False)
-    finite = values[np.isfinite(values)]
-    if finite.size == 0 or (float(finite.min()) >= 0.0 and float(finite.max()) <= 1.0):
-        values = values * 65535.0
-    sanitized = np.nan_to_num(values, nan=0.0, posinf=65535.0, neginf=0.0)
-    return np.rint(np.clip(sanitized, 0.0, 65535.0)).astype(np.uint16)
-
 
 
 class SaveImagesRecordedMeasurementFeature(str, Enum):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from abc import ABC, abstractmethod
 from functools import partial
 from pathlib import Path
@@ -507,125 +507,157 @@ def _imagej_position_to_index(position: int) -> int:
     """Project ImageJ's positive 1-based positions to native 0-based indices."""
     return position - 1 if position > 0 else 0
 
+def _rectangle_shape_to_roi(
+    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
+) -> ImagejRoi:
+    if ys[0] == ys[1] or xs[0] == xs[1]:
+        # not rotated
+        y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+        x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+        roi = ImagejRoi.frompoints(
+            np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.RECT
+        roi.y1 = roi.yd = y0
+        roi.x1 = roi.xd = x0
+        roi.y2 = y1
+        roi.x2 = x1
+        roi.widthd = x1 - x0
+        roi.heightd = y1 - y0
+    else:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.FREEHAND
+        roi.subtype = ROI_SUBTYPE.ROTATED_RECT
+        roi.x1 = xs[1:3].mean()
+        roi.y1 = ys[1:3].mean()
+        roi.x2 = xs[:4:3].mean()
+        roi.y2 = ys[:4:3].mean()
+        width = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2)
+        (
+            roi.arrow_style_or_aspect_ratio,
+            roi.arrow_head_size,
+            roi.rounded_rect_arc_size,
+        ) = encode_rotated_roi_width(width, roi.byteorder)
+    return roi
+
+
+def _line_shape_to_roi(
+    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
+) -> ImagejRoi:
+    roi = ImagejRoi.frompoints(
+        np.stack([xs, ys], axis=1),
+        name=shape.name,
+        **_get_multidim_kwargs(shape),
+    )
+    roi.x1 = xs[0]
+    roi.y1 = ys[0]
+    roi.x2 = xs[1]
+    roi.y2 = ys[1]
+    roi.roitype = ROI_TYPE.LINE
+    return roi
+
+
+def _path_shape_to_roi(
+    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
+) -> ImagejRoi:
+    roi = ImagejRoi.frompoints(
+        np.stack([xs, ys], axis=1),
+        name=shape.name,
+        **_get_multidim_kwargs(shape),
+    )
+    roi.roitype = ROI_TYPE.POLYLINE
+    return roi
+
+
+def _polygon_shape_to_roi(
+    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
+) -> ImagejRoi:
+    roi = ImagejRoi.frompoints(
+        np.stack([xs, ys], axis=1),
+        name=shape.name,
+        **_get_multidim_kwargs(shape),
+    )
+    roi.roitype = ROI_TYPE.POLYGON
+    return roi
+
+
+def _ellipse_shape_to_roi(
+    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
+) -> ImagejRoi:
+    if ys[0] == ys[1] or xs[0] == xs[1]:
+        # not rotated
+        y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+        x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+        roi = ImagejRoi.frompoints(
+            np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.OVAL
+        roi.y1 = roi.yd = y0
+        roi.x1 = roi.xd = x0
+        roi.y2 = y1
+        roi.x2 = x1
+        roi.widthd = x1 - x0
+        roi.heightd = y1 - y0
+    else:
+        b = np.sqrt((xs[0] - xs[1]) ** 2 + (ys[0] - ys[1]) ** 2) / 2
+        a = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2) / 2
+        phi = -np.arctan2(ys[1] - ys[2], xs[1] - xs[2])
+        ts = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+        x1 = xs[:2].mean()
+        y1 = ys[:2].mean()
+        x2 = xs[2:4].mean()
+        y2 = ys[2:4].mean()
+        center = np.array([(x1 + x2) / 2, (y1 + y2) / 2])
+        xsamples = (
+            a * np.cos(ts) * np.cos(phi) - b * np.sin(ts) * np.sin(phi) + center[0]
+        )
+        ysamples = (
+            a * np.cos(ts) * np.sin(phi) + b * np.sin(ts) * np.cos(phi) + center[1]
+        )
+        roi = ImagejRoi.frompoints(
+            np.stack([xsamples, ysamples], axis=1),
+            name=shape.name,
+            **_get_multidim_kwargs(shape),
+        )
+        roi.roitype = ROI_TYPE.FREEHAND
+        roi.subtype = ROI_SUBTYPE.ELLIPSE
+        roi.x1 = x1
+        roi.y1 = y1
+        roi.x2 = x2
+        roi.y2 = y2
+        (
+            roi.arrow_style_or_aspect_ratio,
+            roi.arrow_head_size,
+            roi.rounded_rect_arc_size,
+        ) = encode_rotated_roi_width(b / a, roi.byteorder)
+    return roi
+
+
+_SHAPE_TO_ROI_CONVERTERS: dict[
+    ShapeType, Callable[[RoiTuple, NDArray[np.number], NDArray[np.number]], ImagejRoi]
+] = {
+    ShapeType.RECTANGLE: _rectangle_shape_to_roi,
+    ShapeType.LINE: _line_shape_to_roi,
+    ShapeType.PATH: _path_shape_to_roi,
+    ShapeType.POLYGON: _polygon_shape_to_roi,
+    ShapeType.ELLIPSE: _ellipse_shape_to_roi,
+}
+
+
 def shape_to_roi(shape: RoiTuple) -> ImagejRoi:
     """Convert a shape to an ImageJ ROI."""
-    ys = shape.data[:, -2]
-    xs = shape.data[:, -1]
-    if shape.shape_type is ShapeType.RECTANGLE:
-        if ys[0] == ys[1] or xs[0] == xs[1]:
-            # not rotated
-            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
-            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
-            roi = ImagejRoi.frompoints(
-                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
-                name=shape.name,
-                **_get_multidim_kwargs(shape),
-            )
-            roi.roitype = ROI_TYPE.RECT
-            roi.y1 = roi.yd = y0
-            roi.x1 = roi.xd = x0
-            roi.y2 = y1
-            roi.x2 = x1
-            roi.widthd = x1 - x0
-            roi.heightd = y1 - y0
-        else:
-            roi = ImagejRoi.frompoints(
-                np.stack([xs, ys], axis=1),
-                name=shape.name,
-                **_get_multidim_kwargs(shape),
-            )
-            roi.roitype = ROI_TYPE.FREEHAND
-            roi.subtype = ROI_SUBTYPE.ROTATED_RECT
-            roi.x1 = xs[1:3].mean()
-            roi.y1 = ys[1:3].mean()
-            roi.x2 = xs[:4:3].mean()
-            roi.y2 = ys[:4:3].mean()
-            width = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2)
-            (
-                roi.arrow_style_or_aspect_ratio,
-                roi.arrow_head_size,
-                roi.rounded_rect_arc_size,
-            ) = encode_rotated_roi_width(width, roi.byteorder)
-        return roi
-    elif shape.shape_type is ShapeType.LINE:
-        roi = ImagejRoi.frompoints(
-            np.stack([xs, ys], axis=1),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.x1 = xs[0]
-        roi.y1 = ys[0]
-        roi.x2 = xs[1]
-        roi.y2 = ys[1]
-        roi.roitype = ROI_TYPE.LINE
-        return roi
-    elif shape.shape_type is ShapeType.PATH:
-        roi = ImagejRoi.frompoints(
-            np.stack([xs, ys], axis=1),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.POLYLINE
-        return roi
-    elif shape.shape_type is ShapeType.POLYGON:
-        roi = ImagejRoi.frompoints(
-            np.stack([xs, ys], axis=1),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.POLYGON
-        return roi
-    elif shape.shape_type is ShapeType.ELLIPSE:
-        if ys[0] == ys[1] or xs[0] == xs[1]:
-            # not rotated
-            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
-            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
-            roi = ImagejRoi.frompoints(
-                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
-                name=shape.name,
-                **_get_multidim_kwargs(shape),
-            )
-            roi.roitype = ROI_TYPE.OVAL
-            roi.y1 = roi.yd = y0
-            roi.x1 = roi.xd = x0
-            roi.y2 = y1
-            roi.x2 = x1
-            roi.widthd = x1 - x0
-            roi.heightd = y1 - y0
-        else:
-            b = np.sqrt((xs[0] - xs[1]) ** 2 + (ys[0] - ys[1]) ** 2) / 2
-            a = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2) / 2
-            phi = -np.arctan2(ys[1] - ys[2], xs[1] - xs[2])
-            ts = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-            x1 = xs[:2].mean()
-            y1 = ys[:2].mean()
-            x2 = xs[2:4].mean()
-            y2 = ys[2:4].mean()
-            center = np.array([(x1 + x2) / 2, (y1 + y2) / 2])
-            xsamples = (
-                a * np.cos(ts) * np.cos(phi) - b * np.sin(ts) * np.sin(phi) + center[0]
-            )
-            ysamples = (
-                a * np.cos(ts) * np.sin(phi) + b * np.sin(ts) * np.cos(phi) + center[1]
-            )
-            roi = ImagejRoi.frompoints(
-                np.stack([xsamples, ysamples], axis=1),
-                name=shape.name,
-                **_get_multidim_kwargs(shape),
-            )
-            roi.roitype = ROI_TYPE.FREEHAND
-            roi.subtype = ROI_SUBTYPE.ELLIPSE
-            roi.x1 = x1
-            roi.y1 = y1
-            roi.x2 = x2
-            roi.y2 = y2
-            (
-                roi.arrow_style_or_aspect_ratio,
-                roi.arrow_head_size,
-                roi.rounded_rect_arc_size,
-            ) = encode_rotated_roi_width(b / a, roi.byteorder)
-        return roi
-    raise ValueError(f"Unsupported shape type: {shape.shape_type}")
+    converter = _SHAPE_TO_ROI_CONVERTERS.get(shape.shape_type)
+    if converter is None:
+        raise ValueError(f"Unsupported shape type: {shape.shape_type}")
+    return converter(shape, shape.data[:, -1], shape.data[:, -2])
 
 def _get_coords(ijroi: ImagejRoi) -> NDArray[np.number]:
     if ijroi.subpixelresolution:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -9,13 +10,72 @@ import numpy as np
 from openhcs.utils.skan_runtime import SKAN_RUNTIME
 
 
+def _render_skeleton_2d(
+    slice_image: np.ndarray, slice_binary: np.ndarray, slice_skeleton: np.ndarray
+) -> np.ndarray:
+    return slice_skeleton.astype(np.uint8) * 255
+
+
+def _render_skeleton_overlay_2d(
+    slice_image: np.ndarray, slice_binary: np.ndarray, slice_skeleton: np.ndarray
+) -> np.ndarray:
+    output = slice_image.copy()
+    if slice_skeleton.any():
+        output[slice_skeleton] = slice_image.max()
+    return output
+
+
+def _render_original_2d(
+    slice_image: np.ndarray, slice_binary: np.ndarray, slice_skeleton: np.ndarray
+) -> np.ndarray:
+    return slice_image.copy()
+
+
+def _render_composite_2d(
+    slice_image: np.ndarray, slice_binary: np.ndarray, slice_skeleton: np.ndarray
+) -> np.ndarray:
+    y, x = slice_image.shape
+    composite = np.zeros((y, x * 3), dtype=slice_image.dtype)
+    composite[:, :x] = slice_image
+    binary_scaled = (slice_binary.astype(np.float32) * slice_image.max()).astype(
+        slice_image.dtype
+    )
+    composite[:, x : 2 * x] = binary_scaled
+    skeleton_scaled = (slice_skeleton.astype(np.float32) * slice_image.max()).astype(
+        slice_image.dtype
+    )
+    composite[:, 2 * x : 3 * x] = skeleton_scaled
+    return composite
+
+
 class OutputMode(Enum):
     """Output array format options."""
 
-    SKELETON = "skeleton"
-    SKELETON_OVERLAY = "skeleton_overlay"
-    ORIGINAL = "original"
-    COMPOSITE = "composite"
+    _render: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]
+
+    def __new__(
+        cls,
+        value: str,
+        renderer: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray],
+    ) -> OutputMode:
+        obj = object.__new__(cls)
+        obj._value_ = value
+        obj._render = renderer
+        return obj
+
+    SKELETON = ("skeleton", _render_skeleton_2d)
+    SKELETON_OVERLAY = ("skeleton_overlay", _render_skeleton_overlay_2d)
+    ORIGINAL = ("original", _render_original_2d)
+    COMPOSITE = ("composite", _render_composite_2d)
+
+    def render_2d(
+        self,
+        slice_image: np.ndarray,
+        slice_binary: np.ndarray,
+        slice_skeleton: np.ndarray,
+    ) -> np.ndarray:
+        """Generate 2D output array for this visualization mode."""
+        return self._render(slice_image, slice_binary, slice_skeleton)
 
 
 @dataclass(frozen=True)
@@ -48,51 +108,6 @@ class AxonAnalysisSummary:
     intensity_max: float
     processing_timestamp: str
     skan_version: str
-
-
-def _create_output_array_2d(slice_image, slice_binary, slice_skeleton, output_mode):
-    """Generate 2D output array based on specified mode."""
-
-    if output_mode == OutputMode.SKELETON:
-        # Return binary skeleton
-        return slice_skeleton.astype(np.uint8) * 255
-
-    elif output_mode == OutputMode.SKELETON_OVERLAY:
-        # Overlay skeleton on original image
-        output = slice_image.copy()
-        # Highlight skeleton pixels with maximum intensity
-        if slice_skeleton.any():
-            output[slice_skeleton] = slice_image.max()
-        return output
-
-    elif output_mode == OutputMode.ORIGINAL:
-        # Return original unchanged
-        return slice_image.copy()
-
-    elif output_mode == OutputMode.COMPOSITE:
-        # Side-by-side: original | binary | skeleton
-        y, x = slice_image.shape
-        composite = np.zeros((y, x * 3), dtype=slice_image.dtype)
-
-        # Original image
-        composite[:, :x] = slice_image
-
-        # Binary segmentation (scaled to match original intensity range)
-        binary_scaled = (slice_binary.astype(np.float32) * slice_image.max()).astype(
-            slice_image.dtype
-        )
-        composite[:, x : 2 * x] = binary_scaled
-
-        # Skeleton (scaled to match original intensity range)
-        skeleton_scaled = (
-            slice_skeleton.astype(np.float32) * slice_image.max()
-        ).astype(slice_image.dtype)
-        composite[:, 2 * x : 3 * x] = skeleton_scaled
-
-        return composite
-
-    else:
-        raise ValueError(f"Unknown output_mode: {output_mode}")
 
 
 def _compile_analysis_summary(

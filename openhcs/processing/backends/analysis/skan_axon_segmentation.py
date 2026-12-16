@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from enum import Enum
 from typing import Tuple
 
@@ -19,61 +20,90 @@ from skimage.measure import label
 logger = logging.getLogger(__name__)
 
 
+def _segment_otsu(
+    image_stack: np.ndarray, threshold_value: float | None
+) -> np.ndarray:
+    threshold = filters.threshold_otsu(image_stack)
+    binary_stack = image_stack > threshold
+    logger.debug(f"Otsu threshold: {threshold}")
+    return binary_stack
+
+
+def _segment_manual(
+    image_stack: np.ndarray, threshold_value: float | None
+) -> np.ndarray:
+    if threshold_value is None:
+        raise ValueError("threshold_value required when threshold_method=MANUAL")
+    binary_stack = image_stack > threshold_value
+    logger.debug(f"Manual threshold: {threshold_value}")
+    return binary_stack
+
+
+def _segment_adaptive(
+    image_stack: np.ndarray, threshold_value: float | None
+) -> np.ndarray:
+    binary_stack = np.zeros_like(image_stack, dtype=bool)
+    for z in range(image_stack.shape[0]):
+        if image_stack[z].max() > 0:
+            threshold = filters.threshold_local(image_stack[z], block_size=51)
+            binary_stack[z] = image_stack[z] > threshold
+    logger.debug("Applied adaptive thresholding slice-by-slice")
+    return binary_stack
+
+
 class ThresholdMethod(Enum):
     """Segmentation methods for axon detection."""
 
-    OTSU = "otsu"
-    MANUAL = "manual"
-    ADAPTIVE = "adaptive"
+    _segment: Callable[[np.ndarray, float | None], np.ndarray]
+    requires_threshold_value: bool
+
+    def __new__(
+        cls,
+        value: str,
+        segmenter: Callable[[np.ndarray, float | None], np.ndarray],
+        requires_threshold_value: bool = False,
+    ) -> ThresholdMethod:
+        obj = object.__new__(cls)
+        obj._value_ = value
+        obj._segment = segmenter
+        obj.requires_threshold_value = requires_threshold_value
+        return obj
+
+    OTSU = ("otsu", _segment_otsu, False)
+    MANUAL = ("manual", _segment_manual, True)
+    ADAPTIVE = ("adaptive", _segment_adaptive, False)
+
+    def validate_threshold_value(self, threshold_value: float | None) -> None:
+        if self.requires_threshold_value and threshold_value is None:
+            raise ValueError("threshold_value required when threshold_method=MANUAL")
+
+    def segment(
+        self, image_stack: np.ndarray, threshold_value: float | None = None
+    ) -> np.ndarray:
+        """Segment axons from grayscale image using this thresholding method."""
+        return self._segment(image_stack, threshold_value)
 
 
 class ImageEdge(Enum):
     """Image boundary selection for edge-touching object filtering."""
 
-    LEFT = "left"
-    RIGHT = "right"
-    TOP = "top"
-    BOTTOM = "bottom"
+    _edge_slice: tuple[int | slice, int | slice]
+
+    def __new__(
+        cls, value: str, edge_slice: tuple[int | slice, int | slice]
+    ) -> ImageEdge:
+        obj = object.__new__(cls)
+        obj._value_ = value
+        obj._edge_slice = edge_slice
+        return obj
+
+    LEFT = ("left", (slice(None), 0))
+    RIGHT = ("right", (slice(None), -1))
+    TOP = ("top", (0, slice(None)))
+    BOTTOM = ("bottom", (-1, slice(None)))
 
     def edge_labels(self, labeled: np.ndarray) -> np.ndarray:
-        if self is ImageEdge.LEFT:
-            return labeled[:, 0]
-        elif self is ImageEdge.RIGHT:
-            return labeled[:, -1]
-        elif self is ImageEdge.TOP:
-            return labeled[0, :]
-        else:
-            return labeled[-1, :]
-
-
-# Helper functions for segmentation and preprocessing
-def _segment_axons(image_stack, threshold_method, threshold_value):
-    """Segment axons from grayscale image."""
-
-    if threshold_method == ThresholdMethod.OTSU:
-        # Global Otsu thresholding
-        threshold = filters.threshold_otsu(image_stack)
-        binary_stack = image_stack > threshold
-        logger.debug(f"Otsu threshold: {threshold}")
-
-    elif threshold_method == ThresholdMethod.MANUAL:
-        # Manual threshold (threshold_value already validated)
-        binary_stack = image_stack > threshold_value
-        logger.debug(f"Manual threshold: {threshold_value}")
-
-    elif threshold_method == ThresholdMethod.ADAPTIVE:
-        # Slice-by-slice adaptive thresholding
-        binary_stack = np.zeros_like(image_stack, dtype=bool)
-        for z in range(image_stack.shape[0]):
-            if image_stack[z].max() > 0:  # Skip empty slices
-                threshold = filters.threshold_local(image_stack[z], block_size=51)
-                binary_stack[z] = image_stack[z] > threshold
-        logger.debug("Applied adaptive thresholding slice-by-slice")
-
-    else:
-        raise ValueError(f"Unknown threshold_method: {threshold_method}")
-
-    return binary_stack
+        return labeled[self._edge_slice]
 
 
 def _remove_small_objects(binary_stack, min_size):
