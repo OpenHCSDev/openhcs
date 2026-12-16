@@ -95,30 +95,610 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.tracking_numba_backend import (
-    ObjectTrackingBackendStrategy,
-    TrackingFrameRequest,
-)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderSelectionInput,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_display import (
     TrackingDisplayMode,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.tracking_results import (
-    TrackingFrameResult,
-    TrackingFrameResults,
-    TrackingImageMeasurement,
-    TrackingObjectMeasurement,
-    TrackObjectsResult,
-    _label_frames,
-    _tracking_object_rows,
-    _TrackingObjectState,
-)
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
+
+from dataclasses import replace
+from typing import Annotated, NamedTuple
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowValueField,
+)
+from arraypipe.object_labels.object_label_storage import object_label_dense_array
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
+from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
+
+from arraypipe.object_labels.object_label_storage import dense_label_centers_2d_numba
+from arraypipe.util.numba_runtime import njit
+from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    CellProfilerBackendStrategyMixin,
+    NumbaNumpyDefaultBackend,
+)
+
+@dataclass(frozen=True, slots=True)
+class TrackingFrameRequest:
+    """Shared per-frame TrackObjects inputs."""
+
+    current_labels: np.ndarray
+    old_labels: np.ndarray | None
+    old_object_numbers: np.ndarray
+    max_object_number: int
+    pixel_radius: int
+
+    def for_request_reverse_relationship_pairs(self) -> tuple[tuple[int, int], ...]:
+        """Handle request presence for OverlapTrackObjectsMethodStrategy._reverse_relationship_pairs."""
+        if self.old_labels is None:
+            return ()
+        old_labels = np.asarray(self.old_labels, dtype=np.int32)
+        current_labels = np.asarray(self.current_labels, dtype=np.int32)
+        old_count = int(old_labels.max()) if old_labels.size else 0
+        current_count = int(current_labels.max()) if current_labels.size else 0
+        if old_count == 0 or current_count == 0:
+            return ()
+        overlap = np.zeros((old_count + 1, current_count + 1), dtype=np.int64)
+        mask = (old_labels > 0) & (current_labels > 0)
+        np.add.at(overlap, (old_labels[mask], current_labels[mask]), 1)
+        pairs: list[tuple[int, int]] = []
+        for old_id in range(1, old_count + 1):
+            current_id = int(np.argmax(overlap[old_id]))
+            if current_id > 0 and overlap[old_id, current_id] > 0:
+                pairs.append((old_id, current_id))
+        return tuple(pairs)
+
+    def distance_reverse_relationship_pairs(self, backend: ObjectTrackingBackendStrategy) -> tuple[tuple[int, int], ...]:
+        """Handle request presence for DistanceTrackObjectsMethodStrategy._reverse_relationship_pairs."""
+        if self.old_labels is None:
+            return ()
+        old_y, old_x = backend.label_centers(np.asarray(self.old_labels))
+        current_y, current_x = backend.label_centers(np.asarray(self.current_labels))
+        if len(old_y) == 0 or len(current_y) == 0:
+            return ()
+        radius_squared = float(self.pixel_radius * self.pixel_radius)
+        pairs: list[tuple[int, int]] = []
+        for old_index, (old_row, old_column) in enumerate(zip(old_y, old_x, strict=True)):
+            distances_squared = (current_y - old_row) ** 2 + (current_x - old_column) ** 2
+            current_index = int(np.argmin(distances_squared))
+            if float(distances_squared[current_index]) <= radius_squared:
+                pairs.append((old_index + 1, current_index + 1))
+        return tuple(pairs)
+
+    def _build_kernel_frame(
+        self,
+        current: np.ndarray,
+        current_count: int,
+        old: np.ndarray,
+        old_count: int,
+    ) -> TrackingKernelFrame:
+        return TrackingKernelFrame(
+            current_labels=np.ascontiguousarray(current),
+            old_labels=np.ascontiguousarray(old),
+            old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64),
+            max_object_number=int(self.max_object_number),
+            current_count=current_count,
+            old_count=old_count,
+        )
+
+    def for_request_track_by_distance(
+        self, current_count, owner: ObjectTrackingBackendStrategy, current
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for ObjectTrackingBackendStrategy.track_by_distance."""
+        if self.old_labels is None or current_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        old = np.asarray(self.old_labels)
+        old_count = int(old.max()) if old.size else 0
+        if old_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        return _track_by_distance_numba(
+            self._build_kernel_frame(current, current_count, old, old_count),
+            int(self.pixel_radius),
+        )
+
+    def for_request_track_by_overlap(
+        self, current_count, owner: ObjectTrackingBackendStrategy, current
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for ObjectTrackingBackendStrategy.track_by_overlap."""
+        if self.old_labels is None or current_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        old = np.asarray(self.old_labels)
+        old_count = int(old.max()) if old.size else 0
+        if old_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        return _track_by_overlap_numba(
+            self._build_kernel_frame(current, current_count, old, old_count)
+        )
+
+class TrackingKernelFrame(NamedTuple):
+    """Numba-compatible dense-label state shared by tracking kernels."""
+
+    current_labels: np.ndarray
+    old_labels: np.ndarray
+    old_object_numbers: np.ndarray
+    max_object_number: int
+    current_count: int
+    old_count: int
+
+class ObjectTrackingBackendStrategy(
+    NumbaNumpyDefaultBackend,
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
+):
+    """Numba implementation of TrackObjects dense-label primitives."""
+
+    def prepare_backend(self) -> None:
+        current = np.array([[0, 1], [2, 2]], dtype=np.int32)
+        previous = np.array([[0, 1], [1, 0]], dtype=np.int32)
+        old_numbers = np.array([0, 1], dtype=np.int32)
+        self.label_centers(current)
+        request = TrackingFrameRequest(current, previous, old_numbers, 1, 5)
+        self.track_by_overlap(request)
+        self.track_by_distance(request)
+        self.overlap_transition_counts(
+            previous,
+            current,
+            old_numbers,
+            np.array([1, 2], dtype=np.int32),
+        )
+
+    def label_centers(self, labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        labels_array = np.asarray(labels)
+        label_count = int(labels_array.max()) if labels_array.size else 0
+        if label_count == 0:
+            return (np.array([], dtype=np.float64), np.array([], dtype=np.float64))
+        centers = dense_label_centers_2d_numba(np.ascontiguousarray(labels_array), label_count)
+        return (centers[1:, 0], centers[1:, 1])
+
+    def track_by_overlap(
+        self, request: TrackingFrameRequest
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        current = np.asarray(request.current_labels)
+        current_count = int(current.max()) if current.size else 0
+        return request.for_request_track_by_overlap(current_count, self, current)
+
+    def track_by_distance(
+        self, request: TrackingFrameRequest
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        current = np.asarray(request.current_labels)
+        current_count = int(current.max()) if current.size else 0
+        return request.for_request_track_by_distance(current_count, self, current)
+
+    def overlap_transition_counts(
+        self,
+        previous_labels: np.ndarray,
+        current_labels: np.ndarray,
+        previous_track_labels: np.ndarray,
+        current_track_labels: np.ndarray,
+    ) -> tuple[int, int]:
+        """Return exact CP-style lost/merged counts without a Python pixel scan."""
+
+        previous = np.asarray(previous_labels, dtype=int).ravel()
+        current = np.asarray(current_labels, dtype=int).ravel()
+        previous_object_ids = np.unique(previous[previous > 0])
+        current_object_ids = np.unique(current[current > 0])
+        if previous_object_ids.size == 0:
+            return (0, 0)
+        if current_object_ids.size == 0:
+            return (int(previous_object_ids.size), 0)
+
+        paired_size = min(previous.size, current.size)
+        paired_previous = previous[:paired_size]
+        paired_current = current[:paired_size]
+        overlap_mask = (paired_previous > 0) & (paired_current > 0)
+        overlap_pairs = np.unique(
+            np.column_stack(
+                (paired_previous[overlap_mask], paired_current[overlap_mask])
+            ),
+            axis=0,
+        )
+
+        previous_tracks = np.asarray(previous_track_labels, dtype=int).ravel()
+        current_tracks = np.asarray(current_track_labels, dtype=int).ravel()
+        current_tracks = np.unique(current_tracks[current_tracks > 0])
+        previous_object_tracks = np.zeros(previous_object_ids.size, dtype=int)
+        tracked_previous_mask = previous_object_ids <= previous_tracks.size
+        previous_object_tracks[tracked_previous_mask] = previous_tracks[
+            previous_object_ids[tracked_previous_mask] - 1
+        ]
+        overlapping_previous_ids = (
+            overlap_pairs[:, 0]
+            if overlap_pairs.size
+            else np.zeros(0, dtype=previous_object_ids.dtype)
+        )
+        lost_count = np.count_nonzero(
+            ~np.isin(previous_object_ids, overlapping_previous_ids)
+            & ~np.isin(previous_object_tracks, current_tracks)
+        )
+
+        if overlap_pairs.size == 0 or previous_tracks.size == 0:
+            return (int(lost_count), 0)
+        tracked_pair_mask = overlap_pairs[:, 0] <= previous_tracks.size
+        tracked_pairs = overlap_pairs[tracked_pair_mask]
+        pair_track_ids = previous_tracks[tracked_pairs[:, 0] - 1]
+        positive_track_mask = pair_track_ids > 0
+        current_track_pairs = np.unique(
+            np.column_stack(
+                (
+                    tracked_pairs[positive_track_mask, 1],
+                    pair_track_ids[positive_track_mask],
+                )
+            ),
+            axis=0,
+        )
+        if current_track_pairs.size == 0:
+            return (int(lost_count), 0)
+        _current_ids, distinct_track_counts = np.unique(
+            current_track_pairs[:, 0],
+            return_counts=True,
+        )
+        merge_count = np.count_nonzero(distinct_track_counts > 1)
+        return (int(lost_count), int(merge_count))
+
+    def _new_track_labels(
+        self, object_count: int, max_object_number: int
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        if object_count == 0:
+            return (
+                np.array([], dtype=int),
+                np.zeros(0, dtype=int),
+                np.zeros(0, dtype=int),
+                max_object_number,
+            )
+        new_labels = np.arange(1, object_count + 1, dtype=int) + max_object_number
+        return (
+            new_labels,
+            np.zeros(object_count, dtype=int),
+            np.zeros(object_count, dtype=int),
+            max_object_number + object_count,
+        )
+
+@njit(cache=True)
+def _track_by_overlap_numba(
+    frame: TrackingKernelFrame,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    overlap = np.zeros((frame.current_count + 1, frame.old_count + 1), dtype=np.int64)
+    height, width = frame.current_labels.shape
+    for y in range(height):
+        for x in range(width):
+            current_label = int(frame.current_labels[y, x])
+            old_label = int(frame.old_labels[y, x])
+            if (
+                current_label > 0
+                and current_label <= frame.current_count
+                and (old_label > 0)
+                and (old_label <= frame.old_count)
+            ):
+                overlap[current_label, old_label] += 1
+    new_labels = np.zeros(frame.current_count, dtype=np.int64)
+    parent_object_numbers = np.zeros(frame.current_count, dtype=np.int64)
+    parent_image_numbers = np.zeros(frame.current_count, dtype=np.int64)
+    max_object_number = frame.max_object_number
+    for current_index in range(frame.current_count):
+        current_label = current_index + 1
+        best_old = 0
+        best_overlap = 0
+        for old_label in range(1, frame.old_count + 1):
+            current_overlap = overlap[current_label, old_label]
+            if current_overlap > best_overlap:
+                best_overlap = current_overlap
+                best_old = old_label
+        if best_old > 0 and best_overlap > 0:
+            new_labels[current_index] = frame.old_object_numbers[best_old - 1]
+            parent_object_numbers[current_index] = best_old
+            parent_image_numbers[current_index] = 1
+        else:
+            max_object_number += 1
+            new_labels[current_index] = max_object_number
+    return (new_labels, parent_object_numbers, parent_image_numbers, max_object_number)
+
+@njit(cache=True)
+def _track_by_distance_numba(
+    frame: TrackingKernelFrame, pixel_radius: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    current_centers = dense_label_centers_2d_numba(frame.current_labels, frame.current_count)
+    old_centers = dense_label_centers_2d_numba(frame.old_labels, frame.old_count)
+    new_labels = np.zeros(frame.current_count, dtype=np.int64)
+    parent_object_numbers = np.zeros(frame.current_count, dtype=np.int64)
+    parent_image_numbers = np.zeros(frame.current_count, dtype=np.int64)
+    radius_squared = float(pixel_radius * pixel_radius)
+    max_object_number = frame.max_object_number
+    for current_index in range(frame.current_count):
+        current_label = current_index + 1
+        current_y = current_centers[current_label, 0]
+        current_x = current_centers[current_label, 1]
+        best_old = -1
+        best_distance_squared = float((pixel_radius + 1) * (pixel_radius + 1))
+        for old_index in range(frame.old_count):
+            old_label = old_index + 1
+            old_y = old_centers[old_label, 0]
+            old_x = old_centers[old_label, 1]
+            dy = current_y - old_y
+            dx = current_x - old_x
+            distance_squared = dy * dy + dx * dx
+            if distance_squared < best_distance_squared:
+                best_distance_squared = distance_squared
+                best_old = old_index
+        if best_old >= 0 and best_distance_squared <= radius_squared:
+            new_labels[current_index] = frame.old_object_numbers[best_old]
+            parent_object_numbers[current_index] = best_old + 1
+            parent_image_numbers[current_index] = 1
+        else:
+            max_object_number += 1
+            new_labels[current_index] = max_object_number
+    return (new_labels, parent_object_numbers, parent_image_numbers, max_object_number)
+
+
+TrackingObjectFrameKey = tuple[int, int]
+
+@dataclass(frozen=True, kw_only=True)
+class TrackingMeasurementRecord(MeasurementFeatureRecord):
+    """Shared TrackObjects measurement value-field, slice, and scale metadata."""
+
+    measurement_value_field: ClassVar[MeasurementRowValueField] = (
+        MeasurementRowValueField.MEASUREMENT_VALUE
+    )
+    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
+    scale: Annotated[int, MeasurementRowAxisField.SCALE]
+
+@dataclass(frozen=True, kw_only=True)
+class TrackingObjectLifetimeFields:
+    """Shared integrated distance and lifetime fields for tracked objects."""
+
+    __slots__ = ()
+    integrated_distance: float
+    lifetime: int
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TrackingObjectMeasurement(
+    TrackingObjectLifetimeFields,
+    TrackingMeasurementRecord,
+):
+    """Raw TrackObjects measurements before CP row projection."""
+
+    object_label: Annotated[int, MeasurementRowAxisField.OBJECT_LABEL]
+    displacement: float
+    distance_traveled: float
+    final_age: float
+    label: int
+    linearity: float
+    parent_image_number: int
+    parent_object_number: int
+    trajectory_x: float
+    trajectory_y: float
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TrackingImageMeasurement(TrackingMeasurementRecord):
+    """Raw TrackObjects image-level count measurements."""
+
+    new_object_count: int
+    lost_object_count: int
+    split_object_count: int
+    merged_object_count: int
+
+class TrackingFrameResult(NamedTuple):
+    """Completed frame measurements and their shared label-centroid domain."""
+
+    slice_index: int
+    object_rows: list[TrackingObjectMeasurement]
+    new_object_count: int
+    lost_object_count: int
+    split_count: int
+    merge_count: int
+    centers: tuple[np.ndarray, np.ndarray]
+
+TrackingFrameResults = list[TrackingFrameResult]
+
+@dataclass(frozen=True, slots=True)
+class TrackObjectsResult(RuntimeOutputBundle):
+    """Nominal TrackObjects result with its temporal CP relationship."""
+
+    output_image: RuntimeArrayData
+    parent_relationship: DirectedObjectRelationshipPayload
+    tracking_measurements: ConcatenatedColumnarRows
+
+    @classmethod
+    def from_frames(
+        cls,
+        *,
+        image: RuntimeArrayData,
+        labels: ObjectLabelValue,
+        frame_results: TrackingFrameResults,
+        measurement_scale: int,
+        parent_relationship: DirectedObjectRelationshipPayload,
+        save_color_coded_image: bool,
+        display_mode: TrackingDisplayMode,
+    ) -> TrackObjectsResult:
+        """Assemble the image and measurement ABI from completed tracking frames."""
+        _apply_final_age_measurements(frame_results)
+        object_measurements = []
+        image_measurements = []
+        for frame_result in frame_results:
+            object_measurements.extend(frame_result.object_rows)
+            image_measurements.append(
+                TrackingImageMeasurement(
+                    slice_index=frame_result.slice_index,
+                    scale=measurement_scale,
+                    new_object_count=frame_result.new_object_count,
+                    lost_object_count=frame_result.lost_object_count,
+                    split_object_count=frame_result.split_count,
+                    merged_object_count=frame_result.merge_count,
+                )
+            )
+        if np.asarray(image).ndim != 3:
+            raise ValueError("TrackObjects requires a declared 3-D timepoint stack.")
+        output_image = image
+        if save_color_coded_image:
+            rendered = np.stack(
+                tuple(
+                    display_mode.render_frame(
+                        frame,
+                        np.array(
+                            [row.label for row in frame_result.object_rows],
+                            dtype=np.int64,
+                        ),
+                        frame_result.centers,
+                    )
+                    for frame, frame_result in zip(
+                        _label_frames(labels), frame_results, strict=True
+                    )
+                )
+            )
+            normalized = normalize_cellprofiler_image_payload(rendered)
+            metadata = normalized.metadata.with_axis(ColourSampleAxisSpec(), -1).with_source_context_from(labels.metadata)
+            output_image = metadata.payload_with(normalized.data, None)
+        return cls(
+            output_image=output_image,
+            parent_relationship=parent_relationship,
+            tracking_measurements=ConcatenatedColumnarRows(
+                (
+                    DataclassMeasurementColumnarRows(
+                        tuple(object_measurements), row_type=TrackingObjectMeasurement
+                    ),
+                    DataclassMeasurementColumnarRows(
+                        tuple(image_measurements), row_type=TrackingImageMeasurement
+                    ),
+                )
+            ),
+        )
+
+    def as_runtime_tuple(
+        self,
+    ) -> tuple[
+        RuntimeArrayData,
+        DirectedObjectRelationshipPayload,
+        ConcatenatedColumnarRows,
+    ]:
+        """Lower to the canonical image, relationship, and measurement ABI."""
+
+        return (
+            self.output_image,
+            self.parent_relationship,
+            self.tracking_measurements,
+        )
+
+def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
+    if not isinstance(labels, ObjectLabelValue):
+        raise TypeError("TrackObjects requires a nominal ObjectLabelValue input.")
+    plane_count = labels.declared_plane_count()
+    if plane_count is None:
+        raise ValueError(
+            "TrackObjects requires object labels with a declared plane domain."
+        )
+    label_array = object_label_dense_array(labels, dtype=np.int32)
+    if label_array.ndim != 3 or label_array.shape[0] != plane_count:
+        raise ValueError(
+            "TrackObjects requires one dense 2-D label plane per declared timepoint; "
+            f"got shape {label_array.shape!r} for {plane_count} planes."
+        )
+    return label_array
+
+@dataclass(frozen=True, kw_only=True)
+class _TrackingObjectState(TrackingObjectLifetimeFields):
+    origin: tuple[float, float]
+    previous: tuple[float, float]
+
+def _tracking_object_rows(
+    centers: tuple[np.ndarray, np.ndarray],
+    *,
+    slice_index: int,
+    measurement_scale: int,
+    track_labels: np.ndarray,
+    parent_object_numbers: np.ndarray,
+    parent_image_numbers: np.ndarray,
+    previous_object_states: dict[int, _TrackingObjectState],
+) -> list[TrackingObjectMeasurement]:
+    y_centers, x_centers = centers
+    next_object_states: dict[int, _TrackingObjectState] = {}
+    rows: list[TrackingObjectMeasurement] = []
+    for object_index, track_label in enumerate(track_labels):
+        object_number = object_index + 1
+        track_id = int(track_label)
+        y = float(y_centers[object_index])
+        x = float(x_centers[object_index])
+        parent_object_number = int(parent_object_numbers[object_index])
+        previous_state = (
+            previous_object_states.get(parent_object_number)
+            if parent_object_number > 0
+            else None
+        )
+        if previous_state is None:
+            origin = (y, x)
+            previous = (y, x)
+            integrated_distance = 0.0
+            lifetime = 1
+        else:
+            origin = previous_state.origin
+            previous = previous_state.previous
+            integrated_distance = previous_state.integrated_distance
+            lifetime = previous_state.lifetime + 1
+        trajectory_y = y - float(previous[0])
+        trajectory_x = x - float(previous[1])
+        distance_traveled = float(np.hypot(trajectory_y, trajectory_x))
+        integrated_distance += distance_traveled
+        displacement = float(np.hypot(y - float(origin[0]), x - float(origin[1])))
+        linearity = (
+            displacement / integrated_distance
+            if integrated_distance > 0.0
+            else float("nan")
+        )
+        next_object_states[object_number] = _TrackingObjectState(
+            origin=origin,
+            previous=(y, x),
+            integrated_distance=integrated_distance,
+            lifetime=lifetime,
+        )
+        rows.append(
+            TrackingObjectMeasurement(
+                slice_index=slice_index,
+                object_label=object_number,
+                scale=measurement_scale,
+                displacement=displacement,
+                distance_traveled=distance_traveled,
+                final_age=float("nan"),
+                integrated_distance=integrated_distance,
+                label=track_id,
+                lifetime=lifetime,
+                linearity=linearity,
+                parent_image_number=int(parent_image_numbers[object_index]),
+                parent_object_number=int(parent_object_numbers[object_index]),
+                trajectory_x=trajectory_x,
+                trajectory_y=trajectory_y,
+            )
+        )
+    previous_object_states.clear()
+    previous_object_states.update(next_object_states)
+    return rows
+
+def _apply_final_age_measurements(frame_results: TrackingFrameResults) -> None:
+    labels_by_frame: dict[int, set[int]] = {}
+    object_values: dict[TrackingObjectFrameKey, tuple[int, int]] = {}
+    final_age_slots: dict[
+        TrackingObjectFrameKey, tuple[list[TrackingObjectMeasurement], int]
+    ] = {}
+    for frame_result in frame_results:
+        slice_index = frame_result.slice_index
+        for row_index, measurement in enumerate(frame_result.object_rows):
+            object_label = measurement.object_label
+            key = (slice_index, object_label)
+            track_label = int(float(measurement.label))
+            labels_by_frame.setdefault(slice_index, set()).add(track_label)
+            object_values[key] = (track_label, int(measurement.lifetime))
+            final_age_slots[key] = (frame_result.object_rows, row_index)
+    last_slice_index = frame_results[-1].slice_index if frame_results else 0
+    for (slice_index, object_label), (track_label, lifetime) in object_values.items():
+        next_labels = labels_by_frame.get(slice_index + 1, set())
+        if slice_index != last_slice_index and track_label in next_labels:
+            continue
+        rows, row_index = final_age_slots[slice_index, object_label]
+        rows[row_index] = replace(rows[row_index], final_age=int(lifetime))
+
 
 
 class TrackingMethod(Enum):

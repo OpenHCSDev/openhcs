@@ -91,11 +91,173 @@ from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
 )
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
-from openhcs.interop.cellprofiler.runtime.object_measurement_inputs import object_measurement_batch_group_key
-from openhcs.interop.cellprofiler.runtime.object_measurement_inputs import object_measurement_runtime_inputs
 from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from dataclasses import replace
 import time
+
+from collections.abc import Hashable
+from arraypipe.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
+from openhcs.interop.cellprofiler.runtime.profile_fields import (
+    dense_label_argument_stage_profile_fields,
+    object_label_stage_profile_fields,
+)
+
+def object_measurement_runtime_inputs(
+    *,
+    object_label_execution: type[ObjectLabelInputExecutionMode],
+    measurement_image: CellProfilerMeasurementImage,
+    object_spec: ArtifactSpec,
+    label_payload: RuntimeCallableArgument,
+    adapter: CellProfilerRuntimeAdapter,
+) -> tuple[
+    CellProfilerMeasurementImage,
+    RuntimeCallableArgument,
+    RuntimeCallableArgument,
+    type[ImagePayloadExecutionMode],
+    tuple[CellProfilerRuntimeProfileEvent, ...],
+    float,
+    float,
+]:
+    """Prepare image, labels, payload, and execution mode for object measurement."""
+    profile_enabled = runtime_profile_enabled()
+    profile_events: list[CellProfilerRuntimeProfileEvent] = []
+    label_payload_timer = RuntimeProfileTimer.start()
+    prepared_labels = measurement_image.prepare_object_labels(
+        label_payload,
+        plane_projector=adapter,
+    )
+    if profile_enabled:
+        profile_events.append(
+            object_label_stage_event(
+                "raw",
+                measurement_image,
+                object_spec,
+                prepared_labels.source_projected_payload,
+            )
+        )
+        profile_events.append(
+            dense_label_stage_event(
+                "measurement_image",
+                measurement_image,
+                object_spec,
+                prepared_labels.source_projected_labels,
+            )
+        )
+    label_payload_seconds = label_payload_timer.elapsed()
+
+    label_align_timer = RuntimeProfileTimer.start()
+    if profile_enabled:
+        profile_events.append(
+            dense_label_stage_event(
+                "source_projected_labels",
+                measurement_image,
+                object_spec,
+                prepared_labels.source_projected_labels,
+            )
+        )
+    aligned_measurement_image = prepared_labels.aligned_source
+    if not isinstance(aligned_measurement_image, CellProfilerMeasurementImage):
+        raise TypeError(
+            "CellProfiler object measurement preparation must preserve "
+            "CellProfilerMeasurementImage, got "
+            f"{type(aligned_measurement_image).__name__}."
+        )
+    measurement_labels = prepared_labels.measurement_labels
+    if profile_enabled:
+        profile_events.append(
+            dense_label_stage_event(
+                "final_labels",
+                measurement_image,
+                object_spec,
+                measurement_labels,
+            )
+        )
+    completion_label_payload = prepared_labels.completion_payload
+    if profile_enabled:
+        profile_events.append(
+            object_label_stage_event(
+                "completion_payload",
+                measurement_image,
+                object_spec,
+                completion_label_payload,
+            )
+        )
+    execution_policy = object_label_execution
+    semantic_label_payload = execution_policy.semantic_label_payload(
+        prepared_labels.source_projected_payload,
+        completion_label_payload,
+    )
+    executable_labels = semantic_label_payload
+    if profile_enabled:
+        profile_events.append(
+            dense_label_stage_event(
+                "executable_labels",
+                measurement_image,
+                object_spec,
+                executable_labels,
+            )
+        )
+    label_align_seconds = label_align_timer.elapsed()
+    execution_mode = execution_policy.image_execution_mode(
+        semantic_label_payload,
+        measurement_image.execution_mode,
+        runtime_slice_count=len(
+            RuntimeSliceProjection.alignment_slices(aligned_measurement_image.payload)
+        ),
+    )
+    return (
+        aligned_measurement_image,
+        executable_labels,
+        completion_label_payload,
+        execution_mode,
+        tuple(profile_events),
+        label_payload_seconds,
+        label_align_seconds,
+    )
+
+def object_measurement_batch_group_key(
+    *,
+    object_spec: ArtifactSpec,
+    labels: RuntimeCallableArgument,
+) -> tuple[Hashable, ...] | None:
+    """Return a batch key only for labels with explicit object-label semantics."""
+    return ImagePayload.of(labels).object_measurement_batch_group_key(object_spec)
+
+def object_label_stage_event(
+    stage: str,
+    measurement_image: CellProfilerMeasurementImage,
+    object_spec: ArtifactSpec,
+    value: RuntimeCallableArgument,
+) -> CellProfilerRuntimeProfileEvent:
+    return CellProfilerRuntimeProfileEvent(
+        "cp_per_object_label_stage",
+        0.0,
+        object_label_stage_profile_fields(
+            stage,
+            measurement_image,
+            object_spec,
+            value,
+        ),
+    )
+
+def dense_label_stage_event(
+    stage: str,
+    measurement_image: CellProfilerMeasurementImage,
+    object_spec: ArtifactSpec,
+    value: RuntimeCallableArgument,
+) -> CellProfilerRuntimeProfileEvent:
+    return CellProfilerRuntimeProfileEvent(
+        "cp_per_object_label_stage",
+        0.0,
+        dense_label_argument_stage_profile_fields(
+            stage,
+            measurement_image,
+            object_spec,
+            value,
+        ),
+    )
+
 
 logger = logging.getLogger(__name__)
 

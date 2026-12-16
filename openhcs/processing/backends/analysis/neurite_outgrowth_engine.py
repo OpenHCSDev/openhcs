@@ -29,9 +29,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_detection import (
     _identify_nuclear_supported_cell_bodies_cellprofiler,
     _propagate_neurite_owner_regions,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_graph import (
-    _build_neurite_morphology_graph,
-)
 from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
     NeuriteOutgrowthCellResult,
     NeuriteOutgrowthSummary,
@@ -53,13 +50,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressOutgrowthSettings,
     NeuriteIllumination,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_skeleton_repair import (
-    _repair_signal_supported_skeleton,
-)
-from openhcs.processing.backends.analysis.neurite_outgrowth_summaries import (
-    _build_cell_results,
-    _build_summary,
-)
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     _render_owned_skeleton,
     _TopologyResult,
@@ -69,6 +59,726 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_topology_primitives 
 )
 from skimage.measure import regionprops
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology_primitives import _ResolvedCrossing
+
+from collections import defaultdict
+from scipy import ndimage as ndi
+from skimage.graph import MCP_Geometric
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
+    NeuriteAdmissionResult,
+)
+
+import heapq
+from typing import Sequence
+from arraypipe.source.source_voxel_spacing import (
+    SourceVoxelSpacingUnit,
+)
+
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.measurements.runtime_spatial_graph_elements import (
+    SpatialGraphEdge,
+    SpatialGraphNode,
+)
+from scipy.spatial import cKDTree
+from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT
+
+def _build_neurite_morphology_graph(
+    topology: _TopologyResult,
+    cell_body_labels: np.ndarray,
+    *,
+    coordinate_spacing: SourceVoxelSpacing,
+    outgrowth_width_px: float,
+) -> SpatialGraph:
+    """Project owned Skan paths into deterministic soma-rooted forests."""
+
+    coordinate_scale = coordinate_spacing.isotropic_xy_spacing
+    path_lengths = topology.path_lengths
+    path_euclidean_lengths = topology.path_euclidean_lengths
+    paths_by_owner: dict[int, list[int]] = defaultdict(list)
+    for path_index, owner in enumerate(topology.path_owners):
+        if path_index in topology.crossing_core_paths:
+            continue
+        if owner > 0:
+            paths_by_owner[int(owner)].append(path_index)
+
+    graph_nodes: list[SpatialGraphNode] = []
+    graph_edges: list[SpatialGraphEdge] = []
+    next_node_id = 1
+    next_edge_id = 1
+    process_radius = max(
+        coordinate_scale / 2.0,
+        outgrowth_width_px * coordinate_scale / 2.0,
+    )
+    body_regions = {
+        int(region.label): region for region in regionprops(cell_body_labels)
+    }
+
+    for owner in sorted(paths_by_owner):
+        owner_paths = tuple(sorted(paths_by_owner[owner]))
+        adjacency: dict[int, list[tuple[int, int]]] = defaultdict(list)
+        for path_index in owner_paths:
+            first_group, second_group = topology.path_endpoint_groups[path_index]
+            adjacency[first_group].append((path_index, second_group))
+            adjacency[second_group].append((path_index, first_group))
+        for incident_paths in adjacency.values():
+            incident_paths.sort()
+
+        try:
+            body_region = body_regions[owner]
+        except KeyError as error:
+            raise ValueError(
+                f"Neurite topology owner {owner} has no corresponding cell body."
+            ) from error
+        body_coordinates = body_region.coords
+        body_centroid = body_coordinates.mean(axis=0)
+        soma_coordinate = tuple(
+            float(value)
+            for value in body_coordinates[
+                np.argmin(np.sum((body_coordinates - body_centroid) ** 2, axis=1))
+            ]
+        )
+        body_area = float(body_region.area) * coordinate_scale**2
+        soma_tree = cKDTree(body_coordinates)
+        soma_radius = max(
+            process_radius,
+            float(np.sqrt(body_area / np.pi)),
+        )
+        primary_root_group = min(
+            adjacency,
+            key=lambda group_id: (
+                sum(
+                    (
+                        topology.endpoint_group_coordinates[group_id][axis]
+                        - soma_coordinate[axis]
+                    )
+                    ** 2
+                    for axis in range(2)
+                ),
+                group_id,
+            ),
+        )
+        remaining_groups = set(adjacency)
+
+        while remaining_groups:
+            component_seed = min(remaining_groups)
+            component_groups: set[int] = set()
+            component_paths: set[int] = set()
+            frontier = [component_seed]
+            while frontier:
+                group_id = frontier.pop()
+                if group_id in component_groups:
+                    continue
+                component_groups.add(group_id)
+                for path_index, neighbor_group in adjacency[group_id]:
+                    component_paths.add(path_index)
+                    if neighbor_group not in component_groups:
+                        frontier.append(neighbor_group)
+            remaining_groups.difference_update(component_groups)
+
+            root_group = min(
+                component_groups,
+                key=lambda group_id: (
+                    sum(
+                        (
+                            topology.endpoint_group_coordinates[group_id][axis]
+                            - soma_coordinate[axis]
+                        )
+                        ** 2
+                        for axis in range(2)
+                    ),
+                    group_id,
+                ),
+            )
+            is_soma_component = root_group == primary_root_group
+            root_coordinate = topology.endpoint_group_coordinates[root_group]
+            root_index = tuple(
+                int(np.clip(round(value), 0, cell_body_labels.shape[axis] - 1))
+                for axis, value in enumerate(root_coordinate)
+            )
+            root_inside_soma = cell_body_labels[root_index] == owner
+            soma_attachment_distance = max(
+                1.0,
+                outgrowth_width_px / 2.0 + 0.5,
+            )
+            root_touches_soma = any(
+                np.any(
+                    soma_tree.query(
+                        topology.path_coordinates[path_index],
+                        distance_upper_bound=soma_attachment_distance,
+                    )[0]
+                    <= soma_attachment_distance
+                )
+                for path_index in component_paths
+            )
+            soma_connected = root_inside_soma or root_touches_soma
+            if root_inside_soma and is_soma_component:
+                root_role = "soma_root"
+            elif root_touches_soma:
+                root_role = "soma_attachment_root"
+            else:
+                root_role = "disconnected_root"
+            root_node = SpatialGraphNode.from_features(
+                node_id=next_node_id,
+                coordinates=root_coordinate,
+                radius=(
+                    soma_radius if root_role == "soma_root" else process_radius
+                ),
+                features={
+                    "label": owner,
+                    "neuron_label": owner,
+                    "node_role": root_role,
+                },
+            )
+            next_node_id += 1
+            graph_nodes.append(root_node)
+            nodes_by_group: dict[int, SpatialGraphNode] = {root_group: root_node}
+            for group_id in sorted(component_groups):
+                if group_id == root_group:
+                    continue
+                node = SpatialGraphNode.from_features(
+                    node_id=next_node_id,
+                    coordinates=topology.endpoint_group_coordinates[group_id],
+                    radius=process_radius,
+                    features={
+                        "label": owner,
+                        "neuron_label": owner,
+                        "node_role": "neurite",
+                    },
+                )
+                next_node_id += 1
+                graph_nodes.append(node)
+                nodes_by_group[group_id] = node
+
+            node_distances = {root_group: 0.0}
+            visited_groups = {root_group}
+            emitted_paths: set[int] = set()
+            candidate_edges: list[tuple[float, int, int, int]] = []
+
+            def enqueue_from(group_id: int) -> None:
+                for path_index, neighbor_group in adjacency[group_id]:
+                    if path_index not in component_paths:
+                        continue
+                    candidate_distance = node_distances[group_id] + float(
+                        path_lengths[path_index]
+                    )
+                    heapq.heappush(
+                        candidate_edges,
+                        (
+                            candidate_distance,
+                            path_index,
+                            group_id,
+                            neighbor_group,
+                        ),
+                    )
+
+            enqueue_from(root_group)
+            while candidate_edges:
+                (
+                    target_distance,
+                    path_index,
+                    source_group,
+                    target_group,
+                ) = heapq.heappop(candidate_edges)
+                if path_index in emitted_paths:
+                    continue
+
+                endpoint_groups = topology.path_endpoint_groups[path_index]
+                coordinates = topology.path_centerline(path_index)
+                if endpoint_groups != (source_group, target_group):
+                    coordinates = coordinates[::-1]
+                target_is_cycle_break = target_group in visited_groups
+                if target_is_cycle_break:
+                    target_node = SpatialGraphNode.from_features(
+                        node_id=next_node_id,
+                        coordinates=coordinates[-1],
+                        radius=process_radius,
+                        features={
+                            "label": owner,
+                            "neuron_label": owner,
+                            "node_role": "cycle_break",
+                        },
+                    )
+                    next_node_id += 1
+                    graph_nodes.append(target_node)
+                else:
+                    visited_groups.add(target_group)
+                    node_distances[target_group] = target_distance
+                    target_node = nodes_by_group[target_group]
+                branch_distance = float(path_lengths[path_index])
+                euclidean_distance = float(
+                    path_euclidean_lengths[path_index]
+                )
+                graph_edges.append(
+                    SpatialGraphEdge.from_features(
+                        edge_id=next_edge_id,
+                        source=nodes_by_group[source_group],
+                        target=target_node,
+                        coordinates=coordinates,
+                        features={
+                            "label": owner,
+                            "neuron_label": owner,
+                            "coordinate_unit": coordinate_spacing.unit.value,
+                            "branch_distance": branch_distance,
+                            "euclidean_distance": euclidean_distance,
+                            "tortuosity": (
+                                max(
+                                    1.0,
+                                    branch_distance / euclidean_distance,
+                                )
+                                if euclidean_distance > 0
+                                else 0.0
+                            ),
+                            "distance_from_soma": (
+                                node_distances[source_group]
+                                if soma_connected
+                                else float("nan")
+                            ),
+                            "branch_type": int(topology.path_branch_types[path_index]),
+                        },
+                    )
+                )
+                next_edge_id += 1
+                emitted_paths.add(path_index)
+                if not target_is_cycle_break:
+                    enqueue_from(target_group)
+
+    graph = SpatialGraph(
+        name=NEURITE_MORPHOLOGY_OUTPUT.name,
+        nodes=tuple(graph_nodes),
+        edges=tuple(graph_edges),
+        coordinate_spacing=coordinate_spacing,
+    )
+    graph.require_directed_forest()
+    return graph
+
+
+def _build_cell_results(
+    cell_body_labels: np.ndarray,
+    neurite_skeleton: np.ndarray,
+    owner_outgrowth: np.ndarray,
+    neurite_image: np.ndarray,
+    topology: _TopologyResult,
+    significant_growth_threshold: float,
+    coordinate_spacing: SourceVoxelSpacing,
+    *,
+    slice_index: int,
+) -> list[NeuriteOutgrowthCellResult]:
+    coordinate_scale = coordinate_spacing.isotropic_xy_spacing
+    cell_count = int(cell_body_labels.max())
+    body_areas = np.bincount(cell_body_labels.ravel(), minlength=cell_count + 1).astype(
+        float
+    )
+    body_areas *= coordinate_scale**2
+    outgrowth_labels = owner_outgrowth.ravel()
+    outgrowth_pixel_counts = np.bincount(
+        outgrowth_labels,
+        minlength=cell_count + 1,
+    )
+    outgrowth_intensity_sums = np.bincount(
+        outgrowth_labels,
+        weights=np.asarray(neurite_image, dtype=float).ravel(),
+        minlength=cell_count + 1,
+    )
+    # The label image draws a shared crossing pixel, and the outgrowth nearest
+    # to it, for one owner. Every neuron whose path traverses that pixel
+    # carries the signal there, so it counts for each of them.
+    shared_trace_owners = topology.shared_trace_owners()
+    if shared_trace_owners:
+        _, nearest = ndi.distance_transform_edt(
+            neurite_skeleton == 0, return_indices=True,
+        )
+        shared_pixels = np.array(list(shared_trace_owners))
+        shared_trace = np.zeros(neurite_skeleton.shape, dtype=np.int64)
+        shared_trace[tuple(shared_pixels.T)] = np.arange(1, len(shared_pixels) + 1)
+        nearest_shared = np.where(owner_outgrowth > 0, shared_trace[tuple(nearest)], 0)
+        for index in np.flatnonzero(nearest_shared.ravel()):
+            pixel = tuple(shared_pixels[nearest_shared.flat[index] - 1])
+            for owner in shared_trace_owners[pixel]:
+                if owner != outgrowth_labels[index] and owner <= cell_count:
+                    outgrowth_pixel_counts[owner] += 1
+                    outgrowth_intensity_sums[owner] += float(neurite_image.flat[index])
+    results = []
+    path_lengths = topology.path_lengths
+    path_euclidean_lengths = topology.path_euclidean_lengths
+
+    for cell in range(1, cell_count + 1):
+        path_indexes = np.flatnonzero(topology.path_owners == cell)
+        roots = topology.root_paths_by_cell.get(cell, ())
+        process_lengths = _measure_process_lengths(cell, roots, topology, path_lengths)
+        total_outgrowth = float(np.sum(process_lengths))
+        process_count = len(process_lengths)
+        curve_length = float(np.sum(path_lengths[path_indexes]))
+        euclidean_length = float(np.sum(path_euclidean_lengths[path_indexes]))
+        straightness = euclidean_length / curve_length if curve_length else 0.0
+        mean_intensity = (
+            float(outgrowth_intensity_sums[cell] / outgrowth_pixel_counts[cell])
+            if outgrowth_pixel_counts[cell]
+            else 0.0
+        )
+        results.append(
+            NeuriteOutgrowthCellResult(
+                slice_index=slice_index,
+                cell=cell,
+                coordinate_unit=coordinate_spacing.unit,
+                total_outgrowth=total_outgrowth,
+                processes=process_count,
+                mean_process_length=(
+                    total_outgrowth / process_count if process_count else 0.0
+                ),
+                median_process_length=(
+                    float(np.median(process_lengths)) if process_lengths else 0.0
+                ),
+                max_process_length=(
+                    float(np.max(process_lengths)) if process_lengths else 0.0
+                ),
+                branches=len(topology.branch_nodes_by_cell.get(cell, ())),
+                straightness=straightness,
+                cell_body_area=float(body_areas[cell]),
+                mean_outgrowth_intensity=mean_intensity,
+                significant_growth=(total_outgrowth > significant_growth_threshold),
+            )
+        )
+    return results
+
+def _measure_process_lengths(
+    cell: int,
+    roots: Sequence[int],
+    topology: _TopologyResult,
+    path_lengths: np.ndarray,
+) -> list[float]:
+    if not roots:
+        return []
+    root_owner = np.full(len(path_lengths), -1, dtype=int)
+    distances = np.full(len(path_lengths), np.inf, dtype=float)
+    queue: list[tuple[float, int, int]] = []
+    for root_number, path_index in enumerate(sorted(set(roots))):
+        heapq.heappush(queue, (0.0, root_number, path_index))
+
+    while queue:
+        distance, process, path_index = heapq.heappop(queue)
+        if topology.path_owners[path_index] != cell:
+            continue
+        if distance > distances[path_index]:
+            continue
+        if distance == distances[path_index] and root_owner[path_index] <= process:
+            continue
+        distances[path_index] = distance
+        root_owner[path_index] = process
+        for neighbor in topology.transitions[path_index]:
+            if topology.path_owners[neighbor] != cell:
+                continue
+            next_distance = distance + 0.5 * (
+                path_lengths[path_index] + path_lengths[neighbor]
+            )
+            if next_distance <= distances[neighbor]:
+                heapq.heappush(queue, (next_distance, process, neighbor))
+
+    process_lengths = np.zeros(len(set(roots)), dtype=float)
+    for path_index, process in enumerate(root_owner):
+        if process >= 0:
+            process_lengths[process] += path_lengths[path_index]
+    return [float(length) for length in process_lengths if length > 0]
+
+def _build_summary(
+    cell_results: Sequence[NeuriteOutgrowthCellResult],
+    *,
+    coordinate_unit: SourceVoxelSpacingUnit,
+    neurite_channel_index: int,
+    cell_body_channel_index: int,
+    nuclear_channel_index: int,
+    resolved_crossovers: int,
+    mean_outgrowth_average_intensity: float,
+    candidate_trace_pixels: int,
+    rooted_candidate_trace_pixels: int,
+    unrooted_candidate_trace_pixels: int,
+    rooted_candidate_trace_yield: float,
+    initial_topology_owned_trace_pixels: int,
+    secondary_adopted_trace_pixels: int,
+    signal_repaired_trace_pixels: int,
+    crossing_core_trace_pixels: int,
+    final_topology_dropped_trace_pixels: int,
+    final_topology_dropped_crossing_support_trace_pixels: int,
+    final_topology_dropped_unrooted_path_trace_pixels: int,
+    final_topology_dropped_physically_rooted_path_trace_pixels: int,
+    final_topology_dropped_physically_unrooted_path_trace_pixels: int,
+    final_topology_dropped_unrepresented_trace_pixels: int,
+    final_topology_added_trace_pixels: int,
+    final_topology_owned_trace_pixels: int,
+    branch_pruned_trace_pixels: int,
+    published_owned_trace_pixels: int,
+    secondary_owned_unrooted_trace_pixels: int,
+    secondary_unowned_unrooted_trace_pixels: int,
+    candidate_mask_pixels: int,
+    rooted_candidate_mask_pixels: int,
+    unrooted_residual_pixels: int,
+    secondary_owned_residual_pixels: int,
+    secondary_unowned_residual_pixels: int,
+    secondary_owned_residual_fraction: float,
+) -> NeuriteOutgrowthSummary:
+    cell_count = len(cell_results)
+    total_outgrowth = float(sum(row.total_outgrowth for row in cell_results))
+    total_processes = int(sum(row.processes for row in cell_results))
+    total_branches = int(sum(row.branches for row in cell_results))
+    total_body_area = float(sum(row.cell_body_area for row in cell_results))
+    significant_count = sum(row.significant_growth for row in cell_results)
+    return NeuriteOutgrowthSummary(
+        neurite_channel_index=neurite_channel_index,
+        cell_body_channel_index=cell_body_channel_index,
+        nuclear_channel_index=nuclear_channel_index,
+        number_of_cells=cell_count,
+        coordinate_unit=coordinate_unit,
+        total_outgrowth=total_outgrowth,
+        mean_outgrowth_per_cell=(
+            total_outgrowth / cell_count if cell_count else 0.0
+        ),
+        total_processes=total_processes,
+        mean_processes_per_cell=(total_processes / cell_count if cell_count else 0.0),
+        total_branches=total_branches,
+        mean_branches_per_cell=(total_branches / cell_count if cell_count else 0.0),
+        total_cell_body_area=total_body_area,
+        mean_cell_body_area=(total_body_area / cell_count if cell_count else 0.0),
+        straightness=(
+            float(np.mean([row.straightness for row in cell_results]))
+            if cell_results
+            else 0.0
+        ),
+        cells_significant_growth=int(significant_count),
+        percent_cells_significant_growth=(
+            100.0 * significant_count / cell_count if cell_count else 0.0
+        ),
+        mean_outgrowth_average_intensity=mean_outgrowth_average_intensity,
+        resolved_crossovers=resolved_crossovers,
+        candidate_trace_pixels=candidate_trace_pixels,
+        rooted_candidate_trace_pixels=rooted_candidate_trace_pixels,
+        unrooted_candidate_trace_pixels=unrooted_candidate_trace_pixels,
+        rooted_candidate_trace_yield=rooted_candidate_trace_yield,
+        initial_topology_owned_trace_pixels=initial_topology_owned_trace_pixels,
+        secondary_adopted_trace_pixels=secondary_adopted_trace_pixels,
+        signal_repaired_trace_pixels=signal_repaired_trace_pixels,
+        crossing_core_trace_pixels=crossing_core_trace_pixels,
+        final_topology_dropped_trace_pixels=final_topology_dropped_trace_pixels,
+        final_topology_dropped_crossing_support_trace_pixels=(
+            final_topology_dropped_crossing_support_trace_pixels
+        ),
+        final_topology_dropped_unrooted_path_trace_pixels=(
+            final_topology_dropped_unrooted_path_trace_pixels
+        ),
+        final_topology_dropped_physically_rooted_path_trace_pixels=(
+            final_topology_dropped_physically_rooted_path_trace_pixels
+        ),
+        final_topology_dropped_physically_unrooted_path_trace_pixels=(
+            final_topology_dropped_physically_unrooted_path_trace_pixels
+        ),
+        final_topology_dropped_unrepresented_trace_pixels=(
+            final_topology_dropped_unrepresented_trace_pixels
+        ),
+        final_topology_added_trace_pixels=final_topology_added_trace_pixels,
+        final_topology_owned_trace_pixels=final_topology_owned_trace_pixels,
+        branch_pruned_trace_pixels=branch_pruned_trace_pixels,
+        published_owned_trace_pixels=published_owned_trace_pixels,
+        secondary_owned_unrooted_trace_pixels=(secondary_owned_unrooted_trace_pixels),
+        secondary_unowned_unrooted_trace_pixels=(
+            secondary_unowned_unrooted_trace_pixels
+        ),
+        candidate_mask_pixels=candidate_mask_pixels,
+        rooted_candidate_mask_pixels=rooted_candidate_mask_pixels,
+        unrooted_residual_pixels=unrooted_residual_pixels,
+        secondary_owned_residual_pixels=secondary_owned_residual_pixels,
+        secondary_unowned_residual_pixels=secondary_unowned_residual_pixels,
+        secondary_owned_residual_fraction=secondary_owned_residual_fraction,
+    )
+
+
+def _repair_signal_supported_skeleton(
+    labels: np.ndarray,
+    admission: NeuriteAdmissionResult,
+    owner_regions: np.ndarray,
+    cell_body_labels: np.ndarray,
+    *,
+    minimum_response: float,
+    crossing_topology: _TopologyResult,
+) -> np.ndarray:
+    """Connect owned fragments only through continuous same-owner image evidence.
+
+    Each owner starts at a point inside its cell body. A deterministic
+    multi-source least-cost search may traverse that body, already accepted
+    skeleton pixels, or admitted shaft pixels belonging to the owner's
+    propagated region. Local intensity alone does not establish shaft support:
+    the original enhancement/admission owner decides it. Resolved crossings
+    retain their separately qualified shared core. Unsupported or foreign-owner
+    fragments are removed instead of receiving inferred chords.
+    """
+
+    repaired = np.asarray(labels, dtype=np.int32).copy()
+    response = np.asarray(admission.response, dtype=float)
+    shaft_support = np.asarray(admission.mask, dtype=bool)
+    regions = np.asarray(owner_regions, dtype=np.int32)
+    bodies = np.asarray(cell_body_labels, dtype=np.int32)
+    if not repaired.shape == response.shape == shaft_support.shape == regions.shape == bodies.shape:
+        raise ValueError(
+            "labels, admission, owner_regions, and cell_body_labels must "
+            "have the same shape"
+        )
+    if not np.isfinite(minimum_response) or minimum_response < 0:
+        raise ValueError("minimum_response must be finite and >= 0")
+
+    soma_attachments = admission.soma_attachment_labels(bodies, minimum_response)
+
+    connectivity = np.ones((3, 3), dtype=bool)
+    owner_bounds: dict[int, list[tuple[int, int, int, int]]] = defaultdict(list)
+    for owner_source in (repaired, regions, bodies):
+        for owner_region in regionprops(owner_source):
+            owner_bounds[int(owner_region.label)].append(owner_region.bbox)
+    owners = sorted(int(region.label) for region in regionprops(repaired))
+    for owner in owners:
+        bounds = owner_bounds[owner]
+        core_coordinates = crossing_topology.crossing_core_coordinates(owner=owner)
+        if len(core_coordinates):
+            low = core_coordinates.min(axis=0)
+            high = core_coordinates.max(axis=0) + 1
+            bounds.append((int(low[0]), int(low[1]), int(high[0]), int(high[1])))
+        owner_slice = (
+            slice(
+                min(bound[0] for bound in bounds),
+                max(bound[2] for bound in bounds),
+            ),
+            slice(
+                min(bound[1] for bound in bounds),
+                max(bound[3] for bound in bounds),
+            ),
+        )
+        local_repaired = repaired[owner_slice].copy()
+        local_response = response[owner_slice]
+        local_shaft_support = shaft_support[owner_slice]
+        local_regions = regions[owner_slice]
+        local_bodies = bodies[owner_slice]
+        body_mask = local_bodies == owner
+        foreign_body = (local_bodies > 0) & ~body_mask
+        # A pre-existing topology assignment cannot grant passage through a
+        # different accepted soma, even before the final interior stripping.
+        local_repaired[(local_repaired == owner) & foreign_body] = 0
+        original_owner = (local_repaired == owner) & ~body_mask
+        origin = (owner_slice[0].start, owner_slice[1].start)
+        local_core = crossing_topology.crossing_core_mask(
+            local_repaired.shape, origin=origin,
+        )
+        local_shared_core = crossing_topology.crossing_support_mask(
+            labels[owner_slice], owner=owner, origin=origin,
+        )
+        original_core_values = local_repaired[local_shared_core].copy()
+        shared_signal_support = (
+            local_shared_core & (local_response >= minimum_response)
+            & ((local_bodies == 0) | body_mask)
+        )
+        local_repaired[(local_repaired == owner) & body_mask] = 0
+        if not np.any(original_owner):
+            repaired[owner_slice] = local_repaired
+            continue
+        body_coordinates = np.argwhere(body_mask)
+        if not len(body_coordinates):
+            raise ValueError(
+                f"Neurite topology owner {owner} has no corresponding cell body."
+            )
+        body_centroid = body_coordinates.mean(axis=0)
+        soma_coordinate = tuple(
+            int(value)
+            for value in body_coordinates[
+                np.argmin(np.sum((body_coordinates - body_centroid) ** 2, axis=1))
+            ]
+        )
+        local_repaired[soma_coordinate] = owner
+        # The topology has already paired this owner's logical arms. Use their
+        # signal-qualified shared core temporarily, without giving the pixel a
+        # permanent exclusive neuron identity or crossing foreign bodies.
+        local_repaired[shared_signal_support] = owner
+        occupied_by_other_owner = (local_repaired > 0) & (local_repaired != owner)
+        signal_support = local_shaft_support & (local_regions == owner)
+        root_support = soma_attachments[owner_slice] == owner
+        allowed = (
+            signal_support | original_owner | body_mask | shared_signal_support | root_support
+        ) & ~occupied_by_other_owner & ~foreign_body & (
+            ~local_core | shared_signal_support | original_owner | body_mask
+        )
+
+        while True:
+            components, _ = ndi.label(
+                local_repaired == owner,
+                structure=connectivity,
+            )
+            root_component = int(components[soma_coordinate])
+            connected = components == root_component
+            targets = original_owner & ~connected
+            if not np.any(targets):
+                break
+            path = _least_cost_supported_path(
+                allowed,
+                local_response,
+                connected,
+                targets,
+                preferred=(original_owner | body_mask),
+                minimum_response=minimum_response,
+            )
+            if path is None:
+                break
+            local_repaired[tuple(path.T)] = owner
+
+        components, _ = ndi.label(
+            local_repaired == owner,
+            structure=connectivity,
+        )
+        root_component = int(components[soma_coordinate])
+        local_repaired[(local_repaired == owner) & (components != root_component)] = 0
+        local_repaired[local_shared_core] = original_core_values
+        repaired[owner_slice] = local_repaired
+    return repaired
+
+def _least_cost_supported_path(
+    allowed: np.ndarray,
+    signal_response: np.ndarray,
+    starts: np.ndarray,
+    targets: np.ndarray,
+    *,
+    preferred: np.ndarray,
+    minimum_response: float,
+) -> np.ndarray | None:
+    """Return one deterministic 8-connected path over accepted support pixels."""
+
+    pixel_cost = np.full(allowed.shape, np.inf, dtype=float)
+    if minimum_response > 0:
+        supported_response = np.maximum(signal_response, minimum_response)
+        pixel_cost[allowed] = 1.0 + (minimum_response / supported_response[allowed])
+    else:
+        pixel_cost[allowed] = 1.0
+    pixel_cost[preferred & allowed] = 0.5
+
+    start_coordinates = [
+        tuple(int(value) for value in coordinate)
+        for coordinate in np.argwhere(starts & allowed)
+    ]
+    target_coordinates = [
+        tuple(int(value) for value in coordinate)
+        for coordinate in np.argwhere(targets & allowed)
+    ]
+    if not start_coordinates or not target_coordinates:
+        return None
+    path_finder = MCP_Geometric(pixel_cost, fully_connected=True)
+    cumulative_costs, _ = path_finder.find_costs(
+        starts=start_coordinates,
+        ends=target_coordinates,
+        find_all_ends=False,
+    )
+    reachable_targets = [
+        coordinate
+        for coordinate in target_coordinates
+        if np.isfinite(cumulative_costs[coordinate])
+    ]
+    if not reachable_targets:
+        return None
+    destination = min(
+        reachable_targets,
+        key=lambda coordinate: (cumulative_costs[coordinate], *coordinate),
+    )
+    return np.asarray(path_finder.traceback(destination), dtype=np.int32)
+
 
 
 def _analyze_owned_topology(

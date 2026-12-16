@@ -12,7 +12,122 @@ from arraypipe.authoring.ui_identities import (
 from arraypipe.qt.widgets.dataset_manager import ArrayPipeDatasetManagerWidget
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 
-from openhcs.pyqt_gui.windows.plate_viewer_window import PlateViewerWindow
+
+import logging
+from arraypipe.dataset_sources.interfaces import MetadataHandler
+from arraypipe.qt.windows.dataset_viewer_window import DatasetViewerWindow
+from PySide6.QtWidgets import QHBoxLayout, QMessageBox, QPushButton
+from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
+from openhcs.processing.backends.analysis.consolidate_analysis_results import (
+    consolidate_results_directories,
+)
+from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
+
+logger = logging.getLogger(__name__)
+
+class PlateViewerWindow(DatasetViewerWindow):
+    """Tabbed microscopy plate viewer adding MetaXpress result consolidation."""
+
+    scope_segment = "plate_viewer"
+    window_title_prefix = "Plate Viewer"
+    header_label_prefix = "Plate"
+    browser_tab_label = PlateViewerTab.IMAGE_BROWSER.label
+    metadata_tab_label = PlateViewerTab.METADATA.label
+    browser_scope_segment = ImageBrowserWindowIdentity.require_value()
+
+    def _populate_header_actions(self, tab_row: QHBoxLayout) -> None:
+        consolidate_btn = QPushButton("Consolidate Results")
+        consolidate_btn.clicked.connect(self._consolidate_results)
+        consolidate_btn.setToolTip(
+            "Generate MetaXpress-style summary CSV from analysis results"
+        )
+        consolidate_btn.setStyleSheet(self.color_scheme.styles.generate_button_style())
+        tab_row.addWidget(consolidate_btn)
+
+    def _consolidate_results(self) -> None:
+        """Manually trigger analysis results consolidation."""
+        try:
+            plate_path = self.orchestrator.dataset_root
+            metadata_handler: MetadataHandler = (
+                self.orchestrator.source_handler.metadata_handler
+            )
+            results_dirs = [
+                result_directory.path
+                for result_directory in metadata_handler.at(
+                    plate_path
+                ).analysis_result_directories()
+            ]
+
+            if not results_dirs:
+                QMessageBox.warning(
+                    self,
+                    "No Results Found",
+                    f"No analysis results directories are declared for {plate_path}.",
+                )
+                return
+
+            if not self.orchestrator.pipeline_config:
+                QMessageBox.warning(
+                    self,
+                    "No Pipeline Config",
+                    "No pipeline configuration found. Please ensure the orchestrator is properly initialized.",
+                )
+                return
+
+            effective_config = self.orchestrator.get_effective_config()
+            analysis_consolidation_config = (
+                effective_config.analysis_consolidation_config
+            )
+            plate_metadata_config = effective_config.plate_metadata_config
+
+            successful_dirs, failed_dirs = consolidate_results_directories(
+                results_dirs=results_dirs,
+                plate_path=plate_path,
+                analysis_consolidation_config=analysis_consolidation_config,
+                plate_metadata_config=plate_metadata_config,
+                filename_parser=self.orchestrator.source_handler.parser,
+            )
+
+            if not successful_dirs and not failed_dirs:
+                QMessageBox.warning(
+                    self,
+                    "No CSV Files",
+                    "No CSV files found in any results directories. Nothing to consolidate.",
+                )
+            elif successful_dirs and not failed_dirs:
+                msg = (
+                    f"Successfully consolidated {len(successful_dirs)} results directories:\n"
+                    + "\n".join(f"  ✓ {d}" for d in successful_dirs)
+                )
+                if len(successful_dirs) > 1:
+                    msg += f"\n\n✅ Global summary created: {analysis_consolidation_config.global_summary_filename}"
+                QMessageBox.information(self, "Consolidation Complete", msg)
+            elif successful_dirs and failed_dirs:
+                QMessageBox.warning(
+                    self,
+                    "Partial Success",
+                    f"Consolidated {len(successful_dirs)} of {len(results_dirs)} directories.\n\n"
+                    f"Successful:\n"
+                    + "\n".join(f"  ✓ {d}" for d in successful_dirs)
+                    + "\n\n"
+                    "Failed:\n" + "\n".join(f"  ✗ {d}: {e}" for d, e in failed_dirs),
+                )
+            else:
+                QMessageBox.critical(
+                    self,
+                    "Consolidation Failed",
+                    f"All {len(failed_dirs)} directories failed to consolidate:\n\n"
+                    + "\n".join(f"  ✗ {d}: {e}" for d, e in failed_dirs),
+                )
+
+        except Exception as error:
+            logger.exception("Failed to consolidate results")
+            QMessageBox.critical(
+                self,
+                "Consolidation Failed",
+                f"Failed to consolidate results:\n\n{error!s}",
+            )
+
 
 
 class PlateManagerWidget(ArrayPipeDatasetManagerWidget):
