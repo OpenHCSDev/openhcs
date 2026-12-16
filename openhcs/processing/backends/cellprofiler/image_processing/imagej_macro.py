@@ -108,7 +108,6 @@ class RunImagejMacroModule(
 ):
     module_name = "RunImagejMacro"
     function_name = "run_imagej_macro"
-    validated = True
     confidence = 0.95
 
     hidden_count_setting = "Hidden"

@@ -74,9 +74,6 @@ class RelateObjectsDistanceParentInputRelation(ArtifactSpecRelation):
     target_artifact_type = ObjectLabelsArtifactType
 
 
-DistanceMethod = RelateObjectsDistanceMethod
-
-
 @dataclass(frozen=True, slots=True)
 class RelateObjectsChildMeanMeasurementFeature:
     """Nominal identity encoded by a ``Mean_<child>_<feature>`` name."""

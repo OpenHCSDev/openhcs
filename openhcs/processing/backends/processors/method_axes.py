@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import Enum
 
 
@@ -31,8 +32,19 @@ class StackProjectionMethod(Enum):
 class EdgeMagnitudeMethod(Enum):
     """Spatial domain used for Sobel edge magnitude."""
 
-    SLICE_2D = "2d"
-    VOLUME_3D = "3d"
+    _runner: Callable[..., object]
+
+    SLICE_2D = ("2d", lambda image, mode, cval, slice_2d, _vol_3d: slice_2d(image, mode=mode, cval=cval))
+    VOLUME_3D = ("3d", lambda image, mode, cval, _slice_2d, vol_3d: vol_3d(image, mode=mode.value, cval=cval))
+
+    def __new__(cls, label: str, runner: Callable[..., object]):
+        member = object.__new__(cls)
+        member._value_ = label
+        member._runner = runner
+        return member
+
+    def compute_sobel(self, image, *, mode, cval: float, slice_2d, volume_3d):
+        return self._runner(image, mode, cval, slice_2d, volume_3d)
 
 
 class ScipyBoundaryMode(Enum):

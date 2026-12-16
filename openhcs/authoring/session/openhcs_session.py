@@ -57,9 +57,5 @@ class OpenHCSSession(Session):
     def summarize_finished_batch(self, completed_count: int) -> str:
         if completed_count < 2 or not self.global_config.analysis_consolidation_config.enabled:
             return ""
-        try:
-            consolidate_batch_results(self.global_config, self.batch)
-        except Exception as error:
-            logger.error("Failed to create global summary: %s", error, exc_info=True)
-            return ". Global summary failed."
+        consolidate_batch_results(self.global_config, self.batch)
         return ". Global summary created."

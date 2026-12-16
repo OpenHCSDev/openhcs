@@ -235,12 +235,13 @@ def edge_magnitude(
         Edge magnitude as 3D CuPy array of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-
-    if method is EdgeMagnitudeMethod.SLICE_2D:
-        return sobel_2d_vectorized(image, mode=mode, cval=cval)
-    if method is EdgeMagnitudeMethod.VOLUME_3D:
-        return _sobel_3d_voxel(image, mode=mode.value, cval=cval)
-    raise ValueError(f"Unsupported edge magnitude method: {method!r}")
+    return method.compute_sobel(
+        image,
+        mode=mode,
+        cval=cval,
+        slice_2d=sobel_2d_vectorized,
+        volume_3d=_sobel_3d_voxel,
+    )
 
 
 @artifact_inputs(

@@ -37,49 +37,134 @@ from openhcs.processing.backends.cellprofiler.intensity_family.object_intensity_
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 
 
-def _rescale_stretch(context: RescaleIntensityContext) -> np.ndarray:
-    in_min = np.min(context.data)
-    in_max = np.max(context.data)
-    if in_min == in_max:
-        return np.zeros_like(context.data)
-    source_low = float(in_min)
-    source_high = float(in_max)
-    result = np.empty_like(context.data, dtype=np.float32)
-    np.subtract(context.data, source_low, out=result)
-    result /= source_high - source_low
-    # Retain the legacy destination-offset pass for exact signed-zero semantics.
-    result += 0.0
-    return result
+class AutomaticLow(Enum):
+    CUSTOM = "custom"
+    EACH_IMAGE = "each_image"
 
 
-def _rescale_manual_input_range(context: RescaleIntensityContext) -> np.ndarray:
-    return context.linearly_rescaled(context.source_range, (0.0, 1.0))
+class AutomaticHigh(Enum):
+    CUSTOM = "custom"
+    EACH_IMAGE = "each_image"
 
 
-def _rescale_manual_io_range(context: RescaleIntensityContext) -> np.ndarray:
-    return context.linearly_rescaled(
-        context.source_range, (context.dest_low, context.dest_high)
-    )
+@dataclass(frozen=True)
+class RescaleIntensityContext:
+    """Normalized settings and image data for one intensity rescale operation."""
 
+    data: np.ndarray
+    automatic_low: AutomaticLow
+    automatic_high: AutomaticHigh
+    source_low: float
+    source_high: float
+    dest_low: float
+    dest_high: float
+    divisor_value: float
 
-def _rescale_divide_by_image_minimum(context: RescaleIntensityContext) -> np.ndarray:
-    src_min = np.min(context.data)
-    if src_min == 0.0:
-        raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
-    return context.divided_by(float(src_min))
+    @classmethod
+    def from_settings(
+        cls,
+        image: ImagePayload,
+        *,
+        automatic_low: AutomaticLow,
+        automatic_high: AutomaticHigh,
+        source_low: float,
+        source_high: float,
+        dest_low: float,
+        dest_high: float,
+        divisor_value: float,
+    ) -> RescaleIntensityContext:
+        source_data = np.asarray(ImagePayload.of(image).data)
+        return cls(
+            data=source_data.astype(np.float32, copy=False),
+            automatic_low=coerce_cellprofiler_enum(AutomaticLow, automatic_low),
+            automatic_high=coerce_cellprofiler_enum(AutomaticHigh, automatic_high),
+            source_low=source_low,
+            source_high=source_high,
+            dest_low=dest_low,
+            dest_high=dest_high,
+            divisor_value=divisor_value,
+        )
 
+    @property
+    def source_range(self) -> tuple[float, float]:
+        return rescale_source_range(
+            self.data,
+            self.automatic_low,
+            self.automatic_high,
+            self.source_low,
+            self.source_high,
+        )
 
-def _rescale_divide_by_image_maximum(context: RescaleIntensityContext) -> np.ndarray:
-    src_max = np.max(context.data)
-    if src_max == 0.0:
-        src_max = 1.0
-    return context.divided_by(float(src_max))
+    def preserves_unit_interval_intensity_scale(
+        self, rescale_method: RescaleMethod
+    ) -> bool:
+        """Return whether declared rescale settings are a unit-interval identity."""
+        return rescale_method.preserves_unit_interval_intensity_scale(
+            source_range=self.source_range,
+            destination_range=(self.dest_low, self.dest_high),
+        )
 
+    def linearly_rescaled(
+        self, source_range: tuple[float, float], destination_range: tuple[float, float]
+    ) -> np.ndarray:
+        """Rescale with CellProfiler/skimage tuple-range clipping semantics."""
+        source_low, source_high = source_range
+        destination_low, destination_high = destination_range
+        result = np.empty_like(self.data, dtype=np.float32)
+        np.clip(self.data, source_low, source_high, out=result)
+        if source_low == source_high:
+            np.clip(result, destination_low, destination_high, out=result)
+            return result
+        result -= source_low
+        result /= source_high - source_low
+        result *= destination_high - destination_low
+        result += destination_low
+        return result
 
-def _rescale_divide_by_value(context: RescaleIntensityContext) -> np.ndarray:
-    if context.divisor_value == 0.0:
-        raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
-    return context.divided_by(context.divisor_value)
+    def divided_by(self, divisor: float) -> np.ndarray:
+        """Return image data divided by a scalar as a float32 result."""
+        result = np.empty_like(self.data, dtype=np.float32)
+        np.divide(self.data, divisor, out=result)
+        return result
+
+    def rescale_stretch(self) -> np.ndarray:
+        in_min = np.min(self.data)
+        in_max = np.max(self.data)
+        if in_min == in_max:
+            return np.zeros_like(self.data)
+        source_low = float(in_min)
+        source_high = float(in_max)
+        result = np.empty_like(self.data, dtype=np.float32)
+        np.subtract(self.data, source_low, out=result)
+        result /= source_high - source_low
+        # Retain the legacy destination-offset pass for exact signed-zero semantics.
+        result += 0.0
+        return result
+
+    def rescale_manual_input_range(self) -> np.ndarray:
+        return self.linearly_rescaled(self.source_range, (0.0, 1.0))
+
+    def rescale_manual_io_range(self) -> np.ndarray:
+        return self.linearly_rescaled(
+            self.source_range, (self.dest_low, self.dest_high)
+        )
+
+    def rescale_divide_by_image_minimum(self) -> np.ndarray:
+        src_min = np.min(self.data)
+        if src_min == 0.0:
+            raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
+        return self.divided_by(float(src_min))
+
+    def rescale_divide_by_image_maximum(self) -> np.ndarray:
+        src_max = np.max(self.data)
+        if src_max == 0.0:
+            src_max = 1.0
+        return self.divided_by(float(src_max))
+
+    def rescale_divide_by_value(self) -> np.ndarray:
+        if self.divisor_value == 0.0:
+            raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
+        return self.divided_by(self.divisor_value)
 
 
 class RescaleMethod(CellProfilerEnumAttributeMixin, Enum):
@@ -94,22 +179,37 @@ class RescaleMethod(CellProfilerEnumAttributeMixin, Enum):
         "_requires_unit_destination_range",
         "_run_fn",
     )
-    STRETCH = ("stretch", True, False, _rescale_stretch)
-    MANUAL_INPUT_RANGE = ("manual_input_range", True, False, _rescale_manual_input_range)
-    MANUAL_IO_RANGE = ("manual_io_range", True, True, _rescale_manual_io_range)
+    STRETCH = ("stretch", True, False, RescaleIntensityContext.rescale_stretch)
+    MANUAL_INPUT_RANGE = (
+        "manual_input_range",
+        True,
+        False,
+        RescaleIntensityContext.rescale_manual_input_range,
+    )
+    MANUAL_IO_RANGE = (
+        "manual_io_range",
+        True,
+        True,
+        RescaleIntensityContext.rescale_manual_io_range,
+    )
     DIVIDE_BY_IMAGE_MINIMUM = (
         "divide_by_image_minimum",
         False,
         False,
-        _rescale_divide_by_image_minimum,
+        RescaleIntensityContext.rescale_divide_by_image_minimum,
     )
     DIVIDE_BY_IMAGE_MAXIMUM = (
         "divide_by_image_maximum",
         False,
         False,
-        _rescale_divide_by_image_maximum,
+        RescaleIntensityContext.rescale_divide_by_image_maximum,
     )
-    DIVIDE_BY_VALUE = ("divide_by_value", False, False, _rescale_divide_by_value)
+    DIVIDE_BY_VALUE = (
+        "divide_by_value",
+        False,
+        False,
+        RescaleIntensityContext.rescale_divide_by_value,
+    )
 
     def run(self, context: RescaleIntensityContext) -> np.ndarray:
         """Return float32 rescaled image data for this rescale mode."""
@@ -131,16 +231,6 @@ class RescaleMethod(CellProfilerEnumAttributeMixin, Enum):
             return True
         destination_low, destination_high = destination_range
         return np.isclose(destination_low, 0.0) and np.isclose(destination_high, 1.0)
-
-
-class AutomaticLow(Enum):
-    CUSTOM = "custom"
-    EACH_IMAGE = "each_image"
-
-
-class AutomaticHigh(Enum):
-    CUSTOM = "custom"
-    EACH_IMAGE = "each_image"
 
 
 class RescaleIntensityModule(CellProfilerModule):
@@ -246,87 +336,6 @@ class RescaleIntensityModule(CellProfilerModule):
             binder=binder,
             bound=BoundModuleSettings(kwargs, unmapped_kwargs),
         )
-
-
-@dataclass(frozen=True)
-class RescaleIntensityContext:
-    """Normalized settings and image data for one intensity rescale operation."""
-
-    data: np.ndarray
-    automatic_low: AutomaticLow
-    automatic_high: AutomaticHigh
-    source_low: float
-    source_high: float
-    dest_low: float
-    dest_high: float
-    divisor_value: float
-
-    @classmethod
-    def from_settings(
-        cls,
-        image: ImagePayload,
-        *,
-        automatic_low: AutomaticLow,
-        automatic_high: AutomaticHigh,
-        source_low: float,
-        source_high: float,
-        dest_low: float,
-        dest_high: float,
-        divisor_value: float,
-    ) -> RescaleIntensityContext:
-        source_data = np.asarray(ImagePayload.of(image).data)
-        return cls(
-            data=source_data.astype(np.float32, copy=False),
-            automatic_low=coerce_cellprofiler_enum(AutomaticLow, automatic_low),
-            automatic_high=coerce_cellprofiler_enum(AutomaticHigh, automatic_high),
-            source_low=source_low,
-            source_high=source_high,
-            dest_low=dest_low,
-            dest_high=dest_high,
-            divisor_value=divisor_value,
-        )
-
-    @property
-    def source_range(self) -> tuple[float, float]:
-        return rescale_source_range(
-            self.data,
-            self.automatic_low,
-            self.automatic_high,
-            self.source_low,
-            self.source_high,
-        )
-
-    def preserves_unit_interval_intensity_scale(
-        self, rescale_method: RescaleMethod
-    ) -> bool:
-        """Return whether declared rescale settings are a unit-interval identity."""
-        return rescale_method.preserves_unit_interval_intensity_scale(
-            source_range=self.source_range,
-            destination_range=(self.dest_low, self.dest_high),
-        )
-
-    def linearly_rescaled(
-        self, source_range: tuple[float, float], destination_range: tuple[float, float]
-    ) -> np.ndarray:
-        """Rescale with CellProfiler/skimage tuple-range clipping semantics."""
-        source_low, source_high = source_range
-        destination_low, destination_high = destination_range
-        result = np.empty_like(self.data, dtype=np.float32)
-        np.clip(self.data, source_low, source_high, out=result)
-        if source_low == source_high:
-            np.clip(result, destination_low, destination_high, out=result)
-            return result
-        result -= source_low
-        result /= source_high - source_low
-        result *= destination_high - destination_low
-        result += destination_low
-        return result
-
-    def divided_by(self, divisor: float) -> np.ndarray:
-        """Return image data divided by a scalar as a float32 result."""
-        result = np.empty_like(self.data, dtype=np.float32)
-        np.divide(self.data, divisor, out=result)
-        return result
 
 
 @runtime_image_execution_mode(FullStackExecution)

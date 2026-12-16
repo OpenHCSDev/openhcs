@@ -195,7 +195,11 @@ def flip_and_rotate(
     )
 
 
-class MeasurementOutputRelationsMixin:
+class MeasurementOutputRelationsMixin(
+    ProducedImageMeasurementRecordMixin,
+    StandardImageInputOutputSettingsMixin,
+    NoObjectNameMeasurementRecordMixin,
+):
     """Own the measurement_output_relations declarations."""
 
     @classmethod
@@ -226,9 +230,6 @@ class MeasurementOutputRelationsMixin:
 
 class FlipAndRotateModule(
     MeasurementOutputRelationsMixin,
-    StandardImageInputOutputSettingsMixin,
-    NoObjectNameMeasurementRecordMixin,
-    ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
 ):
     module_name = "FlipAndRotate"

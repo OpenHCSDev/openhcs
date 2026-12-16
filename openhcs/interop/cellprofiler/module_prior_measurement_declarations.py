@@ -56,7 +56,13 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
 
 
         return tuple(
-            dict.fromkeys(_item for binding in cls.measurement_feature_setting_bindings() for feature_name in binding.feature_names(module) for feature in (CellProfilerMeasurementFeature.parse(feature_name),) if feature is not None for _item in feature.kind.answer_needs_prior_measurement_rows(feature_name))
+            dict.fromkeys(
+                feature_name
+                for binding in cls.measurement_feature_setting_bindings()
+                for feature_name in binding.feature_names(module)
+                for feature in (CellProfilerMeasurementFeature.parse(feature_name),)
+                if feature is not None and feature.kind.needs_prior_measurement_rows
+            )
         )
 
     @classmethod

@@ -1399,7 +1399,7 @@ class CellProfilerNeuriteEngineProfile(CellProfilerNeuriteEngineProfileBase):
         if coordinate_scale is None:
             raise ValueError("coordinate_spacing requires isotropic XY spacing")
 
-        body_channel_index = cell_body.for_cell_body_analyze(neurite_channel_index)
+        body_channel_index = cell_body.resolved_channel_index(neurite_channel_index)
         if not 0 <= body_channel_index < image_array.shape[0]:
             raise ValueError("cell_body.channel_index is outside the input stack")
 

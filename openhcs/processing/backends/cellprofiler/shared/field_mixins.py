@@ -103,8 +103,22 @@ class MeanStdIntensityFieldsMixin:
 
     __slots__ = ()
 
-    mean_intensity: float
-    std_intensity: float
+    mean_intensity: float = 0.0
+    std_intensity: float = 0.0
+
+
+@dataclass(frozen=True, kw_only=True)
+class ImageIntensitySummaryFieldsMixin(MeanStdIntensityFieldsMixin):
+    """Shared whole-image intensity summary measurement fields."""
+
+    __slots__ = ()
+
+    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX] = 0
+    total_intensity: float = 0.0
+    median_intensity: float = 0.0
+    mad_intensity: float = 0.0
+    min_intensity: float = 0.0
+    max_intensity: float = 0.0
 
 
 @dataclass(frozen=True, kw_only=True)

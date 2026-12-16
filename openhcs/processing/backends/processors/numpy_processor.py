@@ -12,25 +12,27 @@ from typing import Annotated, List, Optional, Tuple
 
 from arraybridge import MemoryType
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.processing_contracts import (
     Pure2DContract,
     VolumetricToSliceContract,
 )
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
 from skimage import exposure, filters
 from skimage import morphology as morph
 from skimage import transform as trans
+from skimage.restoration import denoise_nl_means
 
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
     OrthogonalProjectionPlane,
     SpatialBinMethod,
 )
+from openhcs.processing.backends.processors.weighted_projection import (
+    _indexed_weighted_projection,
+)
 
 OPERATIONS = MemoryType.NUMPY.library
+_SHARED = operations.StackProcessorOps(OPERATIONS, __name__, numpy_func, np.ndarray)
 
 
 @numpy_func(contract=Pure2DContract)
@@ -108,24 +110,7 @@ SpatialBinMethodInput = Annotated[
 ]
 
 
-@numpy_func
-def create_linear_weight_mask(
-    height: int, width: int, margin_ratio: float = 0.1
-) -> np.ndarray:
-    """
-    Create a 2D weight mask that linearly ramps from 0 at the edges to 1 in the center.
-
-    Args:
-        height: Height of the mask
-        width: Width of the mask
-        margin_ratio: Ratio of the margin to the image size
-
-    Returns:
-        2D weight mask of shape (height, width)
-    """
-    return operations.linear_weight_mask(
-        OPERATIONS, height, width, margin_ratio, ramp_endpoint=False
-    )
+create_linear_weight_mask = _SHARED.create_linear_weight_mask(ramp_endpoint=False)
 
 
 @numpy_func
@@ -265,12 +250,6 @@ def stack_percentile_normalize(
     )
 
 
-from openhcs.processing.backends.processors.weighted_projection import (
-    _indexed_weighted_projection,
-)
-from skimage.restoration import denoise_nl_means
-
-
 @numpy_func(contract=VolumetricToSliceContract)
 def create_composite(
     stack: np.ndarray, weights: Optional[List[float]] = None
@@ -309,59 +288,10 @@ def create_composite(
     return composite_slice
 
 
-@artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))
-@numpy_func
-def apply_mask(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """
-    Apply a mask to a 3D image.
-
-    This applies the mask to each Z-slice independently if mask is 2D,
-    or applies the 3D mask directly if mask is 3D.
-
-    Args:
-        mask: 3D NumPy array of shape (Z, Y, X) or 2D NumPy array of shape (Y, X)
-
-    Returns:
-        Masked 3D NumPy array of shape (Z, Y, X)
-    """
-    return operations.apply_mask(OPERATIONS, image, mask)
-
-
-@numpy_func
-def create_weight_mask(shape: Tuple[int, int], margin_ratio: float = 0.1) -> np.ndarray:
-    """
-    Create a weight mask for blending images.
-
-    Args:
-        shape: Shape of the mask (height, width)
-        margin_ratio: Ratio of image size to use as margin
-
-    Returns:
-        2D NumPy weight mask of shape (Y, X)
-    """
-    return create_linear_weight_mask(*operations.weight_mask_extent(shape), margin_ratio)
-
-
-@numpy_func
-def max_projection(stack: np.ndarray) -> np.ndarray:
-    """
-    Create a maximum intensity projection from a Z-stack.
-
-    Returns:
-        3D NumPy array of shape (1, Y, X)
-    """
-    return operations.max_projection(OPERATIONS, stack)
-
-
-@numpy_func
-def mean_projection(stack: np.ndarray) -> np.ndarray:
-    """
-    Create a mean intensity projection from a Z-stack.
-
-    Returns:
-        3D NumPy array of shape (1, Y, X)
-    """
-    return operations.mean_projection(OPERATIONS, stack)
+apply_mask = _SHARED.apply_mask()
+create_weight_mask = _SHARED.create_weight_mask(create_linear_weight_mask)
+max_projection = _SHARED.max_projection()
+mean_projection = _SHARED.mean_projection()
 
 
 class NumpyStackProjectionMethod(Enum):
@@ -432,71 +362,9 @@ def gaussian_blur(stack: np.ndarray, sigma: float = 1.0) -> np.ndarray:
     return blurred.astype(stack.dtype)
 
 
-@numpy_func
-def spatial_bin_2d(
-    stack: np.ndarray,
-    bin_size: int = 2,
-    method: SpatialBinMethodInput = SpatialBinMethod.MEAN,
-) -> np.ndarray:
-    """
-    Apply 2D spatial binning to each slice in the stack.
-
-    Reduces spatial resolution by combining neighboring pixels in 2D blocks.
-    Each slice is processed independently.
-
-    Args:
-        bin_size: Size of the square binning kernel (e.g., 2 = 2x2 binning)
-
-    Returns:
-        Binned 3D NumPy array of shape (Z, Y//bin_size, X//bin_size)
-    """
-    return operations.spatial_bin_2d(OPERATIONS, stack, bin_size, method)
-
-
-@numpy_func
-def spatial_bin_3d(
-    stack: np.ndarray,
-    bin_size: int = 2,
-    method: SpatialBinMethodInput = SpatialBinMethod.MEAN,
-) -> np.ndarray:
-    """
-    Apply 3D spatial binning to the entire stack.
-
-    Reduces spatial resolution by combining neighboring voxels in 3D blocks.
-
-    Args:
-        bin_size: Size of the cubic binning kernel (e.g., 2 = 2x2x2 binning)
-
-    Returns:
-        Binned 3D NumPy array of shape (Z//bin_size, Y//bin_size, X//bin_size)
-    """
-    return operations.spatial_bin_3d(OPERATIONS, stack, bin_size, method)
-
-
-@numpy_func
-def stack_equalize_histogram(
-    stack: np.ndarray,
-    bins: int = 65536,
-    range_min: float = 0.0,
-    range_max: float = 65535.0,
-) -> np.ndarray:
-    """
-    Apply histogram equalization to an entire stack.
-
-    This ensures consistent contrast enhancement across all Z-slices by
-    computing a global histogram across the entire stack.
-
-    Args:
-        bins: Number of bins for histogram computation
-        range_min: Minimum value for histogram range
-        range_max: Maximum value for histogram range
-
-    Returns:
-        Equalized 3D NumPy array of shape (Z, Y, X)
-    """
-    return operations.stack_equalize_histogram(
-        OPERATIONS, stack, bins, range_min, range_max
-    )
+spatial_bin_2d = _SHARED.spatial_bin_2d(method_type=SpatialBinMethodInput)
+spatial_bin_3d = _SHARED.spatial_bin_3d(method_type=SpatialBinMethodInput)
+stack_equalize_histogram = _SHARED.stack_equalize_histogram()
 
 
 @numpy_func(contract=VolumetricToSliceContract)
@@ -516,46 +384,7 @@ def create_projection(
     return operations.create_projection(OPERATIONS, np.asarray(stack), method)[0]
 
 
-@numpy_func
-def crop(
-    input_image: np.ndarray,
-    start_x: int = 0,
-    start_y: int = 0,
-    start_z: int = 0,
-    width: int = 1,
-    height: int = 1,
-    depth: int = 1,
-) -> np.ndarray:
-    """
-    Crop a given substack out of a given image stack.
-
-    Equivalent to pyclesperanto.crop() but using NumPy operations.
-
-    Parameters
-    ----------
-    input_image: np.ndarray
-        Input 3D image to process of shape (Z, Y, X)
-    start_x: int (= 0)
-        Starting index coordinate x
-    start_y: int (= 0)
-        Starting index coordinate y
-    start_z: int (= 0)
-        Starting index coordinate z
-    width: int (= 1)
-        Width size of the region to crop
-    height: int (= 1)
-        Height size of the region to crop
-    depth: int (= 1)
-        Depth size of the region to crop
-
-    Returns
-    -------
-    np.ndarray
-        Cropped 3D array of shape (depth, height, width)
-    """
-    return operations.crop(
-        OPERATIONS, input_image, start_x, start_y, start_z, width, height, depth
-    )
+crop = _SHARED.crop()
 
 
 @numpy_func

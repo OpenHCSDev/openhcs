@@ -122,12 +122,6 @@ class CellProfilerMeasurementFeatureKind(Enum):
             )
         raise TypeError(f"{self.name} does not name features after object sets.")
 
-    def answer_needs_prior_measurement_rows(self, feature_name: str) -> tuple[str, ...]:
-        """Answer whether ``feature_name`` requires prior measurement rows."""
-        if not self.needs_prior_measurement_rows:
-            return ()
-        return (feature_name,)
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerMeasurementFeature:

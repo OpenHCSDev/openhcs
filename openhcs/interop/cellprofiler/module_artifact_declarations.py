@@ -44,6 +44,7 @@ from arraypipe.steps.function_runtime import (
 )
 
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
+from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     is_blank_symbol_name,
@@ -254,7 +255,10 @@ class StandardImageTransformSettingsMixin(StandardImageInputOutputSettingsMixin)
     """Shared default (input_image_binding, output_image_binding) tuple."""
 
 
-class StandardObjectsInputSettingMixin(DeclaredObjectsInputOutputBindingsMixin):
+class StandardObjectsInputSettingMixin(
+    DeclaredObjectsInputOutputBindingsMixin,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
+):
     """Shared standard input objects setting name and binding."""
 
     input_objects_setting: ClassVar[SettingNameFamily] = SettingNameFamily(

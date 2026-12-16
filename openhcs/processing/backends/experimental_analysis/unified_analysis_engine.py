@@ -856,10 +856,8 @@ def _control_stats(values) -> tuple[float, float] | None:
     return (fmean(numeric_values), pstdev(numeric_values))
 
 def _normalize_feature_value(
-    value, reference: tuple[float, float] | None, method: NormalizationMethod
+    value, reference: tuple[float, float], method: NormalizationMethod
 ):
-    if reference is None:
-        return None if not isinstance(value, dict) else {key: None for key in value}
     mean, std = reference
     if isinstance(value, dict):
         return {
@@ -900,12 +898,16 @@ def normalize_experiment(
         for replicate, doses in replicates.items():
             for dose, feature_values in doses.items():
                 for feature in features:
+                    raw_value = feature_values[feature]
+                    reference = references.get(feature, {}).get(replicate)
                     normalized[condition][replicate][dose][feature] = (
-                        _normalize_feature_value(
-                            feature_values[feature],
-                            references.get(feature, {}).get(replicate),
-                            method,
+                        (
+                            {key: None for key in raw_value}
+                            if isinstance(raw_value, dict)
+                            else None
                         )
+                        if reference is None
+                        else _normalize_feature_value(raw_value, reference, method)
                     )
     return normalized
 

@@ -4,9 +4,20 @@ from __future__ import annotations
 
 from arraypipe.config.streaming_config_declarations import ViewerFamily
 from polystore.constants import Backend
+from zmqruntime.messages import ImageTransferIdentity
 
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
+
+
+class ImageIdMixin:
+    """Own the ``image_id`` projection off an optional transfer identity."""
+
+    transfer: ImageTransferIdentity | None
+
+    @property
+    def image_id(self) -> str | None:
+        return None if self.transfer is None else self.transfer.image_id
 
 
 class NapariViewer(ViewerFamily):

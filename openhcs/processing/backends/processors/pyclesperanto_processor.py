@@ -24,6 +24,9 @@ from openhcs.processing.backends.processors.method_axes import (
 cle = optional_import_placeholder("pyclesperanto")
 
 OPERATIONS = MemoryType.PYCLESPERANTO.library
+_SHARED = operations.StackProcessorOps(
+    OPERATIONS, __name__, pyclesperanto_func, cle.Array
+)
 
 
 def _gpu_minmax_normalize_range(image: cle.Array) -> tuple:
@@ -151,22 +154,7 @@ def sharpen(
     return gpu_clipped
 
 
-@pyclesperanto_func
-def max_projection(stack: cle.Array) -> cle.Array:
-    """
-    Create a maximum intensity projection from a Z-stack - GPU accelerated.
-
-    TRUE 3D OPERATION: Collapses the Z-dimension by taking the maximum value
-    across all Z-slices for each (Y,X) position. Uses pyclesperanto's
-    maximum_z_projection function.
-
-    Args:
-        stack: 3D pyclesperanto Array of shape (Z, Y, X)
-
-    Returns:
-        3D pyclesperanto Array of shape (1, Y, X)
-    """
-    return operations.max_projection(OPERATIONS, stack)
+max_projection = _SHARED.max_projection()
 
 
 @pyclesperanto_func
@@ -465,88 +453,6 @@ def equalize_histogram_per_slice(
     return result
 
 
-@pyclesperanto_func
-def stack_equalize_histogram(
-    stack: cle.Array,
-    bins: int = 65536,
-    range_min: float = 0.0,
-    range_max: float = 65535.0,
-) -> cle.Array:
-    """
-    Apply histogram equalization to a stack - GPU accelerated.
-
-    COMPATIBILITY FUNCTION: Alias for equalize_histogram_3d to maintain API compatibility
-    with numpy processor. Uses 3D CLAHE for true 3D histogram equalization.
-
-    Args:
-        stack: 3D pyclesperanto Array of shape (Z, Y, X)
-        bins: Number of bins for histogram computation (unused - CLAHE parameter)
-        range_min: Minimum value for histogram range
-        range_max: Maximum value for histogram range
-
-    Returns:
-        Equalized 3D pyclesperanto Array of shape (Z, Y, X)
-    """
-    # Delegate to the 3D version with default parameters
-    return equalize_histogram_3d(stack, range_min=range_min, range_max=range_max)
-
-
-# API compatibility aliases - these maintain the original function names
-# but delegate to the more accurately named implementations
-
-
-@pyclesperanto_func
-def percentile_normalize(
-    image: cle.Array,
-    low_percentile: float = 1.0,
-    high_percentile: float = 99.0,
-    target_min: int = 0,
-    target_max: int = 65535,
-) -> cle.Array:
-    """Normalize each plane through the pyclesperanto min/max implementation.
-
-    Args:
-        image: Pyclesperanto stack normalized independently along its Z axis.
-        low_percentile: Compatibility input retained but ignored by this
-            min/max implementation.
-        high_percentile: Compatibility input retained but ignored by this
-            min/max implementation.
-        target_min: Intensity assigned to each plane's minimum.
-        target_max: Intensity assigned to each plane's maximum.
-
-    Returns:
-        The plane-wise min/max-normalized pyclesperanto stack.
-    """
-    return per_slice_minmax_normalize(
-        image, low_percentile, high_percentile, target_min, target_max
-    )
-
-
-@pyclesperanto_func
-def stack_percentile_normalize(
-    image: cle.Array,
-    low_percentile: float = 1.0,
-    high_percentile: float = 99.0,
-    target_min: int = 0,
-    target_max: int = 65535,
-) -> cle.Array:
-    """Normalize a full stack through the pyclesperanto min/max implementation.
-
-    Args:
-        image: Pyclesperanto stack whose global extrema define the output scale.
-        low_percentile: Compatibility input retained but ignored by the global
-            min/max operation.
-        high_percentile: Compatibility input retained but ignored by the global
-            min/max operation.
-        target_min: Intensity assigned to the stack-wide minimum.
-        target_max: Intensity assigned to the stack-wide maximum.
-
-    Returns:
-        The stack-wide min/max-normalized pyclesperanto array.
-    """
-    return stack_minmax_normalize(image, target_min, target_max)
-
-
 def create_linear_weight_mask(
     height: int, width: int, margin_ratio: float = 0.1
 ) -> cle.Array:
@@ -583,15 +489,6 @@ def create_linear_weight_mask(
     return mask
 
 
-def create_weight_mask(shape: tuple, margin_ratio: float = 0.1) -> cle.Array:
-    """
-    Create a weight mask for blending images - GPU accelerated.
-
-    Args:
-        shape: Shape of the mask (height, width)
-        margin_ratio: Ratio of image size to use as margin
-
-    Returns:
-        2D pyclesperanto Array of shape (Y, X)
-    """
-    return create_linear_weight_mask(*operations.weight_mask_extent(shape), margin_ratio)
+create_weight_mask = _SHARED.create_weight_mask(
+    create_linear_weight_mask, decorate=False
+)

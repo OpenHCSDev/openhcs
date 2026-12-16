@@ -111,28 +111,6 @@ def _unsupported_smoothing_backend(
     )
 
 
-def _require_native_smoothing_provider(request: SmoothingRequest) -> None:
-    if request.backend_provider is not NativeBackendProvider:
-        raise _unsupported_smoothing_backend(request.backend_provider, request.method)
-
-
-def _smooth_gaussian_native(request: SmoothingRequest) -> np.ndarray:
-    return masked_linear_filter(
-        request.pixel_data,
-        request.boolean_mask(),
-        lambda image: gaussian_filter(
-            image, request.sigma, mode="constant", cval=0
-        ),
-    )
-
-
-def _smooth_gaussian(request: SmoothingRequest) -> np.ndarray:
-    smoother = _GAUSSIAN_SMOOTHERS.get(request.backend_provider)
-    if smoother is None:
-        raise _unsupported_smoothing_backend(request.backend_provider, request.method)
-    return smoother(request)
-
-
 def _smooth_gaussian_stack_native(
     pixel_stack: np.ndarray,
     masks: Sequence[np.ndarray | None],
@@ -164,41 +142,127 @@ _GAUSSIAN_STACK_SMOOTHERS: dict[
 }
 
 
-def _smooth_median(request: SmoothingRequest) -> np.ndarray:
-    _require_native_smoothing_provider(request)
-    return _native_median_filter(
-        request.pixel_data, request.boolean_mask(), request.object_size / 2 + 1
-    )
+@dataclass(frozen=True, kw_only=True)
+class SmoothingObjectSizeFields:
+    """Shared smoothing method and object-size fields."""
+
+    __slots__ = ()
+
+    method: SmoothingMethod
+    object_size: float
 
 
-def _smooth_keeping_edges(request: SmoothingRequest) -> np.ndarray:
-    _require_native_smoothing_provider(request)
-    return denoise_bilateral(
-        image=request.pixel_data.astype(float),
-        channel_axis=None,
-        sigma_color=request.edge_intensity_difference,
-        sigma_spatial=request.sigma,
-    )
+@dataclass(frozen=True, slots=True)
+class SmoothingRequest(SmoothingObjectSizeFields):
+    """Resolved CellProfiler Smooth execution request."""
+
+    backend_provider: type[BackendProvider]
+    pixel_data: np.ndarray
+    mask: np.ndarray | None
+    sigma: float
+    edge_intensity_difference: float
+    clip_polynomial: bool
+
+    def _require_native_provider(self) -> None:
+        if self.backend_provider is not NativeBackendProvider:
+            raise _unsupported_smoothing_backend(self.backend_provider, self.method)
+
+    def mean_pixel_value(self) -> Any:
+        """Return the mean pixel intensity over the declared mask (or full image)."""
+        if self.mask is None:
+            return np.mean(self.pixel_data)
+        return np.mean(self.pixel_data[self.mask])
+
+    def boolean_mask(self) -> np.ndarray:
+        """Return a boolean mask array covering the image (all-True when unmasked)."""
+        if self.mask is None:
+            return np.ones(self.pixel_data.shape, dtype=bool)
+        return np.asarray(self.mask, dtype=bool)
+
+    def apply_gaussian_native(self) -> np.ndarray:
+        return masked_linear_filter(
+            self.pixel_data,
+            self.boolean_mask(),
+            lambda image: gaussian_filter(
+                image, self.sigma, mode="constant", cval=0
+            ),
+        )
+
+    def apply_gaussian_numba(self) -> np.ndarray:
+        """Run the Numba 2-D constant-boundary Gaussian filter on this request."""
+        image_array = np.asarray(self.pixel_data, dtype=np.float32)
+        if image_array.ndim != 2:
+            raise NotImplementedError(
+                "Numba smoothing backend currently supports 2-D Gaussian planes."
+            )
+        kernel = gaussian_kernel_1d(self.sigma)
+        contiguous_image = np.ascontiguousarray(image_array)
+        if self.mask is None:
+            return _separable_gaussian_normalized_constant_2d_numba(
+                contiguous_image, kernel
+            )
+        mask_array = np.asarray(self.mask, dtype=np.bool_)
+        if mask_array.shape != image_array.shape:
+            raise ValueError(
+                f"Smoothing mask must match image shape; got {mask_array.shape!r} "
+                f"for image {image_array.shape!r}."
+            )
+        return _masked_separable_gaussian_constant_2d_numba(
+            contiguous_image, np.ascontiguousarray(mask_array), kernel
+        )
+
+    def apply_gaussian_opencv(self) -> np.ndarray:
+        """Run the OpenCV 2-D constant-boundary Gaussian filter on this request."""
+        if self.mask is None:
+            return opencv_gaussian_filter(self.pixel_data, self.sigma)
+        return opencv_masked_gaussian_filter(self.pixel_data, self.mask, self.sigma)
+
+    def smooth_gaussian(self) -> np.ndarray:
+        smoother = _GAUSSIAN_SMOOTHERS.get(self.backend_provider)
+        if smoother is None:
+            raise _unsupported_smoothing_backend(self.backend_provider, self.method)
+        return smoother(self)
+
+    def smooth_median(self) -> np.ndarray:
+        self._require_native_provider()
+        return _native_median_filter(
+            self.pixel_data, self.boolean_mask(), self.object_size / 2 + 1
+        )
+
+    def smooth_keeping_edges(self) -> np.ndarray:
+        self._require_native_provider()
+        return denoise_bilateral(
+            image=self.pixel_data.astype(float),
+            channel_axis=None,
+            sigma_color=self.edge_intensity_difference,
+            sigma_spatial=self.sigma,
+        )
+
+    def smooth_fit_polynomial(self) -> np.ndarray:
+        self._require_native_provider()
+        return _fit_polynomial(
+            self.pixel_data, self.boolean_mask(), self.clip_polynomial
+        )
+
+    def smooth_circular_average(self) -> np.ndarray:
+        self._require_native_provider()
+        return _native_circular_average_filter(
+            self.pixel_data, self.object_size / 2 + 1, self.boolean_mask()
+        )
+
+    def smooth_to_average(self) -> np.ndarray:
+        self._require_native_provider()
+        mean_value = self.mean_pixel_value()
+        return np.full(self.pixel_data.shape, mean_value, dtype=np.float32)
 
 
-def _smooth_fit_polynomial(request: SmoothingRequest) -> np.ndarray:
-    _require_native_smoothing_provider(request)
-    return _fit_polynomial(
-        request.pixel_data, request.boolean_mask(), request.clip_polynomial
-    )
-
-
-def _smooth_circular_average(request: SmoothingRequest) -> np.ndarray:
-    _require_native_smoothing_provider(request)
-    return _native_circular_average_filter(
-        request.pixel_data, request.object_size / 2 + 1, request.boolean_mask()
-    )
-
-
-def _smooth_to_average(request: SmoothingRequest) -> np.ndarray:
-    _require_native_smoothing_provider(request)
-    mean_value = request.mean_pixel_value()
-    return np.full(request.pixel_data.shape, mean_value, dtype=np.float32)
+_GAUSSIAN_SMOOTHERS: dict[
+    type[BackendProvider], Callable[[SmoothingRequest], np.ndarray]
+] = {
+    NumbaBackendProvider: SmoothingRequest.apply_gaussian_numba,
+    NativeBackendProvider: SmoothingRequest.apply_gaussian_native,
+    OpencvBackendProvider: SmoothingRequest.apply_gaussian_opencv,
+}
 
 
 class SmoothingMethod(CellProfilerEnumAttributeMixin, Enum):
@@ -207,12 +271,12 @@ class SmoothingMethod(CellProfilerEnumAttributeMixin, Enum):
     __cellprofiler_attribute_names__ = ("_smooth_fn",)
     _smooth_fn: Callable[[SmoothingRequest], np.ndarray]
 
-    FIT_POLYNOMIAL = ("fit_polynomial", _smooth_fit_polynomial)
-    GAUSSIAN_FILTER = ("gaussian_filter", _smooth_gaussian)
-    MEDIAN_FILTER = ("median_filter", _smooth_median)
-    SMOOTH_KEEPING_EDGES = ("smooth_keeping_edges", _smooth_keeping_edges)
-    CIRCULAR_AVERAGE_FILTER = ("circular_average_filter", _smooth_circular_average)
-    SMOOTH_TO_AVERAGE = ("smooth_to_average", _smooth_to_average)
+    FIT_POLYNOMIAL = ("fit_polynomial", SmoothingRequest.smooth_fit_polynomial)
+    GAUSSIAN_FILTER = ("gaussian_filter", SmoothingRequest.smooth_gaussian)
+    MEDIAN_FILTER = ("median_filter", SmoothingRequest.smooth_median)
+    SMOOTH_KEEPING_EDGES = ("smooth_keeping_edges", SmoothingRequest.smooth_keeping_edges)
+    CIRCULAR_AVERAGE_FILTER = ("circular_average_filter", SmoothingRequest.smooth_circular_average)
+    SMOOTH_TO_AVERAGE = ("smooth_to_average", SmoothingRequest.smooth_to_average)
 
     def default_provider(
         self, selection_request: SmoothingBackendSelectionRequest
@@ -266,78 +330,6 @@ class SmoothingMethod(CellProfilerEnumAttributeMixin, Enum):
         if backend_provider is not NativeBackendProvider:
             raise _unsupported_smoothing_backend(backend_provider, self)
         return request.execute_each()
-
-
-@dataclass(frozen=True, kw_only=True)
-class SmoothingObjectSizeFields:
-    """Shared smoothing method and object-size fields."""
-
-    __slots__ = ()
-
-    method: SmoothingMethod
-    object_size: float
-
-
-@dataclass(frozen=True, slots=True)
-class SmoothingRequest(SmoothingObjectSizeFields):
-    """Resolved CellProfiler Smooth execution request."""
-
-    backend_provider: type[BackendProvider]
-    pixel_data: np.ndarray
-    mask: np.ndarray | None
-    sigma: float
-    edge_intensity_difference: float
-    clip_polynomial: bool
-
-    def mean_pixel_value(self) -> Any:
-        """Return the mean pixel intensity over the declared mask (or full image)."""
-        if self.mask is None:
-            return np.mean(self.pixel_data)
-        return np.mean(self.pixel_data[self.mask])
-
-    def boolean_mask(self) -> np.ndarray:
-        """Return a boolean mask array covering the image (all-True when unmasked)."""
-        if self.mask is None:
-            return np.ones(self.pixel_data.shape, dtype=bool)
-        return np.asarray(self.mask, dtype=bool)
-
-    def apply_gaussian_numba(self) -> np.ndarray:
-        """Run the Numba 2-D constant-boundary Gaussian filter on this request."""
-        image_array = np.asarray(self.pixel_data, dtype=np.float32)
-        if image_array.ndim != 2:
-            raise NotImplementedError(
-                "Numba smoothing backend currently supports 2-D Gaussian planes."
-            )
-        kernel = gaussian_kernel_1d(self.sigma)
-        contiguous_image = np.ascontiguousarray(image_array)
-        if self.mask is None:
-            return _separable_gaussian_normalized_constant_2d_numba(
-                contiguous_image, kernel
-            )
-        mask_array = np.asarray(self.mask, dtype=np.bool_)
-        if mask_array.shape != image_array.shape:
-            raise ValueError(
-                f"Smoothing mask must match image shape; got {mask_array.shape!r} "
-                f"for image {image_array.shape!r}."
-            )
-        return _masked_separable_gaussian_constant_2d_numba(
-            contiguous_image, np.ascontiguousarray(mask_array), kernel
-        )
-
-    def apply_gaussian_opencv(self) -> np.ndarray:
-        """Run the OpenCV 2-D constant-boundary Gaussian filter on this request."""
-        if self.mask is None:
-            return opencv_gaussian_filter(self.pixel_data, self.sigma)
-        return opencv_masked_gaussian_filter(self.pixel_data, self.mask, self.sigma)
-
-
-_GAUSSIAN_SMOOTHERS: dict[
-    type[BackendProvider], Callable[[SmoothingRequest], np.ndarray]
-] = {
-    NumbaBackendProvider: SmoothingRequest.apply_gaussian_numba,
-    NativeBackendProvider: _smooth_gaussian_native,
-    OpencvBackendProvider: SmoothingRequest.apply_gaussian_opencv,
-}
 
 
 @dataclass(frozen=True, slots=True)

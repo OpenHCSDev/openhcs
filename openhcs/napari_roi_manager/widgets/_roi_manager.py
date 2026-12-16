@@ -100,6 +100,168 @@ class RoiTuple:
         if not isinstance(self.shape_type, ShapeType):
             raise TypeError("ROI shape type must be a Napari ShapeType member")
 
+    def multidim_kwargs(self) -> dict[str, int]:
+        """Get the ImageJ multidim kwargs for this ROI."""
+        if len(self.multidim) == 0:
+            return {}
+        if len(self.multidim) == 1:
+            return {"z": self.multidim[0]}
+        if len(self.multidim) == 2:
+            return {
+                "t": self.multidim[0],
+                "z": self.multidim[1],
+            }
+        return {
+            "position": self.multidim[0],
+            "t": self.multidim[1],
+            "z": self.multidim[2],
+        }
+
+    def _rectangle_to_roi(
+        self, xs: NDArray[np.number], ys: NDArray[np.number]
+    ) -> ImagejRoi:
+        if ys[0] == ys[1] or xs[0] == xs[1]:
+            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+            roi = ImagejRoi.frompoints(
+                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+                name=self.name,
+                **self.multidim_kwargs(),
+            )
+            roi.roitype = ROI_TYPE.RECT
+            roi.y1 = roi.yd = y0
+            roi.x1 = roi.xd = x0
+            roi.y2 = y1
+            roi.x2 = x1
+            roi.widthd = x1 - x0
+            roi.heightd = y1 - y0
+        else:
+            roi = ImagejRoi.frompoints(
+                np.stack([xs, ys], axis=1),
+                name=self.name,
+                **self.multidim_kwargs(),
+            )
+            roi.roitype = ROI_TYPE.FREEHAND
+            roi.subtype = ROI_SUBTYPE.ROTATED_RECT
+            roi.x1 = xs[1:3].mean()
+            roi.y1 = ys[1:3].mean()
+            roi.x2 = xs[:4:3].mean()
+            roi.y2 = ys[:4:3].mean()
+            width = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2)
+            (
+                roi.arrow_style_or_aspect_ratio,
+                roi.arrow_head_size,
+                roi.rounded_rect_arc_size,
+            ) = encode_rotated_roi_width(width, roi.byteorder)
+        return roi
+
+    def _line_to_roi(
+        self, xs: NDArray[np.number], ys: NDArray[np.number]
+    ) -> ImagejRoi:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=self.name,
+            **self.multidim_kwargs(),
+        )
+        roi.x1 = xs[0]
+        roi.y1 = ys[0]
+        roi.x2 = xs[1]
+        roi.y2 = ys[1]
+        roi.roitype = ROI_TYPE.LINE
+        return roi
+
+    def _path_to_roi(
+        self, xs: NDArray[np.number], ys: NDArray[np.number]
+    ) -> ImagejRoi:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=self.name,
+            **self.multidim_kwargs(),
+        )
+        roi.roitype = ROI_TYPE.POLYLINE
+        return roi
+
+    def _polygon_to_roi(
+        self, xs: NDArray[np.number], ys: NDArray[np.number]
+    ) -> ImagejRoi:
+        roi = ImagejRoi.frompoints(
+            np.stack([xs, ys], axis=1),
+            name=self.name,
+            **self.multidim_kwargs(),
+        )
+        roi.roitype = ROI_TYPE.POLYGON
+        return roi
+
+    def _ellipse_to_roi(
+        self, xs: NDArray[np.number], ys: NDArray[np.number]
+    ) -> ImagejRoi:
+        if ys[0] == ys[1] or xs[0] == xs[1]:
+            y0, y1 = ys.min() + 0.5, ys.max() + 0.5
+            x0, x1 = xs.min() + 0.5, xs.max() + 0.5
+            roi = ImagejRoi.frompoints(
+                np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
+                name=self.name,
+                **self.multidim_kwargs(),
+            )
+            roi.roitype = ROI_TYPE.OVAL
+            roi.y1 = roi.yd = y0
+            roi.x1 = roi.xd = x0
+            roi.y2 = y1
+            roi.x2 = x1
+            roi.widthd = x1 - x0
+            roi.heightd = y1 - y0
+        else:
+            b = np.sqrt((xs[0] - xs[1]) ** 2 + (ys[0] - ys[1]) ** 2) / 2
+            a = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2) / 2
+            phi = -np.arctan2(ys[1] - ys[2], xs[1] - xs[2])
+            ts = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+            x1 = xs[:2].mean()
+            y1 = ys[:2].mean()
+            x2 = xs[2:4].mean()
+            y2 = ys[2:4].mean()
+            center = np.array([(x1 + x2) / 2, (y1 + y2) / 2])
+            xsamples = (
+                a * np.cos(ts) * np.cos(phi) - b * np.sin(ts) * np.sin(phi) + center[0]
+            )
+            ysamples = (
+                a * np.cos(ts) * np.sin(phi) + b * np.sin(ts) * np.cos(phi) + center[1]
+            )
+            roi = ImagejRoi.frompoints(
+                np.stack([xsamples, ysamples], axis=1),
+                name=self.name,
+                **self.multidim_kwargs(),
+            )
+            roi.roitype = ROI_TYPE.FREEHAND
+            roi.subtype = ROI_SUBTYPE.ELLIPSE
+            roi.x1 = x1
+            roi.y1 = y1
+            roi.x2 = x2
+            roi.y2 = y2
+            (
+                roi.arrow_style_or_aspect_ratio,
+                roi.arrow_head_size,
+                roi.rounded_rect_arc_size,
+            ) = encode_rotated_roi_width(b / a, roi.byteorder)
+        return roi
+
+    def to_imagej_roi(self) -> ImagejRoi:
+        """Convert this ROI shape to an ImageJ ROI."""
+        converter = _SHAPE_TO_ROI_CONVERTERS.get(self.shape_type)
+        if converter is None:
+            raise ValueError(f"Unsupported shape type: {self.shape_type}")
+        return converter(self, self.data[:, -1], self.data[:, -2])
+
+
+_SHAPE_TO_ROI_CONVERTERS: dict[
+    ShapeType, Callable[[RoiTuple, NDArray[np.number], NDArray[np.number]], ImagejRoi]
+] = {
+    ShapeType.RECTANGLE: RoiTuple._rectangle_to_roi,
+    ShapeType.LINE: RoiTuple._line_to_roi,
+    ShapeType.PATH: RoiTuple._path_to_roi,
+    ShapeType.POLYGON: RoiTuple._polygon_to_roi,
+    ShapeType.ELLIPSE: RoiTuple._ellipse_to_roi,
+}
+
 
 
 class QRoiManagerButtons(QtW.QWidget):
@@ -305,13 +467,6 @@ class QRoiTableModel(QtCore.QAbstractTableModel):
             value, index
         )
 
-    def column_values(self, column: type[RoiTableColumn]) -> list[str]:
-        """Project one complete column only for explicit bulk callers."""
-
-        if self._layer is None:
-            return []
-        return column(self._layer).values()
-
 class QRoiListWidget(QtW.QTableView):
     selected = QtCore.Signal(set)
 
@@ -507,182 +662,12 @@ def _imagej_position_to_index(position: int) -> int:
     """Project ImageJ's positive 1-based positions to native 0-based indices."""
     return position - 1 if position > 0 else 0
 
-def _rectangle_shape_to_roi(
-    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
-) -> ImagejRoi:
-    if ys[0] == ys[1] or xs[0] == xs[1]:
-        # not rotated
-        y0, y1 = ys.min() + 0.5, ys.max() + 0.5
-        x0, x1 = xs.min() + 0.5, xs.max() + 0.5
-        roi = ImagejRoi.frompoints(
-            np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.RECT
-        roi.y1 = roi.yd = y0
-        roi.x1 = roi.xd = x0
-        roi.y2 = y1
-        roi.x2 = x1
-        roi.widthd = x1 - x0
-        roi.heightd = y1 - y0
-    else:
-        roi = ImagejRoi.frompoints(
-            np.stack([xs, ys], axis=1),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.FREEHAND
-        roi.subtype = ROI_SUBTYPE.ROTATED_RECT
-        roi.x1 = xs[1:3].mean()
-        roi.y1 = ys[1:3].mean()
-        roi.x2 = xs[:4:3].mean()
-        roi.y2 = ys[:4:3].mean()
-        width = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2)
-        (
-            roi.arrow_style_or_aspect_ratio,
-            roi.arrow_head_size,
-            roi.rounded_rect_arc_size,
-        ) = encode_rotated_roi_width(width, roi.byteorder)
-    return roi
-
-
-def _line_shape_to_roi(
-    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
-) -> ImagejRoi:
-    roi = ImagejRoi.frompoints(
-        np.stack([xs, ys], axis=1),
-        name=shape.name,
-        **_get_multidim_kwargs(shape),
-    )
-    roi.x1 = xs[0]
-    roi.y1 = ys[0]
-    roi.x2 = xs[1]
-    roi.y2 = ys[1]
-    roi.roitype = ROI_TYPE.LINE
-    return roi
-
-
-def _path_shape_to_roi(
-    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
-) -> ImagejRoi:
-    roi = ImagejRoi.frompoints(
-        np.stack([xs, ys], axis=1),
-        name=shape.name,
-        **_get_multidim_kwargs(shape),
-    )
-    roi.roitype = ROI_TYPE.POLYLINE
-    return roi
-
-
-def _polygon_shape_to_roi(
-    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
-) -> ImagejRoi:
-    roi = ImagejRoi.frompoints(
-        np.stack([xs, ys], axis=1),
-        name=shape.name,
-        **_get_multidim_kwargs(shape),
-    )
-    roi.roitype = ROI_TYPE.POLYGON
-    return roi
-
-
-def _ellipse_shape_to_roi(
-    shape: RoiTuple, xs: NDArray[np.number], ys: NDArray[np.number]
-) -> ImagejRoi:
-    if ys[0] == ys[1] or xs[0] == xs[1]:
-        # not rotated
-        y0, y1 = ys.min() + 0.5, ys.max() + 0.5
-        x0, x1 = xs.min() + 0.5, xs.max() + 0.5
-        roi = ImagejRoi.frompoints(
-            np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.OVAL
-        roi.y1 = roi.yd = y0
-        roi.x1 = roi.xd = x0
-        roi.y2 = y1
-        roi.x2 = x1
-        roi.widthd = x1 - x0
-        roi.heightd = y1 - y0
-    else:
-        b = np.sqrt((xs[0] - xs[1]) ** 2 + (ys[0] - ys[1]) ** 2) / 2
-        a = np.sqrt((xs[1] - xs[2]) ** 2 + (ys[1] - ys[2]) ** 2) / 2
-        phi = -np.arctan2(ys[1] - ys[2], xs[1] - xs[2])
-        ts = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-        x1 = xs[:2].mean()
-        y1 = ys[:2].mean()
-        x2 = xs[2:4].mean()
-        y2 = ys[2:4].mean()
-        center = np.array([(x1 + x2) / 2, (y1 + y2) / 2])
-        xsamples = (
-            a * np.cos(ts) * np.cos(phi) - b * np.sin(ts) * np.sin(phi) + center[0]
-        )
-        ysamples = (
-            a * np.cos(ts) * np.sin(phi) + b * np.sin(ts) * np.cos(phi) + center[1]
-        )
-        roi = ImagejRoi.frompoints(
-            np.stack([xsamples, ysamples], axis=1),
-            name=shape.name,
-            **_get_multidim_kwargs(shape),
-        )
-        roi.roitype = ROI_TYPE.FREEHAND
-        roi.subtype = ROI_SUBTYPE.ELLIPSE
-        roi.x1 = x1
-        roi.y1 = y1
-        roi.x2 = x2
-        roi.y2 = y2
-        (
-            roi.arrow_style_or_aspect_ratio,
-            roi.arrow_head_size,
-            roi.rounded_rect_arc_size,
-        ) = encode_rotated_roi_width(b / a, roi.byteorder)
-    return roi
-
-
-_SHAPE_TO_ROI_CONVERTERS: dict[
-    ShapeType, Callable[[RoiTuple, NDArray[np.number], NDArray[np.number]], ImagejRoi]
-] = {
-    ShapeType.RECTANGLE: _rectangle_shape_to_roi,
-    ShapeType.LINE: _line_shape_to_roi,
-    ShapeType.PATH: _path_shape_to_roi,
-    ShapeType.POLYGON: _polygon_shape_to_roi,
-    ShapeType.ELLIPSE: _ellipse_shape_to_roi,
-}
-
-
-def shape_to_roi(shape: RoiTuple) -> ImagejRoi:
-    """Convert a shape to an ImageJ ROI."""
-    converter = _SHAPE_TO_ROI_CONVERTERS.get(shape.shape_type)
-    if converter is None:
-        raise ValueError(f"Unsupported shape type: {shape.shape_type}")
-    return converter(shape, shape.data[:, -1], shape.data[:, -2])
-
 def _get_coords(ijroi: ImagejRoi) -> NDArray[np.number]:
     if ijroi.subpixelresolution:
         xy = ijroi.subpixel_coordinates
     else:
         xy = ijroi.integer_coordinates + [ijroi.left, ijroi.top]
     return xy[:, ::-1]
-
-def _get_multidim_kwargs(shape: RoiTuple) -> dict[str, int]:
-    """Get the multidim kwargs for a shape."""
-    if len(shape.multidim) == 0:
-        return {}
-    if len(shape.multidim) == 1:
-        return {"z": shape.multidim[0]}
-    if len(shape.multidim) == 2:
-        return {
-            "t": shape.multidim[0],
-            "z": shape.multidim[1],
-        }
-    else:
-        return {
-            "position": shape.multidim[0],
-            "t": shape.multidim[1],
-            "z": shape.multidim[2],
-        }
 
 def encode_rotated_roi_width(width: float, byteorder: str) -> tuple[int, int, int]:
     s = struct.pack(byteorder + "f", width)
@@ -1491,14 +1476,12 @@ class QRoiManager(QtW.QWidget):
             array = np.asarray(data)
             multidim = tuple(int(round(value)) for value in array[0, :-2])
             rois.append(
-                shape_to_roi(
-                    RoiTuple(
-                        data=array[:, -2:],
-                        shape_type=ShapeType(shape_type),
-                        name=names[index],
-                        multidim=multidim,
-                    )
-                )
+                RoiTuple(
+                    data=array[:, -2:],
+                    shape_type=ShapeType(shape_type),
+                    name=names[index],
+                    multidim=multidim,
+                ).to_imagej_roi()
             )
         roiwrite(path, rois)
 

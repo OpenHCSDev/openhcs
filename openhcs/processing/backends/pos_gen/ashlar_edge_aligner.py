@@ -86,7 +86,6 @@ class ArrayEdgeAligner:
         self.max_permutation_tries = alignment_config.max_permutation_tries
         self.window_size_factor = alignment_config.window_size_factor
         self._cache = {}
-        self.errors_negative_sampled = self._empty_array(0)
 
         # Build neighbors graph
         self.neighbors_graph = self._build_neighbors_graph()
@@ -190,11 +189,7 @@ class ArrayEdgeAligner:
                     )
                     ioff1, ioff2 = self._as_cpu(its.offsets[:, 0])
                     its_shape = self._as_cpu(its.shape)
-                    if (
-                        its_shape[0] > its_shape[1]
-                        or not (ioff1 - w <= o1 <= ioff1 + w)
-                        or not (ioff2 - w <= o2 <= ioff2 + w)
-                    ):
+                    if self._strips_disjoint_from_overlap(its_shape, ioff1, ioff2, o1, o2, w):
                         break
             else:
                 # Retries exhausted. This should be very rare.
@@ -209,8 +204,13 @@ class ArrayEdgeAligner:
             _, errors[i] = self._register_images(
                 img1, img2, upsample=self.permutation_upsample
             )
-        self.errors_negative_sampled = self._to_array(errors)
         self.max_error = float(np.percentile(errors, self.alpha * 100))
+
+    @staticmethod
+    def _strips_disjoint_from_overlap(its_shape, ioff1, ioff2, o1, o2, w) -> bool:
+        if its_shape[0] > its_shape[1]:
+            return True
+        return not (ioff1 - w <= o1 <= ioff1 + w) or not (ioff2 - w <= o2 <= ioff2 + w)
 
     def register_all(self):
         """Register all neighboring tile pairs."""

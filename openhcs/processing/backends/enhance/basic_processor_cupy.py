@@ -26,7 +26,7 @@ def _validate_numpy_array(array: Any, name: str = "input") -> None:
             "For GPU arrays, use the CuPy implementation with DLPack support."
         )
 
-def _low_rank_approximation(matrix: np.ndarray, rank: int = 3) -> np.ndarray:
+def _numpy_low_rank_approximation(matrix: np.ndarray, rank: int = 3) -> np.ndarray:
     """Compute a low-rank approximation of a matrix using truncated SVD."""
     u_mat, singular_values, vh_mat = linalg.svd(matrix, full_matrices=False)
     singular_values[rank:] = 0
@@ -70,7 +70,7 @@ def basic_flatfield_correction_numpy(
     return run_low_rank_flatfield_correction(
         image,
         xp=np,
-        low_rank_fn=_low_rank_approximation,
+        low_rank_fn=_numpy_low_rank_approximation,
         max_iters=max_iters,
         lambda_sparse=lambda_sparse,
         lambda_lowrank=lambda_lowrank,
@@ -126,7 +126,7 @@ def _validate_cupy_array(array: Any, name: str = "input") -> None:
             "DLPack is required for GPU memory conversions."
         )
 
-def _low_rank_approximation(
+def _cupy_low_rank_approximation(
     matrix: cp.ndarray, rank: int = 3, max_memory_gb: float = 1.0
 ) -> cp.ndarray:
     """Compute a low-rank approximation of a CuPy matrix with chunked SVD fallback."""
@@ -234,7 +234,7 @@ def _gpu_flatfield_correction(
         return run_low_rank_flatfield_correction(
             image,
             xp=cp,
-            low_rank_fn=lambda matrix, target_rank: _low_rank_approximation(
+            low_rank_fn=lambda matrix, target_rank: _cupy_low_rank_approximation(
                 matrix, rank=target_rank, max_memory_gb=max_memory_gb
             ),
             max_iters=max_iters,
@@ -299,10 +299,6 @@ def _cpu_fallback_flatfield_correction(
         raise RuntimeError(
             f"Both GPU and CPU processing failed. GPU OOM, CPU error: {cpu_error}"
         ) from cpu_error
-
-
-cp = optional_import_placeholder("cupy")
-logger = logging.getLogger(__name__)
 
 
 @cupy_func

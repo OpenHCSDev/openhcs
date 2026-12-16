@@ -13,10 +13,14 @@ from __future__ import annotations
 
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.pipeline.function_contracts import artifact_inputs
 
 from openhcs.processing.backends.processors.method_axes import (
     SpatialBinMethod,
@@ -130,11 +134,7 @@ def create_projection(ops: ArrayLibrary, stack: Any, method: Any) -> Any:
     """
 
     require_stack(ops, stack)
-    resolved = (
-        method
-        if isinstance(method, StackProjectionMethod)
-        else StackProjectionMethod(method.value)
-    )
+    resolved = StackProjectionMethod(method.value)
     return ops.prepend_axis(resolved.reduce_axis0(ops, stack))
 
 
@@ -209,19 +209,26 @@ def crop(
     """Return the ``(depth, height, width)`` substack at the start coordinates."""
 
     require_stack(ops, image)
-    if width <= 0 or height <= 0 or depth <= 0:
+    if min(width, height, depth) <= 0:
         raise ValueError(
             "Crop dimensions must be positive: "
             f"width={width}, height={height}, depth={depth}"
         )
-    if start_x < 0 or start_y < 0 or start_z < 0:
+    if min(start_x, start_y, start_z) < 0:
         raise ValueError(
             "Start coordinates must be non-negative: "
             f"start_x={start_x}, start_y={start_y}, start_z={start_z}"
         )
     input_depth, input_height, input_width = image.shape
     end_x, end_y, end_z = start_x + width, start_y + height, start_z + depth
-    if end_x > input_width or end_y > input_height or end_z > input_depth:
+    if any(
+        end > bound
+        for end, bound in (
+            (end_x, input_width),
+            (end_y, input_height),
+            (end_z, input_depth),
+        )
+    ):
         raise ValueError(
             "Crop region extends beyond image bounds. "
             f"Image shape: {image.shape}, "
@@ -474,3 +481,348 @@ def weighted_composite(
     ).reshape(count, 1, 1)
     weighted = ops.astype(stack, np.float32) * plane_weights
     return ops.astype(ops.prepend_axis(ops.sum(weighted, 0)), stack.dtype)
+
+
+_MASK_ARTIFACT_INPUT = ArtifactSpec.input(
+    "mask", ImageArtifactType, parameter_name="mask"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class StackProcessorOps:
+    """Binds shared stack operations onto one backend processor module."""
+
+    ops: ArrayLibrary
+    module_name: str
+    memory_decorator: Callable[..., Any]
+    array_type: object
+
+    def _publish(
+        self,
+        name: str,
+        func: Callable[..., Any],
+        *,
+        annotations: dict[str, object],
+        decorate: bool = True,
+        extra_decorators: tuple[Callable[[Any], Any], ...] = (),
+    ) -> Callable[..., Any]:
+        func.__name__ = name
+        func.__module__ = self.module_name
+        func.__qualname__ = name
+        func.__annotations__ = annotations
+        wrapped: Any = func
+        if decorate:
+            wrapped = self.memory_decorator(wrapped)
+        for decorator in extra_decorators:
+            wrapped = decorator(wrapped)
+        return wrapped
+
+    def create_linear_weight_mask(
+        self, *, ramp_endpoint: bool = False, decorate: bool = True
+    ) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(height: int, width: int, margin_ratio: float = 0.1):
+            """Create a 2D weight mask ramping linearly from 0 at edges to 1 in the center."""
+            return linear_weight_mask(
+                ops, height, width, margin_ratio, ramp_endpoint=ramp_endpoint
+            )
+
+        return self._publish(
+            "create_linear_weight_mask",
+            _op,
+            annotations={
+                "height": int,
+                "width": int,
+                "margin_ratio": float,
+                "return": self.array_type,
+            },
+            decorate=decorate,
+        )
+
+    def create_weight_mask(
+        self,
+        linear_mask_fn: Callable[..., Any],
+        *,
+        decorate: bool = True,
+    ) -> Callable[..., Any]:
+        def _op(shape: tuple[int, int], margin_ratio: float = 0.1):
+            """Create a 2D weight mask for blending images."""
+            return linear_mask_fn(*weight_mask_extent(shape), margin_ratio)
+
+        return self._publish(
+            "create_weight_mask",
+            _op,
+            annotations={
+                "shape": tuple[int, int],
+                "margin_ratio": float,
+                "return": self.array_type,
+            },
+            decorate=decorate,
+        )
+
+    def apply_mask(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(image, mask):
+            """Apply a 2D or 3D mask to a 3D image stack."""
+            return apply_mask(ops, image, mask)
+
+        return self._publish(
+            "apply_mask",
+            _op,
+            annotations={
+                "image": self.array_type,
+                "mask": self.array_type,
+                "return": self.array_type,
+            },
+            extra_decorators=(artifact_inputs(_MASK_ARTIFACT_INPUT),),
+        )
+
+    def max_projection(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(stack):
+            """Create a maximum intensity projection of shape (1, Y, X) from a Z-stack."""
+            return max_projection(ops, stack)
+
+        return self._publish(
+            "max_projection",
+            _op,
+            annotations={"stack": self.array_type, "return": self.array_type},
+        )
+
+    def mean_projection(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(stack):
+            """Create a mean intensity projection of shape (1, Y, X) from a Z-stack."""
+            return mean_projection(ops, stack)
+
+        return self._publish(
+            "mean_projection",
+            _op,
+            annotations={"stack": self.array_type, "return": self.array_type},
+        )
+
+    def create_projection(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(stack, method: StackProjectionMethod = StackProjectionMethod.MAX):
+            """Create a projection from a stack using the specified method."""
+            return create_projection(ops, stack, method)
+
+        return self._publish(
+            "create_projection",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "method": StackProjectionMethod,
+                "return": self.array_type,
+            },
+        )
+
+    def spatial_bin_2d(
+        self, *, method_type: object = SpatialBinMethod
+    ) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(
+            stack, bin_size: int = 2, method: SpatialBinMethod = SpatialBinMethod.MEAN
+        ):
+            """Apply 2D spatial binning to each slice in the stack."""
+            return spatial_bin_2d(ops, stack, bin_size, method)
+
+        return self._publish(
+            "spatial_bin_2d",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "bin_size": int,
+                "method": method_type,
+                "return": self.array_type,
+            },
+        )
+
+    def spatial_bin_3d(
+        self, *, method_type: object = SpatialBinMethod
+    ) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(
+            stack, bin_size: int = 2, method: SpatialBinMethod = SpatialBinMethod.MEAN
+        ):
+            """Apply 3D spatial binning to the entire stack."""
+            return spatial_bin_3d(ops, stack, bin_size, method)
+
+        return self._publish(
+            "spatial_bin_3d",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "bin_size": int,
+                "method": method_type,
+                "return": self.array_type,
+            },
+        )
+
+    def stack_equalize_histogram(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(
+            stack,
+            bins: int = 65536,
+            range_min: float = 0.0,
+            range_max: float = 65535.0,
+        ):
+            """Apply global histogram equalization across an entire 3D stack."""
+            return stack_equalize_histogram(ops, stack, bins, range_min, range_max)
+
+        return self._publish(
+            "stack_equalize_histogram",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "bins": int,
+                "range_min": float,
+                "range_max": float,
+                "return": self.array_type,
+            },
+        )
+
+    def crop(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(
+            input_image,
+            start_x: int = 0,
+            start_y: int = 0,
+            start_z: int = 0,
+            width: int = 1,
+            height: int = 1,
+            depth: int = 1,
+        ):
+            """Crop a (depth, height, width) substack out of a 3D image stack."""
+            return crop(
+                ops, input_image, start_x, start_y, start_z, width, height, depth
+            )
+
+        return self._publish(
+            "crop",
+            _op,
+            annotations={
+                "input_image": self.array_type,
+                "start_x": int,
+                "start_y": int,
+                "start_z": int,
+                "width": int,
+                "height": int,
+                "depth": int,
+                "return": self.array_type,
+            },
+        )
+
+    def create_composite(self) -> Callable[..., Any]:
+        ops = self.ops
+
+        def _op(stack, weights: list[float] | None = None):
+            """Create a weighted composite image of shape (1, Y, X) from a 3D stack."""
+            require_stack(ops, stack)
+            normalized_weights = (
+                equal_composite_weights(stack.shape[0])
+                if weights is None
+                else normalize_composite_weights(weights, stack.shape[0])
+            )
+            return weighted_composite(ops, stack, normalized_weights)
+
+        return self._publish(
+            "create_composite",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "weights": list[float] | None,
+                "return": self.array_type,
+            },
+        )
+
+    def percentile_normalize(
+        self,
+        *,
+        output_dtype: Any = None,
+        clip_range: tuple[float, float] | None = None,
+        impl: Callable[[Any, float, float, float, float], Any] | None = None,
+    ) -> Callable[..., Any]:
+        ops = self.ops
+        runner = impl or (
+            lambda image, low_p, high_p, lo, hi: percentile_normalize_planes(
+                ops,
+                image,
+                low_p,
+                high_p,
+                lo,
+                hi,
+                output_dtype=output_dtype,
+                clip_range=clip_range,
+            )
+        )
+
+        def _op(
+            image,
+            low_percentile: float = 1.0,
+            high_percentile: float = 99.0,
+            target_min: float = 0.0,
+            target_max: float = 65535.0,
+        ):
+            """Normalize each plane independently using percentile contrast stretching."""
+            require_stack(ops, image)
+            return runner(image, low_percentile, high_percentile, target_min, target_max)
+
+        return self._publish(
+            "percentile_normalize",
+            _op,
+            annotations={
+                "image": self.array_type,
+                "low_percentile": float,
+                "high_percentile": float,
+                "target_min": float,
+                "target_max": float,
+                "return": self.array_type,
+            },
+        )
+
+    def stack_percentile_normalize(
+        self,
+        *,
+        output_dtype: Any = None,
+        impl: Callable[[Any, float, float, float, float], Any] | None = None,
+    ) -> Callable[..., Any]:
+        ops = self.ops
+        runner = impl or (
+            lambda stack, low_p, high_p, lo, hi: percentile_normalize_stack(
+                ops, stack, low_p, high_p, lo, hi, output_dtype=output_dtype
+            )
+        )
+
+        def _op(
+            stack,
+            low_percentile: float = 1.0,
+            high_percentile: float = 99.0,
+            target_min: float = 0.0,
+            target_max: float = 65535.0,
+        ):
+            """Normalize a 3D stack using global percentile contrast stretching."""
+            require_stack(ops, stack)
+            return runner(stack, low_percentile, high_percentile, target_min, target_max)
+
+        return self._publish(
+            "stack_percentile_normalize",
+            _op,
+            annotations={
+                "stack": self.array_type,
+                "low_percentile": float,
+                "high_percentile": float,
+                "target_min": float,
+                "target_max": float,
+                "return": self.array_type,
+            },
+        )

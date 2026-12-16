@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Tuple
+from typing import SupportsFloat, Tuple
 
 import numpy as np
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
@@ -170,24 +170,23 @@ class HistogramResult:
     bin_counts: str
 
 
+def _coefficient_of_variation(values: np.ndarray) -> float:
+    mean_value = np.mean(values)
+    if mean_value == 0:
+        return np.nan
+    return float(np.std(values) / mean_value)
+
+
 class AggregationMethod(CellProfilerEnumAttributeMixin, Enum):
     __cellprofiler_attribute_names__ = ("_helper",)
+    _helper: Callable[[np.ndarray], SupportsFloat]
 
     AVG = ("avg", np.mean)
     MEDIAN = ("median", np.median)
     STDEV = ("stdev", np.std)
-    CV = ("cv%", None)
+    CV = ("cv%", _coefficient_of_variation)
 
     def aggregate(self, values: np.ndarray) -> float:
-        if self is AggregationMethod.CV:
-            mean_value = np.mean(values)
-            if mean_value == 0:
-                return np.nan
-            return float(np.std(values) / mean_value)
-        if self._helper is None:
-            raise NotImplementedError(
-                f"{type(self).__name__}.{self.name} does not declare an aggregation helper."
-            )
         return float(self._helper(values))
 
 

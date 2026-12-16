@@ -17,6 +17,7 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     AnnotatedFeatureSliceRowFieldsMixin,
+    ImageIntensitySummaryFieldsMixin,
 )
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality import runtime_profiler
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import (
@@ -44,19 +45,14 @@ class ImageQualityMeasurementRecord(MeasurementFeatureRecord):
     """Producer-owned image-quality feature record."""
 
 
-@dataclass
-class ImageQualityIntensityMetrics(ImageQualityMeasurementRecord):
+@dataclass(frozen=True)
+class ImageQualityIntensityMetrics(
+    ImageIntensitySummaryFieldsMixin,
+    ImageQualityMeasurementRecord,
+):
     """Intensity feature family emitted only when intensity metrics are enabled."""
 
-    slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX] = 0
     total_area: float = 0.0
-    total_intensity: float = 0.0
-    mean_intensity: float = 0.0
-    median_intensity: float = 0.0
-    std_intensity: float = 0.0
-    mad_intensity: float = 0.0
-    min_intensity: float = 0.0
-    max_intensity: float = 0.0
 
 
 @dataclass

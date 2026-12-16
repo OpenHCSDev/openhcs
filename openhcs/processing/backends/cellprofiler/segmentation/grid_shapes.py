@@ -184,36 +184,75 @@ def _mask_grid_labels_by_filtered_guides_numba(
 
 
 
-def _rectangle_grid_labels(request: GridShapeRequest) -> np.ndarray:
-    return request.grid.filled_labels()
+class DiameterChoice(Enum):
+    AUTOMATIC = "automatic"
+    MANUAL = "manual"
 
 
-def _forced_circle_grid_labels(request: GridShapeRequest) -> np.ndarray:
-    return request.grid.forced_circle_labels(request.circle_diameter / 2.0)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GridShapeRequest:
+    """Inputs needed to materialize one grid object shape strategy."""
 
+    grid: GridDefinition
+    guiding_labels: np.ndarray | None = None
+    diameter_choice: DiameterChoice = DiameterChoice.MANUAL
+    circle_diameter: int = 20
+    filtered_guides: np.ndarray | None = None
 
-def _natural_circle_grid_labels(request: GridShapeRequest) -> np.ndarray:
-    guiding_labels = request.required_guiding_labels
-    filtered_guides = request.required_filtered_guides
-    labels = request.grid.filled_labels()
-    labels[filtered_guides[0 : labels.shape[0], 0 : labels.shape[1]] == 0] = 0
-    centers_i, centers_j = centers_of_labels(labels)
-    nmissing = np.max(request.grid.spot_table) - len(centers_i)
-    if nmissing > 0:
-        centers_i = np.hstack((centers_i, [np.nan] * nmissing))
-        centers_j = np.hstack((centers_j, [np.nan] * nmissing))
-    spot_centers_i = centers_i[request.grid.spot_table - 1]
-    spot_centers_j = centers_j[request.grid.spot_table - 1]
-    return request.grid.circle_labels(
-        center_i=spot_centers_i,
-        center_j=spot_centers_j,
-        radius=request.circle_radius(),
-        guiding_labels=guiding_labels,
-    )
+    def labels(self, shape_choice: ShapeChoice) -> np.ndarray:
+        """Materialize labels for the requested grid shape mode."""
+        return shape_choice.labels(self)
 
+    @property
+    def required_guiding_labels(self) -> np.ndarray:
+        if self.guiding_labels is None:
+            raise ValueError("Grid shape strategy requires guiding labels.")
+        return self.guiding_labels
 
-def _natural_grid_labels(request: GridShapeRequest) -> np.ndarray:
-    return request.grid.labels_from_filtered_guides(request.required_filtered_guides)
+    @property
+    def required_filtered_guides(self) -> np.ndarray:
+        if self.filtered_guides is None:
+            raise ValueError("Grid shape strategy requires filtered guiding labels.")
+        return self.filtered_guides
+
+    def circle_radius(self) -> float:
+        """Return manual or area-derived circle radius for grid object modes."""
+        if self.diameter_choice is DiameterChoice.MANUAL:
+            return self.circle_diameter / 2.0
+        filtered_guides = self.required_filtered_guides
+        areas = np.bincount(filtered_guides[filtered_guides != 0].flatten())
+        if len(areas) > 0 and np.any(areas != 0):
+            median_area = np.median(areas[areas != 0])
+            return max(1, np.sqrt(median_area / np.pi))
+        return self.circle_diameter / 2.0
+
+    def rectangle_labels(self) -> np.ndarray:
+        return self.grid.filled_labels()
+
+    def forced_circle_labels(self) -> np.ndarray:
+        return self.grid.forced_circle_labels(self.circle_diameter / 2.0)
+
+    def natural_circle_labels(self) -> np.ndarray:
+        guiding_labels = self.required_guiding_labels
+        filtered_guides = self.required_filtered_guides
+        labels = self.grid.filled_labels()
+        labels[filtered_guides[0 : labels.shape[0], 0 : labels.shape[1]] == 0] = 0
+        centers_i, centers_j = centers_of_labels(labels)
+        nmissing = np.max(self.grid.spot_table) - len(centers_i)
+        if nmissing > 0:
+            centers_i = np.hstack((centers_i, [np.nan] * nmissing))
+            centers_j = np.hstack((centers_j, [np.nan] * nmissing))
+        spot_centers_i = centers_i[self.grid.spot_table - 1]
+        spot_centers_j = centers_j[self.grid.spot_table - 1]
+        return self.grid.circle_labels(
+            center_i=spot_centers_i,
+            center_j=spot_centers_j,
+            radius=self.circle_radius(),
+            guiding_labels=guiding_labels,
+        )
+
+    def natural_labels(self) -> np.ndarray:
+        return self.grid.labels_from_filtered_guides(self.required_filtered_guides)
 
 
 class ShapeChoice(Enum):
@@ -232,19 +271,14 @@ class ShapeChoice(Enum):
         member._labels_fn = labels_fn
         return member
 
-    RECTANGLE = ("rectangle_forced_location", False, _rectangle_grid_labels)
-    CIRCLE_FORCED = ("circle_forced_location", False, _forced_circle_grid_labels)
-    CIRCLE_NATURAL = ("circle_natural_location", True, _natural_circle_grid_labels)
-    NATURAL = ("natural_shape_and_location", True, _natural_grid_labels)
+    RECTANGLE = ("rectangle_forced_location", False, GridShapeRequest.rectangle_labels)
+    CIRCLE_FORCED = ("circle_forced_location", False, GridShapeRequest.forced_circle_labels)
+    CIRCLE_NATURAL = ("circle_natural_location", True, GridShapeRequest.natural_circle_labels)
+    NATURAL = ("natural_shape_and_location", True, GridShapeRequest.natural_labels)
 
     def labels(self, request: GridShapeRequest) -> np.ndarray:
         """Return dense labels for this grid shape mode."""
         return self._labels_fn(request)
-
-
-class DiameterChoice(Enum):
-    AUTOMATIC = "automatic"
-    MANUAL = "manual"
 
 
 @dataclass(slots=True, kw_only=True)
@@ -473,44 +507,6 @@ class GridObjectStats(AnnotatedSliceObjectCountStatsMixin, MeasurementFeatureRec
     grid_rows: int
     grid_columns: int
     shape_type: str
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class GridShapeRequest:
-    """Inputs needed to materialize one grid object shape strategy."""
-
-    grid: GridDefinition
-    guiding_labels: np.ndarray | None = None
-    diameter_choice: DiameterChoice = DiameterChoice.MANUAL
-    circle_diameter: int = 20
-    filtered_guides: np.ndarray | None = None
-
-    def labels(self, shape_choice: ShapeChoice) -> np.ndarray:
-        """Materialize labels for the requested grid shape mode."""
-        return shape_choice.labels(self)
-
-    @property
-    def required_guiding_labels(self) -> np.ndarray:
-        if self.guiding_labels is None:
-            raise ValueError("Grid shape strategy requires guiding labels.")
-        return self.guiding_labels
-
-    @property
-    def required_filtered_guides(self) -> np.ndarray:
-        if self.filtered_guides is None:
-            raise ValueError("Grid shape strategy requires filtered guiding labels.")
-        return self.filtered_guides
-
-    def circle_radius(self) -> float:
-        """Return manual or area-derived circle radius for grid object modes."""
-        if self.diameter_choice is DiameterChoice.MANUAL:
-            return self.circle_diameter / 2.0
-        filtered_guides = self.required_filtered_guides
-        areas = np.bincount(filtered_guides[filtered_guides != 0].flatten())
-        if len(areas) > 0 and np.any(areas != 0):
-            median_area = np.median(areas[areas != 0])
-            return max(1, np.sqrt(median_area / np.pi))
-        return self.circle_diameter / 2.0
 
 
 def identify_objects_in_grid_runtime(

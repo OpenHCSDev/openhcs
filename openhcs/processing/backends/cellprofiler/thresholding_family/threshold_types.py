@@ -60,20 +60,14 @@ class CellProfilerThresholdScope(Enum):
 
 
 
-@dataclass(frozen=True)
-class ThresholdDiagnosticFields:
-    """Diagnostic fields shared by global and adaptive threshold rows."""
-
-    weighted_variance: float = 0.0
-    sum_of_entropies: float = 0.0
-
-
 @dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdDiagnostics(ThresholdDiagnosticFields):
+class CellProfilerThresholdDiagnostics:
     """CellProfiler threshold measurements emitted as runtime facts."""
 
     final_threshold: float
-    original_threshold: float
+    original_threshold: float = 0.0
+    weighted_variance: float = 0.0
+    sum_of_entropies: float = 0.0
 
 
 def threshold_mask_for_image_domain(
@@ -127,19 +121,15 @@ def clip_threshold(
     return float(min(max(float(threshold), threshold_min), threshold_max))
 
 
-ThresholdScope = CellProfilerThresholdScope
-
 
 @dataclass(frozen=True, kw_only=True)
 class ThresholdMeasurementFields(
     MeasurementFeatureRecord,
-    ThresholdDiagnosticFields,
+    CellProfilerThresholdDiagnostics,
 ):
     """Fields shared by every threshold measurement row schema."""
 
     slice_index: Annotated[int, MeasurementRowAxisField.SLICE_INDEX]
-    final_threshold: float
-    original_threshold: float = 0.0
 
 
 @dataclass(frozen=True)
