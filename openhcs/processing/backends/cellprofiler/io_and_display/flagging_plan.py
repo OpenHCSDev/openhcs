@@ -12,12 +12,9 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 
-from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
-    CellProfilerObjectInputPolicyMixin,
     MeasurementTablesRuntimeParameter,
 )
 from openhcs.interop.cellprofiler.setting_names import setting_values
@@ -52,24 +49,6 @@ class _FlagImageMeasurementTablesRuntimeParameter(
     """Measurement artifacts selected from repeated FlagImage criteria."""
 
 
-class FlagImageInputPolicy(CellProfilerObjectInputPolicyMixin):
-    """Bind declaration-selected prior measurements to FlagImage."""
-
-    binds_without_declared_inputs = True
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        tables = request.declared_measurement_tables()
-        if not tables:
-            raise ValueError("FlagImage requires declared prior measurement artifacts.")
-        bound[_FlagImageMeasurementTablesRuntimeParameter.require_parameter_name()] = (
-            tables
-        )
-        return bound
 
 
 @dataclass(frozen=True, slots=True)

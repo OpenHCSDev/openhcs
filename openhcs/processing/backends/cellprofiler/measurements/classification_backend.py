@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,31 +17,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 @dataclass(frozen=True, slots=True)
-class BoundObjectClassificationLabels(ABC):
-    """Object classification primitives bound to one label array."""
+class NumbaNumpyObjectClassificationLabels:
+    """Numba-backed NumPy classification primitives bound to int32 labels."""
 
     labels: np.ndarray
-
-    @abstractmethod
-    def positive_label_ids(self) -> np.ndarray:
-        """Return positive label ids present in ``self.labels``."""
-
-    @abstractmethod
-    def mean_intensity_values(
-        self, image: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        """Return mean intensity for ``label_ids``."""
-
-    @abstractmethod
-    def apply_object_bins(
-        self, label_ids: np.ndarray, object_bins: np.ndarray
-    ) -> np.ndarray:
-        """Map source labels to classification bin ids in one image pass."""
-
-
-@dataclass(frozen=True, slots=True)
-class NumbaNumpyObjectClassificationLabels(BoundObjectClassificationLabels):
-    """Numba-backed NumPy classification primitives bound to int32 labels."""
 
     def positive_label_ids(self) -> np.ndarray:
         if self.labels.size == 0:
@@ -78,7 +57,7 @@ class ObjectClassificationBackendStrategy(
     """Object classification primitives keyed by memory type/provider."""
 
     @abstractmethod
-    def for_labels(self, labels: np.ndarray) -> BoundObjectClassificationLabels:
+    def for_labels(self, labels: np.ndarray) -> NumbaNumpyObjectClassificationLabels:
         """Bind backend classification primitives to one label array."""
 
 

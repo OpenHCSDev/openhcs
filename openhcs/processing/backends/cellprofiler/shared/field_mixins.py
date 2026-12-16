@@ -82,14 +82,6 @@ class SourceOutputImageNamesFieldsMixin:
     output_image_name: str
 
 
-@dataclass(frozen=True, kw_only=True)
-class ObjectLabelRangeFieldsMixin:
-    """Shared dense label array and label-id range fields."""
-
-    __slots__ = ()
-
-    labels: np.ndarray
-    label_range: np.ndarray
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -100,16 +92,6 @@ class ObjectSliceMeasurementFieldsMixin:
 
     slice_index: int
     object_label: int
-
-
-@dataclass(frozen=True, kw_only=True)
-class MinDistanceIntensityFieldsMixin:
-    """Shared peak/seed minimum distance and intensity threshold fields."""
-
-    __slots__ = ()
-
-    min_distance: int
-    min_intensity: float
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -47,10 +47,10 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_back
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_strategies import (
     CellProfiler4WatershedRuntimeStrategy,
     LibraryWatershedRuntimeStrategy,
-    WatershedInvocationRequest,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedDeclumpMethod,
+    WatershedInvocationRequest,
     WatershedMethod,
     parse_watershed_border_exclusion,
 )
@@ -400,7 +400,7 @@ def watershed_library(
             watershed method and supplied by OpenHCS.
     """
 
-    return request.execute(LibraryWatershedRuntimeStrategy, topology_inputs)
+    return LibraryWatershedRuntimeStrategy().execute(request, topology_inputs)
 
 
 @runtime_image_execution_mode(FullStackExecution)
@@ -414,7 +414,7 @@ def watershed_cellprofiler4(
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Apply CellProfiler 4 Watershed with topology-resolved auxiliary inputs."""
 
-    return request.execute(CellProfiler4WatershedRuntimeStrategy, topology_inputs)
+    return CellProfiler4WatershedRuntimeStrategy().execute(request, topology_inputs)
 
 
 set_signature_analysis_target(watershed_cellprofiler4, watershed_library)

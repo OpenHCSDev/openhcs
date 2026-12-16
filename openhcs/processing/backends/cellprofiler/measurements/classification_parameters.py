@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -10,7 +10,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalA
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
 from openhcs.interop.cellprofiler.settings_binder import (
     MeasurementFeatureSettingBinding,
-    SettingToKeywordBinding,
 )
 from openhcs.processing.backends.cellprofiler.measurements.classification_types import (
     ClassifiedImageSourceRelation,
@@ -80,26 +79,6 @@ class _ClassificationMeasurementVectorRuntimeParameter(
         )
 
 
-class _SingleClassifiedImageOutputRuntimeBinding(ABC):
-    """Cooperatively restore one scalar output selector consumed at compile time."""
-
-    @classmethod
-    @abstractmethod
-    def classified_image_output_binding(cls) -> SettingToKeywordBinding:
-        """Return the original scalar image-output declaration."""
-
-    def runtime_input_values(self) -> dict[str, RuntimeCallableArgument]:
-        bound = super().runtime_input_values()
-        binding = self.classified_image_output_binding()
-        outputs = self.request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
-            binding.require_artifact_type()
-        )
-        if len(outputs) > 1:
-            raise ValueError(
-                "Scalar classification requires at most one declared image output."
-            )
-        bound[binding.require_parameter_name()] = outputs[0].name if outputs else None
-        return bound
 
 
 class _ClassificationRuleValuesRuntimeParameter(_ClassificationRuntimeInputParameter):

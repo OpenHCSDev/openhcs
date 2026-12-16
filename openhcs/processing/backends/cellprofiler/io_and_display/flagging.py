@@ -23,12 +23,10 @@ from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria i
     FlagDefinition,
     MeasurementSource,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.flagging_plan import (
-    FlagImageInputPolicy,
-    FlagImagePlan,
-    FlagResult,
-    _FlagImageMeasurementTablesRuntimeParameter,
-)
+from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
+from openhcs.processing.backends.cellprofiler.io_and_display.flagging_plan import FlagImagePlan, FlagResult, _FlagImageMeasurementTablesRuntimeParameter
 
 
 def flag_image_result(
@@ -126,12 +124,13 @@ def flag_image_intensity(
 
 
 class FlagImageModule(
-    FlagImageInputPolicy,
+    CellProfilerObjectInputPolicyMixin,
     NoObjectNameMeasurementRecordMixin,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
     PlannedCellProfilerModule,
 ):
+    binds_without_declared_inputs = True
     module_name = "FlagImage"
     function_name = "flag_image"
     flag_count_setting: ClassVar[str] = "Flag count"
@@ -204,6 +203,20 @@ class FlagImageModule(
             ),
             existing_names=existing_names,
         )
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        bound = super().bind_runtime_inputs(request)
+        tables = request.declared_measurement_tables()
+        if not tables:
+            raise ValueError("FlagImage requires declared prior measurement artifacts.")
+        bound[_FlagImageMeasurementTablesRuntimeParameter.require_parameter_name()] = (
+            tables
+        )
+        return bound
 
 
 __all__ = public_names_from_objects(

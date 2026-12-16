@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
 from arraypipe.util.process_environment import parse_bool_string
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import PlaneObjectCountStats
-from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
-    MinDistanceIntensityFieldsMixin,
-)
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
+    StructuringElement,
+    StructuringElementInput,
+    StructuringElementSize,
     adapt_structuring_element_rank,
     build_structuring_element,
 )
@@ -128,77 +128,55 @@ class WatershedComputationImages:
 
 
 @dataclass(frozen=True, slots=True)
-class WatershedParameters(MinDistanceIntensityFieldsMixin):
-    """Normalized Watershed settings consumed by runtime strategies."""
+class WatershedInvocationRequest:
+    """Single typed owner for the public Watershed behavior surface and runtime parameters."""
 
-    method: WatershedMethod
-    declump_method: WatershedDeclumpMethod
-    seed_method: WatershedSeedMethod
-    use_advanced_settings: bool
-    max_seeds: int
-    downsample: int
-    footprint: int
-    connectivity: int
-    compactness: float
-    exclude_border: bool
-    watershed_line: bool
-    gaussian_sigma: float
-    structuring_element: np.ndarray
+    image: np.ndarray
+    watershed_method: WatershedMethod = WatershedMethod.DISTANCE
+    declump_method: WatershedDeclumpMethod = WatershedDeclumpMethod.SHAPE
+    seed_method: WatershedSeedMethod = WatershedSeedMethod.LOCAL
+    use_advanced_settings: bool = True
+    max_seeds: int = -1
+    downsample: int = 1
+    min_distance: int = 1
+    min_intensity: float = 0.0
+    footprint: int = 8
+    connectivity: int = 1
+    compactness: float = 0.0
+    exclude_border: bool = False
+    watershed_line: bool = False
+    gaussian_sigma: float = 0.0
+    structuring_element: StructuringElementInput = StructuringElement.DISK
+    structuring_element_size: StructuringElementSize = 1
 
-    @classmethod
-    def basic_default_values(cls) -> dict[str, object]:
-        """Return source-verified CellProfiler basic-mode defaults."""
-        return {
-            "seed_method": WatershedSeedMethod.LOCAL,
-            "max_seeds": -1,
-            "min_distance": 1,
-            "min_intensity": 0.0,
-            "connectivity": 1,
-            "compactness": 0.0,
-            "watershed_line": False,
-            "gaussian_sigma": 0.0,
-        }
-
-    @classmethod
-    def from_request(
-        cls,
-        request: object,
-        *,
-        image_ndim: int,
-    ) -> WatershedParameters:
-        """Return the single normalized parameter contract for watershed execution."""
-        structuring_element_array = adapt_structuring_element_rank(
+    def structuring_element_for(self, image_ndim: int) -> np.ndarray:
+        """Build and validate the rank-matched structuring element array."""
+        array = adapt_structuring_element_rank(
             build_structuring_element(
-                request.structuring_element,
-                request.structuring_element_size,
+                self.structuring_element,
+                self.structuring_element_size,
             ),
             image_ndim,
         )
-        if structuring_element_array.ndim != image_ndim:
+        if array.ndim != image_ndim:
             raise ValueError(
-                f"Watershed structuring element dimensionality must match the image; got structuring element ndim={structuring_element_array.ndim} for image ndim={image_ndim}."
+                f"Watershed structuring element dimensionality must match the image; got structuring element ndim={array.ndim} for image ndim={image_ndim}."
             )
-        advanced_fields = (
-            {
-                "seed_method": request.seed_method,
-                "max_seeds": request.max_seeds,
-                "min_distance": request.min_distance,
-                "min_intensity": request.min_intensity,
-                "connectivity": request.connectivity,
-                "compactness": request.compactness,
-                "watershed_line": request.watershed_line,
-                "gaussian_sigma": request.gaussian_sigma,
-            }
-            if request.use_advanced_settings
-            else cls.basic_default_values()
-        )
-        return cls(
-            method=request.watershed_method,
-            declump_method=request.declump_method,
-            use_advanced_settings=request.use_advanced_settings,
-            downsample=request.downsample,
-            footprint=request.footprint,
-            exclude_border=request.exclude_border,
-            structuring_element=structuring_element_array,
-            **advanced_fields,
+        return array
+
+    def normalized_for(self, image_ndim: int) -> WatershedInvocationRequest:
+        """Validate rank compatibility and apply basic-mode defaults when disabled."""
+        self.structuring_element_for(image_ndim)
+        if self.use_advanced_settings:
+            return self
+        return replace(
+            self,
+            seed_method=WatershedSeedMethod.LOCAL,
+            max_seeds=-1,
+            min_distance=1,
+            min_intensity=0.0,
+            connectivity=1,
+            compactness=0.0,
+            watershed_line=False,
+            gaussian_sigma=0.0,
         )
