@@ -34,22 +34,9 @@ from arraypipe.config.pipeline_config import (
 )
 from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
-from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
-    SourceFileName,
-    TextEquals,
-)
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from arraypipe.steps.function_step import FunctionStep
-from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
@@ -64,6 +51,7 @@ from openhcs.processing.backends.processors.numpy_processor import (
 from openhcs.processing.presets.demo_contribution import (
     PipelineDemoContribution,
     PresetPipelineInputs,
+    exact_filename_source_binding,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 
@@ -75,7 +63,6 @@ class NeuronCytoIICrossoverInputs(PresetPipelineInputs):
     image_id: str
     neurite_filename: str
     soma_nuclei_filename: str
-    viewer_port: int = 5888
 
 
 def _exact_source_binding(
@@ -86,25 +73,14 @@ def _exact_source_binding(
     channel: str,
 ) -> NamedSourceBinding:
     """Bind one exact loose TIFF to its declared field/channel identity."""
-
-    return NamedSourceBinding(
+    return exact_filename_source_binding(
         alias=alias,
-        selector=SourceSelector(
-            filters=(
-                SourceFilterClause(
-                    subject=SourceFileName,
-                    match_type=TextEquals,
-                    value=filename,
-                ),
-            ),
-        ),
-        component_identity=(
-            ComponentSelector(Microscopy.Well, inputs.image_id),
-            ComponentSelector(Microscopy.Site, "1"),
-            ComponentSelector(Microscopy.Channel, channel),
-            ComponentSelector(Microscopy.ZIndex, "1"),
-            ComponentSelector(Microscopy.Timepoint, "1"),
-        ),
+        filename=filename,
+        well=inputs.image_id,
+        site="1",
+        channel=channel,
+        z_index="1",
+        timepoint="1",
     )
 
 
@@ -173,12 +149,7 @@ def build_neuroncyto_ii_crossover_demo(
             group_by=Ungrouped,
             input_source=ReadPipelineStart,
         ),
-        napari_streaming_config=LazyNapariStreamingConfig(
-            enabled=True,
-            persistent=True,
-            port=inputs.viewer_port,
-            colormap="magma",
-        ),
+        napari_streaming_config=inputs.napari_stream("magma"),
     )
     return pipeline_config, [step]
 
@@ -272,12 +243,7 @@ def neuroncyto_ii_crossover_demo_contribution(
             group_by=Ungrouped,
             input_source=ReadPipelineStart,
         ),
-        napari_streaming_config=LazyNapariStreamingConfig(
-            enabled=True,
-            persistent=True,
-            port=inputs.viewer_port,
-            colormap="magma",
-        ),
+        napari_streaming_config=inputs.napari_stream("magma"),
     )
     compact_step = compact_steps[0]
     analysis_step = FunctionStep(
@@ -297,24 +263,13 @@ def neuroncyto_ii_crossover_demo_contribution(
         plate_path=plate_path,
         pipeline_config=pipeline_config,
         pipeline_steps=tuple(pipeline_steps),
-        presentation_identity=StreamProducerIdentity.pipeline_output(
-            output_kind=(
-                CompiledStepPlan.ARTIFACT_OUTPUT_KIND
-            ),
-            output_key=NEURITE_MORPHOLOGY_OUTPUT.name,
-            projection_key=NEURITE_MORPHOLOGY_OUTPUT.name,
-            step_name=analysis_step.name,
-            pipeline_position=None,
-            artifact_kind=NEURITE_MORPHOLOGY_OUTPUT.artifact_type.value,
+        presentation_identity=PipelineDemoContribution.artifact_presentation(
+            analysis_step.name,
+            NEURITE_MORPHOLOGY_OUTPUT.name,
+            NEURITE_MORPHOLOGY_OUTPUT.artifact_type.value,
         ),
         supporting_presentation_identities=(
-            StreamProducerIdentity.pipeline_output(
-                output_kind=AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
-                output_key=AlignedImageSliceContext.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY,
-                projection_key=AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
-                step_name=contrast_step.name,
-                pipeline_position=None,
-            ),
+            PipelineDemoContribution.main_flow_presentation(contrast_step.name),
         ),
         prepare=prepare,
     )

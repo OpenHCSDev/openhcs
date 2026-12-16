@@ -25,7 +25,6 @@ from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.function_pattern_syntax import AuthoredFunctionPattern
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
@@ -38,26 +37,13 @@ from arraypipe.config.pipeline_config import (
 )
 from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
-from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
-    SourceFileName,
-    TextEquals,
-)
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
-    ComponentSelector,
-    SourceSelector,
-)
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.steps.function_step import FunctionStep
-from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import export_to_spreadsheet
 from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import identify_primary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
-from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.processing.backends.analysis.neurite_outgrowth_engine import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
 )
@@ -72,8 +58,8 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding i
 from openhcs.processing.presets.demo_contribution import (
     PipelineDemoContribution,
     PresetPipelineInputs,
+    exact_filename_source_binding,
 )
-from openhcs.domains.microscopy.axes import Microscopy
 
 NEURITE_BRANCHPOINT_IMAGE_NAME = "NeuriteBranchpoints"
 
@@ -128,24 +114,14 @@ def _exact_image_binding(
     source: SemanticImageSource,
     inputs: LooseOperaPhenixNeuriteInputs,
 ) -> NamedSourceBinding:
-    return NamedSourceBinding(
+    return exact_filename_source_binding(
         alias=source.alias,
-        selector=SourceSelector(
-            filters=(
-                SourceFilterClause(
-                    subject=SourceFileName,
-                    match_type=TextEquals,
-                    value=source.filename,
-                ),
-            ),
-        ),
-        component_identity=(
-            ComponentSelector(Microscopy.Well, inputs.well),
-            ComponentSelector(Microscopy.Site, inputs.site),
-            ComponentSelector(Microscopy.Channel, source.channel),
-            ComponentSelector(Microscopy.ZIndex, inputs.z_index),
-            ComponentSelector(Microscopy.Timepoint, inputs.timepoint),
-        ),
+        filename=source.filename,
+        well=inputs.well,
+        site=inputs.site,
+        channel=source.channel,
+        z_index=inputs.z_index,
+        timepoint=inputs.timepoint,
     )
 
 
@@ -153,18 +129,6 @@ def _named_source(alias: str) -> LazyStepSourceBindingsConfig:
     return LazyStepSourceBindingsConfig(
         enabled=True,
         bindings=(NamedSourceBinding(alias=alias),),
-    )
-
-
-def _qc_stream(
-    inputs: LooseOperaPhenixNeuriteInputs,
-    colormap: str,
-) -> LazyNapariStreamingConfig:
-    return LazyNapariStreamingConfig(
-        enabled=True,
-        persistent=True,
-        port=inputs.viewer_port,
-        colormap=colormap,
     )
 
 
@@ -224,7 +188,7 @@ def build_loose_operaphenix_neurite_pipeline(
                 input_source=ReadPipelineStart,
             ),
             source_bindings=_named_source(inputs.cell_body_source.alias),
-            napari_streaming_config=_qc_stream(inputs, "viridis"),
+            napari_streaming_config=inputs.napari_stream("viridis"),
         ),
         FunctionStep(
             name="SMI312SourceSignal",
@@ -243,7 +207,7 @@ def build_loose_operaphenix_neurite_pipeline(
                 output_root,
                 "qc_smi312_signal",
             ),
-            napari_streaming_config=_qc_stream(inputs, "magma"),
+            napari_streaming_config=inputs.napari_stream("magma"),
         ),
         FunctionStep(
             name="EnhancedNeurites",
@@ -266,7 +230,7 @@ def build_loose_operaphenix_neurite_pipeline(
                 output_root,
                 "qc_neurite_mask",
             ),
-            napari_streaming_config=_qc_stream(inputs, "gray"),
+            napari_streaming_config=inputs.napari_stream("gray"),
         ),
         FunctionStep(
             name="NeuriteSkeleton",
@@ -275,7 +239,7 @@ def build_loose_operaphenix_neurite_pipeline(
                 output_root,
                 "qc_neurite_skeleton",
             ),
-            napari_streaming_config=_qc_stream(inputs, "gray"),
+            napari_streaming_config=inputs.napari_stream("gray"),
         ),
         FunctionStep(
             name="PerNeuronNeuriteTopology",
@@ -287,7 +251,7 @@ def build_loose_operaphenix_neurite_pipeline(
                     "branchpoint_image_name": NEURITE_BRANCHPOINT_IMAGE_NAME,
                 },
             ),
-            napari_streaming_config=_qc_stream(inputs, "gray"),
+            napari_streaming_config=inputs.napari_stream("gray"),
         ),
         FunctionStep(
             name="UnifiedNeurons",
@@ -299,7 +263,7 @@ def build_loose_operaphenix_neurite_pipeline(
                 input_source=ReadPipelineStart,
             ),
             source_bindings=_named_source(inputs.smi312.alias),
-            napari_streaming_config=_qc_stream(inputs, "magma"),
+            napari_streaming_config=inputs.napari_stream("magma"),
         ),
         FunctionStep(
             name="NeuriteSpreadsheetExport",
@@ -395,24 +359,20 @@ def loose_operaphenix_neurite_demo_contribution(
             )
 
     pipeline_config, pipeline_steps = build_loose_operaphenix_neurite_pipeline(inputs)
-    analysis_matches = tuple(
-        step
-        for step in pipeline_steps
-        if AuthoredFunctionPattern.first_callable(step.func) is identify_secondary_objects
+    step_error = (
+        "Loose Opera Phenix demo requires exactly one secondary-object "
+        "analysis and one branchpoint-image topology step."
     )
-    topology_matches = tuple(
-        step
-        for step in pipeline_steps
-        if AuthoredFunctionPattern.first_callable(step.func)
-        is measure_object_skeleton_with_branchpoint_image
+    analysis_step = PipelineDemoContribution.single_step_for_callable(
+        pipeline_steps,
+        identify_secondary_objects,
+        error_message=step_error,
     )
-    if len(analysis_matches) != 1 or len(topology_matches) != 1:
-        raise ValueError(
-            "Loose Opera Phenix demo requires exactly one secondary-object "
-            "analysis and one branchpoint-image topology step."
-        )
-    analysis_step = analysis_matches[0]
-    topology_step = topology_matches[0]
+    topology_step = PipelineDemoContribution.single_step_for_callable(
+        pipeline_steps,
+        measure_object_skeleton_with_branchpoint_image,
+        error_message=step_error,
+    )
     analysis_step_index = pipeline_steps.index(analysis_step)
     secondary_output_name = (
         IdentifySecondaryObjectsModule.canonical_output_artifact_name(
@@ -431,23 +391,15 @@ def loose_operaphenix_neurite_demo_contribution(
         plate_path=plate_path,
         pipeline_config=pipeline_config,
         pipeline_steps=tuple(pipeline_steps),
-        presentation_identity=StreamProducerIdentity.pipeline_output(
-            output_kind=(
-                CompiledStepPlan.ARTIFACT_OUTPUT_KIND
-            ),
-            output_key=secondary_output_name,
-            projection_key=secondary_output_name,
-            step_name=analysis_step.name,
-            pipeline_position=None,
-            artifact_kind=ObjectLabelsArtifactType.value,
+        presentation_identity=PipelineDemoContribution.artifact_presentation(
+            analysis_step.name,
+            secondary_output_name,
+            ObjectLabelsArtifactType.value,
         ),
         supporting_presentation_identities=(
-            StreamProducerIdentity.pipeline_output(
-                output_kind=AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
-                output_key=NEURITE_BRANCHPOINT_IMAGE_NAME,
-                projection_key=AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
-                step_name=topology_step.name,
-                pipeline_position=None,
+            PipelineDemoContribution.main_flow_presentation(
+                topology_step.name,
+                NEURITE_BRANCHPOINT_IMAGE_NAME,
                 artifact_kind=ImageArtifactType.value,
             ),
         ),

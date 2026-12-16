@@ -12,9 +12,11 @@ from openhcs.processing.backends.analysis.self_supervised_segmentation_3d_model 
     F,
     SegmentationVolumeProjection,
     _affine_augment_patch,
-    _extract_random_patches,
     _kmeans_torch,
     _nt_xent_loss,
+)
+from openhcs.processing.backends.enhance.deconvolution import (
+    _extract_random_patches_nd_torch,
 )
 logger = logging.getLogger(__name__)
 
@@ -119,8 +121,8 @@ def self_supervised_segmentation_3d(
         encoder.train()
         decoder.train()
 
-        patches_orig_batch = _extract_random_patches(
-            img_vol_norm, patch_size_dhw, batch_size
+        patches_orig_batch = _extract_random_patches_nd_torch(
+            img_vol_norm[0, 0], patch_size_dhw, batch_size, device
         )
 
         patches_mvm_list = []

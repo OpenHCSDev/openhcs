@@ -23,9 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.axis_declarations import Ungrouped
-from arraypipe.callable.function_pattern_syntax import AuthoredFunctionPattern
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
 from arraypipe.config.pipeline_config import (
     LazyPathPlanningConfig,
@@ -35,7 +33,6 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_candidate import SourceCandidate
@@ -51,9 +48,7 @@ from polystore.base import (
     storage_registry,
 )
 from polystore.filemanager import FileManager
-from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadataHandler
 from openhcs.microscopes.bioformats_metadata_records import BIOFORMATS_MANIFEST_FILENAME
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
@@ -108,18 +103,6 @@ class CziBrainAxonCellBodyInputs(PresetPipelineInputs):
 
     viewer_port: int = 6008
     pixel_size: float = 0.325
-
-
-def _analysis_stream(
-    inputs: CziBrainAxonCellBodyInputs,
-    colormap: str,
-) -> LazyNapariStreamingConfig:
-    return LazyNapariStreamingConfig(
-        enabled=True,
-        persistent=True,
-        port=inputs.viewer_port,
-        colormap=colormap,
-    )
 
 
 def build_czi_brain_axon_cellbody_demo(
@@ -203,10 +186,7 @@ def build_czi_brain_axon_cellbody_demo(
                 group_by=Ungrouped,
                 input_source=ReadPreviousStep,
             ),
-            napari_streaming_config=_analysis_stream(
-                inputs,
-                "magma",
-            ),
+            napari_streaming_config=inputs.napari_stream("magma"),
         ),
         FunctionStep(
             name="CZI Axon Background Correction",
@@ -252,10 +232,7 @@ def build_czi_brain_axon_cellbody_demo(
                 group_by=Ungrouped,
                 input_source=ReadPreviousStep,
             ),
-            napari_streaming_config=_analysis_stream(
-                inputs,
-                "gray",
-            ),
+            napari_streaming_config=inputs.napari_stream("gray"),
         ),
     ]
     return pipeline_config, steps
@@ -455,40 +432,20 @@ def czi_brain_axon_cellbody_demo_contribution(
         pixel_size=selection.pixel_size,
     )
     pipeline_config, pipeline_steps = build_czi_brain_axon_cellbody_demo(inputs)
-    soma_matches = tuple(
-        step
-        for step in pipeline_steps
-        if AuthoredFunctionPattern.first_callable(step.func)
-        is count_neuronal_cell_bodies_metaxpress
+    step_error = (
+        "CZI brain demo requires exactly one neuronal-cell-body analysis "
+        "and one full-field axon analysis."
     )
-    axon_matches = tuple(
-        step
-        for step in pipeline_steps
-        if AuthoredFunctionPattern.first_callable(step.func)
-        is skan_axon_skeletonize_and_analyze
+    soma_step = PipelineDemoContribution.single_step_for_callable(
+        pipeline_steps,
+        count_neuronal_cell_bodies_metaxpress,
+        error_message=step_error,
     )
-    if len(soma_matches) != 1 or len(axon_matches) != 1:
-        raise ValueError(
-            "CZI brain demo requires exactly one neuronal-cell-body analysis "
-            "and one full-field axon analysis."
-        )
-    soma_step = soma_matches[0]
-    axon_step = axon_matches[0]
-
-    def artifact_presentation(
-        step: FunctionStep,
-        output_spec: ArtifactSpec,
-    ) -> StreamProducerIdentity:
-        return StreamProducerIdentity.pipeline_output(
-            output_kind=(
-                CompiledStepPlan.ARTIFACT_OUTPUT_KIND
-            ),
-            output_key=output_spec.name,
-            projection_key=output_spec.name,
-            step_name=step.name,
-            pipeline_position=None,
-            artifact_kind=output_spec.artifact_type.value,
-        )
+    axon_step = PipelineDemoContribution.single_step_for_callable(
+        pipeline_steps,
+        skan_axon_skeletonize_and_analyze,
+        error_message=step_error,
+    )
 
     return PipelineDemoContribution(
         demo_id=demo_id,
@@ -496,14 +453,16 @@ def czi_brain_axon_cellbody_demo_contribution(
         plate_path=plate_path,
         pipeline_config=pipeline_config,
         pipeline_steps=tuple(pipeline_steps),
-        presentation_identity=artifact_presentation(
-            axon_step,
-            SKELETON_VISUALIZATIONS_OUTPUT,
+        presentation_identity=PipelineDemoContribution.artifact_presentation(
+            axon_step.name,
+            SKELETON_VISUALIZATIONS_OUTPUT.name,
+            SKELETON_VISUALIZATIONS_OUTPUT.artifact_type.value,
         ),
         supporting_presentation_identities=(
-            artifact_presentation(
-                soma_step,
-                NEURONAL_CELL_BODIES_OUTPUT,
+            PipelineDemoContribution.artifact_presentation(
+                soma_step.name,
+                NEURONAL_CELL_BODIES_OUTPUT.name,
+                NEURONAL_CELL_BODIES_OUTPUT.artifact_type.value,
             ),
         ),
         prepare=prepare,
