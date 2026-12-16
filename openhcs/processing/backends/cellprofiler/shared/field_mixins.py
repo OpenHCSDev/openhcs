@@ -71,6 +71,19 @@ class SourceOutputImageNamesFieldsMixin:
     source_image_name: str
     output_image_name: str
 
+    def _validate_normalized_name(self, field_name: str, value: str) -> None:
+        if not value.strip() or value != value.strip():
+            raise ValueError(
+                f"{type(self).__name__}.{field_name} must be a "
+                "normalized non-empty string."
+            )
+
+    def __post_init__(self) -> None:
+        for declared_field in fields(SourceOutputImageNamesFieldsMixin):
+            self._validate_normalized_name(
+                declared_field.name, getattr(self, declared_field.name)
+            )
+
 
 
 

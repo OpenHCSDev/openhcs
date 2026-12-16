@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from enum import Enum, IntEnum
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -140,14 +140,11 @@ class TemplateMatchResult:
         reference_channel: int,
     ) -> TemplateMatchResult:
         """Build a derived slice result carrying this reference match's crop."""
-        return TemplateMatchResult(
+        return replace(
+            self,
             slice_index=slice_index,
             matches=[],
-            best_match=self.best_match,
-            crop_bbox=self.crop_bbox,
-            match_score=self.match_score,
             num_matches=0,
-            best_rotation_angle=self.best_rotation_angle,
             error_message=f"Crop applied from reference channel {reference_channel}",
         )
 

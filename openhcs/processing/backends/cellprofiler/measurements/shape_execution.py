@@ -7,6 +7,7 @@ from functools import partial
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.callable.callable_request_decorators import attach_processing_prepare
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
@@ -61,8 +62,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
     CellProfilerCallableKernelPreparation,
-    warmup_image_and_labels,
-    warmup_label_payload,
+    warmup_image_and_label_payload,
 )
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import prepare_arccos_kernels
 
@@ -635,24 +635,22 @@ class ObjectSizeShapeKernelPreparation(
     def execute(self) -> None:
         """Compile AreaShape paths before benchmark execution."""
         prepare_arccos_kernels()
-        image, labels = warmup_image_and_labels((32, 32), ((slice(8, 24), slice(8, 24)),))
-        measure_object_size_shape.__wrapped__(
-            image,
-            warmup_label_payload(labels, declared_object_ids=(1,)),
+        image, label_payload = warmup_image_and_label_payload(
+            (32, 32), ((slice(8, 24), slice(8, 24)),), declared_object_ids=(1,)
         )
-        image_3d, labels_3d = warmup_image_and_labels(
+        measure_object_size_shape.__wrapped__(image, label_payload)
+        image_3d, label_payload_3d = warmup_image_and_label_payload(
             (8, 16, 16),
             (
                 (slice(1, 4), slice(3, 9), slice(3, 9)),
                 (slice(4, 7), slice(7, 14), slice(7, 14)),
             ),
+            declared_object_ids=(1, 2),
         )
-        measure_object_size_shape.__wrapped__(
-            image_3d,
-            warmup_label_payload(labels_3d, declared_object_ids=(1, 2)),
-        )
+        measure_object_size_shape.__wrapped__(image_3d, label_payload_3d)
 
 
-measure_object_size_shape.__arraypipe_prepare__ = (
-    ObjectSizeShapeKernelPreparation().execute
+attach_processing_prepare(
+    measure_object_size_shape,
+    ObjectSizeShapeKernelPreparation().execute,
 )

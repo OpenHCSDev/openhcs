@@ -11,9 +11,9 @@ from arraypipe.measurements.measurement_row_materialization import DataclassMeas
 from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
-    warmup_image_and_labels,
-    warmup_label_payload,
+    warmup_image_and_label_payload,
 )
 from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
@@ -1005,19 +1005,17 @@ def measure_object_neighbors(
     )
 
 
+@processing_prepare(measure_object_neighbors)
 def _prepare_measure_object_neighbors() -> None:
     """Compile neighbor topology kernels before benchmark execution."""
-    image, labels = warmup_image_and_labels(
+    image, label_payload = warmup_image_and_label_payload(
         (16, 16),
         ((slice(4, 8), slice(4, 8)), (slice(4, 8), slice(10, 14))),
         zero_image=True,
     )
     measure_object_neighbors.__wrapped__(
         image,
-        warmup_label_payload(labels),
+        label_payload,
         distance_method=DistanceMethod.WITHIN,
         neighbor_distance=3,
     )
-
-
-measure_object_neighbors.__arraypipe_prepare__ = _prepare_measure_object_neighbors

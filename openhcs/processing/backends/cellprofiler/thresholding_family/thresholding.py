@@ -12,6 +12,7 @@ from arraypipe.axes.axis_declarations import Axis
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy
@@ -261,14 +262,12 @@ def threshold(
     )
 
 
+@processing_prepare(threshold)
 def prepare_threshold() -> None:
     """Warm threshold backend strategy families before timed execution."""
     ThresholdSmoothingBackendStrategy.prepare_registered_family()
     ThresholdDiagnosticsBackendStrategy.prepare_registered_family()
     ThresholdPrimitiveBackendStrategy.prepare_registered_family()
-
-
-threshold.__arraypipe_prepare__ = prepare_threshold
 
 
 class ThresholdModule(

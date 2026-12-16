@@ -81,16 +81,8 @@ class IntensityDistributionHeatmapGroup(
     save_display: bool
 
     def __post_init__(self) -> None:
-        for field_name, value in (
-            ("source_image_name", self.source_image_name),
-            ("object_name", self.object_name),
-            ("output_image_name", self.output_image_name),
-        ):
-            if not value.strip() or value != value.strip():
-                raise ValueError(
-                    f"IntensityDistributionHeatmapGroup.{field_name} must be a "
-                    "normalized non-empty string."
-                )
+        super().__post_init__()
+        self._validate_normalized_name("object_name", self.object_name)
         if self.intensity_distribution_bin_group.bin_count <= 0:
             raise ValueError(
                 "Intensity-distribution heatmap bin_count must be positive."

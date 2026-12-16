@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.callable.callable_request_decorators import attach_processing_prepare
 from arraypipe.callable.runtime_batch_executors import (
     measurement_image_batch_executor,
     pure_2d_batch_executor,
@@ -47,7 +48,7 @@ class MaxIntensityLocationFeature(ObjectLocationFeature):
     """Location feature tied to the corresponding maximum-intensity value."""
 
 
-measure_object_intensity.__arraypipe_prepare__ = prepare_measure_object_intensity
+attach_processing_prepare(measure_object_intensity, prepare_measure_object_intensity)
 measurement_image_batch_executor(measure_object_intensity_measurement_image_batch)(
     measure_object_intensity
 )

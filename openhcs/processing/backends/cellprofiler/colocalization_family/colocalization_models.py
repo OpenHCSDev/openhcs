@@ -49,15 +49,7 @@ class ColocalizationThresholdMaskGroup(SourceOutputImageNamesFieldsMixin):
     object_name: str | None = None
 
     def __post_init__(self) -> None:
-        for field_name, value in (
-            ("source_image_name", self.source_image_name),
-            ("output_image_name", self.output_image_name),
-        ):
-            if not value.strip() or value != value.strip():
-                raise ValueError(
-                    f"ColocalizationThresholdMaskGroup.{field_name} must be a "
-                    "normalized non-empty string."
-                )
+        super().__post_init__()
         if self.object_name is not None and (
             not self.object_name.strip() or self.object_name != self.object_name.strip()
         ):

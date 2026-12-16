@@ -13,9 +13,9 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
-    warmup_image_and_labels,
-    warmup_label_payload,
+    warmup_image_and_label_payload,
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
@@ -791,21 +791,18 @@ def measure_texture_objects(
     )
 
 
+@processing_prepare(measure_texture)
 def _prepare_measure_texture() -> None:
     image = np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape((32, 32))
     measure_texture.__wrapped__(image)
 
 
+@processing_prepare(measure_texture_objects)
 def _prepare_measure_texture_objects() -> None:
-    image, labels = warmup_image_and_labels((32, 32), ((slice(8, 24), slice(8, 24)),))
-    measure_texture_objects.__wrapped__(
-        image,
-        warmup_label_payload(labels, declared_object_ids=(1,)),
+    image, label_payload = warmup_image_and_label_payload(
+        (32, 32), ((slice(8, 24), slice(8, 24)),), declared_object_ids=(1,)
     )
-
-
-measure_texture.__arraypipe_prepare__ = _prepare_measure_texture
-measure_texture_objects.__arraypipe_prepare__ = _prepare_measure_texture_objects
+    measure_texture_objects.__wrapped__(image, label_payload)
 
 
 __all__ = public_names_from_objects(

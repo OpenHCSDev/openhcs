@@ -11,6 +11,7 @@ from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelatio
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.callable.callable_request_decorators import attach_processing_prepare
 from arraypipe.callable.processing_contracts import Pure3DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -1622,7 +1623,7 @@ def align(
     )
 
 
-align.__arraypipe_prepare__ = prepare_align
+attach_processing_prepare(align, prepare_align)
 
 
 __all__ = public_names_from_objects(

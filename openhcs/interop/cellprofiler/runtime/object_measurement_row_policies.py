@@ -742,25 +742,6 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
             return axis_keys
         return ((),)
 
-    def missing_measurement_value(
-        self,
-        *,
-        object_id: int,
-        label_payload: RuntimeCallableArgument,
-        field_name: str,
-        positive_label_extent: int | None = None,
-    ) -> float:
-        """Return the value to use for a missing object measurement field."""
-        value_policy = MissingObjectMeasurementValuePolicy(
-            type(self).missing_value_policy
-        )
-        return value_policy.missing_value_for(
-            object_id=object_id,
-            label_payload=label_payload,
-            field_name=field_name,
-            positive_label_extent=positive_label_extent,
-        )
-
     def missing_measurement_values(
         self,
         *,

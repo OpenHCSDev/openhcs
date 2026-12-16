@@ -8,6 +8,7 @@ from typing import Tuple
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.callable_request_decorators import processing_prepare
 from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
 from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
@@ -920,6 +921,7 @@ def measure_colocalization_objects_batch(
     return outputs
 
 
+@processing_prepare(measure_colocalization_objects)
 def _prepare_measure_colocalization_objects() -> None:
     """Compile object-colocalization reduction kernels before measured execution."""
     _prepare_measure_colocalization()
@@ -957,9 +959,4 @@ def _prepare_measure_colocalization_objects() -> None:
 
 measurement_image_batch_executor(measure_colocalization_objects_batch)(
     measure_colocalization_objects
-)
-
-
-measure_colocalization_objects.__arraypipe_prepare__ = (
-    _prepare_measure_colocalization_objects
 )
