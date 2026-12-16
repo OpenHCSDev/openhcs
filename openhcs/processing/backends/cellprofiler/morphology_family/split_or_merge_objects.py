@@ -15,7 +15,6 @@ from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy as numpy_decorator
-from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.pipeline.function_contracts import special_inputs
@@ -41,49 +40,16 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
-    split_or_merge_convex_hull_labels,
     SplitOrMergeIntensityMethod,
     SplitOrMergeMergeMethod,
-    SplitOrMergeMergeMethodStrategy,
     SplitOrMergeOperation,
     SplitOrMergeOutputObjectType,
-    SplitOrMergeRequest,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import _execute_split_or_merge_objects
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
 )
-from skimage.measure import regionprops
-
-
-class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
-    method = SplitOrMergeMergeMethod.PER_PARENT
-
-    def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
-        parent_labels = request.require_parent_labels()
-
-        output_labels = np.zeros_like(request.labels)
-        for prop in regionprops(request.labels):
-            child_mask = request.labels == prop.label
-            parent_values = parent_labels[child_mask]
-            parent_values = parent_values[parent_values > 0]
-            if len(parent_values) > 0:
-                output_labels[child_mask] = np.bincount(parent_values).argmax()
-            else:
-                output_labels[child_mask] = prop.label
-        if request.output_object_type == SplitOrMergeOutputObjectType.CONVEX_HULL:
-            output_labels = split_or_merge_convex_hull_labels(
-                output_labels,
-                MorphologyBackendStrategy.for_callable(
-                    split_or_merge_objects,
-                    backend_provider=request.morphology_backend_provider,
-                ),
-            )
-        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(
-            output_labels
-        ).relabel()
 
 
 @numpy_decorator(contract=Pure2DContract)

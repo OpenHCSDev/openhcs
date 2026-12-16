@@ -40,7 +40,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
     ExpandShrinkMode,
     FillMode,
-    FillObjectsModeStrategy,
     FillObjectsRequest,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_module_bases import (
@@ -53,7 +52,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_struc
     DilationStats3D,
     ExpandOrShrinkObjectsKernelPreparation,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -69,37 +67,6 @@ from scipy.ndimage import grey_dilation
 from skimage.measure import regionprops
 from typing import ClassVar
 from openhcs.interop.cellprofiler.module_artifact_declarations import StandardObjectsInputSettingMixin
-
-
-class FillObjectConvexHullStrategy(FillObjectsModeStrategy):
-    """Replace each object support with its convex hull."""
-
-    mode = FillMode.CONVEX_HULL
-
-    def fill(self, request: FillObjectsRequest) -> np.ndarray:
-        filled_labels = np.zeros_like(request.label_array)
-        morphology = MorphologyBackendStrategy.for_callable(
-            fill_objects, backend_provider=request.morphology_backend_provider
-        )
-        region_props = (
-            LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
-                request.label_array
-            )
-        )
-        for index, label_id in enumerate(region_props.label):
-            label_int = int(label_id)
-            obj_mask = request.label_array == label_int
-            minr = int(region_props.bbox_min_y[index])
-            minc = int(region_props.bbox_min_x[index])
-            maxr = int(region_props.bbox_max_y[index])
-            maxc = int(region_props.bbox_max_x[index])
-            obj_crop = obj_mask[minr:maxr, minc:maxc]
-            if obj_crop.sum() > 2:
-                hull = morphology.convex_hull_image(obj_crop)
-                filled_labels[minr:maxr, minc:maxc][hull] = label_int
-            else:
-                filled_labels[obj_mask] = label_int
-        return filled_labels
 
 
 @numpy_decorator(contract=Pure2DContract)
@@ -123,7 +90,7 @@ def fill_objects(
     label_array = object_label_dense_array(labels, dtype=np.int32)
     if label_array.max() == 0:
         return object_label_value_with_dense_labels(labels, label_array.copy())
-    filled_labels = FillObjectsModeStrategy.for_enum_member(mode).fill(
+    filled_labels = mode.fill(
         FillObjectsRequest(
             image=image,
             label_array=label_array,

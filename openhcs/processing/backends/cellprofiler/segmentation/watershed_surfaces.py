@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import logging
 import time
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
 from arraybridge.types import MemoryType
 from arraypipe.payload.runtime_profile import RuntimePhaseProfiler, RuntimeProfileLogger
 from arraypipe.util.numba_runtime import njit
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_distance_markers import CellProfiler4DistanceMarkerBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
@@ -19,7 +16,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs impo
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedInvocationRequest,
-    WatershedMethod,
 )
 from skimage.transform import resize
 from skimage.segmentation import watershed
@@ -132,129 +128,101 @@ class WatershedProfiler(RuntimePhaseProfiler):
         log_watershed_profile(label, time.perf_counter() - started_at, **fields)
 
 
-class CellProfiler4InitialWatershedStrategy(
-    EnumKeyedStrategyMixin[WatershedMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Build the CP4 module's initial watershed labels before advanced refinement."""
+def cp4_distance_initial_watershed_labels(
+    inputs: WatershedInputs,
+    parameters: WatershedInvocationRequest,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build CP4 distance-method initial watershed labels before refinement."""
+    image = inputs.image
+    import mahotas
 
-
-    @abstractmethod
-    def labels(
-        self,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Return the initial labels and the image-domain mask source."""
-
-
-class CellProfiler4DistanceInitialWatershedStrategy(
-    CellProfiler4InitialWatershedStrategy
-):
-    strategy_key = WatershedMethod.DISTANCE
-
-    def labels(
-        self,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        image = inputs.image
-        import mahotas
-
-        profiler = WatershedProfiler()
-        total_started_at = time.perf_counter()
-        input_shape = image.shape
-        factor = parameters.downsample
-        x_data = image
-        if factor > 1:
-            phase_started_at = time.perf_counter()
-            factors = watershed_xy_downsample_factors(image.ndim, factor)
-            x_data = skimage.transform.downscale_local_mean(x_data, factors)
-            profiler.record(
-                "watershed_cp4_distance_downsample",
-                phase_started_at,
-                factor=factor,
-                ndim=image.ndim,
-            )
+    profiler = WatershedProfiler()
+    total_started_at = time.perf_counter()
+    input_shape = image.shape
+    factor = parameters.downsample
+    x_data = image
+    if factor > 1:
         phase_started_at = time.perf_counter()
-        threshold = skimage.filters.threshold_otsu(x_data)
-        x_data = x_data > threshold
-        profiler.record("watershed_cp4_distance_threshold", phase_started_at, factor=factor)
-        phase_started_at = time.perf_counter()
-        distance = scipy.ndimage.distance_transform_edt(x_data)
-        profiler.record("watershed_cp4_distance_edt", phase_started_at, factor=factor)
-        phase_started_at = time.perf_counter()
-        distance = mahotas.stretch(distance)
-        surface = distance.max() - distance
-        profiler.record("watershed_cp4_distance_surface", phase_started_at, factor=factor)
-        phase_started_at = time.perf_counter()
-        peak_footprint = np.ones((parameters.footprint,) * image.ndim)
-        seed_connectivity = np.ones((16,) * image.ndim)
-        seed_markers, marker_count, _peaks = (
-            CellProfiler4DistanceMarkerBackendStrategy.for_memory_type(
-                MemoryType.NUMPY
-            ).distance_markers(distance, peak_footprint, seed_connectivity)
-        )
+        factors = watershed_xy_downsample_factors(image.ndim, factor)
+        x_data = skimage.transform.downscale_local_mean(x_data, factors)
         profiler.record(
-            "watershed_cp4_distance_markers",
+            "watershed_cp4_distance_downsample",
             phase_started_at,
             factor=factor,
-            seeds=marker_count,
+            ndim=image.ndim,
         )
+    phase_started_at = time.perf_counter()
+    threshold = skimage.filters.threshold_otsu(x_data)
+    x_data = x_data > threshold
+    profiler.record("watershed_cp4_distance_threshold", phase_started_at, factor=factor)
+    phase_started_at = time.perf_counter()
+    distance = scipy.ndimage.distance_transform_edt(x_data)
+    profiler.record("watershed_cp4_distance_edt", phase_started_at, factor=factor)
+    phase_started_at = time.perf_counter()
+    distance = mahotas.stretch(distance)
+    surface = distance.max() - distance
+    profiler.record("watershed_cp4_distance_surface", phase_started_at, factor=factor)
+    phase_started_at = time.perf_counter()
+    peak_footprint = np.ones((parameters.footprint,) * image.ndim)
+    seed_connectivity = np.ones((16,) * image.ndim)
+    seed_markers, marker_count, _peaks = (
+        CellProfiler4DistanceMarkerBackendStrategy.for_memory_type(
+            MemoryType.NUMPY
+        ).distance_markers(distance, peak_footprint, seed_connectivity)
+    )
+    profiler.record(
+        "watershed_cp4_distance_markers",
+        phase_started_at,
+        factor=factor,
+        seeds=marker_count,
+    )
+    phase_started_at = time.perf_counter()
+    y_data = mahotas.cwatershed(surface, seed_markers)
+    y_data *= x_data
+    profiler.record("watershed_cp4_distance_cwatershed", phase_started_at, factor=factor)
+    if factor > 1:
         phase_started_at = time.perf_counter()
-        y_data = mahotas.cwatershed(surface, seed_markers)
-        y_data *= x_data
-        profiler.record("watershed_cp4_distance_cwatershed", phase_started_at, factor=factor)
-        if factor > 1:
-            phase_started_at = time.perf_counter()
-            y_data = watershed_resize_labels(y_data, input_shape)
-            x_data = image > threshold
-            profiler.record("watershed_cp4_distance_upsample", phase_started_at, factor=factor)
-        profiler.record("watershed_cp4_distance_initial_total", total_started_at, factor=factor)
-        return (y_data, x_data)
+        y_data = watershed_resize_labels(y_data, input_shape)
+        x_data = image > threshold
+        profiler.record("watershed_cp4_distance_upsample", phase_started_at, factor=factor)
+    profiler.record("watershed_cp4_distance_initial_total", total_started_at, factor=factor)
+    return (y_data, x_data)
 
 
-class CellProfiler4MarkerInitialWatershedStrategy(
-    CellProfiler4InitialWatershedStrategy
-):
-    strategy_key = WatershedMethod.MARKERS
-
-    def labels(
-        self,
-        inputs: WatershedInputs,
-        parameters: WatershedInvocationRequest,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        markers_array = inputs.required_markers(
-            "CellProfiler 4 marker watershed requires markers."
+def cp4_marker_initial_watershed_labels(
+    inputs: WatershedInputs,
+    parameters: WatershedInvocationRequest,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build CP4 marker-method initial watershed labels before refinement."""
+    markers_array = inputs.required_markers(
+        "CellProfiler 4 marker watershed requires markers."
+    )
+    if parameters.compactness != 0.0:
+        raise NotImplementedError(
+            "CellProfiler 4 marker watershed compactness requires legacy compact watershed semantics."
         )
-        if parameters.compactness != 0.0:
-            raise NotImplementedError(
-                "CellProfiler 4 marker watershed compactness requires legacy compact watershed semantics."
-            )
-        if parameters.watershed_line:
-            raise NotImplementedError(
-                "CellProfiler 4 marker watershed lines require legacy watershed-line semantics."
-            )
-        image = inputs.image
-        image_array = np.asarray(image)
-        mask_array = inputs.mask
-        if (
-            np.issubdtype(markers_array.dtype, np.integer)
-            and markers_array.shape == image_array.shape == mask_array.shape
-            and not np.any(mask_array)
-        ):
+    if parameters.watershed_line:
+        raise NotImplementedError(
+            "CellProfiler 4 marker watershed lines require legacy watershed-line semantics."
+        )
+    image = inputs.image
+    image_array = np.asarray(image)
+    mask_array = inputs.mask
+    if not np.any(mask_array) and np.issubdtype(markers_array.dtype, np.integer):
+        if markers_array.shape == image_array.shape == mask_array.shape:
             return (
                 np.zeros(markers_array.shape, dtype=markers_array.dtype),
                 image,
             )
-        y_data = WatershedSegmentationSurface(
-            image_array, None, None, markers_array
-        ).labels(
-            mask_array,
-            connectivity=parameters.connectivity,
-            compactness=parameters.compactness,
-            watershed_line=parameters.watershed_line,
-        )
-        return (y_data, image)
+    y_data = WatershedSegmentationSurface(
+        image_array, None, None, markers_array
+    ).labels(
+        mask_array,
+        connectivity=parameters.connectivity,
+        compactness=parameters.compactness,
+        watershed_line=parameters.watershed_line,
+    )
+    return (y_data, image)
 
 
 @njit(cache=True, nogil=True)

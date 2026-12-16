@@ -28,7 +28,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.neighbor_measurements import (
     DistanceMethod,
-    NeighborDistancePlanner,
     NeighborMeasurements,
     build_neighbor_output,
 )
@@ -117,7 +116,7 @@ def measure_object_neighbors(
 
     profile_start = time.perf_counter()
     profile_mark = profile_start
-    distance_planner = NeighborDistancePlanner.for_method(distance_method)
+    distance_method = DistanceMethod.require(distance_method)
     slice_index = 0 if slice_index is None else int(slice_index)
     relationship = DirectedObjectRelationshipPayload(
         source_ids=(),
@@ -246,7 +245,7 @@ def measure_object_neighbors(
             NeighborMeasurements.empty(
                 slice_index=slice_index,
                 object_id=i + 1,
-                scale=distance_planner.measurement_scale(neighbor_distance),
+                scale=distance_method.measurement_scale(neighbor_distance),
             )
             for i in range(final_object_count)
         ]
@@ -263,7 +262,7 @@ def measure_object_neighbors(
     percent_touching = np.zeros(variant_object_count)
     final_first_object_number = np.zeros(final_object_count, dtype=int)
     final_second_object_number = np.zeros(final_object_count, dtype=int)
-    distance_plan = distance_planner.plan(measured_topology_labels, neighbor_distance)
+    distance_plan = distance_method.plan(measured_topology_labels, neighbor_distance)
     profile_mark = _profile_elapsed(
         "measure_object_neighbors.distance_plan",
         profile_mark,

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
@@ -12,9 +12,7 @@ from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from arraypipe.registry import MethodKeyedStrategy
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
-from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import enum_member_with_payload
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
@@ -92,6 +90,17 @@ class ClassificationThresholdMethod(CellProfilerLiteralEnumMixin, Enum):
     MEDIAN = ("median", "Median")
     CUSTOM = ("custom", "Custom")
 
+    def threshold(self, values: np.ndarray, custom_value: float) -> float:
+        """Return the threshold for one ClassifyObjects measurement vector."""
+        valid_values = values[~np.isnan(values)]
+        if len(valid_values) == 0:
+            return custom_value
+        if self is ClassificationThresholdMethod.MEAN:
+            return float(np.mean(valid_values))
+        if self is ClassificationThresholdMethod.MEDIAN:
+            return float(np.median(valid_values))
+        return custom_value
+
 
 class ClassificationBinChoice(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ClassifyObjects bin spacing mode."""
@@ -158,52 +167,6 @@ class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
         return () if self.retained_image_name is None else (rule_index,)
 
 
-class ClassificationThresholdStrategy(
-    MethodKeyedStrategy[ClassificationThresholdMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Threshold calculation strategy for ClassifyObjects measurement vectors."""
-
-    def threshold(self, values: np.ndarray, custom_value: float) -> float:
-        valid_values = values[~np.isnan(values)]
-        if len(valid_values) == 0:
-            return custom_value
-        return self._threshold(valid_values, custom_value)
-
-    @abstractmethod
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        """Return a threshold for finite measurement values."""
-
-
-class MeanClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """Mean-based ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.MEAN
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del custom_value
-        return float(np.mean(valid_values))
-
-
-class MedianClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """Median-based ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.MEDIAN
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del custom_value
-        return float(np.median(valid_values))
-
-
-class CustomClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """User-specified ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.CUSTOM
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del valid_values
-        return custom_value
-
-
 class _ClassificationResultFieldRole(str, Enum):
     """Routing roles carried by the classification producer row schema."""
 
@@ -242,6 +205,4 @@ def classification_threshold(
     values: np.ndarray, method: ClassificationThresholdMethod, custom_value: float
 ) -> float:
     """Return the threshold for one ClassifyObjects measurement vector."""
-    return ClassificationThresholdStrategy.for_method(method).threshold(
-        values, custom_value
-    )
+    return method.threshold(values, custom_value)

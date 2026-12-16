@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
+from arraybridge.types import MemoryType
 from arraypipe.object_labels.object_label_domain_strategies import DenseObjectLabelConsecutiveRelabelingStrategy
-from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
-from metaclass_registry.strategies import enum_key_from_class
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin
@@ -19,9 +16,9 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats impo
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
-    MethodKeyedStrategy,
 )
 from scipy.ndimage import distance_transform_edt
+from skimage.measure import regionprops
 from skimage.morphology import label as skimage_label
 from scipy.ndimage import label as scipy_label
 from skimage.segmentation import watershed
@@ -178,9 +175,7 @@ class SplitOrMergeOperation(Enum):
                 request.labels > 0, structure=np.ones((3, 3), bool)
             )
             return output_labels
-        return SplitOrMergeMergeMethodStrategy.for_method(request.merge_method).merge(
-            request
-        )
+        return request.merge_method.merge(request)
 
 
 class SplitOrMergeMergeMethod(Enum):
@@ -188,6 +183,46 @@ class SplitOrMergeMergeMethod(Enum):
 
     DISTANCE = "distance"
     PER_PARENT = "per_parent"
+
+    def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
+        """Return output labels for this merge method."""
+        if self is SplitOrMergeMergeMethod.DISTANCE:
+            mask = request.labels > 0
+            if request.distance_threshold > 0:
+                distance = distance_transform_edt(~mask)
+                mask = distance < request.distance_threshold / 2.0 + 1
+            output_labels, _ = scipy_label(mask, structure=np.ones((3, 3), bool))
+            output_labels[request.labels == 0] = 0
+            if request.use_guide_image:
+                output_labels = _filter_split_or_merge_guide_image(
+                    request.labels,
+                    output_labels,
+                    request.image,
+                    request.minimum_intensity_fraction,
+                    request.intensity_method,
+                )
+        else:
+            parent_labels = request.require_parent_labels()
+            output_labels = np.zeros_like(request.labels)
+            for prop in regionprops(request.labels):
+                child_mask = request.labels == prop.label
+                parent_values = parent_labels[child_mask]
+                parent_values = parent_values[parent_values > 0]
+                if len(parent_values) > 0:
+                    output_labels[child_mask] = np.bincount(parent_values).argmax()
+                else:
+                    output_labels[child_mask] = prop.label
+            if request.output_object_type == SplitOrMergeOutputObjectType.CONVEX_HULL:
+                output_labels = split_or_merge_convex_hull_labels(
+                    output_labels,
+                    MorphologyBackendStrategy.for_memory_type(
+                        MemoryType.NUMPY,
+                        backend_provider=request.morphology_backend_provider,
+                    ),
+                )
+        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(
+            output_labels
+        ).relabel()
 
 
 class SplitOrMergeOutputObjectType(Enum):
@@ -236,49 +271,6 @@ class SplitOrMergeRequest(ImageLabelsFieldsMixin):
                 "parent_labels are required when merge_method is PER_PARENT"
             )
         return self.parent_labels
-
-
-class SplitOrMergeMergeMethodStrategy(
-    MethodKeyedStrategy[SplitOrMergeMergeMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal implementation for one SplitOrMergeObjects merge method."""
-
-    __registry_config__ = RegistryConfig(
-        registry_dict=LazyDiscoveryDict(enable_cache=False),
-        key_attribute="strategy_label",
-        key_extractor=enum_key_from_class,
-        skip_if_no_key=True,
-        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
-    )
-    method: ClassVar[SplitOrMergeMergeMethod]
-
-    @abstractmethod
-    def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
-        """Return output labels for the merge method."""
-
-
-class DistanceSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
-    method = SplitOrMergeMergeMethod.DISTANCE
-
-    def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
-
-        mask = request.labels > 0
-        if request.distance_threshold > 0:
-            distance = distance_transform_edt(~mask)
-            mask = distance < request.distance_threshold / 2.0 + 1
-        output_labels, _ = scipy_label(mask, structure=np.ones((3, 3), bool))
-        output_labels[request.labels == 0] = 0
-        if request.use_guide_image:
-            output_labels = _filter_split_or_merge_guide_image(
-                request.labels,
-                output_labels,
-                request.image,
-                request.minimum_intensity_fraction,
-                request.intensity_method,
-            )
-        return DenseObjectLabelConsecutiveRelabelingStrategy.for_value(
-            output_labels
-        ).relabel()
 
 
 def _filter_split_or_merge_guide_image(

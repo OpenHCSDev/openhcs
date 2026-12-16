@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated
@@ -13,11 +12,9 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import PlainImagePayload
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
-from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 from scipy.ndimage import distance_transform_edt
 import matplotlib
 from matplotlib.cm import ScalarMappable
@@ -37,6 +34,46 @@ class DistanceMethod(CellProfilerLiteralEnumMixin, Enum):
     ADJACENT = ("adjacent",)
     EXPAND = ("expand", "Expand until adjacent")
     WITHIN = ("within", "Within a specified distance")
+
+    @classmethod
+    def require(cls, method: object) -> DistanceMethod:
+        if not isinstance(method, cls):
+            raise TypeError(
+                "Neighbor distance planning requires a DistanceMethod, "
+                f"got {type(method).__name__}."
+            )
+        return method
+
+    def working_labels(self, labels: np.ndarray) -> np.ndarray:
+        """Return the label array used to measure neighborhoods."""
+        if self is DistanceMethod.EXPAND:
+            i, j = distance_transform_edt(
+                labels == 0, return_distances=False, return_indices=True
+            )
+            return labels[i, j]
+        return labels.copy()
+
+    def effective_distance(self, neighbor_distance: int) -> int:
+        """Return the pixel neighborhood radius for this distance policy."""
+        if self is DistanceMethod.WITHIN:
+            return neighbor_distance
+        return 1
+
+    def measurement_scale(self, neighbor_distance: int) -> int | str:
+        """Return the exact feature qualifier for this distance policy."""
+        if self is DistanceMethod.ADJACENT:
+            return "Adjacent"
+        if self is DistanceMethod.EXPAND:
+            return "Expanded"
+        return int(neighbor_distance)
+
+    def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
+        """Return working labels, neighborhood distance, and measurement scale."""
+        return NeighborDistancePlan(
+            self.working_labels(labels),
+            self.effective_distance(neighbor_distance),
+            self.measurement_scale(neighbor_distance),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,83 +121,6 @@ class NeighborDistancePlan:
     working_labels: np.ndarray
     distance: int
     measurement_scale: int | str
-
-
-class NeighborDistancePlanner(
-    MethodKeyedStrategy[DistanceMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Prepare neighbor-distance state for one closed distance method."""
-
-    __registry_key__ = "method_label"
-
-    @classmethod
-    def for_method(cls, method: DistanceMethod) -> NeighborDistancePlanner:
-        if not isinstance(method, DistanceMethod):
-            raise TypeError(
-                "Neighbor distance planning requires a DistanceMethod, "
-                f"got {type(method).__name__}."
-            )
-        return cls.for_enum_member(method)
-
-    def working_labels(self, labels: np.ndarray) -> np.ndarray:
-        """Return the label array used to measure neighborhoods."""
-        return labels.copy()
-
-    def effective_distance(self, neighbor_distance: int) -> int:
-        """Return the pixel neighborhood radius for this distance policy."""
-        del neighbor_distance
-        return 1
-
-    def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
-        """Return working labels and neighborhood distance."""
-        return NeighborDistancePlan(
-            self.working_labels(labels),
-            self.effective_distance(neighbor_distance),
-            self.measurement_scale(neighbor_distance),
-        )
-
-    @abstractmethod
-    def measurement_scale(self, neighbor_distance: int) -> int | str:
-        """Return the exact feature qualifier for this distance policy."""
-
-
-class AdjacentNeighborDistancePlanner(NeighborDistancePlanner):
-    """Adjacent-neighbor topology without label expansion."""
-
-    method = DistanceMethod.ADJACENT
-
-    def measurement_scale(self, neighbor_distance: int) -> int | str:
-        del neighbor_distance
-        return "Adjacent"
-
-
-class ExpandedNeighborDistancePlanner(NeighborDistancePlanner):
-    """Expand labels until adjacent before measuring neighbors."""
-
-    method = DistanceMethod.EXPAND
-
-    def working_labels(self, labels: np.ndarray) -> np.ndarray:
-
-        i, j = distance_transform_edt(
-            labels == 0, return_distances=False, return_indices=True
-        )
-        return labels[i, j]
-
-    def measurement_scale(self, neighbor_distance: int) -> int | str:
-        del neighbor_distance
-        return "Expanded"
-
-
-class WithinNeighborDistancePlanner(NeighborDistancePlanner):
-    """Measure neighbors within a fixed distance."""
-
-    method = DistanceMethod.WITHIN
-
-    def effective_distance(self, neighbor_distance: int) -> int:
-        return neighbor_distance
-
-    def measurement_scale(self, neighbor_distance: int) -> int | str:
-        return int(neighbor_distance)
 
 
 def _colored_metric_image(

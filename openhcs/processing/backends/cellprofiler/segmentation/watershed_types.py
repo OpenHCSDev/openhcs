@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum
+from typing import TypeVar
 
 import numpy as np
 from arraypipe.util.process_environment import parse_bool_string
@@ -17,6 +19,9 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     adapt_structuring_element_rank,
     build_structuring_element,
 )
+
+
+_WatershedInputsT = TypeVar("_WatershedInputsT")
 
 
 def parse_watershed_border_exclusion(value: str) -> bool:
@@ -66,6 +71,25 @@ class WatershedMethod(str, Enum):
         if seed_image is None:
             raise ValueError(f"{self.name} did not provide a seed image.")
         return seed_method.markers(seed_image, inputs, parameters)
+
+    def cp4_initial_labels(
+        self,
+        inputs: _WatershedInputsT,
+        parameters: WatershedInvocationRequest,
+        *,
+        distance_labels: Callable[
+            [_WatershedInputsT, WatershedInvocationRequest], tuple[np.ndarray, np.ndarray]
+        ],
+        marker_labels: Callable[
+            [_WatershedInputsT, WatershedInvocationRequest], tuple[np.ndarray, np.ndarray]
+        ],
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Build CP4 initial watershed labels before advanced refinement."""
+        if self is WatershedMethod.DISTANCE:
+            return distance_labels(inputs, parameters)
+        if self is WatershedMethod.MARKERS:
+            return marker_labels(inputs, parameters)
+        raise ValueError(f"Unsupported CP4 initial WatershedMethod: {self!r}")
 
 
 def watershed_regionprops_stats(labels: np.ndarray) -> tuple[int, float]:

@@ -20,9 +20,10 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs impo
     watershed_image_array,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_surfaces import (
-    CellProfiler4InitialWatershedStrategy,
     WatershedProfiler,
     WatershedSegmentationSurface,
+    cp4_distance_initial_watershed_labels,
+    cp4_marker_initial_watershed_labels,
     watershed_resize_labels,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
@@ -155,9 +156,12 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
         morphology = MorphologyBackendStrategy.for_memory_type(MemoryType.NUMPY)
         profiler = WatershedProfiler()
         phase_started_at = time.perf_counter()
-        y_data, x_data = CellProfiler4InitialWatershedStrategy.for_enum_member(
-            parameters.watershed_method
-        ).labels(inputs, parameters)
+        y_data, x_data = parameters.watershed_method.cp4_initial_labels(
+            inputs,
+            parameters,
+            distance_labels=cp4_distance_initial_watershed_labels,
+            marker_labels=cp4_marker_initial_watershed_labels,
+        )
         profiler.record_method(
             "watershed_cp4_initial", phase_started_at, parameters.watershed_method
         )

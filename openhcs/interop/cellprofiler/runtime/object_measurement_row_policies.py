@@ -55,7 +55,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
-from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValueStrategy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import ObjectMeasurementIdsByAxis
 from dataclasses import replace
@@ -755,8 +754,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         value_policy = MissingObjectMeasurementValuePolicy(
             type(self).missing_value_policy
         )
-        strategy = MissingObjectMeasurementValueStrategy.for_enum_member(value_policy)
-        return strategy.missing_value_for(
+        return value_policy.missing_value_for(
             object_id=object_id,
             label_payload=label_payload,
             field_name=field_name,
@@ -771,7 +769,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         field_name: str,
         positive_label_extents: Sequence[int | None],
     ) -> tuple[float, ...]:
-        """Return one missing field through one nominal strategy resolution."""
+        """Return one missing field through one nominal policy resolution."""
         if not isinstance(label_payload, ObjectLabelValue):
             raise TypeError(
                 "Missing object-measurement values require an ObjectLabelValue, "
@@ -780,9 +778,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         value_policy = MissingObjectMeasurementValuePolicy(
             type(self).missing_value_policy
         )
-        return MissingObjectMeasurementValueStrategy.for_enum_member(
-            value_policy
-        ).missing_values(
+        return value_policy.missing_values(
             object_ids=object_ids,
             label_payload=label_payload,
             field_name=field_name,
@@ -868,9 +864,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
                 object_id_field=schema.object_id_field,
             )
             projected_rows.append(
-                MeasurementObjectRowIdentityProjectionStrategy.for_enum_member(
-                    object_identity
-                ).row_with_object_id(schema, row_mapping, ordinal)
+                schema.row_with_object_id(row_mapping, ordinal)
             )
             row_key = (ordinal, axis_key)
             row_keys.append(row_key)
