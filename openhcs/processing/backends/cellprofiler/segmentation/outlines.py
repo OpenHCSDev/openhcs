@@ -96,9 +96,6 @@ class OverlayOutlineExecutionContext:
     def first_outline_image_index(self) -> int:
         return 0 if self.blank_image else 1
 
-    def render(self, image_sources: tuple[np.ndarray, ...]) -> np.ndarray:
-        return self.render_single_plane(image_sources)
-
     def render_single_plane(self, image_sources: tuple[np.ndarray, ...]) -> np.ndarray:
         output = self.display_mode.base_image(
             image_sources=image_sources,
@@ -164,7 +161,7 @@ def overlay_outlines(
     image_sources = _image_sources_from_payload(
         image, blank_image=context.blank_image, image_row_count=context.image_row_count
     )
-    output = context.render(image_sources)
+    output = context.render_single_plane(image_sources)
     return image.with_pixels(output,
         metadata=replace(
             image.metadata,

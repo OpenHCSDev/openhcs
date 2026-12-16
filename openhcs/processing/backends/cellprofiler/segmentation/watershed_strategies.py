@@ -245,24 +245,9 @@ class WatershedInvocationRequest:
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")
         watershed_inputs = resolved_inputs.watershed_inputs(image_array)
-        parameters = WatershedParameters.from_settings(
+        parameters = WatershedParameters.from_request(
+            self,
             image_ndim=image_array.ndim,
-            watershed_method=self.watershed_method,
-            declump_method=self.declump_method,
-            seed_method=self.seed_method,
-            use_advanced_settings=self.use_advanced_settings,
-            max_seeds=self.max_seeds,
-            downsample=self.downsample,
-            min_distance=self.min_distance,
-            min_intensity=self.min_intensity,
-            footprint=self.footprint,
-            connectivity=self.connectivity,
-            compactness=self.compactness,
-            exclude_border=self.exclude_border,
-            watershed_line=self.watershed_line,
-            gaussian_sigma=self.gaussian_sigma,
-            structuring_element=self.structuring_element,
-            structuring_element_size=self.structuring_element_size,
         )
         labels = runtime().labels(
             watershed_inputs,

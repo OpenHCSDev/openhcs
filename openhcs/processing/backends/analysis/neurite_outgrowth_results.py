@@ -1,36 +1,19 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.source.source_voxel_spacing import (
-    SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.domains.microscopy.roi.options import SpatialGraphROIOptions
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NeuriteDiagnosticPlanes
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult
 
 
-class PixelMetricCoordinates:
-    """Independent pixel-analysis/export capability composed with the CP recipe."""
-
-    @staticmethod
-    def analysis_spacing() -> SourceVoxelSpacing:
-        return SourceVoxelSpacing.unit_pixels(2)
-
-    @classmethod
-    def morphology_output(cls) -> ArtifactSpec:
-        return replace(
-            super().morphology_output(),
-            materialization=MaterializationSpec(SpatialGraphROIOptions()),
-        )
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -36,11 +36,6 @@ class MaskChoice(Enum):
     IMAGE = "image"
 
 
-@dataclass(frozen=True)
-class ObjectRemovalTransitionStats(ObjectCountTransitionStats):
-    """Object-count transition that also reports removed object count."""
-
-    objects_removed: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -58,8 +53,8 @@ class ResizeObjects3DStats(ResizeObjectsStats):
 
 
 @dataclass(frozen=True)
-class ErosionStats(ObjectRemovalTransitionStats):
-    pass
+class ErosionStats(ObjectCountTransitionStats):
+    objects_removed: int
 
 
 @dataclass(frozen=True)

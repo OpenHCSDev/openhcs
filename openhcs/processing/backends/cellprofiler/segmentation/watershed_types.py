@@ -12,7 +12,6 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     MinDistanceIntensityFieldsMixin,
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
-    StructuringElement,
     adapt_structuring_element_rank,
     build_structuring_element,
 )
@@ -170,32 +169,17 @@ class WatershedParameters(MinDistanceIntensityFieldsMixin):
         }
 
     @classmethod
-    def from_settings(
+    def from_request(
         cls,
+        request: object,
         *,
         image_ndim: int,
-        watershed_method: WatershedMethod,
-        declump_method: WatershedDeclumpMethod,
-        seed_method: WatershedSeedMethod,
-        use_advanced_settings: bool,
-        max_seeds: int,
-        downsample: int,
-        min_distance: int,
-        min_intensity: float,
-        footprint: int,
-        connectivity: int,
-        compactness: float,
-        exclude_border: bool,
-        watershed_line: bool,
-        gaussian_sigma: float,
-        structuring_element: StructuringElement,
-        structuring_element_size: int,
     ) -> WatershedParameters:
         """Return the single normalized parameter contract for watershed execution."""
         structuring_element_array = adapt_structuring_element_rank(
             build_structuring_element(
-                structuring_element,
-                structuring_element_size,
+                request.structuring_element,
+                request.structuring_element_size,
             ),
             image_ndim,
         )
@@ -203,38 +187,27 @@ class WatershedParameters(MinDistanceIntensityFieldsMixin):
             raise ValueError(
                 f"Watershed structuring element dimensionality must match the image; got structuring element ndim={structuring_element_array.ndim} for image ndim={image_ndim}."
             )
-        if not use_advanced_settings:
-            return cls(
-                method=watershed_method,
-                declump_method=declump_method,
-                seed_method=cls.BASIC_SEED_METHOD,
-                use_advanced_settings=False,
-                max_seeds=cls.BASIC_MAX_SEEDS,
-                downsample=downsample,
-                min_distance=cls.BASIC_MIN_DISTANCE,
-                min_intensity=cls.BASIC_MIN_INTENSITY,
-                footprint=footprint,
-                connectivity=cls.BASIC_CONNECTIVITY,
-                compactness=cls.BASIC_COMPACTNESS,
-                exclude_border=exclude_border,
-                watershed_line=cls.BASIC_WATERSHED_LINE,
-                gaussian_sigma=cls.BASIC_GAUSSIAN_SIGMA,
-                structuring_element=structuring_element_array,
-            )
+        advanced_fields = (
+            {
+                "seed_method": request.seed_method,
+                "max_seeds": request.max_seeds,
+                "min_distance": request.min_distance,
+                "min_intensity": request.min_intensity,
+                "connectivity": request.connectivity,
+                "compactness": request.compactness,
+                "watershed_line": request.watershed_line,
+                "gaussian_sigma": request.gaussian_sigma,
+            }
+            if request.use_advanced_settings
+            else cls.basic_default_values()
+        )
         return cls(
-            method=watershed_method,
-            declump_method=declump_method,
-            seed_method=seed_method,
-            use_advanced_settings=True,
-            max_seeds=max_seeds,
-            downsample=downsample,
-            min_distance=min_distance,
-            min_intensity=min_intensity,
-            footprint=footprint,
-            connectivity=connectivity,
-            compactness=compactness,
-            exclude_border=exclude_border,
-            watershed_line=watershed_line,
-            gaussian_sigma=gaussian_sigma,
+            method=request.watershed_method,
+            declump_method=request.declump_method,
+            use_advanced_settings=request.use_advanced_settings,
+            downsample=request.downsample,
+            footprint=request.footprint,
+            exclude_border=request.exclude_border,
             structuring_element=structuring_element_array,
+            **advanced_fields,
         )

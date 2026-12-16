@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from abc import abstractmethod
 
 from arraypipe.source.source_image_identity import SourceImageIdentity
 from metaclass_registry.strategies import (
@@ -21,20 +20,11 @@ from openhcs.domains.microscopy.roi.targets import (
 logger = logging.getLogger(__name__)
 
 
-class ROIMaterializationTargetPolicy(MostDerivedContextStrategyMixin[ROIMaterializationTargetRequest]):
-    """Registered target selection policy for ROI materialization."""
-
-    @abstractmethod
-    def targets(
-        self,
-        request: ROIMaterializationTargetRequest,
-    ) -> ROIMaterializationTargets:
-        """Return ROI archive targets for the request."""
 
 
 class CombinedROIMaterializationTargetPolicy(
     AlwaysMatchesContextMixin[ROIMaterializationTargetRequest],
-    ROIMaterializationTargetPolicy,
+    MostDerivedContextStrategyMixin[ROIMaterializationTargetRequest],
 ):
     """Single archive behavior for ROI payloads without addressable planes."""
 
@@ -174,7 +164,7 @@ class ROIMaterializationTargetAuthority:
         self,
         request: ROIMaterializationTargetRequest,
     ) -> ROIMaterializationTargets:
-        policy = ROIMaterializationTargetPolicy.for_context(
+        policy = MostDerivedContextStrategyMixin.for_context(
             request,
             error_subject="ROI materialization target",
         )

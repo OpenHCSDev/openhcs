@@ -42,12 +42,7 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NeuriteAdmissionPlanes,
     _raw_processing_leaf,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
-    NeuriteOwnershipPlanes,
-    NeuriteTopologyClass,
-    NeuronalCellBodySummary,
-    PixelMetricCoordinates,
-)
+from openhcs.processing.backends.analysis.neurite_outgrowth_results import NeuriteOwnershipPlanes, NeuriteTopologyClass, NeuronalCellBodySummary
 from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
     _cellprofiler_adaptive_window,
     _cellprofiler_foreground_image,
@@ -75,13 +70,24 @@ from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagno
 
 from openhcs.processing.backends.analysis.metaxpress_utils import HiddenPixelSize, local_background_response
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
+from openhcs.domains.microscopy.roi.options import SpatialGraphROIOptions
+from dataclasses import replace
 
 
 @dataclass(frozen=True)
-class PixelCellProfilerNeuriteEngineProfile(
-    PixelMetricCoordinates, CellProfilerNeuriteEngineProfile
-):
+class PixelCellProfilerNeuriteEngineProfile(CellProfilerNeuriteEngineProfile):
     """C3 MRO composes coordinate/export policy with the unchanged CP algorithm."""
+
+    @staticmethod
+    def analysis_spacing() -> SourceVoxelSpacing:
+        return SourceVoxelSpacing.unit_pixels(2)
+
+    @classmethod
+    def morphology_output(cls) -> ArtifactSpec:
+        return replace(
+            super().morphology_output(),
+            materialization=MaterializationSpec(SpatialGraphROIOptions()),
+        )
 
 
 PIXEL_CELLPROFILER_NEURITE_ENGINE_PROFILE = PixelCellProfilerNeuriteEngineProfile()

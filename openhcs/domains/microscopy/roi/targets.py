@@ -30,7 +30,8 @@ from arraypipe.source.source_path_identity import source_path_identity
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
-from openhcs.domains.microscopy.roi.path_authorities import ROIRequestBase
+from arraypipe.materialization.backend_saver import PathHelper
+from openhcs.domains.microscopy.roi.path_authorities import ROIPathAuthority
 
 logger = logging.getLogger(__name__)
 
@@ -190,9 +191,14 @@ ROIMaterializationTargets = tuple[ROIMaterializationTarget, ...]
 
 
 @dataclass(frozen=True)
-class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields, ROIRequestBase):
+class ROIMaterializationTargetRequest(
+    MaterializationTargetIdentityFields,
+    ROIPathAuthority,
+):
     """Input facts needed to derive ROI archive targets."""
 
+    paths: PathHelper
+    options: ROIOptions
     materialization_input: MaterializationInput
 
     @classmethod

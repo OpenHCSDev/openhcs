@@ -47,12 +47,20 @@ class ThresholdValuePairFields:
     original_threshold: float
 
 
-@dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdDiagnostics(ThresholdValuePairFields):
-    """CellProfiler threshold measurements emitted as runtime facts."""
+@dataclass(frozen=True)
+class ThresholdDiagnosticFields:
+    """Diagnostic fields shared by global and adaptive threshold rows."""
 
-    weighted_variance: float
-    sum_of_entropies: float
+    weighted_variance: float = 0.0
+    sum_of_entropies: float = 0.0
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellProfilerThresholdDiagnostics(
+    ThresholdValuePairFields,
+    ThresholdDiagnosticFields,
+):
+    """CellProfiler threshold measurements emitted as runtime facts."""
 
 
 def threshold_mask_for_image_domain(
@@ -69,19 +77,8 @@ def threshold_mask_for_image_domain(
     return mask_array
 
 
-@dataclass(frozen=True)
-class ThresholdDiagnosticFields:
-    """Diagnostic fields shared by global and adaptive threshold rows."""
-
-    weighted_variance: float = 0.0
-    sum_of_entropies: float = 0.0
-
-
 @dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdResult(
-    ThresholdValuePairFields,
-    ThresholdDiagnosticFields,
-):
+class CellProfilerThresholdResult(CellProfilerThresholdDiagnostics):
     """Threshold mask and diagnostics from one CP-compatible threshold request."""
 
     mask: np.ndarray
