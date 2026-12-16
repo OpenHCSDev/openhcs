@@ -28,13 +28,8 @@ from arraypipe.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceIdentityMixin
 
 
-@dataclass(frozen=True, kw_only=True)
-class CellProfilerImagePayloadMixin(CellProfilerSourceIdentityMixin):
-    """Shared callable payload and ordered source aliases for CP image requests."""
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CellProfilerImageRequest(CellProfilerImagePayloadMixin):
+class CellProfilerImageRequest(CellProfilerSourceIdentityMixin):
     """CellProfiler image domain, callable kwargs, and ordered source aliases."""
 
     SOURCE_ALIASES_FIELD_NAME: ClassVar[str] = "CellProfilerImageRequest.source_aliases"
@@ -106,7 +101,7 @@ class CellProfilerImageRequest(CellProfilerImagePayloadMixin):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CellProfilerMeasurementImage(
-    CellProfilerImagePayloadMixin,
+    CellProfilerSourceIdentityMixin,
     MeasurementImageAlignmentSource,
 ):
     """One resolved image payload used by object measurement modules."""

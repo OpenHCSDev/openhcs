@@ -56,20 +56,6 @@ class FijiSharedMemorySpec:
     dtype: np.dtype
 
 
-@dataclass(frozen=True)
-class _FijiSharedMemoryWireFields:
-    shm_name: str
-    shape: Sequence[int]
-    dtype: np.dtype | str
-
-    def to_spec(self) -> FijiSharedMemorySpec:
-        return FijiSharedMemorySpec(
-            name=str(self.shm_name),
-            shape=tuple(self.shape),
-            dtype=np.dtype(self.dtype),
-        )
-
-
 class ImageIdMixin:
     """Own the image_id declarations."""
 
@@ -144,11 +130,11 @@ class FijiWireItem(ImageIdMixin, WindowProjectionPayloadProvider):
             or "shm_name" not in self.payload
         ):
             return None
-        return _FijiSharedMemoryWireFields(
-            shm_name=self.payload["shm_name"],
-            shape=self.payload["shape"],
-            dtype=self.payload["dtype"],
-        ).to_spec()
+        return FijiSharedMemorySpec(
+            name=str(self.payload["shm_name"]),
+            shape=tuple(self.payload["shape"]),
+            dtype=np.dtype(self.payload["dtype"]),
+        )
 
     def with_local_data(self, data: np.ndarray) -> FijiWireItem:
         copied = self.payload.copy()

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
@@ -17,7 +16,6 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import threshold_primitives
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_diagnostics import smooth_with_deterministic_noise
 
@@ -216,13 +214,6 @@ AveragingMethod = CellProfilerAveragingMethod
 
 
 VarianceMethod = CellProfilerVarianceMethod
-
-
-@dataclass(frozen=True)
-class ThresholdMeasurementFeatureRecord(MeasurementFeatureRecord):
-    """Record that can expose its threshold-diagnostic measurement fields."""
-
-
 
 
 class _ThresholdEmbeddedMaskRuntimeParameter(OptionalArrayRuntimeParameter):

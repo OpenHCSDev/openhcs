@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar
 
 import numpy as np
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 
-from openhcs.domains.microscopy.geometry import SpatialExtentYXFields
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiCoordinateKey,
     FijiHyperstackCoordinates,
@@ -55,13 +54,15 @@ def fiji_target_spatial_shape(images: Sequence[FijiImagePayload]) -> tuple[int, 
 
 
 @dataclass(frozen=True)
-class FijiImageStackBuilder(SpatialExtentYXFields):
+class FijiImageStackBuilder:
     """Create an ImageJ ImageStack from typed Fiji image planes."""
 
     PLANES_PER_WORK_UNIT: ClassVar[int] = 32
 
     image_planes: dict[FijiCoordinateKey, np.ndarray]
     coordinates: FijiHyperstackCoordinates
+    height: int = field(kw_only=True)
+    width: int = field(kw_only=True)
 
     @classmethod
     def from_images(

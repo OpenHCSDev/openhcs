@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 import numpy as np
 from arraypipe.artifacts.relations import GroupLineageSourceRelation
@@ -40,7 +41,12 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 from openhcs.interop.cellprofiler.module_structuring_element_settings import StructuringElementSettingsModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_input_policies import LabelsObjectInputPolicy
-from openhcs.interop.cellprofiler.runtime.output_contexts import InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin
+from openhcs.interop.cellprofiler.runtime.output_contexts import (
+    CellProfilerObjectLabelOutputSourceContext,
+)
+from openhcs.interop.cellprofiler.runtime.output_record_request import (
+    CellProfilerOutputRecordRequest,
+)
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -100,7 +106,6 @@ class ResizeObjectsModule(
     VolumetricResizeSettingsMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
-    InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin,
     ObjectLineageTransformModule,
 ):
     module_name = "ResizeObjects"
@@ -121,6 +126,17 @@ class ResizeObjectsModule(
         SettingToKeywordBinding("Height (Y)", "height", parse_cellprofiler_int),
         SettingToKeywordBinding(planes_setting, "planes", parse_cellprofiler_int),
     )
+
+    @classmethod
+    def source_context(
+        cls,
+        request: CellProfilerOutputRecordRequest,
+    ) -> CellProfilerObjectLabelOutputSourceContext:
+        """Use input object-label provenance without declaring a CP parent image."""
+        return replace(
+            super().source_context(request),
+            parent_image_payload=None,
+        )
 
     @classmethod
     def uses_volumetric_resize(cls, module: ModuleBlock) -> bool:

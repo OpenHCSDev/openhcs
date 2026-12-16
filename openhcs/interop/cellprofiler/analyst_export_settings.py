@@ -61,20 +61,14 @@ WELL_METADATA_TAG = "Well"
 
 
 @dataclass(frozen=True, kw_only=True)
-class DatabaseExportGroupFields:
-    """Shared group-field selection options for CellProfiler database export."""
-
-    wants_group_fields: bool
-    group_fields: tuple[str, ...] | None = None
-
-
-@dataclass(frozen=True, kw_only=True)
-class _DatabaseExportParameterMapping(DatabaseExportGroupFields):
+class _DatabaseExportParameterMapping:
     add_table_prefix: bool
     access_images_via_url: bool
+    wants_group_fields: bool
     write_image_thumbnails: bool
     table_prefix: str | None = None
     image_url_prepend: str | None = None
+    group_fields: tuple[str, ...] | None = None
     thumbnail_image_names: tuple[str, ...] | None = None
 
     @classmethod

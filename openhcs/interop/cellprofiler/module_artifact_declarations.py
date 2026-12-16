@@ -323,24 +323,6 @@ class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule):
         """Return source declarations contributed by this setup module."""
 
 
-class InteractiveCellProfilerModule(NonExecutableCellProfilerModule):
-    """Nominal root for artifact modules requiring desktop interaction."""
-
-    validated: ClassVar[bool] = False
-    confidence: ClassVar[float] = 0.5
-
-    @classmethod
-    def validate_pipeline_import(cls, module: ModuleBlock) -> None:
-        """Reject headless import instead of silently omitting interaction."""
-
-        del module
-        raise ValueError(
-            f"CellProfiler module {cls.require_module_name()!r} requires "
-            "interactive desktop input and cannot be imported as a headless "
-            "OpenHCS FunctionStep."
-        )
-
-
 class ObjectArtifactInputModule(CellProfilerModule):
     """Parent for modules that consume object-label artifacts through declared settings."""
 

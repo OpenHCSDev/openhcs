@@ -8,13 +8,15 @@ from typing import Annotated, ClassVar
 import numpy as np
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
+    MeasurementFeatureRecord,
+)
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import ThresholdMeasurementFeatureRecord
 
 
 class CellProfilerThresholdScope(Enum):
@@ -80,7 +82,7 @@ class CellProfilerThresholdResult(CellProfilerThresholdDiagnostics):
         self,
         *,
         slice_index: int,
-    ) -> ThresholdMeasurementFeatureRecord:
+    ) -> ThresholdMeasurementFields:
         """Return the exact nominal measurement row for this threshold scope."""
 
         return ThresholdMethodRowSelectionPolicy.for_enum_member(
@@ -112,7 +114,7 @@ ThresholdScope = CellProfilerThresholdScope
 
 @dataclass(frozen=True, kw_only=True)
 class ThresholdMeasurementFields(
-    ThresholdMeasurementFeatureRecord,
+    MeasurementFeatureRecord,
     ThresholdDiagnosticFields,
 ):
     """Fields shared by every threshold measurement row schema."""
@@ -143,7 +145,7 @@ class ThresholdMethodRowSelectionPolicy(
     __enum_member_attr__ = "scope"
     scope: ClassVar[CellProfilerThresholdScope | None] = None
     scope_label: ClassVar[str | None] = None
-    measurement_row_type: ClassVar[type[ThresholdMeasurementFeatureRecord]]
+    measurement_row_type: ClassVar[type[ThresholdMeasurementFields]]
     include_guide_threshold: ClassVar[bool]
 
     def measurement_record(
@@ -151,7 +153,7 @@ class ThresholdMethodRowSelectionPolicy(
         result: CellProfilerThresholdResult,
         *,
         slice_index: int,
-    ) -> ThresholdMeasurementFeatureRecord:
+    ) -> ThresholdMeasurementFields:
         """Project the shared result into this scope's exact row schema."""
 
         values: dict[str, object] = {

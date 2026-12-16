@@ -36,47 +36,6 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
 )
 
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ObjectFeatureMeasurementContext(RuntimeObjectSliceMeasurementQuery):
-    """Nominal context for one object-feature measurement lookup."""
-
-    adapter: CellProfilerRuntimeAdapter
-
-    @property
-    def feature_query(self) -> MeasurementFeatureQuery:
-        """Return the CellProfiler feature query for this object context."""
-        return MeasurementFeatureQuery(
-            self.feature_name,
-            object_name=self.object_name,
-            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
-        )
-
-    @property
-    def table_scope_slice_index(self) -> int | None:
-        """Return a runtime slice only when it belongs to the feature scope."""
-        if self.feature_query.source_candidates:
-            return None
-        return self.slice_index
-
-    def measurement_tables(
-        self,
-        *,
-        match_group: bool = True,
-    ) -> tuple[MeasurementTable, ...]:
-        """Return exact declared input tables for this object-feature context."""
-        records = self.adapter.declared_measurement_input_records(
-            group_key=self.group_key,
-            match_group=match_group,
-        )
-        if not records:
-            return ()
-        tables = ColumnarMeasurementTableSchema.tables_for_object_feature(
-            tuple(cast(MeasurementTable, record.data) for record in records),
-            self.object_name,
-            self.feature_name,
-            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
-        )
-        return tables
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,10 +75,47 @@ class RelationshipPlaneProjectionResolution:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ObjectLabelMeasurementSliceRequest(ObjectFeatureMeasurementContext):
+class ObjectLabelMeasurementSliceRequest(RuntimeObjectSliceMeasurementQuery):
     """Complete context for one label-aligned object-measurement vector query."""
 
+    adapter: CellProfilerRuntimeAdapter
     labels: ObjectLabelValue
+
+    @property
+    def feature_query(self) -> MeasurementFeatureQuery:
+        """Return the CellProfiler feature query for this object context."""
+        return MeasurementFeatureQuery(
+            self.feature_name,
+            object_name=self.object_name,
+            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
+        )
+
+    @property
+    def table_scope_slice_index(self) -> int | None:
+        """Return a runtime slice only when it belongs to the feature scope."""
+        if self.feature_query.source_candidates:
+            return None
+        return self.slice_index
+
+    def measurement_tables(
+        self,
+        *,
+        match_group: bool = True,
+    ) -> tuple[MeasurementTable, ...]:
+        """Return exact declared input tables for this object-feature context."""
+        records = self.adapter.declared_measurement_input_records(
+            group_key=self.group_key,
+            match_group=match_group,
+        )
+        if not records:
+            return ()
+        tables = ColumnarMeasurementTableSchema.tables_for_object_feature(
+            tuple(cast(MeasurementTable, record.data) for record in records),
+            self.object_name,
+            self.feature_name,
+            dialect=CELLPROFILER_MEASUREMENT_DIALECT,
+        )
+        return tables
 
     @property
     def label_data(self) -> object:
