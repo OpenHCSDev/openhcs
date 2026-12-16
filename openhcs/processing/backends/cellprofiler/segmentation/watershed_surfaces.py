@@ -137,7 +137,7 @@ class WatershedProfiler(RuntimePhaseProfiler):
 
 
 @dataclass(frozen=True, slots=True)
-class WatershedFactorProfiler:
+class WatershedFactorProfiler(RuntimePhaseProfiler):
     """Profiler projection for a watershed phase family sharing one factor."""
 
     profiler: WatershedProfiler

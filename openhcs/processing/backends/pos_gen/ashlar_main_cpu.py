@@ -1,59 +1,51 @@
-"""
-OpenHCS Interface for Ashlar CPU Stitching Algorithm
+"""OpenHCS Interface for Ashlar CPU Stitching Algorithm.
 
 Array-based EdgeAligner implementation that works directly with numpy arrays
-instead of file-based readers. This is the complete Ashlar algorithm modified
-to accept arrays directly.
+instead of file-based readers.
 """
 from __future__ import annotations
 
 import logging
-from typing import Tuple, List
+from typing import List, Tuple
+
 import numpy as np
-import pandas as pd
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 
-from openhcs.processing.backends.pos_gen.ashlar_config import AshlarPositionRequest
+from openhcs.processing.backends.pos_gen.ashlar_config import (
+    AshlarPositionRequest,
+    calculate_initial_positions,
+    convert_ashlar_positions_to_openhcs,
+    run_ashlar_position_request,
+)
 from openhcs.processing.backends.pos_gen.ashlar_edge_aligner import ArrayEdgeAligner
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,
 )
 
-
-
 logger = logging.getLogger(__name__)
 
 
-def _calculate_initial_positions(
-    image_stack: np.ndarray, grid_dims: tuple, overlap_ratio: float
-) -> np.ndarray:
-    """Calculate initial grid positions based on overlap ratio."""
-    grid_rows, grid_cols = grid_dims
-    tile_height, tile_width = image_stack.shape[1:3]
-    spacing_factor = 1.0 - overlap_ratio
-
-    positions = []
-    for tile_idx in range(len(image_stack)):
-        r = tile_idx // grid_cols
-        c = tile_idx % grid_cols
-
-        y_pos = r * tile_height * spacing_factor
-        x_pos = c * tile_width * spacing_factor
-        positions.append([y_pos, x_pos])
-
-    return np.array(positions, dtype=float)
-
-
-def _convert_ashlar_positions_to_openhcs(
-    ashlar_positions: np.ndarray,
-) -> List[Tuple[float, float]]:
-    """Convert Ashlar positions to OpenHCS format."""
-    positions = []
-    for tile_idx in range(len(ashlar_positions)):
-        y, x = ashlar_positions[tile_idx]
-        positions.append((float(x), float(y)))  # OpenHCS uses (x, y) format
-    return positions
+def _align_cpu(
+    request: AshlarPositionRequest,
+) -> Tuple[np.ndarray, List[Tuple[float, float]]]:
+    initial_positions = calculate_initial_positions(
+        request.image_stack,
+        request.grid_dimensions,
+        request.overlap_ratio,
+    )
+    tile_size = np.array(request.image_stack.shape[1:3])
+    logger.info("Running complete Ashlar edge-based stitching algorithm")
+    aligner = ArrayEdgeAligner(
+        image_stack=request.image_stack,
+        positions=initial_positions,
+        tile_size=tile_size,
+        alignment_config=request.alignment,
+    )
+    aligner.run()
+    return request.image_stack, convert_ashlar_positions_to_openhcs(
+        aligner.final_positions
+    )
 
 
 @artifact_inputs("grid_dimensions")
@@ -76,119 +68,27 @@ def ashlar_compute_tile_positions_cpu(
     max_permutation_tries: int = 100,
     window_size_factor: float = 0.15,
 ) -> Tuple[np.ndarray, List[Tuple[float, float]]]:
-    """
-    Compute tile positions using the complete Ashlar algorithm - pure position calculation only.
-
-    This function implements the full Ashlar edge-based stitching algorithm but works directly
-    on preprocessed grayscale image arrays. It performs ONLY position calculation without any
-    file I/O, channel selection, or image preprocessing. All the mathematical sophistication
-    and robustness of the original Ashlar algorithm is preserved.
+    """Compute tile positions using the complete Ashlar CPU algorithm.
 
     Args:
-        image_stack: 3D numpy array of shape (num_tiles, height, width) containing preprocessed
-                    grayscale images. Each slice [i] should be a single-channel 2D image ready
-                    for correlation analysis. No further preprocessing will be applied.
-
-        grid_dimensions: Tuple of (grid_rows, grid_cols) specifying the logical arrangement of
-                        tiles. For example, (2, 3) means 2 rows and 3 columns of tiles, for a
-                        total of 6 tiles. Must match the number of images in image_stack.
-
-        overlap_ratio: Expected fractional overlap between adjacent tiles (0.0-1.0). Default 0.1
-                      means 10% overlap. This is used to calculate initial grid positions and
-                      should match the actual overlap in your microscopy data. Typical values:
-                      - 0.05-0.15 for well-controlled microscopes
-                      - 0.15-0.25 for less precise stages
-
-        pixel_size: Physical size of one pixel in micrometers (µm/pixel). Default 1.0.
-                   This is used to convert max_shift from micrometers to pixels. For example,
-                   if your microscope has 0.5 µm/pixel resolution and max_shift=30.0 µm,
-                   the actual pixel shift limit will be 30.0/0.5 = 60 pixels. Common values:
-                   - 0.1-0.5 µm/pixel for high-magnification objectives (60x, 100x)
-                   - 0.5-2.0 µm/pixel for medium magnification (20x, 40x)
-                   - 2.0-10.0 µm/pixel for low magnification (4x, 10x)
-
-        max_shift: Maximum allowed shift correction in micrometers. Default 30.0. This limits
-                  how far tiles can be moved from their initial grid positions during alignment.
-                  Should be set based on your microscope's stage accuracy:
-                  - 5-15 μm for high-precision stages
-                  - 15-50 μm for standard stages
-                  - 50+ μm for low-precision or manual stages
-
-        stitch_alpha: Alpha value for statistical error threshold computation (0.0-1.0). Default
-                     0.01 means 1% false positive rate. Lower values are stricter and reject more
-                     alignments, higher values are more permissive. This controls the trade-off
-                     between alignment quality and success rate:
-                     - 0.001-0.01: Very strict, high quality alignments only
-                     - 0.01-0.05: Balanced (recommended for most data)
-                     - 0.05-0.1: Permissive, accepts lower quality alignments
-
-        max_error: Explicit error threshold for rejecting alignments (None = auto-compute).
-                  When None (default), the threshold is computed automatically using permutation
-                  testing. Set to a specific value to override automatic computation. Higher
-                  values accept more alignments, lower values are stricter.
-
-        randomize: Whether to use random seed for permutation testing (bool). Default False uses
-                  a fixed seed for reproducible results. Set True for different random sampling
-                  in each run. Generally should be False for consistent results.
-
-        verbose: Enable detailed progress logging (bool). Default False. When True, prints
-                progress information including permutation testing, edge alignment, and
-                spanning tree construction. Useful for debugging and monitoring progress
-                on large datasets.
-
-        upsample_factor: Sub-pixel accuracy factor for phase cross correlation (int). Default 10.
-                        Higher values provide better sub-pixel accuracy but increase computation time.
-                        Range: 1-100+. Values of 10-50 are typical for high-accuracy stitching.
-                        - 1: Pixel-level accuracy (fastest)
-                        - 10: 0.1 pixel accuracy (balanced)
-                        - 50: 0.02 pixel accuracy (high precision)
-
-        permutation_upsample: Upsample factor for permutation testing (int). Default 1.
-                             Lower than upsample_factor for speed during threshold computation.
-                             Usually kept at 1 since permutation testing doesn't need sub-pixel accuracy.
-
-        permutation_samples: Number of random samples for error threshold computation (int). Default 1000.
-                           Higher values give more accurate thresholds but slower computation.
-                           Automatically reduced for small datasets to avoid infinite loops.
-
-        min_permutation_samples: Minimum permutation samples for small datasets (int). Default 10.
-                               When there are few non-overlapping pairs, this sets the minimum
-                               number of samples to ensure statistical validity.
-
-        max_permutation_tries: Maximum attempts to find non-overlapping strips (int). Default 100.
-                             Prevents infinite loops in pathological cases where valid strips
-                             are hard to find. Rarely needs adjustment.
-
-        window_size_factor: Fraction of tile size for maximum window size (float). Default 0.1.
-                          Controls the largest overlap window tested during progressive sizing.
-                          Larger values allow detection of bigger stage errors but may reduce
-                          correlation quality. Range: 0.05-0.2 typical.
-
-        **kwargs: Additional parameters (ignored). Allows compatibility with other stitching
-                 algorithms that may have different parameter sets.
+        image_stack: 3D numpy array of shape ``(num_tiles, height, width)``.
+        grid_dimensions: ``(grid_rows, grid_cols)`` matching ``len(image_stack)``.
+        overlap_ratio: Expected fractional overlap between adjacent tiles (0.0-1.0).
+        pixel_size: Physical size of one pixel in micrometers (µm/pixel).
+        max_shift: Maximum allowed shift correction in micrometers.
+        stitch_alpha: Statistical error threshold alpha (0.0-1.0).
+        max_error: Explicit error threshold (``None`` auto-computes via permutations).
+        randomize: Whether to randomize the permutation-test RNG seed.
+        verbose: Enable detailed progress logging.
+        upsample_factor: Sub-pixel phase cross-correlation upsampling factor.
+        permutation_upsample: Upsampling factor for permutation testing.
+        permutation_samples: Number of random permutation samples.
+        min_permutation_samples: Minimum permutation samples for small datasets.
+        max_permutation_tries: Maximum attempts to sample non-overlapping strips.
+        window_size_factor: Fraction of tile size for maximum overlap window.
 
     Returns:
-        Tuple of (image_stack, positions) where:
-        - image_stack: The original input image array (unchanged)
-        - positions: List of (x, y) position tuples in OpenHCS format, one per tile.
-                    Positions are in pixel coordinates with (0, 0) at the top-left.
-                    The positions represent the optimal tile placement after Ashlar
-                    alignment, accounting for stage errors and image correlation.
-
-    Raises:
-        Exception: If the Ashlar algorithm fails (e.g., insufficient overlap, correlation
-                  errors), the function automatically falls back to grid-based positioning
-                  using the specified overlap_ratio.
-
-    Notes:
-        - This implementation contains the complete Ashlar algorithm including permutation
-          testing, progressive window sizing, minimum spanning tree construction, and
-          linear model fitting for disconnected components.
-        - The correlation functions are identical to original Ashlar but without image
-          preprocessing (whitening/filtering), allowing OpenHCS to handle preprocessing
-          in separate pipeline steps.
-        - For best results, ensure your image_stack contains properly preprocessed,
-          single-channel grayscale images with good contrast and minimal noise.
+        ``(image_stack, positions)`` where ``positions`` are ``(x, y)`` tuples.
     """
     request = AshlarPositionRequest.from_parameters(
         image_stack=image_stack,
@@ -207,95 +107,8 @@ def ashlar_compute_tile_positions_cpu(
         max_permutation_tries=max_permutation_tries,
         window_size_factor=window_size_factor,
     )
-    grid_rows, grid_cols = request.grid_dimensions
-
-    logger.info(
-        f"Ashlar CPU: Processing {grid_rows}x{grid_cols} grid with {len(image_stack)} tiles"
+    return run_ashlar_position_request(
+        request,
+        backend_label="Ashlar CPU",
+        align_fn=_align_cpu,
     )
-
-    try:
-        # Calculate initial grid positions
-        initial_positions = _calculate_initial_positions(
-            request.image_stack,
-            request.grid_dimensions,
-            request.overlap_ratio,
-        )
-        tile_size = np.array(request.image_stack.shape[1:3])  # (height, width)
-
-        # Create and run ArrayEdgeAligner with complete Ashlar algorithm
-        logger.info("Running complete Ashlar edge-based stitching algorithm")
-        aligner = ArrayEdgeAligner(
-            image_stack=request.image_stack,
-            positions=initial_positions,
-            tile_size=tile_size,
-            alignment_config=request.alignment,
-        )
-
-        # Run the complete algorithm
-        aligner.run()
-
-        # Convert to OpenHCS format
-        positions = _convert_ashlar_positions_to_openhcs(aligner.final_positions)
-
-        logger.info("Ashlar algorithm completed successfully")
-
-    except Exception as e:
-        logger.error(f"Ashlar algorithm failed: {e}")
-        # Fallback to grid positions if Ashlar fails
-        logger.warning("Falling back to grid-based positioning")
-        positions = []
-        tile_height, tile_width = request.image_stack.shape[1:3]
-        spacing_factor = 1.0 - request.overlap_ratio
-
-        for tile_idx in range(len(request.image_stack)):
-            r = tile_idx // grid_cols
-            c = tile_idx % grid_cols
-            x_pos = c * tile_width * spacing_factor
-            y_pos = r * tile_height * spacing_factor
-            positions.append((float(x_pos), float(y_pos)))
-
-    logger.info(f"Ashlar CPU: Completed processing {len(positions)} tile positions")
-
-    return image_stack, positions
-
-
-def materialize_ashlar_cpu_positions(
-    data: List[Tuple[float, float]], path: str, filemanager
-) -> str:
-    """Materialize Ashlar CPU tile positions as scientific CSV with grid metadata."""
-    csv_path = path.replace(".pkl", "_ashlar_positions.csv")
-
-    df = pd.DataFrame(data, columns=["x_position_um", "y_position_um"])
-    df["tile_id"] = range(len(df))
-
-    # Estimate grid dimensions from position layout
-    unique_x = sorted(df["x_position_um"].unique())
-    unique_y = sorted(df["y_position_um"].unique())
-
-    grid_cols = len(unique_x)
-    grid_rows = len(unique_y)
-
-    # Add grid coordinates
-    df["grid_row"] = df.index // grid_cols
-    df["grid_col"] = df.index % grid_cols
-
-    # Add spacing information
-    if len(unique_x) > 1:
-        x_spacing = unique_x[1] - unique_x[0]
-        df["x_spacing_um"] = x_spacing
-    else:
-        df["x_spacing_um"] = 0
-
-    if len(unique_y) > 1:
-        y_spacing = unique_y[1] - unique_y[0]
-        df["y_spacing_um"] = y_spacing
-    else:
-        df["y_spacing_um"] = 0
-
-    # Add metadata
-    df["algorithm"] = "ashlar_cpu"
-    df["grid_dimensions"] = f"{grid_rows}x{grid_cols}"
-
-    csv_content = df.to_csv(index=False)
-    filemanager.save(csv_content, csv_path, "disk")
-    return csv_path

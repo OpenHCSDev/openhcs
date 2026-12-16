@@ -7,7 +7,7 @@ from __future__ import annotations
 
 
 import logging
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from arraybridge import MemoryType
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -150,6 +150,25 @@ def sharpen(
     return result
 
 
+_MAX_ELEMENTS_FOR_QUANTILE = 10_000_000
+
+
+def _sampled_percentiles(
+    tensor: Any, low_percentile: float, high_percentile: float
+) -> tuple[Any, Any]:
+    """Compute low/high quantiles, sampling when the tensor exceeds PyTorch's quantile limit."""
+    values = tensor.float()
+    total_elements = values.numel()
+    if total_elements > _MAX_ELEMENTS_FOR_QUANTILE:
+        sample_size = min(_MAX_ELEMENTS_FOR_QUANTILE, total_elements // 10)
+        indices = torch.randint(0, total_elements, (sample_size,), device=tensor.device)
+        values = values.flatten()[indices]
+    return (
+        torch.quantile(values, low_percentile / 100.0),
+        torch.quantile(values, high_percentile / 100.0),
+    )
+
+
 @torch_func
 def percentile_normalize(
     image: torch.Tensor,
@@ -174,61 +193,19 @@ def percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently
     result = torch.zeros_like(image, dtype=torch.float32)
 
     for z in range(image.shape[0]):
-        # Get percentile values for this slice
-        # Handle large slices that exceed PyTorch's quantile() size limits
-        slice_float = image[z].float()
-        slice_elements = slice_float.numel()
-
-        # PyTorch quantile() fails on very large tensors, so we use sampling for large slices
-        max_elements_for_quantile = (
-            10_000_000  # ~10M elements, conservative limit for quantile()
-        )
-
-        logger.debug(
-            f"🔥 QUANTILE DEBUG: percentile_normalize slice {z} shape {image[z].shape}, {slice_elements:,} elements"
-        )
-
-        if slice_elements > max_elements_for_quantile:
-            # Use random sampling for large slices to estimate percentiles
-            sample_size = min(
-                max_elements_for_quantile, slice_elements // 10
-            )  # Sample 10% or max size
-            flat_slice = slice_float.flatten()
-
-            # Generate random indices for sampling (memory efficient)
-            # Use torch.randint instead of torch.randperm to avoid creating huge tensors
-            indices = torch.randint(
-                0, slice_elements, (sample_size,), device=image.device
-            )
-            sampled_values = flat_slice[indices]
-
-            p_low = torch.quantile(sampled_values, low_percentile / 100.0)
-            p_high = torch.quantile(sampled_values, high_percentile / 100.0)
-        else:
-            # Use full slice for smaller slices
-            p_low = torch.quantile(slice_float, low_percentile / 100.0)
-            p_high = torch.quantile(slice_float, high_percentile / 100.0)
-
-        # Avoid division by zero
+        p_low, p_high = _sampled_percentiles(image[z], low_percentile, high_percentile)
         if p_high == p_low:
             result[z] = torch.ones_like(image[z], dtype=torch.float32) * target_min
             continue
-
-        # Clip and normalize to target range
         clipped = torch.clamp(image[z].float(), p_low, p_high)
-        scale = (target_max - target_min) / (p_high - p_low)
-        normalized = (clipped - p_low) * scale + target_min
-        result[z] = normalized
+        result[z] = (clipped - p_low) * (target_max - target_min) / (
+            p_high - p_low
+        ) + target_min
 
-    # Convert to uint16
-    result = torch.clamp(result, 0, 65535).to(torch.uint16)
-
-    return result
+    return torch.clamp(result, 0, 65535).to(torch.uint16)
 
 
 @torch_func
@@ -256,56 +233,14 @@ def stack_percentile_normalize(
         Normalized 3D PyTorch tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, stack)
-
-    # Calculate global percentiles across the entire stack
-    # Handle large tensors that exceed PyTorch's quantile() size limits
-    stack_float = stack.float()
-    total_elements = stack_float.numel()
-
-    # PyTorch quantile() fails on very large tensors, so we use sampling for large stacks
-    max_elements_for_quantile = (
-        10_000_000  # ~10M elements, conservative limit for quantile()
-    )
-
-    logger.debug(
-        f"🔥 QUANTILE DEBUG: stack_percentile_normalize called with tensor shape {stack.shape}, {total_elements:,} elements"
-    )
-
-    if total_elements > max_elements_for_quantile:
-        # Use random sampling for large tensors to estimate percentiles
-        sample_size = min(
-            max_elements_for_quantile, total_elements // 10
-        )  # Sample 10% or max size
-        flat_stack = stack_float.flatten()
-
-        # Generate random indices for sampling (memory efficient)
-        # Use torch.randint instead of torch.randperm to avoid creating huge tensors
-        indices = torch.randint(0, total_elements, (sample_size,), device=stack.device)
-        sampled_values = flat_stack[indices]
-
-        p_low = torch.quantile(sampled_values, low_percentile / 100.0)
-        p_high = torch.quantile(sampled_values, high_percentile / 100.0)
-
-        logger.debug(
-            f"Used sampling ({sample_size:,} of {total_elements:,} elements) for percentile calculation due to large tensor size"
-        )
-    else:
-        # Use full tensor for smaller stacks
-        p_low = torch.quantile(stack_float, low_percentile / 100.0)
-        p_high = torch.quantile(stack_float, high_percentile / 100.0)
-
-    # Avoid division by zero
+    p_low, p_high = _sampled_percentiles(stack, low_percentile, high_percentile)
     if p_high == p_low:
         return torch.ones_like(stack) * target_min
-
-    # Clip and normalize to target range (match NumPy implementation exactly)
     clipped = torch.clamp(stack, p_low, p_high)
     normalized = (clipped - p_low) * (target_max - target_min) / (
         p_high - p_low
     ) + target_min
-    normalized = normalized.to(torch.uint16)
-
-    return normalized
+    return normalized.to(torch.uint16)
 
 
 @torch_func

@@ -129,6 +129,18 @@ def sharpen(
     return result
 
 
+def _sorted_percentiles(
+    tensor: tf.Tensor, low_percentile: float, high_percentile: float
+) -> tuple[tf.Tensor, tf.Tensor]:
+    """Compute low/high percentile values via flat sorting."""
+    flat = tf.reshape(tensor, [-1])
+    sorted_vals = tf.sort(flat)
+    size = tf.cast(tf.size(flat), tf.float32)
+    low_idx = tf.cast(tf.math.floor(size * low_percentile / 100.0), tf.int32)
+    high_idx = tf.cast(tf.math.floor(size * high_percentile / 100.0), tf.int32)
+    return sorted_vals[low_idx], sorted_vals[high_idx]
+
+
 @tensorflow_func
 def percentile_normalize(
     image: tf.Tensor,
@@ -153,45 +165,21 @@ def percentile_normalize(
         Normalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, image)
-
-    # Process each Z-slice independently
     result_list = []
 
     for z in range(image.shape[0]):
-        # Get percentile values for this slice
-        # TensorFlow doesn't have a direct percentile function, so we use a workaround
-        flat_slice = tf.reshape(image[z], [-1])
-        sorted_slice = tf.sort(flat_slice)
-
-        # Calculate indices for percentiles
-        slice_size = tf.cast(tf.size(flat_slice), tf.float32)
-        low_idx = tf.cast(tf.math.floor(slice_size * low_percentile / 100.0), tf.int32)
-        high_idx = tf.cast(
-            tf.math.floor(slice_size * high_percentile / 100.0), tf.int32
-        )
-
-        # Get percentile values
-        p_low = sorted_slice[low_idx]
-        p_high = sorted_slice[high_idx]
-
-        # Avoid division by zero
+        p_low, p_high = _sorted_percentiles(image[z], low_percentile, high_percentile)
         if p_high == p_low:
             result_list.append(tf.ones_like(image[z], dtype=tf.float32) * target_min)
             continue
-
-        # Clip and normalize to target range
         clipped = tf.clip_by_value(tf.cast(image[z], tf.float32), p_low, p_high)
-        scale = (target_max - target_min) / (p_high - p_low)
-        normalized = (clipped - p_low) * scale + target_min
-        result_list.append(normalized)
+        result_list.append(
+            (clipped - p_low) * (target_max - target_min) / (p_high - p_low)
+            + target_min
+        )
 
-    # Stack results back into a 3D tensor
     result = tf.stack(result_list, axis=0)
-
-    # Convert to uint16
-    result = tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
-
-    return result
+    return tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
 
 
 @tensorflow_func
@@ -219,43 +207,23 @@ def stack_percentile_normalize(
         Normalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
     operations.require_stack(OPERATIONS, stack)
-
-    # Calculate global percentiles across the entire stack using TensorFlow Probability
-    # This is memory-efficient and doesn't require sorting the entire array
     try:
         import tensorflow_probability as tfp
 
         p_low = tf.cast(tfp.stats.percentile(stack, low_percentile), tf.float32)
         p_high = tf.cast(tfp.stats.percentile(stack, high_percentile), tf.float32)
     except ImportError:
-        # Fallback to manual calculation if TensorFlow Probability is not available
-        # This is less memory-efficient but works
-        flat_stack = tf.reshape(stack, [-1])
-        sorted_stack = tf.sort(flat_stack)
+        raw_low, raw_high = _sorted_percentiles(stack, low_percentile, high_percentile)
+        p_low = tf.cast(raw_low, tf.float32)
+        p_high = tf.cast(raw_high, tf.float32)
 
-        # Calculate indices for percentiles
-        stack_size = tf.cast(tf.size(flat_stack), tf.float32)
-        low_idx = tf.cast(tf.math.floor(stack_size * low_percentile / 100.0), tf.int32)
-        high_idx = tf.cast(
-            tf.math.floor(stack_size * high_percentile / 100.0), tf.int32
-        )
-
-        # Get percentile values and cast to float32 for consistency
-        p_low = tf.cast(sorted_stack[low_idx], tf.float32)
-        p_high = tf.cast(sorted_stack[high_idx], tf.float32)
-
-    # Avoid division by zero
     if p_high == p_low:
         return tf.ones_like(stack) * target_min
-
-    # Clip and normalize to target range (match NumPy implementation exactly)
     clipped = tf.clip_by_value(stack, p_low, p_high)
     normalized = (clipped - p_low) * (target_max - target_min) / (
         p_high - p_low
     ) + target_min
-    normalized = tf.cast(normalized, tf.uint16)
-
-    return normalized
+    return tf.cast(normalized, tf.uint16)
 
 
 @tensorflow_func
