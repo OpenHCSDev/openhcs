@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import ClassVar
 
 from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
@@ -14,7 +14,11 @@ from openhcs.runtime.fiji.fiji_batch_dispatch import (
     FijiPayloadHandler,
     FijiPayloadHandlerRequest,
 )
-from openhcs.runtime.fiji.fiji_batch_settlement import FijiRoiManagerProvider
+from openhcs.runtime.fiji.fiji_batch_settlement import (
+    add_fiji_rois,
+    get_fiji_roi_manager,
+    show_fiji_roi_manager,
+)
 from openhcs.runtime.fiji.fiji_viewer_server import FijiViewerServer
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
@@ -65,15 +69,12 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
     ROIS_PER_WORK_UNIT: ClassVar[int] = 128
 
     streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.ROIS
-    roi_manager_provider: FijiRoiManagerProvider = field(
-        default_factory=FijiRoiManagerProvider
-    )
 
     def handle(self, request: FijiPayloadHandlerRequest) -> None:
 
         import scyjava as sj
 
-        roi_manager = self.roi_manager_provider.manager()
+        roi_manager = get_fiji_roi_manager()
         group_id = request.server.windows[request.window_key].state().group_id(
             request.server.windows
         )
@@ -117,13 +118,13 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
                     java_roi.setPosition(c_value, z_value, t_value)
                     java_roi.setGroup(group_id)
                     total_rois_added += 1
-                self.roi_manager_provider.add_rois(roi_manager, java_rois)
+                add_fiji_rois(roi_manager, java_rois)
                 request.notify_work_unit_completed()
 
             request.server.send_ack(roi_item.transfer, status=_ACK_SUCCESS)
 
         if not roi_manager.isVisible():
-            self.roi_manager_provider.show(roi_manager)
+            show_fiji_roi_manager(roi_manager)
 
         logger.info(
             f"🔬 FIJI SERVER: Added {total_rois_added} ROIs to group {group_id} ('{request.window_key}') with shared coordinate space"

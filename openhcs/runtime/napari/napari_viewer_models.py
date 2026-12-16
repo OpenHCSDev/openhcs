@@ -18,11 +18,9 @@ from arraypipe.runtime.viewer.viewer_protocol import (
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.napari.napari_layer_kinds import NapariLayerUpdates
 from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem
 from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 
-_NAPARI_LAYER_UPDATES = NapariLayerUpdates()
 
 
 DEFAULT_DIRECT_IMAGE_PATH = "<direct_napari_image>"

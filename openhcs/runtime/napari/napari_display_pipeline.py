@@ -23,7 +23,7 @@ from arraypipe.runtime.viewer.viewer_measurement_controls import ViewerResultEle
 from arraypipe.runtime.viewer.viewer_route_component_tracker import ViewerLayerAxisProjectionRequestBuilder
 
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import (
-    NapariAggregateAxisBindingBuilder,
+    build_napari_aggregate_axis_bindings,
     NapariAggregateAxisBindingSet,
 )
 from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation
@@ -32,7 +32,11 @@ from openhcs.runtime.napari.napari_dimension_labels import (
     NapariDimensionLabelRouteResolver,
     NapariDimensionLabelStore,
 )
-from openhcs.runtime.napari.napari_layer_kinds import NapariLayerKind
+from openhcs.runtime.napari.napari_layer_kinds import (
+    NapariLayerKind,
+    create_or_update_napari_layer,
+    mount_napari_layer,
+)
 from openhcs.runtime.napari.napari_layer_route_state import (
     NapariPendingLayerUpdate,
 )
@@ -44,7 +48,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_viewer_models import (
-    _NAPARI_LAYER_UPDATES,
     NapariImmediateLayerDisplayWork,
     NapariLayerDisplayWork,
 )
@@ -91,7 +94,7 @@ class NapariLayerDisplayRequest:
         route_key = self.presentation.route_key
         layer_route_state = self.pipeline.server.layer_route_state
         self.reconcile_peers()
-        layer = _NAPARI_LAYER_UPDATES.create_or_update(
+        layer = create_or_update_napari_layer(
             layer_kind=layer_kind,
             viewer=self.pipeline.server.viewer,
             layers=layer_route_state.layers,
@@ -107,7 +110,7 @@ class NapariLayerDisplayRequest:
         """Publish only a complete native candidate through the route owner."""
         server = self.pipeline.server
         self.reconcile_peers()
-        _NAPARI_LAYER_UPDATES.mount(
+        mount_napari_layer(
             viewer=server.viewer,
             layers=server.layer_route_state.layers,
             route_key=self.presentation.route_key,
@@ -361,7 +364,7 @@ class NapariLayerDisplayPipeline:
                         stack_slot=NapariSlots.Stack,
                     )
                 axis_projection_semantics = current_presentation.for_display_layout(layout)
-                aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
+                aggregate_axis_bindings = build_napari_aggregate_axis_bindings(
                     items,
                     axis_projection_semantics,
                 )
@@ -454,7 +457,7 @@ class NapariLayerDisplayPipeline:
                     f"{item.address.stream_layer_data_type!r}."
                 )
 
-        aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
+        aggregate_axis_bindings = build_napari_aggregate_axis_bindings(
             items,
             display_payload,
         )

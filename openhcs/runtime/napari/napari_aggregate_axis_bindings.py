@@ -143,146 +143,129 @@ class NapariBoundItemAxisBindings:
         return self.component_values(plane_indices)
 
 
-class NapariAggregateAxisBindingBuilder:
+def build_napari_aggregate_axis_bindings(
+    items: Sequence[NapariStreamLayerItem],
+    component_axis_semantics: ViewerComponentAxisSemantics,
+) -> NapariAggregateAxisBindingSet:
     """Bind payload-local axes through their exact declared component domains."""
-
-    @classmethod
-    def bindings(
-        cls,
-        items: Sequence[NapariStreamLayerItem],
-        component_axis_semantics: ViewerComponentAxisSemantics,
-    ) -> NapariAggregateAxisBindingSet:
-        if not items:
-            return NapariAggregateAxisBindingSet()
-        axis_components = component_axis_semantics.layout.components_in(NapariSlots.Stack)
-        declared_component_values = component_axis_semantics.required_component_values(
-            axis_components
+    if not items:
+        return NapariAggregateAxisBindingSet()
+    axis_components = component_axis_semantics.layout.components_in(NapariSlots.Stack)
+    declared_component_values = component_axis_semantics.required_component_values(
+        axis_components
+    )
+    extents = _aggregate_extents(items)
+    if not extents:
+        if any(item.plane_component_domain for item in items):
+            raise ValueError(
+                "Napari payload declares plane component values without a "
+                "payload-local plane axis."
+            )
+        return NapariAggregateAxisBindingSet()
+    plane_domains = tuple(item.plane_component_domain.entries for item in items)
+    present_domains = tuple(domain for domain in plane_domains if domain)
+    if not present_domains:
+        raise ValueError(
+            "Napari aggregate payload axes require an exact "
+            "plane_component_values declaration."
         )
-        extents = cls._aggregate_extents(items)
-        if not extents:
-            if any(item.plane_component_domain for item in items):
-                raise ValueError(
-                    "Napari payload declares plane component values without a "
-                    "payload-local plane axis."
-                )
-            return NapariAggregateAxisBindingSet()
-        plane_domains = tuple(item.plane_component_domain.entries for item in items)
-        present_domains = tuple(domain for domain in plane_domains if domain)
-        if not present_domains:
-            raise ValueError(
-                "Napari aggregate payload axes require an exact "
-                "plane_component_values declaration."
-            )
-        first_domain = present_domains[0]
-        if len(present_domains) != len(items) or any(
-            domain != first_domain for domain in present_domains[1:]
-        ):
-            raise ValueError(
-                "Napari aggregate payload route has inconsistent plane component "
-                f"domains: {plane_domains!r}."
-            )
-        if len(first_domain) > len(extents):
-            raise ValueError(
-                "Napari aggregate payload declares more component axes than its "
-                f"payload shape exposes: {len(first_domain)} > {len(extents)}."
-            )
+    first_domain = present_domains[0]
+    if len(present_domains) != len(items) or any(
+        domain != first_domain for domain in present_domains[1:]
+    ):
+        raise ValueError(
+            "Napari aggregate payload route has inconsistent plane component "
+            f"domains: {plane_domains!r}."
+        )
+    if len(first_domain) > len(extents):
+        raise ValueError(
+            "Napari aggregate payload declares more component axes than its "
+            f"payload shape exposes: {len(first_domain)} > {len(extents)}."
+        )
 
-        route_component_values = cls._route_component_values(items, axis_components)
-        bindings: list[NapariAggregateAxisBinding] = []
-        used_components: set[str] = set()
-        for payload_axis, entry in enumerate(first_domain):
-            component = entry.component
-            values = tuple(entry.values)
-            if component not in axis_components:
-                raise ValueError(
-                    "Napari aggregate payload component axis is not configured for "
-                    f"stack display: {component!r}."
-                )
-            if component in used_components:
-                raise ValueError(
-                    "Napari aggregate payload declares component axis more than once: "
-                    f"{component!r}."
-                )
-            if len(values) != extents[payload_axis]:
-                raise ValueError(
-                    "Napari aggregate payload component axis cardinality mismatch: "
-                    f"{component!r} declares {len(values)} value(s) for extent "
-                    f"{extents[payload_axis]}."
-                )
-            unknown_values = tuple(
-                value
-                for value in values
-                if value not in declared_component_values[component]
-            )
-            if unknown_values:
-                raise ValueError(
-                    "Napari aggregate payload component axis contains values outside "
-                    f"the viewer domain for {component!r}: {unknown_values!r}."
-                )
-            if len(route_component_values[component]) > 1:
-                raise ValueError(
-                    "Napari aggregate payload component axis is also varying across "
-                    f"routed items: {component!r}."
-                )
-            bindings.append(
-                NapariAggregateAxisBinding(
-                    component=component,
-                    payload_axis=payload_axis,
-                    values=values,
-                )
-            )
-            used_components.add(component)
-        return NapariAggregateAxisBindingSet(tuple(bindings))
-
-    @staticmethod
-    def _route_component_values(
-        items: Sequence[NapariStreamLayerItem],
-        axis_components: Sequence[str],
-    ) -> ComponentValues:
-        return {
-            component: sorted(
-                {
-                    item.address.components[component]
-                    for item in items
-                    if component in item.address.components
-                },
-                key=ViewerComponentValueOrdering.key,
-            )
-            for component in axis_components
-        }
-
-    @classmethod
-    def _aggregate_extents(
-        cls,
-        items: Sequence[NapariStreamLayerItem],
-    ) -> tuple[int, ...]:
-        extents = tuple(cls._item_aggregate_extents(item) for item in items)
-        present = tuple(value for value in extents if value)
-        if not present:
-            return ()
-        first = present[0]
-        if any(value != first for value in present):
+    route_component_values = _route_component_values(items, axis_components)
+    bindings: list[NapariAggregateAxisBinding] = []
+    used_components: set[str] = set()
+    for payload_axis, entry in enumerate(first_domain):
+        component = entry.component
+        values = tuple(entry.values)
+        if component not in axis_components:
             raise ValueError(
-                "Napari aggregate payload route has inconsistent internal "
-                f"axis extents: {present!r}."
+                "Napari aggregate payload component axis is not configured for "
+                f"stack display: {component!r}."
             )
-        return first
+        if component in used_components:
+            raise ValueError(
+                "Napari aggregate payload declares component axis more than once: "
+                f"{component!r}."
+            )
+        if len(values) != extents[payload_axis]:
+            raise ValueError(
+                "Napari aggregate payload component axis cardinality mismatch: "
+                f"{component!r} declares {len(values)} value(s) for extent "
+                f"{extents[payload_axis]}."
+            )
+        unknown_values = tuple(
+            value
+            for value in values
+            if value not in declared_component_values[component]
+        )
+        if unknown_values:
+            raise ValueError(
+                "Napari aggregate payload component axis contains values outside "
+                f"the viewer domain for {component!r}: {unknown_values!r}."
+            )
+        if len(route_component_values[component]) > 1:
+            raise ValueError(
+                "Napari aggregate payload component axis is also varying across "
+                f"routed items: {component!r}."
+            )
+        bindings.append(
+            NapariAggregateAxisBinding(
+                component=component,
+                payload_axis=payload_axis,
+                values=values,
+            )
+        )
+        used_components.add(component)
+    return NapariAggregateAxisBindingSet(tuple(bindings))
 
-    @classmethod
-    def _item_aggregate_extents(
-        cls,
-        item: NapariStreamLayerItem,
-    ) -> tuple[int, ...]:
-        if item.address.stream_layer_data_type is StreamingDataType.IMAGE:
-            return cls._image_aggregate_extents(item)
-        if item.address.stream_layer_data_type is StreamingDataType.SHAPES:
-            return cls._shape_aggregate_extents(item.data)
+
+def _route_component_values(
+    items: Sequence[NapariStreamLayerItem],
+    axis_components: Sequence[str],
+) -> ComponentValues:
+    return {
+        component: sorted(
+            {
+                item.address.components[component]
+                for item in items
+                if component in item.address.components
+            },
+            key=ViewerComponentValueOrdering.key,
+        )
+        for component in axis_components
+    }
+
+
+def _aggregate_extents(
+    items: Sequence[NapariStreamLayerItem],
+) -> tuple[int, ...]:
+    extents = tuple(_item_aggregate_extents(item) for item in items)
+    present = tuple(value for value in extents if value)
+    if not present:
         return ()
+    first = present[0]
+    if any(value != first for value in present):
+        raise ValueError(
+            "Napari aggregate payload route has inconsistent internal "
+            f"axis extents: {present!r}."
+        )
+    return first
 
-    @staticmethod
-    def _image_aggregate_extents(
-        item: NapariStreamLayerItem,
-    ) -> tuple[int, ...]:
+
+def _item_aggregate_extents(item: NapariStreamLayerItem) -> tuple[int, ...]:
+    if item.address.stream_layer_data_type is StreamingDataType.IMAGE:
         shape = tuple(int(dimension) for dimension in np.asarray(item.data).shape)
         return tuple(
             shape[axis]
@@ -291,12 +274,15 @@ class NapariAggregateAxisBindingBuilder:
                 item.image_metadata,
             )
         )
-
-    @staticmethod
-    def _shape_aggregate_extents(data: LayerData) -> tuple[int, ...]:
+    if item.address.stream_layer_data_type is StreamingDataType.SHAPES:
+        data = item.data
         if not isinstance(data, Sequence) or isinstance(data, (str, bytes)):
             return ()
-        return ROIPlaneMetadata.common_shape(tuple(
-            ROIPlaneMetadata.from_shape_payload(shape_dict).metadata
-            for shape_dict in data if isinstance(shape_dict, Mapping)
-        ))
+        return ROIPlaneMetadata.common_shape(
+            tuple(
+                ROIPlaneMetadata.from_shape_payload(shape_dict).metadata
+                for shape_dict in data
+                if isinstance(shape_dict, Mapping)
+            )
+        )
+    return ()

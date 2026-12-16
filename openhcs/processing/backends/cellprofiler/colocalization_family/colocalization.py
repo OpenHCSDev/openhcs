@@ -487,46 +487,43 @@ class MeasureColocalizationModule(MeasureColocalizationThresholdMaskMixin):
         )
 
 
-class ColocalizationMeasurementSchema:
+def _object_colocalization_measurement_type(
+    measurement_type: type[ColocalizationMeasurements],
+) -> type:
     """Derive object rows from the image schema and nominal feature scopes."""
-
-    @staticmethod
-    def object_measurement_type(
-        measurement_type: type[ColocalizationMeasurements],
-    ) -> type:
-        measurement_fields = tuple(fields(measurement_type))
-        excluded_fields = frozenset(
-            feature.measurement_row_field_name
-            for feature in MeasureColocalizationModule.MeasurementFeature
-            if not feature.emitted_in_scope(MeasurementScope.OBJECT)
-        )
-        (slice_index_field,) = tuple(
-            field_obj
+    measurement_fields = tuple(fields(measurement_type))
+    excluded_fields = frozenset(
+        feature.measurement_row_field_name
+        for feature in MeasureColocalizationModule.MeasurementFeature
+        if not feature.emitted_in_scope(MeasurementScope.OBJECT)
+    )
+    (slice_index_field,) = tuple(
+        field_obj
+        for field_obj in measurement_fields
+        if field_obj.name == MeasurementRowAxisField.SLICE_INDEX.value
+    )
+    row_fields = (
+        (slice_index_field.name, slice_index_field.type),
+        (MeasurementRowAxisField.OBJECT_LABEL.value, int),
+        *(
+            (field_obj.name, field_obj.type)
             for field_obj in measurement_fields
-            if field_obj.name == MeasurementRowAxisField.SLICE_INDEX.value
-        )
-        row_fields = (
-            (slice_index_field.name, slice_index_field.type),
-            (MeasurementRowAxisField.OBJECT_LABEL.value, int),
-            *(
-                (field_obj.name, field_obj.type)
-                for field_obj in measurement_fields
-                if field_obj is not slice_index_field
-                if field_obj.name not in excluded_fields
-            ),
-        )
-        return make_dataclass(
-            "ObjectColocalizationMeasurements",
-            row_fields,
-            namespace={
-                "__module__": __name__,
-                "__doc__": "Colocalization measurements scoped to one labeled object.",
-            },
-        )
+            if field_obj is not slice_index_field
+            if field_obj.name not in excluded_fields
+        ),
+    )
+    return make_dataclass(
+        "ObjectColocalizationMeasurements",
+        row_fields,
+        namespace={
+            "__module__": __name__,
+            "__doc__": "Colocalization measurements scoped to one labeled object.",
+        },
+    )
 
 
-ObjectColocalizationMeasurements = (
-    ColocalizationMeasurementSchema.object_measurement_type(ColocalizationMeasurements)
+ObjectColocalizationMeasurements = _object_colocalization_measurement_type(
+    ColocalizationMeasurements
 )
 
 logger = logging.getLogger(__name__)
