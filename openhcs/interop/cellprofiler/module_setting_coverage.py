@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, ClassVar
+from enum import Enum
+from typing import Any
 
 
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily, setting_names
 from openhcs.interop.cellprofiler_setting_normalization import normalize_cellprofiler_setting_name
-from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)
@@ -25,53 +25,34 @@ class ModuleSettingRowRecord:
 class ModuleSettingCoverageRecord(ModuleSettingRowRecord):
     """Coverage status for one concrete CellProfiler setting row."""
 
-    status: type[ModuleSettingCoverageStatus]
+    status: ModuleSettingCoverageStatus
 
 
-class ModuleSettingCoverageStatus(KeyedAutoRegistry, registry_key="name"):
-    """How one CellProfiler setting row was accounted for by import binding.
+class ModuleSettingCoverageStatus(Enum):
+    """How one CellProfiler setting row was accounted for by import binding."""
 
-    Each status is a subclass; ``name`` is its spelling in coverage reports.
-    """
+    BOUND = ("bound", True)
+    IGNORED = ("ignored", True)
+    UNMAPPED = ("unmapped", False)
 
-    __registry__: ClassVar[dict[str, type[ModuleSettingCoverageStatus]]] = {}
+    def __init__(self, status_name: str, is_covered: bool) -> None:
+        self.status_name = status_name
+        self.is_covered = is_covered
 
-    name: ClassVar[str | None]
-    is_covered: ClassVar[bool] = True
-    """The declaration accounted for this setting row."""
-
-    @staticmethod
+    @classmethod
     def for_setting(
+        cls,
         normalized_name: str,
         *,
         unmapped_kwargs: Mapping[str, Any],
         ignored_setting_names: frozenset[str],
-    ) -> type[ModuleSettingCoverageStatus]:
+    ) -> ModuleSettingCoverageStatus:
         """Return the status of one setting row after binding."""
         if normalized_name not in unmapped_kwargs:
-            return SettingBound
+            return cls.BOUND
         if normalized_name in ignored_setting_names:
-            return SettingIgnored
-        return SettingUnmapped
-
-
-class SettingBound(ModuleSettingCoverageStatus):
-    """The row was bound to a function keyword."""
-
-    name = "bound"
-
-
-class SettingIgnored(ModuleSettingCoverageStatus):
-    """The module declaration deliberately ignores the row."""
-
-    name = "ignored"
-
-
-class SettingUnmapped(ModuleSettingCoverageStatus):
-    """No binding accounted for the row."""
-
-    name = "unmapped"
-    is_covered = False
+            return cls.IGNORED
+        return cls.UNMAPPED
 
 
 @dataclass(frozen=True)

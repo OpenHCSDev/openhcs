@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
 
 from arraypipe.config.pipeline_config import source_bindings_defaults_to_base
 from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
@@ -24,7 +23,6 @@ from polystore.constants import Backend
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from arraypipe.io.pipeline_document import PipelineDocument
 from arraypipe.io.pipeline_import import PipelineImporter
-from arraypipe.registry import KeyedAutoRegistry
 
 
 class CppipeImporter(PipelineImporter):
@@ -38,53 +36,40 @@ class CppipeImporter(PipelineImporter):
 
 
 
-class CellProfilerPipelineStage(KeyedAutoRegistry, registry_key="name"):
-    """Tutorial stage a CellProfiler pipeline filename declares.
+from enum import Enum
 
-    Each stage is a subclass; registration order is the order pipelines of a
-    folder are listed in.
-    """
 
-    __registry__: ClassVar[dict[str, type[CellProfilerPipelineStage]]] = {}
+class CellProfilerPipelineStage(Enum):
+    """Tutorial stage a CellProfiler pipeline filename declares."""
 
-    name: ClassVar[str | None]
-    filename_token: ClassVar[str | None] = None
-    """Filename token naming this stage; ``None`` for the unlabelled stage."""
-    chosen_when_unique: ClassVar[bool] = False
-    """A folder's only pipeline of this stage is its default pipeline."""
+    START = ("start", "start", False)
+    FINAL = ("final", "final", True)
+    UNLABELED = ("unlabeled", None, True)
 
-    @staticmethod
-    def of(cppipe_path: Path) -> type[CellProfilerPipelineStage]:
+    def __init__(
+        self,
+        stage_name: str,
+        filename_token: str | None,
+        chosen_when_unique: bool,
+    ) -> None:
+        self.stage_name = stage_name
+        self.filename_token = filename_token
+        self.chosen_when_unique = chosen_when_unique
+
+    @classmethod
+    def of(cls, cppipe_path: Path) -> CellProfilerPipelineStage:
         tokens = {
             token.casefold()
             for token in cppipe_path.stem.replace("-", "_").replace(" ", "_").split("_")
             if token
         }
-        stages = tuple(CellProfilerPipelineStage.__registry__.values())
         return next(
-            (stage for stage in stages if stage.filename_token in tokens),
-            UnlabeledCellProfilerPipeline,
+            (stage for stage in cls if stage.filename_token in tokens),
+            cls.UNLABELED,
         )
 
-    @classmethod
-    def rank(cls) -> int:
-        return tuple(CellProfilerPipelineStage.__registry__.values()).index(cls)
-
-
-class StartCellProfilerPipeline(CellProfilerPipelineStage):
-    name = "start"
-    filename_token = "start"
-
-
-class FinalCellProfilerPipeline(CellProfilerPipelineStage):
-    name = "final"
-    filename_token = "final"
-    chosen_when_unique = True
-
-
-class UnlabeledCellProfilerPipeline(CellProfilerPipelineStage):
-    name = "unlabeled"
-    chosen_when_unique = True
+    def rank(self) -> int:
+        return tuple(type(self)).index(self)
 
 
 _APPLE_DOUBLE_PREFIX = "._"
@@ -186,7 +171,7 @@ class CellProfilerPlateWorkspacePreparer:
 
         for stage in (
             stage
-            for stage in CellProfilerPipelineStage.__registry__.values()
+            for stage in CellProfilerPipelineStage
             if stage.chosen_when_unique
         ):
             staged = tuple(

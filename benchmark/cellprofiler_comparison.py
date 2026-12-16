@@ -41,7 +41,7 @@ from benchmark.runner import (
     run_cellprofiler_cppipe_parity,
 )
 from benchmark.timing import BenchmarkPhase, additive_phase_total_seconds
-from openhcs.interop.cellprofiler.module_setting_coverage import SettingUnmapped
+from openhcs.interop.cellprofiler.module_setting_coverage import ModuleSettingCoverageStatus
 from benchmark.equivalence.outputs import image_paths, table_paths
 
 if TYPE_CHECKING:
@@ -274,7 +274,7 @@ class ModuleCoverageArtifacts:
                 unmapped_cppipe_setting_row_count=sum(
                     1
                     for setting in report.cppipe_settings
-                    if setting.coverage is SettingUnmapped
+                    if setting.coverage is ModuleSettingCoverageStatus.UNMAPPED
                 ),
                 supported_absorbed_processing_modules=(
                     coverage.supported_absorbed_processing_modules

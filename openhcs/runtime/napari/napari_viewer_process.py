@@ -31,7 +31,6 @@ from arraypipe.runtime.viewer.viewer_controls import (
 )
 from arraypipe.runtime.viewer.viewer_measurements import NativeImageMeasurement
 from arraypipe.runtime.viewer.viewer_protocol import (
-    ViewerBatchMessageType,
     ViewerControlMessageType,
     ViewerControlReplyHeader,
     ViewerControlResponseField,
@@ -66,14 +65,6 @@ from openhcs.runtime.napari.napari_viewer_projections import (
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import NapariNativeWindowPresentation
-from openhcs.runtime.napari.napari_viewer_models import (
-    NapariBatchPayload,
-    NapariWireValue,
-)
-from openhcs.runtime.napari.napari_viewer_server import (
-    NapariAcceptedStreamBatch,
-    NapariStreamMessageHandler,
-)
 import openhcs.runtime.napari.napari_intensity_control_actions  # noqa: E402, F401
 import openhcs.runtime.napari.napari_layer_display_handlers  # noqa: E402, F401
 import polystore
@@ -327,30 +318,6 @@ class NapariScreenshotControlAction(
             raise RuntimeError("Snapshot native frame changed before capture completion.")
         response[ViewerControlField.NATIVE_DIMENSIONS.value] = dimensions
         return response
-
-class NapariBatchStreamMessageHandler(NapariStreamMessageHandler):
-    """Registered stream handler for batched Napari payloads."""
-
-    message_type = ViewerBatchMessageType.BATCH
-
-    def accept(
-        self,
-        server: NapariViewerServer,
-        data: Mapping[str, NapariWireValue],
-    ) -> NapariAcceptedStreamBatch:
-        batch_payload = NapariBatchPayload.from_json_payload(data)
-        return NapariAcceptedStreamBatch(
-            payload=batch_payload,
-            items=tuple(
-                server._accept_single_image(
-                    image_info,
-                    batch_payload,
-                    batch_payload.viewer_display_config,
-                )
-                for image_info in batch_payload.images
-            ),
-        )
-
 
 try:
     import napari

@@ -151,7 +151,7 @@ class CPPipeSettingCompatibilityCoverage(ModuleSettingRowRecord):
 
     case_name: str
     canonical_module_name: str
-    coverage: type[ModuleSettingCoverageStatus]
+    coverage: ModuleSettingCoverageStatus
 
 
 @dataclass(frozen=True, slots=True)

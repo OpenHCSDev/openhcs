@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
@@ -18,7 +17,6 @@ from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.pipeline.function_contracts import special_inputs
-from arraypipe.registry import KeyedAutoRegistry
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DeclaredObjectsInputOutputBindingsMixin,
@@ -86,80 +84,21 @@ def split_or_merge_objects(
     )
 
 
-class SplitOrMergeInputTopology(KeyedAutoRegistry, registry_key="function_name"):
-    """Exact public callable ABI selected by SplitOrMergeObjects settings.
-
-    Each topology is a subclass keyed by the function it runs.
-    """
-
-    __registry__: ClassVar[dict[str, type[SplitOrMergeInputTopology]]] = {}
-
-    @classmethod
-    def active_bindings_for_module(
-        cls,
-        bindings: tuple[object, ...],
-        *,
-        guide_image_binding: object,
-        parent_objects_binding: object,
-    ) -> tuple[object, ...]:
-        """Filter declared module artifact bindings to those active for this topology."""
-        return tuple(
-            binding
-            for binding in bindings
-            if binding is not guide_image_binding
-            and binding is not parent_objects_binding
-        )
-
-    @staticmethod
-    def from_values(
-        *,
-        operation: SplitOrMergeOperation,
-        merge_method: SplitOrMergeMergeMethod,
-        use_guide_image: bool,
-    ) -> type[SplitOrMergeInputTopology]:
-        if operation.is_split:
-            return SplitOrMergeLabelsOnly
-        if merge_method is SplitOrMergeMergeMethod.PER_PARENT:
-            return SplitOrMergePerParent
-        return SplitOrMergeWithGuideImage if use_guide_image else SplitOrMergeLabelsOnly
-
-
-class SplitOrMergeLabelsOnly(SplitOrMergeInputTopology):
-    function_name = "split_or_merge_objects"
-
-
-class SplitOrMergeWithGuideImage(SplitOrMergeInputTopology):
-    function_name = "split_or_merge_objects_with_guide_image"
-
-    @classmethod
-    def active_bindings_for_module(
-        cls,
-        bindings: tuple[object, ...],
-        *,
-        guide_image_binding: object,
-        parent_objects_binding: object,
-    ) -> tuple[object, ...]:
-        del guide_image_binding
-        return tuple(
-            binding for binding in bindings if binding is not parent_objects_binding
-        )
-
-
-class SplitOrMergePerParent(SplitOrMergeInputTopology):
-    function_name = "split_or_merge_objects_per_parent"
-
-    @classmethod
-    def active_bindings_for_module(
-        cls,
-        bindings: tuple[object, ...],
-        *,
-        guide_image_binding: object,
-        parent_objects_binding: object,
-    ) -> tuple[object, ...]:
-        del parent_objects_binding
-        return tuple(
-            binding for binding in bindings if binding is not guide_image_binding
-        )
+def _split_or_merge_function_name(
+    *,
+    operation: SplitOrMergeOperation,
+    merge_method: SplitOrMergeMergeMethod,
+    use_guide_image: bool,
+) -> str:
+    if operation.is_split:
+        return "split_or_merge_objects"
+    if merge_method is SplitOrMergeMergeMethod.PER_PARENT:
+        return "split_or_merge_objects_per_parent"
+    return (
+        "split_or_merge_objects_with_guide_image"
+        if use_guide_image
+        else "split_or_merge_objects"
+    )
 
 
 @numpy_decorator(contract=Pure2DContract)
@@ -241,11 +180,10 @@ class SplitOrMergeObjectsModule(
     LabelDimensionObjectArtifactOutputModule,
 ):
     module_name = "SplitOrMergeObjects"
-    function_name = SplitOrMergeLabelsOnly.function_name
-    function_variants = tuple(
-        name
-        for name in SplitOrMergeInputTopology.__registry__
-        if name != SplitOrMergeLabelsOnly.function_name
+    function_name = "split_or_merge_objects"
+    function_variants = (
+        "split_or_merge_objects_with_guide_image",
+        "split_or_merge_objects_per_parent",
     )
     input_objects_setting = SettingNameFamily("Select the input objects")
     output_objects_setting = SettingNameFamily("Name the new objects")
@@ -305,10 +243,8 @@ class SplitOrMergeObjectsModule(
     )
 
     @classmethod
-    def input_topology(
-        cls, module: ModuleBlock
-    ) -> type[SplitOrMergeInputTopology]:
-        return SplitOrMergeInputTopology.from_values(
+    def _resolved_function_name(cls, module: ModuleBlock) -> str:
+        return _split_or_merge_function_name(
             operation=coerce_cellprofiler_enum(
                 SplitOrMergeOperation,
                 required_setting_value(module, cls.operation_binding.setting_name),
@@ -336,12 +272,13 @@ class SplitOrMergeObjectsModule(
         )
         if module is None:
             return bindings
-        topology = cls.input_topology(module)
-        return topology.active_bindings_for_module(
-            bindings,
-            guide_image_binding=cls.guide_image_binding,
-            parent_objects_binding=cls.parent_objects_binding,
-        )
+        fn_name = cls._resolved_function_name(module)
+        excluded = set()
+        if fn_name != "split_or_merge_objects_with_guide_image":
+            excluded.add(cls.guide_image_binding)
+        if fn_name != "split_or_merge_objects_per_parent":
+            excluded.add(cls.parent_objects_binding)
+        return tuple(binding for binding in bindings if binding not in excluded)
 
     @classmethod
     def artifact_output_relations(
@@ -381,7 +318,7 @@ class SplitOrMergeObjectsModule(
         source_bindings: StepSourceBindingsConfig,
     ) -> Callable[..., object]:
         del contract, source_bindings
-        return cls.require_callable(cls.input_topology(module).function_name)
+        return cls.require_callable(cls._resolved_function_name(module))
 
     @classmethod
     def finalize_module_blocks_for_invocation(
@@ -393,10 +330,10 @@ class SplitOrMergeObjectsModule(
             step_context=step_context,
         )
         for block in blocks:
-            topology = cls.input_topology(block)
-            if invocation.contract.function_name != topology.function_name:
+            expected_fn = cls._resolved_function_name(block)
+            if invocation.contract.function_name != expected_fn:
                 raise ValueError(
                     f"{cls.module_name} callable {invocation.contract.function_name!r} "
-                    f"does not match declared input topology {topology.__name__}."
+                    f"does not match declared input topology {expected_fn!r}."
                 )
         return blocks
