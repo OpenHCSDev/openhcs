@@ -142,35 +142,20 @@ def sharpen(image: np.ndarray, radius: float = 1.0, amount: float = 1.0) -> np.n
     Returns:
         Sharpened 3D NumPy array of shape (Z, Y, X)
     """
-    operations.require_stack(OPERATIONS, image)
-
-    # Store original dtype
-    dtype = image.dtype
-
-    # Process each Z-slice independently
-    result = np.zeros_like(image, dtype=np.float32)
-
-    for z in range(image.shape[0]):
-        # Convert to float for processing
-        slice_float = image[z].astype(np.float32) / np.max(image[z])
-
-        # Create blurred version for unsharp mask
-        blurred = filters.gaussian(slice_float, sigma=radius)
-
-        # Apply unsharp mask: original + amount * (original - blurred)
-        sharpened = slice_float + amount * (slice_float - blurred)
-
-        # Clip to valid range
-        sharpened = np.clip(sharpened, 0, 1.0)
-
-        # Scale back to original range
-        sharpened = exposure.rescale_intensity(
-            sharpened, in_range="image", out_range=(0, 65535)
-        )
-        result[z] = sharpened
-
-    # Convert back to original dtype
-    return result.astype(dtype)
+    return operations.sharpen_planes(
+        OPERATIONS,
+        image,
+        radius,
+        amount,
+        blur_plane=lambda plane, sigma: filters.gaussian(plane, sigma=sigma),
+        clip=np.clip,
+        min_max=lambda plane: (np.min(plane), np.max(plane)),
+        stack_planes=lambda planes: np.stack(planes, axis=0),
+        cast_result=lambda result, dtype: result.astype(dtype),
+        rescale_plane=lambda plane: exposure.rescale_intensity(
+            plane, in_range="image", out_range=(0, 65535)
+        ),
+    )
 
 
 @numpy_func

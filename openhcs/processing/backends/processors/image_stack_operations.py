@@ -354,18 +354,26 @@ def percentile_normalize_planes(
     high_percentile: float,
     target_min: float,
     target_max: float,
+    *,
+    output_dtype: Any = None,
+    clip_range: tuple[float, float] | None = None,
 ) -> Any:
     """Stretch each plane's percentile range to the target range."""
 
     require_stack(ops, image)
     xp = ops.array_module
-    result = xp.zeros_like(image, dtype=np.float32)
+    planes = []
     for z in range(image.shape[0]):
         p_low, p_high = xp.percentile(image[z], (low_percentile, high_percentile))
-        result[z] = _stretch_percentile_range(
-            xp, image[z], p_low, p_high, target_min, target_max
+        planes.append(
+            _stretch_percentile_range(
+                xp, image[z], p_low, p_high, target_min, target_max
+            )
         )
-    return result.astype(image.dtype)
+    result = xp.stack(planes, axis=0)
+    if clip_range is not None:
+        result = xp.clip(result, clip_range[0], clip_range[1])
+    return result.astype(image.dtype if output_dtype is None else output_dtype)
 
 
 def percentile_normalize_stack(
@@ -418,6 +426,39 @@ def tophat_planes(
         background_large = upsample(image_small - tophat_small, plane.shape)
         result[z] = xp.maximum(plane - background_large, 0).astype(plane.dtype)
     return result
+
+
+def sharpen_planes(
+    ops: ArrayLibrary,
+    image: Any,
+    radius: float,
+    amount: float,
+    *,
+    blur_plane: Callable[[Any, float], Any],
+    clip: Callable[[Any, float, float], Any],
+    min_max: Callable[[Any], tuple[Any, Any]],
+    stack_planes: Callable[[list[Any]], Any],
+    cast_result: Callable[[Any, Any], Any],
+    rescale_plane: Callable[[Any], Any] | None = None,
+) -> Any:
+    """Apply per-plane unsharp masking with normalized [0, 1] intermediate planes."""
+
+    require_stack(ops, image)
+    planes = []
+    for z in range(image.shape[0]):
+        plane_float = ops.astype(image[z], np.float32)
+        _, peak = min_max(plane_float)
+        slice_float = plane_float / peak
+        blurred = blur_plane(slice_float, radius)
+        sharpened = clip(slice_float + amount * (slice_float - blurred), 0.0, 1.0)
+        if rescale_plane is not None:
+            sharpened = rescale_plane(sharpened)
+        else:
+            min_val, max_val = min_max(sharpened)
+            if max_val > min_val:
+                sharpened = (sharpened - min_val) * 65535.0 / (max_val - min_val)
+        planes.append(sharpened)
+    return cast_result(stack_planes(planes), image.dtype)
 
 
 # ----- composites -----
