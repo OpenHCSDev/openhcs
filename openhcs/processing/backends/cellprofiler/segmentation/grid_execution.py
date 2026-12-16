@@ -30,8 +30,8 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
 )
 from openhcs.processing.backends.cellprofiler.segmentation.grid_spatial_definitions import (
     GridSpotReference,
-    SpatialGridAutomaticDefinition,
-    SpatialGridManualDefinition,
+    automatic_spatial_grid,
+    manual_spatial_grid,
 )
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 
@@ -88,7 +88,7 @@ def define_grid_manual(
             "define_grid_manual cycle_scope must be DefineGridCycleScope, "
             f"got {type(cycle_scope).__name__}."
         )
-    grid = SpatialGridManualDefinition(
+    grid = manual_spatial_grid(
         rows=grid_rows,
         columns=grid_columns,
         first_spot=GridSpotReference.at(
@@ -105,8 +105,8 @@ def define_grid_manual(
         ),
         origin=origin,
         ordering=ordering,
-        image_shape_yx=tuple((int(value) for value in image.shape[-2:])),
-    ).spatial_grid()
+        image_shape_yx=(int(image.shape[-2]), int(image.shape[-1])),
+    )
     return (image, grid)
 
 
@@ -132,14 +132,14 @@ def define_grid_automatic(
             "define_grid_automatic cycle_scope must be DefineGridCycleScope, "
             f"got {type(cycle_scope).__name__}."
         )
-    grid = SpatialGridAutomaticDefinition(
+    grid = automatic_spatial_grid(
         rows=grid_rows,
         columns=grid_columns,
         labels=object_label_dense_array(labels, dtype=np.int32),
         origin=origin,
         ordering=ordering,
-        image_shape_yx=tuple((int(value) for value in image.shape[-2:])),
-    ).spatial_grid()
+        image_shape_yx=(int(image.shape[-2]), int(image.shape[-1])),
+    )
     return (image, grid)
 
 

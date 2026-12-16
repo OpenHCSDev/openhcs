@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -80,8 +79,10 @@ class TrackingFrameRequest:
             old_count=old_count,
         )
 
-    def for_request_track_by_distance(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-        """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_distance."""
+    def for_request_track_by_distance(
+        self, current_count, owner: ObjectTrackingBackendStrategy, current
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for ObjectTrackingBackendStrategy.track_by_distance."""
         if self.old_labels is None or current_count == 0:
             return owner._new_track_labels(current_count, self.max_object_number)
         old = np.asarray(self.old_labels)
@@ -93,8 +94,10 @@ class TrackingFrameRequest:
             int(self.pixel_radius),
         )
 
-    def for_request_track_by_overlap(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-        """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_overlap."""
+    def for_request_track_by_overlap(
+        self, current_count, owner: ObjectTrackingBackendStrategy, current
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for ObjectTrackingBackendStrategy.track_by_overlap."""
         if self.old_labels is None or current_count == 0:
             return owner._new_track_labels(current_count, self.max_object_number)
         old = np.asarray(self.old_labels)
@@ -118,41 +121,12 @@ class TrackingKernelFrame(NamedTuple):
 
 
 class ObjectTrackingBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """TrackObjects primitives keyed by OpenHCS memory type/provider."""
-
-
-    @abstractmethod
-    def label_centers(self, labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Return y/x centers for dense positive labels."""
-
-    @abstractmethod
-    def track_by_overlap(
-        self, request: TrackingFrameRequest
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-        """Assign track labels using maximum object overlap."""
-
-    @abstractmethod
-    def track_by_distance(
-        self, request: TrackingFrameRequest
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-        """Assign track labels using nearest centroid within a radius."""
-
-    @abstractmethod
-    def overlap_transition_counts(
-        self,
-        previous_labels: np.ndarray,
-        current_labels: np.ndarray,
-        previous_track_labels: np.ndarray,
-        current_track_labels: np.ndarray,
-    ) -> tuple[int, int]:
-        """Return lost and merged counts from inter-frame label overlap."""
-
-
-class NumbaNumpyObjectTrackingBackendStrategy(NumbaNumpyDefaultBackend, ObjectTrackingBackendStrategy):
     """Numba implementation of TrackObjects dense-label primitives."""
+
     def prepare_backend(self) -> None:
         current = np.array([[0, 1], [2, 2]], dtype=np.int32)
         previous = np.array([[0, 1], [1, 0]], dtype=np.int32)

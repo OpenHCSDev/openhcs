@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
@@ -103,61 +102,12 @@ class NeighborClosestArrays:
 
 
 class NeighborTopologyBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Neighbor topology operations keyed by OpenHCS memory type/provider."""
+    """Numba-accelerated NumPy neighbor topology operations keyed by memory type/provider."""
 
-
-    @abstractmethod
-    def measure_topology(
-        self,
-        working_labels: np.ndarray,
-        neighbor_working_labels: np.ndarray,
-        perimeter_outlines: np.ndarray,
-        object_numbers: np.ndarray,
-        *,
-        distance: int,
-        neighbors_are_same_objects: bool,
-        footprint: np.ndarray,
-        touching_footprint: np.ndarray,
-        variant_object_count: int,
-        variant_neighbor_count: int,
-    ) -> NeighborTopologyArrays:
-        """Return neighbor counts, touching-pixel counts, and directed edges."""
-
-    @abstractmethod
-    def variant_numbers_for_final_labels(
-        self, final_labels: np.ndarray, variant_labels: np.ndarray
-    ) -> np.ndarray:
-        """Map final object IDs to their dominant variant object ID."""
-
-    @abstractmethod
-    def perimeter_counts(
-        self, perimeter_outlines: np.ndarray, *, variant_object_count: int
-    ) -> np.ndarray:
-        """Return per-object perimeter pixel counts."""
-
-    @abstractmethod
-    def closest_neighbors(
-        self,
-        object_centers: np.ndarray,
-        neighbor_centers: np.ndarray,
-        object_numbers: np.ndarray,
-        neighbor_numbers: np.ndarray,
-        final_has_pixels: np.ndarray,
-        neighbor_has_pixels: np.ndarray,
-        *,
-        neighbors_are_same_objects: bool,
-        variant_object_count: int,
-        variant_neighbor_count: int,
-        final_object_count: int,
-    ) -> NeighborClosestArrays:
-        """Return nearest-neighbor vectors and final object numbering."""
-
-
-class NumbaNumpyNeighborTopologyBackendStrategy(NumbaNumpyDefaultBackend, NeighborTopologyBackendStrategy):
-    """Numba-accelerated NumPy backend for neighbor topology."""
     def prepare_backend(self) -> None:
         working = np.array([[0, 1, 1], [0, 0, 2], [3, 0, 0]], dtype=np.int32)
         neighbor = np.array([[0, 1, 0], [2, 2, 0], [0, 3, 3]], dtype=np.int32)

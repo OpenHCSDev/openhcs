@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import time
-from abc import abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar, TypeAlias
 
@@ -267,26 +266,11 @@ class ObjectIntensityPreparedLabels:
 
 
 class ObjectIntensityBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Object-intensity operations keyed by OpenHCS memory type/provider."""
-
-    @abstractmethod
-    def measure_prepared(
-        self, image: np.ndarray, labels: ObjectIntensityPreparedLabels
-    ) -> ObjectIntensityArrays:
-        """Measure object intensity arrays with a prepared label domain."""
-
-    def measure_prepared_batch(
-        self, images: tuple[np.ndarray, ...], labels: ObjectIntensityPreparedLabels
-    ) -> tuple[ObjectIntensityArrays, ...]:
-        """Measure multiple images that share one prepared label domain."""
-        return tuple((self.measure_prepared(image, labels) for image in images))
-
-
-class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectIntensityBackendStrategy):
-    """Numba-accelerated NumPy object-intensity backend."""
+    """Numba-accelerated NumPy object-intensity operations keyed by memory type/provider."""
 
     sparse_foreground_max_fraction: ClassVar[float] = 0.6
 
@@ -395,13 +379,13 @@ class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectI
             return ()
         image_arrays = tuple((np.ascontiguousarray(image) for image in images))
         if not all((image.ndim == 3 for image in image_arrays)):
-            return super().measure_prepared_batch(images, labels)
+            return tuple((self.measure_prepared(image, labels) for image in images))
         image_shape = image_arrays[0].shape
         if any((image.shape != image_shape for image in image_arrays)):
             raise ValueError("Batched object-intensity images must share shape.")
         relabeled_labels = labels.relabeled_labels
         if relabeled_labels.ndim != 3:
-            return super().measure_prepared_batch(images, labels)
+            return tuple((self.measure_prepared(image, labels) for image in images))
         if image_shape != relabeled_labels.shape:
             raise ValueError("image and labels must have matching shapes.")
         object_labels = labels.object_labels

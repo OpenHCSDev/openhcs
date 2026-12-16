@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from enum import Enum
 
 import numpy as np
@@ -13,51 +13,49 @@ from openhcs.processing.backends.processors.weighted_projection import (
 )
 
 
-class ColorToGrayScalarOutputProjection(ABC):
-    """Own whether a scalar output selects a source channel or derives from all."""
-
-    @abstractmethod
-    def channel_output(
-        self, image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
-    ) -> RuntimeArrayData: ...
-
-
-class SelectedColorChannelProjection(ColorToGrayScalarOutputProjection):
-    def channel_output(
-        self, image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
-    ) -> RuntimeArrayData:
-        return image.metadata.project_channel_payload(
-            source_payload=image,
-            source_data=image.data,
-            channel_index=channel_index,
-            channel_data=output,
-            channel_axis=-1,
-        )
+def _selected_channel_output(
+    image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
+) -> RuntimeArrayData:
+    return image.metadata.project_channel_payload(
+        source_payload=image,
+        source_data=image.data,
+        channel_index=channel_index,
+        channel_data=output,
+        channel_axis=-1,
+    )
 
 
-class DerivedColorChannelProjection(ColorToGrayScalarOutputProjection):
-    def channel_output(
-        self, image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
-    ) -> RuntimeArrayData:
-        del channel_index
-        return image.with_pixels(output,
-            metadata=image.metadata.without_axis(ColourAxis),)
+def _derived_channel_output(
+    image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
+) -> RuntimeArrayData:
+    del channel_index
+    return image.with_pixels(
+        output,
+        metadata=image.metadata.without_axis(ColourAxis),
+    )
 
 
 class ImageChannelType(Enum):
-    def __new__(cls, value: str, projection: type[ColorToGrayScalarOutputProjection]):
+    _channel_output: Callable[..., RuntimeArrayData]
+
+    def __new__(
+        cls, value: str, channel_output: Callable[..., RuntimeArrayData]
+    ):
         member = object.__new__(cls)
         member._value_ = value
-        member._scalar_output_projection = projection()
+        member._channel_output = channel_output
         return member
 
-    RGB = ("rgb", SelectedColorChannelProjection)
-    HSV = ("hsv", DerivedColorChannelProjection)
-    CHANNELS = ("numbered_channels", SelectedColorChannelProjection)
+    RGB = ("rgb", _selected_channel_output)
+    HSV = ("hsv", _derived_channel_output)
+    CHANNELS = ("numbered_channels", _selected_channel_output)
 
-    @property
-    def scalar_output_projection(self) -> ColorToGrayScalarOutputProjection:
-        return self._scalar_output_projection
+    def channel_output(
+        self, image: RuntimeArrayData, *, channel_index: int, output: RuntimeArrayData
+    ) -> RuntimeArrayData:
+        return self._channel_output(
+            image, channel_index=channel_index, output=output
+        )
 
 
 class ColorToGrayMode(Enum):

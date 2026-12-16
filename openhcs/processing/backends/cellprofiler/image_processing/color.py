@@ -561,7 +561,7 @@ def color_to_gray(
     outputs = split_color_to_gray(image, image_type, channel_indices)
     return pack_aligned_image_outputs(
         tuple(
-            image_type.scalar_output_projection.channel_output(
+            image_type.channel_output(
                 image, channel_index=channel_index, output=output,
             )
             for channel_index, output in zip(channel_indices, outputs, strict=True)

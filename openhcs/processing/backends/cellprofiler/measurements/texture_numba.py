@@ -16,35 +16,12 @@ ObjectIntensityCrops = tuple[np.ndarray, tuple[np.ndarray, ...]]
 
 
 class ObjectTextureCropBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Extract masked object intensity crops for texture measurement."""
-
-
-    @abstractmethod
-    def object_intensity_crops(
-        self, image: np.ndarray, labels: np.ndarray
-    ) -> ObjectIntensityCrops:
-        """Return positive object labels and CP-style masked intensity crops."""
-
-
-class HaralickTextureBackendStrategy(
-    CellProfilerBackendStrategyMixin,
-    metaclass=AutoRegisterMeta,
-):
-    """Compute CP-compatible 2-D Haralick feature matrices."""
-
-
-    @abstractmethod
-    def haralick_features(
-        self, pixel_data: np.ndarray, *, scale: int, ignore_zeros: bool
-    ) -> np.ndarray:
-        """Return one Haralick feature row per 2-D direction."""
-
-
-class NumbaNumpyObjectTextureCropBackendStrategy(NumbaNumpyDefaultBackend, ObjectTextureCropBackendStrategy):
     """Numba-accelerated NumPy backend for object texture crop extraction."""
+
     def prepare_backend(self) -> None:
         image = np.arange(9, dtype=np.float64).reshape((3, 3))
         labels = np.array([[0, 1, 1], [0, 1, 0], [2, 2, 0]], dtype=np.int64)
@@ -53,6 +30,7 @@ class NumbaNumpyObjectTextureCropBackendStrategy(NumbaNumpyDefaultBackend, Objec
     def object_intensity_crops(
         self, image: np.ndarray, labels: np.ndarray
     ) -> ObjectIntensityCrops:
+        """Return positive object labels and CP-style masked intensity crops."""
         image_array = np.asarray(image)
         labels_array = np.asarray(labels)
         if image_array.ndim != 2 or labels_array.ndim != 2:
@@ -74,6 +52,20 @@ class NumbaNumpyObjectTextureCropBackendStrategy(NumbaNumpyDefaultBackend, Objec
             intensity_crop[label_crop != object_label] = 0
             crops.append(intensity_crop)
         return (object_labels.astype(np.int64, copy=False), tuple(crops))
+
+
+class HaralickTextureBackendStrategy(
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
+):
+    """Compute CP-compatible 2-D Haralick feature matrices."""
+
+
+    @abstractmethod
+    def haralick_features(
+        self, pixel_data: np.ndarray, *, scale: int, ignore_zeros: bool
+    ) -> np.ndarray:
+        """Return one Haralick feature row per 2-D direction."""
 
 
 class NumbaNumpyHaralickTextureBackendStrategy(NumbaNumpyDefaultBackend, HaralickTextureBackendStrategy):

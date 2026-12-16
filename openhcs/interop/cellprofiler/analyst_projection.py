@@ -113,14 +113,83 @@ class CellProfilerAnalystProjection:
         if self.image_set_numbering is not None:
             self.image_set_numbering.observe_export_paths(context, tuple(bundle))
 
+    def render_sqlite(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+        dialect: CellProfilerDatabaseColumnDialect | None = None,
+    ) -> bytes:
+        """Return SQLite bytes for the exact projected image/object/relationship rows."""
+        resolved_dialect = self.database_dialect(
+            dialect or CellProfilerDatabaseColumnDialect(settings.table_prefix),
+            settings,
+        )
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                'CREATE TABLE "Experiment" ('
+                '"experiment_id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+                '"name" TEXT)'
+            )
+            connection.execute(
+                'INSERT INTO "Experiment" ("name") VALUES (?)',
+                (settings.experiment_name,),
+            )
+            connection.execute(
+                'CREATE TABLE "Experiment_Properties" ('
+                f'"{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}" '
+                "INTEGER NOT NULL, "
+                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}" TEXT NOT NULL, '
+                f'"{CPAExperimentPropertyColumn.FIELD.value}" TEXT NOT NULL, '
+                f'"{CPAExperimentPropertyColumn.VALUE.value}" longtext, '
+                f'PRIMARY KEY ("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
+                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
+                f'"{CPAExperimentPropertyColumn.FIELD.value}"))'
+            )
+            writer = CPASQLiteTableWriter(connection=connection, dialect=resolved_dialect)
+            if not settings.object_table_mode.is_per_object:
+                writer.write_experiment_properties(
+                    CPAPropertiesRenderer(
+                        projection=self,
+                        settings=settings,
+                        dialect=resolved_dialect,
+                        image_channels=self.image_channels,
+                    ).render()
+                )
+            if self.image_table.columns:
+                image_id_field = writer._required_field(
+                    self.image_table,
+                    resolved_dialect.image_id_field().name,
+                )
+                writer.write_table(
+                    replace(
+                        self.image_table,
+                        columns=resolved_dialect.ordered_measurement_fields(
+                            self.image_table.columns,
+                            (image_id_field,),
+                        ),
+                    ),
+                    primary_key=(image_id_field,),
+                )
+            if self.experiment_table.columns or self.experiment_table.rows:
+                writer.write_table(self.experiment_table)
+            writer.write_object_tables(self.object_tables, settings)
+            if settings.wants_relationship_tables and self.relationship_tables:
+                writer.write_relationship_tables(self.relationship_tables)
+            connection.commit()
+            return bytes(connection.serialize())
+        finally:
+            connection.close()
 
-@dataclass(frozen=True)
-class CPADialectRenderer:
-    """Shared CellProfiler projection, export settings, and dialect state for CPA renderers."""
+
+@dataclass(frozen=True, slots=True)
+class CPAPropertiesRenderer:
+    """Render CPA properties text from a bound projection and export request."""
 
     projection: CellProfilerAnalystProjection
     settings: CellProfilerDatabaseExportSettings
     dialect: CellProfilerDatabaseColumnDialect | None = None
+    image_channels: Sequence[CPAImageChannelSpec] | None = None
 
     def _dialect(self) -> CellProfilerDatabaseColumnDialect:
         dialect = self.dialect or CellProfilerDatabaseColumnDialect(
@@ -130,13 +199,6 @@ class CPADialectRenderer:
             dialect,
             self.settings,
         )
-
-
-@dataclass(frozen=True, slots=True)
-class CPAPropertiesRenderer(CPADialectRenderer):
-    """Render CPA properties text from a bound projection and export request."""
-
-    image_channels: Sequence[CPAImageChannelSpec] | None = None
 
     def _resolved_image_channels(self) -> Sequence[CPAImageChannelSpec]:
         if self.image_channels is not None:
@@ -398,98 +460,3 @@ class CPAPropertiesRenderer(CPADialectRenderer):
                 for field_spec in fields
             )
         )
-
-
-@dataclass(frozen=True, slots=True)
-class CPASQLiteRenderer(CPADialectRenderer):
-    """Render a bound CPA projection as a self-contained SQLite database."""
-
-    def __post_init__(self) -> None:
-        if not isinstance(self.projection, CellProfilerAnalystProjection):
-            raise TypeError(
-                "CPASQLiteRenderer.projection must be CellProfilerAnalystProjection."
-            )
-        if not isinstance(self.settings, CellProfilerDatabaseExportSettings):
-            raise TypeError(
-                "CPASQLiteRenderer.settings must be CellProfilerDatabaseExportSettings."
-            )
-        if self.dialect is not None and not isinstance(
-            self.dialect,
-            CellProfilerDatabaseColumnDialect,
-        ):
-            raise TypeError(
-                "CPASQLiteRenderer.dialect must be "
-                "CellProfilerDatabaseColumnDialect, "
-                f"got {type(self.dialect).__name__}."
-            )
-
-    def render(self) -> bytes:
-        """Return SQLite bytes for the exact projected image/object/relationship rows."""
-
-        connection = sqlite3.connect(":memory:")
-        try:
-            connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute(
-                'CREATE TABLE "Experiment" ('
-                '"experiment_id" INTEGER PRIMARY KEY AUTOINCREMENT, '
-                '"name" TEXT)'
-            )
-            connection.execute(
-                'INSERT INTO "Experiment" ("name") VALUES (?)',
-                (self.settings.experiment_name,),
-            )
-            connection.execute(
-                'CREATE TABLE "Experiment_Properties" ('
-                f'"{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}" '
-                "INTEGER NOT NULL, "
-                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}" TEXT NOT NULL, '
-                f'"{CPAExperimentPropertyColumn.FIELD.value}" TEXT NOT NULL, '
-                f'"{CPAExperimentPropertyColumn.VALUE.value}" longtext, '
-                f'PRIMARY KEY ("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
-                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
-                f'"{CPAExperimentPropertyColumn.FIELD.value}"))'
-            )
-            dialect = self._dialect()
-            writer = CPASQLiteTableWriter(connection=connection, dialect=dialect)
-            if not self.settings.object_table_mode.is_per_object:
-                writer.write_experiment_properties(
-                    CPAPropertiesRenderer(
-                        projection=self.projection,
-                        settings=self.settings,
-                        dialect=dialect,
-                        image_channels=self.projection.image_channels,
-                    ).render()
-                )
-            if self.projection.image_table.columns:
-                image_id_field = writer._required_field(
-                    self.projection.image_table,
-                    dialect.image_id_field().name,
-                )
-                writer.write_table(
-                    replace(
-                        self.projection.image_table,
-                        columns=dialect.ordered_measurement_fields(
-                            self.projection.image_table.columns,
-                            (image_id_field,),
-                        ),
-                    ),
-                    primary_key=(image_id_field,),
-                )
-            if (
-                self.projection.experiment_table.columns
-                or self.projection.experiment_table.rows
-            ):
-                writer.write_table(self.projection.experiment_table)
-            writer.write_object_tables(
-                self.projection.object_tables,
-                self.settings,
-            )
-            if (
-                self.settings.wants_relationship_tables
-                and self.projection.relationship_tables
-            ):
-                writer.write_relationship_tables(self.projection.relationship_tables)
-            connection.commit()
-            return bytes(connection.serialize())
-        finally:
-            connection.close()

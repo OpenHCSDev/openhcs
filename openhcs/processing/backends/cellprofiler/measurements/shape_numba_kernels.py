@@ -3,28 +3,12 @@
 from __future__ import annotations
 
 import numpy as np
+import scipy.ndimage
 from arraypipe.util.numba_runtime import njit
 
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
-from openhcs.processing.backends.cellprofiler.measurements.shape_backend import ShapeMeasurementBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_ordered_label_maximum_indices
-
-
-def _distance_to_edge_planewise(
-    backend: ShapeMeasurementBackendStrategy, labels: np.ndarray
-) -> np.ndarray:
-    if labels.ndim < 2:
-        raise ValueError("Distance-to-edge requires at least two dimensions.")
-    distances = np.empty(labels.shape, dtype=np.float64)
-    plane_count = int(np.prod(labels.shape[:-2], dtype=np.int64))
-    source_planes = labels.reshape((plane_count, *labels.shape[-2:]))
-    target_planes = distances.reshape((plane_count, *labels.shape[-2:]))
-    for plane_index in range(plane_count):
-        target_planes[plane_index] = backend.distance_to_edge(
-            source_planes[plane_index]
-        )
-    return distances
 
 
 @njit(cache=True)
@@ -410,3 +394,145 @@ def _maximum_position_of_labels_scipy_select(
         np.asarray(coordinates, dtype=np.float64)
         for coordinates in np.unravel_index(selected_positions, image_array.shape)
     )
+
+
+def _color_labels_numpy(labels: np.ndarray) -> np.ndarray:
+    """Return CP-compatible non-touching label color classes."""
+    label_array = np.asarray(labels, dtype=np.int32)
+    if label_array.size == 0:
+        return np.zeros(label_array.shape, dtype=int)
+    if not _has_touching_foreground_labels_numba(np.ascontiguousarray(label_array)):
+        return (label_array != 0).astype(int)
+    neighbor_counts, neighbor_starts, neighbor_labels = _find_label_neighbors_numpy(
+        label_array
+    )
+    colors_by_label = np.zeros(neighbor_counts.size + 1, dtype=int)
+    if neighbor_counts.size == 0:
+        return colors_by_label[label_array]
+    isolated_labels = neighbor_counts == 0
+    if np.all(isolated_labels):
+        return (label_array != 0).astype(int)
+    colors_by_label[1:][isolated_labels] = 1
+    connected_counts = neighbor_counts[~isolated_labels]
+    connected_starts = neighbor_starts[~isolated_labels]
+    connected_labels = np.flatnonzero(~isolated_labels) + 1
+    sort_order = np.lexsort((-connected_counts,))
+    connected_counts = connected_counts[sort_order]
+    connected_starts = connected_starts[sort_order]
+    connected_labels = connected_labels[sort_order]
+    for index in range(connected_counts.size):
+        start = int(connected_starts[index])
+        end = start + int(connected_counts[index])
+        neighbor_colors = np.unique(colors_by_label[neighbor_labels[start:end]])
+        if neighbor_colors.size == 1 and neighbor_colors[0] == 0:
+            colors_by_label[connected_labels[index]] = 1
+            continue
+        if neighbor_colors[0] == 0:
+            neighbor_colors = neighbor_colors[1:]
+        expected_colors = np.arange(1, neighbor_colors.size + 1)
+        missing_color_positions = expected_colors[neighbor_colors != expected_colors]
+        if missing_color_positions.size:
+            colors_by_label[connected_labels[index]] = int(missing_color_positions[0])
+        else:
+            colors_by_label[connected_labels[index]] = int(neighbor_colors.size + 1)
+    return colors_by_label[label_array]
+
+
+@njit(cache=True)
+def _has_touching_foreground_labels_numba(labels: np.ndarray) -> bool:
+    height, width = labels.shape
+    for y in range(height):
+        for x in range(width):
+            label = labels[y, x]
+            if label <= 0:
+                continue
+            if x + 1 < width:
+                neighbor = labels[y, x + 1]
+                if neighbor > 0 and neighbor != label:
+                    return True
+            if y + 1 < height:
+                neighbor = labels[y + 1, x]
+                if neighbor > 0 and neighbor != label:
+                    return True
+                if x + 1 < width:
+                    neighbor = labels[y + 1, x + 1]
+                    if neighbor > 0 and neighbor != label:
+                        return True
+                if x > 0:
+                    neighbor = labels[y + 1, x - 1]
+                    if neighbor > 0 and neighbor != label:
+                        return True
+    return False
+
+
+def _find_label_neighbors_numpy(
+    labels: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return per-label 8-connected neighboring label lists."""
+    label_array = np.asarray(labels, dtype=np.int32)
+    if label_array.size == 0:
+        return (np.zeros(0, dtype=int), np.zeros(0, dtype=int), np.zeros(0, dtype=int))
+    max_label = int(np.max(label_array))
+    padded = np.zeros(np.asarray(label_array.shape) + 2, dtype=np.int32)
+    padded[1:-1, 1:-1] = label_array
+    adjacent_y, adjacent_x = np.argwhere(_adjacent_label_mask_numpy(padded)).transpose()
+    if adjacent_y.size == 0:
+        return (
+            np.zeros(max_label, dtype=int),
+            np.zeros(max_label, dtype=int),
+            np.zeros(0, dtype=int),
+        )
+    repeated_labels = np.hstack([padded[adjacent_y, adjacent_x]] * 8)
+    neighbor_values = np.zeros(adjacent_y.size * 8, dtype=int)
+    offset = 0
+    for dy, dx in (
+        (-1, -1),
+        (-1, 0),
+        (-1, 1),
+        (0, -1),
+        (0, 1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+    ):
+        neighbor_values[offset : offset + adjacent_y.size] = padded[
+            adjacent_y + dy, adjacent_x + dx
+        ]
+        offset += adjacent_y.size
+    sort_order = np.lexsort((neighbor_values, repeated_labels))
+    repeated_labels = repeated_labels[sort_order]
+    neighbor_values = neighbor_values[sort_order]
+    first_occurrence = np.ones(repeated_labels.size, dtype=bool)
+    first_occurrence[1:] = (repeated_labels[1:] != repeated_labels[:-1]) | (
+        neighbor_values[1:] != neighbor_values[:-1]
+    )
+    repeated_labels = repeated_labels[first_occurrence]
+    neighbor_values = neighbor_values[first_occurrence]
+    keep = (repeated_labels != neighbor_values) & (neighbor_values != 0)
+    repeated_labels = repeated_labels[keep]
+    neighbor_values = neighbor_values[keep]
+    neighbor_counts = np.bincount(repeated_labels, minlength=max_label + 1)[1:].astype(
+        int
+    )
+    neighbor_starts = np.cumsum(neighbor_counts)
+    if neighbor_starts.size:
+        neighbor_starts[1:] = neighbor_starts[:-1]
+        neighbor_starts[0] = 0
+    return (neighbor_counts, neighbor_starts, neighbor_values)
+
+
+def _adjacent_label_mask_numpy(labels: np.ndarray) -> np.ndarray:
+    """Return foreground labels touching a different 8-connected label."""
+
+    label_array = labels.astype(np.int32, copy=False)
+    high = int(label_array.max()) + 1 if label_array.size else 1
+    image_with_high_background = label_array.copy()
+    image_with_high_background[label_array == 0] = high
+    footprint = np.ones((3, 3), dtype=bool)
+    minimum_label = scipy.ndimage.minimum_filter(
+        image_with_high_background, footprint=footprint, mode="constant", cval=high
+    )
+    maximum_label = scipy.ndimage.maximum_filter(
+        label_array, footprint=footprint, mode="constant", cval=0
+    )
+    return (minimum_label != maximum_label) & (label_array > 0)

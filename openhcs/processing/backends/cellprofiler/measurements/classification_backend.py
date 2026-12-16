@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
-
 import numpy as np
 from arraybridge.types import MemoryType
 from arraypipe.util.numba_runtime import njit
@@ -16,32 +14,11 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 class ObjectClassificationBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Object classification primitives keyed by memory type/provider."""
-
-    @abstractmethod
-    def positive_label_ids(self, labels: np.ndarray) -> np.ndarray:
-        """Return sorted positive integer object IDs present in ``labels``."""
-
-    @abstractmethod
-    def mean_intensity_values(
-        self, labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        """Return per-object mean intensity for ``label_ids``."""
-
-    @abstractmethod
-    def apply_object_bins(
-        self, labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
-    ) -> np.ndarray:
-        """Map each pixel in ``labels`` to its assigned bin index."""
-
-
-class NumbaNumpyObjectClassificationBackendStrategy(
-    NumbaNumpyDefaultBackend, ObjectClassificationBackendStrategy
-):
-    """Numba-backed NumPy object classification primitives."""
+    """Numba-backed NumPy object classification primitives keyed by memory type/provider."""
 
     def prepare_backend(self) -> None:
         labels = np.array([[0, 1], [2, 2]], dtype=np.int32)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -28,18 +27,38 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 class ColocalizationCostesBackendStrategy(
+    NumbaNumpyDefaultBackend,
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
-    """Costes thresholding primitives keyed by OpenHCS memory/provider."""
+    """Numba Costes thresholding primitives keyed by OpenHCS memory/provider."""
 
-    @abstractmethod
     def for_pixel_pair(
         self,
         first_pixels: np.ndarray,
         second_pixels: np.ndarray,
     ) -> NumbaNumpyColocalizationCostesPixelPair:
         """Bind one pair of channel pixel arrays to this Costes backend."""
+        return NumbaNumpyColocalizationCostesPixelPair(
+            first_channel_pixels=first_pixels,
+            second_channel_pixels=second_pixels,
+        )
+
+    def prepare_backend(self) -> None:
+        """Compile numba Costes kernels outside measured execution."""
+        first = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32)
+        second = np.flipud(first.reshape((64, 64))).ravel().copy()
+        pair = self.for_pixel_pair(first, second)
+        pair.correlation_slopes()
+        thresholded_colocalization_metrics(first, second, 15.0, True, True, True)
+        pair.linear_costes(255, False)
+        # Positively correlated channels take the sorted-events search.
+        self.for_pixel_pair(first, np.sqrt(first)).linear_costes(255, False)
+        quantized_codes = np.arange(64 * 64, dtype=np.uint16) % 512 + 1024
+        quantized = quantized_codes.astype(np.float32) / np.float32(65535)
+        self.for_pixel_pair(quantized, quantized.copy()).scaled_second_channel_costes(
+            255
+        )
 
 
 @dataclass(frozen=True)
@@ -181,38 +200,6 @@ class NumbaNumpyColocalizationCostesPixelPair:
             second,
         )
         return float(correlation), float(slope), float(reverse_slope)
-
-
-class NumbaNumpyColocalizationCostesBackendStrategy(
-    NumbaNumpyDefaultBackend, ColocalizationCostesBackendStrategy
-):
-    """Numba implementation of Costes threshold searches."""
-
-    def for_pixel_pair(
-        self,
-        first_pixels: np.ndarray,
-        second_pixels: np.ndarray,
-    ) -> NumbaNumpyColocalizationCostesPixelPair:
-        return NumbaNumpyColocalizationCostesPixelPair(
-            first_channel_pixels=first_pixels,
-            second_channel_pixels=second_pixels,
-        )
-
-    def prepare_backend(self) -> None:
-        """Compile numba Costes kernels outside measured execution."""
-        first = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32)
-        second = np.flipud(first.reshape((64, 64))).ravel().copy()
-        pair = self.for_pixel_pair(first, second)
-        pair.correlation_slopes()
-        thresholded_colocalization_metrics(first, second, 15.0, True, True, True)
-        pair.linear_costes(255, False)
-        # Positively correlated channels take the sorted-events search.
-        self.for_pixel_pair(first, np.sqrt(first)).linear_costes(255, False)
-        quantized_codes = np.arange(64 * 64, dtype=np.uint16) % 512 + 1024
-        quantized = quantized_codes.astype(np.float32) / np.float32(65535)
-        self.for_pixel_pair(quantized, quantized.copy()).scaled_second_channel_costes(
-            255
-        )
 
 
 def costes_backend(
