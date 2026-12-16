@@ -77,12 +77,40 @@ class MorphOperation(Enum):
     VBREAK = "vbreak"
 
 
+def _repeat_once(_custom_repeats: int) -> int:
+    return 1
+
+
+def _repeat_forever(_custom_repeats: int) -> int:
+    return 10000
+
+
+def _repeat_custom(custom_repeats: int) -> int:
+    return custom_repeats
+
+
 class RepeatMode(Enum):
     """CellProfiler Morph repeat policies."""
 
-    ONCE = "once"
-    FOREVER = "forever"
-    CUSTOM = "custom"
+    _repeat_count_fn: Callable[[int], int]
+
+    def __new__(
+        cls,
+        value: str,
+        repeat_count_fn: Callable[[int], int],
+    ) -> RepeatMode:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._repeat_count_fn = repeat_count_fn
+        return member
+
+    ONCE = ("once", _repeat_once)
+    FOREVER = ("forever", _repeat_forever)
+    CUSTOM = ("custom", _repeat_custom)
+
+    def repeat_count(self, custom_repeats: int) -> int:
+        """Return the concrete repeat count for this policy."""
+        return self._repeat_count_fn(custom_repeats)
 
 
 @dataclass(frozen=True)
@@ -111,48 +139,6 @@ class MorphOperationStrategy(
     @abstractmethod
     def apply(self, request: MorphOperationRequest) -> np.ndarray:
         """Apply this operation to the runtime request."""
-
-
-class RepeatModeStrategy(
-    EnumKeyedStrategyMixin[RepeatMode], ABC, metaclass=AutoRegisterMeta
-):
-    """Registered iteration-count policy for CellProfiler Morph repeat modes."""
-
-    __enum_member_attr__ = "repeat_mode"
-    repeat_mode: ClassVar[RepeatMode | None] = None
-
-    @abstractmethod
-    def repeat_count(self, custom_repeats: int) -> int:
-        """Return the concrete repeat count for this policy."""
-
-
-class OnceRepeatModeStrategy(RepeatModeStrategy):
-    """Run a Morph operation once."""
-
-    repeat_mode = RepeatMode.ONCE
-
-    def repeat_count(self, custom_repeats: int) -> int:
-        del custom_repeats
-        return 1
-
-
-class ForeverRepeatModeStrategy(RepeatModeStrategy):
-    """CellProfiler's bounded approximation of FOREVER repeat mode."""
-
-    repeat_mode = RepeatMode.FOREVER
-
-    def repeat_count(self, custom_repeats: int) -> int:
-        del custom_repeats
-        return 10000
-
-
-class CustomRepeatModeStrategy(RepeatModeStrategy):
-    """Run a Morph operation a declared number of times."""
-
-    repeat_mode = RepeatMode.CUSTOM
-
-    def repeat_count(self, custom_repeats: int) -> int:
-        return custom_repeats
 
 
 def _ensure_binary(image: np.ndarray) -> np.ndarray:

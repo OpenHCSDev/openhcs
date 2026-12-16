@@ -57,7 +57,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_
     MorphOperationRequest,
     MorphOperationStrategy,
     RepeatMode,
-    RepeatModeStrategy,
     _morph_image_payload,
     _morph_image_pixels,
 )
@@ -169,9 +168,7 @@ def apply_morph_operation(
     memory_type: MemoryType = MemoryType.NUMPY,
 ) -> np.ndarray:
     """Apply one CellProfiler Morph operation through registered backend policies."""
-    iterations = RepeatModeStrategy.for_enum_member(repeat_mode).repeat_count(
-        custom_repeats
-    )
+    iterations = repeat_mode.repeat_count(custom_repeats)
     return MorphOperationStrategy.for_enum_member(operation).apply(
         MorphOperationRequest(
             image=image,

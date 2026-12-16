@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
@@ -16,8 +15,6 @@ from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContra
 from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.registry import MethodKeyedStrategy
-from metaclass_registry import AutoRegisterMeta
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
@@ -40,19 +37,83 @@ from openhcs.processing.backends.cellprofiler.intensity_family.object_intensity_
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 
 
+def _rescale_stretch(context: RescaleIntensityContext) -> np.ndarray:
+    in_min = np.min(context.data)
+    in_max = np.max(context.data)
+    if in_min == in_max:
+        return np.zeros_like(context.data)
+    source_low = float(in_min)
+    source_high = float(in_max)
+    result = np.empty_like(context.data, dtype=np.float32)
+    np.subtract(context.data, source_low, out=result)
+    result /= source_high - source_low
+    # Retain the legacy destination-offset pass for exact signed-zero semantics.
+    result += 0.0
+    return result
+
+
+def _rescale_manual_input_range(context: RescaleIntensityContext) -> np.ndarray:
+    return context.linearly_rescaled(context.source_range, (0.0, 1.0))
+
+
+def _rescale_manual_io_range(context: RescaleIntensityContext) -> np.ndarray:
+    return context.linearly_rescaled(
+        context.source_range, (context.dest_low, context.dest_high)
+    )
+
+
+def _rescale_divide_by_image_minimum(context: RescaleIntensityContext) -> np.ndarray:
+    src_min = np.min(context.data)
+    if src_min == 0.0:
+        raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
+    return context.divided_by(float(src_min))
+
+
+def _rescale_divide_by_image_maximum(context: RescaleIntensityContext) -> np.ndarray:
+    src_max = np.max(context.data)
+    if src_max == 0.0:
+        src_max = 1.0
+    return context.divided_by(float(src_max))
+
+
+def _rescale_divide_by_value(context: RescaleIntensityContext) -> np.ndarray:
+    if context.divisor_value == 0.0:
+        raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
+    return context.divided_by(context.divisor_value)
+
+
 class RescaleMethod(CellProfilerEnumAttributeMixin, Enum):
     """Closed CellProfiler rescale modes with intensity-scale policy metadata."""
+
+    _can_preserve_unit_interval_scale: bool
+    _requires_unit_destination_range: bool
+    _run_fn: Callable[[RescaleIntensityContext], np.ndarray]
 
     __cellprofiler_attribute_names__ = (
         "_can_preserve_unit_interval_scale",
         "_requires_unit_destination_range",
+        "_run_fn",
     )
-    STRETCH = ("stretch", True, False)
-    MANUAL_INPUT_RANGE = ("manual_input_range", True, False)
-    MANUAL_IO_RANGE = ("manual_io_range", True, True)
-    DIVIDE_BY_IMAGE_MINIMUM = ("divide_by_image_minimum", False, False)
-    DIVIDE_BY_IMAGE_MAXIMUM = ("divide_by_image_maximum", False, False)
-    DIVIDE_BY_VALUE = ("divide_by_value", False, False)
+    STRETCH = ("stretch", True, False, _rescale_stretch)
+    MANUAL_INPUT_RANGE = ("manual_input_range", True, False, _rescale_manual_input_range)
+    MANUAL_IO_RANGE = ("manual_io_range", True, True, _rescale_manual_io_range)
+    DIVIDE_BY_IMAGE_MINIMUM = (
+        "divide_by_image_minimum",
+        False,
+        False,
+        _rescale_divide_by_image_minimum,
+    )
+    DIVIDE_BY_IMAGE_MAXIMUM = (
+        "divide_by_image_maximum",
+        False,
+        False,
+        _rescale_divide_by_image_maximum,
+    )
+    DIVIDE_BY_VALUE = ("divide_by_value", False, False, _rescale_divide_by_value)
+
+    def run(self, context: RescaleIntensityContext) -> np.ndarray:
+        """Return float32 rescaled image data for this rescale mode."""
+        return self._run_fn(context)
 
     def preserves_unit_interval_intensity_scale(
         self,
@@ -268,94 +329,6 @@ class RescaleIntensityContext:
         return result
 
 
-class RescaleMethodRunner(
-    MethodKeyedStrategy[RescaleMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Registered implementation for one CellProfiler rescale method."""
-
-    __enum_member_attr__ = "rescale_method"
-    rescale_method: ClassVar[RescaleMethod | None] = None
-
-    @abstractmethod
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        """Return float32 rescaled image data."""
-
-
-class StretchRescaleMethodRunner(RescaleMethodRunner):
-    """Stretch image intensities to the unit interval."""
-
-    rescale_method = RescaleMethod.STRETCH
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        in_min = np.min(context.data)
-        in_max = np.max(context.data)
-        if in_min == in_max:
-            return np.zeros_like(context.data)
-        source_low = float(in_min)
-        source_high = float(in_max)
-        result = np.empty_like(context.data, dtype=np.float32)
-        np.subtract(context.data, source_low, out=result)
-        result /= source_high - source_low
-        # Retain the legacy destination-offset pass for exact signed-zero semantics.
-        result += 0.0
-        return result
-
-
-class ManualInputRangeRescaleMethodRunner(RescaleMethodRunner):
-    """Rescale from a declared input range to the unit interval."""
-
-    rescale_method = RescaleMethod.MANUAL_INPUT_RANGE
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        return context.linearly_rescaled(context.source_range, (0.0, 1.0))
-
-
-class ManualIoRangeRescaleMethodRunner(RescaleMethodRunner):
-    """Rescale from a declared input range to a declared output range."""
-
-    rescale_method = RescaleMethod.MANUAL_IO_RANGE
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        return context.linearly_rescaled(
-            context.source_range, (context.dest_low, context.dest_high)
-        )
-
-
-class DivideByImageMinimumRescaleMethodRunner(RescaleMethodRunner):
-    """Divide image intensities by the image minimum."""
-
-    rescale_method = RescaleMethod.DIVIDE_BY_IMAGE_MINIMUM
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        src_min = np.min(context.data)
-        if src_min == 0.0:
-            raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
-        return context.divided_by(float(src_min))
-
-
-class DivideByImageMaximumRescaleMethodRunner(RescaleMethodRunner):
-    """Divide image intensities by the image maximum."""
-
-    rescale_method = RescaleMethod.DIVIDE_BY_IMAGE_MAXIMUM
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        src_max = np.max(context.data)
-        if src_max == 0.0:
-            src_max = 1.0
-        return context.divided_by(float(src_max))
-
-
-class DivideByValueRescaleMethodRunner(RescaleMethodRunner):
-    """Divide image intensities by a declared scalar."""
-
-    rescale_method = RescaleMethod.DIVIDE_BY_VALUE
-
-    def run(self, context: RescaleIntensityContext) -> np.ndarray:
-        if context.divisor_value == 0.0:
-            raise ZeroDivisionError("Cannot divide pixel intensity by 0.")
-        return context.divided_by(context.divisor_value)
-
-
 @runtime_image_execution_mode(FullStackExecution)
 @numpy_decorator(contract=Pure2DContract)
 def rescale_intensity(
@@ -387,7 +360,7 @@ def rescale_intensity(
         dest_high=dest_high,
         divisor_value=divisor_value,
     )
-    rescaled = RescaleMethodRunner.for_method(rescale_method).run(context)
+    rescaled = rescale_method.run(context)
     metadata = image.metadata
     if not context.preserves_unit_interval_intensity_scale(rescale_method):
         metadata = metadata.without_unit_interval_intensity_scale()

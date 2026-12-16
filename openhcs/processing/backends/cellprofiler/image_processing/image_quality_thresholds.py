@@ -1,25 +1,20 @@
-"""Image quality threshold calculation strategies."""
+"""Image quality threshold calculations."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
-from arraypipe.registry import MethodKeyedStrategy
-from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import image_quality_has_multiple_unique_values
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import threshold_primitives
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
+    ThresholdPrimitiveBackendStrategy,
+    threshold_primitives,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
-)
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
-    OtsuThresholdAssignmentFields,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     running_variance_numba,
@@ -28,62 +23,15 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
 )
 
 
-class ImageQualityThresholdMethod(Enum):
-    """Threshold algorithms exposed by MeasureImageQuality settings."""
-
-    def __new__(
-        cls,
-        value: str,
-        feature_field_name: str,
-    ):
-        member = object.__new__(cls)
-        member._value_ = value
-        member._feature_field_name = feature_field_name
-        return member
-
-    OTSU = ("otsu", "threshold_otsu")
-    LI = ("li", "threshold_li")
-    TRIANGLE = ("triangle", "threshold_triangle")
-    ISODATA = ("isodata", "threshold_isodata")
-    MINIMUM = ("minimum", "threshold_minimum")
-    MEAN = ("mean", "threshold_mean")
-    YEN = ("yen", "threshold_yen")
-
-    @property
-    def feature_field_name(self) -> str:
-        """Return the field-derived native threshold feature member."""
-        return self._feature_field_name
-
-    def descriptor_scale(
-        self,
-        *,
-        otsu_class_count: CellProfilerOtsuMethod,
-        otsu_objective: ImageQualityOtsuObjective,
-        assign_middle_to_foreground: CellProfilerThresholdAssignment,
-    ) -> str | None:
-        """Return the exact native descriptor for this threshold configuration."""
-        if self is not ImageQualityThresholdMethod.OTSU:
-            return None
-        class_token = (
-            "2"
-            if otsu_class_count.is_two_class
-            else (
-                "3F"
-                if assign_middle_to_foreground
-                is CellProfilerThresholdAssignment.FOREGROUND
-                else "3B"
-            )
-        )
-        return f"{class_token}{otsu_objective.descriptor_token}"
-
-
 class ImageQualityOtsuObjective(Enum):
     """Objective used to select a CellProfiler image-quality Otsu threshold."""
+
+    _descriptor_token: str
 
     WEIGHTED_VARIANCE = ("Weighted variance", "W")
     ENTROPY = ("Entropy", "S")
 
-    def __new__(cls, value: str, descriptor_token: str):
+    def __new__(cls, value: str, descriptor_token: str) -> ImageQualityOtsuObjective:
         member = object.__new__(cls)
         member._value_ = value
         member._descriptor_token = descriptor_token
@@ -93,78 +41,6 @@ class ImageQualityOtsuObjective(Enum):
     def descriptor_token(self) -> str:
         """Return the token used by CellProfiler threshold feature names."""
         return self._descriptor_token
-
-
-@dataclass(frozen=True, slots=True)
-class ImageQualityThresholdRequest(OtsuThresholdAssignmentFields):
-    """Exact MeasureImageQuality threshold settings for one image plane."""
-
-    values: np.ndarray
-    object_fraction: float
-    otsu_objective: ImageQualityOtsuObjective
-
-
-class ImageQualityThresholdStrategy(
-    MethodKeyedStrategy[ImageQualityThresholdMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Registered threshold primitive for MeasureImageQuality threshold metrics."""
-
-    @classmethod
-    def for_method(
-        cls, method: ImageQualityThresholdMethod
-    ) -> ImageQualityThresholdStrategy:
-        try:
-            return super().for_method(method)
-        except KeyError as exc:
-            raise NotImplementedError(f"Threshold method {method} not supported.") from exc
-
-    @abstractmethod
-    def threshold(self, request: ImageQualityThresholdRequest) -> float:
-        """Return the requested threshold for a non-constant image."""
-
-
-class PrimitiveImageQualityThresholdStrategy(ImageQualityThresholdStrategy):
-    """MeasureImageQuality threshold backed by one generic threshold primitive."""
-
-    primitive: ClassVar[Callable[[object, np.ndarray], float]]
-
-    def threshold(self, request: ImageQualityThresholdRequest) -> float:
-        return float(type(self).primitive(threshold_primitives(), request.values))
-
-
-class OtsuImageQualityThresholdStrategy(ImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.OTSU
-
-    def threshold(self, request: ImageQualityThresholdRequest) -> float:
-        values = np.asarray(request.values)
-        values = values[np.isfinite(values) & (values >= 0)]
-        if values.size == 0:
-            return 1.0
-        if np.all(values == values[0]):
-            return float(values[0] + np.finfo(values.dtype).eps)
-        transformed, conversion = threshold_primitives().log_transform(values)
-        if request.otsu_class_count.is_two_class:
-            transformed_threshold = _sorted_otsu_threshold(
-                transformed,
-                entropy=(request.otsu_objective is ImageQualityOtsuObjective.ENTROPY),
-            )
-        else:
-            low, high = _sorted_three_class_thresholds(
-                transformed,
-                entropy=(request.otsu_objective is ImageQualityOtsuObjective.ENTROPY),
-            )
-            transformed_threshold = (
-                low
-                if request.assign_middle_to_foreground
-                is CellProfilerThresholdAssignment.FOREGROUND
-                else high
-            )
-        return float(
-            threshold_primitives().inverse_log_transform(
-                transformed_threshold,
-                conversion,
-            )
-        )
 
 
 def _sorted_otsu_threshold(
@@ -263,34 +139,182 @@ def _sorted_three_class_thresholds(
     return float(thresholds[best[0]]), float(thresholds[best[1]])
 
 
-class LiImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.LI
-    primitive = lambda primitives, values: primitives.li_threshold(values)
+_ImageQualityThresholdFn = Callable[
+    [
+        np.ndarray,
+        CellProfilerOtsuMethod,
+        ImageQualityOtsuObjective,
+        CellProfilerThresholdAssignment,
+    ],
+    float,
+]
 
 
-class TriangleImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.TRIANGLE
-    primitive = lambda primitives, values: primitives.triangle_threshold(values)
+def _otsu_image_quality_threshold(
+    pixel_data: np.ndarray,
+    otsu_class_count: CellProfilerOtsuMethod,
+    otsu_objective: ImageQualityOtsuObjective,
+    assign_middle_to_foreground: CellProfilerThresholdAssignment,
+) -> float:
+    values = np.asarray(pixel_data.astype(np.float32, copy=False))
+    values = values[np.isfinite(values) & (values >= 0)]
+    if values.size == 0:
+        return 1.0
+    if np.all(values == values[0]):
+        return float(values[0] + np.finfo(values.dtype).eps)
+    transformed, conversion = threshold_primitives().log_transform(values)
+    if otsu_class_count.is_two_class:
+        transformed_threshold = _sorted_otsu_threshold(
+            transformed,
+            entropy=(otsu_objective is ImageQualityOtsuObjective.ENTROPY),
+        )
+    else:
+        low, high = _sorted_three_class_thresholds(
+            transformed,
+            entropy=(otsu_objective is ImageQualityOtsuObjective.ENTROPY),
+        )
+        transformed_threshold = (
+            low
+            if assign_middle_to_foreground
+            is CellProfilerThresholdAssignment.FOREGROUND
+            else high
+        )
+    return float(
+        threshold_primitives().inverse_log_transform(
+            transformed_threshold,
+            conversion,
+        )
+    )
 
 
-class IsodataImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.ISODATA
-    primitive = lambda primitives, values: primitives.isodata_threshold(values)
+def _primitive_image_quality_threshold(
+    primitive: Callable[[ThresholdPrimitiveBackendStrategy, np.ndarray], float],
+) -> _ImageQualityThresholdFn:
+    def _compute(
+        pixel_data: np.ndarray,
+        otsu_class_count: CellProfilerOtsuMethod,
+        otsu_objective: ImageQualityOtsuObjective,
+        assign_middle_to_foreground: CellProfilerThresholdAssignment,
+    ) -> float:
+        del otsu_class_count, otsu_objective, assign_middle_to_foreground
+        if pixel_data.size == 0 or not image_quality_has_multiple_unique_values(
+            pixel_data
+        ):
+            return 0.0
+        return float(
+            primitive(
+                threshold_primitives(),
+                pixel_data.astype(np.float32, copy=False),
+            )
+        )
+
+    return _compute
 
 
-class MinimumImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.MINIMUM
-    primitive = lambda primitives, values: primitives.minimum_threshold(values)
+class ImageQualityThresholdMethod(Enum):
+    """Threshold algorithms exposed by MeasureImageQuality settings."""
 
+    _feature_field_name: str
+    _threshold_fn: _ImageQualityThresholdFn
 
-class MeanImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.MEAN
-    primitive = lambda primitives, values: primitives.mean_threshold(values)
+    def __new__(
+        cls,
+        value: str,
+        feature_field_name: str,
+        threshold_fn: _ImageQualityThresholdFn,
+    ) -> ImageQualityThresholdMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._feature_field_name = feature_field_name
+        member._threshold_fn = threshold_fn
+        return member
 
+    OTSU = ("otsu", "threshold_otsu", _otsu_image_quality_threshold)
+    LI = (
+        "li",
+        "threshold_li",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.li_threshold(values)
+        ),
+    )
+    TRIANGLE = (
+        "triangle",
+        "threshold_triangle",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.triangle_threshold(values)
+        ),
+    )
+    ISODATA = (
+        "isodata",
+        "threshold_isodata",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.isodata_threshold(values)
+        ),
+    )
+    MINIMUM = (
+        "minimum",
+        "threshold_minimum",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.minimum_threshold(values)
+        ),
+    )
+    MEAN = (
+        "mean",
+        "threshold_mean",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.mean_threshold(values)
+        ),
+    )
+    YEN = (
+        "yen",
+        "threshold_yen",
+        _primitive_image_quality_threshold(
+            lambda primitives, values: primitives.yen_threshold(values)
+        ),
+    )
 
-class YenImageQualityThresholdStrategy(PrimitiveImageQualityThresholdStrategy):
-    method = ImageQualityThresholdMethod.YEN
-    primitive = lambda primitives, values: primitives.yen_threshold(values)
+    @property
+    def feature_field_name(self) -> str:
+        """Return the field-derived native threshold feature member."""
+        return self._feature_field_name
+
+    def descriptor_scale(
+        self,
+        *,
+        otsu_class_count: CellProfilerOtsuMethod,
+        otsu_objective: ImageQualityOtsuObjective,
+        assign_middle_to_foreground: CellProfilerThresholdAssignment,
+    ) -> str | None:
+        """Return the exact native descriptor for this threshold configuration."""
+        if self is not ImageQualityThresholdMethod.OTSU:
+            return None
+        class_token = (
+            "2"
+            if otsu_class_count.is_two_class
+            else (
+                "3F"
+                if assign_middle_to_foreground
+                is CellProfilerThresholdAssignment.FOREGROUND
+                else "3B"
+            )
+        )
+        return f"{class_token}{otsu_objective.descriptor_token}"
+
+    def threshold(
+        self,
+        pixel_data: np.ndarray,
+        *,
+        otsu_class_count: CellProfilerOtsuMethod,
+        otsu_objective: ImageQualityOtsuObjective,
+        assign_middle_to_foreground: CellProfilerThresholdAssignment,
+    ) -> float:
+        """Return the requested threshold for this MeasureImageQuality method."""
+        return self._threshold_fn(
+            pixel_data,
+            otsu_class_count,
+            otsu_objective,
+            assign_middle_to_foreground,
+        )
 
 
 def image_quality_threshold(
@@ -307,17 +331,10 @@ def image_quality_threshold(
     ),
 ) -> float:
     """Calculate an automatic threshold using a MeasureImageQuality method."""
-    if method is not ImageQualityThresholdMethod.OTSU and (
-        pixel_data.size == 0 or not image_quality_has_multiple_unique_values(pixel_data)
-    ):
-        return 0.0
-    values = pixel_data.astype(np.float32, copy=False)
-    return ImageQualityThresholdStrategy.for_method(method).threshold(
-        ImageQualityThresholdRequest(
-            values=values,
-            object_fraction=float(object_fraction),
-            otsu_class_count=otsu_class_count,
-            otsu_objective=otsu_objective,
-            assign_middle_to_foreground=assign_middle_to_foreground,
-        )
+    del object_fraction
+    return method.threshold(
+        pixel_data,
+        otsu_class_count=otsu_class_count,
+        otsu_objective=otsu_objective,
+        assign_middle_to_foreground=assign_middle_to_foreground,
     )

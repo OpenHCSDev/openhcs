@@ -17,8 +17,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
     CellProfilerVarianceMethod,
-    RobustBackgroundCenterStrategy,
-    RobustBackgroundSpreadStrategy,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 
@@ -141,12 +139,8 @@ class RobustBackgroundThresholdSettings:
         low_chop = int(round(flat.size * self.lower_outlier_fraction))
         high_chop = flat.size - int(round(flat.size * self.upper_outlier_fraction))
         trimmed = flat if low_chop == 0 else flat[low_chop:high_chop]
-        center = RobustBackgroundCenterStrategy.for_enum_member(
-            self.averaging_method
-        ).center(trimmed)
-        spread = RobustBackgroundSpreadStrategy.for_enum_member(
-            self.variance_method
-        ).spread(trimmed)
+        center = self.averaging_method.center(trimmed)
+        spread = self.variance_method.spread(trimmed)
         return float(center + spread * self.number_of_deviations)
 
 

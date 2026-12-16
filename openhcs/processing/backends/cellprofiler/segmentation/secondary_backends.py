@@ -1,22 +1,16 @@
 from __future__ import annotations
 
-import dataclasses
-from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from abc import abstractmethod
 from dataclasses import dataclass
-from enum import Enum
-from typing import Callable, ClassVar, TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import RegisteredLeafClassSpec
 
 from arraybridge.types import MemoryType
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
-    MethodKeyedStrategy,
     NativeNumpyBackend,
     NumbaNumpyBackend,
     NumbaNumpyDefaultBackend,
@@ -27,23 +21,7 @@ from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba 
     _nearest_label_expansion_numba,
     _propagate_labels_and_distances_numba,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitive_backends import (
-    ThresholdPrimitiveBackendStrategy,
-    threshold_primitives,
-)
 from scipy.ndimage import distance_transform_edt
-
-ClassNamespaceValue: TypeAlias = (
-    str
-    | bool
-    | type
-    | staticmethod
-    | classmethod
-    | property
-    | Callable[..., float | str | None]
-    | Enum
-    | None
-)
 
 
 @dataclass(frozen=True)
@@ -294,74 +272,3 @@ def secondary_propagation_backend(
     return SecondaryPropagationBackendStrategy.for_memory_type(
         MemoryType.NUMPY, backend_provider=backend_provider
     )
-
-
-class ThresholdMethod(Enum):
-    OTSU = "otsu"
-    LI = "li"
-    MINIMUM = "minimum"
-    TRIANGLE = "triangle"
-
-
-class ThresholdCalculator(
-    MethodKeyedStrategy[ThresholdMethod], ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Threshold strategy for one closed CellProfiler threshold method."""
-
-    primitive: ClassVar[
-        Callable[[ThresholdPrimitiveBackendStrategy, np.ndarray], float]
-    ]
-
-    def calculate(self, image: np.ndarray) -> float:
-        """Calculate a threshold value for a normalized intensity image."""
-        return type(self).primitive(threshold_primitives(), image)
-
-
-@dataclass(frozen=True)
-class ThresholdCalculatorDeclaration(RegisteredLeafClassSpec):
-    """Typed declaration for metadata-only secondary threshold calculators."""
-
-    method: ThresholdMethod
-    primitive: Callable[[ThresholdPrimitiveBackendStrategy, np.ndarray], float]
-    base_type: ClassVar[type[ThresholdCalculator]] = ThresholdCalculator
-
-    @property
-    def class_name(self) -> str:
-        method_name = "".join((part.title() for part in self.method.name.split("_")))
-        return f"{method_name}ThresholdCalculator"
-
-    def class_attributes(self) -> Mapping[str, ClassNamespaceValue]:
-        primitive = self.primitive
-
-        def concrete_primitive(
-            backend: ThresholdPrimitiveBackendStrategy, image: np.ndarray
-        ) -> float:
-            return primitive(backend, image)
-
-        return {
-            f.name: (
-                staticmethod(concrete_primitive) if f.name == "primitive"
-                else getattr(self, f.name)
-            )
-            for f in dataclasses.fields(self)
-        }
-
-
-THRESHOLD_CALCULATOR_DECLARATIONS = (
-    ThresholdCalculatorDeclaration(
-        ThresholdMethod.OTSU, ThresholdPrimitiveBackendStrategy.otsu_threshold
-    ),
-    ThresholdCalculatorDeclaration(
-        ThresholdMethod.LI, ThresholdPrimitiveBackendStrategy.li_threshold
-    ),
-    ThresholdCalculatorDeclaration(
-        ThresholdMethod.MINIMUM, ThresholdPrimitiveBackendStrategy.minimum_threshold
-    ),
-    ThresholdCalculatorDeclaration(
-        ThresholdMethod.TRIANGLE, ThresholdPrimitiveBackendStrategy.triangle_threshold
-    ),
-)
-
-for threshold_calculator_declaration in THRESHOLD_CALCULATOR_DECLARATIONS:
-    threshold_calculator_declaration.declare_in(globals())

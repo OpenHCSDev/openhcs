@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import math
-from abc import ABC, abstractmethod
+from collections.abc import Callable
 from enum import Enum
-from typing import ClassVar
 
 import numpy as np
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementScalarLiteral
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.util.numba_runtime import njit
-from metaclass_registry import AutoRegisterMeta
-from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
@@ -50,12 +47,48 @@ class CellProfilerThresholdAssignment(Enum):
     BACKGROUND = "Background"
 
 
+def _robust_background_mean(values: np.ndarray) -> float:
+    return float(np.mean(values))
+
+
+def _robust_background_median(values: np.ndarray) -> float:
+    return float(np.median(values))
+
+
+def _robust_background_mode(values: np.ndarray) -> float:
+    return float(threshold_primitives().binned_mode(values))
+
+
+def _robust_background_std(values: np.ndarray) -> float:
+    return float(np.std(values))
+
+
+def _robust_background_mad(values: np.ndarray) -> float:
+    return float(threshold_primitives().mad(values))
+
+
 class CellProfilerAveragingMethod(Enum):
     """Closed CP robust-background center estimators."""
 
-    MEAN = "Mean"
-    MEDIAN = "Median"
-    MODE = "Mode"
+    _center_fn: Callable[[np.ndarray], float]
+
+    def __new__(
+        cls,
+        value: str,
+        center_fn: Callable[[np.ndarray], float],
+    ) -> CellProfilerAveragingMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._center_fn = center_fn
+        return member
+
+    MEAN = ("Mean", _robust_background_mean)
+    MEDIAN = ("Median", _robust_background_median)
+    MODE = ("Mode", _robust_background_mode)
+
+    def center(self, values: np.ndarray) -> float:
+        """Return the robust-background center for trimmed values."""
+        return float(self._center_fn(values))
 
 
 class CellProfilerOtsuMethod(Enum):
@@ -76,66 +109,24 @@ class CellProfilerOtsuMethod(Enum):
 class CellProfilerVarianceMethod(Enum):
     """Closed CP robust-background spread estimators."""
 
-    STANDARD_DEVIATION = "Standard deviation"
-    MEDIAN_ABSOLUTE_DEVIATION = "Median absolute deviation"
+    _spread_fn: Callable[[np.ndarray], float]
 
+    def __new__(
+        cls,
+        value: str,
+        spread_fn: Callable[[np.ndarray], float],
+    ) -> CellProfilerVarianceMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._spread_fn = spread_fn
+        return member
 
-class RobustBackgroundCenterStrategy(
-    EnumKeyedStrategyMixin[CellProfilerAveragingMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal center estimator for CP robust-background thresholding."""
+    STANDARD_DEVIATION = ("Standard deviation", _robust_background_std)
+    MEDIAN_ABSOLUTE_DEVIATION = ("Median absolute deviation", _robust_background_mad)
 
-    __registry_key__ = "averaging_method_label"
-    __enum_member_attr__ = "averaging_method"
-    averaging_method: ClassVar[CellProfilerAveragingMethod | None] = None
-    averaging_method_label: ClassVar[str | None] = None
-
-    def center(self, values: np.ndarray) -> float:
-        """Return the robust-background center for trimmed values."""
-        return float(type(self)._center(values))
-
-    @staticmethod
-    @abstractmethod
-    def _center(values: np.ndarray) -> float:
-        """Return the strategy-specific center estimate."""
-
-
-class MeanRobustBackgroundCenterStrategy(RobustBackgroundCenterStrategy):
-    averaging_method = CellProfilerAveragingMethod.MEAN
-
-    @staticmethod
-    def _center(values: np.ndarray) -> float:
-        return float(np.mean(values))
-
-
-class MedianRobustBackgroundCenterStrategy(RobustBackgroundCenterStrategy):
-    averaging_method = CellProfilerAveragingMethod.MEDIAN
-
-    @staticmethod
-    def _center(values: np.ndarray) -> float:
-        return float(np.median(values))
-
-
-class RobustBackgroundSpreadStrategy(
-    EnumKeyedStrategyMixin[CellProfilerVarianceMethod], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal spread estimator for CP robust-background thresholding."""
-
-    __registry_key__ = "variance_method_label"
-    __enum_member_attr__ = "variance_method"
-    variance_method: ClassVar[CellProfilerVarianceMethod | None] = None
-    variance_method_label: ClassVar[str | None] = None
-
-    @abstractmethod
     def spread(self, values: np.ndarray) -> float:
         """Return the robust-background spread for trimmed values."""
-
-
-class StandardDeviationRobustBackgroundSpreadStrategy(RobustBackgroundSpreadStrategy):
-    variance_method = CellProfilerVarianceMethod.STANDARD_DEVIATION
-
-    def spread(self, values: np.ndarray) -> float:
-        return float(np.std(values))
+        return float(self._spread_fn(values))
 
 
 def normalize_cellprofiler_image(image: RuntimeArrayData) -> np.ndarray:
@@ -220,23 +211,6 @@ class _ThresholdEmbeddedMaskRuntimeParameter(OptionalArrayRuntimeParameter):
     """Mask projected from the primary image payload when one is present."""
 
     parameter_name = "mask"
-
-
-class ModeRobustBackgroundCenterStrategy(RobustBackgroundCenterStrategy):
-    averaging_method = CellProfilerAveragingMethod.MODE
-
-    @staticmethod
-    def _center(values: np.ndarray) -> float:
-        return float(threshold_primitives().binned_mode(values))
-
-
-class MedianAbsoluteDeviationRobustBackgroundSpreadStrategy(
-    RobustBackgroundSpreadStrategy
-):
-    variance_method = CellProfilerVarianceMethod.MEDIAN_ABSOLUTE_DEVIATION
-
-    def spread(self, values: np.ndarray) -> float:
-        return float(threshold_primitives().mad(values))
 
 
 def _numpy_threshold_weighted_variance(
