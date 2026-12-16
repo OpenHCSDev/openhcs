@@ -11,7 +11,9 @@ import networkx as nx
 from openhcs.processing.backends.pos_gen.ashlar_edge_aligner import ArrayEdgeAligner
 from openhcs.processing.backends.pos_gen.ashlar_registration_core import (
     Intersection,
-    nccw_error_from_correlation,
+    _get_window as _build_hann_window,
+    _has_valid_2d_pair,
+    ashlar_nccw_for_backend,
 )
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 from arraypipe.util.import_utils import optional_import_placeholder
@@ -37,76 +39,40 @@ def _get_window(shape):
     """Build a 2D Hann window (from Ashlar utils.get_window) on GPU."""
     if not cp:
         raise ImportError("CuPy is required for GPU window functions")
-    # Build a 2D Hann window by taking the outer product of two 1-D windows.
-    wy = cp.hanning(shape[0]).astype(cp.float32)
-    wx = cp.hanning(shape[1]).astype(cp.float32)
-    window = cp.outer(wy, wx)
-    return window
+    return _build_hann_window(shape, xp=cp)
 
 
 def ashlar_register_gpu(img1, img2, upsample=10):
-    """
-    GPU register function using cuCIM - matches CPU version with windowing only.
-
-    This uses cuCIM's phase_cross_correlation which is the GPU equivalent
-    of skimage.registration.phase_cross_correlation used in the CPU version.
-    No whitening filter - just windowing like the CPU version.
-
-    Args:
-        img1, img2: Input images
-        upsample: Upsampling factor for phase correlation
-    """
+    """GPU register function using cuCIM - matches CPU version with windowing only."""
     import cucim.skimage.registration
 
-    # Input validation (same as CPU version)
-    if img1 is None or img2 is None:
+    if not _has_valid_2d_pair(img1, img2):
         return cp.array([0.0, 0.0]), cp.inf
 
-    if img1.size == 0 or img2.size == 0:
-        return cp.array([0.0, 0.0]), cp.inf
-
-    if img1.shape != img2.shape:
-        return cp.array([0.0, 0.0]), cp.inf
-
-    if len(img1.shape) != 2:
-        return cp.array([0.0, 0.0]), cp.inf
-
-    if img1.shape[0] < 1 or img1.shape[1] < 1:
-        return cp.array([0.0, 0.0]), cp.inf
-
-    # Convert to CuPy arrays
     if not isinstance(img1, cp.ndarray):
         img1 = cp.asarray(img1)
     if not isinstance(img2, cp.ndarray):
         img2 = cp.asarray(img2)
 
-    # Convert to float32 and apply windowing (matches CPU version)
-    img1w = img1.astype(cp.float32) * _get_window(img1.shape)
-    img2w = img2.astype(cp.float32) * _get_window(img2.shape)
+    window = _get_window(img1.shape)
+    img1w = img1.astype(cp.float32) * window
+    img2w = img2.astype(cp.float32) * window
 
-    # Use cuCIM's phase cross correlation (GPU equivalent of skimage)
     try:
-        shift, error, phase_diff = cucim.skimage.registration.phase_cross_correlation(
+        shift, error, _phase_diff = cucim.skimage.registration.phase_cross_correlation(
             img1w, img2w, upsample_factor=upsample
         )
-
-        # Convert to numpy for consistency with CPU version
         shift = cp.asnumpy(shift)
         error = float(error)
-
-        # Only log high errors to avoid spam
-        if error > 1.0:  # High error threshold for Ashlar
+        if error > 1.0:
             logger.warning(
-                f"Ashlar GPU: HIGH CORRELATION ERROR - Error={error:.4f}, Shift=({shift[0]:.2f}, {shift[1]:.2f})"
+                "Ashlar GPU: HIGH CORRELATION ERROR - Error=%.4f, Shift=(%.2f, %.2f)",
+                error,
+                shift[0],
+                shift[1],
             )
-            logger.warning(
-                "  This indicates poor overlap or image quality between tiles"
-            )
-
     except Exception as e:
-        # Fallback if correlation fails
-        logger.error(f"Ashlar GPU: CORRELATION FAILED - Exception: {e}")
-        logger.error("  Returning infinite error")
+        logger.error("Ashlar GPU: CORRELATION FAILED - Exception: %s", e)
         shift = cp.array([0.0, 0.0])
         error = cp.inf
 
@@ -114,26 +80,9 @@ def ashlar_register_gpu(img1, img2, upsample=10):
 
 
 def ashlar_nccw_no_preprocessing_gpu(img1, img2):
-    """
-    GPU nccw function - faithful to Ashlar but with better numerical stability.
-
-    This matches the CPU version but with improved precision handling for GPU.
-    """
-    # Convert to CuPy arrays and float32 (equivalent to what whiten() does)
-    if not isinstance(img1, cp.ndarray):
-        img1 = cp.asarray(img1)
-    if not isinstance(img2, cp.ndarray):
-        img2 = cp.asarray(img2)
-
-    img1w = img1.astype(cp.float32)
-    img2w = img2.astype(cp.float32)
-
-    correlation = float(cp.abs(cp.sum(img1w * img2w)))
-    total_amplitude = float(cp.linalg.norm(img1w) * cp.linalg.norm(img2w))
-    return nccw_error_from_correlation(
-        correlation,
-        total_amplitude,
-        backend_label="GPU",
+    """GPU nccw function - faithful to Ashlar but with better numerical stability."""
+    return ashlar_nccw_for_backend(
+        img1, img2, xp=cp, backend_label="GPU", validate_pair=False
     )
 
 

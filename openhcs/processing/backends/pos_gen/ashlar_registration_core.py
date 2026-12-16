@@ -74,13 +74,11 @@ class Intersection:
         self.offset_diff_frac = offset_diff - xp.round(offset_diff)
 
 
-def _get_window(shape):
-    """Build a 2D Hann window (from Ashlar utils.get_window)."""
-    # Build a 2D Hann window by taking the outer product of two 1-D windows.
-    wy = np.hanning(shape[0]).astype(np.float32)
-    wx = np.hanning(shape[1]).astype(np.float32)
-    window = np.outer(wy, wx)
-    return window
+def _get_window(shape, *, xp=np):
+    """Build a 2D Hann window (from Ashlar utils.get_window) on ``xp``."""
+    wy = xp.hanning(shape[0]).astype(xp.float32)
+    wx = xp.hanning(shape[1]).astype(xp.float32)
+    return xp.outer(wy, wx)
 
 
 def _has_valid_2d_pair(img1, img2) -> bool:
@@ -202,6 +200,32 @@ def ashlar_register_no_preprocessing(img1, img2, upsample=10):
     return shift, error
 
 
+def ashlar_nccw_for_backend(
+    img1,
+    img2,
+    *,
+    xp,
+    backend_label: str,
+    validate_pair: bool = True,
+) -> float:
+    """Compute Ashlar NCCW error on array module ``xp``."""
+    if validate_pair and not _has_valid_2d_pair(img1, img2):
+        return float("inf")
+    if not isinstance(img1, xp.ndarray):
+        img1 = xp.asarray(img1)
+    if not isinstance(img2, xp.ndarray):
+        img2 = xp.asarray(img2)
+    img1w = img1.astype(xp.float32)
+    img2w = img2.astype(xp.float32)
+    correlation = float(xp.abs(xp.sum(img1w * img2w)))
+    total_amplitude = float(xp.linalg.norm(img1w) * xp.linalg.norm(img2w))
+    return nccw_error_from_correlation(
+        correlation,
+        total_amplitude,
+        backend_label=backend_label,
+    )
+
+
 def ashlar_nccw_no_preprocessing(img1, img2):
     """
     Robust Ashlar nccw function with comprehensive input validation.
@@ -209,19 +233,7 @@ def ashlar_nccw_no_preprocessing(img1, img2):
     This is based on ashlar.utils.nccw() but adds validation to handle
     edge cases that can occur with real microscopy data.
     """
-    if not _has_valid_2d_pair(img1, img2):
-        return np.inf
-
-    img1w = img1.astype(np.float32)
-    img2w = img2.astype(np.float32)
-
-    correlation = float(np.abs(np.sum(img1w * img2w)))
-    total_amplitude = float(np.linalg.norm(img1w) * np.linalg.norm(img2w))
-    return nccw_error_from_correlation(
-        correlation,
-        total_amplitude,
-        backend_label="CPU",
-    )
+    return ashlar_nccw_for_backend(img1, img2, xp=np, backend_label="CPU")
 
 
 def ashlar_crop(img, offset, shape):

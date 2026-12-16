@@ -1,259 +1,146 @@
+"""CuPy low-rank SVD helpers and CPU OOM fallback for BaSiC flatfield correction."""
 from __future__ import annotations
 
+import gc
 import logging
 from typing import Any
+
+import numpy as np
+from arraypipe.util.import_utils import optional_import_placeholder
 
 from openhcs.processing.backends.enhance.basic_processor_numpy import (
     basic_flatfield_correction_numpy,
 )
-from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMode
-from arraypipe.util.import_utils import optional_import_placeholder
+from openhcs.processing.backends.enhance.flatfield import (
+    FlatfieldCorrectionMode,
+    run_low_rank_flatfield_correction,
+)
 
 cp = optional_import_placeholder("cupy")
 logger = logging.getLogger(__name__)
 
 
+def _cupy_oom_errors() -> tuple[type[BaseException], ...]:
+    """Return CuPy memory/solver exception types for OOM fallback handling."""
+    return (
+        cp.cuda.memory.OutOfMemoryError,
+        cp.cuda.runtime.CUDARuntimeError,
+        cp.cuda.cusolver.CUSOLVERError,
+        cp.cuda.cublas.CUBLASError,
+    )
+
+
+def _free_cupy_memory_pools(*, collect_gc: bool = False, log_free: bool = False) -> None:
+    """Release cached CuPy memory pools and synchronize device allocations."""
+    try:
+        cp.get_default_memory_pool().free_all_blocks()
+        cp.get_default_pinned_memory_pool().free_all_blocks()
+        cp.cuda.runtime.deviceSynchronize()
+        if collect_gc:
+            gc.collect()
+        if log_free:
+            free_after_cleanup, total = cp.cuda.runtime.memGetInfo()
+            logger.info(
+                "CPU fallback cleanup: %.2fGB free of %.2fGB total",
+                free_after_cleanup / 1e9,
+                total / 1e9,
+            )
+    except Exception as cleanup_error:
+        logger.warning("GPU cleanup warning: %s", cleanup_error)
+
+
 def _validate_cupy_array(array: Any, name: str = "input") -> None:
-    """
-    Validate that the input is a CuPy array.
-
-    Args:
-        array: Array to validate
-        name: Name of the array for error messages
-
-    Raises:
-        ImportError: If CuPy is not available
-        TypeError: If the array is not a CuPy array
-        ValueError: If the array doesn't support DLPack
-    """
-    # The compiler will ensure this function is only called when CuPy is available
-    # No need to check for CuPy availability here
-
+    """Validate that the input is a CuPy array supporting DLPack."""
     if not isinstance(array, cp.ndarray):
         raise TypeError(
             f"{name} must be a CuPy array, got {type(array)}. "
-            f"No automatic conversion is performed to maintain explicit contracts. "
-            f"Use DLPack for zero-copy GPU-to-GPU transfers."
+            "No automatic conversion is performed to maintain explicit contracts. "
+            "Use DLPack for zero-copy GPU-to-GPU transfers."
         )
-
-    # Ensure the array supports DLPack
     if not hasattr(array, "__dlpack__"):
         raise ValueError(
             f"{name} does not support DLPack protocol. "
-            f"DLPack is required for GPU memory conversions."
+            "DLPack is required for GPU memory conversions."
         )
 
 
 def _low_rank_approximation(
     matrix: cp.ndarray, rank: int = 3, max_memory_gb: float = 1.0
 ) -> cp.ndarray:
-    """
-    Compute a low-rank approximation of a matrix using SVD with memory optimization.
-
-    Args:
-        matrix: Input matrix to approximate
-        rank: Target rank for the approximation
-        max_memory_gb: Maximum memory to use for SVD (in GB)
-
-    Returns:
-        Low-rank approximation of the input matrix
-    """
-    # Estimate memory usage for SVD
-    matrix_size_gb = matrix.nbytes / (1024**3)
-    svd_memory_estimate = matrix_size_gb * 3  # U, s, Vh matrices
-
+    """Compute a low-rank approximation of a CuPy matrix with chunked SVD fallback."""
+    svd_memory_estimate = (matrix.nbytes / (1024**3)) * 3
     if svd_memory_estimate > max_memory_gb:
-        # Use chunked processing for large matrices
         logger.info(
-            f"🔧 MEMORY OPTIMIZATION: Matrix too large ({svd_memory_estimate:.2f}GB > {max_memory_gb}GB), using chunked SVD"
+            "Matrix too large (%.2fGB > %.2fGB), using chunked SVD",
+            svd_memory_estimate,
+            max_memory_gb,
         )
         return _chunked_low_rank_approximation(matrix, rank, max_memory_gb)
-    else:
-        # Use standard SVD for smaller matrices
-        try:
-            # Perform SVD using CuPy's built-in linalg
-            U, s, Vh = cp.linalg.svd(matrix, full_matrices=False)
 
-            # Truncate to the specified rank
-            s[rank:] = 0
-
-            # Reconstruct the low-rank matrix
-            low_rank = (U * s) @ Vh
-
-            return low_rank
-        # except (cp.cuda.memory.OutOfMemoryError, cp.cuda.cuda.CUDAError):
-        except (
-            cp.cuda.memory.OutOfMemoryError,
-            cp.cuda.runtime.CUDARuntimeError,
-            cp.cuda.cusolver.CUSOLVERError,
-            cp.cuda.cublas.CUBLASError,
-        ):
-            # Fallback to chunked processing if standard SVD fails
-            logger.warning(
-                "🔧 MEMORY OPTIMIZATION: Standard SVD failed, falling back to chunked processing"
-            )
-            return _chunked_low_rank_approximation(matrix, rank, max_memory_gb)
+    try:
+        u_mat, singular_values, vh_mat = cp.linalg.svd(matrix, full_matrices=False)
+        singular_values[rank:] = 0
+        return (u_mat * singular_values) @ vh_mat
+    except _cupy_oom_errors():
+        logger.warning("Standard GPU SVD failed, falling back to chunked processing")
+        return _chunked_low_rank_approximation(matrix, rank, max_memory_gb)
 
 
 def _chunked_low_rank_approximation(
     matrix: cp.ndarray, rank: int, max_memory_gb: float
 ) -> cp.ndarray:
-    """
-    Compute low-rank approximation using adaptive dynamic chunking.
-
-    Automatically adjusts chunk sizes based on available GPU memory and allocation
-    success/failure patterns for optimal performance.
-
-    Args:
-        matrix: Input matrix to approximate (Z, Y*X)
-        rank: Target rank for the approximation
-        max_memory_gb: Maximum memory to use per chunk (fallback limit)
-
-    Returns:
-        Low-rank approximation of the input matrix
-    """
-    Z, YX = matrix.shape
-
-    # 🔧 ADAPTIVE CHUNKING: Query available GPU memory for dynamic sizing
+    """Compute low-rank approximation using adaptive dynamic column chunking."""
+    num_slices, num_pixels = matrix.shape
     try:
-        free_memory, total_memory = cp.cuda.runtime.memGetInfo()
+        free_memory, _total_memory = cp.cuda.runtime.memGetInfo()
         available_gb = free_memory / (1024**3)
-        logger.debug(f"🔧 ADAPTIVE CHUNKING: {available_gb:.2f}GB free GPU memory")
     except Exception:
-        # Fallback to conservative estimate if memory query fails
         available_gb = max_memory_gb * 0.5
-        logger.debug(
-            f"🔧 ADAPTIVE CHUNKING: Memory query failed, using conservative {available_gb:.2f}GB"
-        )
 
-    # Calculate initial chunk size based on available memory
-    bytes_per_element = matrix.dtype.itemsize
-    svd_overhead = 8  # Conservative estimate for SVD workspace requirements
-
-    # Use 10% of available memory for initial chunk size
     usable_memory_gb = min(available_gb * 0.1, max_memory_gb)
     max_elements_per_chunk = int(
-        (usable_memory_gb * 1024**3) / (bytes_per_element * svd_overhead)
+        (usable_memory_gb * 1024**3) / (matrix.dtype.itemsize * 8)
     )
-    initial_chunk_size = min(YX, max_elements_per_chunk // Z)
-
-    # Enforce reasonable bounds
+    initial_chunk_size = min(num_pixels, max_elements_per_chunk // num_slices)
     min_chunk_size = 100
-    max_chunk_size = YX // 4  # Don't make chunks larger than 25% of total
+    max_chunk_size = num_pixels // 4
     current_chunk_size = max(min_chunk_size, min(initial_chunk_size, max_chunk_size))
 
-    logger.debug(
-        f"🔧 ADAPTIVE CHUNKING: Starting with chunk size {current_chunk_size:,} (of {YX:,} total)"
-    )
-
-    # Adaptive feedback variables
     success_count = 0
     low_rank_chunks = []
     current_pos = 0
+    oom_errors = _cupy_oom_errors()
 
-    # Process matrix with adaptive chunking
-    while current_pos < YX:
-        end_pos = min(current_pos + current_chunk_size, YX)
+    while current_pos < num_pixels:
+        end_pos = min(current_pos + current_chunk_size, num_pixels)
         chunk = matrix[:, current_pos:end_pos]
-
         try:
-            # Try to process this chunk on GPU
-            U, s, Vh = cp.linalg.svd(chunk, full_matrices=False)
-
-            # Truncate to the specified rank
-            s_truncated = s.copy()
+            u_mat, singular_values, vh_mat = cp.linalg.svd(chunk, full_matrices=False)
+            s_truncated = singular_values.copy()
             s_truncated[rank:] = 0
-
-            # Reconstruct the low-rank chunk
-            low_rank_chunk = (U * s_truncated) @ Vh
-            low_rank_chunks.append(low_rank_chunk)
-
-            # 🔧 SUCCESS: Move to next chunk and track success
+            low_rank_chunks.append((u_mat * s_truncated) @ vh_mat)
             current_pos = end_pos
             success_count += 1
-
-            # Grow chunk size after 3 consecutive successes
             if success_count >= 3:
-                old_size = current_chunk_size
                 current_chunk_size = min(int(current_chunk_size * 1.5), max_chunk_size)
-                if current_chunk_size > old_size:
-                    logger.debug(
-                        f"🔧 ADAPTIVE CHUNKING: Growing chunk size {old_size:,} → {current_chunk_size:,}"
-                    )
                 success_count = 0
-
-        except (
-            cp.cuda.memory.OutOfMemoryError,
-            cp.cuda.runtime.CUDARuntimeError,
-            cp.cuda.cusolver.CUSOLVERError,
-            cp.cuda.cublas.CUBLASError,
-        ):
-            # 🔧 FAILURE: Shrink chunk size and retry
+        except oom_errors:
             old_size = current_chunk_size
             current_chunk_size = max(int(current_chunk_size * 0.5), min_chunk_size)
             success_count = 0
-
             if current_chunk_size < old_size:
-                logger.info(
-                    f"🔧 ADAPTIVE CHUNKING: OOM, shrinking chunk size {old_size:,} → {current_chunk_size:,}"
-                )
-                # Don't advance position, retry with smaller chunk
                 continue
-            else:
-                # Chunk size can't be reduced further, fallback to CPU for this chunk
-                logger.warning(
-                    f"🔧 ADAPTIVE CHUNKING: Minimum chunk size reached, using CPU for chunk {current_pos}:{end_pos}"
-                )
+            try:
+                chunk_cpu = chunk.get()
+                u_cpu, s_cpu, vh_cpu = np.linalg.svd(chunk_cpu, full_matrices=False)
+                s_cpu[rank:] = 0
+                low_rank_chunks.append(cp.asarray((u_cpu * s_cpu) @ vh_cpu))
+            except Exception as cpu_error:
+                logger.error("Adaptive chunking CPU fallback failed: %s", cpu_error)
+                low_rank_chunks.append(chunk.copy())
+            current_pos = end_pos
 
-                try:
-                    # Process on CPU
-                    chunk_cpu = chunk.get()
-                    import numpy as np
-
-                    U_cpu, s_cpu, Vh_cpu = np.linalg.svd(chunk_cpu, full_matrices=False)
-                    s_cpu[rank:] = 0
-                    low_rank_chunk_cpu = (U_cpu * s_cpu) @ Vh_cpu
-                    low_rank_chunk = cp.asarray(low_rank_chunk_cpu)
-                    low_rank_chunks.append(low_rank_chunk)
-
-                    logger.debug(
-                        "🔧 ADAPTIVE CHUNKING: Successfully processed chunk on CPU"
-                    )
-                    current_pos = end_pos
-
-                except Exception as cpu_error:
-                    logger.error(
-                        f"🔧 ADAPTIVE CHUNKING: CPU fallback failed: {cpu_error}"
-                    )
-                    # Last resort: use identity (no correction for this chunk)
-                    logger.warning(
-                        f"🔧 ADAPTIVE CHUNKING: Using identity matrix for chunk {current_pos}:{end_pos}"
-                    )
-                    low_rank_chunk = chunk.copy()
-                    low_rank_chunks.append(low_rank_chunk)
-                    current_pos = end_pos
-
-    # Concatenate all processed chunks
-    low_rank = cp.concatenate(low_rank_chunks, axis=1)
-
-    logger.debug(
-        f"🔧 ADAPTIVE CHUNKING: Completed processing {len(low_rank_chunks)} chunks"
-    )
-    return low_rank
-
-
-def _soft_threshold(matrix: cp.ndarray, threshold: float) -> cp.ndarray:
-    """
-    Apply soft thresholding (shrinkage operator) to a matrix.
-
-    Args:
-        matrix: Input matrix
-        threshold: Threshold value for soft thresholding
-
-    Returns:
-        Soft-thresholded matrix
-    """
-    return cp.sign(matrix) * cp.maximum(cp.abs(matrix) - threshold, 0)
+    return cp.concatenate(low_rank_chunks, axis=1)
 
 
 def _gpu_flatfield_correction(
@@ -272,160 +159,37 @@ def _gpu_flatfield_correction(
     z: int,
     y: int,
     x: int,
-    orig_dtype,
 ) -> cp.ndarray:
     """GPU-based flatfield correction implementation."""
-
     if estimated_peak_memory > max_memory_gb * 2:
         logger.warning(
-            f"⚠️  Large image detected: {z}×{y}×{x} ({image_size_gb:.2f}GB). "
-            f"Estimated peak memory: {estimated_peak_memory:.2f}GB. "
-            f"Consider reducing image size or increasing max_memory_gb parameter."
+            "Large image detected: %dx%dx%d (%.2fGB). Estimated peak memory: %.2fGB.",
+            z,
+            y,
+            x,
+            image_size_gb,
+            estimated_peak_memory,
         )
-
-    logger.debug(
-        f"🔧 MEMORY INFO: Image size {z}×{y}×{x}, {image_size_gb:.2f}GB, "
-        f"max_memory_gb={max_memory_gb}, estimated peak={estimated_peak_memory:.2f}GB"
-    )
-
-    # Initialize variables to None for proper cleanup
-    image_float = None
-    D = None
-    L = None
-    S = None
-    L_stack = None
-    corrected = None
-
     try:
-        # Convert to float for processing
-        image_float = image.astype(cp.float32)
-
-        # Flatten each Z-slice into a row vector
-        # D has shape (Z, Y*X)
-        D = image_float.reshape(z, y * x)
-
-        # Initialize variables for alternating minimization
-        L = cp.zeros_like(D)  # Low-rank component (background/illumination)
-        S = cp.zeros_like(D)  # Sparse component (foreground/structures)
-
-        # Compute initial norm for convergence check
-        norm_D = cp.linalg.norm(D, "fro")
-
-        # Track convergence for early termination
-        prev_residual = float("inf")
-        stagnation_count = 0
-        max_stagnation = 5  # Stop if no improvement for 5 iterations
-
-        # Alternating minimization loop
-        for iteration in range(max_iters):
-            # Update low-rank component (L) with memory optimization
-            L = _low_rank_approximation(D - S, rank=rank, max_memory_gb=max_memory_gb)
-
-            # Apply regularization to L if needed
-            if lambda_lowrank > 0:
-                L = L * (1 - lambda_lowrank)
-
-            # Update sparse component (S)
-            S = _soft_threshold(D - L, lambda_sparse)
-
-            # Check convergence
-            residual = cp.linalg.norm(D - L - S, "fro") / norm_D
-            if verbose and (iteration % 10 == 0 or iteration == max_iters - 1):
-                logger.info(
-                    f"Iteration {iteration+1}/{max_iters}, residual: {residual:.6f}"
-                )
-
-            # Early termination conditions
-            if residual < tol:
-                if verbose:
-                    logger.info(
-                        f"Converged after {iteration+1} iterations (residual < {tol})"
-                    )
-                break
-
-            # Check for stagnation (no significant improvement)
-            improvement = prev_residual - residual
-            if improvement < tol * 0.1:  # Less than 10% of tolerance improvement
-                stagnation_count += 1
-                if stagnation_count >= max_stagnation:
-                    if verbose:
-                        logger.info(
-                            f"Early termination after {iteration+1} iterations (stagnation)"
-                        )
-                    break
-            else:
-                stagnation_count = 0  # Reset counter if we see improvement
-
-            prev_residual = residual
-
-        # Reshape the low-rank component back to 3D
-        L_stack = L.reshape(z, y, x)
-
-        # Apply correction
-        if correction_mode is FlatfieldCorrectionMode.DIVIDE:
-            # Add small epsilon to avoid division by zero
-            eps = 1e-6
-            corrected = image_float / (L_stack + eps)
-
-            # Normalize to preserve dynamic range
-            if normalize_output:
-                corrected *= cp.mean(L_stack)
-        else:  # subtract
-            corrected = image_float - L_stack
-
-            # Normalize to preserve dynamic range
-            if normalize_output:
-                corrected += cp.mean(L_stack)
-
-        # Clip to valid range and convert back to original dtype
-        if cp.issubdtype(orig_dtype, cp.integer):
-            max_val = cp.iinfo(orig_dtype).max
-            corrected = cp.clip(corrected, 0, max_val).astype(orig_dtype)
-        else:
-            corrected = cp.clip(corrected, 0, None).astype(orig_dtype)
-
-        return corrected
-
-    except (
-        cp.cuda.memory.OutOfMemoryError,
-        cp.cuda.runtime.CUDARuntimeError,
-        cp.cuda.cusolver.CUSOLVERError,
-        cp.cuda.cublas.CUBLASError,
-    ) as gpu_error:
-
-        # 🔧 CRITICAL: Clean up ALL intermediate variables before re-raising
-        logger.debug(
-            "🔧 GPU PROCESSING: Cleaning up intermediate variables after OOM..."
+        return run_low_rank_flatfield_correction(
+            image,
+            xp=cp,
+            low_rank_fn=lambda matrix, target_rank: _low_rank_approximation(
+                matrix, rank=target_rank, max_memory_gb=max_memory_gb
+            ),
+            max_iters=max_iters,
+            lambda_sparse=lambda_sparse,
+            lambda_lowrank=lambda_lowrank,
+            rank=rank,
+            tol=tol,
+            correction_mode=correction_mode,
+            normalize_output=normalize_output,
+            verbose=verbose,
+            max_stagnation=5,
         )
-        try:
-            # Delete all local intermediate variables
-            if "image_float" in locals() and image_float is not None:
-                del image_float
-            if "D" in locals() and D is not None:
-                del D
-            if "L" in locals() and L is not None:
-                del L
-            if "S" in locals() and S is not None:
-                del S
-            if "L_stack" in locals() and L_stack is not None:
-                del L_stack
-            if "corrected" in locals() and corrected is not None:
-                del corrected
-
-            # Force garbage collection
-            import gc
-
-            gc.collect()
-
-            logger.debug("🔧 GPU PROCESSING: Intermediate variables cleaned up")
-
-        except Exception as cleanup_error:
-            logger.warning(
-                f"🔧 GPU PROCESSING: Variable cleanup warning: {cleanup_error}"
-            )
-
-        # Re-raise the original GPU error for the outer exception handler
-        raise gpu_error
+    except _cupy_oom_errors():
+        gc.collect()
+        raise
 
 
 def _cpu_fallback_flatfield_correction(
@@ -440,62 +204,24 @@ def _cpu_fallback_flatfield_correction(
     verbose: bool,
 ) -> cp.ndarray:
     """CPU fallback for flatfield correction when GPU runs out of memory."""
-
     try:
-        # 🔧 AGGRESSIVE GPU CLEANUP: Free as much GPU memory as possible before CPU conversion
-        logger.info("🔧 CPU FALLBACK: Clearing GPU memory before CPU conversion...")
-        try:
-            cp.get_default_memory_pool().free_all_blocks()
-            cp.get_default_pinned_memory_pool().free_all_blocks()
-            cp.cuda.runtime.deviceSynchronize()
-        except (OSError, RuntimeError):
-            pass
-
-        # Convert CuPy array to NumPy in chunks to avoid large GPU allocation
-        logger.info("🔧 CPU FALLBACK: Converting CuPy array to NumPy in chunks...")
-        z, y, x = image.shape
-
-        # Convert slice by slice to minimize GPU memory usage
+        _free_cupy_memory_pools()
+        z, y, _x = image.shape
         image_cpu_slices = []
         for i in range(z):
             try:
-                slice_cpu = image[i].get()  # Convert one slice at a time
-                image_cpu_slices.append(slice_cpu)
-
-                # Clear GPU memory after each slice
-                if i % 10 == 0:  # Every 10 slices
+                image_cpu_slices.append(image[i].get())
+                if i % 10 == 0:
                     cp.get_default_memory_pool().free_all_blocks()
-
             except cp.cuda.memory.OutOfMemoryError:
-                # If even single slice fails, try smaller chunks
-                logger.warning(
-                    f"🔧 CPU FALLBACK: Slice {i} too large, converting in sub-chunks..."
-                )
+                chunk_size = max(1, y // 4)
                 slice_chunks = []
-                chunk_size = y // 4  # Quarter the slice
-
                 for start_y in range(0, y, chunk_size):
-                    end_y = min(start_y + chunk_size, y)
-                    chunk_cpu = image[i, start_y:end_y].get()
-                    slice_chunks.append(chunk_cpu)
+                    slice_chunks.append(image[i, start_y : min(start_y + chunk_size, y)].get())
                     cp.get_default_memory_pool().free_all_blocks()
-
-                # Reassemble slice on CPU
-                import numpy as np
-
-                slice_cpu = np.concatenate(slice_chunks, axis=0)
-                image_cpu_slices.append(slice_cpu)
-
-        # Reassemble full image on CPU
-        import numpy as np
+                image_cpu_slices.append(np.concatenate(slice_chunks, axis=0))
 
         image_cpu = np.stack(image_cpu_slices, axis=0)
-
-        logger.info(
-            f"🔧 CPU FALLBACK: Successfully converted to CPU, processing {image_cpu.shape} image"
-        )
-
-        # Process on CPU
         corrected_cpu = basic_flatfield_correction_numpy(
             image_cpu,
             max_iters=max_iters,
@@ -507,42 +233,10 @@ def _cpu_fallback_flatfield_correction(
             normalize_output=normalize_output,
             verbose=verbose,
         )
-
-        # 🔧 AGGRESSIVE GPU CLEANUP: Clear ALL intermediate data before converting result back
-        logger.info(
-            "🔧 CPU FALLBACK: Clearing all GPU memory before converting result back..."
-        )
-        try:
-            # Clear all GPU memory pools
-            cp.get_default_memory_pool().free_all_blocks()
-            cp.get_default_pinned_memory_pool().free_all_blocks()
-
-            # Force GPU synchronization and cleanup
-            cp.cuda.runtime.deviceSynchronize()
-
-            # Force garbage collection
-            import gc
-
-            gc.collect()
-
-            logger.debug(
-                "🔧 CPU FALLBACK: GPU memory cleared, converting result back to CuPy..."
-            )
-
-        except Exception as cleanup_error:
-            logger.warning(f"🔧 CPU FALLBACK: GPU cleanup warning: {cleanup_error}")
-
-        # Convert result back to CuPy (should now have enough memory)
-        logger.info("🔧 CPU FALLBACK: Converting result back to CuPy...")
-        corrected = cp.asarray(corrected_cpu)
-
-        logger.info(
-            "🔧 CPU FALLBACK: Successfully processed on CPU and converted back to GPU"
-        )
-        return corrected
-
+        _free_cupy_memory_pools(collect_gc=True)
+        return cp.asarray(corrected_cpu)
     except Exception as cpu_error:
-        logger.error(f"🔧 CPU FALLBACK: Failed to process on CPU: {cpu_error}")
+        logger.error("CPU fallback flatfield correction failed: %s", cpu_error)
         raise RuntimeError(
             f"Both GPU and CPU processing failed. GPU OOM, CPU error: {cpu_error}"
         ) from cpu_error

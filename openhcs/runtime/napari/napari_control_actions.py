@@ -22,7 +22,6 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerBatchMessageType,
     ViewerControlMessageType,
     ViewerControlReplyHeader,
-    ViewerControlReplyPayload,
     ViewerControlResponseField,
     ViewerDeclaredWireValue,
     ViewerImageColorControlOptions,
@@ -77,27 +76,14 @@ class NapariStateControlAction(NapariAppliedFrameControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        try:
-            viewer = server.require_viewer()
-        except RuntimeError as exc:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="state_ack",
-                    message=str(exc),
-                )
-            ).to_wire_mapping()
-
-        request = message.get(ViewerControlResponseField.PAYLOAD.value)
-        if not isinstance(request, ViewerStateControlOptions):
-            raise TypeError(
-                "Napari state control payload must be ViewerStateControlOptions."
-            )
-        return NapariViewerStateProjection(
-            server=server,
-            viewer=viewer,
-            request=request,
-        ).to_wire_mapping()
+        return self._handle_viewer_projection(
+            server,
+            message,
+            response_type="state_ack",
+            request_type=ViewerStateControlOptions,
+            type_error="Napari state control payload must be ViewerStateControlOptions.",
+            projection_cls=NapariViewerStateProjection,
+        )
 
 
 class NapariPayloadsControlAction(NapariControlAction):
@@ -110,28 +96,17 @@ class NapariPayloadsControlAction(NapariControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        try:
-            viewer = server.require_viewer()
-        except RuntimeError as exc:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="payloads_ack",
-                    message=str(exc),
-                )
-            ).to_wire_mapping()
-
-        request = message.get(ViewerControlResponseField.PAYLOAD.value)
-        if not isinstance(request, ViewerPayloadProjectionOptions):
-            raise TypeError(
+        return self._handle_viewer_projection(
+            server,
+            message,
+            response_type="payloads_ack",
+            request_type=ViewerPayloadProjectionOptions,
+            type_error=(
                 "Napari payload control payload must be "
                 "ViewerPayloadProjectionOptions."
-            )
-        return NapariViewerPayloadProjection(
-            server=server,
-            viewer=viewer,
-            request=request,
-        ).to_wire_mapping()
+            ),
+            projection_cls=NapariViewerPayloadProjection,
+        )
 
 
 class NapariPolylineMeasurementControlAction(
@@ -171,23 +146,22 @@ class NapariPresentationControlAction(NapariAppliedFrameControlAction):
     def handle(
         self, server: NapariViewerServer, message: Mapping[str, object]
     ) -> dict[str, object]:
+        response_type = f"{self.message_type}_ack"
         try:
-            request = message.get(ViewerControlResponseField.PAYLOAD.value)
-            if not isinstance(request, self.request_type):
-                raise TypeError(f"Presentation payload must be {self.request_type.__name__}.")
+            request = self._require_payload(
+                message,
+                self.request_type,
+                f"Presentation payload must be {self.request_type.__name__}.",
+            )
             snapshot = self.apply_presentation(server, request)
             response = ViewerControlReplyHeader(
                 ViewerProtocolStatus.SUCCESS,
-                response_type=f"{self.message_type}_ack",
+                response_type=response_type,
             ).to_wire_mapping()
             response[self.response_field.value] = snapshot.to_wire_mapping()
             return response
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
-            return ViewerControlReplyHeader(
-                ViewerProtocolStatus.ERROR,
-                response_type=f"{self.message_type}_ack",
-                message=str(error),
-            ).to_wire_mapping()
+            return self._error_reply(response_type, str(error))
 
 
 class NapariViewportControlAction(NapariPresentationControlAction):

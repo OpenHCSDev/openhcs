@@ -17,7 +17,6 @@ from arraypipe.runtime.viewer.viewer_measurements import NativeImageMeasurement
 from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerControlMessageType,
     ViewerControlReplyHeader,
-    ViewerControlReplyPayload,
     ViewerControlResponseField,
     ViewerNavigationControlOptions,
 )
@@ -89,21 +88,30 @@ class NapariResidentFrameMutationControlAction(NapariAppliedFrameControlAction):
 class NapariMountedRouteControlAction(NapariAppliedFrameControlAction):
     """Shared exact mounted-route boundary for routed native commands."""
 
-    def _mounted_layer(
-        self,
+    @staticmethod
+    def _mounted_route_and_layer(
         server: NapariViewerServerHost,
         route_key: str,
-    ) -> NapariLayerHandle:
+    ):
+        viewer = server.require_viewer()
         route_handle = server.layer_route_state.route(route_key)
         if not route_handle.has_layer():
             raise ValueError(
                 f"No Napari layer is registered for route_key {route_key!r}."
             )
         layer = route_handle.layer()
-        if layer not in server.viewer.layers:
+        if layer not in viewer.layers:
             raise ValueError(
                 f"Napari layer for route_key {route_key!r} is not mounted."
             )
+        return route_handle, layer
+
+    def _mounted_layer(
+        self,
+        server: NapariViewerServerHost,
+        route_key: str,
+    ) -> NapariLayerHandle:
+        _route_handle, layer = self._mounted_route_and_layer(server, route_key)
         return layer
 
     @staticmethod
@@ -352,9 +360,11 @@ class NapariNavigationControlAction(
     message_type = ViewerControlMessageType.NAVIGATE.value
 
     def dispatch(self, server, request: NapariAcceptedControlRequest) -> None:
-        options = request.message.get(ViewerControlResponseField.PAYLOAD.value)
-        if not isinstance(options, ViewerNavigationControlOptions):
-            raise TypeError("Napari navigation control payload must be ViewerNavigationControlOptions.")
+        options = self._require_payload(
+            request.message,
+            ViewerNavigationControlOptions,
+            "Napari navigation control payload must be ViewerNavigationControlOptions.",
+        )
         prepared = self.prepare(server, options)
         source_data = server.display_pipeline.native_data_objects(prepared.layer)
         request.dispatch_on_native_frame(
@@ -382,21 +392,15 @@ class NapariNavigationControlAction(
     ) -> dict[str, object]:
         try:
             server.require_viewer()
-            request = message.get(ViewerControlResponseField.PAYLOAD.value)
-            if not isinstance(request, ViewerNavigationControlOptions):
-                raise TypeError(
-                    "Napari navigation control payload must be "
-                    "ViewerNavigationControlOptions."
-                )
+            request = self._require_payload(
+                message,
+                ViewerNavigationControlOptions,
+                "Napari navigation control payload must be "
+                "ViewerNavigationControlOptions.",
+            )
             self.apply(server, request)
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="navigation_ack",
-                    message=str(exc),
-                )
-            ).to_wire_mapping()
+            return self._error_reply("navigation_ack", str(exc))
 
         return self._navigation_reply(server, request)
 

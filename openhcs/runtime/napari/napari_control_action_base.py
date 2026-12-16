@@ -8,10 +8,15 @@ from typing import ClassVar
 
 from arraypipe.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from arraypipe.runtime.viewer.viewer_control_actions import ViewerControlAction
-from arraypipe.runtime.viewer.viewer_protocol import ViewerControlResponseField
+from arraypipe.runtime.viewer.viewer_protocol import (
+    ViewerControlReplyHeader,
+    ViewerControlReplyPayload,
+    ViewerControlResponseField,
+)
 from arraypipe.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from zmqruntime.messages import ControlRequestHeader
 from zmqruntime.timeouts import OperationDeadline
+from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
 
 logger = logging.getLogger(__name__)
@@ -132,3 +137,42 @@ class NapariControlAction(ViewerControlAction, family_root=True):
     def validate_request(self, request: NapariAcceptedControlRequest) -> None:
         """Fail a request whose observation deadline already passed."""
         request.observation_deadline.remaining_seconds()
+
+    @staticmethod
+    def _require_payload(
+        message: Mapping[str, object],
+        expected_type: type,
+        error_message: str,
+    ):
+        payload = message.get(ViewerControlResponseField.PAYLOAD.value)
+        if not isinstance(payload, expected_type):
+            raise TypeError(error_message)
+        return payload
+
+    @staticmethod
+    def _error_reply(response_type: str, message: str) -> dict[str, object]:
+        return ViewerControlReplyPayload(
+            ViewerControlReplyHeader(
+                ViewerProtocolStatus.ERROR,
+                response_type=response_type,
+                message=message,
+            )
+        ).to_wire_mapping()
+
+    @classmethod
+    def _handle_viewer_projection(
+        cls,
+        server,
+        message: Mapping[str, object],
+        *,
+        response_type: str,
+        request_type: type,
+        type_error: str,
+        projection_cls: type,
+    ) -> dict[str, object]:
+        try:
+            viewer = server.require_viewer()
+        except RuntimeError as exc:
+            return cls._error_reply(response_type, str(exc))
+        request = cls._require_payload(message, request_type, type_error)
+        return projection_cls(server=server, viewer=viewer, request=request).to_wire_mapping()
