@@ -15,29 +15,26 @@ from openhcs.interop.cellprofiler.object_label_variants import UneditedLabels
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 
 
-@dataclass(frozen=True)
-class SecondaryInputNormalization:
+def normalize_secondary_inputs(
+    image: np.ndarray,
+    primary_labels: ObjectLabelValue,
+) -> SourceImageObjectLabelBuildRequest:
     """Normalize secondary-object image and primary-label inputs."""
-
-    image: np.ndarray
-    primary_labels: ObjectLabelValue
-
-    def object_label_request(self) -> SourceImageObjectLabelBuildRequest:
-        image = np.asarray(self.image)
-        labels = object_label_dense_array(self.primary_labels, dtype=np.int32)
-        unedited_labels = np.asarray(
-            self.primary_labels.variant_data.labels_for_variant(UneditedLabels),
-            dtype=np.int32,
+    image_array = np.asarray(image)
+    labels = object_label_dense_array(primary_labels, dtype=np.int32)
+    unedited_labels = np.asarray(
+        primary_labels.variant_data.labels_for_variant(UneditedLabels),
+        dtype=np.int32,
+    )
+    if any(arr.ndim != 2 for arr in (image_array, labels, unedited_labels)):
+        raise ValueError(
+            "IdentifySecondaryObjects requires runtime-projected 2-D image and label planes."
         )
-        if image.ndim != 2 or labels.ndim != 2 or unedited_labels.ndim != 2:
-            raise ValueError(
-                "IdentifySecondaryObjects requires runtime-projected 2-D image and label planes."
-            )
-        return SourceImageObjectLabelBuildRequest(
-            image=image,
-            labels=labels,
-            variants={UneditedLabels: _secondary_seed_labels(labels, unedited_labels)},
-        )
+    return SourceImageObjectLabelBuildRequest(
+        image=image_array,
+        labels=labels,
+        variants={UneditedLabels: _secondary_seed_labels(labels, unedited_labels)},
+    )
 
 
 @dataclass(frozen=True)

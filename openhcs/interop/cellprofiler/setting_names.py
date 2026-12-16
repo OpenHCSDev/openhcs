@@ -36,33 +36,18 @@ class RepeatedSettingSequence:
         return self.values[-1]
 
 
-class CellProfilerSettingLiteralNormalizer:
-    """Normalize CellProfiler UI labels and blank-literal sentinels."""
-
-    @staticmethod
-    def blank_literal(value: str) -> str:
-        """Return the decoded lowercase token form used for blank sentinels."""
-        return "_".join(
-            decode_cellprofiler_setting_literal(value).strip().lower().split()
-        )
-
-
-class BlockSettingLookupPolicy:
-    """Shared lookup policy for ordered repeated CellProfiler setting blocks."""
-
-    @staticmethod
-    def value(
-        block: Sequence[ModuleSetting],
-        setting_name: str | SettingNameFamily,
-        matcher: Callable[[str, str | SettingNameFamily], bool],
-        *,
-        default: str = "",
-    ) -> str:
-        """Return the first value whose setting name satisfies the matcher."""
-        for setting in block:
-            if matcher(setting.name, setting_name):
-                return setting.value
-        return default
+def _block_setting_lookup(
+    block: Sequence[ModuleSetting],
+    setting_name: str | SettingNameFamily,
+    matcher: Callable[[str, str | SettingNameFamily], bool],
+    *,
+    default: str = "",
+) -> str:
+    """Return the first value whose setting name satisfies the matcher."""
+    for setting in block:
+        if matcher(setting.name, setting_name):
+            return setting.value
+    return default
 
 
 def optional_setting_value(
@@ -133,7 +118,10 @@ def normalized_symbol_name(value: str) -> str | None:
 
 def is_blank_symbol_name(value: str) -> bool:
     """Return whether a CellProfiler setting value means no artifact symbol."""
-    return CellProfilerSettingLiteralNormalizer.blank_literal(value) in {
+    blank_token = "_".join(
+        decode_cellprofiler_setting_literal(value).strip().lower().split()
+    )
+    return blank_token in {
         "leave_blank",
         "leave_this_black",
         "leave_this_blank",
@@ -186,7 +174,7 @@ def block_setting_value(
     default: str = "",
 ) -> str:
     """Return a setting value from an ordered repeated setting block."""
-    return BlockSettingLookupPolicy.value(
+    return _block_setting_lookup(
         block,
         name,
         setting_name_matches,
@@ -201,7 +189,7 @@ def block_setting_value_by_prefix(
     default: str = "",
 ) -> str:
     """Return a setting value by decoded CellProfiler label prefix."""
-    return BlockSettingLookupPolicy.value(
+    return _block_setting_lookup(
         block,
         prefix,
         setting_name_startswith,

@@ -21,7 +21,9 @@ from openhcs.runtime.fiji.fiji_batch_settlement import (
     FijiBatchSettlementState,
 )
 from openhcs.runtime.fiji.fiji_payload_kind import FijiPayloadKind
-from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiSharedMemoryItemCopier
+from openhcs.runtime.fiji.fiji_payload_plane_expander import (
+    copy_fiji_shared_memory_items,
+)
 from openhcs.runtime.fiji.fiji_window_state import (
     FijiWindowItemProjection,
     FijiWindowProcessingRequest,
@@ -30,7 +32,7 @@ from openhcs.runtime.fiji.fiji_window_state import (
 from openhcs.runtime.fiji.fiji_wire_models import FijiHyperstackCoordinates
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiBatchProcessingContext,
-    FijiBatchWireParser,
+    parse_fiji_batch_wire_message,
     FijiDisplayItemContext,
     FijiImagePayload,
     FijiPayloadKindItemGroup,
@@ -179,8 +181,9 @@ class _FijiItemBatch:
         """Copy shared-memory item payloads before acknowledging the sender."""
         return _FijiItemBatch(
             self.dispatcher,
-            FijiSharedMemoryItemCopier(self.dispatcher._send_error_ack).copy(
-                self.items
+            copy_fiji_shared_memory_items(
+                self.items,
+                self.dispatcher._send_error_ack,
             ),
         )
 
@@ -286,7 +289,7 @@ class FijiBatchDispatcher:
 
         try:
             data = json.loads(message.decode("utf-8"))
-            batch_message = FijiBatchWireParser(data).batch_message()
+            batch_message = parse_fiji_batch_wire_message(data)
 
             logger.info(
                 "📨 FIJI SERVER: Received batch message with %d items",

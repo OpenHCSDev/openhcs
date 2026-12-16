@@ -33,7 +33,7 @@ from openhcs.domains.microscopy.roi.spatial_graph_writers import (
 )
 from openhcs.domains.microscopy.roi.target_policies import _ROI_MATERIALIZATION_TARGETS
 from openhcs.domains.microscopy.roi.targets import (
-    ROIMaterializationPlaneMetadataAuthority,
+    roi_materialization_plane_metadata,
     ROIMaterializationSourceSpatialDomain,
     ROIMaterializationTargetRequest,
     roi_emits_variable_component_planes,
@@ -130,12 +130,10 @@ def _write_roi_zip(
             item_metadata = item_metadata.with_source_provenance(
                 item_metadata.source_provenance.with_common_scalar_identity_from_planes()
             )
-            item_metadata = (
-                ROIMaterializationPlaneMetadataAuthority.metadata_for_target(
-                    target,
-                    ctx.variable_components,
-                    item_metadata,
-                )
+            item_metadata = roi_materialization_plane_metadata(
+                target,
+                ctx.variable_components,
+                item_metadata,
             )
             source_identity = target.archive.source_identity
             if source_identity is not None:

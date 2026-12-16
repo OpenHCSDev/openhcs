@@ -54,8 +54,23 @@ from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 logger = logging.getLogger(__name__)
 
 
-class NapariImagePresentationRetention:
-    """Independent image presentation capability, cooperating through the MRO."""
+class NapariSelectablePresentationRetention(NapariLayerDisplayHandler):
+    """Independent feature-row selection capability, composing through the MRO."""
+
+    @contextmanager
+    def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
+        with request.pipeline.server.preserve_result_selection(
+            request.presentation.route_key,
+        ):
+            with super().preserve_native_presentation(request):
+                yield
+
+
+@dataclass(frozen=True)
+class NapariImageLayerDisplayHandler(NapariLayerDisplayHandler):
+    """Build or update a Napari image layer from routed image payloads."""
+
+    streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.IMAGE
 
     @contextmanager
     def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
@@ -71,27 +86,6 @@ class NapariImagePresentationRetention:
         layer = route_handle.layer()
         NapariNativeImageIntensityPresentation.for_layer(layer).apply(intensity)
         layer.colormap, layer.interpolation2d = colormap, interpolation
-
-
-class NapariSelectablePresentationRetention(NapariLayerDisplayHandler):
-    """Independent feature-row selection capability, composing through the MRO."""
-
-    @contextmanager
-    def preserve_native_presentation(self, request: NapariLayerDisplayRequest):
-        with request.pipeline.server.preserve_result_selection(
-            request.presentation.route_key,
-        ):
-            with super().preserve_native_presentation(request):
-                yield
-
-
-@dataclass(frozen=True)
-class NapariImageLayerDisplayHandler(
-    NapariImagePresentationRetention, NapariLayerDisplayHandler,
-):
-    """Build or update a Napari image layer from routed image payloads."""
-
-    streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.IMAGE
 
     def handle(self, request: NapariLayerDisplayRequest) -> None:
         layer_items = self._materialize_source_domains(request.items)

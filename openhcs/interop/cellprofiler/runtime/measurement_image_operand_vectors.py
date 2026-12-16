@@ -81,28 +81,25 @@ class MeasurementImageOperandRow:
         return int(float(self.row_mapping[axis.value]))
 
 
-@dataclass(frozen=True, slots=True)
-class MeasurementImageOperandAxisResolution:
-    """Explicit row-axis authority for image-level CalculateMath operands."""
-
-    measurement_tables: tuple[MeasurementTable, ...]
-
-    def axis_field(self) -> MeasurementRowAxisField | None:
-        if not self.measurement_tables:
-            return None
-        axis = MeasurementRowAxisField.SLICE_INDEX
-        declarations = tuple(
-            axis.value in {field.name for field in table.rows.fields}
-            for table in self.measurement_tables
-        )
-        if all(declarations):
-            return axis
-        if not any(declarations):
-            return None
-        raise ValueError(
-            f"Image-level measurement table schemas disagree about the "
-            f"{axis.value!r} axis."
-        )
+def _measurement_image_operand_axis_field(
+    measurement_tables: tuple[MeasurementTable, ...],
+) -> MeasurementRowAxisField | None:
+    """Resolve the row-axis field for image-level CalculateMath operands."""
+    if not measurement_tables:
+        return None
+    axis = MeasurementRowAxisField.SLICE_INDEX
+    declarations = tuple(
+        axis.value in {field.name for field in table.rows.fields}
+        for table in measurement_tables
+    )
+    if all(declarations):
+        return axis
+    if not any(declarations):
+        return None
+    raise ValueError(
+        f"Image-level measurement table schemas disagree about the "
+        f"{axis.value!r} axis."
+    )
 
 
 MeasurementImageOperandRowsBySlice = Mapping[
@@ -202,9 +199,7 @@ class MeasurementImageOperandVectorResolution:
             raise ValueError(
                 f"Measurement feature {self.feature_name!r} has no declared rows."
             )
-        row_axis = MeasurementImageOperandAxisResolution(
-            self.measurement_tables
-        ).axis_field()
+        row_axis = _measurement_image_operand_axis_field(self.measurement_tables)
         if row_axis is None:
             return None
         return self.slice_values(

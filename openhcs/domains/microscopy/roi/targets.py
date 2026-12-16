@@ -325,56 +325,53 @@ class ROIPlaneSourceIdentitySet:
             )
 
 
-class ROIMaterializationPlaneMetadataAuthority:
+def roi_materialization_plane_metadata(
+    target: ROIMaterializationTarget,
+    variable_components: Sequence[type[Axis]],
+    metadata: ImagePayloadMetadata,
+) -> ImagePayloadMetadata:
     """Declare ROI-local plane metadata from the compiled output plane domain."""
-
-    @staticmethod
-    def metadata_for_target(
-        target: ROIMaterializationTarget,
-        variable_components: Sequence[type[Axis]],
-        metadata: ImagePayloadMetadata,
-    ) -> ImagePayloadMetadata:
-        components = ComponentSet.of(variable_components).as_tuple()
-        if not components:
-            return metadata
-        if len(target.items) != 1:
-            if any(np.ndim(item.data) > 2 for item in target.items):
-                raise ValueError(
-                    "ROI output plane components require one unprojected stack "
-                    "per materialization target."
-                )
-            return metadata
-
-        item = target.items[0]
-        local_plane_shape = tuple(int(size) for size in np.shape(item.data)[:-2])
-        if not local_plane_shape:
-            return metadata
-        if len(local_plane_shape) != len(components):
+    components = ComponentSet.of(variable_components).as_tuple()
+    if not components:
+        return metadata
+    if len(target.items) != 1:
+        if any(np.ndim(item.data) > 2 for item in target.items):
             raise ValueError(
-                "ROI output plane component rank does not match the materialized "
-                f"label stack: {components!r} for {local_plane_shape!r}."
+                "ROI output plane components require one unprojected stack "
+                "per materialization target."
             )
+        return metadata
 
-        local_plane_count = 1
-        for extent in local_plane_shape:
-            local_plane_count *= extent
-        source_plane_count = metadata.source_provenance.source_plane_count
-        if source_plane_count not in (0, local_plane_count):
-            raise ValueError(
-                "ROI output source-plane provenance does not match its materialized "
-                f"label stack: {source_plane_count} != {local_plane_count}."
-            )
-        if local_plane_count > 1 and source_plane_count == 0:
-            raise ValueError(
-                "Multi-plane ROI output requires exact source-plane provenance for "
-                f"its declared components {components!r}."
-            )
-
-        return ImagePayloadMetadata.compose(
-            (item.value,),
-            mode=RuntimeSlicePlaneAxis,
-            source_metadata=(metadata,),
+    item = target.items[0]
+    local_plane_shape = tuple(int(size) for size in np.shape(item.data)[:-2])
+    if not local_plane_shape:
+        return metadata
+    if len(local_plane_shape) != len(components):
+        raise ValueError(
+            "ROI output plane component rank does not match the materialized "
+            f"label stack: {components!r} for {local_plane_shape!r}."
         )
+
+    local_plane_count = 1
+    for extent in local_plane_shape:
+        local_plane_count *= extent
+    source_plane_count = metadata.source_provenance.source_plane_count
+    if source_plane_count not in (0, local_plane_count):
+        raise ValueError(
+            "ROI output source-plane provenance does not match its materialized "
+            f"label stack: {source_plane_count} != {local_plane_count}."
+        )
+    if local_plane_count > 1 and source_plane_count == 0:
+        raise ValueError(
+            "Multi-plane ROI output requires exact source-plane provenance for "
+            f"its declared components {components!r}."
+        )
+
+    return ImagePayloadMetadata.compose(
+        (item.value,),
+        mode=RuntimeSlicePlaneAxis,
+        source_metadata=(metadata,),
+    )
 
 
 def roi_emits_variable_component_planes(
