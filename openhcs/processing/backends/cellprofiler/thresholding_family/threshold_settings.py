@@ -327,18 +327,11 @@ class GlobalThresholdSourceSelection:
 
 
 @dataclass(frozen=True, kw_only=True)
-class OtsuThresholdAssignmentFields:
-    """Shared Otsu class-count and middle-class foreground assignment parameters."""
-
-    __slots__ = ()
-    otsu_class_count: CellProfilerOtsuMethod
-    assign_middle_to_foreground: CellProfilerThresholdAssignment
-
-
-@dataclass(frozen=True, kw_only=True)
-class CellProfilerThresholdSettings(OtsuThresholdAssignmentFields):
+class CellProfilerThresholdSettings:
     """CellProfiler threshold settings independent of image provenance."""
 
+    otsu_class_count: CellProfilerOtsuMethod
+    assign_middle_to_foreground: CellProfilerThresholdAssignment
     use_advanced_settings: bool = True
     threshold_scope: CellProfilerThresholdScope
     threshold_method: CellProfilerThresholdMethod
