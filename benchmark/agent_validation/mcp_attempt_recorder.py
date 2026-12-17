@@ -17,9 +17,9 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.agent.function_catalog_capabilities import DescribeFunctionCapability
+from arraypipe.agent.function_catalog_capabilities import RegisterCustomFunctionCapability
 from arraypipe.agent.capabilities import (
-    DescribeFunctionCapability,
-    RegisterCustomFunctionCapability,
     get_agent_capability,
 )
 from arraypipe.agent.dto.common import RenderedSource
@@ -39,6 +39,7 @@ from benchmark.agent_validation.contracts import (
     ArchitectureViolation,
     AttemptPhase,
     AttemptRecord,
+    AttemptSharedObservation,
     DiagnosticCheck,
     DslEvidenceArtifact,
     DslRequirement,
@@ -49,14 +50,13 @@ from benchmark.agent_validation.contracts import (
     SemanticChange,
     ValidationView,
 )
-from benchmark.agent_validation.journal import AttemptJournal
 from benchmark.metrics.memory import MemoryMetric
+from arraypipe.agent.authoring_capabilities import AddFunctionStepCapability
+from arraypipe.agent.authoring_capabilities import InspectPipelineSourceArtifactPlanCapability
+from arraypipe.agent.authoring_capabilities import RenderPipelineSourceCapability
+from arraypipe.agent.authoring_capabilities import ValidatePipelineCapability
 from arraypipe.agent.capabilities import (
-    AddFunctionStepCapability,
-    InspectPipelineSourceArtifactPlanCapability,
-    RenderPipelineSourceCapability,
     SessionDatasetsCapability,
-    ValidatePipelineCapability,
 )
 from arraypipe.agent.ui_bridge_capabilities import (
     UiApplyCodeDocumentCapability,
@@ -82,22 +82,12 @@ class McpCommandReceipt:
     succeeded: bool
 
 
-@dataclass(frozen=True, slots=True)
-class AttemptObservation:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttemptObservation(AttemptSharedObservation):
     """Agent-observable fields that are not owned by an MCP declaration."""
 
-    attempt_id: str
-    task_id: str
-    phase: AttemptPhase
     pipeline_path: Path
-    output_paths: tuple[Path, ...]
-    views: tuple[ValidationView, ...]
-    diagnostic_checks: frozenset[DiagnosticCheck]
     architecture_violations: frozenset[ArchitectureViolation] = frozenset()
-    change: SemanticChange | None = None
-    continuity: RootedContinuityObservation | None = None
-    rejected_candidates: tuple[RejectedCandidateObservation, ...] = ()
-    residual_structures: tuple[ResidualStructureObservation, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,7 +223,7 @@ class McpAttemptRecorder:
             rejected_candidates=observation.rejected_candidates,
             residual_structures=observation.residual_structures,
         )
-        AttemptJournal(self.root.parent).preserve(record)
+        attempt_journal_preserve(self.root.parent, record)
         return record
 
 
@@ -511,3 +501,16 @@ def _write_exclusive_json(path: Path, value: object) -> None:
     with path.open("x", encoding="utf-8") as handle:
         json.dump(to_jsonable(value), handle, indent=2, sort_keys=True)
         handle.write("\n")
+
+
+def attempt_journal_preserve(root: Path, record: AttemptRecord) -> Path:
+    """Write one typed receipt without replacing an earlier attempt."""
+
+    task_root = root / record.task_id
+    attempt_root = task_root / record.attempt_id
+    attempt_root.mkdir(parents=True, exist_ok=True)
+    receipt_path = attempt_root / "attempt.json"
+    with receipt_path.open("x", encoding="utf-8") as handle:
+        json.dump(to_jsonable(record), handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    return receipt_path

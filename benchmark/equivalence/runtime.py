@@ -68,7 +68,7 @@ from arraypipe.object_labels.object_instance_relationships import (
 from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
-from arraypipe.source.source_image_provenance import SourceImageProvenanceIdentity
+from arraypipe.source.source_image_identity import SourceImageProvenanceIdentity
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
 
@@ -281,45 +281,36 @@ class RuntimeAggregateMeanAccumulator:
         return self.total / self.count
 
 
-@dataclass(frozen=True, slots=True)
-class AggregateMeanKeyProjection:
-    """Project row-level object values to image-scoped aggregate mean keys."""
-
-    value_key: RuntimeMeasurementFeatureKey
-    required_keys: RuntimeRequiredMeasurementKeys
-    key_cache: _AggregateMeanKeyCache
-    policy: RuntimeEquivalencePolicy
-
-    def key(self) -> RuntimeMeasurementFeatureKey | None:
-        cache_key = (
-            self.value_key.subject.scope,
-            self.value_key.subject.name,
-            self.value_key.feature_name,
-            self.value_key.statistic,
-            self.value_key.source_name,
+def aggregate_mean_key_projection_key(value_key: RuntimeMeasurementFeatureKey, required_keys: RuntimeRequiredMeasurementKeys, key_cache: _AggregateMeanKeyCache, policy: RuntimeEquivalencePolicy) -> RuntimeMeasurementFeatureKey | None:
+    cache_key = (
+        value_key.subject.scope,
+        value_key.subject.name,
+        value_key.feature_name,
+        value_key.statistic,
+        value_key.source_name,
+    )
+    mean_key = key_cache.get(cache_key, _CACHE_MISS)
+    if mean_key is _CACHE_MISS:
+        mean_key = RuntimeMeasurementFeatureKey.from_subject_feature(
+            value_key.subject,
+            value_key.feature_name,
+            MeasurementStatistic.MEAN.value,
+            source_name=value_key.source_name,
         )
-        mean_key = self.key_cache.get(cache_key, _CACHE_MISS)
-        if mean_key is _CACHE_MISS:
-            mean_key = RuntimeMeasurementFeatureKey.from_subject_feature(
-                self.value_key.subject,
-                self.value_key.feature_name,
-                MeasurementStatistic.MEAN.value,
-                source_name=self.value_key.source_name,
-            )
-            if self.required_keys is not None and mean_key not in self.required_keys:
-                mean_key = None
-            elif sample_number_reference_feature(
-                self.value_key, self.policy.measurement_dialect
-            ):
-                mean_key = None
-            elif object_measurement_feature_matches_marker(
-                self.value_key,
-                ObjectIdentifierFeatureMarker,
-                self.policy,
-            ):
-                mean_key = None
-            self.key_cache[cache_key] = mean_key
-        return mean_key
+        if required_keys is not None and mean_key not in required_keys:
+            mean_key = None
+        elif sample_number_reference_feature(
+            value_key, policy.measurement_dialect
+        ):
+            mean_key = None
+        elif object_measurement_feature_matches_marker(
+            value_key,
+            ObjectIdentifierFeatureMarker,
+            policy,
+        ):
+            mean_key = None
+        key_cache[cache_key] = mean_key
+    return mean_key
 
 
 _AggregateValuesByFeature = dict[
@@ -370,12 +361,7 @@ class RuntimeObjectMeasurementFactRowDomain:
         ] = {}
         aggregate_key_cache: _AggregateMeanKeyCache = {}
         for (key, object_identity), records in projection_cache.items():
-            mean_key = AggregateMeanKeyProjection(
-                key,
-                required_keys,
-                aggregate_key_cache,
-                policy,
-            ).key()
+            mean_key = aggregate_mean_key_projection_key(key, required_keys, aggregate_key_cache, policy)
             value_required = required_keys is None or key in required_keys
             if not value_required and mean_key is None:
                 continue
@@ -1029,21 +1015,80 @@ class RuntimeMeasurementProjectionState(RuntimeObjectMeasurementFactRowDomain):
 
 
 @dataclass(slots=True, kw_only=True)
-class RuntimeMeasurementRowProjectionRecorder(ABC):
-    """Shared semantic recorder for projected measurement rows."""
+class RuntimeTableRowProjectionRecorder(ABC):
+    """Projection recorder for typed runtime measurement tables."""
 
     state: RuntimeMeasurementProjectionState
     sample_number_offset: RuntimeSampleNumberOffset
     required_key_index: RuntimeMeasurementRequiredKeyIndex
     axis_key: str | None = None
+    scoped_table: RuntimeScopedMeasurementTable
+    object_row_occurrence_scope: ComponentGroupScope | None
+    image_row_occurrence_identity: tuple[
+        str | None,
+        SourceImageProvenanceIdentity | None,
+    ]
 
-    @abstractmethod
+    def object_row_identity_for_subject(
+        self,
+        row: RuntimeMeasurementRowMapping,
+        subject: RuntimeMeasurementSubjectKey,
+        object_row_identities: dict[
+            RuntimeMeasurementSubjectKey,
+            RuntimeObjectMeasurementRowIdentity | None,
+        ],
+    ) -> RuntimeObjectMeasurementRowIdentity | None:
+        if object_row_identities:
+            return next(iter(object_row_identities.values()))
+        object_row_identity = self.object_row_identity(row, subject)
+        object_row_identities[subject] = object_row_identity
+        return object_row_identity
+
     def object_row_identity(
         self,
         row: RuntimeMeasurementRowMapping,
         subject: RuntimeMeasurementSubjectKey,
     ) -> RuntimeObjectMeasurementRowIdentity | None:
-        """Return the object-row identity for this row source."""
+        del subject
+        object_label = row.object_label()
+        if object_label is None:
+            return None
+        return RuntimeObjectMeasurementRowIdentity.from_object_instance(
+            row,
+            self.axis_key,
+            self.state.policy,
+            self.sample_number_offset.object_instance_key(row.row, object_label),
+            occurrence_scope=self.object_row_occurrence_scope,
+        )
+
+    def accept_projected_measurement_fact(
+        self,
+        row: RuntimeMeasurementRowMapping,
+        key: RuntimeMeasurementFeatureKey,
+        value: RuntimeCellSignature,
+    ) -> bool:
+        if key.subject.scope is not MeasurementScope.SAMPLE:
+            return True
+        occurrence_axis_key, source_identity = self.image_row_occurrence_identity
+        image_identity = row.axis_scoped_identity(
+            occurrence_axis_key,
+            self.state.policy.measurement_dialect,
+        )
+        identity = (
+            image_identity,
+            source_identity,
+            key,
+            value,
+        )
+        record_identities = self.state.seen_image_feature_fact_records.get(identity)
+        record_identity = self.scoped_table.occurrence_identity
+        if record_identities is None:
+            self.state.seen_image_feature_fact_records[identity] = {record_identity}
+            return True
+        if record_identity not in record_identities:
+            record_identities.add(record_identity)
+            return False
+        return True
 
     def record_projected_row_records(
         self,
@@ -1131,101 +1176,6 @@ class RuntimeMeasurementRowProjectionRecorder(ABC):
                 continue
             if self.required_key_index.requires_key(key):
                 self.state.measurement_fact_counter_for_projected_key(key)[value] += 1
-
-    def object_row_identity_for_subject(
-        self,
-        row: RuntimeMeasurementRowMapping,
-        subject: RuntimeMeasurementSubjectKey,
-        object_row_identities: dict[
-            RuntimeMeasurementSubjectKey,
-            RuntimeObjectMeasurementRowIdentity | None,
-        ],
-    ) -> RuntimeObjectMeasurementRowIdentity | None:
-        if subject not in object_row_identities:
-            object_row_identities[subject] = self.object_row_identity(row, subject)
-        return object_row_identities[subject]
-
-    def accept_projected_measurement_fact(
-        self,
-        row: RuntimeMeasurementRowMapping,
-        key: RuntimeMeasurementFeatureKey,
-        value: RuntimeCellSignature,
-    ) -> bool:
-        del row, key, value
-        return True
-
-
-@dataclass(slots=True, kw_only=True)
-class RuntimeTableRowProjectionRecorder(RuntimeMeasurementRowProjectionRecorder):
-    """Projection recorder for typed runtime measurement tables."""
-
-    scoped_table: RuntimeScopedMeasurementTable
-    object_row_occurrence_scope: ComponentGroupScope | None
-    image_row_occurrence_identity: tuple[
-        str | None,
-        SourceImageProvenanceIdentity | None,
-    ]
-
-    def object_row_identity_for_subject(
-        self,
-        row: RuntimeMeasurementRowMapping,
-        subject: RuntimeMeasurementSubjectKey,
-        object_row_identities: dict[
-            RuntimeMeasurementSubjectKey,
-            RuntimeObjectMeasurementRowIdentity | None,
-        ],
-    ) -> RuntimeObjectMeasurementRowIdentity | None:
-        if object_row_identities:
-            return next(iter(object_row_identities.values()))
-        object_row_identity = self.object_row_identity(row, subject)
-        object_row_identities[subject] = object_row_identity
-        return object_row_identity
-
-    def object_row_identity(
-        self,
-        row: RuntimeMeasurementRowMapping,
-        subject: RuntimeMeasurementSubjectKey,
-    ) -> RuntimeObjectMeasurementRowIdentity | None:
-        del subject
-        object_label = row.object_label()
-        if object_label is None:
-            return None
-        return RuntimeObjectMeasurementRowIdentity.from_object_instance(
-            row,
-            self.axis_key,
-            self.state.policy,
-            self.sample_number_offset.object_instance_key(row.row, object_label),
-            occurrence_scope=self.object_row_occurrence_scope,
-        )
-
-    def accept_projected_measurement_fact(
-        self,
-        row: RuntimeMeasurementRowMapping,
-        key: RuntimeMeasurementFeatureKey,
-        value: RuntimeCellSignature,
-    ) -> bool:
-        if key.subject.scope is not MeasurementScope.SAMPLE:
-            return True
-        occurrence_axis_key, source_identity = self.image_row_occurrence_identity
-        image_identity = row.axis_scoped_identity(
-            occurrence_axis_key,
-            self.state.policy.measurement_dialect,
-        )
-        identity = (
-            image_identity,
-            source_identity,
-            key,
-            value,
-        )
-        record_identities = self.state.seen_image_feature_fact_records.get(identity)
-        record_identity = self.scoped_table.occurrence_identity
-        if record_identities is None:
-            self.state.seen_image_feature_fact_records[identity] = {record_identity}
-            return True
-        if record_identity not in record_identities:
-            record_identities.add(record_identity)
-            return False
-        return True
 
 
 class RuntimeMeasurementObservationRecordHandler(
@@ -1515,21 +1465,14 @@ class AggregateTieSensitiveLocationValueFeatureStrategy(
         )
 
 
-@dataclass(frozen=True, slots=True)
-class TieSensitiveLocationFeatureContract:
-    """Semantic value dependency for tie-sensitive max-location features."""
-
-    feature: RuntimeMeasurementFeatureKey
-    policy: RuntimeEquivalencePolicy
-
-    def value_feature_key(self) -> RuntimeMeasurementFeatureKey | None:
-        """Return the value feature that makes this location tie-insensitive."""
-        return TieSensitiveLocationValueFeatureStrategy.value_feature_key(
-            TieSensitiveLocationValueFeatureContext(
-                feature=self.feature,
-                policy=self.policy,
-            )
+def tie_sensitive_location_feature_contract_value_feature_key(feature: RuntimeMeasurementFeatureKey, policy: RuntimeEquivalencePolicy) -> RuntimeMeasurementFeatureKey | None:
+    """Return the value feature that makes this location tie-insensitive."""
+    return TieSensitiveLocationValueFeatureStrategy.value_feature_key(
+        TieSensitiveLocationValueFeatureContext(
+            feature=feature,
+            policy=policy,
         )
+    )
 
 
 @dataclass(slots=True, kw_only=True)
@@ -2156,7 +2099,7 @@ def _measurement_feature_values_equivalent(
         policy,
     ).values_equivalent():
         return True
-    if RuntimeThresholdSensitivePairToleranceContract(policy).values_equivalent(
+    if runtime_threshold_sensitive_pair_tolerance_contract_values_equivalent(policy, 
         feature,
         reference,
         candidate,
@@ -2532,10 +2475,7 @@ def _tie_sensitive_location_values_equivalent(
 ) -> bool:
     if not policy.allow_tie_sensitive_location_mismatches:
         return False
-    value_feature = TieSensitiveLocationFeatureContract(
-        feature,
-        policy,
-    ).value_feature_key()
+    value_feature = tie_sensitive_location_feature_contract_value_feature_key(feature, policy)
     if value_feature is None:
         return False
     reference_values = reference.measurement_fact_counts.get(value_feature)
@@ -2580,130 +2520,111 @@ def _threshold_entropy_values_equivalent(
     )
 
 
-@dataclass(frozen=True, slots=True)
-class RuntimeThresholdSensitivePairToleranceContract:
-    """SSOT for pair measurements allowed to drift with threshold placement."""
+def runtime_threshold_sensitive_pair_tolerance_contract_values_equivalent(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, reference: RuntimeMeasurementSnapshot, candidate: RuntimeMeasurementSnapshot) -> bool:
+    if (
+        policy.threshold_sensitive_pair_abs_tolerance == 0
+        and policy.threshold_sensitive_pair_rel_tolerance == 0
+    ):
+        return False
+    if not runtime_threshold_sensitive_pair_tolerance_contract_owns_key(policy, feature):
+        return False
 
-    policy: RuntimeEquivalencePolicy
+    pair_policy = RuntimeEquivalencePolicy(
+        numeric_decimal_places=policy.numeric_decimal_places,
+        numeric_abs_tolerance=policy.threshold_sensitive_pair_abs_tolerance,
+        numeric_rel_tolerance=policy.threshold_sensitive_pair_rel_tolerance,
+        measurement_feature_name_mode=policy.measurement_feature_name_mode,
+    )
+    if not runtime_cell_signature_counters_equivalent(
+        reference.measurement_fact_counts[feature],
+        candidate.measurement_fact_counts[feature],
+        pair_policy,
+    ):
+        return False
 
-    def values_equivalent(
-        self,
-        feature: RuntimeMeasurementFeatureKey,
-        reference: RuntimeMeasurementSnapshot,
-        candidate: RuntimeMeasurementSnapshot,
-    ) -> bool:
-        if (
-            self.policy.threshold_sensitive_pair_abs_tolerance == 0
-            and self.policy.threshold_sensitive_pair_rel_tolerance == 0
-        ):
-            return False
-        if not self.owns_key(feature):
-            return False
-
-        pair_policy = RuntimeEquivalencePolicy(
-            numeric_decimal_places=self.policy.numeric_decimal_places,
-            numeric_abs_tolerance=self.policy.threshold_sensitive_pair_abs_tolerance,
-            numeric_rel_tolerance=self.policy.threshold_sensitive_pair_rel_tolerance,
-            measurement_feature_name_mode=self.policy.measurement_feature_name_mode,
-        )
-        if not runtime_cell_signature_counters_equivalent(
-            reference.measurement_fact_counts[feature],
-            candidate.measurement_fact_counts[feature],
+    return any(
+        runtime_cell_signature_counters_equivalent(
+            reference.measurement_fact_counts[companion],
+            candidate.measurement_fact_counts[companion],
             pair_policy,
-        ):
-            return False
+        )
+        for companion in runtime_threshold_sensitive_pair_tolerance_contract_companion_features(policy, feature, reference, candidate)
+    )
 
-        return any(
-            runtime_cell_signature_counters_equivalent(
-                reference.measurement_fact_counts[companion],
-                candidate.measurement_fact_counts[companion],
-                pair_policy,
-            )
-            for companion in self.companion_features(feature, reference, candidate)
-        )
 
-    def owns_key(self, feature: RuntimeMeasurementFeatureKey) -> bool:
-        """Return whether this feature is a threshold-sensitive pair family."""
-        return feature.belongs_to_source_qualified_feature_family(
-            self.policy.measurement_dialect,
-            self.policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
-        )
+def runtime_threshold_sensitive_pair_tolerance_contract_owns_key(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey) -> bool:
+    """Return whether this feature is a threshold-sensitive pair family."""
+    return feature.belongs_to_source_qualified_feature_family(
+        policy.measurement_dialect,
+        policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+    )
 
-    def companion_features(
-        self,
-        feature: RuntimeMeasurementFeatureKey,
-        reference: RuntimeMeasurementSnapshot,
-        candidate: RuntimeMeasurementSnapshot,
-    ) -> tuple[RuntimeMeasurementFeatureKey, ...]:
-        """Return comparable pair-orientation companions for ``feature``."""
-        source_tokens = feature.source_token_counter(
-            self.policy.measurement_dialect,
-            self.policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
-        )
-        if source_tokens is None:
-            return ()
 
-        comparable_features = set(reference.measurement_fact_counts) & set(
-            candidate.measurement_fact_counts
-        )
-        return tuple(
-            sorted(
-                (
-                    other
-                    for other in comparable_features
-                    if self.is_companion_feature(
-                        feature,
-                        other,
-                        source_tokens=source_tokens,
-                    )
-                ),
-                key=lambda key: key.sort_key,
-            )
-        )
+def runtime_threshold_sensitive_pair_tolerance_contract_companion_features(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, reference: RuntimeMeasurementSnapshot, candidate: RuntimeMeasurementSnapshot) -> tuple[RuntimeMeasurementFeatureKey, ...]:
+    """Return comparable pair-orientation companions for ``feature``."""
+    source_tokens = feature.source_token_counter(
+        policy.measurement_dialect,
+        policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+    )
+    if source_tokens is None:
+        return ()
 
-    def is_companion_feature(
-        self,
-        feature: RuntimeMeasurementFeatureKey,
-        other: RuntimeMeasurementFeatureKey,
-        *,
-        source_tokens: Counter[str],
-    ) -> bool:
-        """Return whether ``other`` is the opposite orientation for ``feature``."""
-        if other == feature:
-            return False
-        if other.statistic != feature.statistic:
-            return False
-        if other.subject.scope is not feature.subject.scope:
-            return False
-        if (
-            feature.subject.scope is not MeasurementScope.SAMPLE
-            and other.subject != feature.subject
-        ):
-            return False
-        if (feature.source_name is not None or other.source_name is not None) and (
-            other.subject != feature.subject
-        ):
-            return False
+    comparable_features = set(reference.measurement_fact_counts) & set(
+        candidate.measurement_fact_counts
+    )
+    return tuple(
+        sorted(
+            (
+                other
+                for other in comparable_features
+                if runtime_threshold_sensitive_pair_tolerance_contract_is_companion_feature(policy, 
+                    feature,
+                    other,
+                    source_tokens=source_tokens,
+                )
+            ),
+            key=lambda key: key.sort_key,
+        )
+    )
 
-        feature_family = feature.source_qualified_feature_family(
-            self.policy.measurement_dialect,
-            self.policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+
+def runtime_threshold_sensitive_pair_tolerance_contract_is_companion_feature(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, other: RuntimeMeasurementFeatureKey, *, source_tokens: Counter[str]) -> bool:
+    """Return whether ``other`` is the opposite orientation for ``feature``."""
+    if other == feature:
+        return False
+    if other.statistic != feature.statistic:
+        return False
+    if other.subject.scope is not feature.subject.scope:
+        return False
+    if (
+        feature.subject.scope is not MeasurementScope.SAMPLE
+        and other.subject != feature.subject
+    ):
+        return False
+    if (feature.source_name is not None or other.source_name is not None) and (
+        other.subject != feature.subject
+    ):
+        return False
+
+    feature_family = feature.source_qualified_feature_family(
+        policy.measurement_dialect,
+        policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+    )
+    other_family = other.source_qualified_feature_family(
+        policy.measurement_dialect,
+        policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+    )
+    if feature_family is None or other_family is None:
+        return False
+    if other_family.feature_name != feature_family.feature_name:
+        return False
+    return (
+        other.source_token_counter(
+            policy.measurement_dialect,
+            policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
         )
-        other_family = other.source_qualified_feature_family(
-            self.policy.measurement_dialect,
-            self.policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
-        )
-        if feature_family is None or other_family is None:
-            return False
-        if other_family.feature_name != feature_family.feature_name:
-            return False
-        return (
-            other.source_token_counter(
-                self.policy.measurement_dialect,
-                self.policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
-            )
-            == source_tokens
-        )
+        == source_tokens
+    )
 
 
 @dataclass(frozen=True, slots=True)

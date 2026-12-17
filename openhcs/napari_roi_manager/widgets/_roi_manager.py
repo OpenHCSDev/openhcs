@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 
 from dataclasses import dataclass, field
+from typing import cast
 from python_introspect import to_jsonable
 import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
@@ -74,16 +75,9 @@ class RoiData:
     @classmethod
     def from_json_dict(cls, js: dict[str, object]) -> RoiData:
         """Create RoiData from a JSON serializable dictionary."""
-        raw_data = js["data"]
-        raw_shapes = js["shape_type"]
-        if not isinstance(raw_data, list) or not isinstance(raw_shapes, list):
-            raise TypeError("ROI JSON data and shape_type must be lists")
-        data = [np.array(d) for d in raw_data]
-        shape_type = [ShapeType(value) for value in raw_shapes]
-        raw_names = js.get("names")
-        if raw_names is not None and not isinstance(raw_names, list):
-            raise TypeError("ROI JSON names must be a list")
-        names = [str(n) for n in raw_names] if raw_names is not None else None
+        data = [np.array(d) for d in cast(list[object], js["data"])]
+        shape_type = [ShapeType(value) for value in cast(list[str], js["shape_type"])]
+        names = cast(list[str] | None, js.get("names"))
         features = js.get("features")
         if features is not None and not isinstance(features, dict):
             raise TypeError("ROI JSON features must be a column mapping")

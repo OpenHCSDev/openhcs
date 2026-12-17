@@ -7,7 +7,7 @@ from __future__ import annotations
 
 
 import logging
-from typing import List, Optional, Protocol, Self
+from typing import List, Optional, Self
 from arraybridge.libraries import DType
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 

@@ -6,8 +6,10 @@ compiler/executor path. It is not a headless substitute for the demo.
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import IO, cast
 
-from arraypipe.agent.capabilities import DescribeConfigSchemaCapability
+from arraypipe.agent.authoring_capabilities import DescribeConfigSchemaCapability
 from arraypipe.agent.viewer_capabilities import (
     SampleViewerWindowImageCapability,
     ValidateViewerWindowStateCapability,
@@ -66,7 +68,7 @@ from zmqruntime import (
 )
 from zmqruntime.transport import resolve_transport_mode
 
-from arraypipe.agent.capabilities import InspectPipelineSourceArtifactPlanCapability
+from arraypipe.agent.authoring_capabilities import InspectPipelineSourceArtifactPlanCapability
 from arraypipe.agent.dataset_capabilities import (
     InspectDatasetPathCapability,
     SampleDatasetImageCapability,
@@ -84,7 +86,7 @@ from arraypipe.agent.ui_bridge_capabilities import (
     UiNavigateWindowCapability,
     UiSnapshotWindowCapability,
 )
-from arraypipe.agent.capabilities import GetAuthoringContextCapability
+from arraypipe.agent.knowledge_capabilities import GetAuthoringContextCapability
 from formbridge.bridge.dto import (
     UiActionSummary,
     UiCodeDocumentSummary,
@@ -329,7 +331,7 @@ class RunContext:
     descriptor_path: Path | None = None
     ui_process: subprocess.Popen[bytes] | None = None
     owned_ui_bridge_endpoint: TransportEndpoint | None = None
-    runtime_lock_file: object | None = None
+    runtime_lock_file: IO[str] | None = None
     owns_execution_endpoint: bool = False
     owns_napari_viewer: bool = False
     source_channel_values: tuple[str, str] | None = None
@@ -432,25 +434,33 @@ def command_json(
         )
     if not ok:
         raise RehearsalFailure(f"{label} failed; see {evidence_path}")
-    return payload
+    return dict(payload)
 
 
-def response_has_errors(payload: dict[str, object]) -> bool:
+def _seq(value: object) -> tuple[object, ...]:
+    return tuple(cast(Iterable[object], value or ()))
+
+
+def _map(value: object) -> dict[str, object]:
+    return dict(cast(Mapping[str, object], value or {}))
+
+
+def response_has_errors(payload: Mapping[str, object]) -> bool:
     if payload.get("errors"):
         return True
-    for result in payload.get("results") or ():
+    for result in _seq(payload.get("results")):
         if not isinstance(result, dict):
             return True
         if result.get("mcp_error") is True:
             return True
-        for item in result.get("payloads") or ():
+        for item in _seq(result.get("payloads")):
             if isinstance(item, dict) and item.get("errors"):
                 return True
     return False
 
 
-def first_payload(payload: dict[str, object], tool: str | None = None) -> dict[str, object]:
-    for result in payload.get("results") or ():
+def first_payload(payload: Mapping[str, object], tool: str | None = None) -> dict[str, object]:
+    for result in _seq(payload.get("results")):
         if not isinstance(result, dict):
             continue
         if tool is not None and result.get("tool") != tool:
@@ -857,11 +867,11 @@ def wait_for_runtime(ctx: RunContext, timeout: float) -> dict[str, object]:
                 timeout=30,
                 record=False,
             )
-            servers = first_payload(payload).get("servers") or ()
+            servers = _seq(first_payload(payload).get("servers"))
             for server in servers:
-                connection = (
-                    server.get("connection") if isinstance(server, dict) else {}
-                )
+                if not isinstance(server, dict):
+                    continue
+                connection = server.get("connection")
                 if (
                     isinstance(connection, dict)
                     and connection.get("port") == ctx.zmq_port
@@ -945,7 +955,7 @@ def verify_execution_runtime_discovery(ctx: RunContext) -> None:
         ),
         timeout=30,
     )
-    servers = first_payload(payload).get("servers") or ()
+    servers = _seq(first_payload(payload).get("servers"))
     server_names = {
         server.get("server")
         for server in servers
@@ -1851,8 +1861,8 @@ def inspect_and_apply_code_document(
         timeout=30,
     )
     documents = (
-        dataclass_from_mapping(UiCodeDocumentSummary, row)
-        for row in first_payload(docs)["documents"]
+        dataclass_from_mapping(UiCodeDocumentSummary, _map(row))
+        for row in _seq(first_payload(docs).get("documents"))
     )
     if not any(
         doc.document_id == ORCHESTRATOR_DOCUMENT_ID and doc.writable
@@ -2617,7 +2627,7 @@ def selected_output_records(
 
 
 def final_workflow_state_revision(workflow_payload: Mapping[str, object]) -> str:
-    for result in reversed(tuple(workflow_payload.get("results") or ())):
+    for result in reversed(_seq(workflow_payload.get("results"))):
         if not isinstance(result, dict):
             continue
         if result.get("tool") != UiGetStateSurfaceCapability.name:
@@ -2685,7 +2695,7 @@ def canonical_component_metadata(
 def component_value_keys(
     metadata: Mapping[str, object], component_name: str
 ) -> tuple[str, ...]:
-    for component in metadata.get("components") or ():
+    for component in _seq(metadata.get("components")):
         if (
             not isinstance(component, dict)
             or component.get("component") != component_name
@@ -2756,7 +2766,7 @@ def visible_window_ids(ctx: RunContext, *, label: str) -> frozenset[str]:
 
 def window_ids_from_catalog(windows: list[object]) -> frozenset[str]:
     return frozenset(
-        dataclass_from_mapping(UiWindowSummary, window).window_id
+        dataclass_from_mapping(UiWindowSummary, _map(window)).window_id
         for window in windows
     )
 
@@ -2823,7 +2833,7 @@ def invoke_plate_action(ctx: RunContext, action: type[SessionOperation]) -> dict
         result,
         action_label=f"PlateManager action {action.operation_id!r}",
         completed=False,
-        expected_outcome=result["status"],
+        expected_outcome=str(result["status"]),
     )
     return result
 
@@ -2916,8 +2926,9 @@ def plate_viewer_tab_targets(tree: Mapping[str, object]) -> tuple[str, int, int]
         candidates.append(action)
     if len(candidates) != 1:
         raise RehearsalFailure("Selected-plate viewer tab identity is ambiguous.")
-    image_index = candidates[0]["current_index"]
-    return candidates[0]["path_id"], image_index, 1 - image_index
+    path_id = str(candidates[0]["path_id"])
+    image_index = int(cast(int, candidates[0]["current_index"]))
+    return path_id, image_index, 1 - image_index
 
 
 def snapshot_plate_viewer_consumers(
@@ -3029,7 +3040,7 @@ def function_action_bar(tree: Mapping[str, object]) -> dict[str, object]:
 
 
 def function_component_button_action(tree: Mapping[str, object]) -> dict[str, object]:
-    action_bar_path = function_action_bar(tree)["path"]
+    action_bar_path = list(_seq(function_action_bar(tree).get("path")))
     actions = tree.get("actionable_widgets")
     if not isinstance(actions, list):
         raise RehearsalFailure("Function-list editor has no actionable projections.")
@@ -3039,11 +3050,11 @@ def function_component_button_action(tree: Mapping[str, object]) -> dict[str, ob
             for action in actions
             if isinstance(action, dict)
             and action.get("class_name") == "QPushButton"
-            and isinstance(action.get("path"), list)
-            and action["path"][: len(action_bar_path)] == action_bar_path
-            and "button" in tuple(action.get("action_kinds") or ())
+            and isinstance((action_path := action.get("path")), list)
+            and action_path[: len(action_bar_path)] == action_bar_path
+            and "button" in _seq(action.get("action_kinds"))
         ),
-        key=lambda action: tuple(action["path"]),
+        key=lambda action: _seq(action.get("path")),
     )
     if len(buttons) < 3:
         raise RehearsalFailure(
@@ -3288,7 +3299,7 @@ def validate_rebuilt_metadata_views(
                 "action_id": ShowDatasetImages.operation_id,
                 "window_id": metadata_window_id,
                 "tab_path_id": plate_viewer["tab_path_id"],
-                **plate_viewer["metadata_browser"],
+                **_map(plate_viewer.get("metadata_browser")),
             },
             "function_list_editor": function_field,
             "group_by_component_selector": {
@@ -3359,7 +3370,7 @@ def validate_measurement_snapshot(
         artifact_name=contracts.measurement_name,
         label="inspect_cell_counting_measurement_snapshot",
     )
-    snapshots: list[dict[str, object]] = []
+    snapshots: list[tuple[dict[str, object], list[object], list[object]]] = []
     for record in records:
         preview = record.get("preview")
         if not isinstance(preview, dict):
@@ -3367,20 +3378,20 @@ def validate_measurement_snapshot(
         columns = preview.get("csv_columns")
         rows = preview.get("csv_rows")
         if isinstance(columns, list) and columns and isinstance(rows, list) and rows:
-            snapshots.append(record)
+            snapshots.append((record, columns, rows))
     if not snapshots:
         raise RehearsalFailure(
             "Cell Counting measurement artifact has no non-empty CSV snapshot."
         )
-    preview = snapshots[0]["preview"]
+    first_snapshot, first_columns, first_rows = snapshots[0]
     return {
         "artifact_name": contracts.measurement_name,
         "record_count": len(records),
         "snapshot_count": len(snapshots),
-        "columns": preview["csv_columns"],
-        "row_count": len(preview["csv_rows"]),
-        "path": snapshots[0].get("full_path") or snapshots[0].get("relative_path"),
-        "metadata": snapshots[0].get("metadata"),
+        "columns": first_columns,
+        "row_count": len(first_rows),
+        "path": first_snapshot.get("relative_path"),
+        "metadata": first_snapshot.get("metadata"),
     }
 
 
@@ -3588,8 +3599,8 @@ def validate_roi_streaming(
     )
     roi_summary = first_payload(roi_response)
     if (
-        not isinstance(roi_summary.get("total_roi_count"), int)
-        or roi_summary["total_roi_count"] < 1
+        not isinstance((total_roi_count := roi_summary.get("total_roi_count")), int)
+        or total_roi_count < 1
     ):
         raise RehearsalFailure("Napari ROI summary has no shapes.")
 
@@ -3770,8 +3781,8 @@ def sample_viewer_image_bounded(
         or sample.get("sample_protocol_supported") is not True
         or not isinstance(records, list)
         or not records
-        or not isinstance(sample.get("sample_included_count"), int)
-        or sample["sample_included_count"] < 1
+        or not isinstance((sample_inc := sample.get("sample_included_count")), int)
+        or sample_inc < 1
     ):
         raise RehearsalFailure(
             "Final viewer image did not return a bounded protocol sample."
@@ -3848,7 +3859,7 @@ def validate_viewer(ctx: RunContext) -> dict[str, object]:
             producer.get("output_kind") == "main"
             for producer in layer_producer_identities(candidate)
         )
-        and "image" in tuple(candidate.get("data_types") or ())
+        and "image" in _seq(candidate.get("data_types"))
     ]
     if len(main_image_layers) != 1:
         raise RehearsalFailure(
@@ -3971,11 +3982,11 @@ def validate_viewer(ctx: RunContext) -> dict[str, object]:
         ),
         timeout=30,
     )
-    payload_records = []
-    for layer in first_payload(payloads).get("layers") or ():
-        if isinstance(layer, dict):
+    payload_records: list[dict[str, object]] = []
+    for raw_layer in _seq(first_payload(payloads).get("layers")):
+        if isinstance(raw_layer, dict):
             payload_records.extend(
-                item for item in layer.get("payloads") or () if isinstance(item, dict)
+                item for item in _seq(raw_layer.get("payloads")) if isinstance(item, dict)
             )
     if not payload_records:
         raise RehearsalFailure("Napari payload inspection returned no payload records.")
@@ -4037,7 +4048,7 @@ def nested_widget_nodes(tree: Mapping[str, object]) -> tuple[dict[str, object], 
 
     def visit(node: dict[str, object]) -> None:
         nodes.append(node)
-        for child in node.get("children") or ():
+        for child in _seq(node.get("children")):
             if isinstance(child, dict):
                 visit(child)
 
@@ -4309,10 +4320,10 @@ def run_one(
         }
         ensure_demo_plate(ctx)
         source_inspection = inspect_source_plate_and_sample(ctx)
-        discovered_channels = source_inspection["inspection"]["channel_values"]
+        discovered_channels = _seq(_map(source_inspection.get("inspection")).get("channel_values"))
         ctx.source_channel_values = (
-            discovered_channels[0],
-            discovered_channels[1],
+            str(discovered_channels[0]),
+            str(discovered_channels[1]),
         )
         contracts, guided_tour = run_guided_tour(
             ctx,
@@ -4436,7 +4447,7 @@ def run_one(
                 path
                 for path in (
                     measurements.get("path"),
-                    *(rois.get("paths") or ()),
+                    *_seq(rois.get("paths")),
                 )
                 if isinstance(path, str) and path
             ),
@@ -4586,17 +4597,15 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
         requirement="bounded source sampling",
     )
     if (
-        not isinstance(source_summary.get("image_count"), int)
-        or source_summary["image_count"] < 1
-        or not isinstance(source_summary.get("parsed_image_count"), int)
-        or source_summary["parsed_image_count"] < 1
-        or not isinstance(source_sample.get("sample_element_count"), int)
-        or not 1 <= source_sample["sample_element_count"] <= BOUNDED_SAMPLE_MAX_ELEMENTS
-        or not isinstance(source_sample.get("statistics_element_count"), int)
-        or not isinstance(source_sample.get("statistics_element_budget"), int)
-        or not 1
-        <= source_sample["statistics_element_count"]
-        <= source_sample["statistics_element_budget"]
+        not isinstance((img_cnt := source_summary.get("image_count")), int)
+        or img_cnt < 1
+        or not isinstance((parsed_cnt := source_summary.get("parsed_image_count")), int)
+        or parsed_cnt < 1
+        or not isinstance((samp_cnt := source_sample.get("sample_element_count")), int)
+        or not 1 <= samp_cnt <= BOUNDED_SAMPLE_MAX_ELEMENTS
+        or not isinstance((stat_cnt := source_sample.get("statistics_element_count")), int)
+        or not isinstance((stat_bgt := source_sample.get("statistics_element_budget")), int)
+        or not 1 <= stat_cnt <= stat_bgt
     ):
         raise RehearsalFailure(
             "Source discovery and bounded pixel evidence are incomplete."
@@ -4609,8 +4618,8 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
     )
     official_source = guided_tour.get("official_source")
     if (
-        not isinstance(guided_tour.get("knowledge_document_count"), int)
-        or guided_tour["knowledge_document_count"] < 1
+        not isinstance((kdoc_cnt := guided_tour.get("knowledge_document_count")), int)
+        or kdoc_cnt < 1
         or not isinstance(guided_tour.get("function_contract_id"), str)
         or not guided_tour["function_contract_id"]
         or not isinstance(official_source, Mapping)
@@ -4669,10 +4678,10 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
     ]
     first_aliases = [
         (
-            phase["source_bindings"][0]["alias"]
-            if isinstance(phase.get("source_bindings"), list)
-            and phase["source_bindings"]
-            and isinstance(phase["source_bindings"][0], Mapping)
+            sb0.get("alias")
+            if isinstance((sbs := phase.get("source_bindings")), list)
+            and sbs
+            and isinstance((sb0 := sbs[0]), Mapping)
             else None
         )
         for phase in authored_phases
@@ -4681,7 +4690,7 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
         first_aliases[0] == first_aliases[1]
         or first_aliases[0] != first_aliases[2]
         or any(
-            not isinstance(phase.get("step_count"), int) or phase["step_count"] < 1
+            not isinstance((sc := phase.get("step_count")), int) or sc < 1
             for phase in authored_phases
         )
     ):
@@ -4800,8 +4809,8 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
     if (
         any(name is None for name, _kind in required_outputs)
         or not required_outputs.issubset(planned_outputs)
-        or not isinstance(artifact_plan.get("materialization_contract_count"), int)
-        or artifact_plan["materialization_contract_count"] < 1
+        or not isinstance((mat_cnt := artifact_plan.get("materialization_contract_count")), int)
+        or mat_cnt < 1
     ):
         raise RehearsalFailure(
             "Compile plan does not prove the discovered typed artifact contracts."
@@ -4861,12 +4870,12 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
         requirement="result validation",
     )
     if (
-        not isinstance(measurement.get("row_count"), int)
-        or measurement["row_count"] < 1
-        or not isinstance(results_window.get("entry_count"), int)
-        or results_window["entry_count"] < 1
-        or not isinstance(roi_streaming.get("roi_count"), int)
-        or roi_streaming["roi_count"] < 1
+        not isinstance((m_rows := measurement.get("row_count")), int)
+        or m_rows < 1
+        or not isinstance((rw_entries := results_window.get("entry_count")), int)
+        or rw_entries < 1
+        or not isinstance((roi_cnt := roi_streaming.get("roi_count")), int)
+        or roi_cnt < 1
     ):
         raise RehearsalFailure(
             "Structured measurement, Results, and ROI validation are incomplete."
@@ -4884,14 +4893,14 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
     )
     viewer_sample_records = viewer_sample.get("records")
     if (
-        not isinstance(viewer.get("payload_record_count"), int)
-        or viewer["payload_record_count"] < 1
+        not isinstance((v_prc := viewer.get("payload_record_count")), int)
+        or v_prc < 1
         or not isinstance(viewer_sample_records, list)
         or not viewer_sample_records
         or any(
             not isinstance(record, Mapping)
-            or not isinstance(record.get("sample_element_count"), int)
-            or not 1 <= record["sample_element_count"] <= BOUNDED_SAMPLE_MAX_ELEMENTS
+            or not isinstance((rec_sec := record.get("sample_element_count")), int)
+            or not 1 <= rec_sec <= BOUNDED_SAMPLE_MAX_ELEMENTS
             for record in viewer_sample_records
         )
     ):
@@ -4983,30 +4992,33 @@ def write_markdown_report(session_dir: Path, reports: list[dict[str, object]]) -
             f"fresh={report['fresh_processes']}, descriptor={report['descriptor_path']}"
         )
         lines.append(f"  output={report['output_dataset_root']}")
+        rep_viewer = _map(report.get("viewer"))
         lines.append(
-            f"  viewer_port={report['napari_port']} route={report['viewer']['route_key']} "
-            f"payload_records={report['viewer']['payload_record_count']}"
+            f"  viewer_port={report['napari_port']} route={rep_viewer.get('route_key')} "
+            f"payload_records={rep_viewer.get('payload_record_count')}"
         )
-        objective_evidence = report["objective_evidence"]
+        objective_evidence = _map(report.get("objective_evidence"))
         lines.append(
-            f"  objective_requirements={objective_evidence['requirement_count']} "
-            f"complete={objective_evidence['complete']}"
+            f"  objective_requirements={objective_evidence.get('requirement_count')} "
+            f"complete={objective_evidence.get('complete')}"
         )
-        for requirement in objective_evidence["requirements"]:
-            evidence = ", ".join(requirement["public_evidence"])
+        for req_obj in _seq(objective_evidence.get("requirements")):
+            requirement = _map(req_obj)
+            evidence = ", ".join(str(x) for x in _seq(requirement.get("public_evidence")))
             lines.append(
-                f"  - {requirement['requirement']}: "
-                f"satisfied={requirement['satisfied']} evidence={evidence}"
+                f"  - {requirement.get('requirement')}: "
+                f"satisfied={requirement.get('satisfied')} evidence={evidence}"
             )
     lines.append("")
     lines.append("## Step Timings")
     for report in reports:
         lines.append("")
         lines.append(f"### {report['run_id']}")
-        for step in report["steps"]:
+        for step_obj in _seq(report.get("steps")):
+            step = dataclass_from_mapping(StepRecord, _map(step_obj))
             lines.append(
-                f"- {step['name']}: {step['elapsed_seconds']:.2f}s "
-                f"ok={step['ok']} evidence={step.get('evidence_path') or ''}"
+                f"- {step.name}: {step.elapsed_seconds:.2f}s "
+                f"ok={step.ok} evidence={step.evidence_path or ''}"
             )
     (session_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

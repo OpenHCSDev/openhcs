@@ -169,12 +169,12 @@ def stack_equalize_histogram(
     Returns:
         Equalized 3D JAX array of shape (Z, Y, X)
     """
-    def _normalize_cdf(cdf: jnp.ndarray, input_dtype: DType) -> jnp.ndarray:
+    def _normalize_cdf(cdf: BackendArray, input_dtype: DType) -> BackendArray:
         cdf_max = jnp.max(cdf)
         scale = float(jnp.iinfo(input_dtype).max) if jnp.issubdtype(input_dtype, jnp.integer) else 1.0
         return jax.lax.cond(cdf_max > 0, lambda x: scale * x / cdf_max, lambda x: x, cdf)
 
-    def _finalize(equalized: jnp.ndarray, input_dtype: DType) -> jnp.ndarray:
+    def _finalize(equalized: BackendArray, input_dtype: DType) -> BackendArray:
         if jnp.issubdtype(input_dtype, jnp.integer):
             info = jnp.iinfo(input_dtype)
             return jnp.clip(equalized, info.min, info.max).astype(input_dtype)

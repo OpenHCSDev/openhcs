@@ -27,7 +27,7 @@ def warmup_label_payload(
         domain=(
             ObjectLabelDomain(declared_object_ids=declared_object_ids)
             if declared_object_ids is not None
-            else None
+            else ObjectLabelDomain()
         ),
     )
 

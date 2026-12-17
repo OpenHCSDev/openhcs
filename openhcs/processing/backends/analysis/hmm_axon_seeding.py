@@ -3,7 +3,6 @@ from typing import TypeVar
 
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
-_HmmArrayT = TypeVar('_HmmArrayT', np.ndarray, BackendArray)
 
 import io
 from datetime import datetime
@@ -12,6 +11,8 @@ from typing import Dict, List, Optional, Tuple
 
 import networkx as nx
 import numpy as np
+
+_HmmArrayT = TypeVar('_HmmArrayT', np.ndarray, BackendArray)
 import skimage
 from skimage.feature import blob_dog as local_max, canny
 from skimage.filters import median

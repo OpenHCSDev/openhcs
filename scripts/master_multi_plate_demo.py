@@ -8,6 +8,8 @@ exact accent projected by the running OpenHCS UI for that plate scope.
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import cast
 
 from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.authoring.ui_identities import (
@@ -203,7 +205,7 @@ def compiled_presentation_contract(
             resolve_identity(identity)
             for identity in (definition.contribution.supporting_presentation_identities)
         ),
-        measurement_names=tuple(contracts["measurement_names"]),
+        measurement_names=tuple(cast(Iterable[str], contracts["measurement_names"])),
     )
 
 
@@ -1444,9 +1446,9 @@ class McpMasterDemoOperations(MasterDemoOperations):
             raise MasterDemoFailure("Live measurement evidence has no previews.")
         return MeasurementPresentation(
             surface_id=surface_id,
-            measurement_names=tuple(evidence["measurement_names"]),
-            row_count=int(evidence["row_count"]),
-            populated_preview_count=int(evidence["populated_preview_count"]),
+            measurement_names=tuple(cast(Iterable[str], evidence["measurement_names"])),
+            row_count=int(cast(int, evidence["row_count"])),
+            populated_preview_count=int(cast(int, evidence["populated_preview_count"])),
             previews=tuple(dict(preview) for preview in previews),
             human_results_table=dict(human_results),
         )

@@ -4,23 +4,10 @@ from __future__ import annotations
 from typing import Generic, TypeVar
 
 from collections.abc import Mapping, Sequence
-from typing import Protocol, cast
+from typing import cast
 import numpy.typing as npt
+from openhcs.processing.backends.processors.image_stack_operations import XpNamespace
 
-
-class _XpNamespace(Protocol):
-    uint8: npt.DTypeLike
-    uint16: npt.DTypeLike
-    int32: npt.DTypeLike
-    float32: npt.DTypeLike
-    float64: npt.DTypeLike
-    ogrid: object
-    def ones(self, *args: object, **kwargs: object) -> np.ndarray: ...
-    def zeros(self, *args: object, **kwargs: object) -> np.ndarray: ...
-    def zeros_like(self, *args: object, **kwargs: object) -> np.ndarray: ...
-    def asarray(self, *args: object, **kwargs: object) -> np.ndarray: ...
-    def stack(self, *args: object, **kwargs: object) -> np.ndarray: ...
-    def clip(self, *args: object, **kwargs: object) -> np.ndarray: ...
 
 import dataclasses
 import logging
@@ -768,11 +755,11 @@ class CellCountingBackend(ABC, Generic[_CellParamsT]):
     """Shared execution and public-callable builder for cell counting backends."""
 
     params_type: ClassVar[type[CellDetectionParams]] = CellDetectionParams
-    xp: ClassVar[_XpNamespace] = cast(_XpNamespace, np)
+    xp: ClassVar[XpNamespace] = cast(XpNamespace, np)
 
     @classmethod
     def stack_arrays(cls, arrays: list[np.ndarray]) -> np.ndarray:
-        return cls.xp.stack(arrays, axis=0)
+        return cast(np.ndarray, cls.xp.stack(arrays, axis=0))
 
     def extra_multi_channel_options(self) -> dict[str, object]:
         return {}

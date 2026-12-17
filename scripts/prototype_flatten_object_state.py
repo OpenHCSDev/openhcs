@@ -10,7 +10,7 @@ Tests core concepts:
 
 import dataclasses
 from dataclasses import dataclass, fields, is_dataclass
-from typing import Dict, Optional, Set
+from typing import Generic, TypeVar, cast, Dict, Optional, Set
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -64,15 +64,18 @@ class FunctionStep:
 # ========== Prototype Flat ObjectState ==========
 
 
-class FlatObjectState:
+_FlatObjT = TypeVar('_FlatObjT')
+
+
+class FlatObjectState(Generic[_FlatObjT]):
     """Prototype of flat ObjectState with dotted paths."""
 
-    def __init__(self, object_instance: object):
+    def __init__(self, object_instance: _FlatObjT):
         self.object_instance = object_instance
         self.parameters: Dict[str, object] = {}
         self._path_to_type: Dict[str, type] = {}
         self._invalid_fields: Set[str] = set()
-        self._cached_object: Optional[object] = None
+        self._cached_object: Optional[_FlatObjT] = None
 
         # Extract all parameters flat
         self._extract_all_parameters_flat(object_instance, prefix="")
@@ -130,8 +133,9 @@ class FlatObjectState:
 
             if field_type.__origin__ is Union:
                 # Get non-None types
+                union_args = getattr(field_type, "__args__", ())
                 non_none_types = [
-                    arg for arg in field_type.__args__ if arg is not type(None)
+                    arg for arg in union_args if arg is not type(None)
                 ]
                 if len(non_none_types) == 1:
                     field_type = non_none_types[0]
@@ -142,7 +146,7 @@ class FlatObjectState:
 
         return None
 
-    def to_object(self) -> object:
+    def to_object(self) -> _FlatObjT:
         """Reconstruct full nested dataclass from flat parameters.
 
         BOUNDARY METHOD - only call at save/execute/serialize boundaries.
@@ -152,8 +156,9 @@ class FlatObjectState:
             return self._cached_object
 
         logger.info("Reconstructing object from flat parameters...")
-        self._cached_object = self._reconstruct_from_prefix("")
-        return self._cached_object
+        reconstructed = cast(_FlatObjT, self._reconstruct_from_prefix(""))
+        self._cached_object = reconstructed
+        return reconstructed
 
     def _reconstruct_from_prefix(self, prefix: str) -> object:
         """Recursively reconstruct dataclass from flat parameters.
@@ -170,9 +175,10 @@ class FlatObjectState:
             obj_type = type(self.object_instance)
         else:
             # Nested level - look up type from _path_to_type
-            obj_type = self._path_to_type.get(prefix)
-            if obj_type is None:
+            found_type = self._path_to_type.get(prefix)
+            if found_type is None:
                 raise ValueError(f"No type mapping for prefix: {prefix}")
+            obj_type = found_type
 
         prefix_dot = f"{prefix}." if prefix else ""
 
@@ -314,18 +320,16 @@ def test_reconstruction():
     print(f"  {reconstructed}")
 
     # Verify equality
+    rec_pfc = reconstructed.partition_filter_config
+    orig_pfc = original.partition_filter_config
+    rec_nsc = reconstructed.napari_streaming_config
+    orig_nsc = original.napari_streaming_config
+    assert rec_pfc is not None and orig_pfc is not None
+    assert rec_nsc is not None and orig_nsc is not None
     assert reconstructed.some_top_level_param == original.some_top_level_param
-    assert (
-        reconstructed.partition_filter_config.partition_filter
-        == original.partition_filter_config.partition_filter
-    )
-    assert (
-        reconstructed.partition_filter_config.enabled == original.partition_filter_config.enabled
-    )
-    assert (
-        reconstructed.napari_streaming_config.window_size
-        == original.napari_streaming_config.window_size
-    )
+    assert rec_pfc.partition_filter == orig_pfc.partition_filter
+    assert rec_pfc.enabled == orig_pfc.enabled
+    assert rec_nsc.window_size == orig_nsc.window_size
 
     print("\n✓ Reconstruction successful - all fields match!")
 
@@ -344,11 +348,15 @@ def test_update_and_invalidation():
 
     # First reconstruction - should compute
     obj1 = state.to_object()
-    print(f"\nFirst call: {obj1.partition_filter_config.partition_filter}")
+    pfc1 = obj1.partition_filter_config
+    assert pfc1 is not None
+    print(f"\nFirst call: {pfc1.partition_filter}")
 
     # Second call - should use cache
     obj2 = state.to_object()
-    print(f"Second call (cached): {obj2.partition_filter_config.partition_filter}")
+    pfc2 = obj2.partition_filter_config
+    assert pfc2 is not None
+    print(f"Second call (cached): {pfc2.partition_filter}")
     assert obj1 is obj2, "Should return same cached object"
 
     # Update parameter - should invalidate cache
@@ -356,8 +364,10 @@ def test_update_and_invalidation():
 
     # Third call - should recompute
     obj3 = state.to_object()
-    print(f"After update: {obj3.partition_filter_config.partition_filter}")
-    assert obj3.partition_filter_config.partition_filter == 5
+    pfc3 = obj3.partition_filter_config
+    assert pfc3 is not None
+    print(f"After update: {pfc3.partition_filter}")
+    assert pfc3.partition_filter == 5
     assert obj3 is not obj1, "Should create new object after cache invalidation"
 
     print("\n✓ Cache invalidation working correctly!")
@@ -460,16 +470,17 @@ def test_none_handling():
 
     # Reconstruct - None values should be filtered during instantiation
     reconstructed = state.to_object()
+    rec_pfc = reconstructed.partition_filter_config
+    assert rec_pfc is not None
 
     print("\nReconstructed object:")
-    print(
-        f"  partition_filter_config.partition_filter: {reconstructed.partition_filter_config.partition_filter}"
-    )
-    print(f"  partition_filter_config.enabled: {reconstructed.partition_filter_config.enabled}")
+    print(f"  partition_filter_config.partition_filter: {rec_pfc.partition_filter}")
+    print(f"  partition_filter_config.enabled: {rec_pfc.enabled}")
 
     # The reconstructed object should have None for partition_filter (not set in filtered_fields)
-    assert reconstructed.partition_filter_config.partition_filter is None
-    assert reconstructed.partition_filter_config.enabled is True
+    rec_pf = rec_pfc.partition_filter
+    assert rec_pf is None
+    assert rec_pfc.enabled is True
 
     print("\n✓ None handling correct - lazy fields preserved!")
 

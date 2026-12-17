@@ -169,9 +169,9 @@ class CellProfilerPlaneGeometry:
 
     @classmethod
     def from_image_plane(cls, image: np.ndarray | BackendArray | object) -> CellProfilerPlaneGeometry:
-        image = ImagePayload.of(image)
-        image_array = np.asarray(image.data)
-        metadata = image.metadata
+        payload = ImagePayload.of(image)
+        image_array = np.asarray(payload.data)
+        metadata = payload.metadata
         metadata.plane_axis.require_unstacked(
             "CellProfiler plane geometry requires an already-projected image; "
             f"got declared {metadata.plane_axis.name!r} plane axis."

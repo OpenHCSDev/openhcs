@@ -45,10 +45,7 @@ class _TorchModuleMeta(type):
     ) -> type:
         if not bases:
             return super().__new__(mcls, name, bases, namespace)
-        runtime_bases = tuple(
-            _PlaceholderModule if base is nnModule else base for base in bases
-        )
-        return type(_PlaceholderModule)(name, runtime_bases, namespace)
+        return type(_PlaceholderModule)(name, (_PlaceholderModule,), namespace)
 
 
 class nnModule(metaclass=_TorchModuleMeta):

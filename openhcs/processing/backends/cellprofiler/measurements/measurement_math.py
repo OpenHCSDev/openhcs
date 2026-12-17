@@ -71,7 +71,7 @@ from abc import ABC
 from dataclasses import dataclass, replace
 from enum import Enum
 from types import MappingProxyType
-from typing import ClassVar
+from typing import ClassVar, TypeAlias
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowValueField,
@@ -85,9 +85,9 @@ from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSe
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 
-MathOperandSliceValue = float | np.ndarray
+MathOperandSliceValue: TypeAlias = float | np.ndarray
 
-MathOperandValue = MathOperandSliceValue | RuntimeSliceAlignedValueSet[MathOperandSliceValue]
+MathOperandValue: TypeAlias = MathOperandSliceValue | RuntimeSliceAlignedValueSet[MathOperandSliceValue]
 
 class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CalculateMath rounding modes and their CellProfiler UI literals."""

@@ -221,6 +221,6 @@ def _extract_well_id(parsed: Dict[str, object]) -> Optional[str]:
     col = parsed.get("col")
 
     if row is not None and col is not None:
-        return f"r{int(row):02d}c{int(col):02d}"
+        return f"r{int(str(row)):02d}c{int(str(col)):02d}"
 
     return None

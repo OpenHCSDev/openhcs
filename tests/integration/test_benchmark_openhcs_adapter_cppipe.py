@@ -11,6 +11,7 @@ from arraypipe.config.config_document import ConfigDocumentCodec
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
 
 from benchmark.adapters.openhcs import OpenHCSAdapter
+from benchmark.contracts.values import BenchmarkParameterValue
 from benchmark.contracts.dataset import AcquiredDataset
 from benchmark.contracts.tool_adapter import (
     BenchmarkResult,
@@ -297,8 +298,8 @@ class OpenHCSAdapterRunCase:
         )
 
     @property
-    def pipeline_params(self) -> dict[str, object]:
-        params: dict[str, object] = {
+    def pipeline_params(self) -> dict[str, BenchmarkParameterValue]:
+        params: dict[str, BenchmarkParameterValue] = {
             "dataset_id": self.dataset_id,
             "microscope_type": self.microscope_type,
         }

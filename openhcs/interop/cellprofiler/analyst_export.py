@@ -11,14 +11,10 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 AnalystValue: TypeAlias = int | float | str | bytes | None
 
 
-def _coerce_analyst_value(val: object) -> int | float | str | bytes | None:
-    if val is None:
-        return None
-    if isinstance(val, bool):
+def _coerce_analyst_value(val: object) -> AnalystValue:
+    if val is True or val is False:
         return int(val)
-    if isinstance(val, (int, float, str, bytes)):
-        return val
-    return str(val)
+    return cast(AnalystValue, val)
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
@@ -805,10 +801,8 @@ class CPATableRowProjection:
                 f"'{table_name}'."
             )
         value = row[field_spec.name]
-        if not isinstance(value, (int, float, str, bytes, bool)):
-            raise ValueError(f"CPA export requires integer field {field_spec.name!r} in table '{table_name}', got {value!r}.")
         try:
-            return int(value)
+            return int(cast(int | float | str | bytes, value))
         except (TypeError, ValueError) as exc:
             raise ValueError(
                 f"CPA export requires integer field {field_spec.name!r} in "

@@ -213,8 +213,7 @@ def test_measure_granularity_declares_one_indexed_spectrum_feature_authority():
         == descriptor
     )
     assert (
-        GranularitySpectrumDescriptorDeclaration.source_qualified_feature_name(
-            descriptor,
+        descriptor.source_qualified_feature_name(
             source_image_name="BF_image",
         )
         == "Granularity_16_BF_image"

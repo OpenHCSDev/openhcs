@@ -1,6 +1,10 @@
 """Native CellProfiler tool adapter."""
 
 from __future__ import annotations
+from collections.abc import Mapping, Sequence
+from typing import cast
+from benchmark.contracts.metric import MetricCollector
+from benchmark.contracts.values import BenchmarkMetricMap, BenchmarkParameterMap, BenchmarkParameterValue, BenchmarkProvenanceMap
 
 import csv
 import hashlib
@@ -35,7 +39,6 @@ from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 
-from benchmark.adapters.cellprofiler_installation import CellProfilerExecutableResolver
 from benchmark.adapters.cppipe_source import (
     CPPipeSourceRequest,
     CPPipeSourceResolution,
@@ -57,6 +60,12 @@ from openhcs.interop.cellprofiler.pipeline_import import (
 )
 from openhcs.processing.backends.cellprofiler.shared.source_metadata_modules import MetadataModule
 from openhcs.domains.microscopy.axes import Microscopy
+from benchmark.adapters.cellprofiler_installation import CELLPROFILER_EXECUTABLE_ENV
+from benchmark.adapters.cellprofiler_installation import CellProfilerExecutableCandidate
+from benchmark.adapters.cellprofiler_installation import CellProfilerExecutableSource
+from benchmark.adapters.cellprofiler_installation import OPENHCS_BENCHMARK_TOOL_ROOTS_ENV
+import os
+import sys
 
 PYTHONHASHSEED_ENV = "PYTHONHASHSEED"
 DETERMINISTIC_PYTHONHASHSEED = "0"
@@ -273,7 +282,7 @@ class CellProfilerRunRequest:
     ) -> "CellProfilerRunRequest":
         resolved_dataset_path = Path(dataset_path)
         timeout = pipeline_params.get("cellprofiler_timeout_seconds")
-        timeout_seconds = float(timeout) if timeout is not None else None
+        timeout_seconds = float(cast(float | int | str, timeout)) if timeout is not None else None
         if timeout_seconds is not None and (
             not isfinite(timeout_seconds) or timeout_seconds <= 0
         ):
@@ -320,6 +329,80 @@ class CellProfilerRunRequest:
         if self.last_image_set is not None:
             parts.append(f"last{self.last_image_set}")
         return "image_sets_" + "_".join(parts)
+
+    def native_cell_profiler_scanner_safe_input_path_input_dir(self, source: CPPipeSourceResolution) -> Path:
+        return self.native_cell_profiler_scanner_safe_input_path_staging_root(source) / "input"
+
+    def native_cell_profiler_scanner_safe_input_path_staging_root(self, source: CPPipeSourceResolution) -> Path:
+        digest = hashlib.sha256(self.native_cell_profiler_scanner_safe_input_path_identity(source).encode("utf-8")).hexdigest()
+        return Path("/tmp") / "openhcsnativecellprofiler" / _alpha_slug(digest[:16])
+
+    def native_cell_profiler_scanner_safe_input_path_identity(self, source: CPPipeSourceResolution) -> str:
+        return json.dumps(
+            {
+                "dataset": str(self.dataset_path),
+                "pipeline": str(source.path),
+            },
+            sort_keys=True,
+        )
+
+    def native_cellprofiler_output_root(self) -> Path:
+        """Return the output directory owned by one native CellProfiler run."""
+        return (
+            self.output_dir
+            / f"{self.dataset_path.name}_{self.pipeline_name}_native_cellprofiler"
+        )
+
+    def _materialize_native_source_workspace(
+        self,
+        source_bindings: SourceBindingsConfig,
+        *,
+        workspace_name: str,
+    ) -> tuple[SourceBindingWorkspaceMaterialization, FileManager]:
+        filemanager = FileManager(_create_storage_registry())
+        source_files = tuple(
+            filemanager.list_files(
+                self.dataset_path,
+                Backend.DISK.value,
+                recursive=True,
+            )
+        )
+        workspace = materialize_source_binding_workspace(
+            self.dataset_path,
+            self.output_dir / workspace_name,
+            source_bindings,
+            filemanager=filemanager,
+            source_backend=Backend.DISK,
+            workspace_backend=Backend.DISK,
+            source_files=source_files,
+            parser=SourceSchemaFilenameParser(),
+        )
+        return workspace, filemanager
+
+    def _selected_source_wells(
+        self,
+        workspace: SourceBindingWorkspaceMaterialization,
+    ) -> tuple[str, ...]:
+        available_wells = _primary_workspace_wells(workspace)
+        partition_filter_config = self.global_config.partition_filter_config
+        partition_filter = partition_filter_config.partition_filter
+        if partition_filter is None:
+            return available_wells
+        selected_wells = tuple(
+            PartitionFilterProcessor.resolve_filter_with_mode(
+                partition_filter,
+                partition_filter_config.partition_filter_mode,
+                list(available_wells),
+            )
+        )
+        if not selected_wells:
+            raise ToolExecutionError(
+                "Native CellProfiler public well filter selected no source wells."
+            )
+        return selected_wells
+
+    def _request_has_partition_filter(self) -> bool:
+        return self.global_config.partition_filter_config.partition_filter is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -541,28 +624,10 @@ class NativeCellProfilerSelectedSourceUniverse:
         return any(filename in source_names for filename in filenames)
 
 
-@dataclass(frozen=True, slots=True)
-class NativeCellProfilerScannerSafeInputPath:
-    """Stage native inputs away from accidental folder-metadata tokens."""
 
-    request: CellProfilerRunRequest
-    source: CPPipeSourceResolution
 
-    def input_dir(self) -> Path:
-        return self.staging_root() / "input"
 
-    def staging_root(self) -> Path:
-        digest = hashlib.sha256(self.identity().encode("utf-8")).hexdigest()
-        return Path("/tmp") / "openhcsnativecellprofiler" / _alpha_slug(digest[:16])
 
-    def identity(self) -> str:
-        return json.dumps(
-            {
-                "dataset": str(self.request.dataset_path),
-                "pipeline": str(self.source.path),
-            },
-            sort_keys=True,
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -722,7 +787,7 @@ class NativeCellProfilerInputDomainStrategy(ABC, metaclass=AutoRegisterMeta):
             NativeCellProfilerProvenanceField.INPUT_DOMAIN_STRATEGY
         )
         try:
-            declared_strategy = NativeCellProfilerInputDomainStrategyKey(declared)
+            declared_strategy = NativeCellProfilerInputDomainStrategyKey(cast(str, declared))
         except (TypeError, ValueError):
             return False
         return declared_strategy is self.strategy_key
@@ -744,7 +809,7 @@ class SelectedWellNativeCellProfilerInputDomainStrategy(
             source,
             source_root=request.dataset_path,
         )
-        return not source_bindings.is_empty and _request_has_partition_filter(request)
+        return not source_bindings.is_empty and request._request_has_partition_filter()
 
     def prepare(
         self,
@@ -756,12 +821,11 @@ class SelectedWellNativeCellProfilerInputDomainStrategy(
             source,
             source_root=request.dataset_path,
         )
-        workspace, filemanager = _materialize_native_source_workspace(
-            request,
+        workspace, filemanager = request._materialize_native_source_workspace(
             source_bindings,
             workspace_name="native_cellprofiler_selected_source_workspace",
         )
-        selected_wells = _selected_source_wells(request, workspace)
+        selected_wells = request._selected_source_wells(workspace)
         selected_source_universe = (
             NativeCellProfilerSelectedSourceUniverse.from_workspace_wells(
                 workspace,
@@ -824,8 +888,7 @@ class SelectedWellNativeCellProfilerInputDomainStrategy(
         requires_flat_input_dir = bool(
             workspace.artifact_mappings or source_bindings.imported_metadata_tables
         )
-        selected_input_path = NativeCellProfilerScannerSafeInputPath(request, source)
-        selected_input_dir = selected_input_path.input_dir()
+        selected_input_dir = request.native_cell_profiler_scanner_safe_input_path_input_dir(source)
         file_list_path = None
         if requires_flat_input_dir:
             selected_source_universe = selected_source_universe.materialize_flat_input_dir(
@@ -861,7 +924,7 @@ class SelectedWellNativeCellProfilerInputDomainStrategy(
                     requires_flat_input_dir
                 ),
                 NativeCellProfilerProvenanceField.SELECTED_SOURCE_STAGING_ROOT: (
-                    str(selected_input_path.staging_root())
+                    str(request.native_cell_profiler_scanner_safe_input_path_staging_root(source))
                     if requires_flat_input_dir
                     else None
                 ),
@@ -908,7 +971,7 @@ class EmbeddedImagePlaneNativeCellProfilerInputDomainStrategy(
         request: CellProfilerRunRequest,
         source: CPPipeSourceResolution,
     ) -> bool:
-        if _request_has_partition_filter(request):
+        if request._request_has_partition_filter():
             return False
         return bool(
             _cellprofiler_source_bindings(
@@ -927,8 +990,7 @@ class EmbeddedImagePlaneNativeCellProfilerInputDomainStrategy(
             source,
             source_root=request.dataset_path,
         )
-        workspace, filemanager = _materialize_native_source_workspace(
-            request,
+        workspace, filemanager = request._materialize_native_source_workspace(
             source_bindings,
             workspace_name="native_cellprofiler_source_workspace",
         )
@@ -1086,9 +1148,10 @@ class CellProfilerAdapter(ToolAdapter):
         *,
         global_config: GlobalPipelineConfig | None = None,
     ) -> None:
-        self._executable_resolver = CellProfilerExecutableResolver(
-            Path(executable) if executable is not None else None
-        )
+        self.configured_executable = Path(executable) if executable is not None else None
+        self.environment: Mapping[str, str] = os.environ
+        self.repo_root: Path = Path(__file__).resolve().parent.parent.parent
+        self.python_executable = Path(sys.executable)
         self.version = "unknown"
         self.global_config = global_config or GlobalPipelineConfig()
 
@@ -1117,8 +1180,8 @@ class CellProfilerAdapter(ToolAdapter):
         self,
         dataset_path: Path,
         pipeline_name: str,
-        pipeline_params: dict[str, object],
-        metrics: list[object],
+        pipeline_params: Mapping[str, BenchmarkParameterValue],
+        metrics: Sequence[MetricCollector],
         output_dir: Path,
     ) -> BenchmarkResult:
         """Execute a native CellProfiler pipeline headlessly."""
@@ -1151,7 +1214,7 @@ class CellProfilerAdapter(ToolAdapter):
                 source,
                 execution_cppipe_path,
             )
-        native_output_root = native_cellprofiler_output_root(request)
+        native_output_root = request.native_cellprofiler_output_root()
         if native_output_root.exists():
             shutil.rmtree(native_output_root)
         native_output_root.mkdir(parents=True, exist_ok=True)
@@ -1247,15 +1310,15 @@ class CellProfilerAdapter(ToolAdapter):
             output_path=native_output_root,
             success=True,
             error_message=None,
-            provenance=provenance,
+            provenance=cast(BenchmarkProvenanceMap, provenance),
         )
 
     def _cellprofiler_executable(self) -> Path:
-        return self._executable_resolver.resolve()
+        return self.resolve()
 
     def _validated_metric_collectors(
         self,
-        metrics: list[object],
+        metrics: Sequence[object],
     ) -> tuple[MetricCollector, ...]:
         validated_metrics: list[MetricCollector] = []
         for metric in metrics:
@@ -1265,6 +1328,129 @@ class CellProfilerAdapter(ToolAdapter):
                 )
             validated_metrics.append(metric)
         return tuple(validated_metrics)
+
+    def resolve(self) -> Path:
+        """Return the first executable path accepted by the discovery contract."""
+        for candidate in self.candidates():
+            discovered_path = candidate.discovered_path()
+            if discovered_path is not None:
+                return discovered_path
+        raise ToolNotInstalledError(self._not_found_message())
+
+    def candidates(self) -> tuple[CellProfilerExecutableCandidate, ...]:
+        """Return executable candidates in precedence order."""
+        candidates: list[CellProfilerExecutableCandidate] = []
+        if self.configured_executable is not None:
+            candidates.append(
+                CellProfilerExecutableCandidate(
+                    CellProfilerExecutableSource.CONFIGURED,
+                    self.configured_executable,
+                )
+            )
+        env_value = self.environment.get(CELLPROFILER_EXECUTABLE_ENV)
+        if env_value:
+            candidates.append(
+                CellProfilerExecutableCandidate(
+                    CellProfilerExecutableSource.ENVIRONMENT,
+                    Path(os.path.expandvars(env_value)).expanduser(),
+                )
+            )
+        path_executable = shutil.which("cellprofiler")
+        if path_executable is not None:
+            candidates.append(
+                CellProfilerExecutableCandidate(
+                    CellProfilerExecutableSource.PATH,
+                    Path(path_executable),
+                )
+            )
+        candidates.extend(
+            CellProfilerExecutableCandidate(
+                CellProfilerExecutableSource.CURRENT_PYTHON_ENVIRONMENT,
+                path,
+            )
+            for path in self._current_environment_candidates()
+        )
+        candidates.extend(
+            CellProfilerExecutableCandidate(
+                CellProfilerExecutableSource.DECLARED_TOOL_ROOT,
+                path,
+            )
+            for path in self._declared_tool_root_candidates()
+        )
+        candidates.extend(
+            CellProfilerExecutableCandidate(
+                CellProfilerExecutableSource.LOCAL_WORKSPACE_TOOL_ROOT,
+                path,
+            )
+            for path in self._local_workspace_tool_root_candidates()
+        )
+        return tuple(candidates)
+
+
+    def _current_environment_candidates(self) -> tuple[Path, ...]:
+        scripts_dir = self.python_executable.parent
+        return (
+            scripts_dir / "cellprofiler",
+            scripts_dir / "cellprofiler.exe",
+        )
+
+    def _declared_tool_root_candidates(self) -> tuple[Path, ...]:
+        raw_roots = self.environment.get(OPENHCS_BENCHMARK_TOOL_ROOTS_ENV)
+        if not raw_roots:
+            return ()
+        return tuple(
+            candidate
+            for root in raw_roots.split(os.pathsep)
+            if root
+            for candidate in self._tool_root_executable_candidates(
+                Path(os.path.expandvars(root)).expanduser()
+            )
+        )
+
+    def _local_workspace_tool_root_candidates(self) -> tuple[Path, ...]:
+        roots = (self.repo_root, *self._workspace_sibling_roots())
+        return tuple(
+            candidate
+            for root in roots
+            for candidate in self._tool_root_executable_candidates(root)
+        )
+
+    def _workspace_sibling_roots(self) -> tuple[Path, ...]:
+        workspace_root = self.repo_root.parent
+        if not workspace_root.is_dir():
+            return ()
+        return tuple(
+            candidate
+            for candidate in sorted(workspace_root.iterdir())
+            if candidate.is_dir() and candidate != self.repo_root
+        )
+
+    @staticmethod
+    def _tool_root_executable_candidates(root: Path) -> tuple[Path, ...]:
+        environment_roots = (
+            root,
+            root / ".venv-cellprofiler39",
+            root / ".venv-cellprofiler",
+            root / ".venv",
+        )
+        return tuple(
+            executable_path
+            for environment_root in environment_roots
+            for executable_path in (
+                environment_root / "bin" / "cellprofiler",
+                environment_root / "Scripts" / "cellprofiler.exe",
+            )
+        )
+
+    def _not_found_message(self) -> str:
+        searched = "\n".join(f"- {candidate.path}" for candidate in self.candidates())
+        return (
+            "CellProfiler executable not configured and no local installation was "
+            "discovered. Install CellProfiler in the current environment, expose it "
+            "on PATH, pass an executable path, or set "
+            f"{CELLPROFILER_EXECUTABLE_ENV} or {OPENHCS_BENCHMARK_TOOL_ROOTS_ENV}."
+            f"\nSearched:\n{searched}"
+        )
 
 
 def _subprocess_output(result: subprocess.CompletedProcess[str]) -> str:
@@ -1337,18 +1523,12 @@ def native_cellprofiler_reference_matches_scope(
     )
 
 
-def native_cellprofiler_output_root(request: CellProfilerRunRequest) -> Path:
-    """Return the output directory owned by one native CellProfiler run."""
-    return (
-        request.output_dir
-        / f"{request.dataset_path.name}_{request.pipeline_name}_native_cellprofiler"
-    )
 
 
 def _optional_positive_int(value: object, parameter_name: str) -> int | None:
     if value is None:
         return None
-    resolved_value = int(value)
+    resolved_value = int(cast(int | str, value))
     if resolved_value <= 0:
         raise ValueError(f"{parameter_name} must be positive.")
     return resolved_value
@@ -1386,31 +1566,6 @@ def _cellprofiler_source_bindings(
     return source_bindings
 
 
-def _materialize_native_source_workspace(
-    request: CellProfilerRunRequest,
-    source_bindings: SourceBindingsConfig,
-    *,
-    workspace_name: str,
-) -> tuple[SourceBindingWorkspaceMaterialization, FileManager]:
-    filemanager = FileManager(_create_storage_registry())
-    source_files = tuple(
-        filemanager.list_files(
-            request.dataset_path,
-            Backend.DISK.value,
-            recursive=True,
-        )
-    )
-    workspace = materialize_source_binding_workspace(
-        request.dataset_path,
-        request.output_dir / workspace_name,
-        source_bindings,
-        filemanager=filemanager,
-        source_backend=Backend.DISK,
-        workspace_backend=Backend.DISK,
-        source_files=source_files,
-        parser=SourceSchemaFilenameParser(),
-    )
-    return workspace, filemanager
 
 
 def _primary_workspace_wells(
@@ -1432,31 +1587,8 @@ def _primary_workspace_wells(
     )
 
 
-def _selected_source_wells(
-    request: CellProfilerRunRequest,
-    workspace: SourceBindingWorkspaceMaterialization,
-) -> tuple[str, ...]:
-    available_wells = _primary_workspace_wells(workspace)
-    partition_filter_config = request.global_config.partition_filter_config
-    partition_filter = partition_filter_config.partition_filter
-    if partition_filter is None:
-        return available_wells
-    selected_wells = tuple(
-        PartitionFilterProcessor.resolve_filter_with_mode(
-            partition_filter,
-            partition_filter_config.partition_filter_mode,
-            list(available_wells),
-        )
-    )
-    if not selected_wells:
-        raise ToolExecutionError(
-            "Native CellProfiler public well filter selected no source wells."
-        )
-    return selected_wells
 
 
-def _request_has_partition_filter(request: CellProfilerRunRequest) -> bool:
-    return request.global_config.partition_filter_config.partition_filter is not None
 
 
 def native_cellprofiler_reference_is_complete(

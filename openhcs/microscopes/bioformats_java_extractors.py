@@ -1,47 +1,81 @@
 from __future__ import annotations
 
-from typing import Protocol
 
 
-class _JavaLength(Protocol):
-    def value(self, unit: object, /) -> object: ...
+class BioFormatsJavaQuantity:
+    def value(self, unit: object, /) -> object:
+        raise NotImplementedError
 
 
-class _BioFormatsJavaHandle(Protocol):
-    def getImageCount(self) -> int: ...
-    def getSeriesCount(self) -> int: ...
-    def setSeries(self, series: int, /) -> None: ...
-    def getImageID(self, image_idx: int, /) -> str | None: ...
-    def getImageName(self, image_idx: int, /) -> str | None: ...
-    def getRGBChannelCount(self, *args: int) -> int: ...
-    def getPixelsSizeC(self, image_idx: int, /) -> int | str: ...
-    def getSizeC(self) -> int: ...
-    def getPixelsSizeZ(self, image_idx: int, /) -> int | str: ...
-    def getSizeZ(self) -> int: ...
-    def getPixelsSizeT(self, image_idx: int, /) -> int | str: ...
-    def getSizeT(self) -> int: ...
-    def getChannelName(self, image_idx: int, ch_idx: int, /) -> str | None: ...
-    def getPlateCount(self) -> int: ...
-    def getWellCount(self, plate_idx: int, /) -> int: ...
-    def getWellSampleID(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None: ...
-    def getWellSampleImageRef(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None: ...
-    def getWellSampleIndex(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> int | str | None: ...
-    def getWellSampleCount(self, plate_idx: int, well_idx: int, /) -> int: ...
-    def getWellID(self, plate_idx: int, well_idx: int, /) -> str | None: ...
-    def getWellRow(self, plate_idx: int, well_idx: int, /) -> int | str | None: ...
-    def getWellColumn(self, plate_idx: int, well_idx: int, /) -> int | str | None: ...
-    def getPlateID(self, plate_idx: int, /) -> str | None: ...
-    def getPlateName(self, plate_idx: int, /) -> str | None: ...
-    def getPlaneCount(self, image_idx: int, /) -> int: ...
-    def getPlaneTheC(self, image_idx: int, plane_idx: int, /) -> int | str | None: ...
-    def getPlaneTheZ(self, image_idx: int, plane_idx: int, /) -> int | str | None: ...
-    def getPlaneTheT(self, image_idx: int, plane_idx: int, /) -> int | str | None: ...
-    def getIndex(self, z: int, c: int, t: int, /) -> int: ...
-    def getSeriesUsedFiles(self, no_pixels: bool = ..., /) -> tuple[str, ...] | list[str] | None: ...
-    def getPixelsPhysicalSizeX(self, image_idx: int, /) -> _JavaLength | None: ...
-    def getPixelsPhysicalSizeY(self, image_idx: int, /) -> _JavaLength | None: ...
-    def getPixelsPhysicalSizeZ(self, image_idx: int, /) -> _JavaLength | None: ...
-    def value(self, *args: object) -> float | int | None: ...
+class BioFormatsJavaHandle:
+    def getImageCount(self) -> int:
+        raise NotImplementedError
+    def getSeriesCount(self) -> int:
+        raise NotImplementedError
+    def setSeries(self, series: int, /) -> None:
+        raise NotImplementedError
+    def getImageID(self, image_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getImageName(self, image_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getRGBChannelCount(self, *args: int) -> int:
+        raise NotImplementedError
+    def getPixelsSizeC(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeC(self) -> int:
+        raise NotImplementedError
+    def getPixelsSizeZ(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeZ(self) -> int:
+        raise NotImplementedError
+    def getPixelsSizeT(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeT(self) -> int:
+        raise NotImplementedError
+    def getChannelName(self, image_idx: int, ch_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlateCount(self) -> int:
+        raise NotImplementedError
+    def getWellCount(self, plate_idx: int, /) -> int:
+        raise NotImplementedError
+    def getWellSampleID(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellSampleImageRef(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellSampleIndex(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getWellSampleCount(self, plate_idx: int, well_idx: int, /) -> int:
+        raise NotImplementedError
+    def getWellID(self, plate_idx: int, well_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellRow(self, plate_idx: int, well_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getWellColumn(self, plate_idx: int, well_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlateID(self, plate_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlateName(self, plate_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlaneCount(self, image_idx: int, /) -> int:
+        raise NotImplementedError
+    def getPlaneTheC(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlaneTheZ(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlaneTheT(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getIndex(self, z: int, c: int, t: int, /) -> int:
+        raise NotImplementedError
+    def getSeriesUsedFiles(self, no_pixels: bool = ..., /) -> tuple[str, ...] | list[str] | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeX(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeY(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeZ(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def value(self, *args: object) -> float | int | None:
+        raise NotImplementedError
 
 from pathlib import Path
 from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
@@ -66,8 +100,8 @@ from openhcs.microscopes.bioformats_metadata_records import (
 
 def _images_from_java(
     source_path: Path,
-    reader: _BioFormatsJavaHandle,
-    metadata: _BioFormatsJavaHandle,
+    reader: BioFormatsJavaHandle,
+    metadata: BioFormatsJavaHandle,
 ) -> tuple[
     tuple[BioFormatsImage, ...],
     tuple[BioFormatsPackedRgbSeriesExclusion, ...],
@@ -130,7 +164,7 @@ def _images_from_java(
     return tuple(images), tuple(excluded_series)
 
 
-def _plates_from_java(metadata: _BioFormatsJavaHandle) -> tuple[BioFormatsPlate, ...]:
+def _plates_from_java(metadata: BioFormatsJavaHandle) -> tuple[BioFormatsPlate, ...]:
     plates = []
     for plate_index in range(int(metadata.getPlateCount())):
         wells = []
@@ -195,8 +229,8 @@ def _plates_from_java(metadata: _BioFormatsJavaHandle) -> tuple[BioFormatsPlate,
 
 def _java_planes(
     *,
-    metadata: _BioFormatsJavaHandle,
-    reader: _BioFormatsJavaHandle,
+    metadata: BioFormatsJavaHandle,
+    reader: BioFormatsJavaHandle,
     image_index: int,
     size_c: int,
     size_z: int,
@@ -243,7 +277,7 @@ def _java_planes(
     )
 
 
-def _series_used_files(reader: _BioFormatsJavaHandle, source_path: Path) -> tuple[Path, ...]:
+def _series_used_files(reader: BioFormatsJavaHandle, source_path: Path) -> tuple[Path, ...]:
     try:
         files = reader.getSeriesUsedFiles(False)
     except Exception as exc:
@@ -283,7 +317,7 @@ def _required_int(value: int | str | None, field_name: str) -> int:
 
 
 def _source_voxel_spacing_from_java(
-    metadata: _BioFormatsJavaHandle, image_index: int
+    metadata: BioFormatsJavaHandle, image_index: int
 ) -> SourceVoxelSpacing:
     """Decode OME quantities once, preserving absent calibration and Y/X/Z units."""
     x = metadata.getPixelsPhysicalSizeX(image_index)

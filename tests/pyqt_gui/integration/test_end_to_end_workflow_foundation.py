@@ -370,36 +370,37 @@ class ErrorDialogMonitor(QObject):
         except Exception as e:
             print(f"  Error in background monitor: {e}")
 
-    def _find_error_dialogs(self) -> List[object]:
+    def _find_error_dialogs(self) -> List[QDialog]:
         """Find error dialogs using unified detection logic."""
-        error_dialogs = []
+        error_dialogs: List[QDialog] = []
         try:
             for widget in QApplication.topLevelWidgets():
-                if widget.isVisible() and self._is_error_dialog(widget):
-                    error_dialogs.append(widget)
+                if widget.isVisible():
+                    matched = self._match_error_dialog(widget)
+                    if matched is not None:
+                        error_dialogs.append(matched)
         except Exception:
             pass
         return error_dialogs
 
-    def _is_error_dialog(self, widget) -> bool:
-        """Unified error dialog detection logic."""
+    def _match_error_dialog(self, widget) -> QDialog | None:
+        """Unified error dialog detection logic returning the matched QDialog."""
         if isinstance(widget, QMessageBox):
-            return True
+            return widget
 
         if isinstance(widget, QDialog):
             title = widget.windowTitle().lower()
             if any(keyword in title for keyword in ERROR_KEYWORDS):
-                return True
+                return widget
 
             # Check dialog content
             for label in widget.findChildren(QLabel):
-                if hasattr(label, "text"):
-                    text = label.text().lower()
-                    if any(keyword in text for keyword in ERROR_KEYWORDS):
-                        return True
-        return False
+                text = label.text().lower()
+                if any(keyword in text for keyword in ERROR_KEYWORDS):
+                    return widget
+        return None
 
-    def _close_error_dialogs(self, error_dialogs: List[object]) -> List[str]:
+    def _close_error_dialogs(self, error_dialogs: List[QDialog]) -> List[str]:
         """Close error dialogs and extract details."""
         error_details = []
         for dialog in error_dialogs:
@@ -421,7 +422,7 @@ class ErrorDialogMonitor(QObject):
                     pass
         return error_details
 
-    def _extract_error_text(self, dialog) -> str:
+    def _extract_error_text(self, dialog: QDialog) -> str:
         """Extract error text from dialog."""
         if isinstance(dialog, QMessageBox):
             return dialog.text()[:200]
@@ -639,8 +640,8 @@ def _access_plate_manager(context: WorkflowContext) -> WorkflowContext:
 
 def _add_and_select_plate(context: WorkflowContext) -> WorkflowContext:
     """Add synthetic plate through the session and select it in plate manager."""
-    result = AddDatasets.invoke(
-        context.plate_manager_widget.session,
+    assert context.plate_manager_widget is not None
+    result = AddDatasets(context.plate_manager_widget.session).invoke(
         AddDatasets.request(roots=(str(context.synthetic_plate_dir),)),
     )
     assert result.accepted, result.errors

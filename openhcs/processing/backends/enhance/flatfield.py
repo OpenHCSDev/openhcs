@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from types import ModuleType
-from typing import TypeVar
+from typing import TypeVar, cast
 import numpy as np
 
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray, XpNamespace
@@ -53,7 +53,7 @@ class FlatfieldCorrectionMode(Enum):
 def run_low_rank_flatfield_correction(
     image: _FlatfieldArrayT,
     *,
-    xp: XpNamespace | ModuleType,
+    xp: ModuleType,
     low_rank_fn: Callable[[_FlatfieldArrayT, int], _FlatfieldArrayT],
     max_iters: int,
     lambda_sparse: float,
@@ -117,14 +117,14 @@ def run_low_rank_flatfield_correction(
 
     corrected = correction_mode.apply(
         image_float,
-        low_rank.reshape(z, y, x),
+        cast(_FlatfieldArrayT, low_rank.reshape(z, y, x)),
         xp=xp,
         normalize_output=normalize_output,
     )
     if xp.issubdtype(orig_dtype, xp.integer):
         max_val = xp.iinfo(orig_dtype).max
-        return xp.clip(corrected, 0, max_val).astype(orig_dtype)
-    return xp.clip(corrected, 0, None).astype(orig_dtype)
+        return cast(_FlatfieldArrayT, xp.clip(corrected, 0, max_val).astype(orig_dtype))
+    return cast(_FlatfieldArrayT, xp.clip(corrected, 0, None).astype(orig_dtype))
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,8 @@ boundary, not an alternative pipeline engine or a paper speedup generator.
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import cast
 
 from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.config.pipeline_config import (
@@ -1515,9 +1517,14 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         observed_domains = tuple(
             tuple(
                 (str(directory), int(count))
-                for directory, count in observation["assignment_image_set_counts"]
+                for directory, count in cast(
+                    Iterable[tuple[object, int | str]],
+                    observation["assignment_image_set_counts"],
+                )
             )
-            for observation in native_report["observations"]
+            for observation in cast(
+                Iterable[Mapping[str, object]], native_report["observations"]
+            )
         )
         if (
             any(

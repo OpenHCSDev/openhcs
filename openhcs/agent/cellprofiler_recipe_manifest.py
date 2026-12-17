@@ -153,8 +153,9 @@ class ComparisonManifestSnapshot:
     def relative_path_under_root(
         self, case: Mapping[str, object], path_key: str
     ) -> Path:
-        raw_path = case.get(path_key)
-        if not isinstance(raw_path, str) or not raw_path:
+        raw_value = case.get(path_key)
+        raw_path = "" if raw_value is None else str(raw_value)
+        if not raw_path:
             raise ValueError(f"Comparison manifest case missing path {path_key!r}.")
         rel_path = Path(raw_path)
         if rel_path.is_absolute() or ".." in rel_path.parts:

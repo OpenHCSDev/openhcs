@@ -16,6 +16,7 @@ Invariants:
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+from matplotlib.axes import Axes
 import numpy as np
 
 from .constants import (
@@ -24,6 +25,7 @@ from .constants import (
     PUBLICATION_LABEL_CONFIG,
     MINIMAL_LABEL_CONFIG,
 )
+
 
 
 class FigureLabeler:
@@ -60,7 +62,7 @@ class FigureLabeler:
         }
 
         if metadata:
-            format_vars.update(metadata)
+            format_vars.update({k: str(v) for k, v in metadata.items()})
 
         try:
             return self.config.title_template.format(**format_vars)
@@ -76,7 +78,7 @@ class FigureLabeler:
             color=self.config.title_color,
         )
 
-    def add_panel_labels(self, axes: Dict[str, object]) -> None:
+    def add_panel_labels(self, axes: Dict[str, Axes]) -> None:
         """Add labels to individual panels in composite."""
         if not self.config.panel_titles:
             return

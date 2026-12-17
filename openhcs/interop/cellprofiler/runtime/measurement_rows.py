@@ -10,9 +10,9 @@ import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
-    MeasurementSparseColumnarRows,
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value

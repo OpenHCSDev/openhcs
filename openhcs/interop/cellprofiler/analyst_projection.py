@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import cast
 
 import sqlite3
 from collections.abc import Mapping, Sequence
@@ -498,11 +499,11 @@ class CPASQLiteTableWriter:
         return int(value)
 
     @staticmethod
-    def _sqlite_value(value: int | float | str | bytes | bool | None) -> int | float | str | bytes | None:
+    def _sqlite_value(value: object) -> int | float | str | bytes | None:
         # Native SQLite scalars already satisfy the transport contract. Numeric
         # ABC admission is only needed for non-native scalar implementations.
         if value is None or type(value) in (int, float, str, bytes):
-            return value
+            return cast(int | float | str | bytes | None, value)
         if isinstance(value, bool):
             return int(value)
         if isinstance(value, np.floating):

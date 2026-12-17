@@ -9,6 +9,8 @@ the registered live-measurements state surface, and inspect materialized results
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import TypeVar, cast
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -971,11 +973,14 @@ def _run_command(
     return execution.payload
 
 
+_StageResultT = TypeVar("_StageResultT")
+
+
 def _run_stage(
     ctx: ScenarioRunContext,
     name: str,
-    operation: Callable[[], object],
-) -> object:
+    operation: Callable[[], _StageResultT],
+) -> _StageResultT:
     budget = ctx.blueprint.stage_budgets[name].scaled(ctx.budget_scale)
     command_start = len(ctx.command_records)
     started = time.perf_counter()
@@ -1330,8 +1335,8 @@ def _present_napari_output(
         "port": SHOWCASE_NAPARI_PORT,
         "route_keys": route_keys,
         "selected_route_key": selected_route_key,
-        "visible_route_keys": list(isolated.get("visible_route_keys") or ()),
-        "hidden_route_keys": list(isolated.get("hidden_route_keys") or ()),
+        "visible_route_keys": list(cast(Iterable[object], isolated.get("visible_route_keys") or ())),
+        "hidden_route_keys": list(cast(Iterable[object], isolated.get("hidden_route_keys") or ())),
         "layers": [
             {
                 "route_key": layer["route_key"],
@@ -1640,7 +1645,7 @@ def _run_scenario(
             lambda: _present_napari_output(
                 client,
                 ctx,
-                compiled_step_names=contracts["step_names"],
+                compiled_step_names=cast(Sequence[str], contracts["step_names"]),
                 presentation_identity=blueprint.presentation_identity,
             ),
         )
@@ -1706,7 +1711,7 @@ def _run_scenario(
             surface_payload,
             surface_id=live_surface_id,
             plate_path=plate_path,
-            measurement_names=contracts["measurement_names"],
+            measurement_names=cast(Sequence[str], contracts["measurement_names"]),
         )
         records_payload = _run_stage(
             ctx,
@@ -1735,7 +1740,7 @@ def _run_scenario(
             ),
         )
         materialized = _materialized_measurement_evidence(
-            _result_records(records_payload), contracts["measurement_names"]
+            _result_records(records_payload), cast(Sequence[str], contracts["measurement_names"])
         )
         elapsed = time.perf_counter() - started
         assay_budget = blueprint.assay_budget.scaled(budget_scale)

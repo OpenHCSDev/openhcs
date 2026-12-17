@@ -14,126 +14,185 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from enum import Enum
+from types import ModuleType
 
 import numpy as np
 import numpy.typing as npt
 from typing import cast
 from collections.abc import Iterator
-from typing import Protocol, Self, TypeVar
+from typing import Self, TypeVar
 from arraybridge.libraries import ArrayLibrary, DType
 
 
-class BackendArray(Protocol):
+class BackendArray:
     """Structural array contract satisfied by NumPy, CuPy, Torch, JAX, TF, and clEsperanto arrays."""
 
     @property
-    def shape(self) -> tuple[int, ...]: ...
+    def shape(self) -> tuple[int, ...]:
+        raise NotImplementedError
     @property
-    def ndim(self) -> int: ...
+    def ndim(self) -> int:
+        raise NotImplementedError
     @property
-    def dtype(self) -> np.dtype: ...
-    def __len__(self) -> int: ...
-    def __iter__(self) -> Iterator[Self]: ...
-    def __getitem__(self, key: object, /) -> Self: ...
-    def __setitem__(self, key: object, value: object, /) -> None: ...
-    def __add__(self, other: object, /) -> Self: ...
-    def __radd__(self, other: object, /) -> Self: ...
-    def __sub__(self, other: object, /) -> Self: ...
-    def __rsub__(self, other: object, /) -> Self: ...
-    def __mul__(self, other: object, /) -> Self: ...
-    def __rmul__(self, other: object, /) -> Self: ...
-    def __truediv__(self, other: object, /) -> Self: ...
-    def __rtruediv__(self, other: object, /) -> Self: ...
-    def __neg__(self) -> Self: ...
-    def __gt__(self, other: object, /) -> Self: ...
-    def __ge__(self, other: object, /) -> Self: ...
-    def __lt__(self, other: object, /) -> Self: ...
-    def __le__(self, other: object, /) -> Self: ...
-    def __and__(self, other: object, /) -> Self: ...
-    def __or__(self, other: object, /) -> Self: ...
-    def __invert__(self) -> Self: ...
-    def __int__(self) -> int: ...
-    def __float__(self) -> float: ...
-    def astype(self, dtype: object, /, *, copy: bool = ...) -> Self: ...
-    def reshape(self, *shape: object) -> Self: ...
-    def flatten(self) -> Self: ...
-    def copy(self) -> Self: ...
-    def max(self, *args: object, **kwargs: object) -> Self: ...
-    def min(self, *args: object, **kwargs: object) -> Self: ...
-    def mean(self, *args: object, **kwargs: object) -> Self: ...
-    def sum(self, *args: object, **kwargs: object) -> Self: ...
-    def all(self, *args: object, **kwargs: object) -> Self: ...
-    def any(self, *args: object, **kwargs: object) -> Self: ...
-    def clamp(self, min: object = ..., max: object = ...) -> Self: ...
-    def float(self) -> Self: ...
-    def to(self, *args: object, **kwargs: object) -> Self: ...
+    def dtype(self) -> np.dtype:
+        raise NotImplementedError
+    def __len__(self) -> int:
+        raise NotImplementedError
+    def __iter__(self) -> Iterator[Self]:
+        raise NotImplementedError
+    def __getitem__(self, key: object, /) -> Self:
+        raise NotImplementedError
+    def __setitem__(self, key: object, value: object, /) -> None:
+        raise NotImplementedError
+    def __add__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __radd__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __sub__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __rsub__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __mul__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __rmul__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __truediv__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __rtruediv__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __neg__(self) -> Self:
+        raise NotImplementedError
+    def __gt__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __ge__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __lt__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __le__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __and__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __or__(self, other: object, /) -> Self:
+        raise NotImplementedError
+    def __invert__(self) -> Self:
+        raise NotImplementedError
+    def __int__(self) -> int:
+        raise NotImplementedError
+    def __float__(self) -> float:
+        raise NotImplementedError
+    def astype(self, dtype: object, /, *, copy: bool = ...) -> Self:
+        raise NotImplementedError
+    def reshape(self, *shape: object) -> Self:
+        raise NotImplementedError
+    def flatten(self) -> Self:
+        raise NotImplementedError
+    def copy(self) -> Self:
+        raise NotImplementedError
+    def max(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def min(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def mean(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def sum(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def all(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def any(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def clamp(self, min: object = ..., max: object = ...) -> Self:
+        raise NotImplementedError
+    def float(self) -> Self:
+        raise NotImplementedError
+    def to(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
     @property
-    def device(self) -> object: ...
-    def numel(self) -> int: ...
-    def unsqueeze(self, dim: int) -> Self: ...
-    def squeeze(self, *dims: int) -> Self: ...
+    def device(self) -> object:
+        raise NotImplementedError
+    def numel(self) -> int:
+        raise NotImplementedError
+    def unsqueeze(self, dim: int) -> Self:
+        raise NotImplementedError
+    def squeeze(self, *dims: int) -> Self:
+        raise NotImplementedError
 
 
-class _ProjectionMethodLike(Protocol):
-    @property
-    def value(self) -> str: ...
-
-
-class _XpLinalg(Protocol):
-    def norm(self, x: object, *args: object, **kwargs: object) -> float: ...
-
-
-class _XpIinfo(Protocol):
-    max: int
-    min: int
-
-
-class XpNamespace(Protocol):
+class XpNamespace:
     """NumPy/CuPy-compatible array module namespace."""
 
-    newaxis: None
     ndarray: type
     integer: object
-    floating: object
     uint8: DType
     uint16: DType
     int32: DType
     float32: DType
     float64: DType
-    linalg: _XpLinalg
     @property
-    def ogrid(self) -> object: ...
-    def ones(self, shape: object, dtype: DType = ...) -> BackendArray: ...
-    def zeros(self, shape: object, dtype: DType = ...) -> BackendArray: ...
-    def zeros_like(self, a: object, dtype: DType = ...) -> BackendArray: ...
-    def ones_like(self, a: object, dtype: DType = ...) -> BackendArray: ...
-    def full(self, shape: object, fill_value: object, dtype: DType = ...) -> BackendArray: ...
-    def asarray(self, a: object, dtype: DType = ...) -> BackendArray: ...
-    def array(self, a: object, dtype: DType = ..., copy: bool = ...) -> BackendArray: ...
-    def stack(self, arrays: object, axis: int = ...) -> BackendArray: ...
-    def concatenate(self, arrays: object, axis: int = ...) -> BackendArray: ...
-    def clip(self, a: object, a_min: object, a_max: object) -> BackendArray: ...
-    def maximum(self, x1: object, x2: object) -> BackendArray: ...
-    def minimum(self, x1: object, x2: object) -> BackendArray: ...
-    def where(self, condition: object, x: object = ..., y: object = ...) -> BackendArray: ...
-    def linspace(self, start: float, stop: float, num: int, endpoint: bool = ..., dtype: DType = ...) -> BackendArray: ...
-    def empty(self, shape: object, dtype: DType = ...) -> BackendArray: ...
-    def isfinite(self, x: object) -> BackendArray: ...
-    def issubdtype(self, arg1: object, arg2: object) -> bool: ...
-    def iinfo(self, dtype: DType) -> _XpIinfo: ...
-    def rint(self, x: object) -> BackendArray: ...
-    def sign(self, x: object) -> BackendArray: ...
-    def arange(self, *args: object, **kwargs: object) -> BackendArray: ...
-    def floor(self, x: object) -> BackendArray: ...
-    def ceil(self, x: object) -> BackendArray: ...
-    def round(self, x: object) -> BackendArray: ...
-    def abs(self, x: object) -> BackendArray: ...
-    def sqrt(self, x: object) -> BackendArray: ...
-    def sum(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray: ...
-    def mean(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray: ...
-    def max(self, a: object, axis: int | None = ...) -> BackendArray: ...
-    def min(self, a: object, axis: int | None = ...) -> BackendArray: ...
-    def percentile(self, a: object, q: object, axis: object = ...) -> BackendArray: ...
+    def ogrid(self) -> object:
+        raise NotImplementedError
+    def ones(self, shape: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def zeros(self, shape: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def zeros_like(self, a: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def ones_like(self, a: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def full(self, shape: object, fill_value: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def asarray(self, a: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def array(self, a: object, dtype: DType = ..., copy: bool = ...) -> BackendArray:
+        raise NotImplementedError
+    def stack(self, arrays: object, axis: int = ...) -> BackendArray:
+        raise NotImplementedError
+    def concatenate(self, arrays: object, axis: int = ...) -> BackendArray:
+        raise NotImplementedError
+    def clip(self, a: object, a_min: object, a_max: object) -> BackendArray:
+        raise NotImplementedError
+    def maximum(self, x1: object, x2: object) -> BackendArray:
+        raise NotImplementedError
+    def minimum(self, x1: object, x2: object) -> BackendArray:
+        raise NotImplementedError
+    def where(self, condition: object, x: object = ..., y: object = ...) -> BackendArray:
+        raise NotImplementedError
+    def linspace(self, start: float, stop: float, num: int, endpoint: bool = ..., dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def empty(self, shape: object, dtype: DType = ...) -> BackendArray:
+        raise NotImplementedError
+    def isfinite(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def issubdtype(self, arg1: object, arg2: object) -> bool:
+        raise NotImplementedError
+    def iinfo(self, dtype: object) -> np.iinfo[np.integer]:
+        raise NotImplementedError
+    def rint(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def sign(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def arange(self, *args: object, **kwargs: object) -> BackendArray:
+        raise NotImplementedError
+    def floor(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def ceil(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def round(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def abs(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def sqrt(self, x: object) -> BackendArray:
+        raise NotImplementedError
+    def sum(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray:
+        raise NotImplementedError
+    def mean(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray:
+        raise NotImplementedError
+    def max(self, a: object, axis: int | None = ...) -> BackendArray:
+        raise NotImplementedError
+    def min(self, a: object, axis: int | None = ...) -> BackendArray:
+        raise NotImplementedError
+    def percentile(self, a: object, q: object, axis: object = ...) -> BackendArray:
+        raise NotImplementedError
 
 
 ArrayT = TypeVar("ArrayT", np.ndarray, BackendArray)
@@ -246,7 +305,7 @@ def min_projection(ops: ArrayLibrary, stack: ArrayT) -> ArrayT:
     return ops.prepend_axis(ops.min(stack, 0))
 
 
-def create_projection(ops: ArrayLibrary, stack: ArrayT, method: _ProjectionMethodLike) -> ArrayT:
+def create_projection(ops: ArrayLibrary, stack: ArrayT, method: Enum) -> ArrayT:
     """Project a stack with the method's projection.
 
     ``method`` is any enum whose values name ``StackProjectionMethod`` members.

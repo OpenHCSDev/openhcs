@@ -125,10 +125,8 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
         """Project numeric spreadsheet cells into a stable floating domain."""
         if value is None or pd.isna(value):
             return None
-        if not isinstance(value, (int, float, str)):
-            return value
         try:
-            return float(value)
+            return float(cast(int | float | str, value))
         except (TypeError, ValueError):
             return value
 
@@ -275,14 +273,14 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
         features: list[str],
     ):
         named_rows = self.raw_df.set_axis(["Well", "Laser Focus", *features], axis=1)
-        plate_name = None
+        plate_name = ""
         collecting = False
         for _index, row in named_rows.iterrows():
             if row.iloc[0] == "Barcode":
                 collecting = False
             elif collecting:
                 well = row.iloc[0]
-                if plate_name is not None and plate_name in plates_dict and well in plates_dict[plate_name]:
+                if plate_name in plates_dict and well in plates_dict[plate_name]:
                     for feature in features:
                         yield plate_name, well, feature, row[feature]
             if row.iloc[0] == "Plate Name":

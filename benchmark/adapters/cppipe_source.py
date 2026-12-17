@@ -1,6 +1,7 @@
 """Shared .cppipe source resolution for benchmark adapters."""
 
 from __future__ import annotations
+from typing import cast
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -41,10 +42,10 @@ class CPPipeSourceRequest:
         return cls(
             dataset_id=dataset_id,
             output_dir=Path(output_dir),
-            cppipe_path=Path(cppipe_value) if cppipe_value else None,
+            cppipe_path=Path(cast(str | Path, cppipe_value)) if cppipe_value else None,
             reference_url=str(reference_url) if reference_url is not None else None,
             reference_index=(
-                int(reference_index) if reference_index is not None else None
+                int(cast(int | str, reference_index)) if reference_index is not None else None
             ),
         )
 

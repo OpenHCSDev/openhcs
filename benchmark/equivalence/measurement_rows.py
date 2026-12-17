@@ -9,8 +9,8 @@ from arraypipe.equivalence.cells import (
     measurement_numeric_runtime_value,
     measurement_table_cell_payload,
     runtime_cell_signature,
+    runtime_measurement_cell_is_present,
     runtime_measurement_cell_signature,
-    runtime_measurement_cell_signature_if_present,
     runtime_measurement_value_is_present,
     runtime_numeric_text_value,
     runtime_value_is_mapping,
@@ -73,6 +73,15 @@ from benchmark.equivalence.measurement_facts import (
 )
 
 @lru_cache(maxsize=64)
+
+def runtime_measurement_cell_signature_if_present(
+    value: object,
+    policy: RuntimeEquivalencePolicy,
+) -> RuntimeCellSignature | None:
+    if not runtime_measurement_cell_is_present(value):
+        return None
+    return runtime_measurement_cell_signature(value, policy)
+
 def measurement_identity_fields(
     contract: RuntimeMeasurementRowIdentityContract,
 ) -> frozenset[str]:
@@ -1598,15 +1607,13 @@ class RuntimeRowProjectionContext(RuntimeWideRowProjection):
             row_schema.long_form_feature_indexes and row_schema.long_form_value_indexes
         ):
             return None
-        long_form_fact = RuntimeMeasurementLongFormFactProjector(
-            CachedRuntimeLongFormMeasurementContext.from_runtime_row_projection(
+        long_form_fact = runtime_measurement_long_form_fact_projector_fact(CachedRuntimeLongFormMeasurementContext.from_runtime_row_projection(
                 self,
                 row_values,
                 row_schema.long_form_feature_indexes,
                 row_schema.long_form_value_indexes,
                 row_schema.long_form_qualifiers,
-            )
-        ).fact()
+            ))
         if long_form_fact is None:
             return None
         if (
@@ -2054,75 +2061,67 @@ class RuntimeLongFormMeasurementFact:
         return self.key, self.value
 
 
-@dataclass(frozen=True, slots=True)
-class RuntimeMeasurementLongFormFactProjector:
-    """Project one cached long-form measurement row into a semantic fact."""
+def runtime_measurement_long_form_fact_projector_fact(context: CachedRuntimeLongFormMeasurementContext) -> RuntimeLongFormMeasurementFactValue:
+    return runtime_measurement_long_form_fact_projector_resolved_fact(context).as_tuple
 
-    context: CachedRuntimeLongFormMeasurementContext
 
-    def fact(self) -> RuntimeLongFormMeasurementFactValue:
-        return self.resolved_fact().as_tuple
+def runtime_measurement_long_form_fact_projector_resolved_fact(context: CachedRuntimeLongFormMeasurementContext) -> RuntimeLongFormMeasurementFact:
+    source = RuntimeLongFormMeasurementSource.from_indexed_values(
+        context.row_values,
+        context.feature_indexes,
+        context.value_indexes,
+        context.sample_number_offset.contract,
+    )
+    if source is None:
+        return RuntimeLongFormMeasurementFact(None, None)
+    feature_parts = tuple(
+        part
+        for part in normalize_runtime_identifier(source.feature_text).split("_")
+        if part
+    )
+    indexed_qualifiers = tuple(
+        indexed_qualifier
+        for indexed_qualifier in context.indexed_qualifiers
+        if indexed_qualifier[0].applies_to(feature_parts)
+    )
+    qualifiers = measurement_row_qualifiers_from_indexed_values_cached(
+        context.row_values,
+        indexed_qualifiers,
+        context.qualifier_render_cache,
+    )
+    cache_key = runtime_measurement_feature_key_cache_key(
+        context.subject,
+        context.source_name,
+        source.feature_text,
+        qualifiers,
+    )
+    key = context.key_cache.get(cache_key, _CACHE_MISS)
+    if key is _CACHE_MISS:
+        key = _runtime_measurement_long_form_fact_projector_feature_key(context, source.feature_text, qualifiers)
+        context.key_cache[cache_key] = key
+    if key is None:
+        return RuntimeLongFormMeasurementFact(None, None)
+    return RuntimeLongFormMeasurementFact(
+        key,
+        source.cell_signature(
+            context.sample_number_offset,
+            context.policy,
+        ),
+    )
 
-    def resolved_fact(self) -> RuntimeLongFormMeasurementFact:
-        source = RuntimeLongFormMeasurementSource.from_indexed_values(
-            self.context.row_values,
-            self.context.feature_indexes,
-            self.context.value_indexes,
-            self.context.sample_number_offset.contract,
-        )
-        if source is None:
-            return RuntimeLongFormMeasurementFact(None, None)
-        feature_parts = tuple(
-            part
-            for part in normalize_runtime_identifier(source.feature_text).split("_")
-            if part
-        )
-        indexed_qualifiers = tuple(
-            indexed_qualifier
-            for indexed_qualifier in self.context.indexed_qualifiers
-            if indexed_qualifier[0].applies_to(feature_parts)
-        )
-        qualifiers = measurement_row_qualifiers_from_indexed_values_cached(
-            self.context.row_values,
-            indexed_qualifiers,
-            self.context.qualifier_render_cache,
-        )
-        cache_key = runtime_measurement_feature_key_cache_key(
-            self.context.subject,
-            self.context.source_name,
-            source.feature_text,
+
+def _runtime_measurement_long_form_fact_projector_feature_key(context: CachedRuntimeLongFormMeasurementContext, feature_text: str, qualifiers: tuple[str, ...]) -> RuntimeMeasurementFeatureKey | None:
+    return RuntimeMeasurementFeatureKeyProjection(
+        RuntimeMeasurementFeatureKeySourceContext(
+            feature_text,
+            context.subject,
+            context.policy,
             qualifiers,
-        )
-        key = self.context.key_cache.get(cache_key, _CACHE_MISS)
-        if key is _CACHE_MISS:
-            key = self._feature_key(source.feature_text, qualifiers)
-            self.context.key_cache[cache_key] = key
-        if key is None:
-            return RuntimeLongFormMeasurementFact(None, None)
-        return RuntimeLongFormMeasurementFact(
-            key,
-            source.cell_signature(
-                self.context.sample_number_offset,
-                self.context.policy,
-            ),
-        )
-
-    def _feature_key(
-        self,
-        feature_text: str,
-        qualifiers: tuple[str, ...],
-    ) -> RuntimeMeasurementFeatureKey | None:
-        return RuntimeMeasurementFeatureKeyProjection(
-            RuntimeMeasurementFeatureKeySourceContext(
-                feature_text,
-                self.context.subject,
-                self.context.policy,
-                qualifiers,
-                self.context.source_name,
-                self.context.known_source_names,
-            ),
-            strip_subject_suffix=False,
-        ).key()
+            context.source_name,
+            context.known_source_names,
+        ),
+        strip_subject_suffix=False,
+    ).key()
 
 
 def numeric_long_form_measurement_values(

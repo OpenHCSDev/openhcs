@@ -28,7 +28,7 @@ Usage:
 """
 
 from pathlib import Path
-from typing import Optional, Tuple, List, Dict
+from typing import cast, Optional, Tuple, List, Dict
 
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.source.source_projection import SourcePlaneProjection
@@ -525,7 +525,7 @@ class SyntheticMicroscopyGenerator:
         self.cell_intensity_range = cell_intensity_range
         self.background_intensity = background_intensity
         self.noise_level = noise_level
-        self.wavelength_params = wavelength_params or {}
+        self.wavelength_params: Dict[int, Dict[str, object]] = wavelength_params or {}
         self.shared_cell_fraction = shared_cell_fraction
 
         # Set default wavelength intensities if not provided
@@ -590,8 +590,8 @@ class SyntheticMicroscopyGenerator:
 
         # Generate cells for this well and wavelength if not already generated
         if key not in self.cell_params:
-            w_num_cells = int(w_params.get("num_cells", self.num_cells))
-            w_cell_size_range = w_params.get("cell_size_range", self.cell_size_range)
+            w_num_cells = int(cast(int | str, w_params.get("num_cells", self.num_cells)))
+            w_cell_size_range = cast(Tuple[float, float], w_params.get("cell_size_range", self.cell_size_range))
 
             # Generate cells for this wavelength
             cells: list[tuple[int, int, float, float, float, int]] = []

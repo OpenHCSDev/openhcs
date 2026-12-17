@@ -308,7 +308,7 @@ class ModuleCoverageArtifacts:
                     setting_name=setting.setting_name,
                     normalized_setting_name=setting.normalized_setting_name,
                     coverage=setting.coverage.name,
-                    value=setting.value,
+                    value=str(setting.value),
                 )
                 for setting in report.cppipe_settings
             ),

@@ -205,7 +205,7 @@ def _insert_native_shapes(
         max_shape_count=NapariShapesLayerDisplayHandler.MAX_SHAPES_PER_WORK_UNIT,
         max_vertex_count=NapariShapesLayerDisplayHandler.MAX_VERTICES_PER_WORK_UNIT,
     )
-    color_projection = payload.color_projection
+    cycle, member_colors = payload.color_projection
     first = chunks[0]
     layer = viewer.add_shapes(
         first.data,
@@ -213,8 +213,8 @@ def _insert_native_shapes(
         features=first.features,
         edge_color=VisualMetadataField.LABEL.value,
         face_color=VisualMetadataField.LABEL.value,
-        edge_color_cycle=color_projection.cycle,
-        face_color_cycle=color_projection.cycle,
+        edge_color_cycle=cycle,
+        face_color_cycle=cycle,
         opacity=0.7,
         ndim=payload.ndim,
         visible=False,
@@ -222,7 +222,7 @@ def _insert_native_shapes(
     member_index = len(first.data)
     for chunk in chunks[1:]:
         next_member_index = member_index + len(chunk.data)
-        colors = color_projection.member_colors[member_index:next_member_index]
+        colors = member_colors[member_index:next_member_index]
         layer.add(
             chunk.data,
             shape_type=chunk.shape_types,
@@ -231,8 +231,8 @@ def _insert_native_shapes(
         )
         member_index = next_member_index
     layer.features = payload.features
-    layer.edge_color_cycle = color_projection.cycle
-    layer.face_color_cycle = color_projection.cycle
+    layer.edge_color_cycle = cycle
+    layer.face_color_cycle = cycle
     layer.edge_color_mode = "cycle"
     layer.face_color_mode = "cycle"
     return layer

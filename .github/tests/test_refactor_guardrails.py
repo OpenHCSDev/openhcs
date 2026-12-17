@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from scripts import check_refactor_r1 as policy
+from scripts.check_no_typing_any import BANNED_SYMBOL, scan_repository, scan_source
 from scripts.check_refactor_r1 import (
     R1EmptyReportScope,
     SourceRevision,
@@ -625,8 +626,6 @@ def test_r1_scan_deadline_reports_before_the_job_timeout():
 
 
 def test_typing_any_is_banned_repo_wide():
-    from scripts.check_no_typing_any import BANNED_SYMBOL, scan_repository, scan_source
-
     assert scan_repository(REPO) == ()
 
     bad_import = f"from typing import {BANNED_SYMBOL} as Dynamic\ndef f(x: Dynamic) -> None:\n    pass\n"

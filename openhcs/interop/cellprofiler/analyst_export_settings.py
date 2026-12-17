@@ -1,11 +1,11 @@
 from __future__ import annotations
-from typing import cast
 
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from enum import Enum
 from pathlib import Path
-from typing import Literal
+from collections.abc import Callable
+from typing import Literal, cast
 
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
@@ -116,45 +116,8 @@ class CellProfilerDatabaseExportSettings:
                 values[value_key] = value
             else:
                 values[value_key] = default
-        raw_cls_type = str(values.get("classification_type", "object"))
-        cls_type: Literal["object", "image"] = "image" if raw_cls_type == "image" else "object"
-        raw_sel = values.get("selected_objects")
-        sel_objs = tuple(str(x) for x in raw_sel) if isinstance(raw_sel, (list, tuple)) else None
-        raw_panels = values.get("workspace_panels", ())
-        panels = tuple(x for x in raw_panels if isinstance(x, CPAWorkspacePanel)) if isinstance(raw_panels, (list, tuple)) else ()
-        raw_groups = values.get("group_fields", ())
-        groups = tuple((str(a), str(b)) for a, b in raw_groups) if isinstance(raw_groups, (list, tuple)) else ()
-        raw_thumbs = values.get("thumbnail_image_names", ())
-        thumbs = tuple(str(x) for x in raw_thumbs) if isinstance(raw_thumbs, (list, tuple)) else ()
-        loc_obj = values.get("location_object")
-        p_type = values.get("plate_type")
-        max_col = values.get("maximum_column_name_length", 64)
-        return cls(
-            sqlite_file=str(values["sqlite_file"]),
-            experiment_name=str(values["experiment_name"]),
-            table_prefix=str(values["table_prefix"]),
-            object_table_mode=cast(CellProfilerObjectTableMode, values["object_table_mode"]),
-            selected_objects=sel_objs,
-            wants_properties_file=bool(values["wants_properties_file"]),
-            wants_relationship_tables=bool(values["wants_relationship_tables"]),
-            wants_workspace_file=bool(values.get("wants_workspace_file", False)),
-            workspace_panels=panels,
-            maximum_column_name_length=int(max_col) if isinstance(max_col, (int, float, str)) else 64,
-            location_object=None if loc_obj is None else str(loc_obj),
-            plate_type=None if p_type is None else str(p_type),
-            plate_metadata=str(values.get("plate_metadata", PLATE_METADATA_TAG)),
-            well_metadata=str(values.get("well_metadata", WELL_METADATA_TAG)),
-            image_url_prepend=str(values.get("image_url_prepend", "")),
-            group_fields=groups,
-            classification_type=cls_type,
-            phenotype_class_table=str(values.get("phenotype_class_table", "")),
-            calculate_per_image_mean=bool(values.get("calculate_per_image_mean", False)),
-            calculate_per_image_median=bool(values.get("calculate_per_image_median", False)),
-            calculate_per_image_standard_deviation=bool(values.get("calculate_per_image_standard_deviation", False)),
-            write_image_thumbnails=bool(values.get("write_image_thumbnails", False)),
-            thumbnail_image_names=thumbs,
-            auto_scale_thumbnail_intensities=bool(values.get("auto_scale_thumbnail_intensities", True)),
-        )
+        factory = cast(Callable[..., CellProfilerDatabaseExportSettings], cls)
+        return factory(**values)
 
     def __post_init__(self) -> None:
         if not self.sqlite_file:

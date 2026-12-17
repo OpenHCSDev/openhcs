@@ -59,7 +59,8 @@ def test_gui_journey_runs_the_same_operations_through_the_widgets(
     services = HeadlessGuiServices()
     manager = PlateManagerWidget(services, session, gui_config=get_default_ui_config())
     try:
-        assert AddDatasets.invoke(session, AddDatasets.request(roots=(str(root),))
+        assert AddDatasets(session).invoke(
+            AddDatasets.request(roots=(str(root),))
         ).accepted
         (scope_id,) = session.dataset_scope_ids()
         session.set_pipeline_source(scope_id, source)
@@ -90,7 +91,7 @@ def test_gui_journey_runs_the_same_operations_through_the_widgets(
                 assert manager.buttons[operation.operation_id].text() == "Connect"
                 manager.handle_button_action(operation.operation_id)
                 wait_until(
-                    lambda: CompileDatasets.resolved(session) is CompileDatasets,
+                    lambda: isinstance(CompileDatasets(session).resolved(), CompileDatasets),
                     "connect",
                 )
                 manager.update_button_states()

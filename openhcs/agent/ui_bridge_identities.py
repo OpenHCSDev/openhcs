@@ -23,16 +23,14 @@ class AboutOpenHCSWindowIdentity(AboutApplicationWindowIdentity):
 class OpenHCSSystemMonitorAction(StrEnum):
     """OpenHCS-owned System Monitor actions layered onto the generic monitor bar."""
 
-    label: str
-    tooltip: str
+    TEST_PLATE = "test_plate"
 
-    def __new__(cls, value: str, label: str, tooltip: str) -> "OpenHCSSystemMonitorAction":
-        member = str.__new__(cls, value)
-        member._value_ = value
-        member.label = label
-        member.tooltip = tooltip
-        return member
+    @property
+    def label(self) -> str:
+        return "Test Plate"
 
-    TEST_PLATE = ("test_plate", "Test Plate", "Generate synthetic test plate")
+    @property
+    def tooltip(self) -> str:
+        return "Generate synthetic test plate"
 
 

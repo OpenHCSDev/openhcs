@@ -1,7 +1,6 @@
 """Nominal measurement features authorities for CellProfiler modules."""
 
 from __future__ import annotations
-from typing import Protocol
 import re
 from enum import Enum, nonmember
 from string import Formatter
@@ -29,7 +28,7 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
-from metaclass_registry import RegisteredEnumMeta
+from metaclass_registry import LazyDiscoveryDict, RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
 from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -238,15 +237,10 @@ class ShapeDescriptorFeature(
     """Object shape-descriptor feature marker."""
 
 
-class _ModuleRegistryLike(Protocol):
-    def values(self) -> Iterable[type[CellProfilerMeasurementFeatureOwner]]: ...
-    def get(self, key: str, /) -> type[CellProfilerMeasurementFeatureOwner] | None: ...
-
-
 class CellProfilerMeasurementFeatureOwner(
     RuntimeMeasurementFeatureOwner,
 ):
-    __registry__: ClassVar[_ModuleRegistryLike]
+    __registry__: ClassVar[LazyDiscoveryDict]
     measurement_feature_part_aliases: ClassVar[
         Mapping[tuple[str, ...], tuple[tuple[str, ...], ...]]
     ] = {}
@@ -541,14 +535,15 @@ class CellProfilerMeasurementFeatureOwner(
         # Tables retain their exact nominal feature owner. Check that owner
         # against the already-registered declaration instead of discovering
         # every CellProfiler backend module during a timed export step.
-        matched_owners: list[type[CellProfilerMeasurementFeatureOwner]] = []
-        for table in table_sequence:
-            cand = table.measurement_feature_owner
-            if cand is not None and isinstance(cand.module_name, str):
-                reg_owner = cls.__registry__.get(cand.module_name)
-                if reg_owner is not None and reg_owner is cand and reg_owner not in matched_owners:
-                    matched_owners.append(reg_owner)
-        owners = tuple(matched_owners)
+        owners = tuple(
+            dict.fromkeys(
+                owner
+                for table in table_sequence
+                for owner in (table.measurement_feature_owner,)
+                if owner is not None and isinstance((owner_name := owner.module_name), str)
+                and dict.get(cls.__registry__, owner_name) is owner
+            )
+        )
         return tuple(
             experiment_table
             for owner in owners
