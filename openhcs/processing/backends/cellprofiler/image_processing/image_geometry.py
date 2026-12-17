@@ -39,6 +39,11 @@ class MaskSource(Enum):
     OBJECTS = "objects"
     IMAGE = "image"
 
+    def inactive(self, owner_cls):
+        if self is MaskSource.IMAGE:
+            return owner_cls.masking_objects_binding
+        return owner_cls.masking_image_binding
+
 
 class MaskImageModule(
     DeclaredMaskInputBindingsMixin,
@@ -79,10 +84,7 @@ class MaskImageModule(
         )
         if module is None:
             return bindings
-        if cls._mask_source(module) is MaskSource.IMAGE:
-            inactive = cls.masking_objects_binding
-        else:
-            inactive = cls.masking_image_binding
+        inactive = cls._mask_source(module).inactive(cls)
         return tuple(binding for binding in bindings if binding is not inactive)
 
     @classmethod
@@ -98,24 +100,13 @@ class MaskImageModule(
         )
 
     @classmethod
-    def finalize_artifact_contract_inputs(
+    def _input_group_scope_replacements(
         cls,
         module,
-        *,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
+        inputs: ArtifactSpecCollection,
     ):
-        inputs = ArtifactSpecCollection(
-            super().finalize_artifact_contract_inputs(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            )
-        )
         if cls._mask_source(module) is not MaskSource.IMAGE:
-            return inputs.specs
+            return ()
 
         image_names = setting_values(module, cls.input_image_setting)
         mask_names = setting_values(module, cls.masking_image_setting)
@@ -139,11 +130,10 @@ class MaskImageModule(
                 f"{image.name!r} as both the primary image and image-mask input; "
                 "stack broadcast requires an exact distinct source."
             )
-        related_mask = mask.with_group_scope_relation(
-            InputStackBroadcastSourceRelation(source=image.ref())
-        )
-        return tuple(
-            related_mask if spec.ref() == mask.ref() else spec for spec in inputs.specs
+        return (
+            mask.with_group_scope_relation(
+                InputStackBroadcastSourceRelation(source=image.ref())
+            ),
         )
 from typing import Any
 import numpy as np

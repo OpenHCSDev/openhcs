@@ -19,6 +19,7 @@ from arraypipe.agent.services.function_catalog_service_base import (
 )
 from arraypipe.application import Application
 from formbridge.contracts import AgentError
+from python_introspect import project_dataclass
 import openhcs.agent.services.llm_context_service  # noqa: F401  (registers OpenHCS authoring context sections)
 import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
 from openhcs.agent.dto.plate_synthetic_dto import (
@@ -185,26 +186,20 @@ class SyntheticPlateGenerationService:
         errors: tuple[AgentError, ...] = (),
         warnings: tuple[AgentError, ...] = (),
     ) -> SyntheticPlateGenerationResult:
-        return SyntheticPlateGenerationResult(
+        return project_dataclass(
+            SyntheticPlateGenerationResult,
+            request,
             schema_version=SCHEMA_VERSION,
             output_dir=output_dir,
             requested_format=self._result_format(request),
             grid_size=(request.grid_rows, request.grid_cols),
             tile_size=(request.tile_width, request.tile_height),
-            overlap_percent=request.overlap_percent,
-            stage_error_px=request.stage_error_px,
-            partition_values=request.partition_values,
-            wavelengths=request.wavelengths,
-            z_stack_levels=request.z_stack_levels,
-            num_cells=request.num_cells,
-            shared_cell_fraction=request.shared_cell_fraction,
             image_count=image_count,
             sampled_image_files=sampled_image_files,
             truncated_image_count=truncated_image_count,
             metadata_file_path=metadata_file_path,
             detected_source_format=detected_source_format,
             handler_class=handler_class,
-            include_all_components=request.include_all_components,
             errors=errors,
             warnings=warnings,
         )

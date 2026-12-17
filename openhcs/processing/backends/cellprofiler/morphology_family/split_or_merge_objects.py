@@ -92,13 +92,7 @@ def _split_or_merge_function_name(
 ) -> str:
     if operation.is_split:
         return "split_or_merge_objects"
-    if merge_method is SplitOrMergeMergeMethod.PER_PARENT:
-        return "split_or_merge_objects_per_parent"
-    return (
-        "split_or_merge_objects_with_guide_image"
-        if use_guide_image
-        else "split_or_merge_objects"
-    )
+    return merge_method.split_or_merge_function_name(use_guide_image)
 
 
 @numpy_decorator(contract=Pure2DContract)

@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields as dataclass_fields, is_dataclass
 from enum import Enum
 import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementSparseColumnarRows,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
@@ -143,6 +146,52 @@ class ModuleOwnedResultMeasurementRows(ABC):
             if field_spec.name not in axis_names
         )
         return source_fields, feature_fields
+
+    def project_static_feature_rows(
+        self,
+        *,
+        axis_fields: tuple[MeasurementRowAxisField, ...],
+        feature_name_for: Callable[[FieldSpec], str],
+        required: bool = True,
+        validate_row: Callable[[Mapping[str, object]], None] | None = None,
+        empty_if_no_fields: bool = False,
+        **from_rows_kwargs: object,
+    ) -> MeasurementSparseColumnarRows:
+        """Project source feature fields into sparse rows with fixed feature names."""
+        if empty_if_no_fields and not self.results.fields:
+            return MeasurementSparseColumnarRows.from_rows((), fields=())
+        source_fields, feature_fields = self.source_feature_fields()
+        axis_names = tuple(axis.value for axis in axis_fields)
+        feature_names = {
+            field_spec.name: feature_name_for(field_spec)
+            for field_spec in feature_fields
+        }
+        projected_fields = (
+            *(source_fields[name] for name in axis_names),
+            *(
+                FieldSpec(
+                    feature_names[field_spec.name],
+                    field_spec.dtype,
+                    required=required,
+                )
+                for field_spec in feature_fields
+            ),
+        )
+        projected_rows: list[dict[str, object]] = []
+        for source_row in self.results.iter_row_mappings():
+            if validate_row is not None:
+                validate_row(source_row)
+            projected_row = {name: source_row[name] for name in axis_names}
+            for field_spec in feature_fields:
+                projected_row[feature_names[field_spec.name]] = source_row[
+                    field_spec.name
+                ]
+            projected_rows.append(projected_row)
+        return MeasurementSparseColumnarRows.from_rows(
+            projected_rows,
+            fields=projected_fields,
+            **from_rows_kwargs,
+        )
 
     def source_field(self, field: Enum | str) -> FieldSpec:
         """Return one exact field declared by the producer-owned row schema."""

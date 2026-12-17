@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from arraypipe.desktop.gui_startup import run_gui_startup
 from arraypipe.desktop.gui_startup_window import GuiStartupAppSpec
 
+from openhcs.pyqt_gui.branding import openhcs_application_icon, openhcs_brand_pixmap
+from openhcs.resources.brand import BrandAsset
+
 STARTUP_HANDOFF_EVENT_ENVIRONMENT = "OPENHCS_STARTUP_HANDOFF_EVENT"
 
 
@@ -22,8 +25,6 @@ class _OpenHCSGuiStartupSpec(GuiStartupAppSpec):
         from PySide6.QtCore import QSize
         from PySide6.QtWidgets import QLabel
 
-        from openhcs.pyqt_gui.branding import openhcs_brand_pixmap
-        from openhcs.resources.brand import BrandAsset
 
         brand_mark = QLabel()
         brand_mark.setObjectName("startupBrandMark")
@@ -32,7 +33,6 @@ class _OpenHCSGuiStartupSpec(GuiStartupAppSpec):
         brand_row.addWidget(brand_mark)
 
     def apply_window_icon(self, app: object, window: object) -> None:
-        from openhcs.pyqt_gui.branding import openhcs_application_icon
 
         application_icon = openhcs_application_icon()
         app.setWindowIcon(application_icon)

@@ -40,8 +40,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
 )
 
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 
 
@@ -248,29 +246,17 @@ class IdentifySecondaryObjectsModule(
         return object_inputs[0], image_inputs[0]
 
     @classmethod
-    def finalize_artifact_contract_inputs(
+    def _input_group_scope_replacements(
         cls,
         module: ModuleBlock,
-        *,
-        invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
-        artifact_inputs: ArtifactSpecCollection,
+        inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
-        inputs = ArtifactSpecCollection(
-            super().finalize_artifact_contract_inputs(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            )
-        )
+        del module
         object_input, image_input = cls.segmentation_inputs(inputs)
-        projected_object_input = object_input.with_group_scope_relation(
-            InputGroupLineageSourceRelation(source=image_input.ref())
-        )
-        return tuple(
-            projected_object_input if spec.ref() == object_input.ref() else spec
-            for spec in inputs.specs
+        return (
+            object_input.with_group_scope_relation(
+                InputGroupLineageSourceRelation(source=image_input.ref())
+            ),
         )
 
     @classmethod

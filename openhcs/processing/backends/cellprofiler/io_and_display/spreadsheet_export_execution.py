@@ -79,6 +79,26 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
 
+def _add_image_string_rows(
+    accumulator: WideMeasurementRowAccumulator,
+    rows: Sequence[Mapping[str, object]],
+    field_names: Sequence[str],
+) -> None:
+    slice_name = MeasurementRowAxisField.SLICE_INDEX.value
+    accumulator.add_declared_rows(
+        MeasurementSparseColumnarRows.from_rows(
+            rows,
+            fields=(
+                FieldSpec(slice_name, int),
+                *(FieldSpec(name, str, required=False) for name in field_names),
+            ),
+        ),
+        CELLPROFILER_MEASUREMENT_DIALECT,
+        default_subject="Image",
+        default_scope=MeasurementScope.SAMPLE,
+    )
+
+
 def _record_measurement_tables(artifact_batch: RuntimeArtifactBatch):
     """Yield exact declared record/table order, shared by numbering and export."""
     for spec in artifact_batch.input_specs:
@@ -165,20 +185,10 @@ def _measurement_tables(
                     [],
                 ).append((original_metadata, acquisition))
                 if file_values:
-                    accumulator.add_declared_rows(
-                        MeasurementSparseColumnarRows.from_rows(
-                            ({slice_axis.value: image_number, **file_values},),
-                            fields=(
-                                FieldSpec(slice_axis.value, int),
-                                *(
-                                    FieldSpec(name, str, required=False)
-                                    for name in file_values
-                                ),
-                            ),
-                        ),
-                        CELLPROFILER_MEASUREMENT_DIALECT,
-                        default_subject="Image",
-                        default_scope=MeasurementScope.SAMPLE,
+                    _add_image_string_rows(
+                        accumulator,
+                        ({slice_axis.value: image_number, **file_values},),
+                        tuple(file_values),
                     )
     if experiment_tables is None:
         experiment_tables = CellProfilerModule.derive_experiment_measurement_tables(
@@ -211,24 +221,10 @@ def _measurement_tables(
                 field_name
                 for row in source_metadata_rows
                 for field_name in row
-                if field_name != MeasurementRowAxisField.SLICE_INDEX.value
+                if field_name != slice_axis.value
             )
         )
-        accumulator.add_declared_rows(
-            MeasurementSparseColumnarRows.from_rows(
-                source_metadata_rows,
-                fields=(
-                    FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),
-                    *(
-                        FieldSpec(field_name, str, required=False)
-                        for field_name in metadata_field_names
-                    ),
-                ),
-            ),
-            CELLPROFILER_MEASUREMENT_DIALECT,
-            default_subject="Image",
-            default_scope=MeasurementScope.SAMPLE,
-        )
+        _add_image_string_rows(accumulator, source_metadata_rows, metadata_field_names)
     tables = OrderedDict(
         (subject, _cellprofiler_rows(rows))
         for subject, rows in accumulator.columnar_rows_by_subject().items()

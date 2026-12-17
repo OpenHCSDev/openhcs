@@ -97,6 +97,8 @@ class CpuCellCountingBackend(SkimageLikeCellCountingBackend):
     label = staticmethod(label)
     threshold_otsu = staticmethod(threshold_otsu)
     threshold_li = staticmethod(threshold_li)
+    distance_transform_edt = staticmethod(ndimage.distance_transform_edt)
+    peak_local_max = staticmethod(peak_local_max)
 
     def _log_preprocess(self, message: str) -> None:
         logger.info(message)
@@ -195,18 +197,11 @@ class CpuCellCountingBackend(SkimageLikeCellCountingBackend):
                     else:
                         min_distance = 10
 
-            distance = ndimage.distance_transform_edt(round_mask)
-            local_maxima = peak_local_max(
-                distance,
+            distance, markers = self.watershed_markers(
+                round_mask,
                 min_distance=min_distance,
-                footprint=np.ones(
-                    (params.watershed_footprint_size, params.watershed_footprint_size)
-                ),
+                footprint_size=params.watershed_footprint_size,
             )
-            local_maxima_mask = np.zeros_like(distance, dtype=bool)
-            if len(local_maxima) > 0:
-                local_maxima_mask[local_maxima[:, 0], local_maxima[:, 1]] = True
-            markers = label(local_maxima_mask.astype(np.uint8))
             watershed_labels = watershed(-distance, markers, mask=round_mask)
             if next_elongated_label > 1:
                 watershed_labels = np.where(

@@ -145,7 +145,6 @@ def summarize_analysis_table(
             "index",
             "unnamed: 0",
             "slice_index",
-            "cell_id",
             "match_id",
             "skeleton_id",
         }:

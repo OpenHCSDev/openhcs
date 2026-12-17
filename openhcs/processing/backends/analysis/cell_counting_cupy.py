@@ -62,6 +62,8 @@ class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
     label = staticmethod(cucim_measure.label)
     threshold_otsu = staticmethod(cucim_filters.threshold_otsu)
     threshold_li = staticmethod(cucim_filters.threshold_li)
+    distance_transform_edt = staticmethod(cupyx_scipy.ndimage.distance_transform_edt)
+    peak_local_max = staticmethod(cucim_feature.peak_local_max)
 
     def finalize_region_detections(
         self,
@@ -103,18 +105,11 @@ class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
     ) -> CellCountResult:
         """Detect cells using watershed segmentation."""
         binary = self.watershed_binary_mask(image, params)
-        distance = cupyx_scipy.ndimage.distance_transform_edt(binary)
-        local_maxima = cucim_feature.peak_local_max(
-            distance,
+        distance, markers = self.watershed_markers(
+            binary,
             min_distance=params.watershed_min_distance,
-            footprint=cp.ones(
-                (params.watershed_footprint_size, params.watershed_footprint_size)
-            ),
+            footprint_size=params.watershed_footprint_size,
         )
-        local_maxima_mask = cp.zeros_like(distance, dtype=bool)
-        if len(local_maxima) > 0:
-            local_maxima_mask[local_maxima[:, 0], local_maxima[:, 1]] = True
-        markers = cucim_measure.label(local_maxima_mask.astype(cp.uint8))
         labels = _watershed_with_cpu_partition(-distance, markers, mask=binary)
         return self.finalize_region_detections(
             labels,

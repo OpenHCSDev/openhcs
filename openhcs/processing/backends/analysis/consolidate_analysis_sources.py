@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.dataset_sources.filename_parser import FilenameParser
+from python_introspect import project_dataclass
 
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,
@@ -62,11 +63,8 @@ class RuntimeAnalysisTableOutput(WellAnalysisIdentityFields):
         self._validate_well_analysis_identity()
 
     def to_record(self, table: pd.DataFrame) -> AnalysisTableRecord:
-        return AnalysisTableRecord(
-            well_id=self.well_id,
-            analysis_type=self.analysis_type,
-            table=table,
-            source_name=str(self.path),
+        return project_dataclass(
+            AnalysisTableRecord, self, table=table, source_name=str(self.path)
         )
 
 

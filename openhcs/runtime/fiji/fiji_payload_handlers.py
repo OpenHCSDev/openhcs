@@ -4,6 +4,7 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import ClassVar
+from python_introspect import project_dataclass
 
 from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from polystore.streaming_constants import StreamingDataType
@@ -308,14 +309,7 @@ class FijiBatchMessage(FijiDisplayItemContext):
     images_dir: str | None
 
     def processing_context(self) -> FijiBatchProcessingContext:
-        return FijiBatchProcessingContext(
-            viewer_display_config=self.viewer_display_config,
-            images_dir=self.images_dir,
-            store=self.store,
-            declared_axes=self.declared_axes,
-            entries=self.entries,
-            layout=self.layout,
-        )
+        return project_dataclass(FijiBatchProcessingContext, self)
 @dataclass(frozen=True)
 class FijiViewerServerLaunchConfig(ViewerServerLaunchRequest):
     """Nominal launch configuration for a Fiji viewer server process."""

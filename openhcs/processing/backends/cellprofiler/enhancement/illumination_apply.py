@@ -117,35 +117,24 @@ class CorrectIlluminationApplyModule(
     )
 
     @classmethod
-    def finalize_artifact_contract_inputs(
+    def _input_group_scope_replacements(
         cls,
         module,
-        *,
-        invocation_key,
-        step_context,
-        artifact_inputs: ArtifactSpecCollection,
+        inputs: ArtifactSpecCollection,
     ):
-        inputs = ArtifactSpecCollection(
-            super().finalize_artifact_contract_inputs(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            )
-        )
         image_names = setting_values(module, cls.input_image_setting)
         illumination_names = setting_values(
             module,
             cls.illumination_function_setting,
         )
         if not illumination_names:
-            return inputs.specs
+            return ()
         if len(image_names) != len(illumination_names):
             raise ValueError(
                 f"Module {module.name}({module.module_num}) requires one "
                 "illumination function for each input image."
             )
-        related_inputs = ArtifactSpecCollection(
+        return ArtifactSpecCollection(
             illumination.with_group_scope_relation(
                 InputStackBroadcastSourceRelation(source=image.ref()),
             )
@@ -168,8 +157,6 @@ class CorrectIlluminationApplyModule(
             )
             if illumination.ref() != image.ref()
         ).unique(conflict_context="illumination stack-broadcast input")
-        replacements = {spec.ref(): spec for spec in related_inputs}
-        return tuple(replacements.get(spec.ref(), spec) for spec in inputs.specs)
 
     @classmethod
     def artifact_output_relations(

@@ -7,8 +7,6 @@ import numpy as np
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
@@ -119,29 +117,17 @@ class IdentifyTertiaryObjectsModule(
         return object_inputs
 
     @classmethod
-    def finalize_artifact_contract_inputs(
+    def _input_group_scope_replacements(
         cls,
         module: ModuleBlock,
-        *,
-        invocation_key: FunctionInvocationKey,
-        step_context: ArtifactDeclarationStepContext,
-        artifact_inputs: ArtifactSpecCollection,
+        inputs: ArtifactSpecCollection,
     ) -> tuple[ArtifactSpec, ...]:
-        inputs = ArtifactSpecCollection(
-            super().finalize_artifact_contract_inputs(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            )
-        )
+        del module
         larger_input, smaller_input = cls.object_inputs(inputs)
-        projected_smaller_input = smaller_input.with_group_scope_relation(
-            InputGroupLineageSourceRelation(source=larger_input.ref())
-        )
-        return tuple(
-            projected_smaller_input if spec is smaller_input else spec
-            for spec in inputs.specs
+        return (
+            smaller_input.with_group_scope_relation(
+                InputGroupLineageSourceRelation(source=larger_input.ref())
+            ),
         )
 
     @classmethod

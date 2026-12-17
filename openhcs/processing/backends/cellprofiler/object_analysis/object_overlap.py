@@ -37,7 +37,7 @@ from arraypipe.pipeline.function_contracts import (
     special_inputs,
 )
 
-from python_introspect import public_names_from_objects
+from python_introspect import project_dataclass, public_names_from_objects
 from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -286,17 +286,9 @@ class OverlapMeasurements:
     adjusted_rand_index: float
 
     def with_emd(self, earth_movers_distance: float) -> OverlapMeasurementsWithEmd:
-        return OverlapMeasurementsWithEmd(
-            slice_index=self.slice_index,
-            true_positive_rate=self.true_positive_rate,
-            false_positive_rate=self.false_positive_rate,
-            false_negative_rate=self.false_negative_rate,
-            true_negative_rate=self.true_negative_rate,
-            precision=self.precision,
-            recall=self.recall,
-            ffactor=self.ffactor,
-            rand_index=self.rand_index,
-            adjusted_rand_index=self.adjusted_rand_index,
+        return project_dataclass(
+            OverlapMeasurementsWithEmd,
+            self,
             earth_movers_distance=earth_movers_distance,
         )
 

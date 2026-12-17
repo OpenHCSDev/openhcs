@@ -224,6 +224,11 @@ class SplitOrMergeMergeMethod(Enum):
             output_labels
         ).relabel()
 
+    def split_or_merge_function_name(self, use_guide_image: bool):
+        if self is SplitOrMergeMergeMethod.PER_PARENT:
+            return 'split_or_merge_objects_per_parent'
+        return 'split_or_merge_objects_with_guide_image' if use_guide_image else 'split_or_merge_objects'
+
 
 class SplitOrMergeOutputObjectType(Enum):
     """CellProfiler SplitOrMergeObjects per-parent output mode."""

@@ -12,6 +12,7 @@ from arraypipe.object_labels.runtime_relationships import (
     ObjectRelationship,
 )
 from arraypipe.util.numba_runtime import njit
+from python_introspect import project_dataclass
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import (
@@ -55,13 +56,7 @@ class FilterMethod(Enum):
             values = request.measurement_values
             if values is None:
                 values = request.first_measurement_values()
-            return FilterObjectsMeasurementLimitWindow(
-                values=values,
-                min_value=request.min_value,
-                max_value=request.max_value,
-                use_minimum=request.use_minimum,
-                use_maximum=request.use_maximum,
-            ).retained_ids
+            return project_dataclass(FilterObjectsMeasurementLimitWindow, request, values=values).retained_ids
         if self in (FilterMethod.MINIMAL, FilterMethod.MAXIMAL):
             values = request.measurement_values
             if values is None:

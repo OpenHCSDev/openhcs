@@ -44,10 +44,7 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import (
     MeasurementSparseColumnarRows,
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.analyst_projection_types import (
-    CPADeclaredDtype,
-    CellProfilerRelationshipProjectionName,
-)
+from openhcs.interop.cellprofiler.analyst_projection_types import CellProfilerRelationshipProjectionName
 
 @dataclass(frozen=True, slots=True)
 class CPASQLiteTableWriter:
@@ -78,46 +75,65 @@ class CPASQLiteTableWriter:
             ),
         )
 
+    @staticmethod
+    def _exported_object_tables(
+        object_tables: Sequence[CellProfilerProjectedTable],
+        settings: CellProfilerDatabaseExportSettings,
+    ) -> tuple[CellProfilerProjectedTable, ...]:
+        return tuple(
+            table
+            for table in object_tables
+            if settings.exports_object(
+                _required_table_subject_name(table, MeasurementScope.OBJECT)
+            )
+        )
+
+    @classmethod
+    def _object_table_key_fields(
+        cls,
+        object_table: CellProfilerProjectedTable,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> tuple[FieldSpec, FieldSpec]:
+        subject = _required_table_subject(object_table, MeasurementScope.OBJECT)
+        return (
+            cls._required_field(object_table, dialect.image_id_field().name),
+            cls._required_field(
+                object_table, dialect.for_subject(subject).object_id_field().name
+            ),
+        )
+
+    def _write_per_object_tables(
+        self,
+        object_tables: Sequence[CellProfilerProjectedTable],
+    ) -> list[CellProfilerProjectedTable]:
+        written: list[CellProfilerProjectedTable] = []
+        for object_table in object_tables:
+            image_id_field, object_id_field = self._object_table_key_fields(
+                object_table, self.dialect
+            )
+            ordered_table = replace(
+                object_table,
+                columns=self.dialect.ordered_measurement_fields(
+                    object_table.columns,
+                    (image_id_field, object_id_field),
+                ),
+            )
+            self.write_table(
+                ordered_table,
+                primary_key=(image_id_field, object_id_field),
+            )
+            written.append(ordered_table)
+        return written
+
     def write_object_tables(
         self,
         all_object_tables: Sequence[CellProfilerProjectedTable],
         settings: CellProfilerDatabaseExportSettings,
     ) -> None:
         dialect = self.dialect
-        object_tables = tuple(
-            table
-            for table in all_object_tables
-            if settings.exports_object(
-                _required_table_subject_name(
-                    table,
-                    MeasurementScope.OBJECT,
-                )
-            )
-        )
+        object_tables = self._exported_object_tables(all_object_tables, settings)
         if settings.object_table_mode.is_per_object:
-            for object_table in object_tables:
-                subject = _required_table_subject(
-                    object_table,
-                    MeasurementScope.OBJECT,
-                )
-                image_id_field = self._required_field(
-                    object_table,
-                    dialect.image_id_field().name,
-                )
-                object_id_field = self._required_field(
-                    object_table,
-                    dialect.for_subject(subject).object_id_field().name,
-                )
-                self.write_table(
-                    replace(
-                        object_table,
-                        columns=dialect.ordered_measurement_fields(
-                            object_table.columns,
-                            (image_id_field, object_id_field),
-                        ),
-                    ),
-                    primary_key=(image_id_field, object_id_field),
-                )
+            self._write_per_object_tables(object_tables)
             return
 
         combined_table_name = dialect.combined_object_table_name()
@@ -141,32 +157,7 @@ class CPASQLiteTableWriter:
             )
             return
 
-        source_tables: list[CellProfilerProjectedTable] = []
-        for object_table in object_tables:
-            subject = _required_table_subject(
-                object_table,
-                MeasurementScope.OBJECT,
-            )
-            image_id_field = self._required_field(
-                object_table,
-                dialect.image_id_field().name,
-            )
-            object_id_field = self._required_field(
-                object_table,
-                dialect.for_subject(subject).object_id_field().name,
-            )
-            ordered_table = replace(
-                object_table,
-                columns=dialect.ordered_measurement_fields(
-                    object_table.columns,
-                    (image_id_field, object_id_field),
-                ),
-            )
-            self.write_table(
-                ordered_table,
-                primary_key=(image_id_field, object_id_field),
-            )
-            source_tables.append(ordered_table)
+        source_tables = self._write_per_object_tables(object_tables)
         self.write_combined_view(
             combined_table_name,
             source_tables,
@@ -190,17 +181,8 @@ class CPASQLiteTableWriter:
                 MeasurementScope.OBJECT,
             ),
         ):
-            subject = _required_table_subject(
-                object_table,
-                MeasurementScope.OBJECT,
-            )
-            source_image_id = cls._required_field(
-                object_table,
-                dialect.image_id_field().name,
-            )
-            source_object_id = cls._required_field(
-                object_table,
-                dialect.for_subject(subject).object_id_field().name,
+            source_image_id, source_object_id = cls._object_table_key_fields(
+                object_table, dialect
             )
             nullable_columns = tuple(
                 replace(field_spec, required=False)
@@ -517,44 +499,6 @@ class CPASQLiteTableWriter:
         return int(value)
 
     @staticmethod
-    def _declared_sqlite_type(dtype: object) -> str:
-        matched = CPADeclaredDtype.match(dtype)
-        if matched is not None:
-            return matched.sqlite_type
-        if isinstance(dtype, str) and dtype.strip():
-            return dtype
-        raise TypeError(f"Unsupported declared CPA SQLite dtype {dtype!r}.")
-
-    @classmethod
-    def _sqlite_type(
-        cls,
-        rows: ColumnarRows,
-        field_name: str,
-    ) -> str:
-        source = (
-            rows.column_values(field_name) if field_name in rows.columns else ()
-        )
-        values = tuple(
-            cls._sqlite_value(value)
-            for value in source
-            if value is not None and not is_structural_missing_measurement_cell(value)
-        )
-        if not values:
-            return "TEXT"
-        if all(
-            isinstance(value, int) and not isinstance(value, bool) for value in values
-        ):
-            return "INTEGER"
-        if all(
-            isinstance(value, (int, float)) and not isinstance(value, bool)
-            for value in values
-        ):
-            return "REAL"
-        if all(isinstance(value, bytes) for value in values):
-            return "BLOB"
-        return "TEXT"
-
-    @staticmethod
     def _sqlite_value(value: Any) -> int | float | str | bytes | None:
         # Native SQLite scalars already satisfy the transport contract. Numeric
         # ABC admission is only needed for non-native scalar implementations.
@@ -765,12 +709,8 @@ class CPAPropertiesRenderer:
         self,
         dialect: CellProfilerDatabaseColumnDialect,
     ) -> tuple[_CPAObjectScope, ...]:
-        selected_object_tables = tuple(
-            table
-            for table in self.projection.object_tables
-            if self.settings.exports_object(
-                _required_table_subject_name(table, MeasurementScope.OBJECT)
-            )
+        selected_object_tables = CPASQLiteTableWriter._exported_object_tables(
+            self.projection.object_tables, self.settings
         )
         if self.settings.object_table_mode.uses_combined_objects:
             combined_name = dialect.combined_object_table_name()

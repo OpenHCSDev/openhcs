@@ -144,9 +144,6 @@ class ArrayEdgeAlignerGPU(ArrayEdgeAligner):
     def _to_array(self, value, *, dtype=None):
         return cp.asarray(value, dtype=cp.float64 if dtype is float else dtype)
 
-    def _empty_array(self, shape):
-        return cp.empty(shape)
-
     def _full_array(self, shape, fill_value):
         return cp.full(shape, fill_value)
 

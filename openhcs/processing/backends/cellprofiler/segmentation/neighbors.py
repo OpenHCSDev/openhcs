@@ -1,6 +1,7 @@
 """Neighbor-measurement backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from arraypipe.artifacts.payload_kinds import (
@@ -13,7 +14,6 @@ from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
-from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
@@ -429,29 +429,7 @@ class MeasureObjectNeighborsModule(
             )
 
         def rows(self) -> MeasurementSparseColumnarRows:
-            source_rows = self.results
-            source_fields, feature_fields = self.source_feature_fields()
-            projected_feature_names = {
-                field_spec.name: self.module_type.measurement_feature_name(
-                    field_spec.name,
-                    self.measurement_scale,
-                )
-                for field_spec in feature_fields
-            }
-            projected_rows: list[dict[str, object]] = []
-            projected_fields = (
-                source_fields[MeasurementRowAxisField.SLICE_INDEX.value],
-                source_fields[MeasurementRowAxisField.OBJECT_ID.value],
-                *(
-                    FieldSpec(
-                        projected_feature_names[field_spec.name],
-                        field_spec.dtype,
-                        required=False,
-                    )
-                    for field_spec in feature_fields
-                ),
-            )
-            for source_row in source_rows.iter_row_mappings():
+            def _validate_scale(source_row: Mapping[str, object]) -> None:
                 scale = source_row[MeasurementRowAxisField.SCALE.value]
                 if scale != self.measurement_scale:
                     raise ValueError(
@@ -459,21 +437,18 @@ class MeasureObjectNeighborsModule(
                         f"invocation contract: {scale!r} != "
                         f"{self.measurement_scale!r}."
                     )
-                projected_row = {
-                    MeasurementRowAxisField.SLICE_INDEX.value: source_row[
-                        MeasurementRowAxisField.SLICE_INDEX.value
-                    ],
-                    MeasurementRowAxisField.OBJECT_ID.value: source_row[
-                        MeasurementRowAxisField.OBJECT_ID.value
-                    ],
-                }
-                for field_spec in feature_fields:
-                    feature_name = projected_feature_names[field_spec.name]
-                    projected_row[feature_name] = source_row[field_spec.name]
-                projected_rows.append(projected_row)
-            return MeasurementSparseColumnarRows.from_rows(
-                projected_rows,
-                fields=projected_fields,
+
+            return self.project_static_feature_rows(
+                axis_fields=(
+                    MeasurementRowAxisField.SLICE_INDEX,
+                    MeasurementRowAxisField.OBJECT_ID,
+                ),
+                feature_name_for=lambda field_spec: self.module_type.measurement_feature_name(
+                    field_spec.name,
+                    self.measurement_scale,
+                ),
+                required=False,
+                validate_row=_validate_scale,
                 declared_object_measurement_domain_covered=True,
                 object_row_identity=MeasurementObjectRowIdentity.LABEL_ID,
             )

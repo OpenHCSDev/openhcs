@@ -1342,6 +1342,22 @@ class _TrackingLoopState:
     old_object_numbers: np.ndarray = field(default_factory=lambda: np.array([], int))
     max_object_number: int = 0
 
+    def transition_counts(
+        self,
+        current_labels: np.ndarray,
+        new_labels: np.ndarray,
+        tracking_backend_provider: BackendProviderInput,
+    ) -> tuple[int, int, int]:
+        if self.old_labels is None:
+            return 0, _split_track_count(new_labels), 0
+        return _tracking_transition_counts(
+            self.old_labels,
+            current_labels,
+            self.old_object_numbers,
+            new_labels,
+            tracking_backend_provider,
+        )
+
 
 @required_axis_roles(TimeAxis)
 @numpy(contract=Pure3DContract)
@@ -1419,14 +1435,11 @@ def track_objects(
     relationship_slice_indices: list[int] = []
     for frame_index, current_labels in enumerate(label_frames):
         image_number = frame_index + 1
-        old_labels = tracking_state.old_labels
-        old_object_numbers = tracking_state.old_object_numbers
-        max_object_number = tracking_state.max_object_number
         frame_request = TrackingFrameRequest(
             current_labels=current_labels,
-            old_labels=old_labels,
-            old_object_numbers=old_object_numbers,
-            max_object_number=max_object_number,
+            old_labels=tracking_state.old_labels,
+            old_object_numbers=tracking_state.old_object_numbers,
+            max_object_number=tracking_state.max_object_number,
             pixel_radius=pixel_radius,
         )
         new_labels, parent_obj_nums, parent_img_nums, max_object_number = (
@@ -1463,18 +1476,11 @@ def track_objects(
             previous_object_states=tracking_state.track_states,
         )
         new_object_count = int(np.sum(parent_obj_nums == 0))
-        if old_labels is None:
-            lost_object_count = 0
-            split_count = _split_track_count(new_labels)
-            merge_count = 0
-        else:
-            lost_object_count, split_count, merge_count = _tracking_transition_counts(
-                old_labels,
-                current_labels,
-                old_object_numbers,
-                new_labels,
-                tracking_backend_provider,
-            )
+        lost_object_count, split_count, merge_count = tracking_state.transition_counts(
+            current_labels,
+            new_labels,
+            tracking_backend_provider,
+        )
         frame_results.append(
             TrackingFrameResult(
                 frame_index,

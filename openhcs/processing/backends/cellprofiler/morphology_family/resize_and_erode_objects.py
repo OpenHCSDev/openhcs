@@ -154,14 +154,7 @@ class ResizeObjectsModule(
             ResizeObjectsMethod,
             required_setting_value(module, cls.method_setting),
         )
-        if method is ResizeObjectsMethod.DIMENSIONS:
-            return True
-        return (
-            parse_cellprofiler_float(
-                required_setting_value(module, cls.factor_z_setting)
-            )
-            != 1.0
-        )
+        return method.changes_stack_depth(module, cls)
 
     @classmethod
     def resolve_function(

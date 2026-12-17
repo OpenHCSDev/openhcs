@@ -28,14 +28,11 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
-    LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     LazyStepMaterializationConfig,
     LazyStepSourceBindingsConfig,
     PipelineConfig,
 )
-from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
@@ -148,23 +145,13 @@ def build_loose_operaphenix_neurite_config(
 ) -> PipelineConfig:
     """Build the shared loose-export source and materialization boundary."""
 
-    output_root = inputs.output_root.expanduser().resolve()
-    source_bindings = tuple(
-        _exact_image_binding(source, inputs) for source in inputs.channel_stack
-    )
-    return PipelineConfig(
+    return inputs.build_pipeline_config(
         dataset_source=SourceBindingsSource,
-        partition_filter_config=LazyPartitionFilterConfig(partition_filter=inputs.well),
-        path_planning_config=LazyPathPlanningConfig(
-            partition_filter=0,
-            global_output_folder=output_root,
+        partition_filter=inputs.well,
+        bindings=tuple(
+            _exact_image_binding(source, inputs) for source in inputs.channel_stack
         ),
-        materialization_results_path=Path("results"),
-        materialize_runtime_artifacts=True,
-        source_bindings_config=LazySourceBindingsConfig(
-            bindings=source_bindings,
-            source_voxel_spacing=inputs.source_voxel_spacing,
-        ),
+        source_voxel_spacing=inputs.source_voxel_spacing,
     )
 
 

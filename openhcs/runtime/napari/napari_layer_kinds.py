@@ -72,33 +72,19 @@ class NapariImageLayer(NapariLayerKind):
         return viewer.add_image(data, name=name, **dict(layer_kwargs))
 
 
-class AnswerHoldsItemsNapariLayerKind(NapariLayerKind):
-    """Shared answer_holds_items override beneath NapariLayerKind."""
-
+class NapariPointsLayer(NapariLayerKind):
+    name = "points"
     holds_items = True
 
     @classmethod
     def answer_holds_items(cls, layer_name: str, data) -> None:
-        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
-
-
-class NapariShapesLayer(AnswerHoldsItemsNapariLayerKind):
-    name = "shapes"
-
-    @classmethod
-    def _add_layer(
-        cls,
-        viewer: object,
-        data: LayerData,
-        *,
-        name: str,
-        layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> object:
-        return viewer.add_shapes(data, name=name, **dict(layer_kwargs))
-
-
-class NapariPointsLayer(AnswerHoldsItemsNapariLayerKind):
-    name = "points"
+        logger.info(
+            "🔬 NAPARI PROCESS: Created %s layer %s with %d %s",
+            cls.name,
+            layer_name,
+            len(data),
+            cls.name,
+        )
 
     @classmethod
     def _add_layer(
@@ -110,21 +96,6 @@ class NapariPointsLayer(AnswerHoldsItemsNapariLayerKind):
         layer_kwargs: Mapping[str, LayerKwargValue],
     ) -> object:
         return viewer.add_points(data, name=name, **dict(layer_kwargs))
-
-
-class NapariLabelsLayer(NapariLayerKind):
-    name = "labels"
-
-    @classmethod
-    def _add_layer(
-        cls,
-        viewer: object,
-        data: LayerData,
-        *,
-        name: str,
-        layer_kwargs: Mapping[str, LayerKwargValue],
-    ) -> object:
-        return viewer.add_labels(data, name=name, **dict(layer_kwargs))
 
 
 class NapariImageLayerPresentationPolicy:

@@ -171,14 +171,22 @@ class NapariLayerSettlementState:
                 self.active_route = None
                 self.active_route_work_unit_count = 0
 
+    def _require_active_route(self, route_key: str, *, action: str) -> None:
+        if self.active_route != route_key:
+            raise RuntimeError(
+                f"Cannot {action} Napari settlement route {route_key!r}; active "
+                f"route is {self.active_route!r}."
+            )
+
+    def _clear_active_route(self) -> None:
+        self.active_route = None
+        self.active_route_work_unit_count = 0
+        self.active_route_work_unit_active = False
+
     def begin_active_work_unit(self, route_key: str) -> None:
         """Declare entry into one native display mutation."""
         with self._lock:
-            if self.active_route != route_key:
-                raise RuntimeError(
-                    f"Cannot begin Napari work for route {route_key!r}; active "
-                    f"route is {self.active_route!r}."
-                )
+            self._require_active_route(route_key, action="begin work for")
             if self.active_route_work_unit_active:
                 raise RuntimeError(
                     f"Napari settlement route {route_key!r} already has active work."
@@ -188,11 +196,7 @@ class NapariLayerSettlementState:
     def complete_active_work_unit(self, route_key: str) -> None:
         """Record one bounded unit of forward progress for the active route."""
         with self._lock:
-            if self.active_route != route_key:
-                raise RuntimeError(
-                    f"Cannot advance Napari settlement route {route_key!r}; active "
-                    f"route is {self.active_route!r}."
-                )
+            self._require_active_route(route_key, action="advance")
             if not self.active_route_work_unit_active:
                 raise RuntimeError(
                     f"Napari settlement route {route_key!r} has no active work "
@@ -204,33 +208,21 @@ class NapariLayerSettlementState:
     def complete_active(self, route_key: str) -> None:
         """Record successful completion of the claimed update."""
         with self._lock:
-            if self.active_route != route_key:
-                raise RuntimeError(
-                    f"Cannot complete Napari settlement route {route_key!r}; active "
-                    f"route is {self.active_route!r}."
-                )
+            self._require_active_route(route_key, action="complete")
             if not self.active_route_work_unit_active:
                 raise RuntimeError(
                     f"Napari settlement route {route_key!r} has no active work "
                     "unit to finish."
                 )
             self.completed_update_count += 1
-            self.active_route = None
-            self.active_route_work_unit_count = 0
-            self.active_route_work_unit_active = False
+            self._clear_active_route()
 
     def fail_active(self, route_key: str) -> None:
         """Record terminal failure of the claimed update."""
         with self._lock:
-            if self.active_route != route_key:
-                raise RuntimeError(
-                    f"Cannot fail Napari settlement route {route_key!r}; active route "
-                    f"is {self.active_route!r}."
-                )
+            self._require_active_route(route_key, action="fail")
             self.failed = True
-            self.active_route = None
-            self.active_route_work_unit_count = 0
-            self.active_route_work_unit_active = False
+            self._clear_active_route()
 
     def purge_route(self, route_key: str) -> None:
         """Release only the retired payload references, including failed work."""
@@ -297,7 +289,7 @@ class NapariLayerSettlementState:
             return ViewerSettleProgress.classified(
                 phase=self.phase,
                 completed_update_count=self.completed_update_count,
-                total_update_count=0 if self.updates is None else len(self.updates),
+                total_update_count=len(self.updates or ()),
                 active_route=self.active_route,
                 active_route_work_unit_count=self.active_route_work_unit_count,
                 active_route_work_unit_active=self.active_route_work_unit_active,

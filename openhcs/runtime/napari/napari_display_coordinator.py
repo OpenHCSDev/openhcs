@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from arraypipe.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from polystore.streaming.receivers.napari.viewport_presentation import NapariNativeViewportPresentation
+from python_introspect import project_dataclass
 
 from openhcs.runtime.napari.napari_stream_payloads import (
     NapariLayerRoute,
@@ -179,12 +180,11 @@ class NapariComponentAwareDisplayCoordinator:
         route: NapariLayerRoute,
         group: list[NapariStreamLayerItem],
     ) -> None:
-        new_item = NapariStreamLayerItem(
+        new_item = project_dataclass(
+            NapariStreamLayerItem,
+            route,
             data=data,
-            producer=route.producer,
             address=route.item_address,
-            image_metadata=route.image_metadata,
-            plane_component_domain=route.plane_component_domain,
         )
         existing_index = None
         for index, item in enumerate(group):

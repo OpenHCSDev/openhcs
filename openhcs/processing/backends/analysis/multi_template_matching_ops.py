@@ -30,6 +30,11 @@ class TemplatePaddingMode(Enum):
     SYMMETRIC = "symmetric"
     WRAP = "wrap"
 
+    def padded(self, slice_arr, pad_width, pad_mode: TemplatePaddingMode):
+        if self is TemplatePaddingMode.CONSTANT:
+            return np.pad(slice_arr, pad_width, mode=pad_mode.value, constant_values=0)
+        return np.pad(slice_arr, pad_width, mode=pad_mode.value)
+
 
 class OpenCVTemplateMatchMethod(IntEnum):
     """OpenCV template matching methods accepted by Multi-Template-Matching."""
@@ -331,15 +336,7 @@ def _stack_with_padding(
         if pad_h > 0 or pad_w > 0:
             # Pad with specified mode
             pad_width = ((0, pad_h), (0, pad_w))
-            if pad_mode is TemplatePaddingMode.CONSTANT:
-                padded = np.pad(
-                    slice_arr,
-                    pad_width,
-                    mode=pad_mode.value,
-                    constant_values=0,
-                )
-            else:
-                padded = np.pad(slice_arr, pad_width, mode=pad_mode.value)
+            padded = pad_mode.padded(slice_arr, pad_width, pad_mode)
         else:
             padded = slice_arr
 

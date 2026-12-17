@@ -13,10 +13,7 @@ from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.pipeline_config import StepSourceBindingsConfig
-from arraypipe.payload.aligned_image_execution_modes import (
-    FullStackExecution,
-    ImagePayloadExecutionMode,
-)
+from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 
 from collections.abc import Callable, Mapping
@@ -463,8 +460,6 @@ class DefineGridManualModule(ObjectArtifactInputModule):
         cycle_scope = DefineGridCycleScope.from_setting(
             kwargs[parameter_name] if parameter_name in kwargs else None
         )
-        if cycle_scope is DefineGridCycleScope.ONCE:
-            return FullStackExecution
-        return default
+        return cycle_scope.execution_mode(default)
 
 

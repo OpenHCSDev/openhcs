@@ -259,8 +259,13 @@ class OMEROInstanceManager:
     def _connect_to_omero(self) -> bool:
         """Establish connection to OMERO."""
         try:
+            import Ice
             from omero.gateway import BlitzGateway
+        except ImportError as e:
+            logger.error(f"OMERO client is not installed: {e}")
+            return False
 
+        try:
             connection = BlitzGateway(
                 self.user, self.password, host=self.host, port=self.port
             )
@@ -285,7 +290,13 @@ class OMEROInstanceManager:
             logger.info(f"✓ Connected to OMERO at {self.host}:{self.port}")
             return True
 
-        except Exception as e:  # noqa: BLE001 - OMERO and Ice expose separate roots.
+        except (
+            Ice.Exception,
+            OSError,
+            RuntimeError,
+            TimeoutError,
+            ValueError,
+        ) as e:
             self.close()
             logger.error(f"Failed to connect to OMERO: {e}")
             return False

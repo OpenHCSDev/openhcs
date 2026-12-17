@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, List, Any, Optional
 
 from openhcs.domains.microscopy.config import ExperimentalAnalysisConfig
 import pandas as pd
@@ -12,7 +12,7 @@ from statistics import fmean, pstdev
 from openhcs.domains.microscopy.config import NormalizationMethod
 
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields as dataclass_fields
 from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
 
 from abc import abstractmethod
@@ -295,6 +295,16 @@ _WELL_ALL_REPLICATES_LABELS = frozenset({"well", "wells"})
 def _normalize_layout_row_label(row_name: object) -> str:
     return str(row_name).lower().replace("_", "").replace(" ", "")
 
+
+def sanitize_compare(string1, string2):
+    left = _normalize_layout_row_label(string1)
+    right = _normalize_layout_row_label(string2)
+    if left and not left.endswith("s"):
+        left += "s"
+    if right and not right.endswith("s"):
+        right += "s"
+    return left == right
+
 def _specific_replicate_index(normalized: str) -> int | None:
     for prefix in ("wells", "well"):
         if not normalized.startswith(prefix):
@@ -325,30 +335,6 @@ def _row_marker_matches(row_content: str, row_name: str, *labels: str) -> bool:
         sanitize_compare(row_content, label) or sanitize_compare(row_name, label)
         for label in labels
     )
-
-def is_well_key(key) -> bool:
-    return (
-        isinstance(key, str)
-        and len(key) == 3
-        and key[0].isalpha()
-        and key[1:].isdigit()
-    )
-
-def is_well_tuple(item) -> bool:
-    return isinstance(item, tuple) and len(item) >= 1
-
-def sanitize_compare(string1, string2):
-    string1 = str(string1).lower()
-    string2 = str(string2).lower()
-    string1 = string1.replace("_", "")
-    string1 = string1.replace(" ", "")
-    string2 = string2.replace("_", "")
-    string2 = string2.replace(" ", "")
-    if len(string1) > 0 and not string1[-1] == "s":
-        string1 += "s"
-    if len(string2) > 0 and not string2[-1] == "s":
-        string2 += "s"
-    return string1 == string2
 
 @dataclass(slots=True)
 class PlateLayoutRoleState:
@@ -583,6 +569,10 @@ def parse_plate_layout(df):
         per_well_datapoints,
     )
 
+def _filter_excluded_locations(locations, excluded: frozenset[str]) -> list:
+    return [loc for loc in locations if str(loc[0]).upper() not in excluded]
+
+
 def apply_excluded_positions_to_experiment_locations(
     experiment_dict_locations,
     excluded_positions,
@@ -597,11 +587,8 @@ def apply_excluded_positions_to_experiment_locations(
             if not excluded:
                 continue
             for dose, locations in dose_locations.items():
-                dose_locations[dose] = [
-                    location
-                    for location in locations
-                    if str(location[0]).upper() not in excluded
-                ]
+                dose_locations[dose] = _filter_excluded_locations(locations, excluded)
+
 
 def apply_excluded_positions_to_control_positions(
     ctrl_positions,
@@ -614,92 +601,45 @@ def apply_excluded_positions_to_control_positions(
     for replicate, ctrl_wells in ctrl_positions.items():
         excluded = _excluded_wells_for_replicate(excluded_positions, replicate)
         if excluded:
-            ctrl_positions[replicate] = [
-                well_tuple
-                for well_tuple in ctrl_wells
-                if str(well_tuple[0]).upper() not in excluded
-            ]
+            ctrl_positions[replicate] = _filter_excluded_locations(ctrl_wells, excluded)
 
-
-def result_format_strategy(scope: object) -> type[ExperimentalResultFormatStrategy]:
-    """Resolve one declared workbook scope through the nominal strategy root."""
-    return ExperimentalResultFormatStrategy.for_scope(scope)
-
-def get_features(raw_df, scope=None):
-    """Return features through the strategy owned by the workbook scope."""
-    return result_format_strategy(scope)(raw_df).features()
 
 def create_table_for_feature(feature, experiment_dict_values):
-    conditions = list(experiment_dict_values.keys())
-
-    # Create hierarchical column structure: (condition, replicate)
-    col_tuples = []
-    values = []
-
-    for condition in conditions:
-        # Get replicates for this specific condition (they may differ in per-well mode)
-        condition_replicates = list(experiment_dict_values[condition].keys())
-
-        for replicate in condition_replicates:
-            # Get the value from any available dose for this condition-replicate
-            for dose in experiment_dict_values[condition][replicate].keys():
+    condition_data: dict[str, list[Any]] = {}
+    for condition, replicates in experiment_dict_values.items():
+        for doses in replicates.values():
+            for dose_values in doses.values():
                 try:
-                    feature_data = experiment_dict_values[condition][replicate][dose][
-                        feature
-                    ]
-                    if isinstance(feature_data, dict):
-                        # Handle both averaged and per-well dictionary formats
-                        if "averaged" in feature_data:
-                            # Averaged mode - single value
-                            col_tuples.append((condition, replicate))
-                            values.append(feature_data["averaged"])
-                        else:
-                            # Per-well mode - multiple values (each well becomes a separate column)
-                            for well_id, value in feature_data.items():
-                                col_tuples.append((condition, replicate))
-                                values.append(value)
-                    else:
-                        # Fallback for old format (shouldn't happen now)
-                        col_tuples.append((condition, replicate))
-                        values.append(feature_data)
-                    break  # Use the first available dose
+                    feature_data = dose_values[feature]
                 except (KeyError, TypeError):
                     continue
+                bucket = condition_data.setdefault(condition, [])
+                if isinstance(feature_data, dict):
+                    if "averaged" in feature_data:
+                        bucket.append(feature_data["averaged"])
+                    else:
+                        bucket.extend(feature_data.values())
+                else:
+                    bucket.append(feature_data)
+                break  # Use the first available dose
 
-    # Create DataFrame in GraphPad Prism format: N as y-axis (rows), conditions as x-axis (columns)
-    # Group values by condition
-    condition_data = {}
-    for i, (condition, replicate) in enumerate(col_tuples):
-        if condition not in condition_data:
-            condition_data[condition] = []
-        condition_data[condition].append(values[i])
-
-    # Create DataFrame with conditions as columns and N as rows
-    # Handle case where all conditions are empty (no data available)
-    if not condition_data or all(len(vals) == 0 for vals in condition_data.values()):
-        # Return empty DataFrame with condition columns
-        return pd.DataFrame(
-            columns=sorted(condition_data.keys()) if condition_data else []
-        )
+    sorted_conditions = sorted(condition_data)
+    if not condition_data or all(not vals for vals in condition_data.values()):
+        return pd.DataFrame(columns=sorted_conditions)
 
     max_n = max(len(vals) for vals in condition_data.values())
-    data_matrix = []
-    for n in range(max_n):
-        row = []
-        for condition in sorted(condition_data.keys()):
-            if n < len(condition_data[condition]):
-                row.append(condition_data[condition][n])
-            else:
-                row.append(None)  # Fill missing values with None
-        data_matrix.append(row)
-
-    feature_table = pd.DataFrame(
+    data_matrix = [
+        [
+            condition_data[c][n] if n < len(condition_data[c]) else None
+            for c in sorted_conditions
+        ]
+        for n in range(max_n)
+    ]
+    return pd.DataFrame(
         data_matrix,
-        columns=sorted(condition_data.keys()),
+        columns=sorted_conditions,
         index=[f"N{i + 1}" for i in range(max_n)],
     )
-
-    return feature_table
 
 def average_wells(locations, replicate, feature, plates, plate_groups):
     """Return dict with averaged value to match per-well format.
@@ -745,25 +685,10 @@ def location_to_value(location, replicate, feature, plates, plate_groups):
         return None  # Non-numeric or missing values
 
 
-def read_results(results_path: str, scope: Optional[str] = None) -> pd.DataFrame:
-    """Read results through the strategy owned by the workbook scope."""
-    return result_format_strategy(scope).read_results(results_path)
-
 def read_plate_layout(config_path, sheet_name: str = "drug_curve_map"):
     xls = pd.ExcelFile(config_path)
     df = pd.read_excel(xls, sheet_name, index_col=0, header=None)
     return parse_plate_layout(df.dropna(how="all"))
-
-def create_plates_dict(raw_df, scope=None):
-    return result_format_strategy(scope).create_plates_dict(raw_df)
-
-def fill_plates_dict(raw_df, plates_dict, scope=None):
-    features = get_features(raw_df, scope=scope)
-    return result_format_strategy(scope).fill_plates_dict(
-        raw_df,
-        plates_dict,
-        list(features),
-    )
 
 def load_plate_groups(config_path, sheet_name: str = "plate_groups"):
     xls = pd.ExcelFile(config_path)
@@ -995,34 +920,23 @@ def create_table_for_feature_per_well_mode(feature, experiment_dict_values):
 def create_all_feature_tables(
     experiment_dict_values, features, per_well_datapoints=False
 ):
-    """Create feature tables. Both modes now use the same function since data is in dict format."""
-    feature_tables = {feature: None for feature in features}
-    for feature in features:
-        if per_well_datapoints:
-            feature_tables[feature] = create_table_for_feature_per_well_mode(
-                feature, experiment_dict_values
-            )
-        else:
-            feature_tables[feature] = create_table_for_feature(
-                feature, experiment_dict_values
-            )
-    return feature_tables
+    """Create feature tables for each declared feature."""
+    builder = (
+        create_table_for_feature_per_well_mode
+        if per_well_datapoints
+        else create_table_for_feature
+    )
+    return {feature: builder(feature, experiment_dict_values) for feature in features}
 
 def feature_tables_to_excel(feature_tables, outpath):
-    def remove_inval_chars(name):
-        inval_chars = list(_LITERAL_ROSTER_0CCC21)
-        for char in inval_chars:
-            name = name.replace(char, "")
-        # Modern Excel supports up to 255 characters for sheet names
-        return name[:255]
-
     with pd.ExcelWriter(outpath, engine="openpyxl") as writer:
-        for feature in feature_tables.keys():
-            table = feature_tables[feature]
+        for feature, table in feature_tables.items():
             if table is not None:
                 # Write with merge_cells=False to avoid Excel merge conflicts
                 table.to_excel(
-                    writer, sheet_name=remove_inval_chars(feature), merge_cells=False
+                    writer,
+                    sheet_name=remove_inval_chars(feature)[:255],
+                    merge_cells=False,
                 )
 
 def write_values_heat_map(plates_dict, features, outpath):
@@ -1075,6 +989,41 @@ class DataProcessingError(RuntimeError):
     """Raised when standalone experimental analysis cannot complete."""
 
 
+@dataclass(frozen=True, slots=True)
+class ParsedExperimentConfig:
+    """Parsed experimental design and plate-group mapping from one workbook."""
+
+    scope: Any
+    plate_layout: Dict[str, Any]
+    conditions: List[Any]
+    ctrl_positions: Optional[Dict[str, Any]]
+    excluded_positions: Optional[Dict[str, Any]]
+    per_well_datapoints: bool
+    plate_groups: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {field.name: getattr(self, field.name) for field in dataclass_fields(self)}
+
+    def normalize_values(
+        self,
+        experiment_dict_values: Dict[str, Any],
+        features: List[str],
+        plates_dict: PlateDictionary,
+        *,
+        method: NormalizationMethod,
+    ) -> Dict[str, Any]:
+        if self.ctrl_positions is None:
+            return experiment_dict_values
+        return normalize_experiment(
+            experiment_dict_values,
+            self.ctrl_positions,
+            features,
+            plates_dict,
+            self.plate_groups,
+            method=method,
+        )
+
+
 class ExperimentalAnalysisEngine:
     """Coordinate analysis through the result scope's nominal strategy."""
 
@@ -1090,84 +1039,47 @@ class ExperimentalAnalysisEngine:
         heatmap_path: Optional[str] = None,
         raw_results_path: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """
-        Run complete experimental analysis for the workbook-declared format.
-
-        Args:
-            results_path: Path to microscope results file
-            config_file: Path to experimental configuration Excel file
-            compiled_results_path: Output path for compiled results
-            heatmap_path: Optional output path for heatmap visualization
-
-        Returns:
-            Dictionary containing analysis results and metadata
-
-        Raises:
-            DataProcessingError: If data processing fails
-        """
+        """Run complete experimental analysis for the workbook-declared format."""
         try:
-            # Parse the workbook declaration that owns result format.
-            experiment_config = self._parse_experiment_config(config_file)
-            plate_groups = experiment_config["plate_groups"]
-            plate_layout = experiment_config["plate_layout"]
-            conditions = experiment_config["conditions"]
-            ctrl_positions = experiment_config["ctrl_positions"]
-            excluded_positions = experiment_config["excluded_positions"]
-            per_well_datapoints = experiment_config["per_well_datapoints"]
-            result_format = ExperimentalResultFormatStrategy.for_scope(
-                experiment_config["scope"]
-            )
+            parsed = self._parse_experiment_config(config_file)
+            result_format = ExperimentalResultFormatStrategy.for_scope(parsed.scope)
             processed_data = result_format.from_results(results_path).process()
-            format_name = result_format.scope_name
+            plates_dict = processed_data["plates_dict"]
+            features = processed_data["features"]
 
-            # Create the experiment data structure.
-            experiment_dict_locations = self._make_experiment_dict_locations(
-                plate_groups,
-                plate_layout,
-                conditions,
+            experiment_dict_locations = make_experiment_dict_locations(
+                parsed.plate_groups,
+                parsed.plate_layout,
+                parsed.conditions,
             )
-
-            # Apply the workbook's replicate-scoped exclusions before values,
-            # controls, or visual projections consume those locations.
-            self._apply_exclusions(
+            apply_excluded_positions_to_experiment_locations(
                 experiment_dict_locations,
-                ctrl_positions,
-                excluded_positions,
+                parsed.excluded_positions,
             )
-
-            # Map experimental design to measured values.
-            experiment_dict_values = self._make_experiment_dict_values(
-                processed_data["plates_dict"],
+            apply_excluded_positions_to_control_positions(
+                parsed.ctrl_positions,
+                parsed.excluded_positions,
+            )
+            experiment_dict_values = make_experiment_dict_values(
+                plates_dict,
                 experiment_dict_locations,
-                processed_data["features"],
-                plate_groups,
-                per_well_datapoints,
+                features,
+                parsed.plate_groups,
+                parsed.per_well_datapoints,
             )
-
-            # Apply normalization if controls are defined.
-            experiment_dict_values_normalized = (
-                self._normalize_experiment(
-                    experiment_dict_values,
-                    ctrl_positions,
-                    processed_data["features"],
-                    processed_data["plates_dict"],
-                    plate_groups,
-                )
-                if ctrl_positions is not None
-                else experiment_dict_values
+            experiment_dict_values_normalized = parsed.normalize_values(
+                experiment_dict_values,
+                features,
+                plates_dict,
+                method=self.config.normalization_method,
             )
-
-            # Generate results tables.
-            feature_tables = self._create_all_feature_tables(
+            feature_tables = create_all_feature_tables(
                 experiment_dict_values_normalized,
-                processed_data["features"],
-                per_well_datapoints,
+                features,
+                parsed.per_well_datapoints,
             )
+            feature_tables_to_excel(feature_tables, compiled_results_path)
 
-            # Export normalized results.
-            self._export_results(feature_tables, compiled_results_path)
-
-            # Export raw results if configured.
             if self.config.export_raw_results:
                 if raw_results_path is None:
                     compiled_path = Path(compiled_results_path)
@@ -1176,30 +1088,28 @@ class ExperimentalAnalysisEngine:
                             f"{compiled_path.stem}_raw{compiled_path.suffix}"
                         )
                     )
-                feature_tables_raw = self._create_all_feature_tables(
+                feature_tables_raw = create_all_feature_tables(
                     experiment_dict_values,
-                    processed_data["features"],
-                    per_well_datapoints,
+                    features,
+                    parsed.per_well_datapoints,
                 )
-                self._export_results(feature_tables_raw, raw_results_path)
+                feature_tables_to_excel(feature_tables_raw, raw_results_path)
 
-            # Generate heatmaps if configured.
             if self.config.export_heatmaps and heatmap_path:
-                self._export_heatmaps(
-                    processed_data["plates_dict"],
-                    processed_data["features"],
-                    excluded_positions,
-                    plate_groups,
-                    heatmap_path,
+                projected_plates = project_plates_without_excluded_positions(
+                    plates_dict,
+                    parsed.excluded_positions,
+                    parsed.plate_groups,
                 )
+                write_values_heat_map(projected_plates, features, heatmap_path)
 
             return {
-                "format_name": format_name,
-                "features": processed_data["features"],
-                "conditions": conditions,
+                "format_name": result_format.scope_name,
+                "features": features,
+                "conditions": parsed.conditions,
                 "feature_tables": feature_tables,
                 "experiment_values": experiment_dict_values_normalized,
-                "experiment_config": experiment_config,
+                "experiment_config": parsed.as_dict(),
                 "processed_data": processed_data,
             }
 
@@ -1227,26 +1137,13 @@ class ExperimentalAnalysisEngine:
             ),
         )
 
-    def _parse_experiment_config(self, config_file: str) -> Dict[str, Any]:
-        """
-        Parse experimental configuration from Excel file.
-
-        Args:
-            config_file: Path to configuration file
-
-        Returns:
-            Parsed configuration dictionary
-
-        Raises:
-            FileNotFoundError: If config file doesn't exist
-            ValueError: If config parsing fails
-        """
+    def _parse_experiment_config(self, config_file: str) -> ParsedExperimentConfig:
+        """Parse experimental configuration from Excel file."""
         config_path = Path(config_file)
         if not config_path.exists():
             raise FileNotFoundError(f"Configuration file not found: {config_file}")
 
         try:
-            # Parse experimental design
             (
                 scope,
                 plate_layout,
@@ -1254,140 +1151,22 @@ class ExperimentalAnalysisEngine:
                 ctrl_positions,
                 excluded_positions,
                 per_well_datapoints,
-            ) = self._read_plate_layout(config_file)
-
-            # Parse plate groups
-            plate_groups = self._load_plate_groups(config_file)
-
-            return {
-                "scope": scope,
-                "plate_layout": plate_layout,
-                "conditions": conditions,
-                "ctrl_positions": ctrl_positions,
-                "excluded_positions": excluded_positions,
-                "per_well_datapoints": per_well_datapoints,
-                "plate_groups": plate_groups,
-            }
-
+            ) = read_plate_layout(
+                config_file,
+                sheet_name=self.config.design_sheet_name,
+            )
+            plate_groups = load_plate_groups(
+                config_file,
+                sheet_name=self.config.plate_groups_sheet_name,
+            )
+            return ParsedExperimentConfig(
+                scope=scope,
+                plate_layout=plate_layout,
+                conditions=conditions,
+                ctrl_positions=ctrl_positions,
+                excluded_positions=excluded_positions,
+                per_well_datapoints=per_well_datapoints,
+                plate_groups=plate_groups,
+            )
         except Exception as e:
             raise ValueError(f"Failed to parse configuration file {config_file}: {e}")
-
-    def _read_plate_layout(
-        self, config_path: str
-    ) -> Tuple[str, Dict, List, Optional[Dict], Optional[Dict], bool]:
-        """
-        Read plate layout from configuration file.
-
-        Args:
-            config_path: Path to configuration file
-
-        Returns:
-            Tuple of (scope, plate_layout, conditions, ctrl_positions, excluded_positions, per_well_datapoints)
-        """
-        return read_plate_layout(
-            config_path,
-            sheet_name=self.config.design_sheet_name,
-        )
-
-    def _load_plate_groups(self, config_path: str) -> Dict:
-        """
-        Load plate groups from configuration file.
-
-        Args:
-            config_path: Path to configuration file
-
-        Returns:
-            Plate groups dictionary
-        """
-        return load_plate_groups(
-            config_path,
-            sheet_name=self.config.plate_groups_sheet_name,
-        )
-
-    def _make_experiment_dict_locations(
-        self, plate_groups: Dict, plate_layout: Dict, conditions: List
-    ) -> Dict:
-        """Create experiment location mapping."""
-        return make_experiment_dict_locations(plate_groups, plate_layout, conditions)
-
-    def _make_experiment_dict_values(
-        self,
-        plates_dict: Dict,
-        experiment_dict_locations: Dict,
-        features: List,
-        plate_groups: Dict,
-        per_well_datapoints: bool = False,
-    ) -> Dict:
-        """Map experimental design to measured values."""
-        return make_experiment_dict_values(
-            plates_dict,
-            experiment_dict_locations,
-            features,
-            plate_groups,
-            per_well_datapoints,
-        )
-
-    def _apply_exclusions(
-        self,
-        experiment_dict_locations: Dict,
-        ctrl_positions: Optional[Dict],
-        excluded_positions: Optional[Dict],
-    ) -> None:
-        """Apply the parser-owned exclusion projection to analysis locations."""
-        apply_excluded_positions_to_experiment_locations(
-            experiment_dict_locations,
-            excluded_positions,
-        )
-        apply_excluded_positions_to_control_positions(
-            ctrl_positions,
-            excluded_positions,
-        )
-
-    def _normalize_experiment(
-        self,
-        experiment_dict_values: Dict,
-        ctrl_positions: Dict,
-        features: List,
-        plates_dict: Dict,
-        plate_groups: Dict,
-    ) -> Dict:
-        """Apply normalization using control wells."""
-        return normalize_experiment(
-            experiment_dict_values,
-            ctrl_positions,
-            features,
-            plates_dict,
-            plate_groups,
-            method=self.config.normalization_method,
-        )
-
-    def _create_all_feature_tables(
-        self,
-        experiment_dict_values: Dict,
-        features: List,
-        per_well_datapoints: bool = False,
-    ) -> Dict:
-        """Create feature tables for export."""
-        return create_all_feature_tables(
-            experiment_dict_values, features, per_well_datapoints
-        )
-
-    def _export_results(self, feature_tables: Dict, output_path: str):
-        """Export results to Excel file."""
-        feature_tables_to_excel(feature_tables, output_path)
-
-    def _export_heatmaps(
-        self,
-        plates_dict: Dict,
-        features: List,
-        excluded_positions: Optional[Dict],
-        plate_groups: Dict,
-        output_path: str,
-    ) -> None:
-        """Export conditionally formatted plate grids after exclusions."""
-        projected_plates = project_plates_without_excluded_positions(
-            plates_dict,
-            excluded_positions,
-            plate_groups,
-        )
-        write_values_heat_map(projected_plates, features, output_path)

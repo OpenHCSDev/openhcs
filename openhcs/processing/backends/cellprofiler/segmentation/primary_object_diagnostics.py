@@ -8,8 +8,8 @@ identity domain or reconstructing rejected objects.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import NamedTuple, Tuple, get_type_hints
+from dataclasses import dataclass, fields as dataclass_fields
+from typing import Tuple, get_type_hints
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -143,7 +143,8 @@ class UnexecutedDeclumpingEvidence(DeclumpingEvidence):
         )
 
 
-class PrimaryObjectDiagnosticPlanes(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class PrimaryObjectDiagnosticPlanes:
     """Fixed, bounded stage planes, in acquisition pixel coordinates.
 
     Field declarations own artifact names, order and return-slot types.
@@ -159,6 +160,9 @@ class PrimaryObjectDiagnosticPlanes(NamedTuple):
     seed_markers: MaskedImagePayload
     unedited_objects: MaskedImagePayload
     small_removed_objects: MaskedImagePayload
+
+    def __iter__(self):
+        return (getattr(self, field.name) for field in dataclass_fields(self))
 
     @classmethod
     def from_execution(
@@ -210,7 +214,7 @@ class PrimaryObjectDiagnosticPlanes(NamedTuple):
                     ArtifactSidecarSourceRelation(source=objects.ref()),
                 ),
             )
-            for stage in cls._fields
+            for stage in (field.name for field in dataclass_fields(cls))
         )
 
 

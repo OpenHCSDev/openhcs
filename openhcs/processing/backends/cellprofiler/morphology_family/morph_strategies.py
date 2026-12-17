@@ -56,6 +56,8 @@ from openhcs.processing.backends.cellprofiler.morphology_family.numba_binary_mor
     _binary_shrink_table_stack,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import BackendProviderInput
+from openhcs.interop.cellprofiler.settings_binder import parse_cellprofiler_float
+from openhcs.interop.cellprofiler.setting_names import required_setting_value
 
 
 class CellProfilerExpandShrinkOperation(Enum):
@@ -159,6 +161,11 @@ class ResizeObjectsMethod(CellProfilerLiteralEnumMixin, Enum):
         member._value_ = value
         member.cellprofiler_literals = cellprofiler_literals
         return member
+
+    def changes_stack_depth(self, module, owner_cls):
+        if self is ResizeObjectsMethod.DIMENSIONS:
+            return True
+        return parse_cellprofiler_float(required_setting_value(module, owner_cls.factor_z_setting)) != 1.0
 
 
 class FillMode(Enum):

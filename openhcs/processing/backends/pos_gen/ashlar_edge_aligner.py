@@ -38,9 +38,6 @@ class ArrayEdgeAligner:
     def _to_array(self, value, *, dtype=None):
         return np.array(value, dtype=dtype)
 
-    def _empty_array(self, shape):
-        return np.empty(shape)
-
     def _full_array(self, shape, fill_value):
         return np.full(shape, fill_value)
 
@@ -72,19 +69,9 @@ class ArrayEdgeAligner:
         self.image_stack = self._prepare_image_stack(image_stack)
         self.positions = self._to_array(positions, dtype=float)
         self.tile_size = self._to_array(tile_size)
-        self.pixel_size = alignment_config.pixel_size
-        self.max_shift = alignment_config.max_shift
-        self.max_shift_pixels = self.max_shift / self.pixel_size
-        self.alpha = alignment_config.stitch_alpha
+        self.alignment_config = alignment_config
+        self.max_shift_pixels = alignment_config.max_shift / alignment_config.pixel_size
         self.max_error = alignment_config.max_error
-        self.randomize = alignment_config.randomize
-        self.verbose = alignment_config.verbose
-        self.upsample_factor = alignment_config.upsample_factor
-        self.permutation_upsample = alignment_config.permutation_upsample
-        self.permutation_samples = alignment_config.permutation_samples
-        self.min_permutation_samples = alignment_config.min_permutation_samples
-        self.max_permutation_tries = alignment_config.max_permutation_tries
-        self.window_size_factor = alignment_config.window_size_factor
         self._cache = {}
 
         # Build neighbors graph
@@ -129,8 +116,9 @@ class ArrayEdgeAligner:
 
     def compute_threshold(self):
         """Compute error threshold using permutation testing."""
+        cfg = self.alignment_config
         if self.max_error is not None:
-            if self.verbose:
+            if cfg.verbose:
                 print("    using explicit error threshold")
             return
 
@@ -156,16 +144,16 @@ class ArrayEdgeAligner:
 
         # Reduce permutation count for small datasets
         n = (
-            self.permutation_samples
+            cfg.permutation_samples
             if num_distant_pairs > 8
-            else (num_distant_pairs + 1) * self.min_permutation_samples
+            else (num_distant_pairs + 1) * cfg.min_permutation_samples
         )
         pairs = np.empty((n, 2), dtype=int)
         offsets = np.empty((n, 2), dtype=int)
 
         # Generate n random non-overlapping image strips
-        max_tries = self.max_permutation_tries
-        if self.randomize is False:
+        max_tries = cfg.max_permutation_tries
+        if cfg.randomize is False:
             random_state = np.random.RandomState(0)
         else:
             random_state = np.random.RandomState()
@@ -202,9 +190,9 @@ class ArrayEdgeAligner:
             img1 = self.image_stack[t1][offset1 : offset1 + w, :]
             img2 = self.image_stack[t2][offset2 : offset2 + w, :]
             _, errors[i] = self._register_images(
-                img1, img2, upsample=self.permutation_upsample
+                img1, img2, upsample=cfg.permutation_upsample
             )
-        self.max_error = float(np.percentile(errors, self.alpha * 100))
+        self.max_error = float(np.percentile(errors, cfg.stitch_alpha * 100))
 
     @staticmethod
     def _strips_disjoint_from_overlap(its_shape, ioff1, ioff2, o1, o2, w) -> bool:
@@ -216,11 +204,11 @@ class ArrayEdgeAligner:
         """Register all neighboring tile pairs."""
         n = self.neighbors_graph.size()
         for i, (t1, t2) in enumerate(self.neighbors_graph.edges, 1):
-            if self.verbose:
+            if self.alignment_config.verbose:
                 sys.stdout.write(f"\r    aligning edge {i}/{n}")
                 sys.stdout.flush()
             self._register_pair(t1, t2)
-        if self.verbose:
+        if self.alignment_config.verbose:
             print()
         self.all_errors = self._to_array([x[1] for x in self._cache.values()])
 
@@ -258,7 +246,7 @@ class ArrayEdgeAligner:
         sy = 1 if p1[0] >= p2[0] else -1
         padding = self._as_cpu(its.padding) * np.array([sy, sx])
         shift, error = self._register_images(
-            img1, img2, upsample=self.upsample_factor
+            img1, img2, upsample=self.alignment_config.upsample_factor
         )
         shift = np.asarray(self._as_cpu(shift), dtype=float) + padding
         return shift, float(error)
@@ -271,7 +259,9 @@ class ArrayEdgeAligner:
         except KeyError:
             o1_idx, o2_idx = key
             smin = self._as_cpu(self._tile_intersection(o1_idx, o2_idx).shape)
-            smax = np.round(self._as_cpu(self.tile_size) * self.window_size_factor)
+            smax = np.round(
+                self._as_cpu(self.tile_size) * self.alignment_config.window_size_factor
+            )
             sizes = [smin]
             while np.any(sizes[-1] < smax):
                 sizes.append(sizes[-1] * 2)

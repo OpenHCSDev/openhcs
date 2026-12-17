@@ -27,12 +27,9 @@ from pathlib import Path
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
 from arraypipe.config.pipeline_config import (
-    LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     PipelineConfig,
 )
-from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.steps.function_step import FunctionStep
@@ -89,31 +86,23 @@ def build_neuroncyto_ii_crossover_demo(
 ) -> tuple[PipelineConfig, list[FunctionStep]]:
     """Build the compact two-channel crossover analysis and viewer demo."""
 
-    output_root = inputs.output_root.expanduser().resolve()
-    source_bindings = (
-        _exact_source_binding(
-            inputs,
-            alias="NeuriteCellSignal",
-            filename=inputs.neurite_filename,
-            channel="1",
-        ),
-        _exact_source_binding(
-            inputs,
-            alias="SomaNucleiSignal",
-            filename=inputs.soma_nuclei_filename,
-            channel="2",
-        ),
-    )
-    pipeline_config = PipelineConfig(
+    pipeline_config = inputs.build_pipeline_config(
         dataset_source=SourceBindingsSource,
-        partition_filter_config=LazyPartitionFilterConfig(partition_filter=inputs.image_id),
-        path_planning_config=LazyPathPlanningConfig(
-            partition_filter=0,
-            global_output_folder=output_root,
+        partition_filter=inputs.image_id,
+        bindings=(
+            _exact_source_binding(
+                inputs,
+                alias="NeuriteCellSignal",
+                filename=inputs.neurite_filename,
+                channel="1",
+            ),
+            _exact_source_binding(
+                inputs,
+                alias="SomaNucleiSignal",
+                filename=inputs.soma_nuclei_filename,
+                channel="2",
+            ),
         ),
-        materialization_results_path=Path("results"),
-        materialize_runtime_artifacts=True,
-        source_bindings_config=LazySourceBindingsConfig(bindings=source_bindings),
     )
     step = FunctionStep(
         name="NeuronCyto II Crossover Neurite Outgrowth",
