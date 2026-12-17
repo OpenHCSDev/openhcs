@@ -33,6 +33,19 @@ class TileDirection(Enum):
     HORIZONTAL = "horizontal"
     VERTICAL = "vertical"
 
+    def extract_overlap(
+        self,
+        first_tile: cp.ndarray,
+        second_tile: cp.ndarray,
+        overlap_ratio: float,
+    ) -> tuple[cp.ndarray, cp.ndarray, int]:
+        h, w = first_tile.shape
+        if self is TileDirection.HORIZONTAL:
+            overlap = int(cp.int32(w * overlap_ratio))
+            return first_tile[:, -overlap:], second_tile[:, :overlap], overlap
+        overlap = int(cp.int32(h * overlap_ratio))
+        return first_tile[-overlap:, :], second_tile[:overlap, :], overlap
+
     def expected_displacement(self, tile_h: int, tile_w: int, overlap_h: int, overlap_w: int) -> float:
         if self is TileDirection.HORIZONTAL:
             return tile_w - overlap_w
@@ -44,6 +57,17 @@ class TileDirection(Enum):
         if self is TileDirection.HORIZONTAL:
             return dy, expected + dx
         return expected + dy, dx
+
+    def overlap_to_tile(
+        self,
+        dy: float,
+        dx: float,
+        overlap: int,
+        tile_h: int,
+        tile_w: int,
+    ) -> Tuple[float, float]:
+        expected = self.expected_displacement(tile_h, tile_w, overlap, overlap)
+        return self.to_tile_displacement(dy, dx, expected)
 
     def validate_magnitude(
         self,
@@ -66,8 +90,8 @@ class TileDirection(Enum):
         return primary_error <= threshold and drift <= threshold
 
     def directional_interpretations(
-        self, peak_y: float, peak_x: float, h: int, w: int,
-    ) -> list[Tuple[float, float]]:
+        self, peak_y: int, peak_x: int, h: int, w: int,
+    ) -> list[Tuple[int, int]]:
         is_horizontal = self is TileDirection.HORIZONTAL
         return [
             (
@@ -212,14 +236,7 @@ def _test_fft_interpretations(
     correlation_matrix: cp.ndarray, peak_y: int, peak_x: int, direction: TileDirection,
 ) -> List[Tuple[int, int]]:
     h, w = correlation_matrix.shape
-    interpretations = direction.directional_interpretations(peak_y, peak_x, h, w)
-    seen = set()
-    unique_interpretations = []
-    for interp in interpretations:
-        if interp not in seen:
-            seen.add(interp)
-            unique_interpretations.append(interp)
-    return unique_interpretations
+    return list(dict.fromkeys(direction.directional_interpretations(peak_y, peak_x, h, w)))
 
 def _compute_interpretation_quality(
     region1: cp.ndarray, region2: cp.ndarray, dy: float, dx: float
@@ -402,83 +419,36 @@ def compute_correlation_quality_gpu(region1: cp.ndarray, region2: cp.ndarray) ->
 
     return float(correlation)
 
-def compute_correlation_quality_gpu_aligned(region1: cp.ndarray, region2: cp.ndarray, dx: float, dy: float) -> float:  # type: ignore
-    """
-    GPU-only normalized cross-correlation quality metric after applying computed shift.
+def _aligned_axis_bounds(
+    size1: int, size2: int, shift: int
+) -> tuple[int, int, int, int]:
+    if shift >= 0:
+        return max(0, shift), min(size1, size2 + shift), max(0, -shift), min(size2, size1 - shift)
+    return max(0, -shift), min(size1, size2 - shift), max(0, shift), min(size2, size1 + shift)
 
-    This measures how well the regions align after applying the phase correlation shift.
-    """
-    # Convert shifts to integer pixels for alignment
+
+def compute_correlation_quality_gpu_aligned(region1: cp.ndarray, region2: cp.ndarray, dx: float, dy: float) -> float:  # type: ignore
+    """GPU-only normalized cross-correlation quality metric after applying computed shift."""
     shift_x = int(round(dx))
     shift_y = int(round(dy))
-
-    # Get region dimensions
     h1, w1 = region1.shape
     h2, w2 = region2.shape
-
-    # Calculate overlap region after applying shift
-    # For horizontal alignment: region1 is left, region2 is right
-    # For vertical alignment: region1 is top, region2 is bottom
-
-    # Determine overlap bounds considering the shift
     if abs(shift_x) >= min(w1, w2) or abs(shift_y) >= min(h1, h2):
-        # No overlap after shift
         return 0.0
 
-    # Calculate actual overlap region
-    if shift_x >= 0:
-        # region2 shifted right
-        x1_start = max(0, shift_x)
-        x1_end = min(w1, w2 + shift_x)
-        x2_start = max(0, -shift_x)
-        x2_end = min(w2, w1 - shift_x)
-    else:
-        # region2 shifted left
-        x1_start = max(0, -shift_x)
-        x1_end = min(w1, w2 - shift_x)
-        x2_start = max(0, shift_x)
-        x2_end = min(w2, w1 + shift_x)
-
-    if shift_y >= 0:
-        # region2 shifted down
-        y1_start = max(0, shift_y)
-        y1_end = min(h1, h2 + shift_y)
-        y2_start = max(0, -shift_y)
-        y2_end = min(h2, h1 - shift_y)
-    else:
-        # region2 shifted up
-        y1_start = max(0, -shift_y)
-        y1_end = min(h1, h2 - shift_y)
-        y2_start = max(0, shift_y)
-        y2_end = min(h2, h1 + shift_y)
-
-    # Extract aligned overlap regions
-    if any(
-        end <= start
-        for start, end in (
-            (x1_start, x1_end),
-            (y1_start, y1_end),
-            (x2_start, x2_end),
-            (y2_start, y2_end),
-        )
-    ):
-        return 0.0
+    x1_start, x1_end, x2_start, x2_end = _aligned_axis_bounds(w1, w2, shift_x)
+    y1_start, y1_end, y2_start, y2_end = _aligned_axis_bounds(h1, h2, shift_y)
 
     aligned_region1 = region1[y1_start:y1_end, x1_start:x1_end]
     aligned_region2 = region2[y2_start:y2_end, x2_start:x2_end]
-
-    # Ensure regions have the same size
     min_h = min(aligned_region1.shape[0], aligned_region2.shape[0])
     min_w = min(aligned_region1.shape[1], aligned_region2.shape[1])
-
     if min_h <= 0 or min_w <= 0:
         return 0.0
 
-    aligned_region1 = aligned_region1[:min_h, :min_w]
-    aligned_region2 = aligned_region2[:min_h, :min_w]
-
-    # Compute normalized cross-correlation on aligned regions
-    return compute_correlation_quality_gpu(aligned_region1, aligned_region2)
+    return compute_correlation_quality_gpu(
+        aligned_region1[:min_h, :min_w], aligned_region2[:min_h, :min_w]
+    )
 
 def compute_adaptive_quality_threshold(
     all_qualities: List[float],
@@ -556,8 +526,6 @@ def log_coordinate_transformation(
     logging.info(
         f"  Delta: dy_delta={tile_dy-original_dy:.2f}, dx_delta={tile_dx-original_dx:.2f}"
     )
-
-cp = optional_import_placeholder("cupy")
 
 def rebuild_positions_from_mst_gpu(
     initial_positions: cp.ndarray,  # type: ignore
@@ -642,32 +610,29 @@ def rebuild_positions_from_mst_gpu(
 
     return new_positions
 
-cp = optional_import_placeholder("cupy")
-
-def _convert_overlap_to_tile_coordinates(
-    dy: float,
-    dx: float,
-    overlap_h: int,
-    overlap_w: int,
-    tile_h: int,
-    tile_w: int,
+def _tile_pair_shift(
+    first_tile: cp.ndarray,
+    second_tile: cp.ndarray,
     direction: TileDirection,
-) -> Tuple[float, float]:
-    expected = direction.expected_displacement(tile_h, tile_w, overlap_h, overlap_w)
-    return direction.to_tile_displacement(dy, dx, expected)
-
-def _validate_displacement_magnitude(
-    tile_dx: float,
-    tile_dy: float,
-    expected_dx: float,
-    expected_dy: float,
-    direction: TileDirection,
-    tolerance_factor: float = 2.0,
-    tolerance_percent: float = 0.1,
-) -> bool:
-    return direction.validate_magnitude(
-        tile_dx, tile_dy, expected_dx, expected_dy, tolerance_factor, tolerance_percent,
+    overlap_ratio: float,
+    *,
+    subpixel: bool,
+    subpixel_radius: int,
+    regularization_eps_multiplier: float,
+) -> tuple[float, float]:
+    h, w = first_tile.shape
+    region1, region2, overlap = direction.extract_overlap(
+        first_tile, second_tile, overlap_ratio
     )
+    dy, dx = phase_correlation_gpu_only(
+        region1,
+        region2,
+        subpixel=subpixel,
+        subpixel_radius=subpixel_radius,
+        regularization_eps_multiplier=regularization_eps_multiplier,
+    )
+    return direction.overlap_to_tile(dy, dx, overlap, h, w)
+
 
 def _global_optimization_gpu_only(
     positions: cp.ndarray,  # type: ignore
@@ -708,11 +673,7 @@ def _global_optimization_gpu_only(
     """
     H, W = tile_grid.shape[2], tile_grid.shape[3]
     num_tiles = num_rows * num_cols
-
-    # Pre-allocate GPU arrays for connections
-    max_connections = (
-        max_connections_multiplier * num_tiles
-    )  # Each tile has at most 2 neighbors (right, bottom)
+    max_connections = max_connections_multiplier * num_tiles
     connection_from = cp.full(max_connections, -1, dtype=cp.int32)
     connection_to = cp.full(max_connections, -1, dtype=cp.int32)
     connection_dx = cp.zeros(max_connections, dtype=cp.float32)
@@ -720,291 +681,89 @@ def _global_optimization_gpu_only(
     connection_quality = cp.zeros(max_connections, dtype=cp.float32)
 
     conn_idx = 0
-
-    # Debug: Track quality filtering
     total_correlations = 0
     passed_threshold = 0
-    all_qualities = []
+    all_qualities: list[float] = []
 
-    # Debug: Print expected displacements and coordinate validation
-    print(
-        f"🔥 EXPECTED DISPLACEMENTS: dx={float(expected_dx):.1f}, dy={float(expected_dy):.1f}"
-    )
-    print(f"🔥 OVERLAP RATIO: {overlap_ratio}, H={H}, W={W}")
-    print("🔥 COORDINATE VALIDATION:")
-    print(
-        f"   Expected tile spacing: dx={float(expected_dx):.1f}, dy={float(expected_dy):.1f}"
-    )
-    print(
-        f"   Overlap regions: H*ratio={H*overlap_ratio:.1f}, W*ratio={W*overlap_ratio:.1f}"
-    )
-    print(f"   Actual overlap: H={H*overlap_ratio:.1f}, W={W*overlap_ratio:.1f} pixels")
-
-    # Debug: Check if images are black
-    tile_stats = []
-    for r in range(num_rows):
-        for c in range(num_cols):
-            tile = tile_grid[r, c]
-            tile_min = float(cp.min(tile))
-            tile_max = float(cp.max(tile))
-            tile_mean = float(cp.mean(tile))
-            tile_stats.append((tile_min, tile_max, tile_mean))
-
-    print(f"🔥 TILE STATS: First {debug_connection_limit} tiles - min/max/mean:")
-    for i, (tmin, tmax, tmean) in enumerate(tile_stats[:debug_connection_limit]):
-        print(f"  Tile {i}: [{tmin:.1f}, {tmax:.1f}], mean={tmean:.1f}")
-
-    # Build connections (GPU operations)
     for r in range(num_rows):
         for c in range(num_cols):
             tile_idx = r * num_cols + c
             current_tile = tile_grid[r, c]
-
-            # Horizontal connection
+            neighbors: list[tuple[TileDirection, int, cp.ndarray, float, float, int]] = []
             if c < num_cols - 1:
-                right_idx = r * num_cols + (c + 1)
-                right_tile = tile_grid[r, c + 1]
-
-                overlap_w = cp.int32(W * overlap_ratio)
-                left_region = current_tile[:, -overlap_w:]  # Right edge of left tile
-                right_region = right_tile[:, :overlap_w]  # Left edge of right tile
-
-                # Debug: Check overlap region extraction (avoid GPU sync on .shape)
-                if conn_idx < debug_connection_limit:
-                    print(
-                        f"🔥 HORIZONTAL OVERLAP {conn_idx}: tiles {tile_idx}->{right_idx}"
-                    )
-                    print(f"   overlap_w={int(overlap_w)}, W={W}")
-                    # Avoid .shape access which can cause GPU sync issues
-                    print(
-                        "   Processing overlap regions (shapes not shown to avoid GPU sync)"
-                    )
-
-                if use_nist_robustness:
-                    dy, dx, quality = phase_correlation_nist_gpu(
-                        left_region,
-                        right_region,
-                        direction=TileDirection.HORIZONTAL,
-                        n_peaks=n_peaks,
-                        use_nist_normalization=use_nist_normalization,
-                    )
-                else:
-                    dy, dx = phase_correlation_gpu_only(
-                        left_region,
-                        right_region,  # Standardized: left_region first
-                        subpixel=subpixel,
-                        subpixel_radius=subpixel_radius,
-                        regularization_eps_multiplier=regularization_eps_multiplier,
-                    )
-                    # Compute quality after applying the shift
-                    quality = compute_correlation_quality_gpu_aligned(
-                        left_region, right_region, dx, dy
-                    )
-
-                # Debug: Track all quality values
-                total_correlations += 1
-                all_qualities.append(quality)
-
-                if quality >= quality_threshold:
-                    # Convert overlap-region coordinates to tile-center coordinates
-                    tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                        dy, dx, int(overlap_w), int(overlap_w), H, W, "horizontal"
-                    )
-
-                    # Log coordinate transformation for debugging
-                    if (
-                        conn_idx < debug_connection_limit
-                    ):  # Only log first few for brevity
-                        log_coordinate_transformation(
-                            dy,
-                            dx,
-                            tile_dy,
-                            tile_dx,
-                            "horizontal",
-                            (tile_idx, right_idx),
-                        )
-
-                    # Validate displacement magnitude
-                    displacement_valid = _validate_displacement_magnitude(
-                        tile_dx,
-                        tile_dy,
+                neighbors.append(
+                    (
+                        TileDirection.HORIZONTAL,
+                        r * num_cols + (c + 1),
+                        tile_grid[r, c + 1],
                         float(expected_dx),
                         0.0,
-                        "horizontal",
-                        displacement_tolerance_factor,
-                        displacement_tolerance_percent,
+                        debug_connection_limit,
                     )
-
-                    if displacement_valid:
-                        passed_threshold += 1
-                        connection_from[conn_idx] = tile_idx
-                        connection_to[conn_idx] = right_idx
-                        connection_dx[conn_idx] = tile_dx
-                        connection_dy[conn_idx] = tile_dy
-                        connection_quality[conn_idx] = quality
-
-                        # Debug: Print first few connections
-                        if conn_idx < debug_connection_limit:
-                            print(
-                                f"🔥 HORIZONTAL CONNECTION {conn_idx}: {tile_idx}->{right_idx}"
-                            )
-                            print(
-                                f"   overlap coords: dx={float(dx):.3f}, dy={float(dy):.3f}"
-                            )
-                            print(
-                                f"   tile coords: dx={float(tile_dx):.3f}, dy={float(tile_dy):.3f}"
-                            )
-                            print(
-                                f"   quality={float(quality):.6f}, displacement_valid={displacement_valid}"
-                            )
-
-                        conn_idx += 1
-                    else:
-                        # Debug: Log rejected connections
-                        if conn_idx < debug_connection_limit:
-                            print(
-                                f"🔥 REJECTED HORIZONTAL {tile_idx}->{right_idx}: displacement invalid"
-                            )
-                            print(
-                                f"   tile coords: dx={float(tile_dx):.3f}, dy={float(tile_dy):.3f}"
-                            )
-                            print(
-                                f"   expected: dx={float(expected_dx):.3f}, dy={float(expected_dy):.3f}"
-                            )
-                            # Show validation details
-                            dx_error = abs(tile_dx - expected_dx)
-                            max_allowed_error = (
-                                displacement_tolerance_factor
-                                * expected_dx
-                                * displacement_tolerance_percent
-                            )
-                            max_allowed_dy = (
-                                displacement_tolerance_factor
-                                * expected_dx
-                                * displacement_tolerance_percent
-                            )
-                            print(
-                                f"   dx_error={dx_error:.3f} vs max_allowed={max_allowed_error:.3f}"
-                            )
-                            print(
-                                f"   abs(dy)={abs(tile_dy):.3f} vs max_allowed_dy={max_allowed_dy:.3f}"
-                            )
-
-            # Vertical connection
+                )
             if r < num_rows - 1:
-                bottom_idx = (r + 1) * num_cols + c
-                bottom_tile = tile_grid[r + 1, c]
+                neighbors.append(
+                    (
+                        TileDirection.VERTICAL,
+                        (r + 1) * num_cols + c,
+                        tile_grid[r + 1, c],
+                        0.0,
+                        float(expected_dy),
+                        debug_vertical_limit,
+                    )
+                )
 
-                overlap_h = cp.int32(H * overlap_ratio)
-                top_region = current_tile[-overlap_h:, :]  # Bottom edge of top tile
-                bottom_region = bottom_tile[:overlap_h, :]  # Top edge of bottom tile
-
+            for direction, neighbor_idx, neighbor_tile, exp_x, exp_y, debug_limit in neighbors:
+                region1, region2, overlap = direction.extract_overlap(
+                    current_tile, neighbor_tile, overlap_ratio
+                )
                 if use_nist_robustness:
                     dy, dx, quality = phase_correlation_nist_gpu(
-                        top_region,
-                        bottom_region,
-                        direction=TileDirection.VERTICAL,
+                        region1,
+                        region2,
+                        direction=direction,
                         n_peaks=n_peaks,
                         use_nist_normalization=use_nist_normalization,
                     )
                 else:
                     dy, dx = phase_correlation_gpu_only(
-                        top_region,
-                        bottom_region,  # Standardized: top_region first
+                        region1,
+                        region2,
                         subpixel=subpixel,
                         subpixel_radius=subpixel_radius,
                         regularization_eps_multiplier=regularization_eps_multiplier,
                     )
-                    # Compute quality after applying the shift
                     quality = compute_correlation_quality_gpu_aligned(
-                        top_region, bottom_region, dx, dy
+                        region1, region2, dx, dy
                     )
 
-                # Debug: Track all quality values
                 total_correlations += 1
                 all_qualities.append(quality)
+                if quality < quality_threshold:
+                    continue
 
-                if quality >= quality_threshold:
-                    # Convert overlap-region coordinates to tile-center coordinates
-                    tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                        dy, dx, int(overlap_h), int(overlap_h), H, W, "vertical"
+                tile_dy, tile_dx = direction.overlap_to_tile(dy, dx, overlap, H, W)
+                if conn_idx < debug_limit:
+                    log_coordinate_transformation(
+                        dy, dx, tile_dy, tile_dx, direction.value, (tile_idx, neighbor_idx)
                     )
+                if not direction.validate_magnitude(
+                    tile_dx,
+                    tile_dy,
+                    exp_x,
+                    exp_y,
+                    displacement_tolerance_factor,
+                    displacement_tolerance_percent,
+                ):
+                    continue
 
-                    # Log coordinate transformation for debugging
-                    if (
-                        conn_idx < debug_vertical_limit
-                    ):  # Only log first few for brevity
-                        log_coordinate_transformation(
-                            dy, dx, tile_dy, tile_dx, "vertical", (tile_idx, bottom_idx)
-                        )
-
-                    # Validate displacement magnitude
-                    displacement_valid = _validate_displacement_magnitude(
-                        tile_dx,
-                        tile_dy,
-                        0.0,
-                        float(expected_dy),
-                        "vertical",
-                        displacement_tolerance_factor,
-                        displacement_tolerance_percent,
-                    )
-
-                    if displacement_valid:
-                        passed_threshold += 1
-                        connection_from[conn_idx] = tile_idx
-                        connection_to[conn_idx] = bottom_idx
-                        connection_dx[conn_idx] = tile_dx
-                        connection_dy[conn_idx] = tile_dy
-                        connection_quality[conn_idx] = quality
-
-                        # Debug: Print first few connections
-                        if (
-                            conn_idx < debug_vertical_limit
-                        ):  # Show a few more since we want to see vertical connections too
-                            print(
-                                f"🔥 VERTICAL CONNECTION {conn_idx}: {tile_idx}->{bottom_idx}"
-                            )
-                            print(
-                                f"   overlap coords: dx={float(dx):.3f}, dy={float(dy):.3f}"
-                            )
-                            print(
-                                f"   tile coords: dx={float(tile_dx):.3f}, dy={float(tile_dy):.3f}"
-                            )
-                            print(
-                                f"   quality={float(quality):.6f}, displacement_valid={displacement_valid}"
-                            )
-
-                        conn_idx += 1
-                    else:
-                        # Debug: Log rejected connections
-                        if conn_idx < debug_vertical_limit:
-                            print(
-                                f"🔥 REJECTED VERTICAL {tile_idx}->{bottom_idx}: displacement invalid"
-                            )
-                            print(
-                                f"   tile coords: dx={float(tile_dx):.3f}, dy={float(tile_dy):.3f}"
-                            )
-                            print(
-                                f"   expected: dx={float(expected_dx):.3f}, dy={float(expected_dy):.3f}"
-                            )
-                            # Show validation details
-                            dy_error = abs(tile_dy - expected_dy)
-                            max_allowed_error = (
-                                displacement_tolerance_factor
-                                * expected_dy
-                                * displacement_tolerance_percent
-                            )
-                            max_allowed_dx = (
-                                displacement_tolerance_factor
-                                * expected_dy
-                                * displacement_tolerance_percent
-                            )
-                            print(
-                                f"   dy_error={dy_error:.3f} vs max_allowed={max_allowed_error:.3f}"
-                            )
-                            print(
-                                f"   abs(dx)={abs(tile_dx):.3f} vs max_allowed_dx={max_allowed_dx:.3f}"
-                            )
+                passed_threshold += 1
+                connection_from[conn_idx] = tile_idx
+                connection_to[conn_idx] = neighbor_idx
+                connection_dx[conn_idx] = tile_dx
+                connection_dy[conn_idx] = tile_dy
+                connection_quality[conn_idx] = quality
+                conn_idx += 1
 
     # Compute adaptive quality threshold if we have quality data
     if len(all_qualities) > 0:
@@ -1409,69 +1168,34 @@ def mist_compute_tile_positions(
     for r in range(num_rows):
         for c in range(num_cols):
             tile_idx = r * num_cols + c
-
             if tile_idx == anchor_tile_index:
                 positions[tile_idx] = cp.array([0.0, 0.0])
                 continue
-
             current_tile = tile_grid[r, c]
-
-            # Position from left neighbor (GPU operations)
             if c > 0:
-                left_idx = r * num_cols + (c - 1)
-                left_tile = tile_grid[r, c - 1]
-
-                # Extract overlap regions (GPU)
-                overlap_w = cp.int32(W * overlap_ratio)
-                left_region = left_tile[:, -overlap_w:]
-                current_region = current_tile[:, :overlap_w]
-
-                # GPU phase correlation
-                dy, dx = phase_correlation_gpu_only(
-                    left_region,
-                    current_region,
-                    subpixel=subpixel,
-                    subpixel_radius=subpixel_radius,
-                    regularization_eps_multiplier=regularization_eps_multiplier,
+                ref_idx, ref_tile, direction = (
+                    r * num_cols + (c - 1),
+                    tile_grid[r, c - 1],
+                    TileDirection.HORIZONTAL,
                 )
-
-                # Convert overlap-region coordinates to tile-center coordinates
-                tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                    dy, dx, int(overlap_w), int(overlap_w), H, W, "horizontal"
+            elif r > 0:
+                ref_idx, ref_tile, direction = (
+                    (r - 1) * num_cols + c,
+                    tile_grid[r - 1, c],
+                    TileDirection.VERTICAL,
                 )
-
-                # Update position (GPU)
-                new_x = positions[left_idx, 0] + tile_dx
-                new_y = positions[left_idx, 1] + tile_dy
-                positions[tile_idx] = cp.array([new_x, new_y])
-
-            elif r > 0:  # Position from top neighbor
-                top_idx = (r - 1) * num_cols + c
-                top_tile = tile_grid[r - 1, c]
-
-                # Extract overlap regions (GPU)
-                overlap_h = cp.int32(H * overlap_ratio)
-                top_region = top_tile[-overlap_h:, :]
-                current_region = current_tile[:overlap_h, :]
-
-                # GPU phase correlation
-                dy, dx = phase_correlation_gpu_only(
-                    top_region,
-                    current_region,
-                    subpixel=subpixel,
-                    subpixel_radius=subpixel_radius,
-                    regularization_eps_multiplier=regularization_eps_multiplier,
-                )
-
-                # Convert overlap-region coordinates to tile-center coordinates
-                tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                    dy, dx, int(overlap_h), int(overlap_h), H, W, "vertical"
-                )
-
-                # Update position (GPU)
-                new_x = positions[top_idx, 0] + tile_dx
-                new_y = positions[top_idx, 1] + tile_dy
-                positions[tile_idx] = cp.array([new_x, new_y])
+            else:
+                continue
+            tile_dy, tile_dx = _tile_pair_shift(
+                ref_tile,
+                current_tile,
+                direction,
+                overlap_ratio,
+                subpixel=subpixel,
+                subpixel_radius=subpixel_radius,
+                regularization_eps_multiplier=regularization_eps_multiplier,
+            )
+            positions[tile_idx] = positions[ref_idx] + cp.array([tile_dx, tile_dy])
 
     # Phase 2: Refinement iterations (all GPU)
     for iteration in range(refinement_iterations):
@@ -1483,75 +1207,27 @@ def mist_compute_tile_positions(
         position_corrections = cp.zeros_like(positions)
         correction_weights = cp.zeros(Z, dtype=cp.float32)
 
-        # Horizontal constraints (GPU)
-        for r in range(num_rows):
-            for c in range(num_cols - 1):
-                left_idx = r * num_cols + c
-                right_idx = r * num_cols + (c + 1)
-
-                left_tile = tile_grid[r, c]
-                right_tile = tile_grid[r, c + 1]
-
-                overlap_w = cp.int32(W * overlap_ratio)
-                left_region = left_tile[:, -overlap_w:]  # Right edge of left tile
-                right_region = right_tile[:, :overlap_w]  # Left edge of right tile
-
-                dy, dx = phase_correlation_gpu_only(
-                    left_region,
-                    right_region,  # Standardized: left_region first
-                    subpixel=subpixel,
-                    subpixel_radius=subpixel_radius,
-                    regularization_eps_multiplier=regularization_eps_multiplier,
-                )
-
-                # Convert overlap-region coordinates to tile-center coordinates
-                tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                    dy, dx, int(overlap_w), int(overlap_w), H, W, "horizontal"
-                )
-
-                # Expected position (GPU)
-                expected_right = positions[left_idx] + cp.array([tile_dx, tile_dy])
-
-                # Accumulate updates (GPU)
-                position_corrections[right_idx] += (
-                    expected_right * correlation_weight_horizontal
-                )
-                correction_weights[right_idx] += correlation_weight_horizontal
-
-        # Vertical constraints (GPU)
-        for r in range(num_rows - 1):
-            for c in range(num_cols):
-                top_idx = r * num_cols + c
-                bottom_idx = (r + 1) * num_cols + c
-
-                top_tile = tile_grid[r, c]
-                bottom_tile = tile_grid[r + 1, c]
-
-                overlap_h = cp.int32(H * overlap_ratio)
-                top_region = top_tile[-overlap_h:, :]  # Bottom edge of top tile
-                bottom_region = bottom_tile[:overlap_h, :]  # Top edge of bottom tile
-
-                dy, dx = phase_correlation_gpu_only(
-                    top_region,
-                    bottom_region,  # Standardized: top_region first
-                    subpixel=subpixel,
-                    subpixel_radius=subpixel_radius,
-                    regularization_eps_multiplier=regularization_eps_multiplier,
-                )
-
-                # Convert overlap-region coordinates to tile-center coordinates
-                tile_dy, tile_dx = _convert_overlap_to_tile_coordinates(
-                    dy, dx, int(overlap_h), int(overlap_h), H, W, "vertical"
-                )
-
-                # Expected position (GPU)
-                expected_bottom = positions[top_idx] + cp.array([tile_dx, tile_dy])
-
-                # Accumulate updates (GPU)
-                position_corrections[bottom_idx] += (
-                    expected_bottom * correlation_weight_vertical
-                )
-                correction_weights[bottom_idx] += correlation_weight_vertical
+        constraint_specs = (
+            (TileDirection.HORIZONTAL, num_rows, num_cols - 1, 0, 1, correlation_weight_horizontal),
+            (TileDirection.VERTICAL, num_rows - 1, num_cols, 1, 0, correlation_weight_vertical),
+        )
+        for direction, row_limit, col_limit, dr, dc, weight in constraint_specs:
+            for r in range(row_limit):
+                for c in range(col_limit):
+                    src_idx = r * num_cols + c
+                    dst_idx = (r + dr) * num_cols + (c + dc)
+                    tile_dy, tile_dx = _tile_pair_shift(
+                        tile_grid[r, c],
+                        tile_grid[r + dr, c + dc],
+                        direction,
+                        overlap_ratio,
+                        subpixel=subpixel,
+                        subpixel_radius=subpixel_radius,
+                        regularization_eps_multiplier=regularization_eps_multiplier,
+                    )
+                    expected_dst = positions[src_idx] + cp.array([tile_dx, tile_dy])
+                    position_corrections[dst_idx] += expected_dst * weight
+                    correction_weights[dst_idx] += weight
 
         # Apply corrections with damping (all GPU)
         for tile_idx in range(Z):

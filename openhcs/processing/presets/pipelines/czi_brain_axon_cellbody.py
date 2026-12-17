@@ -26,13 +26,10 @@ import numpy as np
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
 from arraypipe.config.pipeline_config import (
-    LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     LazyStepSourceBindingsConfig,
     PipelineConfig,
 )
-from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_candidate import SourceCandidate
@@ -110,38 +107,29 @@ def build_czi_brain_axon_cellbody_demo(
 ) -> tuple[PipelineConfig, list[FunctionStep]]:
     """Build independent neuronal-soma and full-field axon analyses."""
 
-    output_root = inputs.output_root.expanduser().resolve()
-    pipeline_config = PipelineConfig(
+    pipeline_config = inputs.build_pipeline_config(
         dataset_source=BioFormatsHandler,
-        source_bindings_config=LazySourceBindingsConfig(
-            bindings=(
-                NamedSourceBinding(
-                    alias="Axon",
-                    selector=SourceSelector(
-                        components=(ComponentSelector(Microscopy.Channel, "1"),),
-                    ),
+        partition_filter="A01",
+        bindings=(
+            NamedSourceBinding(
+                alias="Axon",
+                selector=SourceSelector(
+                    components=(ComponentSelector(Microscopy.Channel, "1"),),
                 ),
-                NamedSourceBinding(
-                    alias="NeuronalSoma",
-                    selector=SourceSelector(
-                        components=(ComponentSelector(Microscopy.Channel, "2"),),
-                    ),
+            ),
+            NamedSourceBinding(
+                alias="NeuronalSoma",
+                selector=SourceSelector(
+                    components=(ComponentSelector(Microscopy.Channel, "2"),),
                 ),
-                NamedSourceBinding(
-                    alias="Nuclei",
-                    selector=SourceSelector(
-                        components=(ComponentSelector(Microscopy.Channel, "3"),),
-                    ),
+            ),
+            NamedSourceBinding(
+                alias="Nuclei",
+                selector=SourceSelector(
+                    components=(ComponentSelector(Microscopy.Channel, "3"),),
                 ),
             ),
         ),
-        partition_filter_config=LazyPartitionFilterConfig(partition_filter="A01"),
-        path_planning_config=LazyPathPlanningConfig(
-            partition_filter=0,
-            global_output_folder=output_root,
-        ),
-        materialization_results_path=Path("results"),
-        materialize_runtime_artifacts=True,
     )
     steps = [
         FunctionStep(

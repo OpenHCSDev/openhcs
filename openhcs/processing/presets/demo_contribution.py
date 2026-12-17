@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from arraypipe.callable.function_pattern_syntax import AuthoredFunctionPattern
-from arraypipe.config.pipeline_config import PipelineConfig
+from arraypipe.config.pipeline_config import (
+    LazyPartitionFilterConfig,
+    LazyPathPlanningConfig,
+    LazySourceBindingsConfig,
+    PipelineConfig,
+)
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.source.source_bindings import NamedSourceBinding
@@ -69,6 +74,37 @@ class PresetPipelineInputs:
             persistent=True,
             port=self.viewer_port,
             colormap=colormap,
+        )
+
+    def build_pipeline_config(
+        self,
+        *,
+        dataset_source: type[object],
+        partition_filter: str,
+        bindings: tuple[NamedSourceBinding, ...],
+        source_voxel_spacing: tuple[float, float, float] | None = None,
+    ) -> PipelineConfig:
+        """Build the shared source-binding and materialization PipelineConfig."""
+        source_bindings_config = (
+            LazySourceBindingsConfig(bindings=bindings)
+            if source_voxel_spacing is None
+            else LazySourceBindingsConfig(
+                bindings=bindings,
+                source_voxel_spacing=source_voxel_spacing,
+            )
+        )
+        return PipelineConfig(
+            dataset_source=dataset_source,
+            partition_filter_config=LazyPartitionFilterConfig(
+                partition_filter=partition_filter,
+            ),
+            path_planning_config=LazyPathPlanningConfig(
+                partition_filter=0,
+                global_output_folder=self.output_root.expanduser().resolve(),
+            ),
+            materialization_results_path=Path("results"),
+            materialize_runtime_artifacts=True,
+            source_bindings_config=source_bindings_config,
         )
 
 
@@ -141,12 +177,11 @@ class PipelineDemoContribution:
                 identity.invocation_key,
             )
         )
-        if identity.origin != StreamProducerOrigin.PIPELINE.value or not identity.step_name:
-            raise ValueError(
-                "Pipeline demo presentation identities must be declaration-time "
-                "pipeline producers without compiled/runtime scope."
-            )
-        if has_runtime_scope:
+        is_declaration_pipeline_producer = (
+            identity.origin == StreamProducerOrigin.PIPELINE.value
+            and bool(identity.step_name)
+        )
+        if not is_declaration_pipeline_producer or has_runtime_scope:
             raise ValueError(
                 "Pipeline demo presentation identities must be declaration-time "
                 "pipeline producers without compiled/runtime scope."

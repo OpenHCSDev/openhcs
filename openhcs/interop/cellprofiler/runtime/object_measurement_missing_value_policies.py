@@ -84,3 +84,8 @@ class MissingObjectMeasurementValuePolicy(str, Enum):
                 extent = fallback_extent
             values.append(0.0 if int(object_id) <= extent else np.nan)
         return tuple(values)
+
+    def positive_extent(self, owner, label_payload: ObjectLabelValue, axis_key: tuple[RuntimeCallableArgument, ...]):
+        if self is not MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT:
+            return None
+        return max(owner.label_ids_for_axis(label_payload=label_payload, axis_key=axis_key), default=0)

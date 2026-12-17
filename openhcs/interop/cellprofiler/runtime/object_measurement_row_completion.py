@@ -317,9 +317,6 @@ class ObjectMeasurementRowCompletionSchema:
             axis_key=axis_key,
         )
 
-    def _payload_label_domain_axis_key(self) -> LabelDomainAxisKey:
-        return PayloadLabelDomainAxisKey()
-
     def positive_extent_for_missing_measurements(
         self,
         *,
@@ -330,18 +327,7 @@ class ObjectMeasurementRowCompletionSchema:
         policy = MissingObjectMeasurementValuePolicy(
             type(row_policy).missing_value_policy
         )
-        if (
-            policy
-            is not MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT
-        ):
-            return None
-        return max(
-            self.label_ids_for_axis(
-                label_payload=label_payload,
-                axis_key=axis_key,
-            ),
-            default=0,
-        )
+        return policy.positive_extent(self, label_payload, axis_key)
 
     def positive_extent_by_axis(
         self,

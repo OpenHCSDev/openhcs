@@ -39,16 +39,12 @@ from openhcs.processing.backends.analysis.metaxpress_round_object_stages import 
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
     NeuriteAdmissionPlanes,
-    _raw_processing_leaf,
 )
 from openhcs.processing.backends.analysis.neurite_outgrowth_results import NeuriteOwnershipPlanes, NeuronalCellBodySummary
-from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
-    _cellprofiler_adaptive_window,
-    _cellprofiler_foreground_image,
-    _relabel,
-)
 from openhcs.processing.backends.analysis.neurite_outgrowth_detection import (
+    _finalize_cell_body_labels,
     _identify_cell_bodies_cellprofiler,
+    _propagate_secondary_cell_bodies,
 )
 from openhcs.processing.backends.analysis.neurite_outgrowth_engine import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
@@ -68,7 +64,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagno
 
 
 from openhcs.processing.backends.analysis.metaxpress_utils import HiddenPixelSize, local_background_response
-from openhcs.processing.backends.cellprofiler.segmentation.secondary_execution import identify_secondary_objects
 from openhcs.domains.microscopy.roi.options import SpatialGraphROIOptions
 from dataclasses import replace
 
@@ -409,19 +404,11 @@ def _identify_nuclear_seeded_cell_bodies_cellprofiler(
         nuclei_labels,
         domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
     )
-    *_, propagated_payload = _raw_processing_leaf(identify_secondary_objects)(
-        _cellprofiler_foreground_image(image, bright_objects=bright_objects),
-        primary_labels=nuclear_seed_payload,
-        **CELLPROFILER_NEURITE_ENGINE_PROFILE.secondary_kwargs(
-            adaptive_window_size=_cellprofiler_adaptive_window(
-                maximum_width_px,
-                image.shape,
-            ),
-        ),
-    )
-    propagated_labels = object_label_dense_array(
-        propagated_payload,
-        dtype=np.int32,
+    propagated_payload, propagated_labels = _propagate_secondary_cell_bodies(
+        image,
+        nuclear_seed_payload,
+        body_width_px=maximum_width_px,
+        bright_objects=bright_objects,
     )
     response = local_background_response(
         image,
@@ -433,10 +420,6 @@ def _identify_nuclear_seeded_cell_bodies_cellprofiler(
         response,
         coordinate_scale,
     )
-    return object_label_value_with_dense_labels(
-        propagated_payload,
-        _relabel(propagated_labels, keep),
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
-    )
+    return _finalize_cell_body_labels(propagated_payload, propagated_labels, keep)
 
 

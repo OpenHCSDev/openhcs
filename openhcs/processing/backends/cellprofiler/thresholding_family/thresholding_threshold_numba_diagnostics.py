@@ -78,6 +78,23 @@ def _accumulate_entropy_bin_numba(
         background_hist[bin_index] += 1
 
 
+@njit(cache=True, inline="always")
+def _smoothed_entropy_log_numba(value: float, noise_value: float) -> float:
+    delta = CELLPROFILER_THRESHOLD_ENTROPY_DELTA
+    if value < delta:
+        clipped = delta
+    elif value > 1.0:
+        clipped = 1.0
+    else:
+        clipped = value
+    log_smoothed_value = math.log2(clipped + delta) * noise_value + (
+        1.0 - noise_value
+    ) * math.log2(clipped)
+    if log_smoothed_value > 0.0:
+        return 0.0
+    return log_smoothed_value
+
+
 @njit(cache=True)
 def _threshold_diagnostics_unmasked_finite_numba(
     image: np.ndarray,
@@ -107,11 +124,8 @@ def _threshold_diagnostics_unmasked_finite_numba(
     bg_sumsq = 0.0
     lower = np.inf
     upper = -np.inf
-    foreground_count = 0
-    background_count = 0
     smoothed_logs = np.empty(height * width, dtype=np.float64)
     smoothed_index = 0
-    delta = CELLPROFILER_THRESHOLD_ENTROPY_DELTA
     for y in range(height):
         for x in range(width):
             value = image[y, x]
@@ -120,28 +134,14 @@ def _threshold_diagnostics_unmasked_finite_numba(
             log_value = math.log2(value)
             if binary_image[y, x]:
                 fg_count += 1
-                foreground_count += 1
                 fg_sum += log_value
                 fg_sumsq += log_value * log_value
             else:
                 bg_count += 1
-                background_count += 1
                 bg_sum += log_value
                 bg_sumsq += log_value * log_value
 
-            if value < delta:
-                clipped = delta
-            elif value > 1.0:
-                clipped = 1.0
-            else:
-                clipped = value
-
-            noise_value = noise[y, x]
-            log_smoothed_value = math.log2(clipped + delta) * noise_value + (
-                1.0 - noise_value
-            ) * math.log2(clipped)
-            if log_smoothed_value > 0.0:
-                log_smoothed_value = 0.0
+            log_smoothed_value = _smoothed_entropy_log_numba(value, noise[y, x])
             smoothed_logs[smoothed_index] = log_smoothed_value
             smoothed_index += 1
             if log_smoothed_value < lower:
@@ -150,17 +150,11 @@ def _threshold_diagnostics_unmasked_finite_numba(
                 upper = log_smoothed_value
 
     weighted_variance = _threshold_weighted_variance_from_sums(
-        fg_count,
-        bg_count,
-        fg_sum,
-        bg_sum,
-        fg_sumsq,
-        bg_sumsq,
+        fg_count, bg_count, fg_sum, bg_sum, fg_sumsq, bg_sumsq
     )
-
     if upper == lower:
-        return weighted_variance, math.log2(float(foreground_count + background_count))
-    if foreground_count == 0 or background_count == 0:
+        return weighted_variance, math.log2(float(fg_count + bg_count))
+    if fg_count == 0 or bg_count == 0:
         return weighted_variance, 0.0
 
     foreground_hist = np.zeros(CELLPROFILER_THRESHOLD_ENTROPY_BINS, dtype=np.int64)
@@ -169,23 +163,19 @@ def _threshold_diagnostics_unmasked_finite_numba(
     smoothed_index = 0
     for y in range(height):
         for x in range(width):
-            log_smoothed_value = smoothed_logs[smoothed_index]
-            smoothed_index += 1
             _accumulate_entropy_bin_numba(
-                log_smoothed_value,
+                smoothed_logs[smoothed_index],
                 lower,
                 scale,
                 bool(binary_image[y, x]),
                 foreground_hist,
                 background_hist,
             )
+            smoothed_index += 1
 
-    return weighted_variance, _histogram_entropy_numba(
-        foreground_hist,
-        foreground_count,
-    ) + _histogram_entropy_numba(
-        background_hist,
-        background_count,
+    return weighted_variance, (
+        _histogram_entropy_numba(foreground_hist, fg_count)
+        + _histogram_entropy_numba(background_hist, bg_count)
     )
 
 
@@ -241,12 +231,7 @@ def _threshold_diagnostics_numba(
                     bg_sumsq += log_value * log_value
 
         weighted_variance = _threshold_weighted_variance_from_sums(
-            fg_count,
-            bg_count,
-            fg_sum,
-            bg_sum,
-            fg_sumsq,
-            bg_sumsq,
+            fg_count, bg_count, fg_sum, bg_sum, fg_sumsq, bg_sumsq
         )
 
     if not entropy_any_masked:
@@ -261,25 +246,12 @@ def _threshold_diagnostics_numba(
     background_count = 0
     smoothed_logs = np.empty(height * width, dtype=np.float64)
     smoothed_index = 0
-    delta = CELLPROFILER_THRESHOLD_ENTROPY_DELTA
     for y in range(height):
         for x in range(width):
             value = image[y, x]
             if value < entropy_minval:
                 value = entropy_minval
-            if value < delta:
-                clipped = delta
-            elif value > 1.0:
-                clipped = 1.0
-            else:
-                clipped = value
-
-            noise_value = noise[y, x]
-            log_smoothed_value = math.log2(clipped + delta) * noise_value + (
-                1.0 - noise_value
-            ) * math.log2(clipped)
-            if log_smoothed_value > 0.0:
-                log_smoothed_value = 0.0
+            log_smoothed_value = _smoothed_entropy_log_numba(value, noise[y, x])
             smoothed_logs[smoothed_index] = log_smoothed_value
             smoothed_index += 1
             if log_smoothed_value < lower:
@@ -317,12 +289,9 @@ def _threshold_diagnostics_numba(
                 background_hist,
             )
 
-    return weighted_variance, _histogram_entropy_numba(
-        foreground_hist,
-        foreground_count,
-    ) + _histogram_entropy_numba(
-        background_hist,
-        background_count,
+    return weighted_variance, (
+        _histogram_entropy_numba(foreground_hist, foreground_count)
+        + _histogram_entropy_numba(background_hist, background_count)
     )
 
 

@@ -6,7 +6,6 @@ from typing import Any, ClassVar, Mapping
 
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
@@ -264,41 +263,13 @@ class ThresholdMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
             )
 
         def rows(self) -> MeasurementSparseColumnarRows:
-            source_rows = self.results
-            if not source_rows.fields:
-                return MeasurementSparseColumnarRows.from_rows((), fields=())
-            source_fields, feature_fields = self.source_feature_fields()
-            projected_fields = (
-                source_fields[MeasurementRowAxisField.SLICE_INDEX.value],
-                *(
-                    FieldSpec(
-                        self.module_type.measurement_feature_name(
-                            field_spec.name,
-                            self.object_name,
-                        ),
-                        field_spec.dtype,
-                    )
-                    for field_spec in feature_fields
+            return self.project_static_feature_rows(
+                axis_fields=(MeasurementRowAxisField.SLICE_INDEX,),
+                feature_name_for=lambda field_spec: self.module_type.measurement_feature_name(
+                    field_spec.name,
+                    self.object_name,
                 ),
-            )
-            projected_rows = tuple(
-                {
-                    MeasurementRowAxisField.SLICE_INDEX.value: source_row[
-                        MeasurementRowAxisField.SLICE_INDEX.value
-                    ],
-                    **{
-                        self.module_type.measurement_feature_name(
-                            field_spec.name,
-                            self.object_name,
-                        ): source_row[field_spec.name]
-                        for field_spec in feature_fields
-                    },
-                }
-                for source_row in source_rows.iter_row_mappings()
-            )
-            return MeasurementSparseColumnarRows.from_rows(
-                projected_rows,
-                fields=projected_fields,
+                empty_if_no_fields=True,
             )
 
     @classmethod

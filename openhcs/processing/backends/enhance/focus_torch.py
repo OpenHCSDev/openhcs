@@ -18,6 +18,14 @@ class FocusSharpnessMethod(Enum):
     LAPLACIAN = "laplacian"
     GRADIENT = "gradient"
 
+    @property
+    def focus_sharpness_methods(self) -> Callable[['torch.Tensor'], 'torch.Tensor']:
+        if self is FocusSharpnessMethod.LAPLACIAN:
+            return _laplacian_sharpness
+        elif self is FocusSharpnessMethod.GRADIENT:
+            return _gradient_sharpness
+        raise KeyError(self)
+
 
 def _laplacian_sharpness(image_stack: torch.Tensor) -> torch.Tensor:
     return torch.abs(laplacian(image_stack.unsqueeze(1))).squeeze(1)
@@ -28,12 +36,6 @@ def _gradient_sharpness(image_stack: torch.Tensor) -> torch.Tensor:
     return torch.sqrt(gx**2 + gy**2)
 
 
-FOCUS_SHARPNESS_METHODS: dict[
-    FocusSharpnessMethod, Callable[["torch.Tensor"], "torch.Tensor"]
-] = {
-    FocusSharpnessMethod.LAPLACIAN: _laplacian_sharpness,
-    FocusSharpnessMethod.GRADIENT: _gradient_sharpness,
-}
 
 
 def laplacian(image: torch.Tensor) -> torch.Tensor:
@@ -99,7 +101,7 @@ def focus_stack_max_sharpness(
     patch_size = patch_size or max(H, W) // 8
     stride = stride or patch_size // 2
 
-    sharpness = FOCUS_SHARPNESS_METHODS[method](image_stack)
+    sharpness = method.focus_sharpness_methods(image_stack)
 
     if normalize_sharpness:
         sharpness = (sharpness - sharpness.mean(dim=0)) / (sharpness.std(dim=0) + 1e-6)

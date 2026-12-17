@@ -1027,6 +1027,26 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
     label: ClassVar[Callable[..., Any]]
     threshold_otsu: ClassVar[Callable[[Any], Any]]
     threshold_li: ClassVar[Callable[[Any], Any]]
+    distance_transform_edt: ClassVar[Callable[..., Any]]
+    peak_local_max: ClassVar[Callable[..., Any]]
+
+    def watershed_markers(
+        self,
+        mask: Any,
+        *,
+        min_distance: int | None,
+        footprint_size: int,
+    ) -> tuple[Any, Any]:
+        distance = self.distance_transform_edt(mask)
+        local_maxima = self.peak_local_max(
+            distance,
+            min_distance=min_distance,
+            footprint=self.xp.ones((footprint_size, footprint_size)),
+        )
+        local_maxima_mask = self.xp.zeros_like(distance, dtype=bool)
+        if len(local_maxima) > 0:
+            local_maxima_mask[local_maxima[:, 0], local_maxima[:, 1]] = True
+        return distance, self.label(local_maxima_mask.astype(self.xp.uint8))
 
     @abstractmethod
     def finalize_region_detections(

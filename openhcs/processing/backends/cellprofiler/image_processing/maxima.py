@@ -50,6 +50,20 @@ class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     MASK = "mask"
     OBJECTS = "objects"
 
+    @property
+    def uses_mask_function(self) -> bool:
+        return self is not ExcludeMode.THRESHOLD
+
+    def inactive_bindings(
+        self,
+        module_cls: type[FindMaximaModule],
+    ) -> tuple[SettingToKeywordBinding, ...]:
+        if self is ExcludeMode.THRESHOLD:
+            return (module_cls.mask_image_binding, module_cls.mask_objects_binding)
+        if self is ExcludeMode.MASK:
+            return (module_cls.mask_objects_binding,)
+        return (module_cls.mask_image_binding,)
+
     def effective_image(self, image: np.ndarray) -> np.ndarray:
         """Return the effective image for peak detection."""
         if self is ExcludeMode.THRESHOLD:
@@ -234,12 +248,7 @@ class FindMaximaModule(
         )
         if module is None:
             return bindings
-        mode = cls._exclude_mode(module)
-        inactive = {
-            ExcludeMode.THRESHOLD: (cls.mask_image_binding, cls.mask_objects_binding),
-            ExcludeMode.MASK: (cls.mask_objects_binding,),
-            ExcludeMode.OBJECTS: (cls.mask_image_binding,),
-        }[mode]
+        inactive = cls._exclude_mode(module).inactive_bindings(cls)
         return tuple(binding for binding in bindings if binding not in inactive)
 
     @classmethod
@@ -252,7 +261,7 @@ class FindMaximaModule(
     ):
         """Use one composed intensity/mask invocation outside threshold mode."""
 
-        if cls._exclude_mode(module) is not ExcludeMode.THRESHOLD:
+        if cls._exclude_mode(module).uses_mask_function:
             return cls.require_callable("find_maxima_with_mask")
         return super().resolve_function(
             module,

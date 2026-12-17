@@ -10,6 +10,7 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
+from python_introspect import project_dataclass
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_backend import costes_backend
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import (
@@ -51,11 +52,10 @@ class ColocalizationCostesThresholdRequest(
             digest.update(array.dtype.str.encode("ascii"))
             digest.update(repr(array.shape).encode("ascii"))
             digest.update(array.tobytes())
-        return ColocalizationCostesThresholdCacheKey(
+        return project_dataclass(
+            ColocalizationCostesThresholdCacheKey,
+            self,
             pair_digest=digest.digest(),
-            method=self.method,
-            scale_max=self.scale_max,
-            backend_provider=self.backend_provider,
         )
 
     @staticmethod

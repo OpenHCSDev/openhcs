@@ -394,6 +394,59 @@ def _quantile_from_partitioned_rank_pair(
 
 
 @njit(cache=True)
+def _allocate_batch_quantile_offsets(
+    counts: np.ndarray,
+) -> tuple[int, np.ndarray]:
+    image_count, object_count = counts.shape
+    total_count = 0
+    for image_index in range(image_count):
+        for object_index in range(object_count):
+            total_count += int(counts[image_index, object_index])
+    offsets = np.empty((image_count, object_count + 1), dtype=np.int64)
+    cursor = 0
+    for image_index in range(image_count):
+        offsets[image_index, 0] = cursor
+        for object_index in range(object_count):
+            cursor += int(counts[image_index, object_index])
+            offsets[image_index, object_index + 1] = cursor
+    return total_count, offsets
+
+
+@njit(cache=True)
+def _compute_batch_quantiles_from_values(
+    values: np.ndarray,
+    offsets: np.ndarray,
+    counts: np.ndarray,
+    mad_fraction: float,
+) -> ObjectIntensity3DQuantileResult:
+    image_count, object_count = counts.shape
+    lower = np.zeros((image_count, object_count), dtype=np.float64)
+    median = np.zeros((image_count, object_count), dtype=np.float64)
+    upper = np.zeros((image_count, object_count), dtype=np.float64)
+    mad = np.zeros((image_count, object_count), dtype=np.float64)
+    for image_index in range(image_count):
+        for object_index in range(object_count):
+            count = int(counts[image_index, object_index])
+            if count <= 0:
+                continue
+            start = int(offsets[image_index, object_index])
+            group = values[start : start + count]
+            (
+                lower[image_index, object_index],
+                median[image_index, object_index],
+                upper[image_index, object_index],
+            ) = _quartiles_from_dense_group_partition(group)
+            mad[image_index, object_index] = (
+                _median_absolute_deviation_from_dense_group_partition(
+                    group,
+                    median[image_index, object_index],
+                    mad_fraction,
+                )
+            )
+    return lower, median, upper, mad
+
+
+@njit(cache=True)
 def _object_intensity_quantiles_3d_batch_numba(
     images: np.ndarray,
     labels: np.ndarray,
@@ -402,26 +455,10 @@ def _object_intensity_quantiles_3d_batch_numba(
     mad_fraction: float,
 ) -> ObjectIntensity3DQuantileResult:
     image_count, z_size, y_size, x_size = images.shape
-    object_count = counts.shape[1]
-    lower = np.zeros((image_count, object_count), dtype=np.float64)
-    median = np.zeros((image_count, object_count), dtype=np.float64)
-    upper = np.zeros((image_count, object_count), dtype=np.float64)
-    mad = np.zeros((image_count, object_count), dtype=np.float64)
-
-    total_count = 0
-    for image_index in range(image_count):
-        for object_index in range(object_count):
-            total_count += int(counts[image_index, object_index])
+    total_count, offsets = _allocate_batch_quantile_offsets(counts)
     if total_count <= 0:
-        return lower, median, upper, mad
-
-    offsets = np.empty((image_count, object_count + 1), dtype=np.int64)
-    cursor = 0
-    for image_index in range(image_count):
-        offsets[image_index, 0] = cursor
-        for object_index in range(object_count):
-            cursor += int(counts[image_index, object_index])
-            offsets[image_index, object_index + 1] = cursor
+        zeros = np.zeros(counts.shape, dtype=np.float64)
+        return zeros, zeros.copy(), zeros.copy(), zeros.copy()
 
     write_offsets = offsets[:, :-1].copy()
     values = np.empty(total_count, dtype=np.float64)
@@ -442,27 +479,7 @@ def _object_intensity_quantiles_3d_batch_numba(
                     values[offset] = value
                     write_offsets[image_index, object_index] = offset + 1
 
-    for image_index in range(image_count):
-        for object_index in range(object_count):
-            start = int(offsets[image_index, object_index])
-            count = int(counts[image_index, object_index])
-            if count <= 0:
-                continue
-            group = values[start : start + count]
-            (
-                lower[image_index, object_index],
-                median[image_index, object_index],
-                upper[image_index, object_index],
-            ) = _quartiles_from_dense_group_partition(group)
-            mad[image_index, object_index] = (
-                _median_absolute_deviation_from_dense_group_partition(
-                    group,
-                    median[image_index, object_index],
-                    mad_fraction,
-                )
-            )
-
-    return lower, median, upper, mad
+    return _compute_batch_quantiles_from_values(values, offsets, counts, mad_fraction)
 
 
 @njit(cache=True)
@@ -476,26 +493,10 @@ def _object_intensity_quantiles_3d_sparse_batch_numba(
     mad_fraction: float,
 ) -> ObjectIntensity3DQuantileResult:
     image_count = images.shape[0]
-    object_count = counts.shape[1]
-    lower = np.zeros((image_count, object_count), dtype=np.float64)
-    median = np.zeros((image_count, object_count), dtype=np.float64)
-    upper = np.zeros((image_count, object_count), dtype=np.float64)
-    mad = np.zeros((image_count, object_count), dtype=np.float64)
-
-    total_count = 0
-    for image_index in range(image_count):
-        for object_index in range(object_count):
-            total_count += int(counts[image_index, object_index])
+    total_count, offsets = _allocate_batch_quantile_offsets(counts)
     if total_count <= 0:
-        return lower, median, upper, mad
-
-    offsets = np.empty((image_count, object_count + 1), dtype=np.int64)
-    cursor = 0
-    for image_index in range(image_count):
-        offsets[image_index, 0] = cursor
-        for object_index in range(object_count):
-            cursor += int(counts[image_index, object_index])
-            offsets[image_index, object_index + 1] = cursor
+        zeros = np.zeros(counts.shape, dtype=np.float64)
+        return zeros, zeros.copy(), zeros.copy(), zeros.copy()
 
     write_offsets = offsets[:, :-1].copy()
     values = np.empty(total_count, dtype=np.float64)
@@ -512,24 +513,4 @@ def _object_intensity_quantiles_3d_sparse_batch_numba(
             values[offset] = value
             write_offsets[image_index, object_index] = offset + 1
 
-    for image_index in range(image_count):
-        for object_index in range(object_count):
-            start = int(offsets[image_index, object_index])
-            count = int(counts[image_index, object_index])
-            if count <= 0:
-                continue
-            group = values[start : start + count]
-            (
-                lower[image_index, object_index],
-                median[image_index, object_index],
-                upper[image_index, object_index],
-            ) = _quartiles_from_dense_group_partition(group)
-            mad[image_index, object_index] = (
-                _median_absolute_deviation_from_dense_group_partition(
-                    group,
-                    median[image_index, object_index],
-                    mad_fraction,
-                )
-            )
-
-    return lower, median, upper, mad
+    return _compute_batch_quantiles_from_values(values, offsets, counts, mad_fraction)

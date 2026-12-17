@@ -38,11 +38,21 @@ class OutputMode(Enum):
     COLOR = "color"
     GRAYSCALE = "grayscale"
 
+    def active_outputs(self, owner_cls, module):
+        if self is OutputMode.COLOR:
+            return (owner_cls.color_output_binding,)
+        return tuple((channel.output_binding for channel in owner_cls.rgb_channels if parse_cellprofiler_bool(required_setting_value(module, channel.output_flag_setting))))
+
 class InvertInputMode(Enum):
     """InvertForPrinting input layout."""
 
     COLOR = "color"
     GRAYSCALE = "grayscale"
+
+    def active_inputs(self, owner_cls, module):
+        if self is InvertInputMode.COLOR:
+            return (owner_cls.color_input_binding,)
+        return tuple((channel.input_binding for channel in owner_cls.rgb_channels if parse_cellprofiler_bool(required_setting_value(module, channel.input_flag_setting))))
 
 def _invert_for_printing_channels(
     image: RuntimeArrayData,
@@ -425,31 +435,13 @@ class InvertForPrintingModule(CellProfilerModule):
         )
         if module is None:
             return bindings
-        if cls.input_mode(module) is InvertInputMode.COLOR:
-            active_inputs = (cls.color_input_binding,)
-        else:
-            active_inputs = tuple(
-                channel.input_binding
-                for channel in cls.rgb_channels
-                if parse_cellprofiler_bool(
-                    required_setting_value(module, channel.input_flag_setting)
-                )
-            )
+        active_inputs = cls.input_mode(module).active_inputs(cls, module)
         if not active_inputs:
             raise ValueError(
                 f"InvertForPrinting({module.module_num}) grayscale input requires "
                 "at least one enabled image."
             )
-        if cls.output_mode(module) is OutputMode.COLOR:
-            active_outputs = (cls.color_output_binding,)
-        else:
-            active_outputs = tuple(
-                channel.output_binding
-                for channel in cls.rgb_channels
-                if parse_cellprofiler_bool(
-                    required_setting_value(module, channel.output_flag_setting)
-                )
-            )
+        active_outputs = cls.output_mode(module).active_outputs(cls, module)
         selected = frozenset((*active_inputs, *active_outputs))
         declared_images = frozenset(
             cls.declared_artifact_bindings(artifact_type=ImageArtifactType)

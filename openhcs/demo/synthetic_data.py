@@ -365,23 +365,6 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
         return generator.timepoint_dir
 
 
-
-def _wavelength_cell_params(
-    w_params: dict[str, object],
-    *,
-    default_num_cells: int,
-    default_size_range: tuple[float, float],
-    default_intensity_range: tuple[float, float],
-    default_noise_level: float,
-) -> tuple[int, tuple[float, float], tuple[float, float], float]:
-    return (
-        int(w_params.get("num_cells", default_num_cells)),
-        w_params.get("cell_size_range", default_size_range),
-        w_params.get("cell_intensity_range", default_intensity_range),
-        float(w_params.get("noise_level", default_noise_level)),
-    )
-
-
 class SyntheticMicroscopyGenerator:
     """Generate synthetic microscopy images for testing."""
 
@@ -580,109 +563,8 @@ class SyntheticMicroscopyGenerator:
         self.step_x = int(tile_size[0] * (1 - overlap_percent / 100))
         self.step_y = int(tile_size[1] * (1 - overlap_percent / 100))
 
-        # First, generate a common set of base cells for all wavelengths
-        # This ensures consistent patterns across wavelengths for better registration
-        base_cells = []
-        max_num_cells = max(
-            [
-                self.wavelength_params.get(w + 1, {}).get("num_cells", self.num_cells)
-                for w in range(wavelengths)
-            ]
-        )
-
-        # Generate shared cell positions and common attributes
-        for i in range(max_num_cells):
-            # Generate cell in a way that ensures good features in overlap regions
-            # Bias cell positions to increase density in overlap regions for better registration
-
-            # Calculate overlap regions (where tiles will overlap)
-            overlap_x = int(tile_size[0] * (overlap_percent / 100))
-            overlap_y = int(tile_size[1] * (overlap_percent / 100))
-
-            # Very strongly favor overlap regions with 80% probability
-            # to ensure very high density of features in the 10% overlap region for reliable registration
-            has_overlap = overlap_x > 0 and overlap_y > 0
-            if has_overlap and self._random.random() < 0.8:
-                # Position in an overlap region between tiles
-                col = self._random.randint(0, grid_size[1])
-                row = self._random.randint(0, grid_size[0])
-
-                # Calculate base tile position
-                base_x = col * self.step_x
-                base_y = row * self.step_y
-
-                # Position cells in right/bottom overlapping regions
-                if self._random.random() < 0.5:
-                    # Right overlap region
-                    x = (
-                        base_x
-                        + tile_size[0]
-                        - overlap_x
-                        + self._random.randint(0, overlap_x)
-                    )
-                    y = base_y + self._random.randint(0, tile_size[1])
-                else:
-                    # Bottom overlap region
-                    x = base_x + self._random.randint(0, tile_size[0])
-                    y = (
-                        base_y
-                        + tile_size[1]
-                        - overlap_y
-                        + self._random.randint(0, overlap_y)
-                    )
-
-                # Ensure we're within image bounds
-                x = min(x, self.image_size[0] - 1)
-                y = min(y, self.image_size[1] - 1)
-            else:
-                # Random position anywhere in the image
-                x = self._random.randint(0, self.image_size[0])
-                y = self._random.randint(0, self.image_size[1])
-
-            # Common cell attributes
-            size = self._random.uniform(*self.cell_size_range)
-            eccentricity = self._random.uniform(*self.cell_eccentricity_range)
-            rotation = self._random.uniform(0, 2 * np.pi)
-
-            base_cells.append(
-                {
-                    "x": x,
-                    "y": y,
-                    "size": size,
-                    "eccentricity": eccentricity,
-                    "rotation": rotation,
-                }
-            )
-
-        # We'll generate cell parameters for each well and wavelength on demand
-        # This is just a placeholder initialization
+        # Generate cell parameters for each well and wavelength on demand.
         self.cell_params = {}
-
-        # Store wavelength-specific parameters for later use
-        self.wavelength_specific_params = []
-        for w in range(wavelengths):
-            wavelength_idx = w + 1  # 1-based wavelength index
-
-            # Get wavelength-specific parameters or use defaults
-            w_params = self.wavelength_params.get(wavelength_idx, {})
-            num_cells, cell_size_range, cell_intensity_range, _ = _wavelength_cell_params(
-                w_params,
-                default_num_cells=self.num_cells,
-                default_size_range=self.cell_size_range,
-                default_intensity_range=self.cell_intensity_range,
-                default_noise_level=self.noise_level,
-            )
-
-            self.wavelength_specific_params.append(
-                {
-                    "wavelength_idx": wavelength_idx,
-                    "num_cells": num_cells,
-                    "cell_size_range": cell_size_range,
-                    "cell_intensity_range": cell_intensity_range,
-                }
-            )
-
-            # We'll generate cells on demand in generate_cell_image
 
     def generate_cell_image(self, wavelength, z_level, well=None):
         """
@@ -704,18 +586,13 @@ class SyntheticMicroscopyGenerator:
         w_params = self.wavelength_params.get(wavelength_idx, {})
 
         # Generate cells for this well and wavelength if not already generated
-        w_num_cells, w_cell_size_range, _, w_noise_level = _wavelength_cell_params(
-            w_params,
-            default_num_cells=self.num_cells,
-            default_size_range=self.cell_size_range,
-            default_intensity_range=self.cell_intensity_range,
-            default_noise_level=self.noise_level,
-        )
         if key not in self.cell_params:
+            w_num_cells = int(w_params.get("num_cells", self.num_cells))
+            w_cell_size_range = w_params.get("cell_size_range", self.cell_size_range)
 
             # Generate cells for this wavelength
             cells: list[tuple[int, int, float, float, float, int]] = []
-            for i in range(w_num_cells):
+            for _ in range(w_num_cells):
                 # Generate random position for this wavelength
                 x = self._random.randint(0, self.image_size[0])
                 y = self._random.randint(0, self.image_size[1])
@@ -799,14 +676,11 @@ class SyntheticMicroscopyGenerator:
         image = image + cell_image
         image = np.clip(image, 0, 65535).astype(np.uint16)
 
-        # Use wavelength-specific noise level if provided (add noise AFTER blur)
-        if w_noise_level > 0:
-            noise = self._random.normal(0, w_noise_level, self.image_shape)
+        # Add noise AFTER blur
+        if self.noise_level > 0:
+            noise = self._random.normal(0, self.noise_level, self.image_shape)
             noisy_image = image.astype(np.float64) + noise
             image = np.clip(noisy_image, 0, 65535).astype(np.uint16)
-        else:
-            # Ensure valid pixel values even without noise
-            image = np.clip(image, 0, 65535).astype(np.uint16)
 
         return image
 

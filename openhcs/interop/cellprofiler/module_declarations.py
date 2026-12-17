@@ -1245,6 +1245,27 @@ class CellProfilerModule(
         return artifact_inputs.specs
 
     @classmethod
+    def _input_group_scope_replacements(
+        cls,
+        module: ModuleBlock,
+        inputs: ArtifactSpecCollection,
+    ) -> Iterable[ArtifactSpec]:
+        """Return input specs with additional group-scope relations to replace by ref."""
+        del cls, module, inputs
+        return ()
+
+    @staticmethod
+    def _replace_artifact_input_specs(
+        inputs: ArtifactSpecCollection,
+        updated: Iterable[ArtifactSpec],
+    ) -> tuple[ArtifactSpec, ...]:
+        """Replace matching input artifact specs by reference while preserving order."""
+        replacements = {spec.ref(): spec for spec in updated}
+        if not replacements:
+            return inputs.specs
+        return tuple(replacements.get(spec.ref(), spec) for spec in inputs.specs)
+
+    @classmethod
     def finalize_artifact_contract_outputs(
         cls,
         module: ModuleBlock,
@@ -1513,6 +1534,11 @@ class CellProfilerModule(
             invocation_key=invocation_key,
             step_context=step_context,
             artifact_inputs=ArtifactSpecCollection(inputs),
+        )
+        input_collection = ArtifactSpecCollection(inputs)
+        inputs = cls._replace_artifact_input_specs(
+            input_collection,
+            cls._input_group_scope_replacements(module, input_collection),
         )
         remaining_inputs = list(inputs)
         primary_image_inputs = cls.primary_image_inputs(callable_contract, inputs)

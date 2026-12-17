@@ -57,29 +57,20 @@ def _sorted_otsu_threshold(
     variance = running_variance_numba(data)
     reverse_variance = np.flipud(running_variance_numba(np.flipud(data)))
     thresholds = data[1 : len(data) : step]
+    low_weight = np.arange(0, len(data) - 1, step)
+    high_weight = len(data) - np.arange(1, len(data), step)
+    low_variance = variance[0 : len(data) - 1 : step]
+    high_variance = reverse_variance[1 : len(data) : step]
     if entropy:
-        low_weight = np.arange(0, len(data) - 1, step)
-        high_weight = len(data) - np.arange(1, len(data), step)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            low_score = low_weight * np.log(
-                (variance[0 : len(data) - 1 : step] + 1.0 / 512.0)
-                * low_weight
-                * np.sqrt(2 * np.pi * np.e)
-            )
-            high_score = high_weight * np.log(
-                (reverse_variance[1 : len(data) : step] + 1.0 / 512.0)
-                * high_weight
-                * np.sqrt(2 * np.pi * np.e)
-            )
-        low_score[np.isnan(low_score)] = 0
-        high_score[np.isnan(high_score)] = 0
+        low_score = _entropy_score(
+            low_variance + 1.0 / 512.0, bins, low_weight, decimate=False, nan_fill=0.0
+        )
+        high_score = _entropy_score(
+            high_variance + 1.0 / 512.0, bins, high_weight, decimate=False, nan_fill=0.0
+        )
     else:
-        low_score = variance[0 : len(data) - 1 : step] * np.arange(
-            0, len(data) - 1, step
-        )
-        high_score = reverse_variance[1 : len(data) : step] * (
-            len(data) - np.arange(1, len(data), step)
-        )
+        low_score = low_variance * low_weight
+        high_score = high_variance * high_weight
     scores = low_score + high_score
     index = int(np.flatnonzero(scores == np.min(scores))[0]) if scores.size else 0
     low_index = max(0, index - 1)
@@ -93,6 +84,7 @@ def _entropy_score(
     weight: np.ndarray | None = None,
     *,
     decimate: bool = True,
+    nan_fill: float = np.inf,
 ) -> np.ndarray:
     if weight is None:
         count = len(variance)
@@ -102,7 +94,7 @@ def _entropy_score(
         variance = variance[0 : count : count // bins]
     with np.errstate(divide="ignore", invalid="ignore"):
         score = weight * np.log(variance * weight * np.sqrt(2 * np.pi * np.e))
-    score[np.isnan(score)] = np.inf
+    score[np.isnan(score)] = nan_fill
     return score
 
 

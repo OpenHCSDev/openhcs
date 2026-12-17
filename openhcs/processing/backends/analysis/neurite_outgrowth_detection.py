@@ -245,6 +245,27 @@ def _identify_neurites_cellprofiler(
     )
 
 
+def _propagate_secondary_cell_bodies(
+    image: np.ndarray,
+    primary_labels: ObjectLabelValue,
+    *,
+    body_width_px: float,
+    bright_objects: bool,
+) -> tuple[ObjectLabelValue, np.ndarray]:
+    """Propagate secondary cell-body labels from primary seeds."""
+    *_, unified_payload = _raw_processing_leaf(identify_secondary_objects)(
+        _cellprofiler_foreground_image(image, bright_objects=bright_objects),
+        primary_labels=primary_labels,
+        **_ENGINE_DEFAULTS.secondary_kwargs(
+            adaptive_window_size=_cellprofiler_adaptive_window(
+                body_width_px,
+                image.shape,
+            ),
+        ),
+    )
+    return unified_payload, object_label_dense_array(unified_payload, dtype=np.int32)
+
+
 def _identify_cell_body_growth_regions_cellprofiler(
     image: np.ndarray,
     cell_body_payload: ObjectLabelValue,
@@ -256,18 +277,13 @@ def _identify_cell_body_growth_regions_cellprofiler(
 
     This body eligibility test does not define neurite repair support.
     """
-
-    *_, unified_payload = _raw_processing_leaf(identify_secondary_objects)(
-        _cellprofiler_foreground_image(image, bright_objects=bright_objects),
-        primary_labels=cell_body_payload,
-        **_ENGINE_DEFAULTS.secondary_kwargs(
-            adaptive_window_size=_cellprofiler_adaptive_window(
-                body_width_px,
-                image.shape,
-            ),
-        ),
+    _, labels = _propagate_secondary_cell_bodies(
+        image,
+        cell_body_payload,
+        body_width_px=body_width_px,
+        bright_objects=bright_objects,
     )
-    return object_label_dense_array(unified_payload, dtype=np.int32)
+    return labels
 
 
 def _propagate_neurite_owner_regions(

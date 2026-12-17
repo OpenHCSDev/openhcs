@@ -27,6 +27,7 @@ from polystore.streaming.identity import (
 )
 from polystore.streaming.receivers.napari import build_route_key
 from polystore.streaming_constants import StreamingDataType
+from python_introspect import project_dataclass
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
@@ -145,18 +146,14 @@ class NapariStreamLayerContext(
             route_key=layer_key,
             layer_route_state=layer_route_state,
         )
-        return NapariLayerRoute(
-            entries=self.entries,
-            layout=self.layout,
-            producer=self.producer,
+        return project_dataclass(
+            NapariLayerRoute,
+            self,
             route_key=layer_key,
             layer_title=layer_title,
             component_info=component_info,
             item_address=self.address.with_components(component_info),
             payload_layout_role=payload_layout_role,
-            image_metadata=self.image_metadata,
-            plane_component_domain=self.plane_component_domain,
-            display_config=self.display_config,
         )
 
 

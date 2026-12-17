@@ -35,6 +35,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_spatial_definiti
     manual_spatial_grid,
 )
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 
 
 class DefineGridCycleScope(str, Enum):
@@ -57,6 +58,11 @@ class DefineGridCycleScope(str, Enum):
         if normalized == "each":
             return cls.EACH_CYCLE
         return cls(normalized)
+
+    def execution_mode(self, default):
+        if self is DefineGridCycleScope.ONCE:
+            return FullStackExecution
+        return default
 
 
 @numpy(contract=Pure2DContract)
