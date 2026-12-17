@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
+import numpy.typing as npt
 from arraypipe.payload.runtime_image_values import ImagePayload
-
 
 
 def attach_source_image_provenance(
     source_name: str,
-    payload: Any,
-) -> Any:
+    payload: object,
+) -> ImagePayload:
     """Attach a derived source-image name onto one CellProfiler image payload."""
 
     image_payload = ImagePayload.of(payload)
@@ -24,16 +22,12 @@ def attach_source_image_provenance(
 
 
 def normalize_cellprofiler_image_payload(
-    payload: Any,
+    payload: object,
     *,
-    dtype: Any = np.float32,
+    dtype: npt.DTypeLike = np.float32,
     channel_index: int = 0,
-) -> Any:
-    """Return payload in native CellProfiler's float image intensity domain.
-
-    Every image entering CellProfiler semantics passes here, so a bare array
-    becomes a payload here.
-    """
+) -> ImagePayload:
+    """Return payload in native CellProfiler's float image intensity domain."""
 
     return ImagePayload.of(payload).normalize_intensity_payload(
         dtype=np.dtype(dtype), channel_index=channel_index,

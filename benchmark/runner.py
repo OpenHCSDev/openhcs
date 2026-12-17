@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Iterable, Mapping
 
 from benchmark.adapters.cellprofiler import (
     CellProfilerAdapter,
@@ -40,7 +40,7 @@ def benchmark_pipeline_params(
     dataset_spec: DatasetSpec,
     pipeline_name: str,
     acquired: AcquiredDataset,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """The named pipeline's parameters with the acquired dataset's context."""
     return {
         **get_pipeline_spec(pipeline_name).parameters,
@@ -152,7 +152,7 @@ def run_cellprofiler_cppipe_parity(
     dataset_id: str | None = None,
     pipeline_name: str | None = None,
     microscope_type: str | None = None,
-    pipeline_params: Mapping[str, Any] | None = None,
+    pipeline_params: Mapping[str, object] | None = None,
     output_root: Path | None = None,
     equivalence_reference_output_dir: Path | None = None,
     native_cellprofiler_output_dir: Path | None = None,
@@ -172,7 +172,7 @@ def run_cellprofiler_cppipe_parity(
     resolved_output_root = output_root or Path.cwd() / "benchmark_outputs"
     resolved_output_root.mkdir(parents=True, exist_ok=True)
 
-    base_params: dict[str, Any] = {
+    base_params: dict[str, object] = {
         **dict(pipeline_params or {}),
         "dataset_id": resolved_dataset_id,
         "cppipe_path": str(resolved_cppipe_path),

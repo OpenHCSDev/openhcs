@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -38,7 +38,7 @@ class StructuringElementSetting:
             )
 
     @classmethod
-    def from_cellprofiler_value(cls, value: Any) -> StructuringElementSetting:
+    def from_cellprofiler_value(cls, value: object) -> StructuringElementSetting:
         if isinstance(value, str):
             parts = tuple(part.strip() for part in value.split(","))
         elif isinstance(value, (list, tuple)):

@@ -3,9 +3,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
-
-
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily, setting_names
 from openhcs.interop.cellprofiler_setting_normalization import normalize_cellprofiler_setting_name
 
@@ -18,7 +15,7 @@ class ModuleSettingRowRecord:
     module_num: int
     setting_name: str
     normalized_setting_name: str
-    value: Any
+    value: object
 
 
 @dataclass(frozen=True)
@@ -44,7 +41,7 @@ class ModuleSettingCoverageStatus(Enum):
         cls,
         normalized_name: str,
         *,
-        unmapped_kwargs: Mapping[str, Any],
+        unmapped_kwargs: Mapping[str, object],
         ignored_setting_names: frozenset[str],
     ) -> ModuleSettingCoverageStatus:
         """Return the status of one setting row after binding."""
@@ -59,8 +56,8 @@ class ModuleSettingCoverageStatus(Enum):
 class BoundModuleSettings:
     """Typed module-setting translation result."""
 
-    kwargs: Mapping[str, Any]
-    unmapped_kwargs: Mapping[str, Any] = field(default_factory=dict)
+    kwargs: Mapping[str, object]
+    unmapped_kwargs: Mapping[str, object] = field(default_factory=dict)
     setting_coverage: tuple[ModuleSettingCoverageRecord, ...] = ()
 
     def __post_init__(self) -> None:
@@ -68,7 +65,7 @@ class BoundModuleSettings:
         object.__setattr__(self, "unmapped_kwargs", dict(self.unmapped_kwargs))
         object.__setattr__(self, "setting_coverage", tuple(self.setting_coverage))
 
-    def with_kwargs(self, kwargs: Mapping[str, Any]) -> BoundModuleSettings:
+    def with_kwargs(self, kwargs: Mapping[str, object]) -> BoundModuleSettings:
         """Return this binding with additional generated function kwargs."""
         return BoundModuleSettings(
             {**self.kwargs, **kwargs},
@@ -97,7 +94,7 @@ class BoundModuleSettings:
             self.setting_coverage,
         )
 
-    def with_replaced_kwargs(self, kwargs: Mapping[str, Any]) -> BoundModuleSettings:
+    def with_replaced_kwargs(self, kwargs: Mapping[str, object]) -> BoundModuleSettings:
         """Return this binding with the function kwargs replaced."""
         return BoundModuleSettings(
             kwargs,

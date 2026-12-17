@@ -6,7 +6,6 @@ import inspect
 from dataclasses import replace
 from types import UnionType
 from typing import (
-    Any,
     ClassVar,
     Union,
     get_args,
@@ -110,7 +109,7 @@ class CellProfilerModuleCallableABI:
         *,
         contract: CallableContract,
         source_bindings: StepSourceBindingsConfig,
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., object]:
         """Return the canonical raw callable selected for one parsed module."""
         del module, contract, source_bindings
         return cls.require_callable()

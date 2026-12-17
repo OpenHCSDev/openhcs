@@ -18,7 +18,7 @@ This version uses torbi for GPU-accelerated Viterbi decoding while maintaining
 the same API as the original CPU version.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -92,7 +92,7 @@ def trace_neurites_rrs_alva_torbi(
     threshold: float = 0.02,
     normalize_image: bool = False,
     percentile: float = 99.9,
-) -> Tuple[torch.Tensor, Dict[str, Any], List[np.ndarray]]:
+) -> Tuple[torch.Tensor, Dict[str, object], List[np.ndarray]]:
     """
     Trace neurites using the alvahmm RRS algorithm with torbi GPU acceleration.
 

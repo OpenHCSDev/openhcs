@@ -622,3 +622,35 @@ def test_r1_scan_deadline_reports_before_the_job_timeout():
     budget = re.search(r"--budget-seconds (\d+)", job["steps"][-1]["run"])
     assert budget is not None
     assert int(budget.group(1)) / 60 + 10 <= int(job["timeout-minutes"])
+
+
+def test_typing_any_is_banned_repo_wide():
+    from scripts.check_no_typing_any import BANNED_SYMBOL, scan_repository, scan_source
+
+    assert scan_repository(REPO) == ()
+
+    bad_import = f"from typing import {BANNED_SYMBOL} as Dynamic\ndef f(x: Dynamic) -> None:\n    pass\n"
+    assert len(scan_source(bad_import, Path("openhcs/sample.py"))) == 1
+
+    bad_attr = f"import typing\ndef f(x: typing.{BANNED_SYMBOL}) -> None:\n    pass\n"
+    assert len(scan_source(bad_attr, Path("openhcs/sample.py"))) == 1
+
+    bad_str_ann = f'def f(x: "list[{BANNED_SYMBOL}]") -> None:\n    pass\n'
+    assert len(scan_source(bad_str_ann, Path("openhcs/sample.py"))) == 1
+
+    clean_prose = f'"""{BANNED_SYMBOL} value documented in prose is allowed."""\ndef f(x: int) -> str:\n    return "{BANNED_SYMBOL}"\n'
+    assert scan_source(clean_prose, Path("openhcs/sample.py")) == ()
+
+    workflows = _workflows()
+    pr_steps = "\n".join(
+        step.get("run", "")
+        for job in workflows["pr-checks.yml"]["jobs"].values()
+        for step in job["steps"]
+    )
+    rg_steps = "\n".join(
+        step.get("run", "")
+        for job in workflows["refactor-guardrails.yml"]["jobs"].values()
+        for step in job["steps"]
+    )
+    assert "scripts/check_no_typing_any.py" in pr_steps
+    assert "scripts/check_no_typing_any.py" in rg_steps

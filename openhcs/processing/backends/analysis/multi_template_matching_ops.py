@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, fields, replace
 from enum import Enum, IntEnum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import MTM
 import cv2
@@ -96,7 +96,7 @@ class TemplateMatchCsvRow:
         )
 
 
-def _mtm_row_unpacker(result: TemplateMatchResult) -> List[Dict[str, Any]]:
+def _mtm_row_unpacker(result: TemplateMatchResult) -> List[Dict[str, object]]:
     """Expand one TemplateMatchResult into multiple CSV rows."""
     return [
         asdict(TemplateMatchCsvRow.from_match(result, index, match))
@@ -109,8 +109,8 @@ class TemplateMatchResult:
     """Results for a single slice template matching operation."""
 
     slice_index: int
-    matches: List[Dict[str, Any]]  # List of hits from MTM.matchTemplates
-    best_match: Optional[Dict[str, Any]]  # Best scoring match
+    matches: List[Dict[str, object]]  # List of hits from MTM.matchTemplates
+    best_match: Optional[Dict[str, object]]  # Best scoring match
     crop_bbox: Optional[Tuple[int, int, int, int]]  # (x, y, width, height) if cropped
     match_score: float
     num_matches: int
@@ -347,7 +347,7 @@ def _stack_with_padding(
 
 
 def _load_rotated_templates(
-    template_path: Any,
+    template_path: object,
     rotation_range: float,
     rotation_step: float,
 ) -> List[Tuple[str, np.ndarray]]:

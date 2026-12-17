@@ -7,7 +7,12 @@ from __future__ import annotations
 
 
 import logging
-from typing import Any, List, Optional
+from typing import List, Optional, Protocol, Self
+from arraybridge.libraries import DType
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
+
+_TorchTensorLike = BackendArray
 
 from arraybridge import MemoryType
 from arraypipe.memory import torch as torch_func
@@ -92,7 +97,7 @@ def sharpen(
     Returns:
         Sharpened 3D PyTorch tensor of shape (Z, Y, X)
     """
-    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+    def _cast_sharpened(result: _TorchTensorLike, dtype: DType) -> _TorchTensorLike:
         if dtype == torch.uint16:
             return torch.clamp(result, 0, 65535).to(torch.uint16)
         return result.to(dtype)
@@ -114,8 +119,8 @@ _MAX_ELEMENTS_FOR_QUANTILE = 10_000_000
 
 
 def _sampled_percentiles(
-    tensor: Any, low_percentile: float, high_percentile: float
-) -> tuple[Any, Any]:
+    tensor: _TorchTensorLike, low_percentile: float, high_percentile: float
+) -> tuple[_TorchTensorLike, _TorchTensorLike]:
     """Compute low/high quantiles, sampling when the tensor exceeds PyTorch's quantile limit."""
     values = tensor.float()
     total_elements = values.numel()
@@ -130,12 +135,12 @@ def _sampled_percentiles(
 
 
 def _torch_percentile_planes(
-    image: Any,
+    image: _TorchTensorLike,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
-) -> Any:
+) -> _TorchTensorLike:
     planes = [
         operations.stretch_percentile_range(
             image[z],
@@ -151,12 +156,12 @@ def _torch_percentile_planes(
 
 
 def _torch_percentile_stack(
-    stack: Any,
+    stack: _TorchTensorLike,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
-) -> Any:
+) -> _TorchTensorLike:
     return operations.stretch_percentile_range(
         stack,
         *_sampled_percentiles(stack, low_percentile, high_percentile),
@@ -313,7 +318,7 @@ def tophat(
     F = torch.nn.functional
     device = image.device
 
-    def _resize_2d(plane: Any, size: tuple[int, int]) -> Any:
+    def _resize_2d(plane: _TorchTensorLike, size: tuple[int, int]) -> _TorchTensorLike:
         return (
             F.interpolate(
                 plane.float().unsqueeze(0).unsqueeze(0),
@@ -325,20 +330,20 @@ def tophat(
             .squeeze(0)
         )
 
-    def _build_selem(radius: int) -> Any:
+    def _build_selem(radius: int) -> _TorchTensorLike:
         small_radius = max(1, radius)
         axis = torch.arange(2 * small_radius + 1, device=device) - small_radius
         grid_y, grid_x = torch.meshgrid(axis, axis, indexing="ij")
         return ((grid_x.pow(2) + grid_y.pow(2)) <= small_radius**2).float()
 
-    def _white_tophat(image_small: Any, small_selem: Any) -> Any:
+    def _white_tophat(image_small: _TorchTensorLike, small_selem: _TorchTensorLike) -> _TorchTensorLike:
         grid_size = small_selem.shape[0]
         pad_size = grid_size // 2
         selem_weights = small_selem.reshape(-1, 1, 1)
         patch_size = grid_size * grid_size
         new_h, new_w = image_small.shape
 
-        def masked_patches(plane: Any) -> Any:
+        def masked_patches(plane: _TorchTensorLike) -> _TorchTensorLike:
             padded = F.pad(
                 plane.unsqueeze(0).unsqueeze(0),
                 (pad_size, pad_size, pad_size, pad_size),

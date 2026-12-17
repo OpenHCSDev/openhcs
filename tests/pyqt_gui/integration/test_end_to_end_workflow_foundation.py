@@ -15,7 +15,7 @@ import os
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import pytest
 from zmqruntime import EndpointShutdownMode
@@ -94,7 +94,7 @@ class FieldModificationSpec:
     """Specification for field modification testing."""
 
     field_path: tuple[str, ...]
-    modification_value: Any
+    modification_value: object
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,7 @@ def create_test_scenarios() -> Dict[str, TestScenario]:
     """Declare GUI scenarios with the same typed configs used by production."""
 
     def materialization_config(
-        *, output_dir_suffix: str, sub_dir: str, partition_filter: Any, num_workers=None
+        *, output_dir_suffix: str, sub_dir: str, partition_filter: object, num_workers=None
     ) -> PipelineConfig:
         return PipelineConfig(
             num_workers=num_workers,
@@ -370,7 +370,7 @@ class ErrorDialogMonitor(QObject):
         except Exception as e:
             print(f"  Error in background monitor: {e}")
 
-    def _find_error_dialogs(self) -> List[Any]:
+    def _find_error_dialogs(self) -> List[object]:
         """Find error dialogs using unified detection logic."""
         error_dialogs = []
         try:
@@ -399,7 +399,7 @@ class ErrorDialogMonitor(QObject):
                         return True
         return False
 
-    def _close_error_dialogs(self, error_dialogs: List[Any]) -> List[str]:
+    def _close_error_dialogs(self, error_dialogs: List[object]) -> List[str]:
         """Close error dialogs and extract details."""
         error_details = []
         for dialog in error_dialogs:
@@ -583,7 +583,7 @@ def find_widget_with_retry(
     return None
 
 
-def collect_diagnostic_info() -> Dict[str, Any]:
+def collect_diagnostic_info() -> Dict[str, object]:
     """Collect diagnostic information about application state."""
     try:
         return {
@@ -789,7 +789,7 @@ class WidgetFinder:
         cls,
         root: ParameterFormManager,
         field_path: tuple[str, ...],
-    ) -> Any:
+    ) -> object:
         manager = cls.form_manager(root, field_path)
         field_name = field_path[-1]
         try:
@@ -816,7 +816,7 @@ class WidgetInteractor:
     """Unified widget interaction system."""
 
     @staticmethod
-    def set_widget_value(widget: Any, value: Any) -> None:
+    def set_widget_value(widget: object, value: object) -> None:
         """Set a value through the form system's widget protocol."""
         from pyqt_reactive.forms.widget_operations import WidgetOperations
 
@@ -974,7 +974,7 @@ class StepEditorValidator:
     """Unified step editor validation using mathematical simplification principles."""
 
     @staticmethod
-    def find_step_editor_window() -> Optional[Any]:
+    def find_step_editor_window() -> Optional[object]:
         """Find the visible declaration-owned step editor window."""
         from arraypipe.qt.windows.dual_editor_window import DualEditorWindow
 

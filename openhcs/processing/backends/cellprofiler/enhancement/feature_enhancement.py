@@ -282,7 +282,7 @@ class EnhanceOrSuppressFeaturesModule(CellProfilerModule):
             kwargs["dark_hole_radius_min"], kwargs["dark_hole_radius_max"] = hole_sizes
         feature_size = kwargs.pop("feature_size", None)
         if feature_size is not None:
-            kwargs["radius"] = feature_size / 2
+            kwargs["radius"] = float(str(feature_size)) / 2
         return BoundModuleSettings(
             kwargs,
             bound.unmapped_kwargs,

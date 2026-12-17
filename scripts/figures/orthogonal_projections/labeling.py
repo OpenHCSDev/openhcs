@@ -14,7 +14,7 @@ Invariants:
 """
 
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple, Any
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -41,7 +41,7 @@ class FigureLabeler:
         self,
         well_id: str,
         channel_names: Tuple[str, ...],
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[Dict[str, object]] = None,
     ) -> str:
         """
         Format figure title from template.
@@ -50,7 +50,7 @@ class FigureLabeler:
         - {well_id}: e.g., "R01C06"
         - {channel_names}: e.g., "HOECHST, Alexa 568"
         - {plate_name}: from metadata
-        - Any custom field from metadata dict
+        - object custom field from metadata dict
         """
         channel_str = ", ".join(channel_names) if channel_names else ""
 
@@ -76,7 +76,7 @@ class FigureLabeler:
             color=self.config.title_color,
         )
 
-    def add_panel_labels(self, axes: Dict[str, Any]) -> None:
+    def add_panel_labels(self, axes: Dict[str, object]) -> None:
         """Add labels to individual panels in composite."""
         if not self.config.panel_titles:
             return

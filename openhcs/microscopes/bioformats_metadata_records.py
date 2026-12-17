@@ -4,7 +4,7 @@ import dataclasses
 import filecmp
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Mapping
+from typing import ClassVar, Mapping
 
 from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from arraypipe.source.source_path_identity import absolute_source_path
@@ -82,10 +82,10 @@ class BioFormatsPackedRgbSeriesExclusion(
 
     diagnostic_type: ClassVar[str] = "bioformats_packed_rgb_series_exclusion"
 
-    def metadata_payload(self) -> Mapping[str, Any]:
+    def metadata_payload(self) -> Mapping[str, object]:
         """Serialize exact exclusion identity from declared fields."""
 
-        payload: dict[str, Any] = {"diagnostic_type": self.diagnostic_type}
+        payload: dict[str, object] = {"diagnostic_type": self.diagnostic_type}
         for f in dataclasses.fields(self):
             value = getattr(self, f.name)
             if isinstance(value, (list, tuple)) and value and isinstance(value[0], Path):

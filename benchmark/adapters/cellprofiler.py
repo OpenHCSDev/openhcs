@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from os import environ
 from pathlib import Path
-from typing import Any, ClassVar, Mapping
+from typing import ClassVar, Mapping
 from urllib.parse import quote
 
 from arraypipe.config.partition_filter import PartitionFilterProcessor
@@ -266,7 +266,7 @@ class CellProfilerRunRequest:
         *,
         dataset_path: Path,
         pipeline_name: str,
-        pipeline_params: Mapping[str, Any],
+        pipeline_params: Mapping[str, object],
         metrics: tuple[MetricCollector, ...],
         output_dir: Path,
         global_config: GlobalPipelineConfig,
@@ -328,7 +328,7 @@ class NativeCellProfilerInputDomain:
 
     cppipe_path: Path
     input_dir: Path
-    provenance: dict[str, Any]
+    provenance: dict[str, object]
     source_universe: NativeCellProfilerSelectedSourceUniverse
     file_list_path: Path | None = None
 
@@ -715,7 +715,7 @@ class NativeCellProfilerInputDomainStrategy(ABC, metaclass=AutoRegisterMeta):
 
     def accepts_reference_provenance(
         self,
-        provenance: Mapping[str, Any],
+        provenance: Mapping[str, object],
     ) -> bool:
         """Return whether provenance proves this exact input-domain strategy."""
         declared = provenance.get(
@@ -1117,8 +1117,8 @@ class CellProfilerAdapter(ToolAdapter):
         self,
         dataset_path: Path,
         pipeline_name: str,
-        pipeline_params: dict[str, Any],
-        metrics: list[Any],
+        pipeline_params: dict[str, object],
+        metrics: list[object],
         output_dir: Path,
     ) -> BenchmarkResult:
         """Execute a native CellProfiler pipeline headlessly."""
@@ -1213,7 +1213,7 @@ class CellProfilerAdapter(ToolAdapter):
 
         with phase_timing.phase(BenchmarkPhase.SNAPSHOT_OUTPUTS):
             snapshot = RuntimeOutputSnapshot.from_output_root(native_output_root)
-        provenance: dict[str, Any] = {
+        provenance: dict[str, object] = {
             "cellprofiler_version": self.version,
             "pipeline_source": "native_cppipe",
             "cppipe_path": str(source.path),
@@ -1255,7 +1255,7 @@ class CellProfilerAdapter(ToolAdapter):
 
     def _validated_metric_collectors(
         self,
-        metrics: list[Any],
+        metrics: list[object],
     ) -> tuple[MetricCollector, ...]:
         validated_metrics: list[MetricCollector] = []
         for metric in metrics:
@@ -1295,7 +1295,7 @@ def native_cellprofiler_reference_scope_slugs(
     *,
     dataset_path: Path,
     pipeline_name: str,
-    pipeline_params: Mapping[str, Any],
+    pipeline_params: Mapping[str, object],
     output_dir: Path,
     global_config: GlobalPipelineConfig,
 ) -> tuple[str, ...]:
@@ -1317,7 +1317,7 @@ def native_cellprofiler_reference_matches_scope(
     *,
     dataset_path: Path,
     pipeline_name: str,
-    pipeline_params: Mapping[str, Any],
+    pipeline_params: Mapping[str, object],
     output_dir: Path,
     global_config: GlobalPipelineConfig,
 ) -> bool:
@@ -1345,7 +1345,7 @@ def native_cellprofiler_output_root(request: CellProfilerRunRequest) -> Path:
     )
 
 
-def _optional_positive_int(value: Any, parameter_name: str) -> int | None:
+def _optional_positive_int(value: object, parameter_name: str) -> int | None:
     if value is None:
         return None
     resolved_value = int(value)
@@ -1524,7 +1524,7 @@ class NativeCellProfilerSemanticSnapshotReferenceCompletenessStrategy(
 
 def native_cellprofiler_reference_provenance(
     reference_output_dir: Path,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Load successful native-reference provenance, if present."""
     marker = Path(reference_output_dir) / NATIVE_CELLPROFILER_SUCCESS_MARKER
     if not marker.is_file():
@@ -1538,7 +1538,7 @@ def native_cellprofiler_reference_provenance(
 
 def _write_native_reference_success_marker(
     reference_output_dir: Path,
-    provenance: dict[str, Any],
+    provenance: dict[str, object],
 ) -> None:
     marker = reference_output_dir / NATIVE_CELLPROFILER_SUCCESS_MARKER
     marker.write_text(

@@ -1,6 +1,7 @@
 """Nominal measurement features authorities for CellProfiler modules."""
 
 from __future__ import annotations
+from typing import Protocol
 import re
 from enum import Enum, nonmember
 from string import Formatter
@@ -34,7 +35,6 @@ from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import lru_cache, partial
 from typing import (
-    Any,
     ClassVar,
     TypeVar,
 )
@@ -166,8 +166,8 @@ class CellProfilerMeasurementFeatureMarker(
     def matches_feature_key(
         cls,
         module_type: type[CellProfilerMeasurementFeatureOwner],
-        key: Any,
-        dialect: Any,
+        key: RuntimeMeasurementFeatureKey,
+        dialect: object,
     ) -> bool:
         """Return whether ``key`` is an object value feature owned by this marker."""
         del dialect
@@ -238,10 +238,15 @@ class ShapeDescriptorFeature(
     """Object shape-descriptor feature marker."""
 
 
+class _ModuleRegistryLike(Protocol):
+    def values(self) -> Iterable[type[CellProfilerMeasurementFeatureOwner]]: ...
+    def get(self, key: str, /) -> type[CellProfilerMeasurementFeatureOwner] | None: ...
+
+
 class CellProfilerMeasurementFeatureOwner(
     RuntimeMeasurementFeatureOwner,
 ):
-    __registry__: ClassVar[Any]
+    __registry__: ClassVar[_ModuleRegistryLike]
     measurement_feature_part_aliases: ClassVar[
         Mapping[tuple[str, ...], tuple[tuple[str, ...], ...]]
     ] = {}
@@ -418,8 +423,8 @@ class CellProfilerMeasurementFeatureOwner(
     @classmethod
     def measurement_feature_marker_types_for_key(
         cls,
-        key: Any,
-        dialect: Any,
+        key: RuntimeMeasurementFeatureKey,
+        dialect: object,
     ) -> tuple[type[RuntimeMeasurementFeatureSemanticMarker], ...]:
         """Return module-owned semantic marker authorities matching ``key``."""
 
@@ -536,15 +541,14 @@ class CellProfilerMeasurementFeatureOwner(
         # Tables retain their exact nominal feature owner. Check that owner
         # against the already-registered declaration instead of discovering
         # every CellProfiler backend module during a timed export step.
-        owners = tuple(
-            dict.fromkeys(
-                owner
-                for table in table_sequence
-                if (owner := table.measurement_feature_owner) is not None
-                and isinstance((owner_name := owner.module_name), str)
-                and dict.get(cls.__registry__, owner_name) is owner
-            )
-        )
+        matched_owners: list[type[CellProfilerMeasurementFeatureOwner]] = []
+        for table in table_sequence:
+            cand = table.measurement_feature_owner
+            if cand is not None and isinstance(cand.module_name, str):
+                reg_owner = cls.__registry__.get(cand.module_name)
+                if reg_owner is not None and reg_owner is cand and reg_owner not in matched_owners:
+                    matched_owners.append(reg_owner)
+        owners = tuple(matched_owners)
         return tuple(
             experiment_table
             for owner in owners

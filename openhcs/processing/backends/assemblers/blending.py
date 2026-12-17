@@ -1,12 +1,22 @@
 """Nominal image-tile blending and stack-assembly contract shared by backends."""
 
 from __future__ import annotations
+from collections.abc import Sequence
+from types import ModuleType
+from typing import TypeVar
+import numpy as np
+
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
+from openhcs.processing.backends.processors.image_stack_operations import XpNamespace
+
+_BlendArrayT = TypeVar('_BlendArrayT', np.ndarray, BackendArray)
 
 import logging
 from collections.abc import Callable, Iterable
 from enum import Enum
 from math import floor
-from typing import Any, TypeVar
+from typing import TypeVar
 
 from arraybridge import MemoryType, detect_memory_type
 
@@ -15,11 +25,11 @@ logger = logging.getLogger(__name__)
 BlendMasksT = TypeVar("BlendMasksT")
 
 
-def _identity(value: Any) -> Any:
+def _identity(value: BackendArray) -> BackendArray:
     return value
 
 
-def to_numpy(tensor: Any) -> Any:
+def to_numpy(tensor: BackendArray) -> BackendArray:
     """Convert any registered array backend value to a NumPy ndarray."""
     try:
         memory_type = MemoryType(detect_memory_type(tensor))
@@ -67,11 +77,11 @@ class TileBlendMethod(Enum):
 
 
 def overlapping_tile_pairs(
-    positions: Any,
+    positions: BackendArray,
     tile_shape: tuple[int, int],
     *,
-    xp: Any,
-    as_cpu: Callable[[Any], Any] = _identity,
+    xp: XpNamespace | ModuleType,
+    as_cpu: Callable[[BackendArray], BackendArray] = _identity,
 ) -> list[tuple[int, int, str, float]]:
     """Find all overlapping tile pairs with edge directions on ``xp``."""
     height, width = tile_shape
@@ -134,8 +144,8 @@ def _fixed_blend_masks(
     all_edge_overlaps: list[dict[str, float]],
     *,
     margin_ratio: float,
-    xp: Any,
-) -> Any:
+    xp: XpNamespace | ModuleType,
+) -> BackendArray:
     """Create batched fixed-margin blend masks using endpoint=False ramps."""
     height, width = tile_shape
     num_tiles = len(all_edge_overlaps)
@@ -168,8 +178,8 @@ def _dynamic_blend_masks(
     all_edge_overlaps: list[dict[str, float]],
     *,
     overlap_fraction: float,
-    xp: Any,
-) -> Any:
+    xp: XpNamespace | ModuleType,
+) -> BackendArray:
     """Create batched overlap-proportional blend masks using endpoint=False ramps."""
     height, width = tile_shape
     num_tiles = len(all_edge_overlaps)
@@ -196,18 +206,18 @@ def _dynamic_blend_masks(
 
 
 def assemble_tile_stack(
-    image_tiles: Any,
-    positions: Any,
+    image_tiles: _BlendArrayT,
+    positions: Sequence[tuple[float, float]] | np.ndarray | BackendArray,
     *,
-    xp: Any,
+    xp: XpNamespace | ModuleType,
     affine_sampler: Callable,
     backend_name: str,
     blend_method: TileBlendMethod = TileBlendMethod.FIXED,
     fixed_margin_ratio: float = 0.1,
     overlap_blend_fraction: float = 1.0,
-    as_cpu: Callable[[Any], Any] = _identity,
-    normalize_positions: Callable[[Any], Any] | None = None,
-) -> Any:
+    as_cpu: Callable[[BackendArray], BackendArray] = _identity,
+    normalize_positions: Callable[..., np.ndarray | BackendArray] | None = None,
+) -> _BlendArrayT:
     """Assemble overlapping 2D image tiles into one blended canvas on ``xp``."""
     if not isinstance(image_tiles, xp.ndarray) or image_tiles.ndim != 3:
         shape = image_tiles.shape if isinstance(image_tiles, xp.ndarray) else None

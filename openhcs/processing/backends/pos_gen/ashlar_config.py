@@ -1,11 +1,14 @@
 """Shared request records and execution helpers for Ashlar position generation."""
 
 from __future__ import annotations
+from typing import Generic, TypeVar
+
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, List, Tuple
+from typing import List, Tuple
 
 import numpy as np
 
@@ -23,10 +26,10 @@ def build_ashlar_position_entry(
     name: str,
     module_name: str,
     backend_label: str,
-    memory_decorator: Callable[..., Any],
-    align_fn: Callable[[AshlarPositionRequest], Tuple[Any, List[Tuple[float, float]]]],
+    memory_decorator: Callable[..., object],
+    align_fn: Callable[[AshlarPositionRequest], Tuple[object, List[Tuple[float, float]]]],
     log_start_from_verbose: bool = False,
-) -> Callable[..., Tuple[Any, List[Tuple[float, float]]]]:
+) -> Callable[..., Tuple[object, List[Tuple[float, float]]]]:
     """Build one decorated Ashlar tile-position entry point for CPU or GPU."""
 
     def _compute_tile_positions(
@@ -99,11 +102,14 @@ class AshlarAlignmentConfig:
     window_size_factor: float = 0.15
 
 
+_AshlarArrayT = TypeVar('_AshlarArrayT', np.ndarray, BackendArray)
+
+
 @dataclass(frozen=True, slots=True)
-class AshlarPositionRequest:
+class AshlarPositionRequest(Generic[_AshlarArrayT]):
     """Public Ashlar position-generation request normalized for implementation."""
 
-    image_stack: Any
+    image_stack: _AshlarArrayT
     grid_dimensions: Tuple[int, int]
     overlap_ratio: float
     alignment: AshlarAlignmentConfig
@@ -112,7 +118,7 @@ class AshlarPositionRequest:
     def from_parameters(
         cls,
         *,
-        image_stack: Any,
+        image_stack: _AshlarArrayT,
         grid_dimensions: Tuple[int, int],
         overlap_ratio: float,
         pixel_size: float = 1.0,
@@ -127,7 +133,7 @@ class AshlarPositionRequest:
         min_permutation_samples: int = 10,
         max_permutation_tries: int = 100,
         window_size_factor: float = 0.15,
-    ) -> AshlarPositionRequest:
+    ) -> AshlarPositionRequest[_AshlarArrayT]:
         """Build a position request and its nested alignment config from backend options."""
         return cls(
             image_stack=image_stack,
@@ -151,12 +157,12 @@ class AshlarPositionRequest:
 
 
 def calculate_initial_positions(
-    image_stack: Any,
+    image_stack: _AshlarArrayT,
     grid_dims: Tuple[int, int],
     overlap_ratio: float,
     *,
-    array_factory: Callable[[list[list[float]]], Any] | None = None,
-) -> Any:
+    array_factory: Callable[[list[list[float]]], object] | None = None,
+) -> object:
     """Calculate initial grid positions in ``(y, x)`` coordinates from overlap ratio."""
     _, grid_cols = grid_dims
     tile_height, tile_width = image_stack.shape[1:3]
@@ -174,7 +180,7 @@ def calculate_initial_positions(
 
 
 def fallback_grid_positions(
-    image_stack: Any,
+    image_stack: _AshlarArrayT,
     grid_dims: Tuple[int, int],
     overlap_ratio: float,
 ) -> List[Tuple[float, float]]:
@@ -192,9 +198,9 @@ def fallback_grid_positions(
 
 
 def convert_ashlar_positions_to_openhcs(
-    ashlar_positions: Any,
+    ashlar_positions: object,
     *,
-    to_numpy: Callable[[Any], Any] | None = None,
+    to_numpy: Callable[[object], object] | None = None,
 ) -> List[Tuple[float, float]]:
     """Convert Ashlar ``(y, x)`` coordinates to OpenHCS ``(x, y)`` tuples."""
     if to_numpy is not None:
@@ -209,9 +215,9 @@ def run_ashlar_position_request(
     request: AshlarPositionRequest,
     *,
     backend_label: str,
-    align_fn: Callable[[AshlarPositionRequest], Tuple[Any, List[Tuple[float, float]]]],
+    align_fn: Callable[[AshlarPositionRequest], Tuple[object, List[Tuple[float, float]]]],
     log_start: bool = True,
-) -> Tuple[Any, List[Tuple[float, float]]]:
+) -> Tuple[object, List[Tuple[float, float]]]:
     """Run one Ashlar backend alignment with shared logging and grid fallback."""
     grid_rows, grid_cols = request.grid_dimensions
     if log_start:

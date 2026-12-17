@@ -39,7 +39,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+
 
 import openhcs  # noqa: F401  # Activate recorded source dependencies before externals.
 
@@ -119,7 +119,7 @@ class CompiledPresentationContract:
 
 def compiled_presentation_contract(
     definition: MasterDemoDefinition,
-    plan: Mapping[str, Any],
+    plan: Mapping[str, object],
 ) -> CompiledPresentationContract:
     """Validate one content-owner target against its exact compiled plan."""
 
@@ -208,9 +208,9 @@ def compiled_presentation_contract(
 
 
 def declared_visual_layer(
-    state: Mapping[str, Any],
+    state: Mapping[str, object],
     identity: StreamProducerIdentity,
-) -> Mapping[str, Any]:
+) -> Mapping[str, object]:
     """Return the sole mounted layer for one exact compiled producer identity."""
 
     if state.get("observed") is not True:
@@ -218,7 +218,7 @@ def declared_visual_layer(
     layers = state.get(ViewerControlField.LAYERS.value)
     if not isinstance(layers, list):
         raise MasterDemoFailure("Napari final-result state has no layer list.")
-    candidates: list[Mapping[str, Any]] = []
+    candidates: list[Mapping[str, object]] = []
     for layer in layers:
         if (
             not isinstance(layer, Mapping)
@@ -260,7 +260,7 @@ class FinalResultPresentation:
     @classmethod
     def from_viewer_state(
         cls,
-        state: Mapping[str, Any],
+        state: Mapping[str, object],
         contract: CompiledPresentationContract,
     ) -> FinalResultPresentation:
         """Resolve the exact declaration-owned producer from viewer state."""
@@ -304,8 +304,8 @@ class MeasurementPresentation:
     measurement_names: tuple[str, ...]
     row_count: int
     populated_preview_count: int
-    previews: tuple[dict[str, Any], ...]
-    human_results_table: dict[str, Any]
+    previews: tuple[dict[str, object], ...]
+    human_results_table: dict[str, object]
 
 
 @dataclass(frozen=True, slots=True)
@@ -328,8 +328,8 @@ class DemoExecutionResult:
     measurement_names: tuple[str, ...] = ()
     measurement_row_count: int = 0
     measurement_preview_count: int = 0
-    measurement_previews: tuple[dict[str, Any], ...] = ()
-    human_results_table: dict[str, Any] | None = None
+    measurement_previews: tuple[dict[str, object], ...] = ()
+    human_results_table: dict[str, object] | None = None
     failed_stage: str | None = None
     error: str | None = None
 
@@ -339,7 +339,7 @@ class MasterDemoReport:
     elapsed_seconds: float
     results: tuple[DemoExecutionResult, ...]
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, object]:
         return {
             "schema_version": "openhcs.master_multi_plate_demo.v1",
             "elapsed_seconds": self.elapsed_seconds,
@@ -800,10 +800,10 @@ class McpMasterDemoOperations(MasterDemoOperations):
 
     @staticmethod
     def _first_payload(
-        response: Mapping[str, Any],
+        response: Mapping[str, object],
         *,
         tool_name: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         results = response.get("results")
         if not isinstance(results, list):
             raise MasterDemoFailure("MCP command returned no result list.")
@@ -829,7 +829,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
         argv: Sequence[str],
         *,
         timeout_seconds: float,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         started = time.perf_counter()
         execution = self.client.execute(argv, timeout_seconds=timeout_seconds)
         evidence = {
@@ -879,7 +879,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
         *,
         timeout_seconds: float,
         retry_window_seconds: float = 15.0,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         """Retry a declared read-only projection without replaying mutation."""
 
         deadline = time.monotonic() + retry_window_seconds
@@ -1046,7 +1046,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
         *,
         expected_outcome: str,
         timeout_seconds: float,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         """Wait through the public operation-progress owner."""
 
         status = self._first_payload(
@@ -1085,7 +1085,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
             )
         return status
 
-    def _plate_manager_state(self, selection_mode: str) -> dict[str, Any]:
+    def _plate_manager_state(self, selection_mode: str) -> dict[str, object]:
         response = self._execute_read_only(
             f"plate_manager_state_{selection_mode}",
             (
@@ -1162,7 +1162,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
         item: ScheduledDemo,
         *,
         route_key: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         route_args: tuple[str, ...] = ()
         if route_key is not None:
             route_args = ("--route-key", route_key)
@@ -1556,7 +1556,7 @@ class McpMasterDemoOperations(MasterDemoOperations):
 
 def dry_run_manifest(
     schedule: Sequence[ScheduledDemo], session_root: Path
-) -> dict[str, Any]:
+) -> dict[str, object]:
     source_path = session_root / "master_plate_manager.py"
     source_path.parent.mkdir(parents=True, exist_ok=True)
     source_path.write_text(render_master_document(schedule), encoding="utf-8")
@@ -1578,7 +1578,7 @@ def dry_run_manifest(
     }
 
 
-def _write_json(path: Path, value: Mapping[str, Any]) -> None:
+def _write_json(path: Path, value: Mapping[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(value, indent=2, sort_keys=True, default=str) + "\n",

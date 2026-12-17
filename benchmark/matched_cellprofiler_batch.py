@@ -59,7 +59,7 @@ from dataclasses import asdict, replace
 from functools import partial
 from multiprocessing import get_context
 from pathlib import Path
-from typing import Any
+
 
 import arraypipe
 import openhcs
@@ -682,7 +682,7 @@ def _validate_native_shard_reports(
 
 
 def _concurrent_timing(
-    reports: tuple[dict[str, Any], ...], repetition: int
+    reports: tuple[dict[str, object], ...], repetition: int
 ) -> dict[str, float | int]:
     """Derive simultaneous makespans from the original additive report clocks."""
     observations = tuple(
@@ -1636,9 +1636,9 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
             "Native sharded batches overlap and match whole-batch outputs.", flush=True
         )
     axis_events: list[ProgressEvent] = []
-    progress_events: list[dict[str, Any]] = []
+    progress_events: list[dict[str, object]] = []
 
-    def capture_progress_event(event: Mapping[str, Any]) -> None:
+    def capture_progress_event(event: Mapping[str, object]) -> None:
         progress_events.append(dict(event))
         if event["phase"] in (
             AxisStartedProgressPhase.name,
@@ -2059,7 +2059,7 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
             + (
                 " Candidate-only execution uses observed repeated-source native outputs "
                 "at their original cardinality; separate projection inputs do not "
-                "claim newly observed native executions. Any declared timing model "
+                "claim newly observed native executions. object declared timing model "
                 "is separate from the unchanged native observations."
                 if args.candidate_only
                 else " Native execution timings are observed."

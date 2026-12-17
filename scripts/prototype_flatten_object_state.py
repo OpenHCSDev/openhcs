@@ -10,7 +10,7 @@ Tests core concepts:
 
 import dataclasses
 from dataclasses import dataclass, fields, is_dataclass
-from typing import Any, Dict, Optional, Set
+from typing import Dict, Optional, Set
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -58,7 +58,7 @@ class FunctionStep:
 
     name: str = "step"
     step_partition_filter_config: Optional[StepPartitionFilterConfig] = None
-    processing_config: Optional[Any] = None
+    processing_config: Optional[object] = None
 
 
 # ========== Prototype Flat ObjectState ==========
@@ -67,17 +67,17 @@ class FunctionStep:
 class FlatObjectState:
     """Prototype of flat ObjectState with dotted paths."""
 
-    def __init__(self, object_instance: Any):
+    def __init__(self, object_instance: object):
         self.object_instance = object_instance
-        self.parameters: Dict[str, Any] = {}
+        self.parameters: Dict[str, object] = {}
         self._path_to_type: Dict[str, type] = {}
         self._invalid_fields: Set[str] = set()
-        self._cached_object: Optional[Any] = None
+        self._cached_object: Optional[object] = None
 
         # Extract all parameters flat
         self._extract_all_parameters_flat(object_instance, prefix="")
 
-    def _extract_all_parameters_flat(self, obj: Any, prefix: str) -> None:
+    def _extract_all_parameters_flat(self, obj: object, prefix: str) -> None:
         """Recursively extract parameters into flat dict with dotted paths.
 
         Args:
@@ -122,7 +122,7 @@ class FlatObjectState:
                     f"  Extracted: {dotted_path} = {current_value} (container={obj_type.__name__})"
                 )
 
-    def _get_nested_dataclass_type(self, field_type: Any) -> Optional[type]:
+    def _get_nested_dataclass_type(self, field_type: object) -> Optional[type]:
         """Check if field_type is a dataclass (handles Optional[T])."""
         # Handle Optional[T]
         if hasattr(field_type, "__origin__"):
@@ -142,7 +142,7 @@ class FlatObjectState:
 
         return None
 
-    def to_object(self) -> Any:
+    def to_object(self) -> object:
         """Reconstruct full nested dataclass from flat parameters.
 
         BOUNDARY METHOD - only call at save/execute/serialize boundaries.
@@ -155,7 +155,7 @@ class FlatObjectState:
         self._cached_object = self._reconstruct_from_prefix("")
         return self._cached_object
 
-    def _reconstruct_from_prefix(self, prefix: str) -> Any:
+    def _reconstruct_from_prefix(self, prefix: str) -> object:
         """Recursively reconstruct dataclass from flat parameters.
 
         Args:
@@ -209,7 +209,7 @@ class FlatObjectState:
         )
         return obj_type(**filtered_fields)
 
-    def update_parameter(self, dotted_path: str, value: Any) -> None:
+    def update_parameter(self, dotted_path: str, value: object) -> None:
         """Update a parameter value.
 
         Args:

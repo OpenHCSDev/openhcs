@@ -13,7 +13,7 @@ from contextlib import ExitStack
 from dataclasses import asdict, dataclass, replace
 from enum import Enum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import psutil
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
@@ -822,7 +822,7 @@ class WellThroughputPresentationReport:
                 1,
                 height_ratios=[row_spec[2] for row_spec in axis_row_specs],
             )
-            axes_by_panel: list[list[Any]] = [[] for _panel in panels]
+            axes_by_panel: list[list[object]] = [[] for _panel in panels]
             for row_index_, (panel_index, _band_index, _ratio) in enumerate(
                 axis_row_specs
             ):
@@ -1607,7 +1607,7 @@ class WorkerLaneEventPhase(str, Enum):
     AXIS_COMPLETED = "axis_completed"
 
     @classmethod
-    def from_event(cls, event: dict[str, Any]) -> "WorkerLaneEventPhase | None":
+    def from_event(cls, event: dict[str, object]) -> "WorkerLaneEventPhase | None":
         raw_phase = event.get("phase")
         if raw_phase is None:
             return None
@@ -1616,7 +1616,7 @@ class WorkerLaneEventPhase(str, Enum):
         except ValueError:
             return None
 
-    def apply_to_lane(self, lane: dict[str, Any], timestamp: float) -> None:
+    def apply_to_lane(self, lane: dict[str, object], timestamp: float) -> None:
         """Apply this phase to one worker-lane aggregation row."""
         if self is WorkerLaneEventPhase.AXIS_STARTED:
             if lane["started_at"] == "" or timestamp < float(lane["started_at"]):
@@ -1630,7 +1630,7 @@ class WorkerLaneEventPhase(str, Enum):
 
 
 def _require_declared_worker_observation(
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
     *,
     execution_id: str,
     mode: WellThroughputMode,
@@ -1860,7 +1860,7 @@ def _benchmark_implementation_sha256() -> str:
 def well_throughput_run_input_sha256(
     manifest_path: Path,
     *,
-    cases: Sequence[Any],
+    cases: Sequence[object],
     modes: Sequence[WellThroughputMode],
     start_method: MultiprocessingStartMethod,
     native_baselines: Mapping[str, NativeCellProfilerExecutionBaseline],
@@ -2191,7 +2191,7 @@ def run_prepared_well_throughput(
             runtime_observation_export_scope=ExportRuntimeOutcomes,
         )
     )
-    progress_events: list[dict[str, Any]] = []
+    progress_events: list[dict[str, object]] = []
     if timing_observer is None:
         timing_observer = _ZMQProgressTimingObserver()
     timing_observer.on_event = lambda event: progress_events.append(dict(event))
@@ -3323,7 +3323,7 @@ def _write_progress_diagnostics(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     output_root.mkdir(parents=True, exist_ok=True)
     _write_progress_events_csv(
@@ -3355,7 +3355,7 @@ def _write_progress_events_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     fieldnames = (
         "case_name",
@@ -3401,9 +3401,9 @@ def _write_worker_lane_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
-    lanes: dict[str, dict[str, Any]] = {}
+    lanes: dict[str, dict[str, object]] = {}
     for event in events:
         worker_slot = event.get("worker_slot")
         if not worker_slot:
@@ -3456,10 +3456,10 @@ def _write_step_timings_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     started: dict[tuple[str, str, str], float] = {}
-    rows: list[dict[str, Any]] = []
+    rows: list[dict[str, object]] = []
     for event in events:
         phase = event.get("phase")
         if phase not in {"step_started", "step_completed"}:

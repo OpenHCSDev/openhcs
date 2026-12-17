@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Mapping
 
 import numpy as np
 from arraypipe.dataset_sources.plane_stores import (
@@ -152,37 +152,37 @@ class ImageFileStoreAdapter(SourcePlaneStoreAdapter):
 
 def _metadata_from_mapping(
     root: Path,
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
 ) -> BioFormatsStoreMetadata:
     raw_dataset_id = payload.get("dataset_id")
     plates = tuple(
         BioFormatsPlate(
-            plate_id=str(plate["plate_id"]),
+            plate_id=str(pm["plate_id"]),
             name=(
                 None
-                if "name" not in plate or plate["name"] is None
-                else str(plate["name"])
+                if "name" not in pm or pm["name"] is None
+                else str(pm["name"])
             ),
             wells=tuple(
                 BioFormatsWell(
-                    well_id=str(well["well_id"]),
-                    row=int(well["row"]),
-                    column=int(well["column"]),
+                    well_id=str(wm["well_id"]),
+                    row=_manifest_int(wm, "row"),
+                    column=_manifest_int(wm, "column"),
                     samples=tuple(
                         BioFormatsWellSample(
-                            sample_id=str(sample["sample_id"]),
-                            image_id=str(sample["image_id"]),
-                            index=int(sample["index"]),
+                            sample_id=str(sm["sample_id"]),
+                            image_id=str(sm["image_id"]),
+                            index=_manifest_int(sm, "index"),
                         )
-                        for sample in well["samples"]
+                        for sm in (_manifest_map(s_raw, "sample") for s_raw in _manifest_seq(wm, "samples"))
                     ),
                 )
-                for well in plate["wells"]
+                for wm in (_manifest_map(w_raw, "well") for w_raw in _manifest_seq(pm, "wells"))
             ),
         )
-        for plate in payload["plates"]
+        for pm in (_manifest_map(p_raw, "plate") for p_raw in _manifest_seq(payload, "plates"))
     )
-    images = tuple(_image_from_mapping(root, image) for image in payload["images"])
+    images = tuple(_image_from_mapping(root, _manifest_map(image, "image")) for image in _manifest_seq(payload, "images"))
     return BioFormatsStoreMetadata(
         root=root,
         plates=plates,
@@ -191,17 +191,44 @@ def _metadata_from_mapping(
     )
 
 
+
+def _manifest_seq(mapping: Mapping[str, object], key: str) -> tuple[object, ...]:
+    val = mapping[key]
+    if not isinstance(val, (list, tuple)):
+        raise TypeError(f"Expected sequence for Bio-Formats manifest key {key!r}")
+    return tuple(val)
+
+
+def _manifest_map(val: object, label: str = "entry") -> Mapping[str, object]:
+    if not isinstance(val, Mapping):
+        raise TypeError(f"Expected mapping for Bio-Formats manifest {label}")
+    return val
+
+
+def _manifest_int(mapping: Mapping[str, object], key: str) -> int:
+    val = mapping[key]
+    if not isinstance(val, (int, float, str)):
+        raise TypeError(f"Expected integer-convertible value for {key!r}")
+    return int(val)
+
+
+def _manifest_float(mapping: Mapping[str, object], key: str) -> float:
+    val = mapping[key]
+    if not isinstance(val, (int, float, str)):
+        raise TypeError(f"Expected float-convertible value for {key!r}")
+    return float(val)
+
+
 def _image_from_mapping(
     root: Path,
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
 ) -> BioFormatsImage:
     source_path_raw = payload["source_path"]
     source_path = _absolute_path(root, str(source_path_raw))
-    source_file_values = payload.get("source_files")
-    if source_file_values is None:
-        source_file_values = (source_path_raw,)
-    pixels = payload["pixels"]
-    pixel_size = float(payload["pixel_size"])
+    raw_sf = payload.get("source_files")
+    source_file_values: tuple[object, ...] = (source_path_raw,) if raw_sf is None else tuple(raw_sf) if isinstance(raw_sf, (list, tuple)) else (raw_sf,)
+    pixels = _manifest_map(payload["pixels"], "pixels")
+    pixel_size = _manifest_float(payload, "pixel_size")
     image_name = payload.get("image_name")
     reader = payload.get("reader")
     return BioFormatsImage(
@@ -211,25 +238,25 @@ def _image_from_mapping(
         source_files=tuple(
             _absolute_path(root, str(value)) for value in source_file_values
         ),
-        series_index=int(payload["series_index"]),
+        series_index=_manifest_int(payload, "series_index"),
         reader=str(reader if reader is not None else "bioformats"),
         channel_names=tuple(
             None if value is None else str(value)
-            for value in payload["channel_names"]
+            for value in _manifest_seq(payload, "channel_names")
         ),
         source_voxel_spacing=SourceVoxelSpacing((pixel_size, pixel_size)),
         pixels=BioFormatsPixels(
-            size_c=int(pixels["size_c"]),
-            size_z=int(pixels["size_z"]),
-            size_t=int(pixels["size_t"]),
+            size_c=_manifest_int(pixels, "size_c"),
+            size_z=_manifest_int(pixels, "size_z"),
+            size_t=_manifest_int(pixels, "size_t"),
             planes=tuple(
                 BioFormatsPlane(
-                    c=int(plane["c"]),
-                    z=int(plane["z"]),
-                    t=int(plane["t"]),
-                    index=int(plane["index"]),
+                    c=_manifest_int(pm, "c"),
+                    z=_manifest_int(pm, "z"),
+                    t=_manifest_int(pm, "t"),
+                    index=_manifest_int(pm, "index"),
                 )
-                for plane in pixels["planes"]
+                for pm in (_manifest_map(p_raw, "plane") for p_raw in _manifest_seq(pixels, "planes"))
             ),
         ),
     )

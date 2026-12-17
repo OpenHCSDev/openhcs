@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from enum import Enum
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 from arraypipe.util.lazy_gpu_imports import torch
@@ -27,11 +29,43 @@ TensorT = TypeVar("TensorT")
 ParamT = TypeVar("ParamT")
 BlurOperatorT = TypeVar("BlurOperatorT")
 
-nnModule: Any = create_placeholder_class(
+_PlaceholderModule = create_placeholder_class(
     "Module",
     base_class=nn.Module if nn else None,
     required_library="PyTorch",
 )
+
+
+class _TorchModuleMeta(type):
+    def __new__(
+        mcls,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, object],
+    ) -> type:
+        if not bases:
+            return super().__new__(mcls, name, bases, namespace)
+        runtime_bases = tuple(
+            _PlaceholderModule if base is nnModule else base for base in bases
+        )
+        return type(_PlaceholderModule)(name, runtime_bases, namespace)
+
+
+class nnModule(metaclass=_TorchModuleMeta):
+    def parameters(self) -> tuple[BackendArray, ...]:
+        raise NotImplementedError
+
+    def train(self, mode: bool = True) -> nnModule:
+        raise NotImplementedError
+
+    def eval(self) -> nnModule:
+        raise NotImplementedError
+
+    def to(self, device: object) -> nnModule:
+        raise NotImplementedError
+
+    def __call__(self, *args: BackendArray) -> BackendArray:
+        raise NotImplementedError
 
 
 class DeconvolutionBlurOperator(ABC, Generic[TensorT, ParamT]):
@@ -153,7 +187,7 @@ def _extract_random_patches_nd_torch(
     return patches
 
 
-class _LearnedBlurOperator(DeconvolutionBlurOperator[Any, Any]):
+class _LearnedBlurOperator(DeconvolutionBlurOperator[BackendArray, BackendArray]):
     def __init__(self, conv_cls, *, spatial_ndim: int, kernel_size: int, device) -> None:
         self._module = _LearnedBlurModule(
             conv_cls, spatial_ndim=spatial_ndim, kernel_size=kernel_size
@@ -169,7 +203,7 @@ class _LearnedBlurOperator(DeconvolutionBlurOperator[Any, Any]):
         return self._module(tensor)
 
 
-class _FftBlurOperator(DeconvolutionBlurOperator[Any, Any]):
+class _FftBlurOperator(DeconvolutionBlurOperator[BackendArray, BackendArray]):
     def __init__(
         self,
         *,
@@ -184,7 +218,7 @@ class _FftBlurOperator(DeconvolutionBlurOperator[Any, Any]):
         return _blur_fft_nd_torch(tensor, self._kernel, self._device)
 
 
-class _GaussianBlurOperator(DeconvolutionBlurOperator[Any, Any]):
+class _GaussianBlurOperator(DeconvolutionBlurOperator[BackendArray, BackendArray]):
     def __init__(
         self,
         conv_fn,

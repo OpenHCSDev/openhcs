@@ -14,10 +14,129 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
-from arraybridge.libraries import ArrayLibrary
+import numpy.typing as npt
+from typing import cast
+from collections.abc import Iterator
+from typing import Protocol, Self, TypeVar
+from arraybridge.libraries import ArrayLibrary, DType
+
+
+class BackendArray(Protocol):
+    """Structural array contract satisfied by NumPy, CuPy, Torch, JAX, TF, and clEsperanto arrays."""
+
+    @property
+    def shape(self) -> tuple[int, ...]: ...
+    @property
+    def ndim(self) -> int: ...
+    @property
+    def dtype(self) -> np.dtype: ...
+    def __len__(self) -> int: ...
+    def __iter__(self) -> Iterator[Self]: ...
+    def __getitem__(self, key: object, /) -> Self: ...
+    def __setitem__(self, key: object, value: object, /) -> None: ...
+    def __add__(self, other: object, /) -> Self: ...
+    def __radd__(self, other: object, /) -> Self: ...
+    def __sub__(self, other: object, /) -> Self: ...
+    def __rsub__(self, other: object, /) -> Self: ...
+    def __mul__(self, other: object, /) -> Self: ...
+    def __rmul__(self, other: object, /) -> Self: ...
+    def __truediv__(self, other: object, /) -> Self: ...
+    def __rtruediv__(self, other: object, /) -> Self: ...
+    def __neg__(self) -> Self: ...
+    def __gt__(self, other: object, /) -> Self: ...
+    def __ge__(self, other: object, /) -> Self: ...
+    def __lt__(self, other: object, /) -> Self: ...
+    def __le__(self, other: object, /) -> Self: ...
+    def __and__(self, other: object, /) -> Self: ...
+    def __or__(self, other: object, /) -> Self: ...
+    def __invert__(self) -> Self: ...
+    def __int__(self) -> int: ...
+    def __float__(self) -> float: ...
+    def astype(self, dtype: object, /, *, copy: bool = ...) -> Self: ...
+    def reshape(self, *shape: object) -> Self: ...
+    def flatten(self) -> Self: ...
+    def copy(self) -> Self: ...
+    def max(self, *args: object, **kwargs: object) -> Self: ...
+    def min(self, *args: object, **kwargs: object) -> Self: ...
+    def mean(self, *args: object, **kwargs: object) -> Self: ...
+    def sum(self, *args: object, **kwargs: object) -> Self: ...
+    def all(self, *args: object, **kwargs: object) -> Self: ...
+    def any(self, *args: object, **kwargs: object) -> Self: ...
+    def clamp(self, min: object = ..., max: object = ...) -> Self: ...
+    def float(self) -> Self: ...
+    def to(self, *args: object, **kwargs: object) -> Self: ...
+    @property
+    def device(self) -> object: ...
+    def numel(self) -> int: ...
+    def unsqueeze(self, dim: int) -> Self: ...
+    def squeeze(self, *dims: int) -> Self: ...
+
+
+class _ProjectionMethodLike(Protocol):
+    @property
+    def value(self) -> str: ...
+
+
+class _XpLinalg(Protocol):
+    def norm(self, x: object, *args: object, **kwargs: object) -> float: ...
+
+
+class _XpIinfo(Protocol):
+    max: int
+    min: int
+
+
+class XpNamespace(Protocol):
+    """NumPy/CuPy-compatible array module namespace."""
+
+    newaxis: None
+    ndarray: type
+    integer: object
+    floating: object
+    uint8: DType
+    uint16: DType
+    int32: DType
+    float32: DType
+    float64: DType
+    linalg: _XpLinalg
+    @property
+    def ogrid(self) -> object: ...
+    def ones(self, shape: object, dtype: DType = ...) -> BackendArray: ...
+    def zeros(self, shape: object, dtype: DType = ...) -> BackendArray: ...
+    def zeros_like(self, a: object, dtype: DType = ...) -> BackendArray: ...
+    def ones_like(self, a: object, dtype: DType = ...) -> BackendArray: ...
+    def full(self, shape: object, fill_value: object, dtype: DType = ...) -> BackendArray: ...
+    def asarray(self, a: object, dtype: DType = ...) -> BackendArray: ...
+    def array(self, a: object, dtype: DType = ..., copy: bool = ...) -> BackendArray: ...
+    def stack(self, arrays: object, axis: int = ...) -> BackendArray: ...
+    def concatenate(self, arrays: object, axis: int = ...) -> BackendArray: ...
+    def clip(self, a: object, a_min: object, a_max: object) -> BackendArray: ...
+    def maximum(self, x1: object, x2: object) -> BackendArray: ...
+    def minimum(self, x1: object, x2: object) -> BackendArray: ...
+    def where(self, condition: object, x: object = ..., y: object = ...) -> BackendArray: ...
+    def linspace(self, start: float, stop: float, num: int, endpoint: bool = ..., dtype: DType = ...) -> BackendArray: ...
+    def empty(self, shape: object, dtype: DType = ...) -> BackendArray: ...
+    def isfinite(self, x: object) -> BackendArray: ...
+    def issubdtype(self, arg1: object, arg2: object) -> bool: ...
+    def iinfo(self, dtype: DType) -> _XpIinfo: ...
+    def rint(self, x: object) -> BackendArray: ...
+    def sign(self, x: object) -> BackendArray: ...
+    def arange(self, *args: object, **kwargs: object) -> BackendArray: ...
+    def floor(self, x: object) -> BackendArray: ...
+    def ceil(self, x: object) -> BackendArray: ...
+    def round(self, x: object) -> BackendArray: ...
+    def abs(self, x: object) -> BackendArray: ...
+    def sqrt(self, x: object) -> BackendArray: ...
+    def sum(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray: ...
+    def mean(self, a: object, axis: object = ..., keepdims: bool = ...) -> BackendArray: ...
+    def max(self, a: object, axis: int | None = ...) -> BackendArray: ...
+    def min(self, a: object, axis: int | None = ...) -> BackendArray: ...
+    def percentile(self, a: object, q: object, axis: object = ...) -> BackendArray: ...
+
+
+ArrayT = TypeVar("ArrayT", np.ndarray, BackendArray)
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.pipeline.function_contracts import artifact_inputs
@@ -28,7 +147,7 @@ from openhcs.processing.backends.processors.method_axes import (
 )
 
 
-def require_stack(ops: ArrayLibrary, array: Any, name: str = "input") -> None:
+def require_stack(ops: ArrayLibrary, array: ArrayT, name: str = "input") -> None:
     """Require one native array of the leaf's framework with three axes."""
 
     if not ops.accepts(array):
@@ -51,7 +170,7 @@ CLAMPED_INTEGER_DTYPES = frozenset(
 # ----- weight masks -----
 
 
-def weight_mask_extent(shape: Any) -> tuple[int, int]:
+def weight_mask_extent(shape: Sequence[int]) -> tuple[int, int]:
     """Validate a ``(height, width)`` weight-mask shape."""
 
     if not isinstance(shape, tuple) or len(shape) != 2:
@@ -66,7 +185,7 @@ def linear_weight_mask(
     margin_ratio: float,
     *,
     ramp_endpoint: bool,
-) -> Any:
+) -> BackendArray:
     """Weights ramping linearly from 0 at the edges to 1 inside the margin.
 
     ``ramp_endpoint`` states whether each edge ramp reaches 1 on its last
@@ -74,7 +193,7 @@ def linear_weight_mask(
     JAX).
     """
 
-    def axis_weights(length: int) -> Any:
+    def axis_weights(length: int) -> BackendArray:
         margin = int(ops.floor(length * margin_ratio))
         weights = ops.ones(length, np.float32)
         if margin > 0:
@@ -90,7 +209,7 @@ def linear_weight_mask(
 # ----- masks and projections -----
 
 
-def apply_mask(ops: ArrayLibrary, image: Any, mask: Any) -> Any:
+def apply_mask(ops: ArrayLibrary, image: ArrayT, mask: ArrayT) -> ArrayT:
     """Multiply a stack by a 2-D (per plane) or 3-D mask in float32."""
 
     require_stack(ops, image)
@@ -106,28 +225,28 @@ def apply_mask(ops: ArrayLibrary, image: Any, mask: Any) -> Any:
     return ops.astype(masked, image.dtype)
 
 
-def max_projection(ops: ArrayLibrary, stack: Any) -> Any:
+def max_projection(ops: ArrayLibrary, stack: ArrayT) -> ArrayT:
     """Maximum over the leading axis, shaped ``(1, Y, X)``."""
 
     require_stack(ops, stack)
     return ops.prepend_axis(ops.max(stack, 0))
 
 
-def mean_projection(ops: ArrayLibrary, stack: Any) -> Any:
+def mean_projection(ops: ArrayLibrary, stack: ArrayT) -> ArrayT:
     """Mean over the leading axis in the input dtype, shaped ``(1, Y, X)``."""
 
     require_stack(ops, stack)
     return ops.prepend_axis(ops.astype(ops.mean(stack, 0), stack.dtype))
 
 
-def min_projection(ops: ArrayLibrary, stack: Any) -> Any:
+def min_projection(ops: ArrayLibrary, stack: ArrayT) -> ArrayT:
     """Minimum over the leading axis, shaped ``(1, Y, X)``."""
 
     require_stack(ops, stack)
     return ops.prepend_axis(ops.min(stack, 0))
 
 
-def create_projection(ops: ArrayLibrary, stack: Any, method: Any) -> Any:
+def create_projection(ops: ArrayLibrary, stack: ArrayT, method: _ProjectionMethodLike) -> ArrayT:
     """Project a stack with the method's projection.
 
     ``method`` is any enum whose values name ``StackProjectionMethod`` members.
@@ -146,9 +265,7 @@ def _require_bin_size(bin_size: int) -> None:
         raise ValueError("bin_size must be positive")
 
 
-def spatial_bin_2d(
-    ops: ArrayLibrary, stack: Any, bin_size: int, method: SpatialBinMethod
-) -> Any:
+def spatial_bin_2d(ops: ArrayLibrary, stack: ArrayT, bin_size: int, method: SpatialBinMethod) -> ArrayT:
     """Bin each plane in ``bin_size`` x ``bin_size`` blocks."""
 
     require_stack(ops, stack)
@@ -165,9 +282,7 @@ def spatial_bin_2d(
     return ops.astype(binned, stack.dtype)
 
 
-def spatial_bin_3d(
-    ops: ArrayLibrary, stack: Any, bin_size: int, method: SpatialBinMethod
-) -> Any:
+def spatial_bin_3d(ops: ArrayLibrary, stack: ArrayT, bin_size: int, method: SpatialBinMethod) -> ArrayT:
     """Bin the stack in ``bin_size``-sided cubes."""
 
     require_stack(ops, stack)
@@ -198,14 +313,14 @@ def spatial_bin_3d(
 
 def crop(
     ops: ArrayLibrary,
-    image: Any,
+    image: ArrayT,
     start_x: int,
     start_y: int,
     start_z: int,
     width: int,
     height: int,
     depth: int,
-) -> Any:
+) -> ArrayT:
     """Return the ``(depth, height, width)`` substack at the start coordinates."""
 
     require_stack(ops, image)
@@ -237,9 +352,7 @@ def crop(
     return image[start_z:end_z, start_y:end_y, start_x:end_x]
 
 
-def stack_equalize_histogram(
-    ops: ArrayLibrary, stack: Any, bins: int, range_min: float, range_max: float
-) -> Any:
+def stack_equalize_histogram(ops: ArrayLibrary, stack: ArrayT, bins: int, range_min: float, range_max: float) -> ArrayT:
     """Equalize with one histogram over the whole stack."""
 
     require_stack(ops, stack)
@@ -264,20 +377,20 @@ def stack_equalize_histogram(
 
 def equalize_histogram_lut(
     ops: ArrayLibrary,
-    stack: Any,
+    stack: ArrayT,
     bins: int,
     range_min: float,
     range_max: float,
     *,
-    flatten: Callable[[Any], Any],
-    histogram: Callable[[Any], Any],
-    cumsum: Callable[[Any], Any],
-    normalize_cdf: Callable[[Any, Any], Any],
-    bin_indices: Callable[[Any, float, float, int], Any],
-    gather: Callable[[Any, Any], Any],
-    reshape: Callable[[Any, Any], Any],
-    finalize: Callable[[Any, Any], Any],
-) -> Any:
+    flatten: Callable[[ArrayT], ArrayT],
+    histogram: Callable[[ArrayT], ArrayT],
+    cumsum: Callable[[ArrayT], ArrayT],
+    normalize_cdf: Callable[[ArrayT, DType], ArrayT],
+    bin_indices: Callable[[ArrayT, float, float, int], ArrayT],
+    gather: Callable[[ArrayT, ArrayT], ArrayT],
+    reshape: Callable[[ArrayT, tuple[int, ...]], ArrayT],
+    finalize: Callable[[ArrayT, DType], ArrayT],
+) -> ArrayT:
     """Equalize a 3D stack via a normalized global CDF lookup table."""
 
     require_stack(ops, stack)
@@ -288,12 +401,12 @@ def equalize_histogram_lut(
     return finalize(reshape(gather(cdf, indices), stack.shape), input_dtype)
 
 
-def dtype_target_range(dtype: Any) -> tuple[float, float]:
+def dtype_target_range(dtype: npt.DTypeLike) -> tuple[float, float]:
     """The natural intensity range of ``dtype``: integer limits, or [0, 1]."""
 
     np_dtype = np.dtype(dtype)
     if np.issubdtype(np_dtype, np.integer):
-        limits = np.iinfo(np_dtype)
+        limits = np.iinfo(int(0) if np_dtype == np.dtype(np.int64) else cast(type[np.integer], np_dtype.type))
         return limits.min, limits.max
     if np_dtype in (np.float16, np.float32, np.float64):
         return 0.0, 1.0
@@ -301,15 +414,15 @@ def dtype_target_range(dtype: Any) -> tuple[float, float]:
 
 
 def stretch_percentile_range(
-    array: Any,
-    p_low: Any,
-    p_high: Any,
+    array: ArrayT,
+    p_low: ArrayT | float,
+    p_high: ArrayT | float,
     target_min: float,
     target_max: float,
     *,
-    ones_like: Callable[[Any], Any],
-    clip: Callable[[Any, Any, Any], Any],
-) -> Any:
+    ones_like: Callable[[ArrayT], ArrayT],
+    clip: Callable[[ArrayT, ArrayT | float, ArrayT | float], ArrayT],
+) -> ArrayT:
     """Linearly stretch values clipped to ``[p_low, p_high]`` into ``[target_min, target_max]``."""
     if p_high == p_low:
         return ones_like(array) * target_min
@@ -319,15 +432,15 @@ def stretch_percentile_range(
 
 def percentile_normalize_planes(
     ops: ArrayLibrary,
-    image: Any,
+    image: ArrayT,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
     *,
-    output_dtype: Any = None,
+    output_dtype: npt.DTypeLike | None = None,
     clip_range: tuple[float, float] | None = None,
-) -> Any:
+) -> ArrayT:
     """Stretch each plane's percentile range to the target range."""
 
     require_stack(ops, image)
@@ -354,14 +467,14 @@ def percentile_normalize_planes(
 
 def percentile_normalize_stack(
     ops: ArrayLibrary,
-    stack: Any,
+    stack: ArrayT,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
     *,
-    output_dtype: Any = None,
-) -> Any:
+    output_dtype: npt.DTypeLike | None = None,
+) -> ArrayT:
     """Stretch the whole stack's percentile range to the target range."""
 
     require_stack(ops, stack)
@@ -380,17 +493,17 @@ def percentile_normalize_stack(
 
 def tophat_planes(
     ops: ArrayLibrary,
-    image: Any,
+    image: ArrayT,
     selem_radius: int,
     downsample_factor: int,
     *,
-    downsample: Callable[[Any, tuple[int, int]], Any],
-    build_selem: Callable[[int], Any],
-    white_tophat: Callable[[Any, Any], Any],
-    upsample: Callable[[Any, tuple[int, int]], Any],
-    subtract_background: Callable[[Any, Any], Any],
-    stack_planes: Callable[[list[Any]], Any],
-) -> Any:
+    downsample: Callable[[ArrayT, tuple[int, int]], ArrayT],
+    build_selem: Callable[[int], ArrayT],
+    white_tophat: Callable[[ArrayT, ArrayT], ArrayT],
+    upsample: Callable[[ArrayT, tuple[int, int]], ArrayT],
+    subtract_background: Callable[[ArrayT, ArrayT], ArrayT],
+    stack_planes: Callable[[list[ArrayT]], ArrayT],
+) -> ArrayT:
     """Run downsampled per-plane white top-hat background subtraction."""
 
     require_stack(ops, image)
@@ -404,24 +517,24 @@ def tophat_planes(
         )
         image_small = downsample(plane, target_shape)
         tophat_small = white_tophat(image_small, selem_small)
-        background_large = upsample(image_small - tophat_small, plane.shape)
+        background_large = upsample(image_small - tophat_small, (plane.shape[0], plane.shape[1]))
         planes.append(subtract_background(plane, background_large))
     return stack_planes(planes)
 
 
 def sharpen_planes(
     ops: ArrayLibrary,
-    image: Any,
+    image: ArrayT,
     radius: float,
     amount: float,
     *,
-    blur_plane: Callable[[Any, float], Any],
-    clip: Callable[[Any, float, float], Any],
-    min_max: Callable[[Any], tuple[Any, Any]],
-    stack_planes: Callable[[list[Any]], Any],
-    cast_result: Callable[[Any, Any], Any],
-    rescale_plane: Callable[[Any], Any] | None = None,
-) -> Any:
+    blur_plane: Callable[[ArrayT, float], ArrayT],
+    clip: Callable[[ArrayT, ArrayT | float, ArrayT | float], ArrayT],
+    min_max: Callable[[ArrayT], tuple[ArrayT, ArrayT]],
+    stack_planes: Callable[[list[ArrayT]], ArrayT],
+    cast_result: Callable[[ArrayT, npt.DTypeLike], ArrayT],
+    rescale_plane: Callable[[ArrayT], ArrayT] | None = None,
+) -> ArrayT:
     """Apply per-plane unsharp masking with normalized [0, 1] intermediate planes."""
 
     require_stack(ops, image)
@@ -469,9 +582,7 @@ def normalize_composite_weights(weights: Sequence[float], count: int) -> list[fl
     return [weight / total for weight in resolved_weights]
 
 
-def weighted_composite(
-    ops: ArrayLibrary, stack: Any, normalized_weights: Sequence[float]
-) -> Any:
+def weighted_composite(ops: ArrayLibrary, stack: ArrayT, normalized_weights: Sequence[float]) -> ArrayT:
     """Float32 weighted sum of the planes, shaped ``(1, Y, X)``, in the input dtype."""
 
     require_stack(ops, stack)
@@ -494,23 +605,23 @@ class StackProcessorOps:
 
     ops: ArrayLibrary
     module_name: str
-    memory_decorator: Callable[..., Any]
+    memory_decorator: Callable[..., Callable[..., BackendArray]]
     array_type: object
 
     def _publish(
         self,
         name: str,
-        func: Callable[..., Any],
+        func: Callable[..., BackendArray],
         *,
         annotations: dict[str, object],
         decorate: bool = True,
-        extra_decorators: tuple[Callable[[Any], Any], ...] = (),
-    ) -> Callable[..., Any]:
+        extra_decorators: tuple[Callable[..., Callable[..., BackendArray]], ...] = (),
+    ) -> Callable[..., BackendArray]:
         func.__name__ = name
         func.__module__ = self.module_name
         func.__qualname__ = name
         func.__annotations__ = annotations
-        wrapped: Any = func
+        wrapped: Callable[..., BackendArray] = func
         if decorate:
             wrapped = self.memory_decorator(wrapped)
         for decorator in extra_decorators:
@@ -519,7 +630,7 @@ class StackProcessorOps:
 
     def create_linear_weight_mask(
         self, *, ramp_endpoint: bool = False, decorate: bool = True
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(height: int, width: int, margin_ratio: float = 0.1):
@@ -542,10 +653,10 @@ class StackProcessorOps:
 
     def create_weight_mask(
         self,
-        linear_mask_fn: Callable[..., Any],
+        linear_mask_fn: Callable[..., BackendArray],
         *,
         decorate: bool = True,
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., BackendArray]:
         def _op(shape: tuple[int, int], margin_ratio: float = 0.1):
             """Create a 2D weight mask for blending images."""
             return linear_mask_fn(*weight_mask_extent(shape), margin_ratio)
@@ -561,7 +672,7 @@ class StackProcessorOps:
             decorate=decorate,
         )
 
-    def apply_mask(self) -> Callable[..., Any]:
+    def apply_mask(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(image, mask):
@@ -579,7 +690,7 @@ class StackProcessorOps:
             extra_decorators=(artifact_inputs(_MASK_ARTIFACT_INPUT),),
         )
 
-    def max_projection(self) -> Callable[..., Any]:
+    def max_projection(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(stack):
@@ -592,7 +703,7 @@ class StackProcessorOps:
             annotations={"stack": self.array_type, "return": self.array_type},
         )
 
-    def mean_projection(self) -> Callable[..., Any]:
+    def mean_projection(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(stack):
@@ -605,7 +716,7 @@ class StackProcessorOps:
             annotations={"stack": self.array_type, "return": self.array_type},
         )
 
-    def create_projection(self) -> Callable[..., Any]:
+    def create_projection(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(stack, method: StackProjectionMethod = StackProjectionMethod.MAX):
@@ -624,7 +735,7 @@ class StackProcessorOps:
 
     def spatial_bin_2d(
         self, *, method_type: object = SpatialBinMethod
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(
@@ -646,7 +757,7 @@ class StackProcessorOps:
 
     def spatial_bin_3d(
         self, *, method_type: object = SpatialBinMethod
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(
@@ -666,7 +777,7 @@ class StackProcessorOps:
             },
         )
 
-    def stack_equalize_histogram(self) -> Callable[..., Any]:
+    def stack_equalize_histogram(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(
@@ -690,7 +801,7 @@ class StackProcessorOps:
             },
         )
 
-    def crop(self) -> Callable[..., Any]:
+    def crop(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(
@@ -722,7 +833,7 @@ class StackProcessorOps:
             },
         )
 
-    def create_composite(self) -> Callable[..., Any]:
+    def create_composite(self) -> Callable[..., BackendArray]:
         ops = self.ops
 
         def _op(stack, weights: list[float] | None = None):
@@ -748,10 +859,10 @@ class StackProcessorOps:
     def percentile_normalize(
         self,
         *,
-        output_dtype: Any = None,
+        output_dtype: npt.DTypeLike | None = None,
         clip_range: tuple[float, float] | None = None,
-        impl: Callable[[Any, float, float, float, float], Any] | None = None,
-    ) -> Callable[..., Any]:
+        impl: Callable[..., BackendArray] | None = None,
+    ) -> Callable[..., BackendArray]:
         ops = self.ops
         runner = impl or (
             lambda image, low_p, high_p, lo, hi: percentile_normalize_planes(
@@ -793,9 +904,9 @@ class StackProcessorOps:
     def stack_percentile_normalize(
         self,
         *,
-        output_dtype: Any = None,
-        impl: Callable[[Any, float, float, float, float], Any] | None = None,
-    ) -> Callable[..., Any]:
+        output_dtype: npt.DTypeLike | None = None,
+        impl: Callable[..., BackendArray] | None = None,
+    ) -> Callable[..., BackendArray]:
         ops = self.ops
         runner = impl or (
             lambda stack, low_p, high_p, lo, hi: percentile_normalize_stack(

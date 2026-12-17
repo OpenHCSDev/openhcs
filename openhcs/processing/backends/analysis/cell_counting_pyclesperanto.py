@@ -8,12 +8,14 @@ methods and colocalization metrics.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+import numpy as np
+from arraybridge.types import Array
+
 import gc
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
-
 import numpy as np
 import pyclesperanto as cle
 from arraypipe.memory import pyclesperanto as pyclesperanto_func
@@ -39,7 +41,7 @@ class _LabelledPixelStats:
     mean_intensity: Sequence[float] = ()
 
     @classmethod
-    def from_dict(cls, stats_dict: dict[str, Any]) -> _LabelledPixelStats:
+    def from_dict(cls, stats_dict: Mapping[str, Sequence[int]]) -> _LabelledPixelStats:
         return cls(
             label=stats_dict.get("label", ()),
             centroid_x=stats_dict.get("centroid_x"),
@@ -135,12 +137,12 @@ def _label_and_filter_cle(
 class PyclesperantoCellCountingBackend(CellCountingBackend):
     """pyclesperanto OpenCL GPU cell counting backend."""
 
-    def normalize_slice(self, slice_img: Any) -> Any:
+    def normalize_slice(self, slice_img: np.ndarray) -> np.ndarray:
         return slice_img
 
     def preprocess_image(
-        self, image: Any, gaussian_sigma: float, median_disk_size: int
-    ) -> Any:
+        self, image: np.ndarray, gaussian_sigma: float, median_disk_size: int
+    ) -> np.ndarray:
         gpu_image = image
         if gaussian_sigma > 0:
             gpu_image = cle.gaussian_blur(
@@ -316,7 +318,7 @@ class PyclesperantoCellCountingBackend(CellCountingBackend):
         positions: list[tuple[float, float]],
         max_sigma: float,
         cell_areas: list[float] | None = None,
-        binary_mask: Any = None,
+        binary_mask: np.ndarray | None = None,
     ) -> np.ndarray:
         del cell_areas, binary_mask
         visualization = (

@@ -1,9 +1,14 @@
 from __future__ import annotations
+from typing import TypeVar
+
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
+_HmmArrayT = TypeVar('_HmmArrayT', np.ndarray, BackendArray)
 
 import io
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import networkx as nx
 import numpy as np
@@ -61,7 +66,7 @@ def run_alva_hmm_seeding(
     total_node: int | None = 8,
     node_r: int | None = None,
     line_length_min: int = 32,
-    hmm_kwargs: dict[str, Any] | None = None,
+    hmm_kwargs: dict[str, object] | None = None,
 ):
     """Run AlvaHmm chain tracing and branch connection for CPU or Torbi backends."""
     alva_hmm = hmm_cls(
@@ -244,7 +249,7 @@ def get_growth_cone_positions(image):
 def _compile_hmm_analysis_results(
     combined_graph: nx.Graph,
     all_graphs: List[nx.Graph],
-    image_shape: Tuple[int, int, int],
+    image_shape: Tuple[int, ...],
     seeding_method: SeedingMethod,
     visualization_mode: VisualizationMode,
     chain_level: float,
@@ -254,7 +259,7 @@ def _compile_hmm_analysis_results(
     *,
     algorithm: str = "alvahmm_rrs_torbi",
     gpu_accelerated: bool = True,
-) -> Dict[str, Any]:
+) -> Dict[str, object]:
     """Compile comprehensive HMM analysis results."""
 
     # Compute summary metrics from the graph
@@ -287,7 +292,7 @@ def _compile_hmm_analysis_results(
     }
 
     # Metadata
-    metadata: Dict[str, Any] = {
+    metadata: Dict[str, object] = {
         "algorithm": algorithm,
         "seeding_method": seeding_method.value,
         "visualization_mode": visualization_mode.value,
@@ -302,7 +307,7 @@ def _compile_hmm_analysis_results(
         metadata["gpu_accelerated"] = True
 
     graphml: str = ""
-    edges: List[Dict[str, Any]] = []
+    edges: List[Dict[str, object]] = []
     if combined_graph and combined_graph.number_of_nodes() > 0:
         try:
             buf = io.StringIO()
@@ -330,7 +335,7 @@ def _compile_hmm_analysis_results(
 
 
 def run_hmm_trace_stack(
-    image_stack: Any,
+    image_stack: _HmmArrayT,
     *,
     ndim_label: str,
     extract_slice,
@@ -350,7 +355,7 @@ def run_hmm_trace_stack(
     percentile: float,
     algorithm: str,
     gpu_accelerated: bool,
-) -> Tuple[Any, Dict[str, Any], List[np.ndarray]]:
+) -> Tuple[_HmmArrayT, Dict[str, object], List[np.ndarray]]:
     """Shared Z-slice HMM neurite tracing loop for CPU and Torbi backends."""
     if image_stack.ndim != 3:
         raise ValueError(f"Expected 3D {ndim_label}, got {image_stack.ndim}D")

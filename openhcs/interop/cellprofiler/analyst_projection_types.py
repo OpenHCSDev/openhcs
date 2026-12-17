@@ -4,8 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
-
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
@@ -40,7 +38,7 @@ class CPARelationshipTable:
     """Rows for one CPA relationship table."""
 
     table_name: str
-    rows: tuple[Mapping[str, Any], ...]
+    rows: tuple[Mapping[str, object], ...]
     relationship: str
     object_name1: str
     object_name2: str

@@ -14,7 +14,7 @@ Invariants:
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, FrozenSet, Optional, Tuple
+from typing import Dict, FrozenSet, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class WellChannelKey:
     channel_id: str
     channel_name: str
     site_id: Optional[str] = None
-    parsed_components: Dict[str, Any] = field(default_factory=dict)
+    parsed_components: Dict[str, object] = field(default_factory=dict)
 
     def __hash__(self):
         return hash((self.well_id, self.channel_id))
@@ -206,7 +206,7 @@ def group_z_slices_by_well_channel(
     return result
 
 
-def _extract_well_id(parsed: Dict[str, Any]) -> Optional[str]:
+def _extract_well_id(parsed: Dict[str, object]) -> Optional[str]:
     """
     Extract well ID from parsed filename components.
 

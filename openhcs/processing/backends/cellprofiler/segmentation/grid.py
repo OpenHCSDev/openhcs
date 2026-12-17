@@ -18,7 +18,7 @@ from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutio
 
 from collections.abc import Callable, Mapping
 from enum import Enum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
@@ -46,7 +46,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 
 def define_grid_bound_kwargs(
     module: ModuleBlock, binder: SettingsBinder
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Return kwargs for the absorbed DefineGrid variant."""
     kwargs = {
         "grid_rows": _typed_grid_setting(
@@ -89,7 +89,7 @@ def _typed_grid_setting(
     setting_name: str,
     *,
     default: str,
-) -> Any:
+) -> object:
     return binder.parse_value(
         setting_name,
         _setting_value(module, setting_name, default=default),
@@ -267,7 +267,7 @@ class DefineGridManualModule(ObjectArtifactInputModule):
                 )
 
         def populate_bound_kwargs(
-            self, module: ModuleBlock, kwargs: dict[str, Any], binder: SettingsBinder
+            self, module: ModuleBlock, kwargs: dict[str, object], binder: SettingsBinder
         ) -> None:
             if self is not DefineGridManualModule.DefinitionMethod.manual:
                 return

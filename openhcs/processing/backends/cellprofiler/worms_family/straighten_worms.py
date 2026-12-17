@@ -1,10 +1,10 @@
 from __future__ import annotations
+from typing import cast
+from xml.dom.minidom import Document, Element
 
 import inspect
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Any
-
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -796,15 +796,15 @@ class UntangleWormsModule(
         module: ModuleBlock,
         *,
         binder: SettingsBinder,
-    ) -> dict[str, float | int | tuple[Any, ...]]:
+    ) -> dict[str, float | int | tuple[object, ...]]:
         file_name = optional_setting_value(module, cls.training_file_name_setting)
         if not file_name:
             return {}
         training_path = binder.resolve_source_file(file_name)
         doc = parse(str(training_path))
-        kwargs: dict[str, float | int | tuple[Any, ...]] = {}
+        kwargs: dict[str, float | int | tuple[object, ...]] = {}
         for tag_name, parameter_name, coerce in cls.training_parameter_tags:
-            elements = doc.documentElement.getElementsByTagName(tag_name)
+            elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
             if len(elements) != 1:
                 continue
             text = "".join(
@@ -829,8 +829,8 @@ class UntangleWormsModule(
         return kwargs
 
     @classmethod
-    def xml_vector_values(cls, doc: Any, tag_name: str) -> tuple[float, ...]:
-        elements = doc.documentElement.getElementsByTagName(tag_name)
+    def xml_vector_values(cls, doc: Document, tag_name: str) -> tuple[float, ...]:
+        elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
         if len(elements) != 1:
             return ()
         return tuple(
@@ -842,9 +842,9 @@ class UntangleWormsModule(
 
     @classmethod
     def xml_matrix_values(
-        cls, doc: Any, tag_name: str
+        cls, doc: Document, tag_name: str
     ) -> tuple[tuple[float, ...], ...]:
-        elements = doc.documentElement.getElementsByTagName(tag_name)
+        elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
         if len(elements) != 1:
             return ()
         return tuple(
@@ -862,7 +862,7 @@ class UntangleWormsModule(
         )
 
     @staticmethod
-    def xml_float(element: Any, doc: Any) -> float:
+    def xml_float(element: Element, doc: Document) -> float:
         text = "".join(
             (node.data for node in element.childNodes if node.nodeType == doc.TEXT_NODE)
         ).strip()
@@ -988,7 +988,7 @@ class StraightenWormsModule(
             )
 
         output_names = tuple(binding.output_image_name for binding in image_bindings)
-        kwargs: dict[str, Any] = {
+        kwargs: dict[str, object] = {
             cls.output_image_binding.require_parameter_name(): (
                 output_names[0] if len(output_names) == 1 else output_names
             )

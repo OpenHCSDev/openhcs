@@ -35,7 +35,6 @@ from openhcs.interop.cellprofiler.image_set_numbering import (
 
 from numbers import Integral, Real
 from types import MappingProxyType
-from typing import Any
 import numpy as np
 from arraypipe.measurements.measurement_row_values import (
     is_structural_missing_measurement_cell,
@@ -487,7 +486,7 @@ class CPASQLiteTableWriter:
         )
 
     @staticmethod
-    def _required_relationship_int(row: Mapping[str, Any], field_name: str) -> int:
+    def _required_relationship_int(row: Mapping[str, object], field_name: str) -> int:
         if field_name not in row:
             raise ValueError(f"CPA relationship row requires field '{field_name}'.")
         value = row[field_name]
@@ -499,7 +498,7 @@ class CPASQLiteTableWriter:
         return int(value)
 
     @staticmethod
-    def _sqlite_value(value: Any) -> int | float | str | bytes | None:
+    def _sqlite_value(value: int | float | str | bytes | bool | None) -> int | float | str | bytes | None:
         # Native SQLite scalars already satisfy the transport contract. Numeric
         # ABC admission is only needed for non-native scalar implementations.
         if value is None or type(value) in (int, float, str, bytes):

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
@@ -31,7 +31,7 @@ class CPPipeSourceRequest:
         *,
         dataset_id: str,
         output_dir: Path,
-        pipeline_params: Mapping[str, Any],
+        pipeline_params: Mapping[str, object],
     ) -> "CPPipeSourceRequest":
         cppipe_value = pipeline_params.get("cppipe_path") or pipeline_params.get(
             "cppipe_file"

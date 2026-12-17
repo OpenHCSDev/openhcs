@@ -5,8 +5,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import time
-from typing import Any
-
 import numpy as np
 
 _CAPTURE_DIR_ENV = "OPENHCS_CAPTURE_CELLPROFILER_FIXTURES_DIR"
@@ -20,7 +18,7 @@ def capture_enabled() -> bool:
     return bool(os.environ.get(_CAPTURE_DIR_ENV))
 
 
-def capture_array_fixture(name: str, **arrays: Any) -> None:
+def capture_array_fixture(name: str, **arrays: object) -> None:
     """Persist one real execution fixture for later local microbenchmarks."""
     root_text = os.environ.get(_CAPTURE_DIR_ENV)
     if not root_text:
@@ -40,4 +38,4 @@ def capture_array_fixture(name: str, **arrays: Any) -> None:
     if not payload:
         return
     path = root / f"{name}_{count:03d}_{time.perf_counter_ns()}.npz"
-    np.savez_compressed(path, **payload)
+    np.savez_compressed(path, allow_pickle=True, **payload)

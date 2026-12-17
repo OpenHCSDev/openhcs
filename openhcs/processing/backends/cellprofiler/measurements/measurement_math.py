@@ -1,11 +1,10 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from collections.abc import Iterable, Sequence
 
 import time
 from collections.abc import Callable
-from typing import Any
-
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
@@ -93,12 +92,12 @@ MathOperandValue = MathOperandSliceValue | RuntimeSliceAlignedValueSet[MathOpera
 class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CalculateMath rounding modes and their CellProfiler UI literals."""
 
-    _apply_fn: Callable[[Any, MathCalculationRequest], Any]
+    _apply_fn: Callable[[np.ndarray, MathCalculationRequest], np.ndarray]
 
     def __new__(
         cls,
         absorbed_value: str,
-        apply_fn: Callable[[Any, MathCalculationRequest], Any],
+        apply_fn: Callable[[np.ndarray, MathCalculationRequest], np.ndarray],
         *cellprofiler_literals: str,
     ) -> CalculateMathRoundingMethod:
         member = object.__new__(cls)
@@ -124,14 +123,14 @@ class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
         "Rounded up to the next-highest integer",
     )
 
-    def apply(self, value: Any, request: MathCalculationRequest) -> Any:
+    def apply(self, value: np.ndarray, request: MathCalculationRequest) -> np.ndarray:
         return self._apply_fn(value, request)
 
 @dataclass(frozen=True, slots=True)
 class MathResultColumnarRows(ColumnarRows):
     """Columnar CalculateMath result rows."""
 
-    columns: MappingProxyType[str, Any]
+    columns: MappingProxyType[str, np.ndarray | Sequence[object]]
 
     fields: ClassVar[tuple[FieldSpec, ...]] = (
         FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),
@@ -166,7 +165,7 @@ class MathPowerTransform(ABC):
     multiplicand: float
     exponent: float
 
-    def transform(self, value: Any) -> Any:
+    def transform(self, value: MathOperandValue) -> np.ndarray:
         """Apply this multiplicative/exponential transform."""
         return np.power(
             np.asarray(value, dtype=float) * self.multiplicand, self.exponent
@@ -179,7 +178,7 @@ class MathOperand(MathPowerTransform):
     value: MathOperandValue
 
     @property
-    def transformed(self) -> Any:
+    def transformed(self) -> np.ndarray:
         return self.transform(self.value)
 
 @dataclass(frozen=True)
@@ -188,7 +187,7 @@ class MathFinalTransform(MathPowerTransform):
 
     addend: float
 
-    def apply(self, value: Any, *, apply_power: bool) -> Any:
+    def apply(self, value: np.ndarray, *, apply_power: bool) -> np.ndarray:
         """Apply the CellProfiler final transform to an operation result."""
         transformed = self.transform(value) if apply_power else value
         return transformed + self.addend
@@ -202,7 +201,7 @@ class MathBounds:
     constrain_upper: bool
     upper: float
 
-    def apply(self, value: Any) -> Any:
+    def apply(self, value: np.ndarray) -> np.ndarray:
         """Apply enabled lower and upper bounds while preserving NaN values."""
         if self.constrain_lower:
             value = np.where(np.isnan(value), value, np.maximum(value, self.lower))
@@ -235,7 +234,7 @@ class MathCalculationRequest:
             operand2=replace(self.operand2, value=operand2_value),
         )
 
-    def apply_operation(self) -> Any:
+    def apply_operation(self) -> np.ndarray:
         op = self.operation
         if op is MathOperation.NONE:
             return self.operand1.transformed
@@ -250,7 +249,7 @@ class MathCalculationRequest:
             with np.errstate(divide="ignore", invalid="ignore"):
                 result = self.operand1.transformed / denominator
             if np.isscalar(result) or np.asarray(result).ndim == 0:
-                return np.nan if float(denominator) == 0.0 else result
+                return np.asarray(np.nan) if float(denominator) == 0.0 else np.asarray(result)
             return np.where(denominator == 0, np.nan, result)
         raise ValueError(f"Unsupported CalculateMath operation: {op!r}")
 
@@ -292,7 +291,7 @@ class MathCalculationRequest:
 
     def result_rows(
         self,
-        result: Any,
+        result: np.ndarray,
         slice_index: int = 0,
     ) -> MathResultColumnarRows:
         """Project CalculateMath scalar/vector outputs into exact measurement rows."""
@@ -327,7 +326,7 @@ class MathCalculationRequest:
             )
         )
 
-    def calculate_scalar_result(self) -> Any:
+    def calculate_scalar_result(self) -> np.ndarray:
         result = self.apply_operation()
         if self.take_log10:
             result = np.where(result > 0, np.log10(result), np.nan)
@@ -810,7 +809,7 @@ class CalculateMathModule(
         return cls._single_nonempty_object_name(rows.column_values(object_name_field))
 
     @staticmethod
-    def _single_nonempty_object_name(values: Any) -> str | None:
+    def _single_nonempty_object_name(values: Iterable[object]) -> str | None:
         candidate = None
         for value in values:
             if value in (None, ""):

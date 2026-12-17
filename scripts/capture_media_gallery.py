@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import Enum
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.agent.dto.viewer import (
@@ -1320,7 +1320,7 @@ def capture_function_selector_source(
         session.close_window(editor_scope)
 
 
-def _expect_object(value: Any, context: str) -> Mapping[str, Any]:
+def _expect_object(value: object, context: str) -> Mapping[str, object]:
     if not isinstance(value, dict):
         raise MediaGalleryError(f"{context} must be a JSON object.")
     if not all(isinstance(key, str) for key in value):
@@ -1328,14 +1328,14 @@ def _expect_object(value: Any, context: str) -> Mapping[str, Any]:
     return value
 
 
-def _expect_array(value: Any, context: str) -> Sequence[Any]:
+def _expect_array(value: object, context: str) -> Sequence[object]:
     if not isinstance(value, list):
         raise MediaGalleryError(f"{context} must be a JSON array.")
     return value
 
 
 def _validate_keys(
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
     *,
     required: frozenset[str],
     optional: frozenset[str],
@@ -1352,20 +1352,20 @@ def _validate_keys(
         )
 
 
-def _number(value: Any, context: str) -> float:
+def _number(value: object, context: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise MediaGalleryError(f"{context} must be a number.")
     return float(value)
 
 
-def _integer(value: Any, context: str) -> int:
+def _integer(value: object, context: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise MediaGalleryError(f"{context} must be an integer.")
     return value
 
 
 def _optional_integer(
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
     field: str,
     context: str,
 ) -> int | None:
@@ -1375,7 +1375,7 @@ def _optional_integer(
 
 
 def _optional_number(
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
     field: str,
     context: str,
 ) -> float | None:
@@ -1384,7 +1384,7 @@ def _optional_number(
     return _number(payload[field], f"{context}.{field}")
 
 
-def _parse_crop(value: Any, context: str) -> Crop:
+def _parse_crop(value: object, context: str) -> Crop:
     payload = _expect_object(value, context)
     fields = frozenset({"x", "y", "width", "height"})
     _validate_keys(payload, required=fields, optional=frozenset(), context=context)
@@ -1396,7 +1396,7 @@ def _parse_crop(value: Any, context: str) -> Crop:
     )
 
 
-def _parse_trim(value: Any, context: str) -> Trim:
+def _parse_trim(value: object, context: str) -> Trim:
     payload = _expect_object(value, context)
     fields = frozenset({"start_seconds", "duration_seconds"})
     _validate_keys(payload, required=fields, optional=frozenset(), context=context)
@@ -1409,7 +1409,7 @@ def _parse_trim(value: Any, context: str) -> Trim:
     )
 
 
-def _parse_derivative(value: Any, context: str) -> Derivative:
+def _parse_derivative(value: object, context: str) -> Derivative:
     payload = _expect_object(value, context)
     _validate_keys(
         payload,
@@ -1430,7 +1430,7 @@ def _parse_derivative(value: Any, context: str) -> Derivative:
     )
 
 
-def _parse_capture(value: Any, context: str) -> CaptureRecord:
+def _parse_capture(value: object, context: str) -> CaptureRecord:
     payload = _expect_object(value, context)
     _validate_keys(
         payload,

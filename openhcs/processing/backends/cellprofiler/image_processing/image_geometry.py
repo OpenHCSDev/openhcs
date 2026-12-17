@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
 from typing import ClassVar
 
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -135,7 +137,6 @@ class MaskImageModule(
                 InputStackBroadcastSourceRelation(source=image.ref())
             ),
         )
-from typing import Any
 import numpy as np
 from arraypipe.payload.runtime_image_values import PlainImagePayload
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -167,7 +168,7 @@ class CellProfilerPlaneGeometry:
     shape: tuple[int, int]
 
     @classmethod
-    def from_image_plane(cls, image: Any) -> CellProfilerPlaneGeometry:
+    def from_image_plane(cls, image: np.ndarray | BackendArray | object) -> CellProfilerPlaneGeometry:
         image = ImagePayload.of(image)
         image_array = np.asarray(image.data)
         metadata = image.metadata
@@ -258,7 +259,7 @@ def aligned_image_mask_planes(
 
 def restore_image_mask_planes(
     original_image: np.ndarray, masked_planes: tuple[np.ndarray, ...]
-) -> Any:
+) -> object:
     """Restore masked planes through the image payload's declared owner."""
     if not masked_planes:
         raise ValueError("Cannot restore an empty CellProfiler image plane set.")

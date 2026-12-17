@@ -16,7 +16,7 @@ from dataclasses import (
     replace,
 )
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.pipeline_config import (
@@ -236,7 +236,7 @@ class OpenHCSRunRequest:
         *,
         dataset_path: Path,
         pipeline_name: str,
-        pipeline_params: Mapping[str, Any],
+        pipeline_params: Mapping[str, object],
         metrics: tuple[MetricCollector, ...],
         output_dir: Path,
     ) -> "OpenHCSRunRequest":
@@ -604,9 +604,9 @@ class OpenHCSAdapter(ToolAdapter):
     def _metric_results(
         self,
         metrics: tuple[MetricCollector, ...],
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         """Return metric results, skipping metrics unused by cached execution."""
-        results: dict[str, Any] = {}
+        results: dict[str, object] = {}
         for metric in metrics:
             try:
                 results[metric.name] = metric.get_result()
@@ -636,8 +636,8 @@ class OpenHCSAdapter(ToolAdapter):
         self,
         dataset_path: Path,
         pipeline_name: str,
-        pipeline_params: dict[str, Any],
-        metrics: list[Any],
+        pipeline_params: dict[str, object],
+        metrics: list[object],
         output_dir: Path,
     ) -> BenchmarkResult:
         """Execute OpenHCS pipeline with metrics."""
@@ -654,7 +654,7 @@ class OpenHCSAdapter(ToolAdapter):
 
     def _validated_metric_collectors(
         self,
-        metrics: list[Any],
+        metrics: list[object],
     ) -> tuple[MetricCollector, ...]:
         """Validate metric collectors once and return a typed immutable bundle."""
         validated_metrics: list[MetricCollector] = []
@@ -712,7 +712,7 @@ def _openhcs_execution_watchdog(
 
 
 def _boolean_pipeline_option(
-    pipeline_params: Mapping[str, Any], name: str, *, default: bool
+    pipeline_params: Mapping[str, object], name: str, *, default: bool
 ) -> bool:
     """Decode a legacy map flag without silently treating text as true."""
     value = pipeline_params.get(name, default)

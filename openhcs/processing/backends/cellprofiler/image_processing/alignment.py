@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, ClassVar
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
@@ -1045,7 +1045,7 @@ class AlignModule(
         bound: BoundModuleSettings,
     ) -> BoundModuleSettings:
         method_text = optional_setting_value(module, cls.method_setting)
-        kwargs: dict[str, Any] = {
+        kwargs: dict[str, object] = {
             "method": (
                 cls.Method(method_text)
                 if method_text is not None

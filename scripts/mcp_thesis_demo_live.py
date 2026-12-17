@@ -46,7 +46,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+
 
 # Importing the package activates the pinned source-checkout externals before
 # this direct script entrypoint imports their public modules.
@@ -275,7 +275,7 @@ class StepRecord:
     elapsed_seconds: float
     ok: bool
     evidence_path: str | None = None
-    details: dict[str, Any] = field(default_factory=dict)
+    details: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -329,7 +329,7 @@ class RunContext:
     descriptor_path: Path | None = None
     ui_process: subprocess.Popen[bytes] | None = None
     owned_ui_bridge_endpoint: TransportEndpoint | None = None
-    runtime_lock_file: Any | None = None
+    runtime_lock_file: object | None = None
     owns_execution_endpoint: bool = False
     owns_napari_viewer: bool = False
     source_channel_values: tuple[str, str] | None = None
@@ -385,12 +385,12 @@ def resolved_run_directory(session_dir: Path, index: int) -> Path:
     return (session_dir / f"run_{index:02d}").resolve(strict=False)
 
 
-def write_json(path: Path, payload: Any) -> None:
+def write_json(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def read_json(path: Path) -> dict[str, Any]:
+def read_json(path: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -401,7 +401,7 @@ def command_json(
     *,
     timeout: float = 60.0,
     record: bool = True,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     start = time.perf_counter()
     evidence_path = ctx.run_dir / "commands" / f"{len(ctx.steps):02d}_{label}.json"
     if ctx.mcp_client is None:
@@ -435,7 +435,7 @@ def command_json(
     return payload
 
 
-def response_has_errors(payload: dict[str, Any]) -> bool:
+def response_has_errors(payload: dict[str, object]) -> bool:
     if payload.get("errors"):
         return True
     for result in payload.get("results") or ():
@@ -449,7 +449,7 @@ def response_has_errors(payload: dict[str, Any]) -> bool:
     return False
 
 
-def first_payload(payload: dict[str, Any], tool: str | None = None) -> dict[str, Any]:
+def first_payload(payload: dict[str, object], tool: str | None = None) -> dict[str, object]:
     for result in payload.get("results") or ():
         if not isinstance(result, dict):
             continue
@@ -475,7 +475,7 @@ def mcp_cmd(
 
 def mcp_call_tool_cmd(
     tool_name: str,
-    arguments: dict[str, Any],
+    arguments: dict[str, object],
 ) -> list[str]:
     return [
         "call",
@@ -839,7 +839,7 @@ def start_ui(ctx: RunContext, *, isolated_bridge_port: int | None = None) -> Non
     ctx.owns_execution_endpoint = True
 
 
-def wait_for_runtime(ctx: RunContext, timeout: float) -> dict[str, Any]:
+def wait_for_runtime(ctx: RunContext, timeout: float) -> dict[str, object]:
     started_at = time.perf_counter()
     deadline = time.monotonic() + timeout
     last_error: Exception | None = None
@@ -1048,10 +1048,10 @@ def navigate_window(
     window_id: str,
     label: str,
     field_path: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Open and focus one declared UI window, optionally revealing a field."""
 
-    arguments: dict[str, Any] = {
+    arguments: dict[str, object] = {
         "window_id": window_id,
         "create_if_missing": True,
         "connection": ui_connection_arguments(ctx),
@@ -1150,7 +1150,7 @@ def execution_config_from_ui_document(
     *,
     expected_port: int,
 ) -> OpenHCSZMQConfig:
-    namespace: dict[str, Any] = {}
+    namespace: dict[str, object] = {}
     exec(compile(source, "<live-ui-config>", "exec"), namespace)
     ui_config = namespace.get("config")
     if type(ui_config) is not UIConfig:
@@ -1167,7 +1167,7 @@ def verify_cold_runtime_configuration(
     ctx: RunContext,
     *,
     config: OpenHCSZMQConfig,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     response = command_json(
         ctx,
         "cold_runtime_configured_endpoints",
@@ -1451,7 +1451,7 @@ def inspect_authoring_context(
     *,
     kind: str,
     label: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Require one bounded, task-specific public context with a reachable next action."""
 
     response = command_json(
@@ -1501,12 +1501,12 @@ def inspect_authoring_context(
 
 
 def authoring_schema_evidence(
-    schema: Mapping[str, Any],
+    schema: Mapping[str, object],
     *,
     requested_config_type: str,
     path_prefix: str | None,
     required_paths: tuple[str, ...],
-) -> dict[str, Any]:
+) -> dict[str, object]:
     expected_config_type = (
         "PipelineConfig" if requested_config_type == "pipeline" else "FunctionStep"
     )
@@ -1624,8 +1624,8 @@ def authoring_schema_evidence(
     }
 
 
-def inspect_authoring_schemas(ctx: RunContext) -> dict[str, Any]:
-    evidence: list[dict[str, Any]] = []
+def inspect_authoring_schemas(ctx: RunContext) -> dict[str, object]:
+    evidence: list[dict[str, object]] = []
     probes = (
         tuple(
             (config_type, None, required_paths)
@@ -1634,7 +1634,7 @@ def inspect_authoring_schemas(ctx: RunContext) -> dict[str, Any]:
         + AUTHORING_SCHEMA_PROBES
     )
     for config_type, path_prefix, required_paths in probes:
-        arguments: dict[str, Any] = {"config_type": config_type}
+        arguments: dict[str, object] = {"config_type": config_type}
         if path_prefix is not None:
             arguments["path_prefix"] = path_prefix
         response = command_json(
@@ -1658,7 +1658,7 @@ def inspect_authoring_schemas(ctx: RunContext) -> dict[str, Any]:
     }
 
 
-def bounded_element_count(shape: Any) -> int | None:
+def bounded_element_count(shape: object) -> int | None:
     if not isinstance(shape, (list, tuple)) or not shape:
         return None
     if any(not isinstance(value, int) or value < 0 for value in shape):
@@ -1669,7 +1669,7 @@ def bounded_element_count(shape: Any) -> int | None:
     return count
 
 
-def source_statistics_element_count(sample: Mapping[str, Any]) -> int | None:
+def source_statistics_element_count(sample: Mapping[str, object]) -> int | None:
     """Return the exact pixel count covered by reported source statistics."""
 
     statistics_scope = sample.get("statistics_scope")
@@ -1680,7 +1680,7 @@ def source_statistics_element_count(sample: Mapping[str, Any]) -> int | None:
     return None
 
 
-def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
+def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, object]:
     """Inspect and sample a source through bounded public plate-data surfaces."""
 
     inspection_response = command_json(
@@ -1835,7 +1835,7 @@ def inspect_source_plate_and_sample(ctx: RunContext) -> dict[str, Any]:
 def inspect_and_apply_code_document(
     ctx: RunContext,
     binding_state: DemoSourceBindingState,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     assert ctx.descriptor_path is not None
     ctx.source_path.write_text(
         demo_source(ctx, binding_state),
@@ -1973,7 +1973,7 @@ def assert_applied_document_state(
     ctx: RunContext,
     source: str,
     binding_state: DemoSourceBindingState,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     namespace: dict[str, object] = {}
     exec(compile(source, str(ctx.source_path), "exec"), namespace)
     assignments = DatasetManagerDocumentAssignments.from_namespace(namespace)
@@ -2093,7 +2093,7 @@ def inspect_compiled_artifact_plan(
     contracts: DemoArtifactContracts,
     *,
     axis_id: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Compile the exact UI-authored PipelineDocument into a bounded public plan."""
 
     response = command_json(
@@ -2219,7 +2219,7 @@ def inspect_compiled_artifact_plan(
     }
 
 
-def ui_connection_arguments(ctx: RunContext) -> dict[str, Any]:
+def ui_connection_arguments(ctx: RunContext) -> dict[str, object]:
     if ctx.descriptor_path is None:
         raise RehearsalFailure(
             "UI bridge connection requested before descriptor discovery."
@@ -2230,7 +2230,7 @@ def ui_connection_arguments(ctx: RunContext) -> dict[str, Any]:
     }
 
 
-def records_from_query_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
+def records_from_query_payload(payload: dict[str, object]) -> list[dict[str, object]]:
     query = payload.get("query", payload)
     if not isinstance(query, dict):
         raise RehearsalFailure(
@@ -2243,7 +2243,7 @@ def records_from_query_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def artifact_name_from_function_detail(
-    detail: Mapping[str, Any],
+    detail: Mapping[str, object],
     *,
     artifact_kind: str,
 ) -> str:
@@ -2307,7 +2307,7 @@ def discover_demo_contracts(ctx: RunContext) -> DemoArtifactContracts:
 
 
 def official30_python_source_target(
-    hits: list[Any],
+    hits: list[object],
 ) -> tuple[str, str]:
     for hit in hits:
         if not isinstance(hit, dict):
@@ -2335,7 +2335,7 @@ def run_guided_tour(
     ctx: RunContext,
     *,
     official30_case: str | None,
-) -> tuple[DemoArtifactContracts, dict[str, Any]]:
+) -> tuple[DemoArtifactContracts, dict[str, object]]:
     catalog = command_json(
         ctx,
         "tour_list_knowledge_documents",
@@ -2388,7 +2388,7 @@ def run_guided_tour(
     if first_payload(focused, UiFocusWindowCapability.name).get("focused") is not True:
         raise RehearsalFailure("Guided tour could not focus the PlateManager window.")
 
-    official_source_evidence: dict[str, Any] | None = None
+    official_source_evidence: dict[str, object] | None = None
     if official30_case:
         official_search = command_json(
             ctx,
@@ -2449,7 +2449,7 @@ def wait_for_ui_operation(
     operation_id: str,
     expected_outcome: str,
     timeout: float,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     assert ctx.descriptor_path is not None
     tool_timeout = mcp_tool_timeout_seconds(
         round(timeout * 1000),
@@ -2490,7 +2490,7 @@ def wait_for_ui_operation(
 
 def require_ui_mutation_completed(
     ctx: RunContext,
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
     *,
     action_label: str,
     completed: bool,
@@ -2514,7 +2514,7 @@ def require_ui_mutation_completed(
     )
 
 
-def selected_workflow(ctx: RunContext, workflow: str, timeout: float) -> dict[str, Any]:
+def selected_workflow(ctx: RunContext, workflow: str, timeout: float) -> dict[str, object]:
     assert ctx.descriptor_path is not None
     payload = command_json(
         ctx,
@@ -2544,7 +2544,7 @@ def selected_workflow(ctx: RunContext, workflow: str, timeout: float) -> dict[st
     return payload
 
 
-def selected_plate_state(ctx: RunContext) -> dict[str, Any]:
+def selected_plate_state(ctx: RunContext) -> dict[str, object]:
     assert ctx.descriptor_path is not None
     payload = command_json(
         ctx,
@@ -2586,7 +2586,7 @@ def selected_output_records(
     *,
     artifact_name: str,
     label: str,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     assert ctx.descriptor_path is not None
     response = command_json(
         ctx,
@@ -2616,7 +2616,7 @@ def selected_output_records(
     return records
 
 
-def final_workflow_state_revision(workflow_payload: Mapping[str, Any]) -> str:
+def final_workflow_state_revision(workflow_payload: Mapping[str, object]) -> str:
     for result in reversed(tuple(workflow_payload.get("results") or ())):
         if not isinstance(result, dict):
             continue
@@ -2640,8 +2640,8 @@ def canonical_component_metadata(
     ctx: RunContext,
     *,
     phase: str,
-    workflow_payload: Mapping[str, Any],
-) -> dict[str, Any]:
+    workflow_payload: Mapping[str, object],
+) -> dict[str, object]:
     """Consume one typed selected-plate metadata projection after initialization."""
 
     assert ctx.descriptor_path is not None
@@ -2683,7 +2683,7 @@ def canonical_component_metadata(
 
 
 def component_value_keys(
-    metadata: Mapping[str, Any], component_name: str
+    metadata: Mapping[str, object], component_name: str
 ) -> tuple[str, ...]:
     for component in metadata.get("components") or ():
         if (
@@ -2708,7 +2708,7 @@ def tree_for_window(
     *,
     label: str,
     max_nodes: int = 400,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     response = command_json(
         ctx,
         label,
@@ -2754,7 +2754,7 @@ def visible_window_ids(ctx: RunContext, *, label: str) -> frozenset[str]:
     return window_ids_from_catalog(windows)
 
 
-def window_ids_from_catalog(windows: list[Any]) -> frozenset[str]:
+def window_ids_from_catalog(windows: list[object]) -> frozenset[str]:
     return frozenset(
         dataclass_from_mapping(UiWindowSummary, window).window_id
         for window in windows
@@ -2795,7 +2795,7 @@ def plate_action_summary(
     return matches[0]
 
 
-def invoke_plate_action(ctx: RunContext, action: type[SessionOperation]) -> dict[str, Any]:
+def invoke_plate_action(ctx: RunContext, action: type[SessionOperation]) -> dict[str, object]:
     summary = plate_action_summary(ctx, action)
     response = command_json(
         ctx,
@@ -2828,7 +2828,7 @@ def invoke_plate_action(ctx: RunContext, action: type[SessionOperation]) -> dict
     return result
 
 
-def snapshot_window(ctx: RunContext, window_id: str, *, label: str) -> dict[str, Any]:
+def snapshot_window(ctx: RunContext, window_id: str, *, label: str) -> dict[str, object]:
     response = command_json(
         ctx,
         label,
@@ -2884,7 +2884,7 @@ def invoke_action_created_window(
     return next(iter(created))
 
 
-def plate_viewer_tab_targets(tree: Mapping[str, Any]) -> tuple[str, int, int]:
+def plate_viewer_tab_targets(tree: Mapping[str, object]) -> tuple[str, int, int]:
     image_nodes = [
         node
         for node in nested_widget_nodes(tree)
@@ -2899,7 +2899,7 @@ def plate_viewer_tab_targets(tree: Mapping[str, Any]) -> tuple[str, int, int]:
     actions = tree.get("actionable_widgets")
     if not isinstance(actions, list):
         raise RehearsalFailure("Selected-plate viewer has no tab selector projection.")
-    candidates: list[dict[str, Any]] = []
+    candidates: list[dict[str, object]] = []
     for action in actions:
         if not isinstance(action, dict):
             continue
@@ -2925,7 +2925,7 @@ def snapshot_plate_viewer_consumers(
     *,
     window_id: str,
     phase: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     image_tree = tree_for_window(
         ctx,
         window_id,
@@ -3011,7 +3011,7 @@ def pipeline_step_scope_id(ctx: RunContext, step_index: int) -> str:
     return matches[0]["step_scope_id"]
 
 
-def function_action_bar(tree: Mapping[str, Any]) -> dict[str, Any]:
+def function_action_bar(tree: Mapping[str, object]) -> dict[str, object]:
     nodes = nested_widget_nodes(tree)
     action_bars = [
         node
@@ -3028,7 +3028,7 @@ def function_action_bar(tree: Mapping[str, Any]) -> dict[str, Any]:
     return action_bars[0]
 
 
-def function_component_button_action(tree: Mapping[str, Any]) -> dict[str, Any]:
+def function_component_button_action(tree: Mapping[str, object]) -> dict[str, object]:
     action_bar_path = function_action_bar(tree)["path"]
     actions = tree.get("actionable_widgets")
     if not isinstance(actions, list):
@@ -3057,7 +3057,7 @@ def function_component_button_action(tree: Mapping[str, Any]) -> dict[str, Any]:
     return component_button
 
 
-def require_component_selector_dialog(tree: Mapping[str, Any]) -> None:
+def require_component_selector_dialog(tree: Mapping[str, object]) -> None:
     root = tree.get("root")
     if not isinstance(root, dict):
         raise RehearsalFailure("Component selector has no projected root widget.")
@@ -3088,7 +3088,7 @@ def exercise_semantic_field(
     scope_id: str,
     field_path: str,
     phase: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     navigate_exact_field(
         ctx,
         scope_id=scope_id,
@@ -3112,7 +3112,7 @@ def exercise_function_editor(
     *,
     scope_id: str,
     phase: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     field_path = FunctionPatternField.parameter_name()
     navigate_exact_field(
         ctx,
@@ -3144,7 +3144,7 @@ def exercise_component_selector(
     *,
     scope_id: str,
     phase: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     navigate_exact_field(
         ctx,
         scope_id=scope_id,
@@ -3226,9 +3226,9 @@ def exercise_component_selector(
 def validate_rebuilt_metadata_views(
     ctx: RunContext,
     *,
-    metadata: Mapping[str, Any],
+    metadata: Mapping[str, object],
     phase: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Exercise exact consumer routes after one canonical rebuilt-state event."""
 
     revision = metadata.get("plate_state_revision")
@@ -3299,7 +3299,7 @@ def validate_rebuilt_metadata_views(
     }
 
 
-def metadata_semantic_projection(metadata: Mapping[str, Any]) -> dict[str, Any]:
+def metadata_semantic_projection(metadata: Mapping[str, object]) -> dict[str, object]:
     """Strip transition evidence while retaining the typed metadata payload."""
 
     return {
@@ -3311,9 +3311,9 @@ def metadata_semantic_projection(metadata: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def assert_rebuilt_metadata_cycle(
-    baseline: Mapping[str, Any],
-    edited: Mapping[str, Any],
-    reverted: Mapping[str, Any],
+    baseline: Mapping[str, object],
+    edited: Mapping[str, object],
+    reverted: Mapping[str, object],
 ) -> None:
     baseline_channels = component_value_keys(baseline, "channel")
     edited_channels = component_value_keys(edited, "channel")
@@ -3353,13 +3353,13 @@ def assert_rebuilt_metadata_cycle(
 def validate_measurement_snapshot(
     ctx: RunContext,
     contracts: DemoArtifactContracts,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     records = selected_output_records(
         ctx,
         artifact_name=contracts.measurement_name,
         label="inspect_cell_counting_measurement_snapshot",
     )
-    snapshots: list[dict[str, Any]] = []
+    snapshots: list[dict[str, object]] = []
     for record in records:
         preview = record.get("preview")
         if not isinstance(preview, dict):
@@ -3385,10 +3385,10 @@ def validate_measurement_snapshot(
 
 
 def results_measurement_projection(
-    tree: Mapping[str, Any],
+    tree: Mapping[str, object],
     *,
     measurement_name: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     nodes = nested_widget_nodes(tree)
     roots = [
         node
@@ -3444,7 +3444,7 @@ def results_measurement_projection(
 def validate_results_window(
     ctx: RunContext,
     contracts: DemoArtifactContracts,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     window_id = invoke_action_created_window(
         ctx,
         ShowLiveResults,
@@ -3479,14 +3479,14 @@ def validate_results_window(
     }
 
 
-def component_mapping(record: Mapping[str, Any]) -> dict[str, Any]:
+def component_mapping(record: Mapping[str, object]) -> dict[str, object]:
     components = record.get("components")
     return dict(components) if isinstance(components, dict) else {}
 
 
 def payload_components_align(
-    image_records: list[dict[str, Any]],
-    roi_records: list[dict[str, Any]],
+    image_records: list[dict[str, object]],
+    roi_records: list[dict[str, object]],
 ) -> bool:
     image_components = [component_mapping(record) for record in image_records]
     for roi_record in roi_records:
@@ -3505,7 +3505,7 @@ def payload_components_align(
 def validate_roi_streaming(
     ctx: RunContext,
     contracts: DemoArtifactContracts,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     assert ctx.descriptor_path is not None
     response = command_json(
         ctx,
@@ -3653,14 +3653,14 @@ def viewer_command_timeout_ms(ctx: RunContext) -> int:
     )
 
 
-def layer_producer_identities(layer: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+def layer_producer_identities(layer: dict[str, object]) -> tuple[dict[str, object], ...]:
     producers = layer.get("producer_identities")
     if not isinstance(producers, (list, tuple)):
         return ()
     return tuple(producer for producer in producers if isinstance(producer, dict))
 
 
-def final_demo_layers(layers: list[Any]) -> list[dict[str, Any]]:
+def final_demo_layers(layers: list[object]) -> list[dict[str, object]]:
     layer_dicts = [layer for layer in layers if isinstance(layer, dict)]
     if not layer_dicts:
         raise RehearsalFailure("Napari viewer has no layers.")
@@ -3681,7 +3681,7 @@ def final_demo_layers(layers: list[Any]) -> list[dict[str, Any]]:
 
 
 def fixed_demo_axis_indices(
-    layer: dict[str, Any], *, well_index: int | None = None
+    layer: dict[str, object], *, well_index: int | None = None
 ) -> dict[str, int]:
     axes = set(_layer_axis_names(layer))
     axis_indices: dict[str, int] = {}
@@ -3696,7 +3696,7 @@ def fixed_demo_axis_indices(
     return axis_indices
 
 
-def _layer_axis_names(layer: dict[str, Any]) -> tuple[str, ...]:
+def _layer_axis_names(layer: dict[str, object]) -> tuple[str, ...]:
     axis_names: list[str] = []
     for field_name in ("stack_axes", "axis_labels"):
         values = layer.get(field_name)
@@ -3708,7 +3708,7 @@ def _layer_axis_names(layer: dict[str, Any]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(axis_names))
 
 
-def well_axis_count(layer: dict[str, Any]) -> int:
+def well_axis_count(layer: dict[str, object]) -> int:
     values = layer.get("axis_component_values")
     if isinstance(values, dict):
         well_values = values.get("well")
@@ -3738,7 +3738,7 @@ def sample_viewer_image_bounded(
     route_key: str,
     axis_indices: Mapping[str, int],
     viewer_timeout_ms: int,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     response = command_json(
         ctx,
         "sample_napari_final_image_bounded",
@@ -3818,7 +3818,7 @@ def sample_viewer_image_bounded(
     }
 
 
-def validate_viewer(ctx: RunContext) -> dict[str, Any]:
+def validate_viewer(ctx: RunContext) -> dict[str, object]:
     viewer_timeout_ms = viewer_command_timeout_ms(ctx)
     state = command_json(
         ctx,
@@ -3999,7 +3999,7 @@ def validate_viewer(ctx: RunContext) -> dict[str, Any]:
 def scroll_well_axis(
     ctx: RunContext,
     route_key: str,
-    layer: dict[str, Any],
+    layer: dict[str, object],
     viewer_timeout_ms: int,
 ) -> int:
     well_count = well_axis_count(layer)
@@ -4029,13 +4029,13 @@ def scroll_well_axis(
     return scroll_count
 
 
-def nested_widget_nodes(tree: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
+def nested_widget_nodes(tree: Mapping[str, object]) -> tuple[dict[str, object], ...]:
     root = tree.get("root")
     if not isinstance(root, dict):
         raise RehearsalFailure("Widget projection did not include its structured tree.")
-    nodes: list[dict[str, Any]] = []
+    nodes: list[dict[str, object]] = []
 
-    def visit(node: dict[str, Any]) -> None:
+    def visit(node: dict[str, object]) -> None:
         nodes.append(node)
         for child in node.get("children") or ():
             if isinstance(child, dict):
@@ -4046,7 +4046,7 @@ def nested_widget_nodes(tree: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
 
 
 def structured_tab_target(
-    tree: Mapping[str, Any],
+    tree: Mapping[str, object],
     tab_label: str,
 ) -> tuple[str, int]:
     actions = tree.get("actionable_widgets")
@@ -4084,7 +4084,7 @@ def select_structured_tab(
     ctx: RunContext,
     *,
     window_id: str,
-    tree: Mapping[str, Any],
+    tree: Mapping[str, object],
     tab_label: str,
     evidence_label: str,
 ) -> tuple[str, int]:
@@ -4121,7 +4121,7 @@ def validate_artifact_tab(
     *,
     require_runtime_provenance: bool,
     runtime_paths: tuple[str, ...] = (),
-) -> dict[str, Any]:
+) -> dict[str, object]:
     step_scope_id = pipeline_step_scope_id(ctx, FINAL_DEMO_STEP_ROUTE_INDEX)
     navigate_window(
         ctx,
@@ -4231,7 +4231,7 @@ def run_one(
     fresh: bool,
     owned_contexts: list[RunContext],
     ui_owner: RunContext | None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     run_id = f"run{index}_{now_id()}"
     run_dir = resolved_run_directory(session_dir, index)
     ctx = RunContext(
@@ -4251,7 +4251,7 @@ def run_one(
 
     started_at = time.perf_counter()
     mcp_client = McpDevClient(PYTHON)
-    runtime_endpoint: dict[str, Any] | None = None
+    runtime_endpoint: dict[str, object] | None = None
     try:
         step_start = time.perf_counter()
         ctx.mcp_client = mcp_client.start()
@@ -4532,11 +4532,11 @@ def require_owned_ui_descriptor(ui_owner: RunContext | None) -> Path:
 
 
 def required_report_mapping(
-    parent: Mapping[str, Any],
+    parent: Mapping[str, object],
     key: str,
     *,
     requirement: str,
-) -> Mapping[str, Any]:
+) -> Mapping[str, object]:
     value = parent.get(key)
     if not isinstance(value, Mapping):
         raise RehearsalFailure(
@@ -4545,7 +4545,7 @@ def required_report_mapping(
     return value
 
 
-def build_objective_evidence(report: Mapping[str, Any]) -> dict[str, Any]:
+def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
     """Fail closed unless every thesis objective has structured public evidence."""
 
     contexts = required_report_mapping(
@@ -4975,7 +4975,7 @@ def build_objective_evidence(report: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def write_markdown_report(session_dir: Path, reports: list[dict[str, Any]]) -> None:
+def write_markdown_report(session_dir: Path, reports: list[dict[str, object]]) -> None:
     lines = ["# MCP Thesis Demo Live Rehearsal", ""]
     for report in reports:
         lines.append(
@@ -5018,7 +5018,7 @@ def main() -> int:
     assert_git_tracked_clean(args.allow_dirty)
     session_dir = args.demo_root / "rehearsals" / now_id()
     session_dir.mkdir(parents=True, exist_ok=True)
-    reports: list[dict[str, Any]] = []
+    reports: list[dict[str, object]] = []
     owned_contexts: list[RunContext] = []
     ui_owner: RunContext | None = None
     try:

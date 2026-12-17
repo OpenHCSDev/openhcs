@@ -1,6 +1,7 @@
 """CellProfiler-compatible spreadsheet projection over runtime artifacts."""
 
 from __future__ import annotations
+from typing import cast
 
 from arraypipe.artifacts.payload_kinds import DatabaseExportableInputArtifactKind
 from arraypipe.artifacts.plans import ArtifactInputPlan
@@ -240,7 +241,7 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         kwargs = dict(bound.kwargs)
         kwargs["file_selections"] = cls._file_selections(
             module,
-            delimiter=kwargs.get("delimiter", SpreadsheetDelimiter.COMMA),
+            delimiter=cast(SpreadsheetDelimiter, kwargs.get("delimiter", SpreadsheetDelimiter.COMMA)),
             export_all=bool(kwargs.get("export_all_measurement_types", True)),
         )
         unmapped = dict(bound.unmapped_kwargs)

@@ -13,7 +13,7 @@ import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
 from arraypipe.source.source_matching import source_component_metadata_value
@@ -49,7 +49,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _source_paths(plane_mappings: dict[str, Any]) -> tuple[Path, ...]:
+def _source_paths(plane_mappings: dict[str, object]) -> tuple[Path, ...]:
     """Resolve the declared disk planes without scanning unrelated files."""
 
     paths = []

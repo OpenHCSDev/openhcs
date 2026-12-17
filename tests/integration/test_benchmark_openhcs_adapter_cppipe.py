@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
-from typing import Any
+
 
 import pytest
 from arraypipe.config.config_document import ConfigDocumentCodec
@@ -297,8 +297,8 @@ class OpenHCSAdapterRunCase:
         )
 
     @property
-    def pipeline_params(self) -> dict[str, Any]:
-        params: dict[str, Any] = {
+    def pipeline_params(self) -> dict[str, object]:
+        params: dict[str, object] = {
             "dataset_id": self.dataset_id,
             "microscope_type": self.microscope_type,
         }

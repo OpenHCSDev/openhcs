@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from enum import Enum
 from types import UnionType
 from typing import (
-    Any,
     ClassVar,
     Union,
     get_args,
@@ -45,7 +44,7 @@ from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from inspect import Parameter, signature
 
 
-def _enum_type_from_annotation(annotation: Any) -> type[Enum] | None:
+def _enum_type_from_annotation(annotation: object) -> type[Enum] | None:
     """Return the callable-owned Enum type declared by an annotation."""
     if isinstance(annotation, type) and issubclass(annotation, Enum):
         return annotation
@@ -58,7 +57,7 @@ def _enum_type_from_annotation(annotation: Any) -> type[Enum] | None:
     return None
 
 
-def _coerce_callable_enum_kwarg(value: Any, enum_type: type[Enum]) -> Any:
+def _coerce_callable_enum_kwarg(value: object, enum_type: type[Enum]) -> object:
     """Coerce one bound kwarg value to the callable-owned Enum type."""
     if value is None:
         return None
@@ -66,7 +65,7 @@ def _coerce_callable_enum_kwarg(value: Any, enum_type: type[Enum]) -> Any:
         return tuple(_coerce_callable_enum_kwarg(item, enum_type) for item in value)
     if isinstance(value, enum_type):
         return value
-    return coerce_cellprofiler_enum(enum_type, value)
+    return coerce_cellprofiler_enum(enum_type, str(value))
 
 
 class CellProfilerModuleSettings(OwnDeclarations):
@@ -244,8 +243,8 @@ class CellProfilerModuleSettings(OwnDeclarations):
     @classmethod
     def _coerce_kwargs_to_callable_signature(
         cls,
-        kwargs: Mapping[str, Any],
-    ) -> Mapping[str, Any]:
+        kwargs: Mapping[str, object],
+    ) -> Mapping[str, object]:
         """Return kwargs using enum classes declared by the runtime callable."""
 
         if not kwargs:
@@ -253,7 +252,7 @@ class CellProfilerModuleSettings(OwnDeclarations):
         absorbed_function = cls.require_callable(str(cls.function_name))
         annotations = get_type_hints(absorbed_function)
         parameters = signature(absorbed_function).parameters
-        coerced: dict[str, Any] = {}
+        coerced: dict[str, object] = {}
         for parameter_name, value in kwargs.items():
             parameter = parameters.get(parameter_name)
             if parameter is None:

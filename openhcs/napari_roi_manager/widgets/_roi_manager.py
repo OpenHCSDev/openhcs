@@ -27,7 +27,6 @@ from numpy.typing import NDArray
 from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 
 from dataclasses import dataclass, field
-from typing import Any
 from python_introspect import to_jsonable
 import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
@@ -36,7 +35,7 @@ class RoiData:
     data: list[NDArray[np.number]] = field(default_factory=list)
     shape_type: list[ShapeType] = field(default_factory=list)
     names: list[str] | None = field(default_factory=lambda: None)
-    features: dict[str, list[Any]] | None = field(default_factory=lambda: None)
+    features: dict[str, list[object]] | None = field(default_factory=lambda: None)
 
     def __post_init__(self) -> None:
         row_count = len(self.data)
@@ -56,10 +55,10 @@ class RoiData:
                     f"ROI feature column {column!r} must contain {row_count} values"
                 )
 
-    def to_json_dict(self) -> dict[str, Any]:
+    def to_json_dict(self) -> dict[str, object]:
         """Convert RoiData to a JSON serializable dictionary."""
         data = [d.tolist() for d in self.data]
-        out = {
+        out: dict[str, object] = {
             "data": data,
             "shape_type": [shape_type.value for shape_type in self.shape_type],
         }
@@ -73,11 +72,18 @@ class RoiData:
         return out
 
     @classmethod
-    def from_json_dict(cls, js: dict[str, Any]) -> RoiData:
+    def from_json_dict(cls, js: dict[str, object]) -> RoiData:
         """Create RoiData from a JSON serializable dictionary."""
-        data = [np.array(d) for d in js["data"]]
-        shape_type = [ShapeType(value) for value in js["shape_type"]]
-        names = js.get("names")
+        raw_data = js["data"]
+        raw_shapes = js["shape_type"]
+        if not isinstance(raw_data, list) or not isinstance(raw_shapes, list):
+            raise TypeError("ROI JSON data and shape_type must be lists")
+        data = [np.array(d) for d in raw_data]
+        shape_type = [ShapeType(value) for value in raw_shapes]
+        raw_names = js.get("names")
+        if raw_names is not None and not isinstance(raw_names, list):
+            raise TypeError("ROI JSON names must be a list")
+        names = [str(n) for n in raw_names] if raw_names is not None else None
         features = js.get("features")
         if features is not None and not isinstance(features, dict):
             raise TypeError("ROI JSON features must be a column mapping")
