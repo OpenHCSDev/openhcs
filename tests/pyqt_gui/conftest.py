@@ -64,6 +64,6 @@ def mock_color_scheme():
     if os.getenv("OPENHCS_CPU_ONLY", "false").lower() == "true":
         pytest.skip("PySide6 GUI tests skipped in CPU-only mode")
 
-    from openhcs.pyqt_gui.shared.color_scheme import PySide6ColorScheme
+    from pyqt_reactive.theming import ColorScheme
 
-    return PySide6ColorScheme()
+    return ColorScheme()

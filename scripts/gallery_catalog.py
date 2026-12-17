@@ -26,6 +26,7 @@ from pyqt_reactive.services.function_list_editor_actions import (
 )
 from formbridge.services.function_navigation import FUNCTION_FIELD_ROOT
 from pyqt_reactive.services.system_monitor_actions import SystemMonitorAction
+from openhcs.agent.ui_bridge_identities import OpenHCSSystemMonitorAction
 from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
 
 from arraypipe.authoring.session.operations import SessionOperation
@@ -446,7 +447,7 @@ class PlateManagerActionWindowCaptureTarget(UiContextCaptureTargetABC):
 class SystemMonitorActionWindowCaptureTarget(UiContextCaptureTargetABC):
     """A window spawned by a declared generic System Monitor action."""
 
-    action: SystemMonitorAction
+    action: SystemMonitorAction | OpenHCSSystemMonitorAction
     capture_window_identity: ClassVar[type[MainWindowWidgetIdentity]] = (
         MainWindowWidgetIdentity
     )
@@ -868,9 +869,18 @@ class StableUiWindowReferenceGalleryDeclaration(GalleryScenarioDeclarationABC):
     """Derive complete stable-window reference coverage from UI declarations."""
 
     def scenarios(self) -> tuple[GalleryScenarioABC, ...]:
+        declarations = UiStableWindowIdentityDeclaration.declaration_types()
+        superseded = {
+            base
+            for identity in declarations
+            for base in identity.__bases__
+            if base is not UiStableWindowIdentityDeclaration
+            and issubclass(base, UiStableWindowIdentityDeclaration)
+        }
         return tuple(
             UiWindowReferenceGalleryScenario.from_identity(identity)
-            for identity in UiStableWindowIdentityDeclaration.declaration_types()
+            for identity in declarations
+            if identity not in superseded
         )
 
 
@@ -1074,7 +1084,7 @@ class ContextualUiReferenceGalleryDeclaration(GalleryScenarioDeclarationABC):
                     "Open the Synthetic Plate Generator screenshot at full resolution"
                 ),
                 capture_target=SystemMonitorActionWindowCaptureTarget(
-                    action=SystemMonitorAction.TEST_PLATE,
+                    action=OpenHCSSystemMonitorAction.TEST_PLATE,
                 ),
                 publication_targets=documentation,
             ),

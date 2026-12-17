@@ -9,12 +9,81 @@ from typing import Self
 
 import numpy as np
 
-from openhcs.agent.image_analysis_qa import (
-    RejectedCandidateObservation,
-    ResidualStructureObservation,
-    RootedContinuityObservation,
-    SemanticGate,
-)
+@dataclass(frozen=True, slots=True)
+class RootedContinuityObservation:
+    """Admission and rooted-path evidence for one candidate."""
+
+    object_count: int
+    accepted_body_pixels: int
+    total_trace_pixels: int
+    rooted_trace_pixels: int
+    unrooted_trace_pixels: int
+    ownership_crossover_components: int
+
+class CandidateRejectionReason(Enum):
+    """Declared biological-candidate gates used during admission review."""
+
+    AREA = "area"
+    WIDTH = "width"
+    RESPONSE = "response"
+    CONNECTIVITY = "connectivity"
+    BORDER = "border"
+    DEBRIS = "debris"
+    ALREADY_OWNED = "already_owned"
+    UNCLASSIFIED = "unclassified"
+
+@dataclass(frozen=True, slots=True)
+class RejectedCandidateObservation:
+    """One source candidate rejected before entering the accepted mask."""
+
+    source_id: int
+    coordinate: tuple[int, ...]
+    nearby_signal_support: float
+    reason: CandidateRejectionReason
+
+    @classmethod
+    def rank_by_signal_support(
+        cls,
+        candidates: tuple[RejectedCandidateObservation, ...],
+    ) -> tuple[RejectedCandidateObservation, ...]:
+        """Place the strongest locally supported rejected candidates first."""
+
+        return tuple(
+            sorted(
+                candidates,
+                key=lambda candidate: (
+                    -candidate.nearby_signal_support,
+                    candidate.source_id,
+                ),
+            )
+        )
+
+@dataclass(frozen=True, slots=True)
+class ResidualStructureObservation:
+    """One signal-supported structure outside accepted rooted ownership."""
+
+    structure_id: int
+    coordinate: tuple[int, ...]
+    local_signal_support: float
+    disposition: ResidualStructureDisposition
+    topology_plausible: bool
+
+    @classmethod
+    def rank_by_signal_support(
+        cls,
+        structures: tuple[ResidualStructureObservation, ...],
+    ) -> tuple[ResidualStructureObservation, ...]:
+        """Place the strongest unresolved structures first."""
+
+        return tuple(
+            sorted(
+                structures,
+                key=lambda structure: (
+                    -structure.local_signal_support,
+                    structure.structure_id,
+                ),
+            )
+        )
 
 TaskParameterValue = str | int | float | bool
 ExpectedValue = np.ndarray | int | float | tuple[str, ...] | None

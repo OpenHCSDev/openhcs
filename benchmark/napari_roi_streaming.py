@@ -27,7 +27,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerAddress,
     NapariStreamLayerItem,
 )
-from openhcs.runtime.napari.napari_shape_layer_payload import (
+from openhcs.runtime.napari.napari_layer_display_handlers import (
     NapariShapeLayerPayload,
     VisualMetadataField,
 )

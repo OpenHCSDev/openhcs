@@ -79,7 +79,7 @@ def _call(server, name: str, arguments: dict):
 
 
 def test_headless_mcp_journey_adds_compiles_and_runs_a_dataset(tmp_path: Path) -> None:
-    from openhcs.mcp import server as mcp_server
+    from arraypipe.mcp import server as mcp_server
     from openhcs.mcp.binder import OpenHCSAgentContext
 
     root, source = _synthetic_dataset(tmp_path)
