@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 from collections.abc import Callable, Sequence
-from typing import Any
-
 from arraypipe.callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -167,7 +165,7 @@ class SmoothingRequest(SmoothingObjectSizeFields):
         if self.backend_provider is not NativeBackendProvider:
             raise _unsupported_smoothing_backend(self.backend_provider, self.method)
 
-    def mean_pixel_value(self) -> Any:
+    def mean_pixel_value(self) -> object:
         """Return the mean pixel intensity over the declared mask (or full image)."""
         if self.mask is None:
             return np.mean(self.pixel_data)
@@ -305,11 +303,11 @@ class SmoothingMethod(CellProfilerEnumAttributeMixin, Enum):
     def smooth_batch(
         self,
         request: RuntimePure2DSliceBatchRequest,
-        slices_2d: Sequence[Any],
+        slices_2d: Sequence[ImagePayload],
         pixel_stack: np.ndarray,
         selection_request: SmoothingBackendSelectionRequest,
         backend_provider: type[BackendProvider],
-    ) -> list[Any]:
+    ) -> list[ImagePayload]:
         """Execute batched 3D stack smoothing when supported, else per-slice."""
         if self is SmoothingMethod.GAUSSIAN_FILTER:
             stack_fn = _GAUSSIAN_STACK_SMOOTHERS.get(backend_provider)
@@ -469,7 +467,7 @@ class _SmoothBatchKwargs(RuntimeKwargsRecord):
         object.__setattr__(self, "object_size", float(self.object_size))
 
 
-def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
+def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[ImagePayload]:
     slices_2d = request.slices_2d
     kwargs = request.kwargs
     _decoded_kwargs = _SmoothBatchKwargs.from_mapping(kwargs)

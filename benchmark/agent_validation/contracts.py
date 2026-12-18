@@ -9,12 +9,87 @@ from typing import Self
 
 import numpy as np
 
-from openhcs.agent.image_analysis_qa import (
-    RejectedCandidateObservation,
-    ResidualStructureObservation,
-    RootedContinuityObservation,
+from openhcs.agent.services.llm_context_service import (
+    CandidateRejectionReason,
+    ResidualStructureDisposition,
     SemanticGate,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class RootedContinuityObservation:
+    """Admission and rooted-path evidence for one candidate."""
+
+    object_count: int
+    accepted_body_pixels: int
+    total_trace_pixels: int
+    rooted_trace_pixels: int
+    unrooted_trace_pixels: int
+    ownership_crossover_components: int
+
+    def accepts_growth_from(self, previous: RootedContinuityObservation) -> bool:
+        """Reject trace growth that adds no root-connected continuity."""
+
+        added_trace = self.total_trace_pixels > previous.total_trace_pixels
+        improved_rooted_trace = self.rooted_trace_pixels > previous.rooted_trace_pixels
+        return not added_trace or improved_rooted_trace
+
+
+@dataclass(frozen=True, slots=True)
+class RejectedCandidateObservation:
+    """One source candidate rejected before entering the accepted mask."""
+
+    source_id: int
+    coordinate: tuple[int, ...]
+    nearby_signal_support: float
+    reason: CandidateRejectionReason
+
+    @classmethod
+    def rank_by_signal_support(
+        cls,
+        candidates: tuple[RejectedCandidateObservation, ...],
+    ) -> tuple[RejectedCandidateObservation, ...]:
+        """Place the strongest locally supported rejected candidates first."""
+
+        return tuple(
+            sorted(
+                candidates,
+                key=lambda candidate: (
+                    -candidate.nearby_signal_support,
+                    candidate.source_id,
+                    candidate.reason.value,
+                ),
+            )
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ResidualStructureObservation:
+    """One signal-supported structure outside accepted rooted ownership."""
+
+    structure_id: int
+    coordinate: tuple[int, ...]
+    local_signal_support: float
+    disposition: ResidualStructureDisposition
+    topology_plausible: bool
+
+    @classmethod
+    def rank_by_signal_support(
+        cls,
+        structures: tuple[ResidualStructureObservation, ...],
+    ) -> tuple[ResidualStructureObservation, ...]:
+        """Place the strongest unresolved structures first."""
+
+        return tuple(
+            sorted(
+                structures,
+                key=lambda structure: (
+                    -structure.local_signal_support,
+                    structure.structure_id,
+                ),
+            )
+        )
+
 
 TaskParameterValue = str | int | float | bool
 ExpectedValue = np.ndarray | int | float | tuple[str, ...] | None
@@ -211,24 +286,30 @@ class DslEvidenceArtifact:
     explanation: str
 
 
-@dataclass(frozen=True, slots=True)
-class AttemptRecord:
-    """Evidence required from one diagnose-edit-rerun cycle."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttemptSharedObservation:
+    """Shared diagnostic observation fields across recorder input and persisted attempt record."""
 
     attempt_id: str
     task_id: str
     phase: AttemptPhase
-    pipeline_sha256: str
     output_paths: tuple[Path, ...]
     views: tuple[ValidationView, ...]
     diagnostic_checks: frozenset[DiagnosticCheck]
-    dsl_evidence: tuple[DslEvidenceArtifact, ...]
-    architecture_violations: frozenset[ArchitectureViolation]
-    runtime: RuntimeObservation | None
     change: SemanticChange | None = None
     continuity: RootedContinuityObservation | None = None
     rejected_candidates: tuple[RejectedCandidateObservation, ...] = ()
     residual_structures: tuple[ResidualStructureObservation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttemptRecord(AttemptSharedObservation):
+    """Evidence required from one diagnose-edit-rerun cycle."""
+
+    pipeline_sha256: str
+    dsl_evidence: tuple[DslEvidenceArtifact, ...]
+    architecture_violations: frozenset[ArchitectureViolation]
+    runtime: RuntimeObservation | None
 
 
 @dataclass(frozen=True, slots=True)

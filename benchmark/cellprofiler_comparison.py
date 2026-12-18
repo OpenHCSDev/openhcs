@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
@@ -308,7 +308,7 @@ class ModuleCoverageArtifacts:
                     setting_name=setting.setting_name,
                     normalized_setting_name=setting.normalized_setting_name,
                     coverage=setting.coverage.name,
-                    value=setting.value,
+                    value=str(setting.value),
                 )
                 for setting in report.cppipe_settings
             ),
@@ -935,9 +935,9 @@ def require_new_comparison_output_root(output_root: Path) -> None:
 
 def load_observations_jsonl(
     path: Path,
-) -> tuple[dict[str, Any], ...]:
+) -> tuple[dict[str, object], ...]:
     """Load raw observation payloads from a JSONL file."""
-    observations: list[dict[str, Any]] = []
+    observations: list[dict[str, object]] = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if stripped:

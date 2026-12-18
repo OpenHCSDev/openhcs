@@ -12,7 +12,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+
 
 from openhcs_desktop_contract.installation import DesktopInstallerSchemaVersion
 from packaging.requirements import Requirement
@@ -50,7 +50,7 @@ class InstallerSmokeContract:
         )
 
 
-def _required_text(payload: dict[str, Any], name: str) -> str:
+def _required_text(payload: dict[str, object], name: str) -> str:
     value = payload.get(name)
     if not isinstance(value, str) or not value.strip():
         raise AssertionError(f"Installer contract field {name!r} is not text")
@@ -169,7 +169,7 @@ def _installed_distribution_probe(
     python_executable: Path,
     contract: InstallerSmokeContract,
     environment: Path,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     probe = r"""
 import json
 from importlib.metadata import PackageNotFoundError, distribution
@@ -274,7 +274,7 @@ def _smoke_desktop_restart_worker(
     python_executable: Path,
     install_root: Path,
     environment: Path,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Prove the packaged worker waits for exit and launches the restart command."""
 
     worker_probe = (
@@ -349,7 +349,7 @@ def _smoke_desktop_restart_worker(
 def _smoke_installed_mcp(
     python_executable: Path,
     install_root: Path,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Exercise the installed MCP server over stdio from outside the checkout."""
 
     environment = os.environ.copy()
@@ -378,7 +378,7 @@ def _smoke_installed_gui(
     python_executable: Path,
     install_root: Path,
     evidence_directory: Path | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Reach the installed GUI's painted-ready boundary and close it."""
 
     environment = os.environ.copy()
@@ -423,7 +423,7 @@ def _smoke_installed_demo(
     install_root: Path,
     *,
     viewer: bool,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Execute the installed MCP/runtime demo outside the checkout."""
 
     demo_root = (install_root / "installer-smoke-demo").resolve()
@@ -499,7 +499,7 @@ def _smoke_installed_demo(
 def _smoke_installed_napari(
     python_executable: Path,
     install_root: Path,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Construct, populate, and close installed Napari under native Qt."""
 
     probe = r"""
@@ -661,7 +661,7 @@ def smoke_installed_desktop(
     home_root: Path | None,
     desktop_root: Path | None,
     evidence_directory: Path | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     contract = InstallerSmokeContract.load(contract_path)
     install_root = install_root.resolve()
     environment = _current_environment(install_root, platform_name)

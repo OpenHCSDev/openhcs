@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 import pytest
-from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathRootSet
 from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.execution.session_events import InitializationFailed
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
@@ -79,13 +79,14 @@ def _call(server, name: str, arguments: dict):
 
 
 def test_headless_mcp_journey_adds_compiles_and_runs_a_dataset(tmp_path: Path) -> None:
-    from openhcs.mcp import server as mcp_server
+    from arraypipe.mcp import server as mcp_server
     from openhcs.mcp.binder import OpenHCSAgentContext
 
     root, source = _synthetic_dataset(tmp_path)
     context = OpenHCSAgentContext(
-        path_policy=AgentPathPolicy.with_roots(
-            readable_roots=(tmp_path,), writable_roots=(tmp_path,)
+        path_policy=AgentPathPolicy(
+            readable_roots=AgentPathRootSet.from_paths((tmp_path,)),
+            writable_roots=AgentPathRootSet.from_paths((tmp_path,)),
         ),
         session_transport_config=OpenHCSZMQConfig(
             default_port=_port(0), persistent=False
@@ -173,9 +174,9 @@ def test_read_only_dataset_initializes_in_a_mirrored_workspace(tmp_path: Path) -
         workspace_root=workspaces,
     )
     try:
-        assert AddDatasets.invoke(session, AddDatasets.request(roots=(str(root),))).accepted
+        assert AddDatasets(session).invoke(AddDatasets.request(roots=(str(root),))).accepted
         (scope_id,) = session.dataset_scope_ids()
-        started = InitializeDatasets.invoke(session, InitializeDatasets.request(scope_ids=(scope_id,))
+        started = InitializeDatasets(session).invoke(InitializeDatasets.request(scope_ids=(scope_id,))
         )
         assert started.accepted, started.errors
         deadline = time.monotonic() + STAGE_TIMEOUT_SECONDS

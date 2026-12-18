@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Optional
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import (
@@ -82,7 +82,7 @@ class CellCountMeasurementRow(CellCountMeasurementFields):
         )
 
 
-class CpuCellCountingBackend(SkimageLikeCellCountingBackend):
+class CpuCellCountingBackend(SkimageLikeCellCountingBackend[CpuCellDetectionParams]):
     """scikit-image CPU cell counting backend with shape-aware watershed."""
 
     params_type = CpuCellDetectionParams
@@ -103,7 +103,7 @@ class CpuCellCountingBackend(SkimageLikeCellCountingBackend):
     def _log_preprocess(self, message: str) -> None:
         logger.info(message)
 
-    def extra_multi_channel_options(self) -> dict[str, Any]:
+    def extra_multi_channel_options(self) -> dict[str, object]:
         return {"watershed_max_eccentricity": DEFAULT_WATERSHED_MAX_ECCENTRICITY}
 
     def finalize_region_detections(

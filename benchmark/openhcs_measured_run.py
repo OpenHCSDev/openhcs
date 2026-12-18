@@ -14,7 +14,7 @@ from dataclasses import (
     field,
 )
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
 from arraypipe.execution.execution_state import ExecutionOutputSummary
@@ -99,7 +99,7 @@ class _ZMQOpenHCSExecution:
     )
     observation: RuntimeArtifactExecutionObservation | None
     output_roots: tuple[Path, ...]
-    results_summary: Mapping[str, Any]
+    results_summary: Mapping[str, object]
     endpoint_provenance: MeasuredEndpointProvenance
     receipt: MeasuredPipelineRunReceipt
 
@@ -137,7 +137,7 @@ class _ZMQProgressTimingObserver:
     """
     last_progress_phase: str = ""
     last_progress_status: str = ""
-    on_event: Callable[[Mapping[str, Any]], None] | None = None
+    on_event: Callable[[Mapping[str, object]], None] | None = None
 
     def begin_run(self) -> None:
         """Discard prior phase bounds when one client observes repeated runs."""
@@ -150,7 +150,7 @@ class _ZMQProgressTimingObserver:
         self.last_progress_phase = ""
         self.last_progress_status = ""
 
-    def __call__(self, event: Mapping[str, Any]) -> None:
+    def __call__(self, event: Mapping[str, object]) -> None:
         if self.on_event is not None:
             self.on_event(event)
         phase = str(event.get("phase", ""))
@@ -180,7 +180,7 @@ class _ZMQProgressTimingObserver:
             )
 
     @staticmethod
-    def _timestamp(event: Mapping[str, Any]) -> float:
+    def _timestamp(event: Mapping[str, object]) -> float:
         value = event.get("timestamp")
         if isinstance(value, (int, float)):
             return float(value)
@@ -372,7 +372,7 @@ def retain_measured_openhcs_completion(
     *,
     request: ZMQExecutionRequestBuilder,
     execution_id: str,
-    results_summary: Mapping[str, Any],
+    results_summary: Mapping[str, object],
     endpoint_provenance: MeasuredEndpointProvenance,
     phase_timing: PhaseTimingTrace,
     compile_artifact_id: str | None,

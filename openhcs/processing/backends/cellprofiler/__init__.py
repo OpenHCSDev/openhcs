@@ -9,8 +9,6 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from types import ModuleType
-from typing import Any
-
 from arraypipe.callable.catalog_declarations import FunctionCatalogModule
 from arraypipe.callable.processing_preparation import is_loaded_module
 
@@ -20,7 +18,7 @@ from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 class CellProfilerBackendModule(FunctionCatalogModule):
     """Lazy package projection of the nominal CellProfiler module registry."""
 
-    def __getattribute__(self, name: str) -> Any:
+    def __getattribute__(self, name: str) -> object:
         try:
             value = ModuleType.__getattribute__(self, name)
         except AttributeError:
@@ -48,7 +46,7 @@ class CellProfilerBackendModule(FunctionCatalogModule):
     def __all__(self) -> tuple[str, ...]:
         return tuple(sorted(self.declared_function_names()))
 
-    def catalog_functions(self) -> tuple[Callable[..., Any], ...]:
+    def catalog_functions(self) -> tuple[Callable[..., object], ...]:
 
         return tuple(
             module_type.require_callable(function_name)
@@ -56,7 +54,7 @@ class CellProfilerBackendModule(FunctionCatalogModule):
             for function_name in module_type.declared_function_names()
         )
 
-    def __getattr__(self, name: str) -> Any:
+    def __getattr__(self, name: str) -> object:
 
         module_type = CellProfilerModule.for_backend_function_name(name)
         if module_type is None:

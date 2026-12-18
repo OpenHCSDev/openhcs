@@ -6,10 +6,20 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 
 from __future__ import annotations
 
+from typing import TypeAlias
+from arraypipe.payload.runtime_image_values import ImagePayload
+AnalystValue: TypeAlias = int | float | str | bytes | None
+
+
+def _coerce_analyst_value(val: object) -> AnalystValue:
+    if val is True or val is False:
+        return int(val)
+    return cast(AnalystValue, val)
+
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, cast
+from typing import cast
 
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -106,7 +116,7 @@ def _source_image_projection_values(
     dialect: CellProfilerDatabaseColumnDialect,
     *,
     source_axis_indices: tuple[int, ...] = (),
-) -> Mapping[str, Any]:
+) -> Mapping[str, AnalystValue]:
     header = ImageFileFormat.require_path(source_path).require_source_metadata(
         source_path
     )
@@ -115,7 +125,7 @@ def _source_image_projection_values(
         scaling = float(np.iinfo(source_dtype).max)
     else:
         scaling = 1.0
-    values_by_field = {
+    values_by_field: dict[CellProfilerSourceImageProjectionField, AnalystValue] = {
         CellProfilerSourceImageProjectionField.FRAME: header.frame_for_source_indices(
             source_axis_indices
         ),
@@ -135,8 +145,8 @@ def _source_image_projection_values(
     }
 
 def _merge_projected_row_values(
-    target: dict[str, Any],
-    additions: Mapping[str, Any],
+    target: dict[str, AnalystValue],
+    additions: Mapping[str, object],
     *,
     owner: str,
 ) -> None:
@@ -146,7 +156,7 @@ def _merge_projected_row_values(
                 f"{owner} has conflicting values for field {field_name!r}: "
                 f"{target[field_name]!r} != {value!r}."
             )
-        target[field_name] = value
+        target[field_name] = _coerce_analyst_value(value)
 
 def _thumbnail_png_base64(pixels: np.ndarray, *, auto_scale: bool) -> str:
     image = np.asarray(pixels)
@@ -457,7 +467,7 @@ class CPATableRowProjection:
         self,
         record: StoredRuntimeValue,
         relationship: ObjectRelationship,
-    ) -> tuple[Mapping[str, Any], ...]:
+    ) -> tuple[Mapping[str, AnalystValue], ...]:
         slice_indices = relationship.payload.slice_indices or (0,) * len(
             relationship.payload.source_ids
         )
@@ -485,7 +495,7 @@ class CPATableRowProjection:
         *,
         scope: RuntimeExecutionAxisScope,
         source_image_name: str,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         source_metadata_by_image_number: dict[
             int,
             list[Mapping[str, SourceMetadataScalar]],
@@ -509,7 +519,7 @@ class CPATableRowProjection:
                 image_number,
                 {image_id.name: image_number},
             )
-            values: dict[str, Any] = {}
+            values: dict[str, AnalystValue] = {}
             raw_source_path = plane_provenance.source_path
             if raw_source_path is not None:
                 source_path = self._resolved_source_path(raw_source_path)
@@ -603,7 +613,7 @@ class CPATableRowProjection:
         image_channels: Sequence[CPAImageChannelSpec],
         axis_id: str,
         settings: CellProfilerDatabaseExportSettings,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         source_metadata_by_image_number: dict[
             int, list[Mapping[str, SourceMetadataScalar]]
         ],
@@ -707,12 +717,12 @@ class CPATableRowProjection:
 
     def collect_image_thumbnail(
         self,
-        payload: Any,
+        payload: ImagePayload,
         *,
         scope: RuntimeExecutionAxisScope,
         image_name: str,
         settings: CellProfilerDatabaseExportSettings,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
     ) -> None:
         """Render the selected named pixels into their exact source image rows."""
         provenance = payload.metadata.source_provenance
@@ -781,7 +791,7 @@ class CPATableRowProjection:
 
     def required_int(
         self,
-        row: Mapping[str, Any],
+        row: Mapping[str, object],
         field_spec: FieldSpec,
         table_name: str,
     ) -> int:
@@ -792,7 +802,7 @@ class CPATableRowProjection:
             )
         value = row[field_spec.name]
         try:
-            return int(value)
+            return int(cast(int | float | str | bytes, value))
         except (TypeError, ValueError) as exc:
             raise ValueError(
                 f"CPA export requires integer field {field_spec.name!r} in "
@@ -863,7 +873,7 @@ class CellProfilerAnalystProjectionBuilder:
             MeasurementScope.SAMPLE,
             CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE),
         )
-        image_rows_by_number: dict[int, dict[str, Any]] = {}
+        image_rows_by_number: dict[int, dict[str, AnalystValue]] = {}
         source_metadata_by_image_number: dict[
             int,
             list[Mapping[str, SourceMetadataScalar]],
@@ -892,7 +902,7 @@ class CellProfilerAnalystProjectionBuilder:
                 for image_name in settings.thumbnail_image_names
             ),
         )
-        experiment_rows: list[Mapping[str, Any]] = []
+        experiment_rows: list[Mapping[str, AnalystValue]] = []
         experiment_columns = tuple(
             field.field_spec for field in CellProfilerExperimentProjectionField
         )
@@ -901,7 +911,7 @@ class CellProfilerAnalystProjectionBuilder:
             MeasurementSubject,
             tuple[FieldSpec, ...],
         ] = {}
-        relationship_rows_by_name: dict[str, list[Mapping[str, Any]]] = defaultdict(
+        relationship_rows_by_name: dict[str, list[Mapping[str, AnalystValue]]] = defaultdict(
             list
         )
         relationship_declarations_by_name: dict[
@@ -1170,8 +1180,8 @@ class CellProfilerAnalystProjectionBuilder:
             )
             for scoped, prepared in zip(tables, rows, strict=True)
         )
-        image_rows: dict[int, dict[str, Any]] = {}
-        experiment_rows: list[Mapping[str, Any]] = []
+        image_rows: dict[int, dict[str, AnalystValue]] = {}
+        experiment_rows: list[Mapping[str, AnalystValue]] = []
         object_rows: dict[MeasurementSubject, list[ColumnarRows]] = {}
         object_columns: dict[MeasurementSubject, tuple[FieldSpec, ...]] = {}
         image_columns, experiment_columns = (
@@ -1224,7 +1234,7 @@ class CellProfilerAnalystProjectionBuilder:
         records: Sequence[StoredRuntimeValue],
         settings: CellProfilerDatabaseExportSettings,
         row_projection: CPATableRowProjection,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
     ) -> None:
         for image_name in settings.thumbnail_image_names:
             spec = image_inputs.require_by_name_and_artifact_type(
@@ -1282,9 +1292,9 @@ class CellProfilerAnalystProjectionBuilder:
         prepared: CellProfilerAnalystProjection,
         *,
         row_projection: CPATableRowProjection,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         image_columns: tuple[FieldSpec, ...],
-        experiment_rows: list[Mapping[str, Any]],
+        experiment_rows: list[Mapping[str, AnalystValue]],
         experiment_columns: tuple[FieldSpec, ...],
         object_rows_by_subject: dict[MeasurementSubject, list[ColumnarRows]],
         object_columns_by_subject: dict[MeasurementSubject, tuple[FieldSpec, ...]],
@@ -1328,13 +1338,13 @@ class CellProfilerAnalystProjectionBuilder:
         *,
         tables: Sequence[RuntimeScopedMeasurementTable],
         row_projection: CPATableRowProjection,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         object_rows_by_subject: dict[
             MeasurementSubject,
             list[ColumnarRows],
         ],
         image_columns: tuple[FieldSpec, ...],
-        experiment_rows: list[Mapping[str, Any]],
+        experiment_rows: list[Mapping[str, AnalystValue]],
         experiment_columns: tuple[FieldSpec, ...],
         object_columns_by_subject: dict[
             MeasurementSubject,
@@ -1371,9 +1381,9 @@ class CellProfilerAnalystProjectionBuilder:
         *,
         scoped_table: RuntimeScopedMeasurementTable,
         row_projection: CPATableRowProjection,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         image_columns: tuple[FieldSpec, ...],
-        experiment_rows: list[Mapping[str, Any]],
+        experiment_rows: list[Mapping[str, AnalystValue]],
         experiment_columns: tuple[FieldSpec, ...],
         object_rows_by_subject: dict[
             MeasurementSubject,
@@ -1445,9 +1455,9 @@ class CellProfilerAnalystProjectionBuilder:
     def _collect_image_rows(
         *,
         owner: str,
-        rows: Iterable[Mapping[str, Any]] | ColumnarRows,
+        rows: Iterable[Mapping[str, object]] | ColumnarRows,
         row_projection: CPATableRowProjection,
-        target: dict[int, dict[str, Any]],
+        target: dict[int, dict[str, AnalystValue]],
     ) -> None:
         image_id_field = row_projection.dialect.image_id_field()
         for row in (
@@ -1472,8 +1482,8 @@ class CellProfilerAnalystProjectionBuilder:
     def _merge_experiment_rows(
         *,
         owner: str,
-        rows: Iterable[Mapping[str, Any]],
-        target: list[Mapping[str, Any]],
+        rows: Iterable[Mapping[str, object]],
+        target: list[Mapping[str, AnalystValue]],
     ) -> None:
         row_tuple = tuple(rows)
         if len(row_tuple) > 1:
@@ -1484,7 +1494,7 @@ class CellProfilerAnalystProjectionBuilder:
         if not row_tuple:
             return
         if not target:
-            target.append(dict(row_tuple[0]))
+            target.append({k: _coerce_analyst_value(v) for k, v in row_tuple[0].items()})
             return
         merged = dict(target[0])
         for field_name, value in row_tuple[0].items():
@@ -1493,7 +1503,7 @@ class CellProfilerAnalystProjectionBuilder:
                     "CPA experiment measurements have conflicting values for "
                     f"field {field_name!r}: {merged[field_name]!r} != {value!r}."
                 )
-            merged[field_name] = value
+            merged[field_name] = _coerce_analyst_value(value)
         target[0] = merged
 
     def _collect_relationships(
@@ -1501,7 +1511,7 @@ class CellProfilerAnalystProjectionBuilder:
         *,
         records: Sequence[StoredRuntimeValue],
         row_projection: CPATableRowProjection,
-        relationship_rows_by_name: dict[str, list[Mapping[str, Any]]],
+        relationship_rows_by_name: dict[str, list[Mapping[str, AnalystValue]]],
         relationship_declarations_by_name: dict[
             str,
             tuple[str, str, str, int | None],
@@ -1531,7 +1541,7 @@ class CellProfilerAnalystProjectionBuilder:
 
     @staticmethod
     def _collect_image_group_values(
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         *,
         row_projection: CPATableRowProjection,
     ) -> None:
@@ -1553,7 +1563,7 @@ class CellProfilerAnalystProjectionBuilder:
         *,
         settings: CellProfilerDatabaseExportSettings,
         object_tables: Sequence[CellProfilerProjectedTable],
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
         image_columns: tuple[FieldSpec, ...],
         row_projection: CPATableRowProjection,
     ) -> tuple[FieldSpec, ...]:
@@ -1687,7 +1697,7 @@ class CellProfilerAnalystProjectionBuilder:
         ],
         declared_fields: Sequence[FieldSpec],
         row_projection: CPATableRowProjection,
-        image_rows_by_number: dict[int, dict[str, Any]],
+        image_rows_by_number: dict[int, dict[str, AnalystValue]],
     ) -> tuple[FieldSpec, ...]:
         source_fields = FieldSpec.merge_exact(
             (tuple(declared_fields),),

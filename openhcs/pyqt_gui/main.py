@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 from collections.abc import Callable
 import logging
 from pathlib import Path
@@ -29,6 +30,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox
 
 from openhcs.agent.ui_bridge_identities import (
+    OpenHCSSystemMonitorAction,
     AboutOpenHCSWindowIdentity,
     ImageBrowserWindowIdentity,
 )
@@ -455,9 +457,9 @@ class OpenHCSMainWindow(ArrayPipeMainWindow):
     def _extra_system_monitor_actions(self) -> tuple[SystemMonitorExtraAction, ...]:
         return (
             SystemMonitorExtraAction(
-                action_id="test_plate",
-                label="Test Plate",
-                tooltip="Generate synthetic test plate",
+                action_id=OpenHCSSystemMonitorAction.TEST_PLATE.value,
+                label=OpenHCSSystemMonitorAction.TEST_PLATE.label,
+                tooltip=OpenHCSSystemMonitorAction.TEST_PLATE.tooltip,
                 callback=self.show_synthetic_plate_generator,
             ),
         )

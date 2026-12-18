@@ -236,7 +236,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             DatasetRunRequest,
             RuntimeObservationExportScopeName,
         )
-        from arraypipe.agent.path_policy import AgentPathPolicy
+        from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathRootSet
         from arraypipe.agent.session_access import AgentPathDatasetAccess
         from arraypipe.session.session_policies import CallerThread
         from arraypipe.session.session import Session
@@ -256,15 +256,15 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
         )
         # The source plate is readable only: a measured run never writes it.
         prepared = () if args.execution_plate is None else (args.execution_plate,)
-        policy = AgentPathPolicy.with_roots(
-            readable_roots=(
+        policy = AgentPathPolicy(
+            readable_roots=AgentPathRootSet.from_paths((
                 args.plate,
                 *prepared,
                 args.pipeline_source_file,
                 output_dir,
                 workspace_parent,
-            ),
-            writable_roots=(*prepared, output_dir, workspace_parent),
+            )),
+            writable_roots=AgentPathRootSet.from_paths((*prepared, output_dir, workspace_parent)),
         )
         plate = policy.assert_readable(args.plate)
         execution_plate = (

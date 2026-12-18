@@ -1,6 +1,13 @@
 """Shared model types for cell-counting analysis backends."""
 
 from __future__ import annotations
+from typing import Generic, TypeVar
+
+from collections.abc import Mapping, Sequence
+from typing import cast
+import numpy.typing as npt
+from openhcs.processing.backends.processors.image_stack_operations import XpNamespace
+
 
 import dataclasses
 import logging
@@ -8,7 +15,7 @@ import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, ClassVar, Self
+from typing import Callable, ClassVar, Self
 
 import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
@@ -30,7 +37,7 @@ MULTI_CHANNEL_ARTIFACT_OUTPUT = (
 class DetectionMethod(Enum):
     """Cell detection methods available."""
 
-    _detector: Callable[[CellCountingBackend, Any, int, Any], CellCountResult]
+    _detector: Callable[..., CellCountResult]
 
     BLOB_LOG = (
         "blob_log",
@@ -56,7 +63,7 @@ class DetectionMethod(Enum):
     def __new__(
         cls,
         value: str,
-        detector: Callable[[CellCountingBackend, Any, int, Any], CellCountResult],
+        detector: Callable[..., CellCountResult],
     ) -> DetectionMethod:
         member = object.__new__(cls)
         member._value_ = value
@@ -66,7 +73,7 @@ class DetectionMethod(Enum):
     def detect(
         self,
         backend: CellCountingBackend,
-        image: Any,
+        image: np.ndarray,
         slice_idx: int,
         params: CellDetectionParams,
     ) -> CellCountResult:
@@ -94,7 +101,7 @@ class CellDetectionParams:
     max_cell_area: int
     remove_border_cells: bool
 
-    def as_mapping(self) -> dict[str, Any]:
+    def as_mapping(self) -> dict[str, object]:
         return dataclasses.asdict(self)
 
     @classmethod
@@ -115,7 +122,7 @@ class CellDetectionParams:
         min_cell_area: int,
         max_cell_area: int,
         remove_border_cells: bool,
-        **extra: Any,
+        **extra: object,
     ) -> Self:
         """Build typed detection parameters from backend enum options."""
         return cls(
@@ -165,14 +172,14 @@ class CellCountMeasurementFields(SliceCellCountFields):
     cell_areas: list[float]
     cell_intensities: list[float]
     detection_confidence: list[float]
-    parameters_used: dict[str, Any]
+    parameters_used: dict[str, object]
 
 
 @dataclass(frozen=True, kw_only=True)
 class CellCountResult(CellCountMeasurementFields):
     """Results for single-channel cell counting."""
 
-    binary_mask: Any | None = None
+    binary_mask: np.ndarray | None = None
 
     @classmethod
     def from_measurements(
@@ -183,8 +190,8 @@ class CellCountResult(CellCountMeasurementFields):
         areas: list[float],
         intensities: list[float],
         confidences: list[float],
-        parameters: dict[str, Any],
-        binary_mask: Any | None = None,
+        parameters: dict[str, object],
+        binary_mask: np.ndarray | None = None,
     ) -> CellCountResult:
         """Build a count result from parallel detection measurement vectors."""
         return cls(
@@ -234,7 +241,7 @@ class CellCountResult(CellCountMeasurementFields):
             )
             for first_index, second_index in colocalized_pairs
         ]
-        colocalization_metrics = {
+        colocalization_metrics: dict[str, object] = {
             "average_colocalization_distance": (
                 sum(pair_distances) / len(pair_distances) if pair_distances else 0.0
             ),
@@ -463,7 +470,7 @@ def create_colocalization_map(
 class ThresholdMethod(Enum):
     """Automatic thresholding methods for watershed segmentation."""
 
-    _resolver: Callable[[SkimageLikeCellCountingBackend, Any, str], Any]
+    _resolver: Callable[..., np.ndarray]
 
     OTSU = ("otsu", lambda backend, image, _raw: backend.threshold_otsu(image))
     LI = ("li", lambda backend, image, _raw: backend.threshold_li(image))
@@ -472,7 +479,7 @@ class ThresholdMethod(Enum):
     def __new__(
         cls,
         value: str,
-        *extra: Callable[[SkimageLikeCellCountingBackend, Any, str], Any],
+        *extra: Callable[..., np.ndarray],
     ) -> ThresholdMethod:
         member = object.__new__(cls)
         member._value_ = value
@@ -483,9 +490,9 @@ class ThresholdMethod(Enum):
     def resolve_threshold(
         cls,
         backend: SkimageLikeCellCountingBackend,
-        image: Any,
+        image: np.ndarray,
         raw_method: str,
-    ) -> Any:
+    ) -> np.ndarray:
         """Return the threshold value for one watershed method or numeric string."""
         try:
             member = cls(raw_method)
@@ -506,7 +513,7 @@ class MultiChannelResult:
     colocalization_percentage: float
     chan_1_only_count: int
     chan_2_only_count: int
-    colocalization_metrics: dict[str, Any]
+    colocalization_metrics: dict[str, object]
     overlap_positions: list[tuple[float, float]]
 
     @classmethod
@@ -516,7 +523,7 @@ class MultiChannelResult:
         chan_2_result: CellCountResult,
         *,
         colocalization_method: ColocalizationMethod,
-        colocalization_metrics: dict[str, Any],
+        colocalization_metrics: dict[str, object],
         overlap_positions: list[tuple[float, float]],
     ) -> MultiChannelResult:
         """Build a multi-channel result deriving overlap counts and percentage."""
@@ -565,8 +572,8 @@ def filter_detections_by_area(
 
 
 def finalize_blob_detections(
-    image: Any,
-    blobs: Any,
+    image: np.ndarray,
+    blobs: np.ndarray,
     slice_idx: int,
     method: DetectionMethod,
     params: CellDetectionParams,
@@ -601,14 +608,14 @@ def finalize_blob_detections(
 
 
 def run_single_channel_slices(
-    image_stack: Any,
+    image_stack: np.ndarray,
     *,
     detection_method: DetectionMethod,
     parameters: CellDetectionParams,
-    prepare_slice: Callable[[Any], Any],
-    detect_slice: Callable[[Any, int, DetectionMethod, Any], CellCountResult],
-    build_mask: Callable[[Any, CellCountResult], Any] | None = None,
-) -> tuple[list[Any], list[CellCountResult], list[Any]]:
+    prepare_slice: Callable[[np.ndarray], np.ndarray],
+    detect_slice: Callable[..., CellCountResult],
+    build_mask: Callable[[np.ndarray, CellCountResult], np.ndarray] | None = None,
+) -> tuple[list[np.ndarray], list[CellCountResult], list[np.ndarray]]:
     """Run single-channel cell detection across all slices of a 3D `(Z, Y, X)` stack."""
     if image_stack.ndim != 3:
         raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
@@ -616,9 +623,9 @@ def run_single_channel_slices(
     logging.info(
         f"Processing {image_stack.shape[0]} slices with {detection_method.value} method"
     )
-    processed_slices: list[Any] = []
+    processed_slices: list[np.ndarray] = []
     results: list[CellCountResult] = []
-    segmentation_masks: list[Any] = []
+    segmentation_masks: list[np.ndarray] = []
 
     for z_idx in range(image_stack.shape[0]):
         slice_img = prepare_slice(image_stack[z_idx])
@@ -632,25 +639,25 @@ def run_single_channel_slices(
 
 
 def run_multi_channel_colocalization(
-    image_stack: Any,
+    image_stack: np.ndarray,
     chan_1: int,
     chan_2: int,
     *,
     chan_1_method: DetectionMethod,
     chan_1_params: CellDetectionParams,
-    chan_1_prepare: Callable[[Any], Any],
+    chan_1_prepare: Callable[[np.ndarray], np.ndarray],
     chan_2_method: DetectionMethod,
     chan_2_params: CellDetectionParams,
-    chan_2_prepare: Callable[[Any], Any],
-    detect_slice: Callable[[Any, int, DetectionMethod, Any], CellCountResult],
+    chan_2_prepare: Callable[[np.ndarray], np.ndarray],
+    detect_slice: Callable[..., CellCountResult],
     colocalization_method: ColocalizationMethod,
     max_distance: float,
     min_overlap_area: float,
     intensity_threshold: float,
     return_colocalization_map: bool,
-    stack_fn: Callable[[list[Any]], Any],
+    stack_fn: Callable[[list[np.ndarray]], np.ndarray],
     xp=np,
-) -> tuple[Any, list[Any]]:
+) -> tuple[np.ndarray, list[MultiChannelResult]]:
     """Run two-channel cell detection and colocalization analysis on a 3D stack."""
     if image_stack.ndim != 3:
         raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
@@ -697,14 +704,14 @@ def build_region_detections(
     list[float],
     list[float],
     list[float],
-    list[Any],
+    list[np.ndarray],
 ]:
     """Filter (label, y, x, area, mean_intensity) tuples by cell area bounds."""
     positions: list[tuple[float, float]] = []
     areas: list[float] = []
     intensities: list[float] = []
     confidences: list[float] = []
-    valid_labels: list[Any] = []
+    valid_labels: list[np.ndarray] = []
     for lbl, y_val, x_val, area, mean_int in region_rows:
         if params.min_cell_area <= area <= params.max_cell_area:
             mean_intensity = float(mean_int)
@@ -727,7 +734,7 @@ def draw_circular_cell_markers(
     cell_areas: list[float] | None,
     *,
     xp,
-    label_value: Callable[[int], Any],
+    label_value: Callable[[int], int | np.ndarray],
 ):
     """Paint circular cell markers onto ``canvas`` using NumPy or CuPy ``xp``."""
     rr, cc = xp.ogrid[: canvas.shape[0], : canvas.shape[1]]
@@ -741,20 +748,23 @@ def draw_circular_cell_markers(
     return canvas
 
 
-class CellCountingBackend(ABC):
+_CellParamsT = TypeVar('_CellParamsT', bound=CellDetectionParams)
+
+
+class CellCountingBackend(ABC, Generic[_CellParamsT]):
     """Shared execution and public-callable builder for cell counting backends."""
 
     params_type: ClassVar[type[CellDetectionParams]] = CellDetectionParams
-    xp: ClassVar[Any] = np
+    xp: ClassVar[XpNamespace] = cast(XpNamespace, np)
 
     @classmethod
-    def stack_arrays(cls, arrays: list[Any]) -> Any:
-        return cls.xp.stack(arrays, axis=0)
+    def stack_arrays(cls, arrays: list[np.ndarray]) -> np.ndarray:
+        return cast(np.ndarray, cls.xp.stack(arrays, axis=0))
 
-    def extra_multi_channel_options(self) -> dict[str, Any]:
+    def extra_multi_channel_options(self) -> dict[str, object]:
         return {}
 
-    def normalize_slice(self, slice_img: Any) -> Any:
+    def normalize_slice(self, slice_img: np.ndarray) -> np.ndarray:
         return slice_img.astype(self.xp.float64)
 
     def prepare_slice_fn(
@@ -763,7 +773,7 @@ class CellCountingBackend(ABC):
         enable_preprocessing: bool,
         gaussian_sigma: float,
         median_disk_size: int,
-    ) -> Callable[[Any], Any]:
+    ) -> Callable[[np.ndarray], np.ndarray]:
         if enable_preprocessing:
             return lambda s: self.preprocess_image(
                 self.normalize_slice(s), gaussian_sigma, median_disk_size
@@ -772,58 +782,58 @@ class CellCountingBackend(ABC):
 
     def detect_slice(
         self,
-        image: Any,
+        image: np.ndarray,
         slice_idx: int,
         method: DetectionMethod,
-        params: CellDetectionParams,
+        params: _CellParamsT,
     ) -> CellCountResult:
         return method.detect(self, image, slice_idx, params)
 
     @abstractmethod
     def preprocess_image(
-        self, image: Any, gaussian_sigma: float, median_disk_size: int
-    ) -> Any: ...
+        self, image: np.ndarray, gaussian_sigma: float, median_disk_size: int
+    ) -> np.ndarray: ...
 
     @abstractmethod
     def detect_blob_log(
-        self, image: Any, slice_idx: int, params: Any
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult: ...
 
     @abstractmethod
     def detect_blob_dog(
-        self, image: Any, slice_idx: int, params: Any
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult: ...
 
     @abstractmethod
     def detect_blob_doh(
-        self, image: Any, slice_idx: int, params: Any
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult: ...
 
     @abstractmethod
     def detect_watershed(
-        self, image: Any, slice_idx: int, params: Any
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult: ...
 
     @abstractmethod
     def detect_threshold(
-        self, image: Any, slice_idx: int, params: Any
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult: ...
 
     @abstractmethod
     def create_segmentation_visualization(
         self,
-        image: Any,
+        image: np.ndarray,
         positions: list[tuple[float, float]],
         max_sigma: float,
         cell_areas: list[float] | None = None,
-        binary_mask: Any = None,
-    ) -> Any: ...
+        binary_mask: np.ndarray | None = None,
+    ) -> np.ndarray: ...
 
     def build_optional_mask_single_channel_counter(
         self,
         *,
         module_name: str,
-    ) -> Callable[..., tuple[Any, list[CellCountResult], list[Any]]]:
+    ) -> Callable[..., tuple[np.ndarray, list[CellCountResult], list[np.ndarray]]]:
         """Build the GPU single-channel counter with optional segmentation masks."""
         backend = self
 
@@ -845,7 +855,7 @@ class CellCountingBackend(ABC):
             max_cell_area: int = 1000,
             remove_border_cells: bool = True,
             return_segmentation_mask: bool = False,
-        ) -> tuple[np.ndarray, list[CellCountResult], list[Any]]:
+        ) -> tuple[np.ndarray, list[CellCountResult], list[np.ndarray]]:
             """Count cells in single-channel image stack using various detection methods."""
             parameters = backend.params_type.from_options(
                 detection_method=detection_method,
@@ -897,8 +907,8 @@ class CellCountingBackend(ABC):
         self,
         *,
         module_name: str,
-        memory_decorator: Callable[..., Any],
-    ) -> Callable[..., tuple[Any, list[MultiChannelResult]]]:
+        memory_decorator: Callable[..., Callable[..., tuple[np.ndarray, list[MultiChannelResult]]]],
+    ) -> Callable[..., tuple[np.ndarray, list[MultiChannelResult]]]:
         """Build the decorated multi-channel cell counter and colocalization entry point."""
         backend = self
 
@@ -1013,30 +1023,30 @@ class CellCountingBackend(ABC):
         )
 
 
-class SkimageLikeCellCountingBackend(CellCountingBackend):
+class SkimageLikeCellCountingBackend(CellCountingBackend[_CellParamsT], Generic[_CellParamsT]):
     """Shared scikit-image / CuCIM blob, threshold, mask-cleaning, and filter ops."""
 
-    blob_log: ClassVar[Callable[..., Any]]
-    blob_dog: ClassVar[Callable[..., Any]]
-    blob_doh: ClassVar[Callable[..., Any]]
-    gaussian: ClassVar[Callable[..., Any]]
-    median: ClassVar[Callable[..., Any]]
-    disk: ClassVar[Callable[..., Any]]
-    remove_small_objects: ClassVar[Callable[..., Any]]
-    clear_border: ClassVar[Callable[..., Any]]
-    label: ClassVar[Callable[..., Any]]
-    threshold_otsu: ClassVar[Callable[[Any], Any]]
-    threshold_li: ClassVar[Callable[[Any], Any]]
-    distance_transform_edt: ClassVar[Callable[..., Any]]
-    peak_local_max: ClassVar[Callable[..., Any]]
+    blob_log: ClassVar[Callable[..., np.ndarray]]
+    blob_dog: ClassVar[Callable[..., np.ndarray]]
+    blob_doh: ClassVar[Callable[..., np.ndarray]]
+    gaussian: ClassVar[Callable[..., np.ndarray]]
+    median: ClassVar[Callable[..., np.ndarray]]
+    disk: ClassVar[Callable[..., np.ndarray]]
+    remove_small_objects: ClassVar[Callable[..., np.ndarray]]
+    clear_border: ClassVar[Callable[..., np.ndarray]]
+    label: ClassVar[Callable[..., np.ndarray]]
+    threshold_otsu: ClassVar[Callable[[np.ndarray], float]]
+    threshold_li: ClassVar[Callable[[np.ndarray], float]]
+    distance_transform_edt: ClassVar[Callable[..., np.ndarray]]
+    peak_local_max: ClassVar[Callable[..., np.ndarray]]
 
     def watershed_markers(
         self,
-        mask: Any,
+        mask: np.ndarray,
         *,
         min_distance: int | None,
         footprint_size: int,
-    ) -> tuple[Any, Any]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         distance = self.distance_transform_edt(mask)
         local_maxima = self.peak_local_max(
             distance,
@@ -1051,11 +1061,11 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
     @abstractmethod
     def finalize_region_detections(
         self,
-        labels: Any,
-        image: Any,
+        labels: np.ndarray,
+        image: np.ndarray,
         slice_idx: int,
         method: DetectionMethod,
-        params: Any,
+        params: _CellParamsT,
         *,
         use_intensity_confidence: bool,
     ) -> CellCountResult: ...
@@ -1064,8 +1074,8 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
         del message
 
     def preprocess_image(
-        self, image: Any, gaussian_sigma: float, median_disk_size: int
-    ) -> Any:
+        self, image: np.ndarray, gaussian_sigma: float, median_disk_size: int
+    ) -> np.ndarray:
         if gaussian_sigma > 0:
             self._log_preprocess(f"Applying Gaussian blur with sigma={gaussian_sigma}")
             image = self.gaussian(image, sigma=gaussian_sigma, preserve_range=True)
@@ -1076,13 +1086,13 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
             image = self.median(image, self.disk(median_disk_size))
         return image
 
-    def clean_binary_mask(self, binary: Any, params: CellDetectionParams) -> Any:
+    def clean_binary_mask(self, binary: np.ndarray, params: _CellParamsT) -> np.ndarray:
         cleaned = self.remove_small_objects(binary, min_size=params.min_cell_area)
         if params.remove_border_cells:
             cleaned = self.clear_border(cleaned)
         return cleaned
 
-    def watershed_binary_mask(self, image: Any, params: Any) -> Any:
+    def watershed_binary_mask(self, image: np.ndarray, params: _CellParamsT) -> np.ndarray:
         threshold_val = ThresholdMethod.resolve_threshold(
             self,
             image,
@@ -1091,7 +1101,7 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
         return self.clean_binary_mask(image > threshold_val, params)
 
     def detect_blob_log(
-        self, image: Any, slice_idx: int, params: CellDetectionParams
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult:
         blobs = self.blob_log(
             image,
@@ -1106,7 +1116,7 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
         )
 
     def detect_blob_dog(
-        self, image: Any, slice_idx: int, params: CellDetectionParams
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult:
         blobs = self.blob_dog(
             image,
@@ -1120,7 +1130,7 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
         )
 
     def detect_blob_doh(
-        self, image: Any, slice_idx: int, params: CellDetectionParams
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult:
         blobs = self.blob_doh(
             image,
@@ -1135,7 +1145,7 @@ class SkimageLikeCellCountingBackend(CellCountingBackend):
         )
 
     def detect_threshold(
-        self, image: Any, slice_idx: int, params: CellDetectionParams
+        self, image: np.ndarray, slice_idx: int, params: _CellParamsT
     ) -> CellCountResult:
         binary = self.clean_binary_mask(image > params.threshold * image.max(), params)
         labels = self.label(binary)

@@ -6,6 +6,8 @@ timing. This measures concurrent native jobs rather than projecting one well.
 """
 
 from __future__ import annotations
+from collections.abc import Mapping
+from typing import cast
 
 import argparse
 import json
@@ -13,7 +15,7 @@ import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
 from arraypipe.source.source_matching import source_component_metadata_value
@@ -49,11 +51,12 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _source_paths(plane_mappings: dict[str, Any]) -> tuple[Path, ...]:
+def _source_paths(plane_mappings: dict[str, object]) -> tuple[Path, ...]:
     """Resolve the declared disk planes without scanning unrelated files."""
 
     paths = []
-    for mapping in plane_mappings.values():
+    for raw_mapping in plane_mappings.values():
+        mapping = cast(Mapping[str, object], raw_mapping)
         if mapping.get("backend") != "disk":
             raise ValueError("Native synthetic wells require disk source planes.")
         path = Path(str(mapping["backend_address"])).resolve(strict=True)

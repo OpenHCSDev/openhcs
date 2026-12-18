@@ -452,6 +452,37 @@
       ]
     },
     {
+      "id": "ui-knowledge-base",
+      "publication_targets": [
+        "documentation"
+      ],
+      "proof": "The live Knowledge Base surface is captured through its registered stable UI-bridge identity.",
+      "capture_target": {
+        "kind": "ui_bridge_window",
+        "human_review_required": false,
+        "parameters": {
+          "window_id": "knowledge_base",
+          "create_if_missing": true
+        }
+      },
+      "source": {
+        "sha256": "a6ffbe93690a3f795aa4aa6ffec516fb5aaabbfd442b846e16d92c71402ad964",
+        "width": 980,
+        "height": 680,
+        "duration_seconds": null,
+        "format": "png"
+      },
+      "scientific_evidence": null,
+      "published": [
+        {
+          "role": "image",
+          "media_type": "image/webp",
+          "path": "ui-knowledge-base.webp",
+          "sha256": "f436036fc3b3cf85481051ebd690a2167468d09d186efce811936949b734613c"
+        }
+      ]
+    },
+    {
       "id": "ui-datasets",
       "publication_targets": [
         "documentation"
@@ -479,68 +510,6 @@
           "media_type": "image/webp",
           "path": "ui-datasets.webp",
           "sha256": "09a340b7b6320827429ca67e22b35aa39ed9543424be07bae399de881201d5b3"
-        }
-      ]
-    },
-    {
-      "id": "ui-pipeline-editor",
-      "publication_targets": [
-        "documentation"
-      ],
-      "proof": "The live Pipeline Editor surface is captured through its registered stable UI-bridge identity.",
-      "capture_target": {
-        "kind": "ui_bridge_window",
-        "human_review_required": false,
-        "parameters": {
-          "window_id": "pipeline_editor",
-          "create_if_missing": true
-        }
-      },
-      "source": {
-        "sha256": "5c60ac735eeab2336e310cc04d85c3710b851436ac7d7db2c003d80d0f4e47ef",
-        "width": 477,
-        "height": 498,
-        "duration_seconds": null,
-        "format": "png"
-      },
-      "scientific_evidence": null,
-      "published": [
-        {
-          "role": "image",
-          "media_type": "image/webp",
-          "path": "ui-pipeline-editor.webp",
-          "sha256": "88b9ecfce130e15d6bc98765414f36a02fc2a0eef37953a1cdea7bcadf07b82f"
-        }
-      ]
-    },
-    {
-      "id": "ui-main-window",
-      "publication_targets": [
-        "documentation"
-      ],
-      "proof": "The live OpenHCS surface is captured through its registered stable UI-bridge identity.",
-      "capture_target": {
-        "kind": "ui_bridge_window",
-        "human_review_required": false,
-        "parameters": {
-          "window_id": "main_window",
-          "create_if_missing": true
-        }
-      },
-      "source": {
-        "sha256": "65f1a62771c879efad0ac0df4795a263537a66fc52d1e5112f271f2d20a10f2a",
-        "width": 1024,
-        "height": 768,
-        "duration_seconds": null,
-        "format": "png"
-      },
-      "scientific_evidence": null,
-      "published": [
-        {
-          "role": "image",
-          "media_type": "image/webp",
-          "path": "ui-main-window.webp",
-          "sha256": "b42b3b03c23e6e168fdb1c515739831cd98fe022a9e41de3949e2f0cebd787bc"
         }
       ]
     },
@@ -607,37 +576,6 @@
       ]
     },
     {
-      "id": "ui-image-browser",
-      "publication_targets": [
-        "documentation"
-      ],
-      "proof": "The live Image Browser surface is captured through its registered stable UI-bridge identity.",
-      "capture_target": {
-        "kind": "ui_bridge_window",
-        "human_review_required": false,
-        "parameters": {
-          "window_id": "image_browser",
-          "create_if_missing": true
-        }
-      },
-      "source": {
-        "sha256": "5edf9b0baed163421be003053cb669731a79a45fa09abfd542621cbc816bd0aa",
-        "width": 900,
-        "height": 600,
-        "duration_seconds": null,
-        "format": "png"
-      },
-      "scientific_evidence": null,
-      "published": [
-        {
-          "role": "image",
-          "media_type": "image/webp",
-          "path": "ui-image-browser.webp",
-          "sha256": "adecdbec3e1381eb71f8fff813f1a56824e4c57a9d5f2d3c6659606682d7bfd8"
-        }
-      ]
-    },
-    {
       "id": "ui-log-viewer",
       "publication_targets": [
         "documentation"
@@ -665,6 +603,68 @@
           "media_type": "image/webp",
           "path": "ui-log-viewer.webp",
           "sha256": "0ac13269eed5832e5aa4c9a9ca27da59044da18709da4a17f40687c14fccb9ba"
+        }
+      ]
+    },
+    {
+      "id": "ui-pipeline-editor",
+      "publication_targets": [
+        "documentation"
+      ],
+      "proof": "The live Pipeline Editor surface is captured through its registered stable UI-bridge identity.",
+      "capture_target": {
+        "kind": "ui_bridge_window",
+        "human_review_required": false,
+        "parameters": {
+          "window_id": "pipeline_editor",
+          "create_if_missing": true
+        }
+      },
+      "source": {
+        "sha256": "5c60ac735eeab2336e310cc04d85c3710b851436ac7d7db2c003d80d0f4e47ef",
+        "width": 477,
+        "height": 498,
+        "duration_seconds": null,
+        "format": "png"
+      },
+      "scientific_evidence": null,
+      "published": [
+        {
+          "role": "image",
+          "media_type": "image/webp",
+          "path": "ui-pipeline-editor.webp",
+          "sha256": "88b9ecfce130e15d6bc98765414f36a02fc2a0eef37953a1cdea7bcadf07b82f"
+        }
+      ]
+    },
+    {
+      "id": "ui-main-window",
+      "publication_targets": [
+        "documentation"
+      ],
+      "proof": "The live OpenHCS surface is captured through its registered stable UI-bridge identity.",
+      "capture_target": {
+        "kind": "ui_bridge_window",
+        "human_review_required": false,
+        "parameters": {
+          "window_id": "main_window",
+          "create_if_missing": true
+        }
+      },
+      "source": {
+        "sha256": "65f1a62771c879efad0ac0df4795a263537a66fc52d1e5112f271f2d20a10f2a",
+        "width": 1024,
+        "height": 768,
+        "duration_seconds": null,
+        "format": "png"
+      },
+      "scientific_evidence": null,
+      "published": [
+        {
+          "role": "image",
+          "media_type": "image/webp",
+          "path": "ui-main-window.webp",
+          "sha256": "b42b3b03c23e6e168fdb1c515739831cd98fe022a9e41de3949e2f0cebd787bc"
         }
       ]
     },
@@ -700,23 +700,23 @@
       ]
     },
     {
-      "id": "ui-knowledge-base",
+      "id": "ui-image-browser",
       "publication_targets": [
         "documentation"
       ],
-      "proof": "The live OpenHCS Knowledge Base surface is captured through its registered stable UI-bridge identity.",
+      "proof": "The live Image Browser surface is captured through its registered stable UI-bridge identity.",
       "capture_target": {
         "kind": "ui_bridge_window",
         "human_review_required": false,
         "parameters": {
-          "window_id": "knowledge_base",
+          "window_id": "image_browser",
           "create_if_missing": true
         }
       },
       "source": {
-        "sha256": "a6ffbe93690a3f795aa4aa6ffec516fb5aaabbfd442b846e16d92c71402ad964",
-        "width": 980,
-        "height": 680,
+        "sha256": "5edf9b0baed163421be003053cb669731a79a45fa09abfd542621cbc816bd0aa",
+        "width": 900,
+        "height": 600,
         "duration_seconds": null,
         "format": "png"
       },
@@ -725,8 +725,8 @@
         {
           "role": "image",
           "media_type": "image/webp",
-          "path": "ui-knowledge-base.webp",
-          "sha256": "f436036fc3b3cf85481051ebd690a2167468d09d186efce811936949b734613c"
+          "path": "ui-image-browser.webp",
+          "sha256": "adecdbec3e1381eb71f8fff813f1a56824e4c57a9d5f2d3c6659606682d7bfd8"
         }
       ]
     },

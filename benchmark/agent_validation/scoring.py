@@ -16,7 +16,7 @@ from benchmark.agent_validation.contracts import (
     ViewKind,
 )
 from benchmark.agent_validation.declarations import ValidationTaskDeclaration
-from openhcs.agent.image_analysis_qa import RootedContinuityObservation
+from benchmark.agent_validation.contracts import RootedContinuityObservation
 
 
 @dataclass(frozen=True, slots=True)

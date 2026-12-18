@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, ClassVar, Mapping
+from typing import ClassVar, Mapping
 
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
@@ -34,7 +34,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
 )
 
 
-def _threshold_setting_token(value: Any) -> str:
+def _threshold_setting_token(value: object) -> str:
     """Return a stable comparison token for threshold setting values."""
     if isinstance(value, Enum) and isinstance(value.value, str):
         value = value.value
@@ -152,8 +152,8 @@ class ThresholdSettingsModule(CellProfilerModule):
         cls,
         module: ModuleBlock,
         binder: SettingsBinder,
-        kwargs: dict[str, Any],
-        unmapped_kwargs: dict[str, Any],
+        kwargs: dict[str, object],
+        unmapped_kwargs: dict[str, object],
     ) -> None:
         for binding in cls.threshold_setting_bindings:
             setting_name = binding.setting_name
@@ -185,8 +185,8 @@ class ThresholdSettingsModule(CellProfilerModule):
         cls,
         module: ModuleBlock,
         binder: SettingsBinder,
-        kwargs: dict[str, Any],
-        unmapped_kwargs: dict[str, Any],
+        kwargs: dict[str, object],
+        unmapped_kwargs: dict[str, object],
     ) -> None:
         setting_name = "Lower and upper bounds on threshold"
         bounds = CellProfilerModuleSettings.setting_value(module, setting_name)
@@ -202,7 +202,7 @@ class ThresholdSettingsModule(CellProfilerModule):
 
     @classmethod
     def upgrade_legacy_threshold_kwargs(
-        cls, module: ModuleBlock, kwargs: dict[str, Any]
+        cls, module: ModuleBlock, kwargs: dict[str, object]
     ) -> None:
         if not is_legacy_v10_or_older_threshold_module(module):
             return
@@ -219,7 +219,7 @@ class ThresholdSettingsModule(CellProfilerModule):
 
     @classmethod
     def legacy_log_transform_default(
-        cls, module: ModuleBlock, kwargs: Mapping[str, Any]
+        cls, module: ModuleBlock, kwargs: Mapping[str, object]
     ) -> bool | None:
         if not is_legacy_v10_or_older_threshold_module(module):
             return None
@@ -231,7 +231,7 @@ class ThresholdSettingsModule(CellProfilerModule):
         )
 
     @staticmethod
-    def consume_setting(unmapped_kwargs: dict[str, Any], setting_name: str) -> None:
+    def consume_setting(unmapped_kwargs: dict[str, object], setting_name: str) -> None:
         unmapped_kwargs.pop(
             CellProfilerModuleSettings.normalize_setting_name(setting_name), None
         )

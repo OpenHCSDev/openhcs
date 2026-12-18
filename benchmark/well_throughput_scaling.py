@@ -1,6 +1,7 @@
 """Well-level OpenHCS throughput scaling for converted cppipe pipelines."""
 
 from __future__ import annotations
+from typing import cast
 
 import csv
 import hashlib
@@ -13,7 +14,7 @@ from contextlib import ExitStack
 from dataclasses import asdict, dataclass, replace
 from enum import Enum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import psutil
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
@@ -65,6 +66,7 @@ if TYPE_CHECKING:
     from benchmark.reports.cppipe_figures import BenchmarkMetricRow
 
 from benchmark.cellprofiler_comparison import (
+    CellProfilerComparisonCase,
     CASE_NAME_FIELD,
     MEDIAN_NATIVE_EXECUTION_SECONDS_FIELD,
     load_comparison_cases,
@@ -818,23 +820,20 @@ class WellThroughputPresentationReport:
                 layout="constrained",
             )
             grid = fig.add_gridspec(
-                len(axis_row_specs),
-                1,
-                height_ratios=[row_spec[2] for row_spec in axis_row_specs],
+                len(axis_row_specs), 1, height_ratios=[row_spec[2] for row_spec in axis_row_specs]
             )
-            axes_by_panel: list[list[Any]] = [[] for _panel in panels]
-            for row_index_, (panel_index, _band_index, _ratio) in enumerate(
-                axis_row_specs
-            ):
-                axis = fig.add_subplot(grid[row_index_, 0])
+            created_axes = [
+                (panel_index, fig.add_subplot(grid[row_index_, 0]))
+                for row_index_, (panel_index, _band_index, _ratio) in enumerate(axis_row_specs)
+            ]
+            for panel_index, axis in created_axes:
                 if panel_index is None:
                     axis.set_axis_off()
-                    continue
-                axes_by_panel[panel_index].append(axis)
-
-            for panel_index, (panel, bands) in enumerate(
-                zip(panels, panel_bands, strict=True)
-            ):
+            axes_by_panel = [
+                [axis for panel_index, axis in created_axes if panel_index == target_index]
+                for target_index in range(len(panels))
+            ]
+            for panel_index, (panel, bands) in enumerate(zip(panels, panel_bands, strict=True)):
                 panel_axes = tuple(axes_by_panel[panel_index])
                 x_positions = tuple(range(len(panel)))
                 visible_bands = tuple(reversed(bands))
@@ -1607,7 +1606,7 @@ class WorkerLaneEventPhase(str, Enum):
     AXIS_COMPLETED = "axis_completed"
 
     @classmethod
-    def from_event(cls, event: dict[str, Any]) -> "WorkerLaneEventPhase | None":
+    def from_event(cls, event: dict[str, object]) -> "WorkerLaneEventPhase | None":
         raw_phase = event.get("phase")
         if raw_phase is None:
             return None
@@ -1616,21 +1615,23 @@ class WorkerLaneEventPhase(str, Enum):
         except ValueError:
             return None
 
-    def apply_to_lane(self, lane: dict[str, Any], timestamp: float) -> None:
-        """Apply this phase to one worker-lane aggregation row."""
+    def advance_bounds(
+        self,
+        axis_count: int,
+        started_at: float,
+        completed_at: float,
+        timestamp: float,
+    ) -> tuple[int, float, float]:
+        """Advance one worker-lane count and start/end timestamp bounds."""
         if self is WorkerLaneEventPhase.AXIS_STARTED:
-            if lane["started_at"] == "" or timestamp < float(lane["started_at"]):
-                lane["started_at"] = timestamp
-            return
+            return (axis_count, min(started_at, timestamp), completed_at)
         if self is WorkerLaneEventPhase.AXIS_COMPLETED:
-            lane["axis_count"] += 1
-            if lane["completed_at"] == "" or timestamp > float(lane["completed_at"]):
-                lane["completed_at"] = timestamp
-            return
+            return (axis_count + 1, started_at, max(completed_at, timestamp))
+        return (axis_count, started_at, completed_at)
 
 
 def _require_declared_worker_observation(
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
     *,
     execution_id: str,
     mode: WellThroughputMode,
@@ -1860,7 +1861,7 @@ def _benchmark_implementation_sha256() -> str:
 def well_throughput_run_input_sha256(
     manifest_path: Path,
     *,
-    cases: Sequence[Any],
+    cases: Sequence[CellProfilerComparisonCase],
     modes: Sequence[WellThroughputMode],
     start_method: MultiprocessingStartMethod,
     native_baselines: Mapping[str, NativeCellProfilerExecutionBaseline],
@@ -2191,7 +2192,7 @@ def run_prepared_well_throughput(
             runtime_observation_export_scope=ExportRuntimeOutcomes,
         )
     )
-    progress_events: list[dict[str, Any]] = []
+    progress_events: list[dict[str, object]] = []
     if timing_observer is None:
         timing_observer = _ZMQProgressTimingObserver()
     timing_observer.on_event = lambda event: progress_events.append(dict(event))
@@ -3323,7 +3324,7 @@ def _write_progress_diagnostics(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     output_root.mkdir(parents=True, exist_ok=True)
     _write_progress_events_csv(
@@ -3355,7 +3356,7 @@ def _write_progress_events_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     fieldnames = (
         "case_name",
@@ -3401,37 +3402,26 @@ def _write_worker_lane_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
-    lanes: dict[str, dict[str, Any]] = {}
+    lanes: dict[str, tuple[object, int, float, float]] = {}
     for event in events:
         worker_slot = event.get("worker_slot")
         if not worker_slot:
             continue
-        lane = lanes.setdefault(
-            str(worker_slot),
-            {
-                "case_name": case_name,
-                "worker_count": worker_count,
-                "well_count": well_count,
-                "worker_slot": worker_slot,
-                "axis_count": 0,
-                "started_at": "",
-                "completed_at": "",
-                "lane_seconds": "",
-            },
+        slot_key = str(worker_slot)
+        slot_val, axis_count, started_at, completed_at = lanes.get(
+            slot_key, (worker_slot, 0, math.inf, -math.inf)
         )
         phase = WorkerLaneEventPhase.from_event(event)
         if phase is None:
+            lanes.setdefault(slot_key, (slot_val, axis_count, started_at, completed_at))
             continue
-        timestamp = float(event["timestamp"])
-        phase.apply_to_lane(lane, timestamp)
-
-    for lane in lanes.values():
-        if lane["started_at"] != "" and lane["completed_at"] != "":
-            lane["lane_seconds"] = float(lane["completed_at"]) - float(
-                lane["started_at"]
-            )
+        timestamp = float(cast(float | int | str, event["timestamp"]))
+        next_count, next_start, next_end = phase.advance_bounds(
+            axis_count, started_at, completed_at, timestamp
+        )
+        lanes[slot_key] = (slot_val, next_count, next_start, next_end)
 
     fieldnames = (
         "case_name",
@@ -3444,10 +3434,24 @@ def _write_worker_lane_csv(
         "lane_seconds",
     )
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        for row in sorted(lanes.values(), key=lambda value: str(value["worker_slot"])):
-            writer.writerow(row)
+        writer = csv.writer(handle)
+        writer.writerow(fieldnames)
+        for slot_key in sorted(lanes):
+            slot_val, axis_count, started_at, completed_at = lanes[slot_key]
+            has_start = math.isfinite(started_at)
+            has_end = math.isfinite(completed_at)
+            writer.writerow(
+                (
+                    case_name,
+                    worker_count,
+                    well_count,
+                    slot_val,
+                    axis_count,
+                    started_at if has_start else "",
+                    completed_at if has_end else "",
+                    (completed_at - started_at) if (has_start and has_end) else "",
+                )
+            )
 
 
 def _write_step_timings_csv(
@@ -3456,10 +3460,10 @@ def _write_step_timings_csv(
     case_name: str,
     worker_count: int,
     well_count: int,
-    events: Sequence[dict[str, Any]],
+    events: Sequence[dict[str, object]],
 ) -> None:
     started: dict[tuple[str, str, str], float] = {}
-    rows: list[dict[str, Any]] = []
+    rows: list[dict[str, object]] = []
     for event in events:
         phase = event.get("phase")
         if phase not in {"step_started", "step_completed"}:
@@ -3469,7 +3473,7 @@ def _write_step_timings_csv(
             str(event.get("axis_id", "")),
             str(event.get("step_name", "")),
         )
-        timestamp = float(event["timestamp"])
+        timestamp = float(cast(float | int | str, event["timestamp"]))
         if phase == "step_started":
             started[key] = timestamp
             continue

@@ -1,8 +1,9 @@
 """Declaration-configured standalone experimental analysis."""
 from __future__ import annotations
+from typing import cast
 
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Optional
 
 from openhcs.domains.microscopy.config import ExperimentalAnalysisConfig
 import pandas as pd
@@ -20,7 +21,7 @@ import string
 from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
-PlateDictionary = dict[str, dict[str, dict[str, Any]]]
+PlateDictionary = dict[str, dict[str, dict[str, object]]]
 
 PLATE_96_ROW_LABELS = string.ascii_uppercase[:8]
 
@@ -68,7 +69,7 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
         raise NotImplementedError
 
     @abstractmethod
-    def plate_names(self) -> list[Any]:
+    def plate_names(self) -> list[object]:
         raise NotImplementedError
 
     def create_plates_dict(self, features: list[str] | None = None) -> PlateDictionary:
@@ -97,7 +98,7 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
             plates_dict[plate_id][well][feature] = self.measurement_value(raw_value)
         return plates_dict
 
-    def process(self) -> dict[str, Any]:
+    def process(self) -> dict[str, object]:
         """Project this bound result DataFrame through this strategy's contract."""
         features = self.features()
         plates_dict = self.fill_plates_dict(
@@ -112,7 +113,7 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
             "format_name": self.scope_name,
         }
 
-    def empty_wells(self, features: list[str] | None = None) -> dict[str, dict[str, Any]]:
+    def empty_wells(self, features: list[str] | None = None) -> dict[str, dict[str, object]]:
         feature_names = self.features() if features is None else features
         return {
             well: {feature: None for feature in feature_names}
@@ -120,12 +121,12 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
         }
 
     @staticmethod
-    def measurement_value(value: Any) -> Any:
+    def measurement_value(value: object) -> object:
         """Project numeric spreadsheet cells into a stable floating domain."""
         if value is None or pd.isna(value):
             return None
         try:
-            return float(value)
+            return float(cast(int | float | str, value))
         except (TypeError, ValueError):
             return value
 
@@ -143,7 +144,7 @@ class CX5ExperimentalResultFormat(ExperimentalResultFormatStrategy):
         replicate_index = self.raw_df.columns.str.find("Replicate").argmax()
         return list(self.raw_df.iloc[:, replicate_index + 1 : -1].columns)
 
-    def plate_names(self) -> list[Any]:
+    def plate_names(self) -> list[object]:
         return self.raw_df["UniquePlateId"].tolist()
 
     def _iter_cell_values(
@@ -203,7 +204,7 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
             ]
         return [str(cell) for cell in feature_cells if pd.notna(cell)]
 
-    def plate_names(self) -> list[Any]:
+    def plate_names(self) -> list[object]:
         plate_id_rows = self.raw_df[(self.raw_df == "Plate ID").any(axis=1)]
         plate_name_rows = self.raw_df[(self.raw_df == "Plate Name").any(axis=1)]
         if not plate_id_rows.empty:
@@ -272,7 +273,7 @@ class MetaXpressExperimentalResultFormat(ExperimentalResultFormatStrategy):
         features: list[str],
     ):
         named_rows = self.raw_df.set_axis(["Well", "Laser Focus", *features], axis=1)
-        plate_name = None
+        plate_name = ""
         collecting = False
         for _index, row in named_rows.iterrows():
             if row.iloc[0] == "Barcode":
@@ -605,7 +606,7 @@ def apply_excluded_positions_to_control_positions(
 
 
 def create_table_for_feature(feature, experiment_dict_values):
-    condition_data: dict[str, list[Any]] = {}
+    condition_data: dict[str, list[object]] = {}
     for condition, replicates in experiment_dict_values.items():
         for doses in replicates.values():
             for dose_values in doses.values():
@@ -993,25 +994,25 @@ class DataProcessingError(RuntimeError):
 class ParsedExperimentConfig:
     """Parsed experimental design and plate-group mapping from one workbook."""
 
-    scope: Any
-    plate_layout: Dict[str, Any]
-    conditions: List[Any]
-    ctrl_positions: Optional[Dict[str, Any]]
-    excluded_positions: Optional[Dict[str, Any]]
+    scope: object
+    plate_layout: Dict[str, object]
+    conditions: List[object]
+    ctrl_positions: Optional[Dict[str, object]]
+    excluded_positions: Optional[Dict[str, object]]
     per_well_datapoints: bool
-    plate_groups: Dict[str, Any]
+    plate_groups: Dict[str, object]
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) -> Dict[str, object]:
         return {field.name: getattr(self, field.name) for field in dataclass_fields(self)}
 
     def normalize_values(
         self,
-        experiment_dict_values: Dict[str, Any],
+        experiment_dict_values: Dict[str, object],
         features: List[str],
         plates_dict: PlateDictionary,
         *,
         method: NormalizationMethod,
-    ) -> Dict[str, Any]:
+    ) -> Dict[str, object]:
         if self.ctrl_positions is None:
             return experiment_dict_values
         return normalize_experiment(
@@ -1038,14 +1039,14 @@ class ExperimentalAnalysisEngine:
         compiled_results_path: str,
         heatmap_path: Optional[str] = None,
         raw_results_path: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> Dict[str, object]:
         """Run complete experimental analysis for the workbook-declared format."""
         try:
             parsed = self._parse_experiment_config(config_file)
             result_format = ExperimentalResultFormatStrategy.for_scope(parsed.scope)
             processed_data = result_format.from_results(results_path).process()
-            plates_dict = processed_data["plates_dict"]
-            features = processed_data["features"]
+            plates_dict = cast(PlateDictionary, processed_data["plates_dict"])
+            features = cast(List[str], processed_data["features"])
 
             experiment_dict_locations = make_experiment_dict_locations(
                 parsed.plate_groups,
@@ -1116,7 +1117,7 @@ class ExperimentalAnalysisEngine:
         except Exception as e:
             raise DataProcessingError(f"Analysis failed: {e}") from e
 
-    def run_directory(self, analysis_directory: str | Path) -> Dict[str, Any]:
+    def run_directory(self, analysis_directory: str | Path) -> Dict[str, object]:
         """Run the declaration-configured directory workflow."""
         analysis_path = Path(analysis_directory)
         return self.run_analysis(

@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict, is_dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
+
 
 from benchmark.datasets.registry import get_dataset_spec
 from benchmark.validation.corpus import ValidationCorpusPreparer, freeze_pipeline
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _jsonable(value: Any) -> Any:
+def _jsonable(value: object) -> object:
     if is_dataclass(value) and not isinstance(value, type):
         return _jsonable(asdict(value))
     if isinstance(value, Enum):

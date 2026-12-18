@@ -1,9 +1,10 @@
 from __future__ import annotations
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -449,7 +450,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         scheme: GrayToColorModule.Scheme,
         channels: tuple[GrayToColorModule.IndexedChannel, ...],
     ) -> RuntimeCallableKwargs:
-        kwargs: dict[str, Any] = cls.base_kwargs(module, binder, scheme)
+        kwargs: dict[str, RuntimeCallableArgument] = cls.base_kwargs(module, binder, scheme)
         channel_index = 0
         for channel in channels:
             setting_name = setting_names(channel.image_binding.setting_name)[0]
@@ -477,7 +478,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         scheme: GrayToColorModule.Scheme,
     ) -> RuntimeCallableKwargs:
         channels = cls.stack_channels(module)
-        kwargs: dict[str, Any] = cls.base_kwargs(module, binder, scheme)
+        kwargs: dict[str, RuntimeCallableArgument] = cls.base_kwargs(module, binder, scheme)
         kwargs["channel_weights"] = tuple(
             float(binder.parse_value(cls.stack_rows.weight_setting, channel.weight))
             for channel in channels
@@ -492,7 +493,7 @@ class GrayToColorModule(StandardImageOutputSettingMixin, CellProfilerModule):
         module: ModuleBlock,
         binder: SettingsBinder,
         scheme: GrayToColorModule.Scheme,
-    ) -> dict[str, Any]:
+    ) -> dict[str, RuntimeCallableArgument]:
         return {
             "color_scheme": scheme.value,
             "rescale_intensity": bool(

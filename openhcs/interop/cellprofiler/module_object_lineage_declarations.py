@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
@@ -100,7 +100,7 @@ class PerObjectMeasurementExecutionModule(
         *,
         contract: CallableContract,
         source_bindings: StepSourceBindingsConfig,
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., object]:
         """Select the object callable when the contract declares object inputs."""
         if cls.function_variants and contract.artifact_inputs.of_artifact_type(
             ObjectLabelsArtifactType

@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from enum import Enum
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, ClassVar
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -455,7 +455,7 @@ class ClassifyObjectsSingleMeasurementModule(
         *,
         default: str,
         value_index: int = 0,
-    ) -> Any:
+    ) -> object:
         return binder.parse_value(
             cls._canonical_setting_name(setting_name),
             cls.indexed_setting_value(
@@ -514,7 +514,7 @@ class ClassifyObjectsSingleMeasurementModule(
                 module, setting, default=default, value_index=value_index
             )
 
-        def typed(setting: SettingNameFamily, default: str) -> Any:
+        def typed(setting: SettingNameFamily, default: str) -> object:
             return cls._typed_setting_value(
                 module, binder, setting, default=default, value_index=value_index
             )
@@ -545,11 +545,11 @@ class ClassifyObjectsSingleMeasurementModule(
             bin_choice=cls._bin_choice(
                 raw(cls.bin_spacing_setting, cls.bin_spacing_default)
             ),
-            bin_count=typed(cls.bin_count_setting, cls.bin_count_default),
-            low_threshold=typed(cls.low_threshold_setting, cls.low_threshold_default),
-            high_threshold=typed(cls.high_threshold_setting, cls.high_threshold_default),
-            wants_low_bin=typed(cls.wants_low_bin_setting, cls.wants_low_bin_default),
-            wants_high_bin=typed(cls.wants_high_bin_setting, cls.wants_high_bin_default),
+            bin_count=int(str(typed(cls.bin_count_setting, cls.bin_count_default))),
+            low_threshold=float(str(typed(cls.low_threshold_setting, cls.low_threshold_default))),
+            high_threshold=float(str(typed(cls.high_threshold_setting, cls.high_threshold_default))),
+            wants_low_bin=bool(typed(cls.wants_low_bin_setting, cls.wants_low_bin_default)),
+            wants_high_bin=bool(typed(cls.wants_high_bin_setting, cls.wants_high_bin_default)),
             custom_thresholds=custom_thresholds,
             bin_names=parsed_bin_names,
             retained_image_name=cls._single_measurement_retained_image_name(

@@ -8,11 +8,11 @@ from pathlib import Path
 
 from arraypipe.callable.function_pattern_syntax import AuthoredFunctionPattern
 from arraypipe.config.pipeline_config import (
-    LazyPartitionFilterConfig,
     LazyPathPlanningConfig,
     LazySourceBindingsConfig,
     PipelineConfig,
 )
+from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.source.source_bindings import NamedSourceBinding
@@ -95,7 +95,7 @@ class PresetPipelineInputs:
         )
         return PipelineConfig(
             dataset_source=dataset_source,
-            partition_filter_config=LazyPartitionFilterConfig(
+            partition_filter_config=PartitionFilterConfig(
                 partition_filter=partition_filter,
             ),
             path_planning_config=LazyPathPlanningConfig(

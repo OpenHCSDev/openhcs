@@ -5,7 +5,7 @@ Converted from file-based processing to pure array-in/array-out functions
 following OpenHCS patterns.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from arraypipe.memory import numpy
@@ -68,7 +68,7 @@ def trace_neurites_rrs_alva(
     threshold: float = 0.02,
     normalize_image: bool = False,
     percentile: float = 99.9,
-) -> Tuple[np.ndarray, Dict[str, Any], List[np.ndarray]]:
+) -> Tuple[np.ndarray, Dict[str, object], List[np.ndarray]]:
     """
     Trace neurites using the alvahmm RRS (Random-Reaction-Seed) algorithm.
 

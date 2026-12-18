@@ -18,7 +18,7 @@ from arraypipe.equivalence.cells import (
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
-from arraypipe.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
+from arraypipe.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,

@@ -1,11 +1,13 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
+from typing import cast
+from collections.abc import Iterable
 
 import inspect
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from arraypipe.artifacts.kinds import SpecialArtifactType
@@ -399,7 +401,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
     def prepare_bundle(
         artifact_batch: RuntimeArtifactBatch,
         context: ExecutingContext | None,
-        parameters: Mapping[str, Any],
+        parameters: Mapping[str, object],
         *,
         map_partition_invocations: (
             Callable[[Callable[[object], object], Sequence[object]], tuple[object, ...]]
@@ -414,7 +416,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
                 source_binding_plan=artifact_batch.source_binding_plan,
             )
             if parameters["include_all_images"]
-            else tuple(parameters["image_channels"])
+            else tuple(cast(Iterable[CPAImageChannelSpec], parameters["image_channels"]))
         )
         projection = CellProfilerAnalystProjectionBuilder(
             source_binding_plan=artifact_batch.source_binding_plan,

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
-from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathRootSet
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     PathPlanningConfig,
@@ -83,8 +83,9 @@ def mcp_session(tmp_path: Path):
 
     ObjectStateRegistry.clear()
     context = OpenHCSAgentContext(
-        path_policy=AgentPathPolicy.with_roots(
-            readable_roots=(tmp_path,), writable_roots=(tmp_path,)
+        path_policy=AgentPathPolicy(
+            readable_roots=AgentPathRootSet.from_paths((tmp_path,)),
+            writable_roots=AgentPathRootSet.from_paths((tmp_path,)),
         ),
         session_transport_config=OpenHCSZMQConfig(
             default_port=18000 + os.getpid() % 20000, persistent=False

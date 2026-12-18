@@ -350,12 +350,8 @@ class DependencyDiagnostic:
     observed: Optional[str]
 
 
-@dataclass(frozen=True)
-class HeadlessDependencyPolicy:
-    """The single deliberate omission belongs only to CP's GUI requirement."""
-
-    def permits_omission(self, owner: str, requirement_name: str) -> bool:
-        return owner == "cellprofiler" and requirement_name == "wxpython"
+def headless_dependency_policy_permits_omission(owner: str, requirement_name: str) -> bool:
+    return owner == "cellprofiler" and requirement_name == "wxpython"
 
 
 @dataclass
@@ -407,7 +403,6 @@ def native_probe(allow_version_drift: bool) -> NativeProbeReceipt:
     drift = []
     omitted = []
     dependency_errors = []
-    policy = HeadlessDependencyPolicy()
     for pin in pins:
         try:
             observed = metadata.version(pin.name)
@@ -434,7 +429,7 @@ def native_probe(allow_version_drift: bool) -> NativeProbeReceipt:
             diagnostic = DependencyDiagnostic(
                 pin.name, str(requirement), dependency_version
             )
-            if dependency_version is None and policy.permits_omission(
+            if dependency_version is None and headless_dependency_policy_permits_omission(
                 pin.normalized_name, canonicalize_name(requirement.name)
             ):
                 omitted.append(diagnostic)

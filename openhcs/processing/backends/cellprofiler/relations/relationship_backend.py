@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
-
 import numpy as np
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -295,7 +293,7 @@ class ObjectRelationshipBackendStrategy(
     """Numba-accelerated NumPy object relationship operations keyed by memory type/provider."""
 
     def parent_child_payload_from_labels(
-        self, parent_labels: Any, child_labels: Any
+        self, parent_labels: object, child_labels: object
     ) -> DirectedObjectRelationshipPayload:
         """Return parent-child ids using the labels' nominal representation."""
         return object_label_parent_child_payload(

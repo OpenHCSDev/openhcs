@@ -1,16 +1,19 @@
 """Typed builders for MFD preset pipelines."""
 
 from __future__ import annotations
+from typing import cast
+from arraypipe.steps.function_step import FunctionEntry
+
+from collections.abc import Callable, Mapping, Sequence
+from typing import TypeAlias
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-
 from arraybridge.decorators import DtypeConversion
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
 from arraypipe.config.pipeline_config import LazyDtypeConfig, LazyProcessingConfig
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionSpec, FunctionStep
 
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,
@@ -47,9 +50,9 @@ MFD_AXON_START_X = 5253
 
 def _mfd_step(
     name: str,
-    func: Any,
+    func: FunctionSpec,
     *,
-    variable_components: tuple[Any, ...] = (),
+    variable_components: tuple[object, ...] = (),
     input_source: type[InputSource] | None = None,
 ) -> FunctionStep:
     """Build one MFD FunctionStep with optional processing configuration."""
@@ -76,9 +79,9 @@ class MfdPresetDefinition:
     build_steps: Callable[[MfdPresetDefinition], list[FunctionStep]]
     """The builder function that constructs this preset's steps."""
     include_cy5_cell_count: bool = False
-    stitch_func: Callable[..., Any] | None = None
+    stitch_func: Callable[..., object] | None = None
 
-    def required_stitch_func(self) -> Callable[..., Any]:
+    def required_stitch_func(self) -> Callable[..., object]:
         if self.stitch_func is None:
             raise ValueError(
                 f"MFD stitch preset {self.name} is missing stitch_func"
@@ -88,7 +91,7 @@ class MfdPresetDefinition:
 
 def _normalize(
     percentile_low: float = 0.1, percentile_high: float = 99.9
-) -> tuple[Any, dict[str, float]]:
+) -> FunctionEntry:
     return (
         stack_percentile_normalize,
         {
@@ -98,11 +101,11 @@ def _normalize(
     )
 
 
-def _sobel_slice_by_slice() -> tuple[Any, dict[str, bool]]:
+def _sobel_slice_by_slice() -> FunctionEntry:
     return (sobel, {"slice_by_slice": True})
 
 
-def _template_crop_func() -> tuple[Any, dict[str, Any]]:
+def _template_crop_func() -> FunctionSpec:
     return (
         multi_template_crop_reference_channel,
         {
@@ -114,8 +117,8 @@ def _template_crop_func() -> tuple[Any, dict[str, Any]]:
     )
 
 
-def _compartment_crop(channel: str) -> tuple[Any, dict[str, Any]]:
-    kwargs: dict[str, Any] = {
+def _compartment_crop(channel: str) -> FunctionEntry:
+    kwargs: dict[str, object] = {
         "width": MFD_COMPARTMENT_WIDTH,
         "height": MFD_COMPARTMENT_HEIGHT,
     }
@@ -127,19 +130,22 @@ def _compartment_crop(channel: str) -> tuple[Any, dict[str, Any]]:
     return (crop, kwargs)
 
 
-def _crop_compartments_func() -> dict[str, Any]:
-    return {
-        "1": _compartment_crop("1"),
-        "2": _compartment_crop("2"),
-        "3": _compartment_crop("3"),
-        "4": [_compartment_crop("4"), tophat],
-    }
+def _crop_compartments_func() -> FunctionSpec:
+    return cast(
+        FunctionSpec,
+        {
+            "1": _compartment_crop("1"),
+            "2": _compartment_crop("2"),
+            "3": _compartment_crop("3"),
+            "4": [_compartment_crop("4"), tophat],
+        },
+    )
 
 
 def _cell_count_func(
     min_cell_area: int,
     max_cell_area: int,
-) -> tuple[Any, dict[str, Any]]:
+) -> FunctionEntry:
     return (
         count_cells_single_channel,
         {
@@ -154,7 +160,7 @@ def _cell_count_func(
     )
 
 
-def _axon_analysis_func() -> tuple[Any, dict[str, Any]]:
+def _axon_analysis_func() -> FunctionEntry:
     return (
         skan_axon_skeletonize_and_analyze,
         {
@@ -169,20 +175,23 @@ def _axon_analysis_func() -> tuple[Any, dict[str, Any]]:
     )
 
 
-def _analysis_func(*, include_cy5_cell_count: bool) -> dict[str, Any]:
-    channel_4: Any = []
+def _analysis_func(*, include_cy5_cell_count: bool) -> FunctionSpec:
+    channel_4: FunctionSpec = []
     if include_cy5_cell_count:
         channel_4 = _cell_count_func(min_cell_area=100, max_cell_area=1000)
-    return {
-        "1": [],
-        "2": _cell_count_func(min_cell_area=40, max_cell_area=200),
-        "3": _axon_analysis_func(),
-        "4": channel_4,
-    }
+    return cast(
+        FunctionSpec,
+        {
+            "1": [],
+            "2": _cell_count_func(min_cell_area=40, max_cell_area=200),
+            "3": _axon_analysis_func(),
+            "4": channel_4,
+        },
+    )
 
 
-def _channel_preprocess_func(include_channel_4: bool) -> dict[str, Any]:
-    channel_preprocess = {
+def _channel_preprocess_func(include_channel_4: bool) -> FunctionSpec:
+    channel_preprocess: dict[str, list[FunctionEntry]] = {
         "1": [_normalize(), _sobel_slice_by_slice(), _normalize()],
         "2": [_normalize(), tophat, _normalize()],
         "3": [_normalize(), tophat, _normalize()],

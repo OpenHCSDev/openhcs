@@ -10,7 +10,7 @@ import re
 import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import Any
+
 from urllib.parse import urlparse
 
 from arraypipe.mcp.http_auth import McpHttpAuthenticationMode
@@ -161,7 +161,7 @@ def _required_mapping(
     value: object,
     *,
     label: str,
-) -> Mapping[str, Any]:
+) -> Mapping[str, object]:
     if not isinstance(value, Mapping):
         raise ValueError(f"{label} must be a JSON object.")
     return value
@@ -251,7 +251,7 @@ def validate_plugin_relative_path(path: str, *, label: str) -> str:
     return value
 
 
-def _source_release_metadata(source_manifest: Path) -> dict[str, Any]:
+def _source_release_metadata(source_manifest: Path) -> dict[str, object]:
     try:
         decoded = json.loads(source_manifest.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -285,12 +285,12 @@ def _source_release_metadata(source_manifest: Path) -> dict[str, Any]:
 
 def _plugin_manifest(
     *,
-    release_metadata: Mapping[str, Any],
+    release_metadata: Mapping[str, object],
     authentication_mode: type[McpHttpAuthenticationMode],
     website_url: str,
     privacy_policy_url: str,
     terms_of_service_url: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     developer_name = release_metadata["developer_name"]
     hosted_capability_registry()
     access_description = f"{authentication_mode.access_qualifier} read-only"
@@ -333,7 +333,7 @@ def _plugin_manifest(
 
 def _submission_packet(
     *,
-    manifest: Mapping[str, Any],
+    manifest: Mapping[str, object],
     remote_mcp_url: str,
     registered_app_id: str,
     authentication_mode: type[McpHttpAuthenticationMode],
@@ -341,7 +341,7 @@ def _submission_packet(
     support_url: str,
     privacy_policy_url: str,
     terms_of_service_url: str,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     interface = _required_mapping(
         manifest.get("interface"),
         label="Generated plugin interface",

@@ -371,10 +371,10 @@ async def diagnose(
     gc_at_end: bool = False,
 ) -> MemoryDiagnosticReport:
     from arraypipe.agent.capabilities import (
-        HealthCheckCapability,
-        SearchCapabilitiesCapability,
-    )
-    from arraypipe.agent.capabilities import GetAuthoringContextCapability
+    HealthCheckCapability,
+    SearchCapabilitiesCapability,
+)
+    from arraypipe.agent.knowledge_capabilities import GetAuthoringContextCapability
     from arraypipe.mcp.dev_client_call_models import McpDevToolCall
     from arraypipe.mcp.dev_client_sessions import McpDevStdioSession
     from scripts.mcp_memory_diagnostic_launch import DiagnosticServerSpec

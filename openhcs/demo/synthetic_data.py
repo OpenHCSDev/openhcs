@@ -1,3 +1,6 @@
+from openhcs.microscopes.microscopy_filename_parser import MicroscopyFilenameParser
+from arraypipe.components.parser_metaprogramming import FilenameParseResult
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 #!/usr/bin/env python3
 """
 Generate synthetic microscopy images for OpenHCS demonstrations and tests.
@@ -25,7 +28,7 @@ Usage:
 """
 
 from pathlib import Path
-from typing import Optional, Tuple, List, Dict, Any
+from typing import cast, Optional, Tuple, List, Dict
 
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.source.source_projection import SourcePlaneProjection
@@ -382,7 +385,7 @@ class SyntheticMicroscopyGenerator:
     imagexpress_bioformats_compatible: bool
     skip_files: set[str]
     source_handler: DatasetSource
-    parser: Any
+    parser: MicroscopyFilenameParser
     _source_planes: list[SourcePlaneProjection]
     _random: np.random.RandomState
     PROMINENT_WAVELENGTH_CELL_INTENSITIES = {
@@ -414,7 +417,7 @@ class SyntheticMicroscopyGenerator:
         cell_intensity_range: Tuple[int, int] = (5000, 20000),
         background_intensity: int = 500,
         noise_level: int = 100,
-        wavelength_params: Optional[Dict[int, Dict[str, Any]]] = None,
+        wavelength_params: Optional[Dict[int, Dict[str, object]]] = None,
         shared_cell_fraction: float = 0.95,  # Fraction of cells shared between wavelengths
         wavelength_intensities: Optional[
             Dict[int, Tuple[int, int]]
@@ -522,7 +525,7 @@ class SyntheticMicroscopyGenerator:
         self.cell_intensity_range = cell_intensity_range
         self.background_intensity = background_intensity
         self.noise_level = noise_level
-        self.wavelength_params = wavelength_params or {}
+        self.wavelength_params: Dict[int, Dict[str, object]] = wavelength_params or {}
         self.shared_cell_fraction = shared_cell_fraction
 
         # Set default wavelength intensities if not provided
@@ -587,8 +590,8 @@ class SyntheticMicroscopyGenerator:
 
         # Generate cells for this well and wavelength if not already generated
         if key not in self.cell_params:
-            w_num_cells = int(w_params.get("num_cells", self.num_cells))
-            w_cell_size_range = w_params.get("cell_size_range", self.cell_size_range)
+            w_num_cells = int(cast(int | str, w_params.get("num_cells", self.num_cells)))
+            w_cell_size_range = cast(Tuple[float, float], w_params.get("cell_size_range", self.cell_size_range))
 
             # Generate cells for this wavelength
             cells: list[tuple[int, int, float, float, float, int]] = []
@@ -841,7 +844,7 @@ class SyntheticMicroscopyGenerator:
 
     def _plane_components(
         self, well: str, site: int, channel: int, z_index: int
-    ) -> Any:
+    ) -> FilenameParseResult:
         """Bind the complete acquisition address before physical spelling."""
         return self.parser.bind_declared_values(
             (
@@ -855,7 +858,7 @@ class SyntheticMicroscopyGenerator:
 
     def _write_plane(
         self,
-        tile: Any,
+        tile: BackendArray,
         target_dir: Path,
         well: str,
         site: int,

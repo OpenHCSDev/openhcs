@@ -1,3 +1,4 @@
+from openhcs.microscopes.opera_phenix import OperaPhenixHandler
 #!/usr/bin/env python3
 """
 Annotate wells in OpenHCS metadata files with experimental condition information.
@@ -23,7 +24,7 @@ from typing import Dict, List, Tuple, Optional
 # Add openhcs to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from openhcs.processing.backends.experimental_analysis.analysis import read_plate_layout, load_plate_groups
+from openhcs.processing.backends.experimental_analysis.unified_analysis_engine import read_plate_layout, load_plate_groups
 from polystore.metadata_writer import AtomicMetadataWriter, get_metadata_path
 
 
@@ -214,7 +215,7 @@ def update_metadata_with_annotations(
     microscope_format = detect_microscope_format(metadata_path)
 
     # Convert well IDs if needed
-    if microscope_format == "opera_phenix":
+    if microscope_format == OperaPhenixHandler.source_name:
         # Convert standard well IDs (B03) to OperaPhenix format (R02C03)
         converted_annotations = {
             convert_standard_to_opera_phenix_well_id(well): annotation

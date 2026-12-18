@@ -269,6 +269,8 @@ class CellProfilerMeasurementDialect(MeasurementDialect):
         return CellProfilerModule.measurement_feature_relation_declarations()
 
     def measurement_feature_marker_declarations(self, key: object):
+        if not isinstance(key, RuntimeMeasurementFeatureKey):
+            return ()
         return CellProfilerModule.measurement_feature_marker_types_for_key(key, self)
 
     def indexed_descriptor_suffix_width(self, feature_parts: tuple[str, ...]):

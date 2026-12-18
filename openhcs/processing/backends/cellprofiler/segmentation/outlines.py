@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any
-
 import numpy as np
 
 from arraypipe.artifacts.kinds import ArtifactType
@@ -725,7 +725,7 @@ def _image_sources_from_payload(
     return tuple((image[index] for index in range(expected_count)))
 
 
-def _indexed_value(values: Sequence[Any], index: int, *, default: Any) -> Any:
+def _indexed_value(values: Sequence[str | Sequence[float]], index: int, *, default: str | Sequence[float]) -> str | Sequence[float]:
     if not values:
         return default
     if index < len(values):

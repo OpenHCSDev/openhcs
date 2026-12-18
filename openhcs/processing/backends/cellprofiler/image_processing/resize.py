@@ -1,8 +1,11 @@
 from __future__ import annotations
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
 from collections.abc import Callable
 from enum import Enum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -164,7 +167,7 @@ class ResizeModule(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> RuntimeCallableKwargs:
         del binder
-        kwargs: dict[str, Any] = {}
+        kwargs: dict[str, RuntimeCallableArgument] = {}
         resizing_method = optional_setting_value(module, cls.method_setting)
         if resizing_method is not None:
             kwargs["resize_method"] = cls.resize_method(resizing_method).value
@@ -350,7 +353,7 @@ def _effective_trailing_spatial_parameters(
 
 
 def _resize_pixels(
-    pixels: Any,
+    pixels: object,
     output_shape: tuple[int, ...],
     interpolation_order: int,
 ) -> np.ndarray:
@@ -392,11 +395,11 @@ def _resize_mask(mask: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
 
 
 def _resize_payload(
-    image: Any,
+    image: ImagePayload,
     *,
     output_shape: tuple[int, ...],
     interpolation_order: int,
-) -> Any:
+) -> ImagePayload | np.ndarray:
     pixels = image.data
     output_pixels = _resize_pixels(pixels, output_shape, interpolation_order)
     mask = image.mask_for_data(pixels)

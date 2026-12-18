@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from arraypipe.mcp.dev_client_core import McpDevServerSpec
+from external.arraypipe.src.arraypipe.mcp.dev_client_wire_models import McpDevServerSpec
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from scripts.mcp_memory_diagnostic import DIAGNOSTIC_MODULE
 

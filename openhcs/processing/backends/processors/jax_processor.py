@@ -5,8 +5,11 @@ registers them for JAX and holds the JAX-specific algorithms.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+from arraybridge.libraries import DType
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
-from typing import Any
+
 
 from arraybridge import MemoryType
 from arraypipe.memory import jax as jax_func
@@ -113,7 +116,7 @@ def sharpen(
     Returns:
         Sharpened 3D JAX array of shape (Z, Y, X)
     """
-    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+    def _cast_sharpened(result: BackendArray, dtype: DType) -> BackendArray:
         if jnp.issubdtype(dtype, jnp.integer):
             return jnp.clip(result, 0, 65535).astype(jnp.uint16)
         return result.astype(dtype)
@@ -166,12 +169,12 @@ def stack_equalize_histogram(
     Returns:
         Equalized 3D JAX array of shape (Z, Y, X)
     """
-    def _normalize_cdf(cdf: jnp.ndarray, input_dtype: Any) -> jnp.ndarray:
+    def _normalize_cdf(cdf: BackendArray, input_dtype: DType) -> BackendArray:
         cdf_max = jnp.max(cdf)
         scale = float(jnp.iinfo(input_dtype).max) if jnp.issubdtype(input_dtype, jnp.integer) else 1.0
         return jax.lax.cond(cdf_max > 0, lambda x: scale * x / cdf_max, lambda x: x, cdf)
 
-    def _finalize(equalized: jnp.ndarray, input_dtype: Any) -> jnp.ndarray:
+    def _finalize(equalized: BackendArray, input_dtype: DType) -> BackendArray:
         if jnp.issubdtype(input_dtype, jnp.integer):
             info = jnp.iinfo(input_dtype)
             return jnp.clip(equalized, info.min, info.max).astype(input_dtype)
@@ -217,18 +220,18 @@ def tophat(
     Returns:
         Filtered 3D JAX array of shape (Z, Y, X)
     """
-    def _build_selem(radius: int) -> Any:
+    def _build_selem(radius: int) -> BackendArray:
         small_radius = max(1, radius)
         axis = jnp.arange(-small_radius, small_radius + 1)
         grid_y, grid_x = jnp.meshgrid(axis, axis, indexing="ij")
         return ((grid_x**2 + grid_y**2) <= small_radius**2).astype(jnp.float32)
 
-    def _white_tophat(image_small: Any, small_selem: Any) -> Any:
+    def _white_tophat(image_small: BackendArray, small_selem: BackendArray) -> BackendArray:
         pad_size = small_selem.shape[0] // 2
         window = 2 * pad_size + 1
         new_h, new_w = image_small.shape
 
-        def morph_filter(source: Any, fill_value: Any, reducer: Any) -> Any:
+        def morph_filter(source: BackendArray, fill_value: BackendArray, reducer: Callable[..., BackendArray]) -> BackendArray:
             padded = jnp.pad(source, pad_size, mode="reflect")
             filtered = jnp.zeros_like(source)
             for y in range(new_h):
@@ -243,7 +246,7 @@ def tophat(
         opened = morph_filter(eroded, -jnp.inf, jnp.max)
         return image_small - opened
 
-    def _upsample(background_small: Any, target_shape: tuple[int, int]) -> Any:
+    def _upsample(background_small: BackendArray, target_shape: tuple[int, int]) -> BackendArray:
         background_large = jnp.repeat(
             jnp.repeat(background_small, downsample_factor, axis=0),
             downsample_factor,

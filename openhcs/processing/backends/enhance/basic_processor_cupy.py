@@ -1,13 +1,14 @@
 """BaSiC (Background and Shading Correction) Implementation using CuPy."""
 from __future__ import annotations
 
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
+
 import logging
 
 from arraypipe.memory import cupy as cupy_func
 from arraypipe.util.import_utils import optional_import_placeholder
 
 import gc
-from typing import Any
 import numpy as np
 from scipy import linalg
 from openhcs.processing.backends.enhance.flatfield import (
@@ -17,7 +18,7 @@ from openhcs.processing.backends.enhance.flatfield import (
 from arraypipe.memory import numpy as numpy_func
 
 
-def _validate_numpy_array(array: Any, name: str = "input") -> None:
+def _validate_numpy_array(array: np.ndarray | BackendArray, name: str = "input") -> None:
     """Validate that the input is a NumPy array."""
     if not isinstance(array, np.ndarray):
         raise TypeError(
@@ -112,7 +113,7 @@ def _free_cupy_memory_pools(*, collect_gc: bool = False, log_free: bool = False)
     except Exception as cleanup_error:
         logger.warning("GPU cleanup warning: %s", cleanup_error)
 
-def _validate_cupy_array(array: Any, name: str = "input") -> None:
+def _validate_cupy_array(array: np.ndarray | BackendArray, name: str = "input") -> None:
     """Validate that the input is a CuPy array supporting DLPack."""
     if not isinstance(array, cp.ndarray):
         raise TypeError(

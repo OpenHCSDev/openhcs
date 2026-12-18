@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +96,7 @@ class GitHubActionsClient:
         endpoint: str,
         *,
         fields: Sequence[tuple[str, str]],
-    ) -> Mapping[str, Any]:
+    ) -> Mapping[str, object]:
         command = ["gh", "api", "--method", "GET", endpoint]
         for name, value in fields:
             command.extend(("-f", f"{name}={value}"))
@@ -147,9 +147,9 @@ def git_is_ancestor(candidate_sha: str, head_sha: str) -> bool:
 
 
 def _required_object_sequence(
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
     field_name: str,
-) -> tuple[Mapping[str, Any], ...]:
+) -> tuple[Mapping[str, object], ...]:
     value = payload.get(field_name)
     if not isinstance(value, list) or not all(
         isinstance(item, Mapping) for item in value
@@ -158,14 +158,14 @@ def _required_object_sequence(
     return tuple(value)
 
 
-def _required_string(record: Mapping[str, Any], field_name: str) -> str:
+def _required_string(record: Mapping[str, object], field_name: str) -> str:
     value = record.get(field_name)
     if not isinstance(value, str) or not value:
         raise TypeError(f"GitHub API field {field_name!r} is not a non-empty string")
     return value
 
 
-def _required_int(record: Mapping[str, Any], field_name: str) -> int:
+def _required_int(record: Mapping[str, object], field_name: str) -> int:
     value = record.get(field_name)
     if not isinstance(value, int):
         raise TypeError(f"GitHub API field {field_name!r} is not an integer")

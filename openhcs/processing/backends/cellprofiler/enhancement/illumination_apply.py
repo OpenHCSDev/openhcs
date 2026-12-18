@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from enum import Enum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
@@ -241,7 +241,7 @@ class CorrectIlluminationApplyModule(
     def postprocess_bound_settings(
         cls, module: ModuleBlock, bound: BoundModuleSettings
     ) -> BoundModuleSettings:
-        repeated_kwargs: dict[str, Any] = {}
+        repeated_kwargs: dict[str, object] = {}
         method_values = setting_values(module, cls.method_setting)
         if len(method_values) > 1:
             repeated_kwargs["method"] = tuple(

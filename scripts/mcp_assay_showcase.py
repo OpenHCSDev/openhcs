@@ -9,6 +9,8 @@ the registered live-measurements state surface, and inspect materialized results
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import TypeVar, cast
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -33,7 +35,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+
 
 import openhcs  # noqa: F401  # Activate recorded source dependencies before externals.
 
@@ -129,7 +131,7 @@ class StageRecord:
     budget_seconds: float
     ok: bool
     evidence_paths: list[str] = field(default_factory=list)
-    details: dict[str, Any] = field(default_factory=dict)
+    details: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -880,12 +882,12 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export 
     )
 
 
-def _json_write(path: Path, payload: Any) -> None:
+def _json_write(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def _response_has_errors(payload: Mapping[str, Any]) -> bool:
+def _response_has_errors(payload: Mapping[str, object]) -> bool:
     if payload.get("errors"):
         return True
     results = payload.get("results")
@@ -904,8 +906,8 @@ def _response_has_errors(payload: Mapping[str, Any]) -> bool:
 
 
 def _first_payload(
-    response: Mapping[str, Any], tool_name: str | None = None
-) -> dict[str, Any]:
+    response: Mapping[str, object], tool_name: str | None = None
+) -> dict[str, object]:
     results = response.get("results")
     if not isinstance(results, list):
         raise ShowcaseFailure("MCP command returned no structured result list.")
@@ -940,7 +942,7 @@ def _run_command(
     argv: list[str],
     *,
     timeout_seconds: float,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     started = time.perf_counter()
     execution = client.execute(argv, timeout_seconds=timeout_seconds)
     elapsed = time.perf_counter() - started
@@ -971,11 +973,14 @@ def _run_command(
     return execution.payload
 
 
+_StageResultT = TypeVar("_StageResultT")
+
+
 def _run_stage(
     ctx: ScenarioRunContext,
     name: str,
-    operation: Callable[[], Any],
-) -> Any:
+    operation: Callable[[], _StageResultT],
+) -> _StageResultT:
     budget = ctx.blueprint.stage_budgets[name].scaled(ctx.budget_scale)
     command_start = len(ctx.command_records)
     started = time.perf_counter()
@@ -1017,7 +1022,7 @@ def _run_stage(
     return result
 
 
-def artifact_contracts(plan: Mapping[str, Any]) -> dict[str, Any]:
+def artifact_contracts(plan: Mapping[str, object]) -> dict[str, object]:
     steps = plan.get("steps")
     workspace = plan.get("source_workspace")
     if plan.get("axis_count") != 1 or not isinstance(steps, list) or not steps:
@@ -1080,12 +1085,12 @@ def artifact_contracts(plan: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def live_measurement_evidence(
-    surface: Mapping[str, Any],
+    surface: Mapping[str, object],
     *,
     surface_id: str,
     plate_path: Path,
     measurement_names: Sequence[str],
-) -> dict[str, Any]:
+) -> dict[str, object]:
     state = surface.get("payload")
     if not isinstance(state, Mapping):
         raise ShowcaseFailure("Live-measurements state surface has no typed payload.")
@@ -1137,8 +1142,8 @@ def live_measurement_evidence(
 
 
 def discover_live_measurement_surface_id(
-    action_catalog: Mapping[str, Any],
-    surface_catalog: Mapping[str, Any],
+    action_catalog: Mapping[str, object],
+    surface_catalog: Mapping[str, object],
 ) -> str:
     """Follow the Results action's owner-declared state-surface relationship."""
 
@@ -1189,7 +1194,7 @@ def discover_live_measurement_surface_id(
     return matches[0]
 
 
-def _result_records(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _result_records(payload: Mapping[str, object]) -> list[dict[str, object]]:
     query = payload.get("query")
     if not isinstance(query, Mapping) or not isinstance(query.get("records"), list):
         raise ShowcaseFailure("Selected output query returned no structured records.")
@@ -1197,9 +1202,9 @@ def _result_records(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _materialized_measurement_evidence(
-    records: Sequence[Mapping[str, Any]], measurement_names: Sequence[str]
-) -> dict[str, Any]:
-    snapshots: list[dict[str, Any]] = []
+    records: Sequence[Mapping[str, object]], measurement_names: Sequence[str]
+) -> dict[str, object]:
+    snapshots: list[dict[str, object]] = []
     for record in records:
         preview = record.get("preview")
         if not isinstance(preview, Mapping):
@@ -1232,7 +1237,7 @@ def _materialized_measurement_evidence(
     }
 
 
-def _call_tool_args(tool_name: str, arguments: Mapping[str, Any]) -> list[str]:
+def _call_tool_args(tool_name: str, arguments: Mapping[str, object]) -> list[str]:
     return [
         "call",
         tool_name,
@@ -1259,7 +1264,7 @@ def _present_napari_output(
     *,
     compiled_step_names: Sequence[str],
     presentation_identity: StreamProducerIdentity,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Isolate this pipeline's owner-declared producer routes in the shared viewer."""
 
     state = _first_payload(
@@ -1330,8 +1335,8 @@ def _present_napari_output(
         "port": SHOWCASE_NAPARI_PORT,
         "route_keys": route_keys,
         "selected_route_key": selected_route_key,
-        "visible_route_keys": list(isolated.get("visible_route_keys") or ()),
-        "hidden_route_keys": list(isolated.get("hidden_route_keys") or ()),
+        "visible_route_keys": list(cast(Iterable[object], isolated.get("visible_route_keys") or ())),
+        "hidden_route_keys": list(cast(Iterable[object], isolated.get("hidden_route_keys") or ())),
         "layers": [
             {
                 "route_key": layer["route_key"],
@@ -1343,7 +1348,7 @@ def _present_napari_output(
     }
 
 
-def _apply_source(client: McpDevClient, ctx: ScenarioRunContext) -> dict[str, Any]:
+def _apply_source(client: McpDevClient, ctx: ScenarioRunContext) -> dict[str, object]:
     read = _run_command(
         client,
         ctx,
@@ -1437,7 +1442,7 @@ def _workflow(
     workflow: str,
     *,
     timeout_seconds: float,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     response = _run_command(
         client,
         ctx,
@@ -1467,10 +1472,10 @@ def _workflow(
 
 
 def complete_human_results_table_action(
-    result: Mapping[str, Any],
+    result: Mapping[str, object],
     *,
-    wait_for_operation: Callable[[str], Mapping[str, Any]],
-) -> dict[str, Any]:
+    wait_for_operation: Callable[[str], Mapping[str, object]],
+) -> dict[str, object]:
     """Validate one owner-declared Results action through terminal dispatch."""
 
     if result.get("status") == "completed":
@@ -1495,7 +1500,7 @@ def complete_human_results_table_action(
 def open_human_results_table(
     client: McpDevClient,
     ctx: ScenarioRunContext,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Invoke the declared Results action and wait for its UI dispatch."""
 
     invoked = _run_command(
@@ -1543,7 +1548,7 @@ def _run_scenario(
     session_dir: Path,
     descriptor_path: Path,
     budget_scale: float,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     scenario_dir = session_dir / blueprint.scenario_id
     plate_path = scenario_dir / "plate"
     output_path = scenario_dir / "output"
@@ -1640,12 +1645,12 @@ def _run_scenario(
             lambda: _present_napari_output(
                 client,
                 ctx,
-                compiled_step_names=contracts["step_names"],
+                compiled_step_names=cast(Sequence[str], contracts["step_names"]),
                 presentation_identity=blueprint.presentation_identity,
             ),
         )
 
-        def read_live_measurements() -> tuple[str, dict[str, Any], dict[str, Any]]:
+        def read_live_measurements() -> tuple[str, dict[str, object], dict[str, object]]:
             action_catalog = _first_payload(
                 _run_command(
                     client,
@@ -1706,7 +1711,7 @@ def _run_scenario(
             surface_payload,
             surface_id=live_surface_id,
             plate_path=plate_path,
-            measurement_names=contracts["measurement_names"],
+            measurement_names=cast(Sequence[str], contracts["measurement_names"]),
         )
         records_payload = _run_stage(
             ctx,
@@ -1735,7 +1740,7 @@ def _run_scenario(
             ),
         )
         materialized = _materialized_measurement_evidence(
-            _result_records(records_payload), contracts["measurement_names"]
+            _result_records(records_payload), cast(Sequence[str], contracts["measurement_names"])
         )
         elapsed = time.perf_counter() - started
         assay_budget = blueprint.assay_budget.scaled(budget_scale)
@@ -1784,8 +1789,8 @@ def _run_scenario(
 
 def _dry_run_manifest(
     blueprints: Sequence[ScenarioBlueprint], session_dir: Path
-) -> dict[str, Any]:
-    scenarios: list[dict[str, Any]] = []
+) -> dict[str, object]:
+    scenarios: list[dict[str, object]] = []
     for blueprint in blueprints:
         scenario_dir = session_dir / blueprint.scenario_id
         source_path = scenario_dir / "orchestrator.py"
@@ -1835,10 +1840,10 @@ def run_showcase(
     descriptor_path: Path,
     budget_scale: float,
     client_factory: Callable[..., McpDevClient] = McpDevClient,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """Execute every selected scenario through one persistent MCP session."""
 
-    reports: list[dict[str, Any]] = []
+    reports: list[dict[str, object]] = []
     started = time.perf_counter()
     with client_factory(PYTHON) as client:
         for blueprint in blueprints:

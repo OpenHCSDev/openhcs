@@ -8,9 +8,12 @@ methods and colocalization metrics.
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from collections.abc import Sequence
+import numpy as np
+from typing import cast
+from arraybridge.types import Array
 
+import logging
 from arraybridge.types import MemoryType
 from arraypipe.memory import cupy as cupy_func
 from arraypipe.util.import_utils import optional_import_placeholder
@@ -36,15 +39,15 @@ cucim_morphology = optional_import_placeholder("cucim.skimage.morphology")
 cucim_measure = optional_import_placeholder("cucim.skimage.measure")
 
 
-def _watershed_with_cpu_partition(image: Any, markers: Any, *, mask: Any) -> Any:
+def _watershed_with_cpu_partition(image: np.ndarray, markers: np.ndarray, *, mask: np.ndarray) -> np.ndarray:
     """Run watershed through the CPU fallback and restore the CuPy device."""
-    device = MemoryType.CUPY.library.device_of(image)
+    device = MemoryType.CUPY.library.device_of(cast(Array, image))
     labels = skimage_watershed(
-        MemoryType.CUPY.library.to_numpy(image),
-        MemoryType.CUPY.library.to_numpy(markers),
-        mask=MemoryType.CUPY.library.to_numpy(mask),
+        MemoryType.CUPY.library.to_numpy(cast(Array, image)),
+        MemoryType.CUPY.library.to_numpy(cast(Array, markers)),
+        mask=MemoryType.CUPY.library.to_numpy(cast(Array, mask)),
     )
-    return MemoryType.CUPY.library.from_numpy(labels, device)
+    return cast(np.ndarray, MemoryType.CUPY.library.from_numpy(labels, device))
 
 
 class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
@@ -67,8 +70,8 @@ class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
 
     def finalize_region_detections(
         self,
-        labels: Any,
-        image: Any,
+        labels: np.ndarray,
+        image: np.ndarray,
         slice_idx: int,
         method: DetectionMethod,
         params: CellDetectionParams,
@@ -99,7 +102,7 @@ class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
 
     def detect_watershed(
         self,
-        image: Any,
+        image: np.ndarray,
         slice_idx: int,
         params: CellDetectionParams,
     ) -> CellCountResult:
@@ -122,12 +125,12 @@ class CupyCellCountingBackend(SkimageLikeCellCountingBackend):
 
     def create_segmentation_visualization(
         self,
-        image: Any,
+        image: np.ndarray,
         positions: list[tuple[float, float]],
         max_sigma: float,
         cell_areas: list[float] | None = None,
-        binary_mask: Any = None,
-    ) -> Any:
+        binary_mask: np.ndarray | None = None,
+    ) -> np.ndarray:
         """Create segmentation visualization using actual binary mask if available."""
         if binary_mask is not None:
             max_intensity = image.max() if image.max() > 0 else 65535

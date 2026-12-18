@@ -4,7 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal
+from collections.abc import Callable
+from typing import Literal, cast
 
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
@@ -99,7 +100,7 @@ class CellProfilerDatabaseExportSettings:
 
     @classmethod
     def from_export_parameters(
-        cls, parameters: Mapping[str, Any]
+        cls, parameters: Mapping[str, object]
     ) -> CellProfilerDatabaseExportSettings:
         """Bind the public export controls to the declared settings schema."""
         values = {
@@ -115,7 +116,8 @@ class CellProfilerDatabaseExportSettings:
                 values[value_key] = value
             else:
                 values[value_key] = default
-        return cls(**values)
+        factory = cast(Callable[..., CellProfilerDatabaseExportSettings], cls)
+        return factory(**values)
 
     def __post_init__(self) -> None:
         if not self.sqlite_file:

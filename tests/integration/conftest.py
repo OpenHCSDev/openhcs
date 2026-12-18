@@ -5,7 +5,7 @@ from __future__ import annotations
 import socket
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
-from typing import Any
+
 
 import pytest
 from zmqruntime import EndpointShutdownMode, ZMQClient
@@ -32,7 +32,7 @@ VISUALIZER_CONFIGS = {
 
 def _integration_test_config() -> dict[
     str,
-    tuple[str, Sequence[str], Callable[[str], Any]],
+    tuple[str, Sequence[str], Callable[[str], object]],
 ]:
     return {
         "backend_config": ("--it-backends", BACKEND_CONFIGS, lambda value: value),

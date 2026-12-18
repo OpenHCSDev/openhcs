@@ -129,7 +129,7 @@ class PinnedNativeRecipeSources:
         )
         upstream = _UPSTREAM_RECIPE_FILE[acquisition.kind](
             acquisition,
-            manifest.path_resolver.relative_path_under_root(case, "cppipe_path"),
+            ComparisonManifestSnapshot.relative_path_under_root(manifest, case, "cppipe_path"),
         )
         if not _PINNED_REVISION.fullmatch(upstream.git_ref):
             raise ValueError(

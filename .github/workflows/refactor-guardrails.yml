@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.14'
+      - name: Enforce zero-tolerance typing.Any AST ban
+        run: python scripts/check_no_typing_any.py
       - name: Install tool launcher (runner only)
         run: python -m pip install uv
       - name: Run the packaged ratchet, not a copied detector
@@ -55,6 +57,8 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      - name: Enforce zero-tolerance typing.Any AST ban
+        run: python scripts/check_no_typing_any.py
       - name: Install tool launcher (runner only)
         run: python -m pip install uv
       - name: Verify the policy consumer and actual workflow shells

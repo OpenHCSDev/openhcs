@@ -3,6 +3,7 @@
 This file owns the registered CellProfiler module catalog and discovery boundary.
 """
 from __future__ import annotations
+from openhcs.interop.cellprofiler.module_callable_abi import RuntimeFunctionOutput
 
 
 from abc import abstractmethod
@@ -12,7 +13,6 @@ import sys
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import (
-    Any,
     ClassVar,
 )
 
@@ -568,7 +568,7 @@ class CellProfilerModule(
     def _require_declared_callable(
         cls,
         function_name: str | None = None,
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., RuntimeFunctionOutput]:
         """Resolve the current exact callable without repeating authored preparation."""
         selected_name = cls.function_name if function_name is None else function_name
         selected_name = _required_string(
@@ -613,7 +613,7 @@ class CellProfilerModule(
     def require_callable(
         cls,
         function_name: str | None = None,
-    ) -> Callable[..., Any]:
+    ) -> Callable[..., RuntimeFunctionOutput]:
         """Prepare and admit one raw callable at the authored declaration boundary."""
 
         implementation = cls._require_declared_callable(function_name)
@@ -626,7 +626,7 @@ class CellProfilerModule(
     @classmethod
     def _validate_callable_parameter_exclusions(
         cls,
-        implementation: Callable[..., Any],
+        implementation: Callable[..., object],
         contract: CallableContract,
     ) -> None:
         """Keep current exclusion admission while reusing the owned declaration."""
@@ -648,7 +648,7 @@ class CellProfilerModule(
     @classmethod
     def prepare_declared_callable(
         cls,
-        implementation: Callable[..., Any],
+        implementation: Callable[..., object],
     ) -> None:
         """Project missing setting help onto the final public callable."""
 
@@ -999,7 +999,7 @@ class CellProfilerModule(
     @classmethod
     def answer_emits_function_step(
         cls,
-        executable_modules: list[tuple[type[Any], ModuleBlock]],
+        executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]],
         module: ModuleBlock,
     ) -> None:
         """Answer emits_function_step branch on openhcs.interop.cellprofiler.module_declarations.CellProfilerModule."""
@@ -1035,11 +1035,11 @@ class CellProfilerModule(
         return False
 
     @classmethod
-    def handle_measurement_projections(cls) -> Any:
+    def handle_measurement_projections(cls) -> object:
         return cls.database_measurement_field_projection()
 
     @classmethod
-    def measurement_table_for_request(cls, request: Any) -> MeasurementTable:
+    def measurement_table_for_request(cls, request: CellProfilerOutputRecordRequest) -> MeasurementTable:
         """Return the native measurement table declared by the backend module."""
         module_type = cls.require_callable_contract_owner(request.callable_contract)
         table = module_type.measurement_table(request)

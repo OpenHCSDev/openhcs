@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
-
 import numpy as np
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -87,8 +85,8 @@ class WormControlPointMeasurementSchema:
                         "UntangleWorms measurement rows are missing required "
                         f"control-point field {exc.args[0]!r}."
                     ) from exc
-                control_points[row_index, 0, control_point_index] = float(row_value)
-                control_points[row_index, 1, control_point_index] = float(column_value)
+                control_points[row_index, 0, control_point_index] = float(str(row_value))
+                control_points[row_index, 1, control_point_index] = float(str(column_value))
         return control_points
 
     def rows_for_object(
@@ -96,7 +94,7 @@ class WormControlPointMeasurementSchema:
         rows: ColumnarRows,
         *,
         object_name: str | None = None,
-    ) -> tuple[Mapping[str, Any], ...]:
+    ) -> tuple[Mapping[str, object], ...]:
         object_number_field = MeasurementRowAxisField.OBJECT_NUMBER.value
         object_name_field = MeasurementRowAxisField.OBJECT_NAME.value
         descriptor_rows = (

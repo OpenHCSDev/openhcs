@@ -37,7 +37,7 @@ class Microscopy(AxisFamily):
         "openhcs.domains.microscopy.native_threading",
         "arraypipe.runtime.viewer.viewer_streaming_lifecycle",
         "openhcs.interop.cellprofiler.dataset_scope",
-        "openhcs.interop.cellprofiler.pipeline_importer",
+        "openhcs.interop.cellprofiler.pipeline_import",
     )
 
     partition_display_name = "Sample"

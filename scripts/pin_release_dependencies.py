@@ -59,50 +59,46 @@ class FirstPartyRequirement:
         return f"{requirement.name}{extras}=={version}{marker}"
 
 
-@dataclass(frozen=True)
-class ReleaseProject:
-    """OpenHCS's own ``pyproject.toml`` and its first-party requirements."""
+def release_project_first_party(path: Path) -> tuple[FirstPartyRequirement, ...]:
+    local = {project.canonical_name for project in discover_local_projects(path.parent)}
+    dependencies = tomllib.loads(path.read_text(encoding="utf-8"))["project"]["dependencies"]
+    return tuple(
+        FirstPartyRequirement(declared)
+        for declared in dependencies
+        if canonicalize_name(Requirement(declared).name) in local
+    )
 
-    path: Path
 
-    def first_party(self) -> tuple[FirstPartyRequirement, ...]:
-        local = {project.canonical_name for project in discover_local_projects(self.path.parent)}
-        dependencies = tomllib.loads(self.path.read_text(encoding="utf-8"))["project"]["dependencies"]
-        return tuple(
-            FirstPartyRequirement(declared)
-            for declared in dependencies
-            if canonicalize_name(Requirement(declared).name) in local
-        )
+def release_project_resolve(path: Path) -> dict[str, str]:
+    """The version each first-party submodule declares at this commit: the version CI tested."""
+    tested: dict[NormalizedName, Version] = {
+        project.canonical_name: project.version
+        for project in discover_local_projects(path.parent)
+    }
+    pins: dict[str, str] = {}
+    for dependency in release_project_first_party(path):
+        version = tested[dependency.name]
+        if not dependency.requirement.specifier.contains(version, prereleases=True):
+            raise ValueError(
+                f"{dependency.declared!r} does not admit {dependency.name}=={version}, "
+                "the version its submodule declares at this commit."
+            )
+        pins[str(dependency.name)] = str(version)
+    return pins
 
-    def resolve(self) -> dict[str, str]:
-        """The version each first-party submodule declares at this commit: the version CI tested."""
-        tested: dict[NormalizedName, Version] = {
-            project.canonical_name: project.version
-            for project in discover_local_projects(self.path.parent)
-        }
-        pins: dict[str, str] = {}
-        for dependency in self.first_party():
-            version = tested[dependency.name]
-            if not dependency.requirement.specifier.contains(version, prereleases=True):
-                raise ValueError(
-                    f"{dependency.declared!r} does not admit {dependency.name}=={version}, "
-                    "the version its submodule declares at this commit."
-                )
-            pins[str(dependency.name)] = str(version)
-        return pins
 
-    def apply(self, pins: Mapping[str, str]) -> None:
-        text = self.path.read_text(encoding="utf-8")
-        first_party = self.first_party()
-        unpinned = sorted({str(dependency.name) for dependency in first_party} - set(pins))
-        if unpinned:
-            raise KeyError(f"No release pin for first-party dependencies: {unpinned}")
-        for dependency in first_party:
-            declared = f'"{dependency.declared}"'
-            if text.count(declared) != 1:
-                raise ValueError(f"{declared} must appear exactly once in {self.path}.")
-            text = text.replace(declared, f'"{dependency.pinned(pins[str(dependency.name)])}"')
-        self.path.write_text(text, encoding="utf-8")
+def release_project_apply(path: Path, pins: Mapping[str, str]) -> None:
+    text = path.read_text(encoding="utf-8")
+    first_party = release_project_first_party(path)
+    unpinned = sorted({str(dependency.name) for dependency in first_party} - set(pins))
+    if unpinned:
+        raise KeyError(f"No release pin for first-party dependencies: {unpinned}")
+    for dependency in first_party:
+        declared = f'"{dependency.declared}"'
+        if text.count(declared) != 1:
+            raise ValueError(f"{declared} must appear exactly once in {path}.")
+        text = text.replace(declared, f'"{dependency.pinned(pins[str(dependency.name)])}"')
+    path.write_text(text, encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -113,12 +109,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     apply = commands.add_parser("apply", help="Rewrite pyproject.toml with the given pins.")
     apply.add_argument("pins", type=Path, help="JSON file written by `resolve`.")
     args = parser.parse_args(argv)
-    project = ReleaseProject(args.pyproject)
+    _project_path: Path = args.pyproject
     if args.command == "resolve":
-        json.dump(project.resolve(), sys.stdout, indent=2, sort_keys=True)
+        json.dump(release_project_resolve(_project_path), sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")
     else:
-        project.apply(json.loads(args.pins.read_text(encoding="utf-8")))
+        release_project_apply(_project_path, json.loads(args.pins.read_text(encoding="utf-8")))
     return 0
 
 

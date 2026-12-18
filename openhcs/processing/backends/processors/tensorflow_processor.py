@@ -5,8 +5,11 @@ registers them for TensorFlow and holds the TensorFlow-specific algorithms.
 """
 from __future__ import annotations
 
+from arraybridge.libraries import DType
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
-from typing import Any, List, Optional
+
+from typing import List, Optional
 
 from arraybridge import MemoryType
 from arraypipe.memory import tensorflow as tensorflow_func
@@ -65,7 +68,7 @@ def sharpen(
     Returns:
         Sharpened 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    def _cast_sharpened(result: Any, dtype: Any) -> Any:
+    def _cast_sharpened(result: BackendArray, dtype: DType) -> BackendArray:
         if dtype == tf.uint16:
             return tf.cast(tf.clip_by_value(result, 0, 65535), tf.uint16)
         return tf.cast(result, dtype)
@@ -96,12 +99,12 @@ def _sorted_percentiles(
 
 
 def _tf_percentile_planes(
-    image: Any,
+    image: BackendArray,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
-) -> Any:
+) -> BackendArray:
     planes = [
         operations.stretch_percentile_range(
             image[z],
@@ -117,12 +120,12 @@ def _tf_percentile_planes(
 
 
 def _tf_percentile_stack(
-    stack: Any,
+    stack: BackendArray,
     low_percentile: float,
     high_percentile: float,
     target_min: float,
     target_max: float,
-) -> Any:
+) -> BackendArray:
     try:
         import tensorflow_probability as tfp
 
@@ -223,11 +226,11 @@ def stack_equalize_histogram(
     Returns:
         Equalized 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    def _normalize_cdf(cdf: Any, input_dtype: Any) -> Any:
+    def _normalize_cdf(cdf: BackendArray, input_dtype: DType) -> BackendArray:
         if tf.reduce_max(cdf) <= 0:
             return cdf
         scale = (
-            float(input_dtype.max)
+            float(tf.dtypes.as_dtype(input_dtype).max)
             if OPERATIONS.dtype_name(input_dtype) in operations.CLAMPED_INTEGER_DTYPES
             else 1.0
         )
@@ -276,14 +279,14 @@ def tophat(
     Returns:
         Filtered 3D TensorFlow tensor of shape (Z, Y, X)
     """
-    def _resize_2d(plane: Any, size: Any) -> Any:
+    def _resize_2d(plane: BackendArray, size: tuple[int, int]) -> BackendArray:
         plane_4d = tf.expand_dims(tf.expand_dims(tf.cast(plane, tf.float32), 0), -1)
         return tf.squeeze(
             tf.image.resize(plane_4d, size, method=tf.image.ResizeMethod.BILINEAR),
             axis=[0, -1],
         )
 
-    def _build_selem(radius: int) -> tuple[Any, Any, Any]:
+    def _build_selem(radius: int) -> tuple[BackendArray, BackendArray, list[list[int]]]:
         small_radius = max(1, radius)
         grid_size = 2 * small_radius + 1
         axis_range = tf.range(-small_radius, small_radius + 1, dtype=tf.float32)
@@ -296,11 +299,11 @@ def tophat(
         paddings = [[0, 0], [small_radius, small_radius], [small_radius, small_radius], [0, 0]]
         return mask_expanded, 1.0 - mask_expanded, paddings
 
-    def _white_tophat(image_small: Any, selem: tuple[Any, Any, Any]) -> Any:
+    def _white_tophat(image_small: BackendArray, selem: tuple[BackendArray, BackendArray, list[list[int]]]) -> BackendArray:
         mask_kernel, mask_complement, paddings = selem
         large_neg = tf.constant(-1e9, dtype=tf.float32)
 
-        def _depthwise(tensor_4d: Any, *, add_outside_penalty: bool) -> Any:
+        def _depthwise(tensor_4d: BackendArray, *, add_outside_penalty: bool) -> BackendArray:
             padded = tf.pad(tensor_4d, paddings, mode="SYMMETRIC")
             if add_outside_penalty:
                 padded = padded + mask_complement * large_neg

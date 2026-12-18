@@ -65,6 +65,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
+          python scripts/check_no_typing_any.py
           python scripts/check_test_slop.py
           if [ -n "$BASE" ]; then
             merge_base=$(git merge-base "$BASE" "$HEAD")

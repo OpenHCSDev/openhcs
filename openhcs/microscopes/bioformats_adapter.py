@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from collections.abc import Sequence
+from typing import Mapping, cast
 
 import numpy as np
 from arraypipe.dataset_sources.plane_stores import (
@@ -152,9 +153,11 @@ class ImageFileStoreAdapter(SourcePlaneStoreAdapter):
 
 def _metadata_from_mapping(
     root: Path,
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
 ) -> BioFormatsStoreMetadata:
     raw_dataset_id = payload.get("dataset_id")
+    raw_plates = cast(Sequence[Mapping[str, object]], payload["plates"])
+    raw_images = cast(Sequence[Mapping[str, object]], payload["images"])
     plates = tuple(
         BioFormatsPlate(
             plate_id=str(plate["plate_id"]),
@@ -166,23 +169,23 @@ def _metadata_from_mapping(
             wells=tuple(
                 BioFormatsWell(
                     well_id=str(well["well_id"]),
-                    row=int(well["row"]),
-                    column=int(well["column"]),
+                    row=int(cast(int | str, well["row"])),
+                    column=int(cast(int | str, well["column"])),
                     samples=tuple(
                         BioFormatsWellSample(
                             sample_id=str(sample["sample_id"]),
                             image_id=str(sample["image_id"]),
-                            index=int(sample["index"]),
+                            index=int(cast(int | str, sample["index"])),
                         )
-                        for sample in well["samples"]
+                        for sample in cast(Sequence[Mapping[str, object]], well["samples"])
                     ),
                 )
-                for well in plate["wells"]
+                for well in cast(Sequence[Mapping[str, object]], plate["wells"])
             ),
         )
-        for plate in payload["plates"]
+        for plate in raw_plates
     )
-    images = tuple(_image_from_mapping(root, image) for image in payload["images"])
+    images = tuple(_image_from_mapping(root, image) for image in raw_images)
     return BioFormatsStoreMetadata(
         root=root,
         plates=plates,
@@ -193,15 +196,16 @@ def _metadata_from_mapping(
 
 def _image_from_mapping(
     root: Path,
-    payload: Mapping[str, Any],
+    payload: Mapping[str, object],
 ) -> BioFormatsImage:
     source_path_raw = payload["source_path"]
     source_path = _absolute_path(root, str(source_path_raw))
-    source_file_values = payload.get("source_files")
-    if source_file_values is None:
-        source_file_values = (source_path_raw,)
-    pixels = payload["pixels"]
-    pixel_size = float(payload["pixel_size"])
+    raw_source_files = cast(Sequence[object] | None, payload.get("source_files"))
+    source_file_values: Sequence[object] = (
+        (source_path_raw,) if raw_source_files is None else raw_source_files
+    )
+    pixels = cast(Mapping[str, object], payload["pixels"])
+    pixel_size = float(cast(float | int | str, payload["pixel_size"]))
     image_name = payload.get("image_name")
     reader = payload.get("reader")
     return BioFormatsImage(
@@ -211,25 +215,25 @@ def _image_from_mapping(
         source_files=tuple(
             _absolute_path(root, str(value)) for value in source_file_values
         ),
-        series_index=int(payload["series_index"]),
+        series_index=int(cast(int | str, payload["series_index"])),
         reader=str(reader if reader is not None else "bioformats"),
         channel_names=tuple(
             None if value is None else str(value)
-            for value in payload["channel_names"]
+            for value in cast(Sequence[object], payload["channel_names"])
         ),
         source_voxel_spacing=SourceVoxelSpacing((pixel_size, pixel_size)),
         pixels=BioFormatsPixels(
-            size_c=int(pixels["size_c"]),
-            size_z=int(pixels["size_z"]),
-            size_t=int(pixels["size_t"]),
+            size_c=int(cast(int | str, pixels["size_c"])),
+            size_z=int(cast(int | str, pixels["size_z"])),
+            size_t=int(cast(int | str, pixels["size_t"])),
             planes=tuple(
                 BioFormatsPlane(
-                    c=int(plane["c"]),
-                    z=int(plane["z"]),
-                    t=int(plane["t"]),
-                    index=int(plane["index"]),
+                    c=int(cast(int | str, plane["c"])),
+                    z=int(cast(int | str, plane["z"])),
+                    t=int(cast(int | str, plane["t"])),
+                    index=int(cast(int | str, plane["index"])),
                 )
-                for plane in pixels["planes"]
+                for plane in cast(Sequence[Mapping[str, object]], pixels["planes"])
             ),
         ),
     )

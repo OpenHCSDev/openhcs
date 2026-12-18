@@ -1,6 +1,8 @@
 """OpenHCS cppipe throughput scaling benchmark."""
 
 from __future__ import annotations
+from collections.abc import Iterable
+from typing import cast
 
 import csv
 import json
@@ -12,10 +14,11 @@ from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+
 
 from benchmark.adapters.cellprofiler import native_cellprofiler_reference_is_complete
 from benchmark.adapters.openhcs import OpenHCSAdapter
+from benchmark.contracts.values import BenchmarkParameterValue
 from benchmark.cellprofiler_comparison import (
     CellProfilerComparisonCase,
     load_comparison_cases,
@@ -348,7 +351,7 @@ def _run_openhcs_throughput_job(spec: ThroughputJobSpec) -> ThroughputJobResult:
     _configure_worker_environment()
     output_root = spec.output_root
     output_root.mkdir(parents=True, exist_ok=True)
-    params: dict[str, Any] = {
+    params: dict[str, BenchmarkParameterValue] = {
         "dataset_id": spec.dataset_id,
         "cppipe_path": str(spec.cppipe_path),
         "compare_image_outputs": spec.compare_image_outputs,
@@ -513,16 +516,16 @@ def _configure_worker_environment() -> None:
     os.environ.setdefault("POLYSTORE_SUBPROCESS_NO_GPU", "1")
 
 
-def _phase_seconds(provenance: Mapping[str, Any]) -> dict[str, float]:
+def _phase_seconds(provenance: Mapping[str, object]) -> dict[str, float]:
     phase_totals: dict[str, float] = {}
-    for raw_record in provenance.get("phase_timing_records", ()):
+    for raw_record in cast(Iterable[object], provenance.get("phase_timing_records", ())):
         if not isinstance(raw_record, Mapping):
             continue
         phase = raw_record.get("phase")
         seconds = raw_record.get("seconds")
         if phase is None or seconds is None:
             continue
-        phase_totals[str(phase)] = phase_totals.get(str(phase), 0.0) + float(seconds)
+        phase_totals[str(phase)] = phase_totals.get(str(phase), 0.0) + float(cast(float | int | str, seconds))
     return phase_totals
 
 

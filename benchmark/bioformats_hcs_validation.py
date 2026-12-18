@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
-from typing import Any
+
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.components.component_values import AxisValues
@@ -275,7 +275,7 @@ def _bioformats_filemanager():
     return FileManager(dict(storage_registry))
 
 
-def _component_keys(values: Mapping[str, Any] | None) -> tuple[str, ...]:
+def _component_keys(values: Mapping[str, object] | None) -> tuple[str, ...]:
     keys = tuple(str(value) for value in (values or {}).keys())
     if all(value.isdigit() for value in keys):
         return tuple(sorted(keys, key=int))

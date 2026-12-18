@@ -1,8 +1,83 @@
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
 
+
+class BioFormatsJavaQuantity:
+    def value(self, unit: object, /) -> object:
+        raise NotImplementedError
+
+
+class BioFormatsJavaHandle:
+    def getImageCount(self) -> int:
+        raise NotImplementedError
+    def getSeriesCount(self) -> int:
+        raise NotImplementedError
+    def setSeries(self, series: int, /) -> None:
+        raise NotImplementedError
+    def getImageID(self, image_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getImageName(self, image_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getRGBChannelCount(self, *args: int) -> int:
+        raise NotImplementedError
+    def getPixelsSizeC(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeC(self) -> int:
+        raise NotImplementedError
+    def getPixelsSizeZ(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeZ(self) -> int:
+        raise NotImplementedError
+    def getPixelsSizeT(self, image_idx: int, /) -> int | str:
+        raise NotImplementedError
+    def getSizeT(self) -> int:
+        raise NotImplementedError
+    def getChannelName(self, image_idx: int, ch_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlateCount(self) -> int:
+        raise NotImplementedError
+    def getWellCount(self, plate_idx: int, /) -> int:
+        raise NotImplementedError
+    def getWellSampleID(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellSampleImageRef(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellSampleIndex(self, plate_idx: int, well_idx: int, sample_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getWellSampleCount(self, plate_idx: int, well_idx: int, /) -> int:
+        raise NotImplementedError
+    def getWellID(self, plate_idx: int, well_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getWellRow(self, plate_idx: int, well_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getWellColumn(self, plate_idx: int, well_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlateID(self, plate_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlateName(self, plate_idx: int, /) -> str | None:
+        raise NotImplementedError
+    def getPlaneCount(self, image_idx: int, /) -> int:
+        raise NotImplementedError
+    def getPlaneTheC(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlaneTheZ(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getPlaneTheT(self, image_idx: int, plane_idx: int, /) -> int | str | None:
+        raise NotImplementedError
+    def getIndex(self, z: int, c: int, t: int, /) -> int:
+        raise NotImplementedError
+    def getSeriesUsedFiles(self, no_pixels: bool = ..., /) -> tuple[str, ...] | list[str] | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeX(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeY(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def getPixelsPhysicalSizeZ(self, image_idx: int, /) -> BioFormatsJavaQuantity | None:
+        raise NotImplementedError
+    def value(self, *args: object) -> float | int | None:
+        raise NotImplementedError
+
+from pathlib import Path
 from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.bioformats_java import (
@@ -25,8 +100,8 @@ from openhcs.microscopes.bioformats_metadata_records import (
 
 def _images_from_java(
     source_path: Path,
-    reader: Any,
-    metadata: Any,
+    reader: BioFormatsJavaHandle,
+    metadata: BioFormatsJavaHandle,
 ) -> tuple[
     tuple[BioFormatsImage, ...],
     tuple[BioFormatsPackedRgbSeriesExclusion, ...],
@@ -89,7 +164,7 @@ def _images_from_java(
     return tuple(images), tuple(excluded_series)
 
 
-def _plates_from_java(metadata: Any) -> tuple[BioFormatsPlate, ...]:
+def _plates_from_java(metadata: BioFormatsJavaHandle) -> tuple[BioFormatsPlate, ...]:
     plates = []
     for plate_index in range(int(metadata.getPlateCount())):
         wells = []
@@ -154,8 +229,8 @@ def _plates_from_java(metadata: Any) -> tuple[BioFormatsPlate, ...]:
 
 def _java_planes(
     *,
-    metadata: Any,
-    reader: Any,
+    metadata: BioFormatsJavaHandle,
+    reader: BioFormatsJavaHandle,
     image_index: int,
     size_c: int,
     size_z: int,
@@ -202,7 +277,7 @@ def _java_planes(
     )
 
 
-def _series_used_files(reader: Any, source_path: Path) -> tuple[Path, ...]:
+def _series_used_files(reader: BioFormatsJavaHandle, source_path: Path) -> tuple[Path, ...]:
     try:
         files = reader.getSeriesUsedFiles(False)
     except Exception as exc:
@@ -226,7 +301,7 @@ def _absolute_path(root: Path, value: str) -> Path:
     return path if path.is_absolute() else root / path
 
 
-def _axis_size(metadata_value: Any, reader_value: Any) -> int:
+def _axis_size(metadata_value: int | str | None, reader_value: int) -> int:
     value = java_int(metadata_value)
     size = int(reader_value if value is None else value)
     if size <= 0:
@@ -234,7 +309,7 @@ def _axis_size(metadata_value: Any, reader_value: Any) -> int:
     return size
 
 
-def _required_int(value: Any, field_name: str) -> int:
+def _required_int(value: int | str | None, field_name: str) -> int:
     converted = java_int(value)
     if converted is None:
         raise PlaneStoreUnavailableError(f"OME metadata missing {field_name}.")
@@ -242,7 +317,7 @@ def _required_int(value: Any, field_name: str) -> int:
 
 
 def _source_voxel_spacing_from_java(
-    metadata: Any, image_index: int
+    metadata: BioFormatsJavaHandle, image_index: int
 ) -> SourceVoxelSpacing:
     """Decode OME quantities once, preserving absent calibration and Y/X/Z units."""
     x = metadata.getPixelsPhysicalSizeX(image_index)
@@ -257,18 +332,18 @@ def _source_voxel_spacing_from_java(
     target_unit = (
         BioFormatsJavaContext.instance().scyjava.jimport("ome.units.UNITS").MICROMETER
     )
-    values = tuple(
-        java_float(length.value(target_unit))
-        for length in ((y, x) if z is None else (z, y, x))
-    )
-    if any(value is None for value in values):
-        raise PlaneStoreUnavailableError(
-            "OME physical sizes must be convertible to micrometers."
-        )
-    return SourceVoxelSpacing(values)
+    resolved: list[float] = []
+    for length in ((y, x) if z is None else (z, y, x)):
+        micrometers = java_float(length.value(target_unit))
+        if micrometers is None:
+            raise PlaneStoreUnavailableError(
+                "OME physical sizes must be convertible to micrometers."
+            )
+        resolved.append(micrometers)
+    return SourceVoxelSpacing(tuple(resolved))
 
 
-def _required_str(value: Any, field_name: str) -> str:
+def _required_str(value: object, field_name: str) -> str:
     converted = java_str(value)
     if converted is None or not converted.strip():
         raise PlaneStoreUnavailableError(f"OME metadata missing {field_name}.")

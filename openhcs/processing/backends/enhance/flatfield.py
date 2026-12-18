@@ -1,12 +1,19 @@
 """Nominal contracts shared by flat-field correction implementations."""
 
 from __future__ import annotations
+from types import ModuleType
+from typing import TypeVar, cast
+import numpy as np
+
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray, XpNamespace
+
+_FlatfieldArrayT = TypeVar('_FlatfieldArrayT', np.ndarray, BackendArray)
 
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from arraypipe.axes.axis_declarations import AxisFamily, AxisRole, TileAxis
 from arraypipe.payload.projected_image_output import SourceProjectedImageOutput
@@ -25,12 +32,12 @@ class FlatfieldCorrectionMode(Enum):
 
     def apply(
         self,
-        image_float: Any,
-        illumination_field: Any,
+        image_float: _FlatfieldArrayT,
+        illumination_field: _FlatfieldArrayT,
         *,
-        xp: Any,
+        xp: XpNamespace | ModuleType,
         normalize_output: bool,
-    ) -> Any:
+    ) -> BackendArray:
         """Apply this correction mode to ``image_float`` on array module ``xp``."""
         if self is FlatfieldCorrectionMode.DIVIDE:
             corrected = image_float / (illumination_field + 1e-6)
@@ -44,10 +51,10 @@ class FlatfieldCorrectionMode(Enum):
 
 
 def run_low_rank_flatfield_correction(
-    image: Any,
+    image: _FlatfieldArrayT,
     *,
-    xp: Any,
-    low_rank_fn: Callable[[Any, int], Any],
+    xp: ModuleType,
+    low_rank_fn: Callable[[_FlatfieldArrayT, int], _FlatfieldArrayT],
     max_iters: int,
     lambda_sparse: float,
     lambda_lowrank: float,
@@ -57,7 +64,7 @@ def run_low_rank_flatfield_correction(
     normalize_output: bool,
     verbose: bool,
     max_stagnation: int | None = None,
-) -> Any:
+) -> _FlatfieldArrayT:
     """Run low-rank + sparse alternating minimization and apply illumination correction."""
     if image.ndim != 3:
         raise ValueError(f"Input must be a 3D array, got {image.ndim}D")
@@ -110,14 +117,14 @@ def run_low_rank_flatfield_correction(
 
     corrected = correction_mode.apply(
         image_float,
-        low_rank.reshape(z, y, x),
+        cast(_FlatfieldArrayT, low_rank.reshape(z, y, x)),
         xp=xp,
         normalize_output=normalize_output,
     )
     if xp.issubdtype(orig_dtype, xp.integer):
         max_val = xp.iinfo(orig_dtype).max
-        return xp.clip(corrected, 0, max_val).astype(orig_dtype)
-    return xp.clip(corrected, 0, None).astype(orig_dtype)
+        return cast(_FlatfieldArrayT, xp.clip(corrected, 0, max_val).astype(orig_dtype))
+    return cast(_FlatfieldArrayT, xp.clip(corrected, 0, None).astype(orig_dtype))
 
 
 @dataclass(frozen=True)

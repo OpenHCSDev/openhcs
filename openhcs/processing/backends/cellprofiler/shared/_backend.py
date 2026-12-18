@@ -6,6 +6,7 @@ list that function signatures, forms and MCP schemas expose is derived from the
 family's registry.
 """
 from __future__ import annotations
+import numpy.typing as npt
 
 
 import hashlib
@@ -16,7 +17,7 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
-from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
+from typing import Annotated, ClassVar, Self, TypeAlias, TypeVar, cast
 
 import numpy as np
 from arraypipe.callable.callable_contract import CallableContract
@@ -45,7 +46,7 @@ class ArrayContentIdentity:
         cls,
         array: np.ndarray,
         *,
-        dtype: Any = None,
+        dtype: npt.DTypeLike | None = None,
     ) -> Self:
         contiguous = (
             np.ascontiguousarray(array)

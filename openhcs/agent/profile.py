@@ -22,7 +22,6 @@ class OpenHCSAgentProfile(AgentProfile):
     mcp_server_profile_module = "openhcs.mcp.binder"
     authoring_context_modules = (
         *AgentProfile.authoring_context_modules,
-        "openhcs.agent.authoring_contexts",
         "openhcs.agent.services.llm_context_service",
     )
 

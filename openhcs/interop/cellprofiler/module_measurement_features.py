@@ -28,13 +28,12 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.steps.function_runtime import RuntimeCallableArgument
-from metaclass_registry import RegisteredEnumMeta
+from metaclass_registry import LazyDiscoveryDict, RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
 from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import lru_cache, partial
 from typing import (
-    Any,
     ClassVar,
     TypeVar,
 )
@@ -166,8 +165,8 @@ class CellProfilerMeasurementFeatureMarker(
     def matches_feature_key(
         cls,
         module_type: type[CellProfilerMeasurementFeatureOwner],
-        key: Any,
-        dialect: Any,
+        key: RuntimeMeasurementFeatureKey,
+        dialect: object,
     ) -> bool:
         """Return whether ``key`` is an object value feature owned by this marker."""
         del dialect
@@ -241,7 +240,7 @@ class ShapeDescriptorFeature(
 class CellProfilerMeasurementFeatureOwner(
     RuntimeMeasurementFeatureOwner,
 ):
-    __registry__: ClassVar[Any]
+    __registry__: ClassVar[LazyDiscoveryDict]
     measurement_feature_part_aliases: ClassVar[
         Mapping[tuple[str, ...], tuple[tuple[str, ...], ...]]
     ] = {}
@@ -418,8 +417,8 @@ class CellProfilerMeasurementFeatureOwner(
     @classmethod
     def measurement_feature_marker_types_for_key(
         cls,
-        key: Any,
-        dialect: Any,
+        key: RuntimeMeasurementFeatureKey,
+        dialect: object,
     ) -> tuple[type[RuntimeMeasurementFeatureSemanticMarker], ...]:
         """Return module-owned semantic marker authorities matching ``key``."""
 
@@ -540,8 +539,8 @@ class CellProfilerMeasurementFeatureOwner(
             dict.fromkeys(
                 owner
                 for table in table_sequence
-                if (owner := table.measurement_feature_owner) is not None
-                and isinstance((owner_name := owner.module_name), str)
+                for owner in (table.measurement_feature_owner,)
+                if owner is not None and isinstance((owner_name := owner.module_name), str)
                 and dict.get(cls.__registry__, owner_name) is owner
             )
         )

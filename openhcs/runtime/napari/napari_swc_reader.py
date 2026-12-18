@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
-
 import numpy as np
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 
 
-LayerData = tuple[Any, dict[str, Any], str]
+LayerData = tuple[object, dict[str, object], str]
 
 
 def napari_get_swc_reader(
