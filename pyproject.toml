@@ -111,7 +111,7 @@ dependencies = [
     "polystore>=0.6.15",
     "formbridge>=0.2.5",
     "arraypipe[mcp,qt]>=0.50.1",
-    "pyqt-reactive>=0.10.6",
+    "pyqt-reactive>=0.10.7",
 ]
 
 [project.optional-dependencies]

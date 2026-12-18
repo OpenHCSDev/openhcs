@@ -6,9 +6,8 @@ from dataclasses import dataclass
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.measurement_row_values import measurement_object_label
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
-ObjectMeasurementAxisKey = tuple[RuntimeCallableArgument, ...]
+ObjectMeasurementAxisKey = tuple[object, ...]
 
 
 ObjectMeasurementIdSet = tuple[int, ...]
@@ -24,14 +23,14 @@ ObjectMeasurementSliceRowKeys = list[tuple[int, ObjectMeasurementAxisKey]]
 
 
 ObjectMeasurementProjectedRowKey = tuple[
-    int | None, tuple[RuntimeCallableArgument, ...]
+    int | None, tuple[object, ...]
 ]
 
 
 ObjectMeasurementProjectedRowKeysTuple = tuple[ObjectMeasurementProjectedRowKey, ...]
 
 
-ObjectMeasurementPresentRowKey = tuple[int, tuple[RuntimeCallableArgument, ...]]
+ObjectMeasurementPresentRowKey = tuple[int, tuple[object, ...]]
 
 
 ObjectMeasurementPresentRowKeySet = set[ObjectMeasurementPresentRowKey]
@@ -44,12 +43,12 @@ class ObjectMeasurementRowIdentityProjectionResult:
     rows: ColumnarRows
     row_keys: ObjectMeasurementProjectedRowKeys
     measured_row_keys: ObjectMeasurementProjectedRowKeys
-    axis_keys: tuple[tuple[RuntimeCallableArgument, ...], ...]
+    axis_keys: tuple[tuple[object, ...], ...]
 
     def within_axis_domain(
         self,
         *,
-        axis_keys: Sequence[tuple[RuntimeCallableArgument, ...]],
+        axis_keys: Sequence[tuple[object, ...]],
         object_ids_by_axis: ObjectMeasurementIdsByAxis,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Return projected rows constrained to the required object/axis domain."""
@@ -104,7 +103,7 @@ class ObjectMeasurementRowIdentityProjectionResult:
         self,
         *,
         object_ids: Sequence[int],
-        axis_keys: Sequence[tuple[RuntimeCallableArgument, ...]],
+        axis_keys: Sequence[tuple[object, ...]],
         rows: ColumnarRows | None = None,
         row_keys: ObjectMeasurementProjectedRowKeys | None = None,
     ) -> ColumnarRows:
@@ -143,10 +142,10 @@ class ObjectMeasurementRowIdentityProjectionResult:
 
     @staticmethod
     def row_order_key(
-        row_key: tuple[int | None, tuple[RuntimeCallableArgument, ...]],
+        row_key: tuple[int | None, tuple[object, ...]],
         *,
         object_order: Mapping[int, int],
-        axis_order: Mapping[tuple[RuntimeCallableArgument, ...], int],
+        axis_order: Mapping[tuple[object, ...], int],
     ) -> tuple[int, int]:
         """Return the exact declared ordering key for one measurement row."""
         object_id, axis_key = row_key
@@ -188,7 +187,7 @@ class ObjectMeasurementProjectedRowKeys:
         """Return whether any projected row has object identity."""
         return any(object_id is not None for object_id, _axis_key in self.entries)
 
-    def axis_keys(self) -> tuple[tuple[RuntimeCallableArgument, ...], ...]:
+    def axis_keys(self) -> tuple[tuple[object, ...], ...]:
         """Return ordered unique measurement-axis keys represented by entries."""
         return tuple(dict.fromkeys(axis_key for _object_id, axis_key in self.entries))
 
@@ -211,7 +210,7 @@ class ObjectMeasurementProjectedRowKeys:
 
     @staticmethod
     def required_axis_domain(
-        axis_keys: Sequence[tuple[RuntimeCallableArgument, ...]],
+        axis_keys: Sequence[tuple[object, ...]],
         object_ids_by_axis: ObjectMeasurementIdsByAxis,
     ) -> ObjectMeasurementSliceRowKeys:
         """Return required row keys for a dense object/axis domain."""
@@ -238,7 +237,7 @@ class ObjectMeasurementProjectedRowKeys:
 
     def missing_from_axis_domain(
         self,
-        axis_keys: Sequence[tuple[RuntimeCallableArgument, ...]],
+        axis_keys: Sequence[tuple[object, ...]],
         object_ids_by_axis: ObjectMeasurementIdsByAxis,
     ) -> ObjectMeasurementSliceRowKeys:
         """Return required row keys not already represented by projected keys."""
@@ -258,12 +257,12 @@ class ObjectMeasurementProjectedRowKeys:
 
 def ordinal_for_declared_object(
     ordinal_by_axis_label: Mapping[
-        tuple[RuntimeCallableArgument, ...],
+        tuple[object, ...],
         Mapping[int, int],
     ],
-    row_mapping: Mapping[str, RuntimeCallableArgument],
+    row_mapping: Mapping[str, object],
     *,
-    axis_key: tuple[RuntimeCallableArgument, ...],
+    axis_key: tuple[object, ...],
     object_id_field: str,
 ) -> int:
     """Return the ordinal declared for one source object and measurement axis."""

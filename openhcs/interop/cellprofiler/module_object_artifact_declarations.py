@@ -168,7 +168,9 @@ class ObjectArtifactOutputModule(
         row_batches = []
         for object_spec in cls.measurement_object_output_specs_for_request(request):
             location_rows = cls.object_location_measurement_row_type()(
-                request.artifact_output_value(object_spec),
+                request.object_label_set_for_value(
+                    object_spec, request.artifact_output_value(object_spec)
+                ),
                 object_name=object_spec.name,
                 domain_scope=request.object_label_output_domain_scope(),
             )

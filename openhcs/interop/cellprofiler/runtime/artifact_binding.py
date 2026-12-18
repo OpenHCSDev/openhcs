@@ -3,6 +3,7 @@
 from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
@@ -417,7 +418,7 @@ class RuntimeInputBindingRequest:
     @staticmethod
     def build_object_label_set_from_image(
         spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
+        value: ImagePayload,
     ) -> ObjectLabelSet:
         metadata = value.metadata
         return SourceImageObjectLabelBuildRequest(
@@ -437,7 +438,9 @@ class RuntimeInputBindingRequest:
         spec: ArtifactSpec,
         value: RuntimeCallableArgument,
     ) -> ObjectLabelSet:
-        return value.record_as_object_label_set(self, spec)
+        return require_instance(
+            value, ImagePayload, "object-label artifact"
+        ).record_as_object_label_set(self, spec)
 
     @staticmethod
     def normalized_image_runtime_input_value(

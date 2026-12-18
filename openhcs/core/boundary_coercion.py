@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from functools import singledispatch
+from numbers import Integral
 from python_introspect import JsonValue
 from pathlib import Path
 from typing import TypeVar
@@ -54,6 +55,11 @@ def _(value: int, label: str = "value") -> int:
     if value is True or value is False:
         raise TypeError(f"Boolean is not a valid int boundary value for {label}")
     return value
+
+@coerce_int.register(Integral)
+def _(value: Integral, label: str = "value") -> int:
+    return int(value)
+
 
 @coerce_int.register(str)
 def _(value: str, label: str = "value") -> int:
