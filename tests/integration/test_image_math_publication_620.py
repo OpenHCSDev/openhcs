@@ -1,4 +1,5 @@
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.agent.context import _compile_inspection_in_process
 """Default automatic/named publication through actual registered ImageMath."""
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -28,10 +29,6 @@ from skimage.color import rgb2gray
 import tifffile
 
 from arraypipe.agent.context import AgentProgressQueue
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.domains.microscopy.axes import Microscopy
@@ -63,11 +60,7 @@ def test_registered_mixed_image_math_publishes_once_in_both_operand_orders(tmp_p
         napari_streaming_config=LazyNapariStreamingConfig(enabled=False),
     )
     document = PipelineDocumentCodec.from_values(pipeline_config=config, pipeline_steps=steps)
-    bundle = InProcessCompileInspectionGateway().compile(CompileInspectionInput(
-        plate=source, pipeline_document=document, axis_filter=('A01',),
-        global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True),
-        progress_queue=AgentProgressQueue(),
-    )).execution_bundle
+    bundle = _compile_inspection_in_process(dataset_root=source, pipeline_document=document, axis_filter=('A01',), global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True), progress_queue=AgentProgressQueue()).execution_bundle
     outcomes = PipelineOrchestrator(source, pipeline_config=config).initialize().execute_compiled_bundle(
         execution_bundle=bundle, max_workers=1,
         runtime_observation_mode=MergeAllRuntimeRecords,

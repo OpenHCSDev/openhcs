@@ -18,7 +18,7 @@ from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.agent.dto.viewer import ViewerWindowStateRequest
 from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from arraypipe.agent.services.viewer_window_service import ViewerWindowService
-from arraypipe.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
+from arraypipe.agent.services.viewer_window_validation import viewer_validation_summary
 from arraypipe.materialization.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
@@ -360,17 +360,15 @@ def _assert_napari_state_matches_runtime(
         connection=connection,
         require_nonzero_payloads=False,
     )
-    window_validation = ViewerWindowValidationAuthority.validation_summary(
+    window_validation = viewer_validation_summary(
         connection=connection,
         request=validation_request,
         state=state,
     )
     assert window_validation.valid, window_validation
-    for layer in state.layers:
-        validation = ViewerWindowValidationAuthority.layer_validation_summary(
-            layer,
-            validation_context=validation_request,
-        )
+    for layer, validation in zip(
+        state.layers, window_validation.layer_summaries, strict=True
+    ):
         assert validation.valid, validation
         assert layer.producer_identities
         for producer_identity in layer.producer_identities:

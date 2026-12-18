@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.agent.context import AgentProgressQueue
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.array_callable.function_step_document import FunctionStepDocument
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.array_artifacts.payload_kinds import (
@@ -258,15 +255,7 @@ def _write_plate(path, *, same_source=False):
 
 
 def _compile(path, document, global_config):
-    return InProcessCompileInspectionGateway().compile(
-        CompileInspectionInput(
-            plate=path,
-            pipeline_document=document,
-            axis_filter=("A01",),
-            global_pipeline_config=global_config,
-            progress_queue=AgentProgressQueue(),
-        )
-    ).execution_bundle
+    return _compile_inspection_in_process(dataset_root=path, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=global_config, progress_queue=AgentProgressQueue()).execution_bundle
 
 
 def _execute(path, document, bundle):

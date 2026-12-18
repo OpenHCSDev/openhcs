@@ -41,10 +41,11 @@ from arraypipe.runtime.zmq.zmq_compilation import (
     ZMQCompileArtifactRecord,
 )
 from arraypipe.runtime.zmq.zmq_control import (
-    ZMQControlMessageRouter,
+    handle_zmq_control_message,
     ZMQControlRequestContext,
 )
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.orchestrator.compiled_invocation import CompiledBundleInvocation
 from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 from arraypipe.runtime.zmq.zmq_execution_signature import ExecutionConfigBundle
 from arraypipe.session.compilation import CompiledDataset, wait_for_compile
@@ -194,7 +195,7 @@ def _compiled_record() -> tuple[ZMQCompileArtifactRecord, ArtifactOutputPlan]:
             compilation_signature="request",
             debug_replay_signature="debug",
             compilation=ZMQCompilationResult(
-                execution_bundle=bundle,
+                invocation=CompiledBundleInvocation(bundle),
             ),
         ),
         output_plan,
@@ -211,7 +212,7 @@ def test_compiled_bundle_populates_static_view_then_runtime_enriches_same_row() 
 
         def get_compiled_artifact_inspection(self, execution_id):
             request = CompiledArtifactInspectionRequest(execution_id)
-            response = ZMQControlMessageRouter.handle(
+            response = handle_zmq_control_message(
                 request.to_dict(),
                 context,
             )

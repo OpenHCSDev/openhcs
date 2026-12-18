@@ -5,6 +5,7 @@ private plate, segmentation replacement, mocked runtime or biological verdict.
 """
 
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.progress.types import ProgressExecutionContext
 
@@ -105,10 +106,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     import tifffile
 
     from arraypipe.agent.context import AgentProgressQueue
-    from arraypipe.agent.services.artifact_plan_inspection_service import (
-        CompileInspectionInput,
-        InProcessCompileInspectionGateway,
-    )
+
     from arraypipe.config.input_source import ReadPipelineStart
     from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
     from arraypipe.array_artifacts.payload_kinds import (
@@ -245,18 +243,9 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         PipelineDocumentCodec.render(document)
     )
     bundle = (
-        InProcessCompileInspectionGateway()
-        .compile(
-            CompileInspectionInput(
-                plate=tmp_path,
-                pipeline_document=document,
-                axis_filter=("A01",),
-                global_pipeline_config=GlobalPipelineConfig(
+        _compile_inspection_in_process(dataset_root=tmp_path, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(
                     num_workers=1, use_threading=True
-                ),
-                progress_queue=AgentProgressQueue(),
-            )
-        )
+                ), progress_queue=AgentProgressQueue())
         .execution_bundle
     )
     context = bundle.runtime_contexts["A01"]
