@@ -15,7 +15,7 @@ import time
 from arraypipe.mcp.dev_client import McpDevClient
 from openhcs.agent.dto.ui_bridge import UiWindowCatalog
 from python_introspect import dataclass_from_mapping
-from pyqt_reactive.services.function_list_editor_actions import FunctionListEditorAction
+from pyqt_reactive.widgets.function_list_editor import FunctionListEditorAction
 
 
 def parameter_values(source, parameter):

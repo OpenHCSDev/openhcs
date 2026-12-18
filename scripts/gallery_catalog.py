@@ -21,7 +21,7 @@ from arraypipe.session.step_scopes import StepEditorScope
 
 # isort: split
 
-from pyqt_reactive.services.function_list_editor_actions import (
+from pyqt_reactive.widgets.function_list_editor import (
     FunctionListEditorAction,
 )
 from formbridge.services.function_navigation import FUNCTION_FIELD_ROOT
