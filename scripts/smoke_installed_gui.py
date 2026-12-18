@@ -894,7 +894,9 @@ def run_installed_gui_smoke(
                         forbidden_root=forbidden_root,
                         function_catalog_service=application.function_catalog_service,
                         execution_services_prepared=(
-                            main_window.execution_services_prepared
+                            main_window.service_adapter.execute_async_operation(
+                                main_window._prepare_execution_services
+                            )
                         ),
                         execution_config=ui_config.zmq,
                         deadline=deadline,
