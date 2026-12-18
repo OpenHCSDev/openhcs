@@ -1047,6 +1047,7 @@ class CellProfilerModule(
             )
         return table
 
+    @classmethod
     def _collect_leading_derived_identity_settings(
         cls,
         records: list[ModuleSetting],
