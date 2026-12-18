@@ -832,7 +832,7 @@ def resolve_roi_materialization_targets(
     request: ROIMaterializationTargetRequest,
 ) -> ROIMaterializationTargets:
     """Resolve ROI archive targets through registered cardinality policies."""
-    policy = MostDerivedContextStrategyMixin.for_context(
+    policy = CombinedROIMaterializationTargetPolicy.for_context(
         request,
         error_subject="ROI materialization target",
     )
