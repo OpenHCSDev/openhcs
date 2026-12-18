@@ -34,10 +34,7 @@ from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
-from arraypipe.session.code_document import (
-    DatasetManagerCodeDocumentAuthority,
-    DatasetManagerOrchestratorCodePayload,
-)
+from arraypipe.session.code_document import DatasetManagerOrchestratorCodePayload
 from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
 from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
@@ -141,14 +138,14 @@ def _code_mode_round_trip(
             materialization_backend=MaterializeToDisk,
         ),
     )
-    payload = DatasetManagerCodeDocumentAuthority.from_values(
+    payload = DatasetManagerOrchestratorCodePayload.from_values(
         dataset_paths=[plate_root],
         pipeline_data={plate_root: [_source_step()]},
         global_pipeline_config=global_config,
         per_dataset_configs={plate_root: pipeline_config},
     )
-    source = DatasetManagerCodeDocumentAuthority.render(payload)
-    restored = DatasetManagerCodeDocumentAuthority.from_source(source)
+    source = DatasetManagerOrchestratorCodePayload.render(payload)
+    restored = DatasetManagerOrchestratorCodePayload.from_source(source)
     return source, restored
 
 

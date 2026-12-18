@@ -25,7 +25,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerRuntimeEndpoint,
 )
 from arraypipe.runtime.viewer.viewer_protocol import ViewerLayerField
-from arraypipe.session.code_document import DatasetManagerCodeDocumentAuthority
+from arraypipe.session.code_document import DatasetManagerOrchestratorCodePayload
 from arraypipe.array_steps.function_step import FunctionStep
 
 from arraypipe.authoring.session.operations.datasets import ShowLiveResults
@@ -420,10 +420,10 @@ def demo_definition_from_blueprint(
 
     plate_path = session_root / "plates" / demo_plate_directory_name(blueprint.title)
     output_path = session_root / "outputs" / blueprint.scenario_id
-    payload = DatasetManagerCodeDocumentAuthority.from_source(
+    payload = DatasetManagerOrchestratorCodePayload.from_source(
         blueprint.pipeline_source(plate_path, output_path)
     )
-    plate_scope_id = payload.plate_paths[0]
+    plate_scope_id = payload.dataset_paths[0]
     return MasterDemoDefinition(
         contribution=PipelineDemoContribution(
             demo_id=blueprint.scenario_id,
@@ -589,25 +589,20 @@ def render_master_document(
         raise MasterDemoFailure(
             "Scope accents must cover the scheduled plate identities exactly."
         )
-    payload = DatasetManagerCodeDocumentAuthority.from_values(
-        plate_paths=plate_paths,
-        global_pipeline_config=GlobalPipelineConfig(),
-        per_plate_configs={
+    payload = DatasetManagerOrchestratorCodePayload.from_values(dataset_paths=plate_paths, global_pipeline_config=GlobalPipelineConfig(), per_dataset_configs={
             item.definition.contribution.plate_path: _scheduled_pipeline_config(
                 item,
                 colors.get(str(item.definition.contribution.plate_path)),
             )
             for item in schedule
-        },
-        pipeline_data={
+        }, pipeline_data={
             item.definition.contribution.plate_path: _scheduled_pipeline_steps(
                 item,
                 colors.get(str(item.definition.contribution.plate_path)),
             )
             for item in schedule
-        },
-    )
-    return DatasetManagerCodeDocumentAuthority.render(payload, clean_mode=True)
+        })
+    return DatasetManagerOrchestratorCodePayload.render(payload, clean_mode=True)
 
 
 def artifact_plan_axis_filter(item: ScheduledDemo) -> tuple[str, ...]:
