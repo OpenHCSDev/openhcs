@@ -25,15 +25,6 @@ class SpreadsheetDelimiter(CellProfilerLiteralEnumMixin, str, Enum):
 
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
 
-    @classmethod
-    def coerce_setting(cls, value: object) -> SpreadsheetDelimiter:
-        """Coerce a bound setting value or delimiter literal to SpreadsheetDelimiter."""
-        if isinstance(value, cls):
-            return value
-        if isinstance(value, str):
-            return cls(value)
-        raise TypeError(f"Expected SpreadsheetDelimiter, got {type(value).__name__}")
-
 
 SpreadsheetDelimiter.COMMA.cellprofiler_literals = ('comma (",")', "comma", ",")
 SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")

@@ -297,7 +297,7 @@ class FinalResultPresentation:
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class MeasurementPresentation(LiveMeasurementSummary):
     """Populated live-table evidence for every compiled Measurements output."""
 

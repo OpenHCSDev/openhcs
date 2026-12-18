@@ -5,97 +5,17 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 """
 
 from __future__ import annotations
+from functools import singledispatch
+from numbers import Integral, Real
+from openhcs.interop.cellprofiler.analyst_projection_types import coerce_sqlite_scalar as _coerce_analyst_value
 from openhcs.core.boundary_coercion import require_instance
 
 from typing import TypeAlias
 from arraypipe.payload.runtime_image_values import ImagePayload
 AnalystValue: TypeAlias = int | float | str | bytes | None
 
-
-from functools import singledispatch
-from numbers import Integral, Real
 from types import NoneType
 import numpy as _np_scalar
-
-
-@singledispatch
-def _coerce_analyst_value(val: object) -> AnalystValue:
-    raise TypeError(f"Unsupported CPA analyst value type: {type(val).__name__}")
-
-
-@_coerce_analyst_value.register(NoneType)
-def _(val: None) -> AnalystValue:
-    return None
-
-
-@_coerce_analyst_value.register(bool)
-def _(val: bool) -> AnalystValue:
-    return int(val)
-
-
-@_coerce_analyst_value.register(int)
-def _(val: int) -> AnalystValue:
-    return val
-
-
-@_coerce_analyst_value.register(float)
-def _(val: float) -> AnalystValue:
-    return val
-
-
-@_coerce_analyst_value.register(str)
-def _(val: str) -> AnalystValue:
-    return val
-
-
-@_coerce_analyst_value.register(bytes)
-def _(val: bytes) -> AnalystValue:
-    return val
-
-
-@_coerce_analyst_value.register(_np_scalar.floating)
-def _(val: _np_scalar.floating) -> AnalystValue:
-    return float(val)
-
-
-@_coerce_analyst_value.register(Integral)
-def _(val: Integral) -> AnalystValue:
-    return int(val)
-
-
-@_coerce_analyst_value.register(Real)
-def _(val: Real) -> AnalystValue:
-    return float(val)
-
-
-@singledispatch
-def _coerce_cpa_required_int(val: object) -> int:
-    raise TypeError(f"Unsupported CPA integer field type: {type(val).__name__}")
-
-
-@_coerce_cpa_required_int.register(int)
-def _(val: int) -> int:
-    return int(val)
-
-
-@_coerce_cpa_required_int.register(float)
-def _(val: float) -> int:
-    return int(val)
-
-
-@_coerce_cpa_required_int.register(str)
-def _(val: str) -> int:
-    return int(val)
-
-
-@_coerce_cpa_required_int.register(bytes)
-def _(val: bytes) -> int:
-    return int(val)
-
-
-@_coerce_cpa_required_int.register(Integral)
-def _(val: Integral) -> int:
-    return int(val)
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
@@ -189,6 +109,8 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.interop.cellprofiler.database_column_dialect import (
     SubjectColumnDialect,
 )
+
+from openhcs.core.boundary_coercion import coerce_int as _coerce_cpa_required_int
 
 def _source_image_projection_values(
     source_path: Path,
@@ -888,8 +810,6 @@ class CPATableRowProjection:
                 f"CPA export requires integer field {field_spec.name!r} in "
                 f"table '{table_name}', got {value!r}."
             ) from exc
-
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerAnalystProjectionBuilder:

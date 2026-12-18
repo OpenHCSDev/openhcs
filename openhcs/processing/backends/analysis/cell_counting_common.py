@@ -949,7 +949,7 @@ class CellCountingBackend(ABC, Generic[_CellParamsT]):
             min_overlap_area: float = 0.3,
             intensity_threshold: float = 0.5,
             return_colocalization_map: bool = False,
-        ) -> tuple[np.ndarray, list[MultiChannelResult]]:
+        ) -> tuple[np.ndarray | BackendArray, list[MultiChannelResult]]:
             """Count cells in multi-channel image stack with colocalization analysis."""
             extra = backend.extra_multi_channel_options()
             chan_1_params = backend.params_type.from_options(

@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from functools import singledispatch
 from openhcs.core.boundary_coercion import require_instance
 """Measurement row semantics for runtime equivalence."""
 
@@ -751,6 +753,15 @@ class RuntimeIndexedRowValues:
         )
 
 
+@singledispatch
+def _coerce_opt_row_identity(value: object) -> MeasurementObjectRowIdentity | None:
+    raise TypeError(f'Expected MeasurementObjectRowIdentity | None, got {type(value).__name__}')
+
+@_coerce_opt_row_identity.register(type(None) | MeasurementObjectRowIdentity)
+def _(value: MeasurementObjectRowIdentity | None) -> MeasurementObjectRowIdentity | None:
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeMeasurementRowMapping:
     """Nominal row boundary for runtime measurement-row semantics."""
@@ -894,12 +905,13 @@ class RuntimeMeasurementRowMapping:
         return field_name, value
 
     def identity_role(self) -> MeasurementObjectRowIdentity | None:
-        resolved = MeasurementRowObjectIdentityRole.resolve_value_from_row(
-            self.row,
-            carrier_identity=self.object_row_identity,
-            normalized_fields=self.normalized_fields,
+        return _coerce_opt_row_identity(
+            MeasurementRowObjectIdentityRole.resolve_value_from_row(
+                self.row,
+                carrier_identity=self.object_row_identity,
+                normalized_fields=self.normalized_fields,
+            ),
         )
-        return None if resolved is None else require_instance(resolved, MeasurementObjectRowIdentity)
 
     def sample_identity_key(
         self,
@@ -1771,7 +1783,7 @@ class RuntimeMeasurementCellFactProjection(
     ) -> RuntimeRowProjectionRecords[RuntimeCellSignature] | None:
         if value_is_mapping:
             return None
-        signature = measurement_fact_value_signature(column.key, value, policy)
+        signature = runtime_measurement_cell_signature_if_present(column.key, value, policy)
         if signature is None:
             return ()
         padding_group_presence[column.padding_group] = True

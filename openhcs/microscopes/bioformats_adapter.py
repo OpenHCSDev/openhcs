@@ -153,7 +153,7 @@ from openhcs.core.boundary_coercion import (
     coerce_float,
     coerce_int,
     coerce_mapping,
-    coerce_opt_sequence,
+    coerce_sequence_or_empty,
     coerce_opt_str,
     coerce_str,
 )
@@ -168,11 +168,11 @@ def _metadata_from_mapping(
         declared_dataset_id=coerce_opt_str(payload.get("dataset_id")),
         plates=tuple(
             _plate_from_mapping(coerce_mapping(raw_plate))
-            for raw_plate in coerce_opt_sequence(payload.get("plates"))
+            for raw_plate in coerce_sequence_or_empty(payload.get("plates"))
         ),
         images=tuple(
             _image_from_mapping(root, coerce_mapping(raw_image))
-            for raw_image in coerce_opt_sequence(payload.get("images"))
+            for raw_image in coerce_sequence_or_empty(payload.get("images"))
         ),
     )
 
@@ -183,7 +183,7 @@ def _plate_from_mapping(raw: Mapping[str, object]) -> BioFormatsPlate:
         name=coerce_opt_str(raw.get("name")),
         wells=tuple(
             dataclass_from_mapping(BioFormatsWell, coerce_mapping(well))
-            for well in coerce_opt_sequence(raw.get("wells"))
+            for well in coerce_sequence_or_empty(raw.get("wells"))
         ),
     )
 
@@ -192,7 +192,7 @@ def _image_from_mapping(root: Path, raw: Mapping[str, object]) -> BioFormatsImag
     source_path = _absolute_path(root, coerce_str(raw.get("source_path")))
     declared_files = tuple(
         _absolute_path(root, coerce_str(item))
-        for item in coerce_opt_sequence(raw.get("source_files"))
+        for item in coerce_sequence_or_empty(raw.get("source_files"))
     )
     pixel_size = coerce_float(raw["pixel_size"])
     return BioFormatsImage(
@@ -203,7 +203,7 @@ def _image_from_mapping(root: Path, raw: Mapping[str, object]) -> BioFormatsImag
         series_index=coerce_int(raw["series_index"]),
         reader=coerce_str(raw.get("reader", "bioformats")),
         channel_names=tuple(
-            coerce_opt_str(ch) for ch in coerce_opt_sequence(raw.get("channel_names"))
+            coerce_opt_str(ch) for ch in coerce_sequence_or_empty(raw.get("channel_names"))
         ),
         source_voxel_spacing=SourceVoxelSpacing((pixel_size, pixel_size)),
         pixels=dataclass_from_mapping(BioFormatsPixels, coerce_mapping(raw["pixels"])),

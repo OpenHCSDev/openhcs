@@ -87,6 +87,12 @@ class BackendArray:
         raise NotImplementedError
     def copy(self) -> Self:
         raise NotImplementedError
+    def clip(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def repeat(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def round(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
     def max(self, *args: object, **kwargs: object) -> Self:
         raise NotImplementedError
     def min(self, *args: object, **kwargs: object) -> Self:

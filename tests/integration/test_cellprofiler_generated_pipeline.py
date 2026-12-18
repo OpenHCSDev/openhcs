@@ -1,5 +1,5 @@
 from __future__ import annotations
-from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue

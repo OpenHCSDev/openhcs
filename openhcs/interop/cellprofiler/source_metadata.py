@@ -8,13 +8,6 @@ from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.source.source_metadata import SourceMetadataScalar
 
 
-class _NoStaticDefault(Enum):
-    UNSET = "unset"
-
-
-_NO_STATIC_DEFAULT = _NoStaticDefault.UNSET
-
-
 class CellProfilerSourceMetadataField(Enum):
     """Source fields CellProfiler declares independently of extraction rules."""
 
@@ -26,11 +19,11 @@ class CellProfilerSourceMetadataField(Enum):
         self,
         field_name: str,
         dtype: type[object],
-        default: SourceMetadataScalar | object = _NO_STATIC_DEFAULT,
+        *static_default: SourceMetadataScalar,
     ) -> None:
         self.field_name = field_name
         self.dtype = dtype
-        self._static_default = default
+        self._static_defaults = static_default
 
     def field_spec(self) -> FieldSpec:
         """Return this field's exact source schema declaration."""
@@ -46,7 +39,7 @@ class CellProfilerSourceMetadataField(Enum):
         """Return defaults independent of an individual source image."""
 
         return {
-            field.field_name: field._static_default
+            field.field_name: default
             for field in cls
-            if field._static_default is not _NO_STATIC_DEFAULT
+            for default in field._static_defaults
         }

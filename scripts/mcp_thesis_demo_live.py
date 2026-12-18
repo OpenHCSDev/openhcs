@@ -110,6 +110,12 @@ from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 
+_BASELINE_EDITED_REVERTED_ROSTER: tuple[str, ...] = ('baseline', 'edited', 'reverted')
+
+_FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER: tuple[str, ...] = ('fiji_streaming_config.enabled', 'fiji_streaming_config.port', 'fiji_streaming_config.tile_mode')
+
+_NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER: tuple[str, ...] = ('napari_streaming_config.enabled', 'napari_streaming_config.port', 'napari_streaming_config.tile_mode')
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DEMO_ROOT = ROOT / "mcp_outputs" / "thesis_demo" / "live"
 DEFAULT_TEST_PLATE_DIR = (
@@ -197,20 +203,12 @@ AUTHORING_SCHEMA_PROBES = (
     (
         "pipeline",
         "napari_streaming_config",
-        (
-            "napari_streaming_config.enabled",
-            "napari_streaming_config.port",
-            "napari_streaming_config.tile_mode",
-        ),
+        _NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER,
     ),
     (
         "pipeline",
         "fiji_streaming_config",
-        (
-            "fiji_streaming_config.enabled",
-            "fiji_streaming_config.port",
-            "fiji_streaming_config.tile_mode",
-        ),
+        _FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER,
     ),
     (
         "step",
@@ -248,20 +246,12 @@ AUTHORING_SCHEMA_PROBES = (
     (
         "step",
         "napari_streaming_config",
-        (
-            "napari_streaming_config.enabled",
-            "napari_streaming_config.port",
-            "napari_streaming_config.tile_mode",
-        ),
+        _NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER,
     ),
     (
         "step",
         "fiji_streaming_config",
-        (
-            "fiji_streaming_config.enabled",
-            "fiji_streaming_config.port",
-            "fiji_streaming_config.tile_mode",
-        ),
+        _FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER,
     ),
 )
 
@@ -437,9 +427,11 @@ def command_json(
 
 
 from openhcs.core.boundary_coercion import (
+    coerce_mapping_or_empty,
+    coerce_sequence_or_empty,
     coerce_int as _require_rehearsal_int,
-    coerce_opt_mapping as _map,
-    coerce_opt_sequence as _seq,
+    coerce_mapping_or_empty as _map,
+    coerce_sequence_or_empty as _seq,
 )
 
 
@@ -3052,7 +3044,7 @@ def function_component_button_action(tree: Mapping[str, object]) -> dict[str, ob
             and action_path[: len(action_bar_path)] == action_bar_path
             and "button" in _seq(action.get("action_kinds"))
         ),
-        key=lambda action: _seq(action.get("path")),
+        key=lambda action: tuple(str(segment) for segment in _seq(action.get("path"))),
     )
     if len(buttons) < 3:
         raise RehearsalFailure(
@@ -4672,7 +4664,7 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
             phase,
             requirement="UI-visible pipeline authoring",
         )
-        for phase in ("baseline", "edited", "reverted")
+        for phase in _BASELINE_EDITED_REVERTED_ROSTER
     ]
     first_aliases = [
         (
@@ -4754,7 +4746,7 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
             phase,
             requirement="UI-visible source configuration",
         ).get("plate_state_revision")
-        for phase in ("baseline", "edited", "reverted")
+        for phase in _BASELINE_EDITED_REVERTED_ROSTER
     ]
     if len(set(revisions)) != 3 or any(
         not isinstance(revision, str) or not revision for revision in revisions

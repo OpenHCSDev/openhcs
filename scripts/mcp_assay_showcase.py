@@ -1040,14 +1040,10 @@ class LiveMeasurementSummary:
     row_count: int
     populated_preview_count: int
     previews: tuple[dict[str, object], ...]
+    matching_entry_count: int = 0
 
 
-@dataclass(frozen=True)
-class LiveMeasurementEvidence(LiveMeasurementSummary):
-    matching_entry_count: int
-
-
-from openhcs.core.boundary_coercion import coerce_opt_sequence as _coerce_route_sequence
+from openhcs.core.boundary_coercion import coerce_sequence_or_empty as _coerce_route_sequence, coerce_mapping_or_empty, coerce_sequence_or_empty
 
 
 def artifact_contracts(plan: Mapping[str, object]) -> ArtifactContracts:
@@ -1120,7 +1116,7 @@ def live_measurement_evidence(
     surface_id: str,
     plate_path: Path,
     measurement_names: Sequence[str],
-) -> LiveMeasurementEvidence:
+) -> LiveMeasurementSummary:
     state = surface.get("payload")
     if not isinstance(state, Mapping):
         raise ShowcaseFailure("Live-measurements state surface has no typed payload.")
@@ -1161,7 +1157,7 @@ def live_measurement_evidence(
             "Live-measurements surface did not expose populated owner-declared "
             f"tables: {missing}."
         )
-    return LiveMeasurementEvidence(
+    return LiveMeasurementSummary(
         surface_id=surface_id,
         matching_entry_count=len(matching_entries),
         populated_preview_count=len(populated),

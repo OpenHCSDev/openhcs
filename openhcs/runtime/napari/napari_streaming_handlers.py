@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import singledispatch
 from typing import ClassVar, TypeAlias
 
 import numpy as np
@@ -68,6 +69,15 @@ class NapariNativeWindowPresentation(ViewerNativeWindowPresentation):
 
 LayerKwargValue: TypeAlias = str | int | float | bool | tuple | list | dict | None
 LayerData: TypeAlias = np.ndarray | list | tuple | str | int | float | bool | None
+
+
+@singledispatch
+def coerce_layer_data(value: object) -> LayerData:
+    raise TypeError(f'Expected Napari LayerData, got {type(value).__name__}')
+
+@coerce_layer_data.register(type(None) | bool | int | float | str | np.ndarray | list | tuple)
+def _(value: LayerData) -> LayerData:
+    return value
 ShapePayloadValue: TypeAlias = LayerData | dict
 ShapePayloadMap: TypeAlias = Mapping[str, ShapePayloadValue]
 

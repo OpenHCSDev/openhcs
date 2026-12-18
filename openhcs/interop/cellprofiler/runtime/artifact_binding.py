@@ -1,3 +1,5 @@
+"""Runtime artifact binding authorities for CellProfiler modules."""
+
 from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -5,7 +7,6 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.context.processing_context import ExecutingContext
-"""Runtime artifact binding authorities for CellProfiler modules."""
 
 from openhcs.core.boundary_coercion import require_instance
 
@@ -51,75 +52,58 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
     CellProfilerRuntimeAdapter,
 )
 
+from functools import singledispatch
+from openhcs.core.boundary_coercion import coerce_json_value
+from arraypipe.artifacts.payloads import NoMainFlowOutput
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
 
+_CP_MAIN_FLOW_TYPES = (
+    RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues
+    | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet
+)
+
+@singledispatch
 def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
-    """Validate and narrow a runtime artifact/projection payload to RuntimeCallableArgument."""
-    if value is None or isinstance(
-        value,
-        (
-            bool,
-            int,
-            float,
-            str,
-            RuntimeArrayData,
-            ColumnarRows,
-            MeasurementTable,
-            SpatialGraph,
-            RuntimeSliceAlignedValueSet,
-            ExecutingContext,
-            Mapping,
-            Sequence,
-        ),
-    ):
-        return value
-    # ObjectLabelValue includes ObjectLabelSet and RuntimeSliceAlignedValues
-    from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
-    from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-    if isinstance(value, (ObjectLabelSet, RuntimeSliceAlignedValues)):
-        return value
     raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
 
+@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | _CP_MAIN_FLOW_TYPES | ExecutingContext)
+def _(value: RuntimeCallableArgument) -> RuntimeCallableArgument:
+    return value
 
+@coerce_cp_callable_argument.register(bytes | bytearray)
+def _(value: bytes | bytearray) -> RuntimeCallableArgument:
+    raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
+
+@coerce_cp_callable_argument.register(Mapping)
+def _(value: Mapping[str, object]) -> RuntimeCallableArgument:
+    return {str(k): coerce_json_value(v) for k, v in value.items()}
+
+@coerce_cp_callable_argument.register(Sequence)
+def _(value: Sequence[object]) -> RuntimeCallableArgument:
+    return [coerce_json_value(v) for v in value]
+
+
+@singledispatch
+def _coerce_cp_main_flow_item(value: object) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+    raise TypeError(f"Unsupported RuntimeFunctionOutput payload: {type(value).__name__}")
+
+@_coerce_cp_main_flow_item.register(_CP_MAIN_FLOW_TYPES)
+def _(value: RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+    return value
+
+
+@singledispatch
 def coerce_cp_function_output(value: object) -> RuntimeFunctionOutput:
-    """Validate and narrow a module callable return value to RuntimeFunctionOutput."""
-    from arraypipe.artifacts.payloads import NoMainFlowOutput
-    from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
-    from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-    if isinstance(value, NoMainFlowOutput):
-        return value
-    if isinstance(
-        value,
-        (
-            RuntimeArrayData,
-            ObjectLabelSet,
-            RuntimeSliceAlignedValues,
-            ColumnarRows,
-            MeasurementTable,
-            SpatialGraph,
-            RuntimeSliceAlignedValueSet,
-        ),
-    ):
-        return value
-    if isinstance(value, tuple):
-        items = []
-        for item in value:
-            if not isinstance(
-                item,
-                (
-                    RuntimeArrayData,
-                    ObjectLabelSet,
-                    RuntimeSliceAlignedValues,
-                    ColumnarRows,
-                    MeasurementTable,
-                    SpatialGraph,
-                    RuntimeSliceAlignedValueSet,
-                ),
-            ):
-                raise TypeError(f"Unsupported tuple element in RuntimeFunctionOutput: {type(item).__name__}")
-            items.append(item)
-        return tuple(items)
-    raise TypeError(f"Unsupported RuntimeFunctionOutput: {type(value).__name__}")
+    return _coerce_cp_main_flow_item(value)
+
+@coerce_cp_function_output.register(NoMainFlowOutput)
+def _(value: NoMainFlowOutput) -> RuntimeFunctionOutput:
+    return value
+
+@coerce_cp_function_output.register(tuple)
+def _(value: tuple[object, ...]) -> RuntimeFunctionOutput:
+    return tuple(_coerce_cp_main_flow_item(item) for item in value)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

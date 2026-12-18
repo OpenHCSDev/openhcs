@@ -1,5 +1,5 @@
 from __future__ import annotations
-from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
+from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 """Relationship backends for CellProfiler-compatible processing."""
 
@@ -1476,7 +1476,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             tuple(declared_tables), child_spec.name
         )
         raw_child_labels = self.request.declared_artifact_value(child_spec)
-        if not isinstance(raw_child_labels, (ObjectLabelSet, RuntimeSliceAlignedValues)):
+        if not isinstance(raw_child_labels, ObjectLabelValue):
             raise TypeError(f"Expected ObjectLabelValue, got {type(raw_child_labels).__name__}")
         child_labels: ObjectLabelValue = raw_child_labels
         core_rows = ObjectLocationMeasurementRows(

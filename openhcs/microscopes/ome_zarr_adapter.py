@@ -1,4 +1,8 @@
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_nonempty_str
+
+def _required_text(mapping: Mapping[str, object], key: str, label: str = 'metadata') -> str:
+    return coerce_nonempty_str(mapping.get(key), f'{label}.{key}')
 
 from pathlib import Path
 from typing import Mapping
@@ -31,7 +35,6 @@ from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata import (
     _physical_path_identities,
 )
-
 
 def _ngff_image_candidates(
     *,
@@ -245,20 +248,6 @@ def _required_sequence_value(value: object, context: str) -> tuple[object, ...]:
         raise PlaneStoreUnavailableError(f"{context} must be a sequence.")
     return tuple(value)
 
-def _required_text(
-    payload: Mapping[str, object],
-    field: str,
-    context: str,
-) -> str:
-    if field not in payload or not isinstance(payload[field], str):
-        raise PlaneStoreUnavailableError(f"{context} missing text {field}.")
-    value = str(payload[field]).strip()
-    if not value:
-        raise PlaneStoreUnavailableError(f"{context}.{field} cannot be empty.")
-    return value
-
-
-
 class OmeZarrStoreAdapter(SourcePlaneStoreAdapter):
     """OME-NGFF store decoder using embedded plate and multiscale metadata."""
 
@@ -397,7 +386,6 @@ class OmeZarrStoreAdapter(SourcePlaneStoreAdapter):
             candidates=candidates,
             pixel_size=pixel_size,
         )
-
 
 def _required_index(
     payload: Mapping[str, object],

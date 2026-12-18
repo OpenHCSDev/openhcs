@@ -226,6 +226,8 @@ class OpenHCSRunRequest:
         ):
             raise ValueError("openhcs_timeout_seconds must be finite and positive.")
 
+
+
     @property
     def dataset_id(self) -> str:
         return self.cppipe_source.dataset_id
@@ -656,19 +658,6 @@ class OpenHCSAdapter(ToolAdapter):
         )
         return self._run_converted_cppipe_pipeline(request)
 
-    def _validated_metric_collectors(
-        self,
-        metrics: Sequence[object],
-    ) -> tuple[MetricCollector, ...]:
-        """Validate metric collectors once and return a typed immutable bundle."""
-        validated_metrics: list[MetricCollector] = []
-        for metric in metrics:
-            if not isinstance(metric, MetricCollector):
-                raise ToolExecutionError(
-                    f"Metric {metric} does not extend MetricCollector"
-                )
-            validated_metrics.append(metric)
-        return tuple(validated_metrics)
 
 
 @contextmanager

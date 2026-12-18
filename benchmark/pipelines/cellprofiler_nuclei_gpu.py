@@ -10,6 +10,7 @@ Performance comparison:
 - OpenHCS CPU (multiprocessing): ~2 hours on single machine
 - OpenHCS GPU (this file): ~10-20 minutes on single machine with GPU
 """
+from benchmark.pipelines.cellprofiler_nuclei import NucleiMeasurement
 
 from dataclasses import dataclass
 from typing import List, Tuple, Optional
@@ -21,17 +22,6 @@ from arraypipe.memory.decorators import pyclesperanto as pyclesperanto_func
 from arraypipe.pipeline.function_contracts import artifact_outputs
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
-
-
-@dataclass
-class NucleiMeasurement:
-    """Per-slice nuclei measurements matching CellProfiler output."""
-
-    slice_index: int
-    nuclei_count: int
-    total_area: float
-    mean_area: float
-    mean_intensity: float
 
 
 @pyclesperanto_func

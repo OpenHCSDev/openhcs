@@ -241,7 +241,7 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         kwargs = dict(bound.kwargs)
         kwargs["file_selections"] = cls._file_selections(
             module,
-            delimiter=SpreadsheetDelimiter.coerce_setting(kwargs.get("delimiter", SpreadsheetDelimiter.COMMA)),
+            delimiter=SpreadsheetDelimiter.coerce_literal(kwargs.get("delimiter", SpreadsheetDelimiter.COMMA)),
             export_all=bool(kwargs.get("export_all_measurement_types", True)),
         )
         unmapped = dict(bound.unmapped_kwargs)

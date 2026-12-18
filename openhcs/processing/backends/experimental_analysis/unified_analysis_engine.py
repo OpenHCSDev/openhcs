@@ -24,17 +24,6 @@ from metaclass_registry import AutoRegisterMeta
 PlateDictionary = dict[str, dict[str, dict[str, object]]]
 
 
-@dataclass(frozen=True)
-class ProcessedExperimentalResults:
-    """Typed experimental result projection produced by an ExperimentalResultFormatStrategy."""
-
-    raw_df: pd.DataFrame
-    features: list[str]
-    plate_names: list[str]
-    plates_dict: PlateDictionary
-    format_name: str | None
-
-
 @singledispatch
 def _coerce_float_or_keep(value: object) -> object:
     return value
@@ -126,20 +115,24 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
             plates_dict[plate_id][well][feature] = self.measurement_value(raw_value)
         return plates_dict
 
-    def process(self) -> ProcessedExperimentalResults:
-        """Project this bound result DataFrame through this strategy's contract."""
+    def process_with_plates(self) -> tuple[PlateDictionary, list[str], dict[str, object]]:
+        """Project typed plates dictionary, ordered feature names, and summary dict."""
         features = self.features()
         plates_dict = self.fill_plates_dict(
             self.create_plates_dict(features),
             features,
         )
-        return ProcessedExperimentalResults(
-            raw_df=self.raw_df,
-            features=features,
-            plate_names=list(plates_dict),
-            plates_dict=plates_dict,
-            format_name=self.scope_name,
-        )
+        return plates_dict, features, {
+            "raw_df": self.raw_df,
+            "features": features,
+            "plate_names": list(plates_dict),
+            "plates_dict": plates_dict,
+            "format_name": self.scope_name,
+        }
+
+    def process(self) -> dict[str, object]:
+        """Project this bound result DataFrame through this strategy's contract."""
+        return self.process_with_plates()[2]
 
     def empty_wells(self, features: list[str] | None = None) -> dict[str, dict[str, object]]:
         feature_names = self.features() if features is None else features
@@ -1069,9 +1062,7 @@ class ExperimentalAnalysisEngine:
         try:
             parsed = self._parse_experiment_config(config_file)
             result_format = ExperimentalResultFormatStrategy.for_scope(parsed.scope)
-            processed_data = result_format.from_results(results_path).process()
-            plates_dict = processed_data.plates_dict
-            features = processed_data.features
+            plates_dict, features, processed_data = result_format.from_results(results_path).process_with_plates()
 
             experiment_dict_locations = make_experiment_dict_locations(
                 parsed.plate_groups,

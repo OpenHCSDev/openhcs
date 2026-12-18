@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import singledispatch
+from openhcs.core.boundary_coercion import coerce_int, coerce_mapping, coerce_opt_int, coerce_sequence
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
@@ -35,6 +37,7 @@ from openhcs.runtime.napari.napari_layer_route_state import NapariLayerRouteStat
 from openhcs.runtime.napari.napari_shape_payloads import PayloadMap
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
+    coerce_layer_data,
     NapariStreamLayerAddress,
     NapariStreamLayerMetadataFields,
 )
@@ -50,22 +53,26 @@ from openhcs.runtime.viewer.napari_display_settings import (
 
 
 
-def _coerce_layer_data(value: object) -> LayerData:
-    if isinstance(value, (np.ndarray, list, tuple)):
-        return value
-    raise TypeError(f"Expected Napari LayerData array/list/tuple, got {type(value).__name__}")
+@singledispatch
+def _coerce_component_wire_value(value: object) -> str | int | float:
+    return str(value)
+
+@_coerce_component_wire_value.register(bool)
+def _(value: bool) -> str | int | float:
+    return str(value)
+
+@_coerce_component_wire_value.register(int | float | str)
+def _(value: int | float | str) -> str | int | float:
+    return value
 
 
-def _coerce_optional_layer_data(value: object) -> LayerData | None:
-    if value is None:
-        return None
-    return _coerce_layer_data(value)
-
-
+@singledispatch
 def _coerce_napari_dtype(value: object) -> str | np.dtype:
-    if isinstance(value, (str, np.dtype)):
-        return value
     raise TypeError(f"Expected Napari dtype str or np.dtype, got {type(value).__name__}")
+
+@_coerce_napari_dtype.register(str | np.dtype)
+def _(value: str | np.dtype) -> str | np.dtype:
+    return value
 
 @dataclass(frozen=True, kw_only=True)
 class NapariStreamLayerContext(
@@ -86,7 +93,7 @@ class NapariStreamLayerContext(
         data_type_value = payload.optional(ViewerWireField.DATA_TYPE)
         if data_type_value is None:
             data_type_value = DEFAULT_IMAGE_DATA_TYPE
-        source_channel_axis = payload.optional(ViewerWireField.SOURCE_CHANNEL_AXIS)
+        source_channel_axis = coerce_opt_int(payload.optional(ViewerWireField.SOURCE_CHANNEL_AXIS))
         plane_axis_name = payload.optional(ViewerWireField.PLANE_AXIS)
         plane_axis = (
             NoPlaneAxis
@@ -109,7 +116,7 @@ class NapariStreamLayerContext(
             ),
             image_metadata=(
                 ImagePayloadMetadata.from_viewer_image_metadata(
-                    payload.payload[ViewerWireField.IMAGE_METADATA.value]
+                    coerce_mapping(payload.payload[ViewerWireField.IMAGE_METADATA.value])
                 )
                 if ViewerWireField.IMAGE_METADATA.value in payload.payload
                 else ImagePayloadMetadata(
@@ -123,7 +130,10 @@ class NapariStreamLayerContext(
                 )
             ),
             plane_component_domain=ViewerComponentValueDomainPayload.from_ordered_wire_mapping(
-                payload.optional_mapping(ViewerWireField.PLANE_COMPONENT_VALUES),
+                {
+                    str(k): tuple(_coerce_component_wire_value(v) for v in coerce_sequence(vals))
+                    for k, vals in (payload.optional_mapping(ViewerWireField.PLANE_COMPONENT_VALUES) or {}).items()
+                },
                 declared_axes=layer_axis_projection_semantics.layout.declared_axes,
                 context="Napari image plane component values",
             ),
@@ -214,21 +224,14 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
 
     @property
     def shapes(self) -> LayerData:
-        return _coerce_layer_data(PayloadMap(self.raw, "Napari shapes/points message").required(ViewerWireField.SHAPES))
+        return coerce_layer_data(PayloadMap(self.raw, "Napari shapes/points message").required(ViewerWireField.SHAPES))
 
     @property
     def image_shape(self) -> tuple[int, ...]:
         shape = PayloadMap(self.raw, "Napari image message").required(
             ViewerWireField.SHAPE
         )
-        if isinstance(shape, tuple):
-            return tuple(int(dimension) for dimension in shape)
-        if isinstance(shape, list):
-            return tuple(int(dimension) for dimension in shape)
-        raise TypeError(
-            "Napari image message field 'shape' must be a sequence, "
-            f"got {type(shape).__name__}"
-        )
+        return tuple(coerce_int(dimension) for dimension in coerce_sequence(shape))
 
     @property
     def dtype(self) -> str | np.dtype:
@@ -245,7 +248,7 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
 
     @property
     def direct_data(self) -> LayerData | None:
-        return _coerce_optional_layer_data(PayloadMap(self.raw, "Napari image message").optional(ViewerWireField.DATA))
+        return coerce_layer_data(PayloadMap(self.raw, "Napari image message").optional(ViewerWireField.DATA))
 
     def for_payload_image_data(self) -> np.ndarray:
         """Handle payload presence for NapariPayloadDataLoader._image_data."""

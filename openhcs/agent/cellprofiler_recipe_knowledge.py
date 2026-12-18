@@ -1,5 +1,3 @@
-from __future__ import annotations
-from openhcs.core.boundary_coercion import coerce_str
 """OpenHCS's CellProfiler recipe manifest as a knowledge document.
 
 The official30 benchmark manifest lists CellProfiler pipelines. Projected for
@@ -7,6 +5,7 @@ agents, it indexes every case and its modules, and renders a case's public
 OpenHCS pipeline on request through the CellProfiler importer.
 """
 
+from __future__ import annotations
 
 import json
 import re
@@ -15,6 +14,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
+from openhcs.core.boundary_coercion import coerce_json_mapping
 
 from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseDocumentSummary,
@@ -164,17 +164,17 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
         )
 
     @staticmethod
-    def _case_name(case: Mapping[str, object]) -> str:
+    def _case_name(case: Mapping[str, JsonValue]) -> str:
         # Names are validated once by the source manifest boundary.
-        return coerce_str(case["name"])
+        return str(case["name"])
 
     @staticmethod
     def _recipe_projection(
         document: KnowledgeBaseDocumentSummary,
         manifest: ComparisonManifestSnapshot,
-    ) -> tuple[tuple[str, ...], tuple[tuple[int, Mapping[str, object]], ...]]:
-        cases = manifest.cases
-        payload = manifest.payload
+    ) -> tuple[tuple[str, ...], tuple[tuple[int, Mapping[str, JsonValue]], ...]]:
+        cases = tuple(coerce_json_mapping(case) for case in manifest.cases)
+        payload = coerce_json_mapping(manifest.payload)
 
         recipe_lines = [
             "Official30 Benchmark Pipeline Recipes",

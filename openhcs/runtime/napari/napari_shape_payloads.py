@@ -8,7 +8,7 @@ import numpy as np
 from arraypipe.runtime.viewer.viewer_protocol import ViewerBatchWireField
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.runtime.napari.napari_streaming_handlers import LayerData
+from openhcs.runtime.napari.napari_streaming_handlers import LayerData, coerce_layer_data
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
 
 
@@ -77,7 +77,7 @@ def shape_payload_parts(
     fields = PayloadMap(payload, "Napari shape payload")
     return (
         str(fields.required(ViewerBatchWireField.TYPE)),
-        fields.required(NapariWireField.COORDINATES),
+        coerce_layer_data(fields.required(NapariWireField.COORDINATES)),
         fields.optional_mapping(ViewerWireField.METADATA),
     )
 

@@ -204,7 +204,7 @@ NAPARI_MAX_NONZERO_EXAMPLE_COORDINATE_COUNT = 16
 
 def napari_json_scalar(
     value: np.generic | bool | int | float | str,
-) -> NapariWireValue:
+) -> bool | int | float | str:
     if isinstance(value, np.generic):
         scalar = value.item()
     else:

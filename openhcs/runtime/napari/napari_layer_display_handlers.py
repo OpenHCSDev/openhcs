@@ -1,6 +1,16 @@
-from __future__ import annotations
-from openhcs.core.boundary_coercion import coerce_mapping, coerce_sequence
 """Concrete Napari layer display handlers for image, points, and shapes payloads."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from functools import singledispatch
+from openhcs.core.boundary_coercion import coerce_sequence
+
+try:
+    from napari.layers import Shapes
+except ImportError:
+    pass
+
 
 
 import logging
@@ -71,6 +81,15 @@ class VisualMetadataField(str, Enum):
     COMPONENT = "component"
 
 _MAX_ROI_LABEL = int(np.iinfo(np.uint32).max)
+
+@singledispatch
+def _coerce_shape_payload_map(value: object) -> ShapePayloadMap:
+    raise TypeError(f'Expected Napari shape mapping, got {type(value).__name__}')
+
+@_coerce_shape_payload_map.register(Mapping)
+def _(value: ShapePayloadMap) -> ShapePayloadMap:
+    return value
+
 
 def _declared_shape_label(shape_dict: ShapePayloadMap) -> int | None:
     metadata = shape_dict.get(ViewerWireField.METADATA.value)
@@ -212,7 +231,7 @@ class NapariShapeLayerPayload:
         reserved_labels = {
             label_id
             for item in layer_items
-            for shape_dict in (coerce_mapping(entry) for entry in coerce_sequence(item.data))
+            for shape_dict in (_coerce_shape_payload_map(entry) for entry in coerce_sequence(item.data))
             if (label_id := _declared_shape_label(shape_dict)) is not None
         }
         next_fallback_label = 1
@@ -374,7 +393,8 @@ def _build_nd_points(
             )
         )
 
-        for member_index, shape_dict in enumerate(points_data):
+        for member_index, raw_shape in enumerate(coerce_sequence(points_data)):
+            shape_dict = _coerce_shape_payload_map(raw_shape)
             shape_type, coordinates, metadata = shape_payload_parts(shape_dict)
             if shape_type != "points":
                 continue
@@ -405,7 +425,7 @@ def _build_nd_points(
                     metadata.get(VisualMetadataField.COMPONENT.value, 0)
                 )
                 point_metadata.append(
-                    ROIArchiveSourceMetadata.feature_metadata(metadata)
+                    _coerce_shape_payload_map(ROIArchiveSourceMetadata.feature_metadata(metadata))
                 )
                 all_properties[NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE].append(
                     item.element_identity(member_index, coordinate_index)
@@ -656,7 +676,7 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
     common_layer_kwargs: dict[str, LayerKwargValue]
     next_chunk_index: int = 0
     next_member_index: int = 0
-    layer: object | None = None
+    layer: Shapes | None = None
 
     def advance(self) -> bool:
         if self.next_chunk_index >= len(self.chunks):
@@ -679,12 +699,14 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
                     "face_color": VisualMetadataField.LABEL.value,
                 }
             )
-            self.layer = Shapes(
-                chunk.data,
-                name=self.request.pipeline.server.layer_route_state.route(
-                    self.request.presentation.route_key
-                ).title(),
-                **layer_kwargs,
+            self.layer = (
+                Shapes(
+                    chunk.data,
+                    name=self.request.pipeline.layer_route_state.route(
+                        self.request.presentation.route_key
+                    ).title(),
+                    **layer_kwargs,
+                )
             )
         else:
             self.layer.add(
@@ -820,8 +842,8 @@ class NapariPointsLayerDisplayHandler(NapariSelectablePresentationRetention):
         coordinates = tuple(
             (item, fractional_z)
             for item in items
-            for shape in item.data
-            if (parts := shape_payload_parts(shape))[0] == "points"
+            for shape in coerce_sequence(item.data)
+            if (parts := shape_payload_parts(_coerce_shape_payload_map(shape)))[0] == "points"
             if (fractional_z := ROIFractionalZ.decode(parts[2]))
             is not None
         )

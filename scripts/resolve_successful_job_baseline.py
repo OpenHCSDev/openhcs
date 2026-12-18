@@ -1,6 +1,10 @@
 """Resolve the newest ancestor whose named GitHub Actions job succeeded."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_int as _required_int, coerce_mapping, coerce_sequence, coerce_str as _required_string
+
+def _required_object_sequence(value: object, label: str = 'items') -> tuple[dict[str, object], ...]:
+    return tuple(coerce_mapping(item, label) for item in coerce_sequence(value, label))
 
 import argparse
 import json
@@ -11,8 +15,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-
-
 @dataclass(frozen=True, slots=True)
 class WorkflowRun:
     """Workflow-run identity needed by the job-owned baseline resolver."""
@@ -20,14 +22,12 @@ class WorkflowRun:
     run_id: int
     head_sha: str
 
-
 @dataclass(frozen=True, slots=True)
 class WorkflowJob:
     """Normalized job outcome at the GitHub API boundary."""
 
     name: str
     successful: bool
-
 
 def select_successful_job_baseline(
     runs: Sequence[WorkflowRun],
@@ -49,7 +49,6 @@ def select_successful_job_baseline(
         ):
             return run
     return None
-
 
 class GitHubActionsClient:
     """Read the workflow and job records exposed by the GitHub CLI."""
@@ -114,7 +113,6 @@ class GitHubActionsClient:
             raise TypeError(f"GitHub API response for {endpoint} is not an object")
         return payload
 
-
 def git_is_ancestor(candidate_sha: str, head_sha: str) -> bool:
     """Return whether ``candidate_sha`` is an ancestor of ``head_sha``.
 
@@ -145,33 +143,6 @@ def git_is_ancestor(candidate_sha: str, head_sha: str) -> bool:
         f"Git ancestry check failed for {candidate_sha} and {head_sha}: {detail}"
     )
 
-
-def _required_object_sequence(
-    payload: Mapping[str, object],
-    field_name: str,
-) -> tuple[Mapping[str, object], ...]:
-    value = payload.get(field_name)
-    if not isinstance(value, list) or not all(
-        isinstance(item, Mapping) for item in value
-    ):
-        raise TypeError(f"GitHub API field {field_name!r} is not an object array")
-    return tuple(value)
-
-
-def _required_string(record: Mapping[str, object], field_name: str) -> str:
-    value = record.get(field_name)
-    if not isinstance(value, str) or not value:
-        raise TypeError(f"GitHub API field {field_name!r} is not a non-empty string")
-    return value
-
-
-def _required_int(record: Mapping[str, object], field_name: str) -> int:
-    value = record.get(field_name)
-    if not isinstance(value, int):
-        raise TypeError(f"GitHub API field {field_name!r} is not an integer")
-    return value
-
-
 def _required_environment(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -179,7 +150,6 @@ def _required_environment(name: str) -> str:
             f"Required GitHub Actions environment variable is absent: {name}"
         )
     return value
-
 
 def _workflow_file_from_environment() -> str:
     workflow_ref = _required_environment("GITHUB_WORKFLOW_REF")
@@ -189,7 +159,6 @@ def _workflow_file_from_environment() -> str:
         raise RuntimeError(f"Cannot derive workflow file from {workflow_ref!r}")
     return workflow_file
 
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY"))
@@ -198,7 +167,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--job-name", default=os.environ.get("GITHUB_JOB"))
     parser.add_argument("--maximum-runs", type=int, default=100)
     return parser
-
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
@@ -228,7 +196,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     print(baseline.head_sha)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

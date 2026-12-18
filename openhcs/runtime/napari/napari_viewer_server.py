@@ -1098,7 +1098,7 @@ class NapariViewerServer(
         self.layer_batch_debounce_delay_ms = DEFAULT_LAYER_BATCH_DEBOUNCE_DELAY_MS
         self._batch_processors: dict[str, NapariBatchProcessor] = {}
         self._batch_processors_lock = threading.Lock()
-        self.display_pipeline = NapariLayerDisplayPipeline(self)
+        self.display_pipeline = NapariLayerDisplayPipeline(self, self.layer_route_state)
         self.result_selection_controller = NapariResultSelectionController(self)
         self.accepted_stream_batches: queue.Queue[NapariAcceptedStreamBatch] = (
             queue.Queue()

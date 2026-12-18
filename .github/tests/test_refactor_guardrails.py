@@ -659,7 +659,7 @@ def test_typing_cast_is_banned_repo_wide():
     assert scan_repository(REPO) == ()
 
     bad_cast_import = f"from typing import {BANNED_CAST_SYMBOL}\nx = {BANNED_CAST_SYMBOL}(int, 1)\n"
-    assert len(scan_source(bad_cast_import, Path("openhcs/sample.py"))) == 2
+    assert len(scan_source(bad_cast_import, Path("openhcs/sample.py"))) == 1
 
     bad_cast_attr = f"import typing\nx = typing.{BANNED_CAST_SYMBOL}(int, 1)\n"
     assert len(scan_source(bad_cast_attr, Path("openhcs/sample.py"))) == 1

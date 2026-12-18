@@ -1,6 +1,7 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 from functools import singledispatch
 
 import inspect
@@ -828,10 +829,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
             raise TypeError("image_channels must be a tuple or list.")
         channels = tuple(image_channels)
         for channel in channels:
-            if not isinstance(channel, CPAImageChannelSpec):
-                raise TypeError(
-                    "image_channels must contain CPAImageChannelSpec values."
-                )
+            require_instance(channel, CPAImageChannelSpec)
         return (
             ModuleSetting(
                 cls.property_image_count_setting.canonical,
@@ -863,16 +861,13 @@ class ExportToDatabaseModule(ArtifactExportModule):
         cls,
         group_fields: object,
     ) -> tuple[ModuleSetting, ...]:
-        if not isinstance(group_fields, (tuple, list)):
-            raise TypeError("group_fields must be a tuple or list.")
-        fields = tuple(group_fields)
+        fields = tuple(coerce_sequence(group_fields))
         normalized: list[tuple[str, str]] = []
         for field in fields:
-            if not isinstance(field, (tuple, list)) or len(field) != 2:
-                raise TypeError(
-                    "group_fields must contain two-item name/column sequences."
-                )
-            name, columns = (str(value).strip() for value in field)
+            seq_field = coerce_sequence(field)
+            if len(seq_field) != 2:
+                raise TypeError("group_fields must contain two-item name/column sequences.")
+            name, columns = (str(value).strip() for value in seq_field)
             if not name or not columns:
                 raise ValueError("group_fields names and columns cannot be empty.")
             normalized.append((name, columns))

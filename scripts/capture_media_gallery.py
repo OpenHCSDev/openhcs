@@ -7,6 +7,8 @@ derived media against one typed JSON manifest.
 """
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_sequence as _expect_array
+from openhcs.core.boundary_coercion import coerce_mapping as _expect_object
 
 import argparse
 import hashlib
@@ -24,7 +26,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import Enum
 from pathlib import Path
-
 
 from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.agent.dto.viewer import (
@@ -108,10 +109,8 @@ OUTPUT_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:gif|mp4|webm|we
 WINDOW_ID_PATTERN = re.compile(r"^(?:0x[0-9a-fA-F]+|[1-9][0-9]*)$")
 DISPLAY_PATTERN = re.compile(r"^(?:[A-Za-z0-9_.-]+)?:\d+(?:\.\d+)?$")
 
-
 class MediaGalleryError(RuntimeError):
     """Raised when capture input or generated media violates the contract."""
-
 
 class MediaCategoryPolicyABC(ABC):
     """Nominal owner of source/output rules for one media category leaf."""
@@ -172,7 +171,6 @@ class MediaCategoryPolicyABC(ABC):
     ) -> None:
         """Validate output-category-specific duration evidence."""
 
-
 class StillMediaCategoryPolicy(MediaCategoryPolicyABC):
     """Validation semantics for still sources and still derivatives."""
 
@@ -229,7 +227,6 @@ class StillMediaCategoryPolicy(MediaCategoryPolicyABC):
         probe: MediaProbe,
     ) -> None:
         del record, output, probe
-
 
 class MotionMediaCategoryPolicy(MediaCategoryPolicyABC):
     """Validation semantics for motion sources and motion derivatives."""
@@ -297,7 +294,6 @@ class MotionMediaCategoryPolicy(MediaCategoryPolicyABC):
                 f"{tolerance:g}s."
             )
 
-
 class MediaCategory(Enum):
     """Whether media is still or time-varying, including its leaf policy."""
 
@@ -327,7 +323,6 @@ class MediaCategory(Enum):
 
         self.value.validate_derivative_duration(record, output, probe)
 
-
 @dataclass(frozen=True)
 class HostToolDeclaration:
     """One external executable and its non-mutating version command."""
@@ -351,7 +346,6 @@ class HostToolDeclaration:
             version=version,
         )
 
-
 @dataclass(frozen=True)
 class HostToolStatus:
     """Observed availability and version of one declared capture tool."""
@@ -361,14 +355,12 @@ class HostToolStatus:
     path: str | None
     version: str | None
 
-
 @dataclass(frozen=True)
 class CaptureToolDoctorReport:
     """Typed host-capability report for the capture-tool boundary."""
 
     schema_version: int
     tools: tuple[HostToolStatus, ...]
-
 
 class HostTool(Enum):
     """External tools used by capture and transcoding operations."""
@@ -378,14 +370,12 @@ class HostTool(Enum):
     MAGICK = HostToolDeclaration("magick", ("-version",))
     XDOTOOL = HostToolDeclaration("xdotool", ("version",))
 
-
 @dataclass(frozen=True)
 class SourceFormatDeclaration:
     """Source suffix and its media category."""
 
     suffix: str
     category: MediaCategory
-
 
 class SourceFormat(Enum):
     """Lossless and common source-capture formats accepted by the tool."""
@@ -413,7 +403,6 @@ class SourceFormat(Enum):
             f"{choices}."
         )
 
-
 @dataclass(frozen=True)
 class OutputEncodingDeclaration:
     """Authoritative web encoding declaration for one output suffix."""
@@ -430,7 +419,6 @@ class OutputEncodingDeclaration:
         """Render the encoding's filter option without caller-side dispatch."""
 
         return self.filter_option, self.filter_template.format(filters=filters)
-
 
 class OutputEncoding(Enum):
     """Supported web derivatives and their deterministic FFmpeg contracts."""
@@ -524,7 +512,6 @@ class OutputEncoding(Enum):
             f"{choices}."
         )
 
-
 @dataclass(frozen=True)
 class Crop:
     """A rectangular crop in source pixels."""
@@ -545,7 +532,6 @@ class Crop:
         """Return the exact FFmpeg crop expression."""
 
         return f"crop={self.width}:{self.height}:{self.x}:{self.y}"
-
 
 @dataclass(frozen=True)
 class Trim:
@@ -574,7 +560,6 @@ class Trim:
         """Return the exclusive end of the selected source interval."""
 
         return self.start_seconds + self.duration_seconds
-
 
 @dataclass(frozen=True)
 class Derivative:
@@ -628,7 +613,6 @@ class Derivative:
             "force_original_aspect_ratio=decrease:force_divisible_by=2"
         )
 
-
 @dataclass(frozen=True)
 class CaptureRecord:
     """One immutable source capture and all authorized derivatives."""
@@ -657,7 +641,6 @@ class CaptureRecord:
         """Resolve source semantics from its suffix."""
 
         return SourceFormat.for_path(self.source)
-
 
 @dataclass(frozen=True)
 class CaptureManifest:
@@ -701,7 +684,6 @@ class CaptureManifest:
                 "Manifest output filenames must be globally unique."
             )
 
-
 @dataclass(frozen=True)
 class MediaProbe:
     """Relevant FFprobe facts for one source or derivative."""
@@ -710,7 +692,6 @@ class MediaProbe:
     height: int
     codec_name: str
     duration_seconds: float | None
-
 
 @dataclass(frozen=True)
 class WindowGeometry:
@@ -724,7 +705,6 @@ class WindowGeometry:
     def __post_init__(self) -> None:
         if self.width <= 0 or self.height <= 0:
             raise MediaGalleryError("Selected window has invalid dimensions.")
-
 
 @dataclass(frozen=True)
 class PreparedCapture:
@@ -747,7 +727,6 @@ class PreparedCapture:
             format=self.probe.codec_name,
         )
 
-
 @dataclass(frozen=True)
 class CapturePlan:
     """Exact write-free command projection for one declared capture."""
@@ -756,7 +735,6 @@ class CapturePlan:
     source: Path
     outputs: tuple[Path, ...]
     commands: tuple[tuple[str, ...], ...]
-
 
 @dataclass(frozen=True)
 class DerivativeValidationResult:
@@ -770,7 +748,6 @@ class DerivativeValidationResult:
     codec: str
     duration_seconds: float | None
 
-
 @dataclass(frozen=True)
 class CaptureValidationResult:
     """Validated source and derivatives for one gallery scenario."""
@@ -778,7 +755,6 @@ class CaptureValidationResult:
     scenario_id: str
     source: GallerySourceCaptureResult
     outputs: tuple[DerivativeValidationResult, ...]
-
 
 @dataclass(frozen=True, slots=True)
 class UiWindowReferenceCaptureResult:
@@ -789,7 +765,6 @@ class UiWindowReferenceCaptureResult:
     captures: tuple[CaptureValidationResult, ...]
     fixture: UiContextFixturePreparationResult | None = None
 
-
 @dataclass(frozen=True, slots=True)
 class UiContextFixturePreparationResult:
     """Declaration-selected live fixture prepared for contextual UI capture."""
@@ -798,7 +773,6 @@ class UiContextFixturePreparationResult:
     session_root: str
     plate_path: str
     viewer_port: int
-
 
 @dataclass(frozen=True, slots=True)
 class UiWindowReferenceDerivativePolicy:
@@ -821,16 +795,13 @@ class UiWindowReferenceDerivativePolicy:
             max_bytes=self.max_bytes,
         )
 
-
 UI_WINDOW_REFERENCE_DERIVATIVE_POLICY = UiWindowReferenceDerivativePolicy()
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class WindowRecordingCaptureResult(GallerySourceCaptureResult):
     """Lossless window-recording evidence including pointer visibility."""
 
     mouse_visible: bool
-
 
 class GalleryUiBridgeSession:
     """One typed UI-bridge session for deterministic gallery preparation and capture."""
@@ -1147,7 +1118,6 @@ class GalleryUiBridgeSession:
         response = self._service.invoke(UiBridgeSnapshotWindowOperation, snapshot_request, self.connection)
         return retain_native_snapshot_source(self.request, response)
 
-
 def retain_native_snapshot_source(
     request: GallerySourceCaptureRequest,
     response: UiWindowSnapshotResult | ViewerWindowSnapshotResult,
@@ -1193,7 +1163,6 @@ def retain_native_snapshot_source(
         format="PNG",
     )
 
-
 def capture_viewer_window_source(
     target: ViewerWindowCaptureTargetABC,
     request: GallerySourceCaptureRequest,
@@ -1227,7 +1196,6 @@ def capture_viewer_window_source(
         )
     return retain_native_snapshot_source(request, response)
 
-
 def capture_ui_bridge_window_source(
     target: UiBridgeWindowCaptureTarget,
     request: GallerySourceCaptureRequest,
@@ -1239,7 +1207,6 @@ def capture_ui_bridge_window_source(
         target.window_id,
         create_if_missing=target.create_if_missing,
     )
-
 
 def capture_object_state_editor_source(
     target: ObjectStateEditorCaptureTarget,
@@ -1264,7 +1231,6 @@ def capture_object_state_editor_source(
     finally:
         session.close_window(scope_id)
 
-
 def capture_plate_manager_action_source(
     target: PlateManagerActionWindowCaptureTarget,
     request: GallerySourceCaptureRequest,
@@ -1280,7 +1246,6 @@ def capture_plate_manager_action_source(
     finally:
         session.close_window(window_id)
 
-
 def capture_system_monitor_action_source(
     target: SystemMonitorActionWindowCaptureTarget,
     request: GallerySourceCaptureRequest,
@@ -1293,7 +1258,6 @@ def capture_system_monitor_action_source(
         return session.capture_window(window_id)
     finally:
         session.close_window(window_id)
-
 
 def capture_function_selector_source(
     target: FunctionSelectorCaptureTarget,
@@ -1319,21 +1283,6 @@ def capture_function_selector_source(
     finally:
         session.close_window(editor_scope)
 
-
-def _expect_object(value: object, context: str) -> Mapping[str, object]:
-    if not isinstance(value, dict):
-        raise MediaGalleryError(f"{context} must be a JSON object.")
-    if not all(isinstance(key, str) for key in value):
-        raise MediaGalleryError(f"{context} keys must be strings.")
-    return value
-
-
-def _expect_array(value: object, context: str) -> Sequence[object]:
-    if not isinstance(value, list):
-        raise MediaGalleryError(f"{context} must be a JSON array.")
-    return value
-
-
 def _validate_keys(
     payload: Mapping[str, object],
     *,
@@ -1351,18 +1300,15 @@ def _validate_keys(
             f"{context} contains unknown fields: {', '.join(unknown)}."
         )
 
-
 def _number(value: object, context: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise MediaGalleryError(f"{context} must be a number.")
     return float(value)
 
-
 def _integer(value: object, context: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise MediaGalleryError(f"{context} must be an integer.")
     return value
-
 
 def _optional_integer(
     payload: Mapping[str, object],
@@ -1373,7 +1319,6 @@ def _optional_integer(
         return None
     return _integer(payload[field], f"{context}.{field}")
 
-
 def _optional_number(
     payload: Mapping[str, object],
     field: str,
@@ -1382,7 +1327,6 @@ def _optional_number(
     if field not in payload:
         return None
     return _number(payload[field], f"{context}.{field}")
-
 
 def _parse_crop(value: object, context: str) -> Crop:
     payload = _expect_object(value, context)
@@ -1395,7 +1339,6 @@ def _parse_crop(value: object, context: str) -> Crop:
         height=_integer(payload["height"], f"{context}.height"),
     )
 
-
 def _parse_trim(value: object, context: str) -> Trim:
     payload = _expect_object(value, context)
     fields = frozenset({"start_seconds", "duration_seconds"})
@@ -1407,7 +1350,6 @@ def _parse_trim(value: object, context: str) -> Trim:
             f"{context}.duration_seconds",
         ),
     )
-
 
 def _parse_derivative(value: object, context: str) -> Derivative:
     payload = _expect_object(value, context)
@@ -1428,7 +1370,6 @@ def _parse_derivative(value: object, context: str) -> Derivative:
         fps=_optional_integer(payload, "fps", context),
         frame_at_seconds=_optional_number(payload, "frame_at_seconds", context),
     )
-
 
 def _parse_capture(value: object, context: str) -> CaptureRecord:
     payload = _expect_object(value, context)
@@ -1464,7 +1405,6 @@ def _parse_capture(value: object, context: str) -> CaptureRecord:
         trim=trim,
     )
 
-
 def load_manifest(path: Path) -> CaptureManifest:
     """Load and fully validate one capture manifest."""
 
@@ -1489,13 +1429,11 @@ def load_manifest(path: Path) -> CaptureManifest:
         ),
     )
 
-
 def _validate_relative_path(path: Path, context: str) -> None:
     if path.is_absolute() or path == Path(".") or ".." in path.parts:
         raise MediaGalleryError(
             f"{context} must be a contained relative path without '..': {path}"
         )
-
 
 def resolve_contained_path(
     root: Path,
@@ -1519,7 +1457,6 @@ def resolve_contained_path(
         ) from error
     return resolved_parent / candidate.name
 
-
 def _require_tool(tool: HostTool) -> str:
     executable = shutil.which(tool.value.executable)
     if executable is None:
@@ -1530,7 +1467,6 @@ def _require_tool(tool: HostTool) -> str:
             "geometry."
         )
     return executable
-
 
 def run_checked(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
     """Run a command without a shell and return its captured output."""
@@ -1547,7 +1483,6 @@ def run_checked(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
             f"Command failed ({process.returncode}): {' '.join(command)}\n{detail}"
         )
     return process
-
 
 def probe_media(path: Path) -> MediaProbe:
     """Read dimensions, codec, and duration with FFprobe."""
@@ -1591,10 +1526,8 @@ def probe_media(path: Path) -> MediaProbe:
         duration_seconds=duration,
     )
 
-
 def _format_seconds(value: float) -> str:
     return f"{value:.6f}".rstrip("0").rstrip(".")
-
 
 def _filters(record: CaptureRecord, output: Derivative) -> str:
     filters = []
@@ -1605,7 +1538,6 @@ def _filters(record: CaptureRecord, output: Derivative) -> str:
         filters.append(f"fps={output.fps}")
     filters.append("setsar=1")
     return ",".join(filters)
-
 
 def build_transcode_command(
     record: CaptureRecord,
@@ -1655,7 +1587,6 @@ def build_transcode_command(
     command.append(str(target_path))
     return tuple(command)
 
-
 def _validate_source(
     record: CaptureRecord,
     source_path: Path,
@@ -1679,7 +1610,6 @@ def _validate_source(
                 f"Trim ending at {record.trim.end_seconds:g}s exceeds source "
                 f"duration {probe.duration_seconds:g}s."
             )
-
 
 def validate_derivative(
     record: CaptureRecord,
@@ -1719,7 +1649,6 @@ def validate_derivative(
         duration_seconds=probe.duration_seconds,
     )
 
-
 def sha256_file(path: Path) -> str:
     """Hash one source or derivative without loading it into memory."""
 
@@ -1728,7 +1657,6 @@ def sha256_file(path: Path) -> str:
         while chunk := stream.read(1024 * 1024):
             digest.update(chunk)
     return digest.hexdigest()
-
 
 def _paths_for_capture(
     record: CaptureRecord,
@@ -1753,7 +1681,6 @@ def _paths_for_capture(
             f"Refusing to overwrite source capture with a derivative: {source_path}"
         )
     return source_path, output_paths
-
 
 def plan_manifest(
     manifest: CaptureManifest,
@@ -1795,7 +1722,6 @@ def plan_manifest(
         )
     return tuple(plans)
 
-
 def _temporary_target(target_path: Path) -> Path:
     target_path.parent.mkdir(parents=True, exist_ok=True)
     file_descriptor, temporary_name = tempfile.mkstemp(
@@ -1807,7 +1733,6 @@ def _temporary_target(target_path: Path) -> Path:
     temporary_path = Path(temporary_name)
     temporary_path.unlink()
     return temporary_path
-
 
 def _prepare_captures(
     manifest: CaptureManifest,
@@ -1834,7 +1759,6 @@ def _prepare_captures(
             )
         )
     return tuple(prepared)
-
 
 def build_manifest(
     manifest: CaptureManifest,
@@ -1897,7 +1821,6 @@ def build_manifest(
         )
     return tuple(report)
 
-
 def validate_manifest_outputs(
     manifest: CaptureManifest,
     source_root: Path,
@@ -1925,14 +1848,12 @@ def validate_manifest_outputs(
         )
     return tuple(report)
 
-
 def _validate_window_id(window_id: str) -> str:
     if not WINDOW_ID_PATTERN.fullmatch(window_id):
         raise MediaGalleryError(
             "Window ID must be a positive decimal X11 ID or hexadecimal 0x ID."
         )
     return window_id
-
 
 def read_window_geometry(window_id: str) -> WindowGeometry:
     """Read the selected X11 window's absolute geometry through xdotool."""
@@ -1961,7 +1882,6 @@ def read_window_geometry(window_id: str) -> WindowGeometry:
         )
     return dataclass_from_mapping(WindowGeometry, values)
 
-
 def _capture_target(
     source_root: Path,
     output: Path,
@@ -1979,7 +1899,6 @@ def _capture_target(
     if target_path.exists():
         raise MediaGalleryError(f"Refusing to overwrite source capture: {target_path}")
     return target_path
-
 
 def capture_window_still(
     source_root: Path,
@@ -2012,7 +1931,6 @@ def capture_window_still(
         height=probe.height,
         format="PNG",
     )
-
 
 def record_window(
     source_root: Path,
@@ -2090,7 +2008,6 @@ def record_window(
         mouse_visible=draw_mouse,
     )
 
-
 def capture_scenario_still(
     source_root: Path,
     output: Path,
@@ -2115,7 +2032,6 @@ def capture_scenario_still(
     except GalleryCatalogError as error:
         raise MediaGalleryError(str(error)) from error
 
-
 def _write_json_file(path: Path, value: object) -> None:
     """Write one generated JSON projection atomically."""
 
@@ -2129,7 +2045,6 @@ def _write_json_file(path: Path, value: object) -> None:
         os.replace(temporary, target)
     finally:
         temporary.unlink(missing_ok=True)
-
 
 def _capture_ui_reference_stills(
     scenarios: Sequence[StillGalleryScenarioABC],
@@ -2203,7 +2118,6 @@ def _capture_ui_reference_stills(
     _write_json_file(evidence_path, result)
     return result
 
-
 def capture_scenario_still_release(
     source_root: Path,
     output_root: Path,
@@ -2232,7 +2146,6 @@ def capture_scenario_still_release(
         force=force,
     )
 
-
 def capture_ui_window_reference_stills(
     source_root: Path,
     output_root: Path,
@@ -2257,7 +2170,6 @@ def capture_ui_window_reference_stills(
         timeout_ms=timeout_ms,
         force=force,
     )
-
 
 def capture_ui_context_reference_stills(
     source_root: Path,
@@ -2286,7 +2198,6 @@ def capture_ui_context_reference_stills(
         force=force,
         fixture=fixture,
     )
-
 
 def prepare_ui_context_reference_fixture(
     fixture_root: Path,
@@ -2347,7 +2258,6 @@ def prepare_ui_context_reference_fixture(
         viewer_port=item.port,
     )
 
-
 def doctor() -> CaptureToolDoctorReport:
     """Report availability and versions from the typed host-tool authority."""
 
@@ -2356,26 +2266,21 @@ def doctor() -> CaptureToolDoctorReport:
         tools=tuple(tool.value.inspect() for tool in HostTool),
     )
 
-
 def _write_json(value: object) -> None:
     print(json.dumps(to_jsonable(value), indent=2, sort_keys=True))
-
 
 def _manifest_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
 
-
 def _doctor_operation(_arguments: argparse.Namespace) -> CaptureToolDoctorReport:
     return doctor()
-
 
 def _catalog_operation(
     _arguments: argparse.Namespace,
 ) -> tuple[GalleryScenarioCatalogRecord, ...]:
     return tuple(scenario.catalog_record() for scenario in gallery_scenarios())
-
 
 def _plan_operation(arguments: argparse.Namespace) -> tuple[CapturePlan, ...]:
     return plan_manifest(
@@ -2383,7 +2288,6 @@ def _plan_operation(arguments: argparse.Namespace) -> tuple[CapturePlan, ...]:
         arguments.source_root,
         arguments.output_root,
     )
-
 
 def _build_operation(
     arguments: argparse.Namespace,
@@ -2395,7 +2299,6 @@ def _build_operation(
         force=arguments.force,
     )
 
-
 def _validate_operation(
     arguments: argparse.Namespace,
 ) -> tuple[CaptureValidationResult, ...]:
@@ -2405,7 +2308,6 @@ def _validate_operation(
         arguments.output_root,
     )
 
-
 def _capture_still_operation(
     arguments: argparse.Namespace,
 ) -> GallerySourceCaptureResult:
@@ -2414,7 +2316,6 @@ def _capture_still_operation(
         arguments.output,
         arguments.window_id,
     )
-
 
 def _capture_scenario_still_operation(
     arguments: argparse.Namespace,
@@ -2427,7 +2328,6 @@ def _capture_scenario_still_operation(
         timeout_ms=arguments.timeout_ms,
         viewer_connection=arguments.viewer_connection,
     )
-
 
 def _publish_scenario_still_operation(
     arguments: argparse.Namespace,
@@ -2442,7 +2342,6 @@ def _publish_scenario_still_operation(
         force=arguments.force,
     )
 
-
 def _viewer_connection_argument(value: str) -> ExecutionConnectionSpec:
     """Decode the existing connection declaration at the CLI JSON boundary."""
 
@@ -2450,7 +2349,6 @@ def _viewer_connection_argument(value: str) -> ExecutionConnectionSpec:
         return dataclass_from_mapping(ExecutionConnectionSpec, json.loads(value))
     except (TypeError, ValueError) as error:
         raise argparse.ArgumentTypeError(str(error)) from error
-
 
 def _capture_ui_window_references_operation(
     arguments: argparse.Namespace,
@@ -2462,7 +2360,6 @@ def _capture_ui_window_references_operation(
         timeout_ms=arguments.timeout_ms,
         force=arguments.force,
     )
-
 
 def _capture_ui_context_references_operation(
     arguments: argparse.Namespace,
@@ -2476,7 +2373,6 @@ def _capture_ui_context_references_operation(
         workflow_timeout_seconds=arguments.workflow_timeout_seconds,
         force=arguments.force,
     )
-
 
 def _ui_reference_capture_arguments(
     parser: argparse.ArgumentParser,
@@ -2499,7 +2395,6 @@ def _ui_reference_capture_arguments(
         help="Atomically replace existing derivatives, never source captures.",
     )
 
-
 def _record_window_operation(
     arguments: argparse.Namespace,
 ) -> WindowRecordingCaptureResult:
@@ -2512,7 +2407,6 @@ def _record_window_operation(
         display=arguments.display,
         draw_mouse=arguments.mouse,
     )
-
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line parser."""
@@ -2678,7 +2572,6 @@ def build_parser() -> argparse.ArgumentParser:
     record_parser.set_defaults(operation=_record_window_operation)
     return parser
 
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the selected capture/transcoding command."""
 
@@ -2689,7 +2582,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except MediaGalleryError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

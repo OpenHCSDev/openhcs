@@ -1,4 +1,5 @@
 from __future__ import annotations
+from openhcs.interop.cellprofiler.analyst_projection_types import coerce_sqlite_scalar as _coerce_sqlite_scalar
 
 import sqlite3
 from collections.abc import Mapping, Sequence
@@ -46,58 +47,6 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import (
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.analyst_projection_types import CellProfilerRelationshipProjectionName
-
-
-@singledispatch
-def _coerce_sqlite_scalar(value: object) -> int | float | str | bytes | None:
-    raise TypeError(
-        f"CPA SQLite rows require scalar values, got {type(value).__name__}."
-    )
-
-
-@_coerce_sqlite_scalar.register(NoneType)
-def _(value: None) -> None:
-    return None
-
-
-@_coerce_sqlite_scalar.register(bool)
-def _(value: bool) -> int:
-    return int(value)
-
-
-@_coerce_sqlite_scalar.register(int)
-def _(value: int) -> int:
-    return value
-
-
-@_coerce_sqlite_scalar.register(float)
-def _(value: float) -> float:
-    return value
-
-
-@_coerce_sqlite_scalar.register(str)
-def _(value: str) -> str:
-    return value
-
-
-@_coerce_sqlite_scalar.register(bytes)
-def _(value: bytes) -> bytes:
-    return value
-
-
-@_coerce_sqlite_scalar.register(np.floating)
-def _(value: np.floating) -> float:
-    return float(value)
-
-
-@_coerce_sqlite_scalar.register(Integral)
-def _(value: Integral) -> int:
-    return int(value)
-
-
-@_coerce_sqlite_scalar.register(Real)
-def _(value: Real) -> float:
-    return float(value)
 
 @dataclass(frozen=True, slots=True)
 class CPASQLiteTableWriter:
@@ -561,8 +510,6 @@ class CPASQLiteTableWriter:
             raise ValueError("SQLite identifiers must be non-empty strings.")
         return '"' + identifier.replace('"', '""') + '"'
 
-
-
 @dataclass(frozen=True, slots=True)
 class CellProfilerAnalystProjection:
     """Render-only CPA database view derived from runtime stores."""
@@ -706,7 +653,6 @@ class CellProfilerAnalystProjection:
             return bytes(connection.serialize())
         finally:
             connection.close()
-
 
 @dataclass(frozen=True, slots=True)
 class CPAPropertiesRenderer:

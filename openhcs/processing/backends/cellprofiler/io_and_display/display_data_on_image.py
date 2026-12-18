@@ -1,6 +1,5 @@
 from __future__ import annotations
 from collections.abc import Sequence
-from functools import singledispatch
 
 from typing import ClassVar, Optional, Tuple
 
@@ -39,7 +38,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.interop.cellprofiler_setting_normalization import normalize_cellprofiler_setting_name
-from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
+from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_bound_rgb_color
 from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import (
     ColorMapScale,
     DisplayDataOnImageRequest,
@@ -48,12 +47,10 @@ from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_ima
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_modules import DisplayModule
 
-
 class _DisplayMeasurementsRuntimeParameter(OptionalArrayRuntimeParameter):
     """Runtime-bound object measurement vector rendered by DisplayDataOnImage."""
 
     parameter_name = "measurements"
-
 
 @numpy(contract=Pure2DContract)
 @special_inputs("labels")
@@ -127,27 +124,6 @@ def display_data_on_image(
     output = request.render_slice()
     return image.with_pixels(output,
         metadata=image.metadata.with_axis(ColourSampleAxisSpec(), -1),)
-
-
-
-@singledispatch
-def _coerce_bound_rgb_color(value: object) -> tuple[float, float, float]:
-    raise ValueError(f"Unsupported CellProfiler color literal: {value!r}")
-
-
-@_coerce_bound_rgb_color.register(str)
-def _(value: str) -> tuple[float, float, float]:
-    return coerce_rgb_color(value)
-
-
-@_coerce_bound_rgb_color.register(Sequence)
-def _(value: Sequence[object]) -> tuple[float, float, float]:
-    channels: list[float] = []
-    for item in value:
-        if not isinstance(item, (int, float, str)):
-            raise ValueError(f"Unsupported CellProfiler color channel: {item!r}")
-        channels.append(float(item))
-    return coerce_rgb_color(channels)
 
 
 class DisplayDataOnImageModule(
@@ -327,7 +303,7 @@ class DisplayDataOnImageModule(
                 )
         if "text_color" in kwargs:
 
-            kwargs["text_color"] = _coerce_bound_rgb_color(kwargs["text_color"])
+            kwargs["text_color"] = coerce_bound_rgb_color(kwargs["text_color"])
         if kwargs.get("colormap") == "Default":
             kwargs["colormap"] = "viridis"
         bound = BoundModuleSettings(

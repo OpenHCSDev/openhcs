@@ -281,10 +281,11 @@ class _BackendProviderChoice(str):
 
     @property
     def provider(self) -> type[BackendProvider]:
-        candidate = CellProfilerBackendSelection.__registry__[self.value]
+        key = str.__str__(self)
+        candidate = CellProfilerBackendSelection.__registry__[key]
         if isinstance(candidate, type) and issubclass(candidate, BackendProvider):
             return candidate
-        raise TypeError(f"Expected BackendProvider subclass for {self.value!r}, got {candidate!r}")
+        raise TypeError(f"Expected BackendProvider subclass for {key!r}, got {candidate!r}")
 
 
 CellProfilerBackendProvider = Enum(

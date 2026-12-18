@@ -39,13 +39,9 @@ cucim_measure = optional_import_placeholder("cucim.skimage.measure")
 
 def _watershed_with_cpu_partition(image: Array, markers: Array, *, mask: Array) -> Array:
     """Run watershed through the CPU fallback and restore the CuPy device."""
-    device = MemoryType.CUPY.library.device_of(image)
-    labels = skimage_watershed(
-        MemoryType.CUPY.library.to_numpy(image),
-        MemoryType.CUPY.library.to_numpy(markers),
-        mask=MemoryType.CUPY.library.to_numpy(mask),
-    )
-    return MemoryType.CUPY.library.from_numpy(labels, device)
+    with image.device:
+        labels = skimage_watershed(cp.asnumpy(image), cp.asnumpy(markers), mask=cp.asnumpy(mask))
+        return cp.asarray(labels)
 
 
 class CupyCellCountingBackend(SkimageLikeCellCountingBackend):

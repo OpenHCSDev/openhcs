@@ -82,21 +82,11 @@ CELLPROFILER_IMAGE_SET_BOUND_PARAMS = frozenset(
     }
 )
 
-
-class NativeCellProfilerInputDomainStrategyKey(StrEnum):
-    """Registered native CellProfiler input-domain identities."""
-
-    SELECTED_WELLS = "selected_wells"
-    EMBEDDED_IMAGE_PLANES = "embedded_image_planes"
-    DATASET_FOLDER = "dataset_folder"
-
-
 class NativeCellProfilerSelectedSourceMode(StrEnum):
     """Native CP source delivery mode for selected source-schema inputs."""
 
     EMBEDDED_IMAGE_PLANES = "embedded_image_planes"
     FILE_LIST = "file_list"
-
 
 class HeadlessCellProfilerPipelinePatch(StrEnum):
     """Headless native CellProfiler pipeline patches with explicit semantics."""
@@ -121,7 +111,6 @@ class HeadlessCellProfilerPipelinePatch(StrEnum):
             )
         raise AssertionError(f"Unhandled headless CellProfiler patch: {self!r}")
 
-
 class NativeCellProfilerProvenanceField(StrEnum):
     """Native CellProfiler provenance fields with cross-run semantics."""
 
@@ -135,7 +124,6 @@ class NativeCellProfilerProvenanceField(StrEnum):
     SELECTED_SOURCE_STAGING_ROOT = "native_selected_source_staging_root"
     FILE_LIST_PATH = "native_file_list_path"
     NUMPY_DISABLED_CPU_FEATURES = "native_numpy_disabled_cpu_features"
-
 
 class HeadlessCellProfilerPipelinePolicy:
     """Prepare a CellProfiler pipeline for non-interactive native execution."""
@@ -159,7 +147,6 @@ class HeadlessCellProfilerPipelinePolicy:
         patched_path.parent.mkdir(parents=True, exist_ok=True)
         patched_path.write_text(patched_text, encoding="utf-8")
         return patched_path
-
 
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerImportedMetadataPipelinePatch:
@@ -245,7 +232,6 @@ class NativeCellProfilerImportedMetadataPipelinePatch:
             )
         return "".join(patched_lines)
 
-
 def _cppipe_setting_line(line: str) -> tuple[str, str, str] | None:
     """Return CellProfiler setting name, value, and newline suffix for one line."""
     newline = "\n" if line.endswith("\n") else ""
@@ -254,7 +240,6 @@ def _cppipe_setting_line(line: str) -> tuple[str, str, str] | None:
     if setting_match is None:
         return None
     return setting_match.group(1).strip(), setting_match.group(2).strip(), newline
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerRunRequest:
@@ -310,6 +295,8 @@ class CellProfilerRunRequest:
             metrics=metrics,
             global_config=global_config,
         )
+
+
 
     @property
     def dataset_id(self) -> str:
@@ -404,7 +391,6 @@ class CellProfilerRunRequest:
     def _request_has_partition_filter(self) -> bool:
         return self.global_config.partition_filter_config.partition_filter is not None
 
-
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerInputDomain:
     """Concrete native-CellProfiler input domain for one run."""
@@ -422,7 +408,6 @@ class NativeCellProfilerInputDomain:
         if self.file_list_path is not None:
             object.__setattr__(self, "file_list_path", Path(self.file_list_path))
 
-
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerSourcePlacement:
     """One selected native CellProfiler source and its input-dir relative path."""
@@ -437,7 +422,6 @@ class NativeCellProfilerSourcePlacement:
             "relative_path",
             Path(str(self.relative_path).lstrip("/")),
         )
-
 
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerSelectedSourceUniverse:
@@ -623,13 +607,6 @@ class NativeCellProfilerSelectedSourceUniverse:
             return True
         return any(filename in source_names for filename in filenames)
 
-
-
-
-
-
-
-
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerImportedMetadataPlacementPlan:
     """Project CP imported metadata path columns into native input paths."""
@@ -709,13 +686,12 @@ class NativeCellProfilerImportedMetadataPlacementPlan:
             )
         return location
 
-
 class NativeCellProfilerInputDomainStrategy(ABC, metaclass=AutoRegisterMeta):
     """Prepare the native CellProfiler pipeline/input domain from typed source semantics."""
 
     __registry_key__ = "strategy_key"
     __skip_if_no_key__ = True
-    strategy_key: ClassVar[NativeCellProfilerInputDomainStrategyKey | None] = None
+    strategy_key: ClassVar[str | None] = None
 
     @classmethod
     def select_for(
@@ -783,22 +759,17 @@ class NativeCellProfilerInputDomainStrategy(ABC, metaclass=AutoRegisterMeta):
         provenance: Mapping[str, object],
     ) -> bool:
         """Return whether provenance proves this exact input-domain strategy."""
-        declared = provenance.get(
-            NativeCellProfilerProvenanceField.INPUT_DOMAIN_STRATEGY
+        return (
+            provenance.get(NativeCellProfilerProvenanceField.INPUT_DOMAIN_STRATEGY)
+            == self.strategy_key
         )
-        try:
-            declared_strategy = NativeCellProfilerInputDomainStrategyKey(coerce_benchmark_str(declared))
-        except (TypeError, ValueError):
-            return False
-        return declared_strategy is self.strategy_key
-
 
 class SelectedWellNativeCellProfilerInputDomainStrategy(
     NativeCellProfilerInputDomainStrategy
 ):
     """Run native CellProfiler on wells selected by public pipeline config."""
 
-    strategy_key = NativeCellProfilerInputDomainStrategyKey.SELECTED_WELLS
+    strategy_key = "selected_wells"
 
     def accepts(
         self,
@@ -958,13 +929,12 @@ class SelectedWellNativeCellProfilerInputDomainStrategy(
             if slug is not None
         )
 
-
 class EmbeddedImagePlaneNativeCellProfilerInputDomainStrategy(
     NativeCellProfilerInputDomainStrategy
 ):
     """Run embedded image-plane pipelines against a closed local source universe."""
 
-    strategy_key = NativeCellProfilerInputDomainStrategyKey.EMBEDDED_IMAGE_PLANES
+    strategy_key = "embedded_image_planes"
 
     def accepts(
         self,
@@ -1091,13 +1061,12 @@ class EmbeddedImagePlaneNativeCellProfilerInputDomainStrategy(
     def _csv_image_plane_row(self, line: str) -> list[str]:
         return next(csv.reader([line]))
 
-
 class DefaultNativeCellProfilerInputDomainStrategy(
     NativeCellProfilerInputDomainStrategy
 ):
     """Run native CellProfiler against the visible dataset directory."""
 
-    strategy_key = NativeCellProfilerInputDomainStrategyKey.DATASET_FOLDER
+    strategy_key = "dataset_folder"
 
     def accepts(
         self,
@@ -1135,7 +1104,6 @@ class DefaultNativeCellProfilerInputDomainStrategy(
                 )
             },
         )
-
 
 class CellProfilerAdapter(ToolAdapter):
     """Run a native CellProfiler `.cppipe` as the semantic reference tool."""
@@ -1317,18 +1285,6 @@ class CellProfilerAdapter(ToolAdapter):
     def _cellprofiler_executable(self) -> Path:
         return self.resolve()
 
-    def _validated_metric_collectors(
-        self,
-        metrics: Sequence[object],
-    ) -> tuple[MetricCollector, ...]:
-        validated_metrics: list[MetricCollector] = []
-        for metric in metrics:
-            if not isinstance(metric, MetricCollector):
-                raise ToolExecutionError(
-                    f"Metric {metric} does not extend MetricCollector"
-                )
-            validated_metrics.append(metric)
-        return tuple(validated_metrics)
 
     def resolve(self) -> Path:
         """Return the first executable path accepted by the discovery contract."""
@@ -1386,7 +1342,6 @@ class CellProfilerAdapter(ToolAdapter):
             for path in self._local_workspace_tool_root_candidates()
         )
         return tuple(candidates)
-
 
     def _current_environment_candidates(self) -> tuple[Path, ...]:
         scripts_dir = self.python_executable.parent
@@ -1453,12 +1408,10 @@ class CellProfilerAdapter(ToolAdapter):
             f"\nSearched:\n{searched}"
         )
 
-
 def _subprocess_output(result: subprocess.CompletedProcess[str]) -> str:
     stdout = (result.stdout or "").strip()
     stderr = (result.stderr or "").strip()
     return "\n".join(part for part in (stdout, stderr) if part)
-
 
 def native_cellprofiler_partition_filter_scope_slug(
     partition_filter_config: PartitionFilterConfig,
@@ -1476,7 +1429,6 @@ def native_cellprofiler_partition_filter_scope_slug(
             "_".join(_scope_slug_fragment(value) for value in partition_filter) or "empty"
         )
     return f"wells_{partition_filter_config.partition_filter_mode.name}_{filter_slug}"
-
 
 def native_cellprofiler_reference_scope_slugs(
     *,
@@ -1497,7 +1449,6 @@ def native_cellprofiler_reference_scope_slugs(
     )
     strategy = NativeCellProfilerInputDomainStrategy.select_for_request(request)
     return strategy.reference_scope_slugs(request)
-
 
 def native_cellprofiler_reference_matches_scope(
     reference_output_dir: Path,
@@ -1523,9 +1474,6 @@ def native_cellprofiler_reference_matches_scope(
         native_cellprofiler_reference_provenance(reference_output_dir)
     )
 
-
-
-
 def _optional_positive_int(value: object, parameter_name: str) -> int | None:
     if value is None:
         return None
@@ -1534,10 +1482,8 @@ def _optional_positive_int(value: object, parameter_name: str) -> int | None:
         raise ValueError(f"{parameter_name} must be positive.")
     return resolved_value
 
-
 def _alpha_slug(value: str) -> str:
     return "".join(chr(ord("a") + int(char, 16)) for char in value.lower())
-
 
 def _scope_slug_fragment(value: object) -> str:
     return (
@@ -1547,7 +1493,6 @@ def _scope_slug_fragment(value: object) -> str:
         ).strip("_")
         or "empty"
     )
-
 
 def _cellprofiler_source_bindings(
     source: CPPipeSourceResolution,
@@ -1565,9 +1510,6 @@ def _cellprofiler_source_bindings(
         portable_roots=(source.path.parent,),
     )
     return source_bindings
-
-
-
 
 def _primary_workspace_wells(
     workspace: SourceBindingWorkspaceMaterialization,
@@ -1587,11 +1529,6 @@ def _primary_workspace_wells(
         )
     )
 
-
-
-
-
-
 def native_cellprofiler_reference_is_complete(
     reference_output_dir: Path,
 ) -> bool:
@@ -1601,7 +1538,6 @@ def native_cellprofiler_reference_is_complete(
         strategy_type().is_complete(reference)
         for strategy_type in NativeCellProfilerReferenceCompletenessStrategy.__registry__.values()
     )
-
 
 class NativeCellProfilerReferenceCompletenessStrategy(
     ABC,
@@ -1620,7 +1556,6 @@ class NativeCellProfilerReferenceCompletenessStrategy(
     ) -> bool:
         """Return whether this proof accepts the reference directory."""
 
-
 class NativeCellProfilerSuccessMarkerReferenceCompletenessStrategy(
     NativeCellProfilerReferenceCompletenessStrategy
 ):
@@ -1633,7 +1568,6 @@ class NativeCellProfilerSuccessMarkerReferenceCompletenessStrategy(
         reference_output_dir: Path,
     ) -> bool:
         return (reference_output_dir / NATIVE_CELLPROFILER_SUCCESS_MARKER).is_file()
-
 
 class NativeCellProfilerSemanticSnapshotReferenceCompletenessStrategy(
     NativeCellProfilerReferenceCompletenessStrategy
@@ -1654,7 +1588,6 @@ class NativeCellProfilerSemanticSnapshotReferenceCompletenessStrategy(
             return False
         return bool(snapshot.tables or snapshot.images)
 
-
 def native_cellprofiler_reference_provenance(
     reference_output_dir: Path,
 ) -> dict[str, BenchmarkProvenanceValue]:
@@ -1667,7 +1600,6 @@ def native_cellprofiler_reference_provenance(
         return {}
     provenance = payload.get("provenance")
     return coerce_benchmark_provenance_map(provenance) if isinstance(provenance, dict) else {}
-
 
 def _write_native_reference_success_marker(
     reference_output_dir: Path,

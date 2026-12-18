@@ -1,6 +1,6 @@
 from __future__ import annotations
 from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument, coerce_cp_function_output
-from openhcs.core.boundary_coercion import require_instance
+from functools import singledispatch
 """Execution bridge from generated CellProfiler modules to OpenHCS runtime state."""
 
 
@@ -317,6 +317,15 @@ def cellprofiler_runtime_callable_factory(
         callable_contract.resolve_canonical_raw_callable(),
         callable_contract,
     )
+
+
+@singledispatch
+def _require_columnar_rows(value: object) -> ColumnarRows:
+    raise TypeError(f'Expected ColumnarRows, got {type(value).__name__}')
+
+@_require_columnar_rows.register(ColumnarRows)
+def _(value: ColumnarRows) -> ColumnarRows:
+    return value
 
 
 @dataclass(slots=True)
@@ -1187,11 +1196,10 @@ class CellProfilerModuleExecutor:
             )
             combined_tables.append(measurement_table)
             combined_rows.append(
-                require_instance(
+                _require_columnar_rows(
                     MeasurementRowOwnership(
                         source_image_name=measurement_table.source_image_name
-                    ).annotate_rows(measurement_table.rows),
-                    ColumnarRows,
+                    ).annotate_rows(measurement_table.rows)
                 )
             )
             split_rows_seconds += time.perf_counter() - split_rows_started_at
