@@ -487,7 +487,7 @@ class CellProfilerModule(
         # declarations. This avoids discovering unrelated backend modules.
         importlib.import_module(identity.module_name)
         matches = tuple(
-            m for m in cls.__registry__.values()
+            m for m in tuple(dict.values(cls.__registry__))
             if identity.function_name in m.declared_function_names()
             and CallableImportIdentity.from_callable(m._require_declared_callable(identity.function_name)) == identity
         )
