@@ -94,6 +94,13 @@ class CellProfilerContractCall(ContractCall):
             kwargs,
         ).call()
 
+    def invoke_unbound(
+        self, value: RuntimeCallableArgument, kwargs: RuntimeCallableKwargs,
+    ) -> RuntimeFunctionOutput:
+        return _CELLPROFILER_RUNTIME_CALLABLE_POLICY.invocation(
+            self.func, (value,), kwargs,
+        ).call()
+
     def full_stack_inputs(self, kwargs):
         projection_started_at = time.perf_counter()
         projected_image = RuntimeSliceProjection.full_stack_value(self.image)
