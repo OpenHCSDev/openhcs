@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 
 import pytest
-from arraypipe.config.config_document import ConfigDocumentCodec
+from arraypipe.config.config_document import parse_config_document
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
 
 from benchmark.adapters.openhcs import OpenHCSAdapter
@@ -96,7 +96,7 @@ def test_openhcs_adapter_retains_declared_path_policy_and_explicit_exports(
     assert result.success is True
     assert result.provenance["csv_output_count"] > 0
     assert result.provenance["image_output_count"] == 0
-    submitted_config = ConfigDocumentCodec.from_source(
+    submitted_config = parse_config_document(
         (output_dir / "submitted_global_config.py").read_text(encoding="utf-8"),
         expected_config_type=GlobalPipelineConfig,
     )

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import ClassVar, Mapping
 from urllib.parse import quote
 
-from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.config.streaming_config_base import resolve_partition_filter_with_mode
 from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
@@ -389,7 +389,7 @@ class CellProfilerRunRequest:
         if partition_filter is None:
             return available_wells
         selected_wells = tuple(
-            PartitionFilterProcessor.resolve_filter_with_mode(
+            resolve_partition_filter_with_mode(
                 partition_filter,
                 partition_filter_config.partition_filter_mode,
                 list(available_wells),

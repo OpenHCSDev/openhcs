@@ -746,11 +746,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     forbidden_root = args.forbid_import_root.resolve()
     original_working_directory = Path.cwd()
-    from arraypipe.agent.path_policy import AgentPathLocationAuthority
+    from arraypipe.agent.path_policy import agent_temporary_root
 
     with tempfile.TemporaryDirectory(
         prefix="openhcs-installed-mcp-",
-        dir=AgentPathLocationAuthority.temporary_root(),
+        dir=agent_temporary_root(),
     ) as directory:
         working_directory = Path(directory).resolve()
         os.chdir(working_directory)
