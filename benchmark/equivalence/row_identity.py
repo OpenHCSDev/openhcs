@@ -5,7 +5,7 @@ from __future__ import annotations
 from arraypipe.axes.component_group_scope import ComponentGroupScope
 from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
-    RuntimeMeasurementCellSignatureProjection,
+    runtime_measurement_cell_signature,
 )
 from arraypipe.equivalence.keys import RuntimeMeasurementSubjectKey
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
@@ -16,7 +16,7 @@ from arraypipe.measurements.runtime_measurements import MeasurementScope
 
 from dataclasses import dataclass
 
-from arraypipe.object_labels.object_instance_relationships import ObjectInstanceKey
+from arraypipe.object_labels.object_instances import ObjectInstanceKey
 
 from benchmark.equivalence.measurement_rows import (
     RuntimeMeasurementRowMapping,
@@ -68,10 +68,7 @@ class RuntimeObjectMeasurementRowIdentity:
                 ),
                 (
                     OBJECT_LABEL_ROW_IDENTITY_FIELD,
-                    RuntimeMeasurementCellSignatureProjection(
-                        object_label,
-                        policy,
-                    ).signature(),
+                    runtime_measurement_cell_signature(object_label, policy),
                 ),
             )
         )
@@ -107,10 +104,7 @@ class RuntimeObjectMeasurementRowIdentity:
                 *row_identity,
                 (
                     OBJECT_LABEL_ROW_IDENTITY_FIELD,
-                    RuntimeMeasurementCellSignatureProjection(
-                        object_instance_key.object_id,
-                        policy,
-                    ).signature(),
+                    runtime_measurement_cell_signature(object_instance_key.object_id, policy),
                 ),
             ),
             occurrence_scope,

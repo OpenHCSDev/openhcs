@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.materialization.runtime_execution_validation import RuntimeArtifactExecutionObservation
-from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.materialization.runtime_export_models import RuntimeExportObservation
 from arraypipe.io.virtual_workspace_metadata import (
     workspace_metadata_config,
     WorkspaceMetadataSubdirectories,

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import cast
 
-from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.materialization.runtime_export_models import RuntimeExportObservation
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
