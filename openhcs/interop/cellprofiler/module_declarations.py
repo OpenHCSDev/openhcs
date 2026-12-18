@@ -486,14 +486,10 @@ class CellProfilerModule(
         # Resolve the exact import module before reading its registered
         # declarations. This avoids discovering unrelated backend modules.
         importlib.import_module(identity.module_name)
-        registered_modules = tuple(dict.values(cls.__registry__))
         matches = tuple(
-            module_type
-            for module_type in registered_modules
-            if identity.function_name in module_type.declared_function_names()
-            and CallableImportIdentity.from_callable(
-                module_type._require_declared_callable(identity.function_name)
-            ) == identity
+            m for m in cls.__registry__.values()
+            if identity.function_name in m.declared_function_names()
+            and CallableImportIdentity.from_callable(m._require_declared_callable(identity.function_name)) == identity
         )
         if len(matches) > 1:
             raise ValueError(

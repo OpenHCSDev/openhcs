@@ -254,8 +254,21 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             if args.workspace_root is None
             else args.workspace_root.expanduser().resolve()
         )
+        from arraypipe.array_pipeline.path_planner import PipelinePathPlanner
+
+        global_config = GlobalPipelineConfig()
         # The source plate is readable only: a measured run never writes it.
-        prepared = () if args.execution_plate is None else (args.execution_plate,)
+        prepared = (
+            ()
+            if args.execution_plate is None
+            else (
+                args.execution_plate,
+                PipelinePathPlanner.build_output_dataset_root(
+                    args.execution_plate.expanduser().resolve(),
+                    global_config.path_planning_config,
+                ),
+            )
+        )
         policy = AgentPathPolicy(
             readable_roots=AgentPathRootSet.from_paths((
                 args.plate,
@@ -303,7 +316,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
         )
         session = Session(
             transport_config=transport,
-            global_config=GlobalPipelineConfig(),
+            global_config=global_config,
             main_thread=CallerThread(),
             dataset_access=AgentPathDatasetAccess(policy),
             workspace_root=workspace_parent,

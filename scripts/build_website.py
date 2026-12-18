@@ -69,7 +69,7 @@ MARK_TOKEN = "{{ OPENHCS_MARK }}"
 MARK_SOURCE = "openhcs/resources/assets/openhcs-mark-mono.svg"
 MCP_CLIENT_MARKS_TOKEN = "{{ MCP_CLIENT_MARKS }}"
 MCP_CLIENT_REGISTRATION_SOURCE = (
-    "external/arraypipe/src/arraypipe/mcp/client_registration_targets.py"
+    "external/arraypipe/src/arraypipe/mcp/client_registration.py"
 )
 MCP_CLIENT_TARGET_ID_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 GALLERY_RECORD_RELATIVE_PATH = "assets/gallery/release-media-record.json"
