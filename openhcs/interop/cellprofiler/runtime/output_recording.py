@@ -15,6 +15,7 @@ from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 
 from arraypipe.artifacts.kinds import (
@@ -232,7 +233,7 @@ class CellProfilerOutputRecorder(
                     output_value=output_value,
                     source=invocation,
                     kwargs=invocation.kwargs,
-                    current_image=current_image,
+                    current_image=ImagePayload.of(current_image),
                     declared_only_outputs=declared_only_outputs,
                 )
             )

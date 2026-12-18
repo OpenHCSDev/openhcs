@@ -1184,7 +1184,7 @@ class CellProfilerModuleExecutor:
                 output_value=matched_value,
                 source=measurement_image,
                 kwargs=invocation_kwargs,
-                current_image=measurement_image.payload,
+                current_image=ImagePayload.of(measurement_image.payload),
                 declared_only_outputs=CellProfilerOutputRecorder.transient_output_values(
                     callable_contract=self.callable_contract,
                     active_output_plans=active_output_plans,

@@ -115,14 +115,14 @@ class RuntimeInputBindingRequest:
 
     adapter: CellProfilerRuntimeAdapter
     kwargs: RuntimeCallableKwargs
-    current_image: RuntimeCallableArgument
+    current_image: ImagePayload
     selected_object_inputs: tuple[ArtifactSpec, ...] | None = None
 
     @classmethod
     def for_image(
         cls,
         adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeCallableArgument,
+        current_image: object,
         *,
         kwargs: RuntimeCallableKwargs | None = None,
     ) -> RuntimeInputBindingRequest:
@@ -130,7 +130,7 @@ class RuntimeInputBindingRequest:
         return cls(
             adapter=adapter,
             kwargs={} if kwargs is None else kwargs,
-            current_image=current_image,
+            current_image=ImagePayload.of(current_image),
         )
 
     def __post_init__(self) -> None:
