@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import ClassVar, Self, TypeVar, cast
+from collections.abc import Mapping
+from typing import ClassVar, TypeVar
 import warnings
 
 CellProfilerEnumT = TypeVar("CellProfilerEnumT", bound=Enum)
@@ -27,21 +28,18 @@ class CellProfilerLiteralEnumMixin:
         return ()
 
     @classmethod
-    def _literal_aliases(cls) -> dict[str, Self] | None:
+    def _literal_aliases(cls: type[CellProfilerEnumT]) -> Mapping[str, CellProfilerEnumT] | None:
         return None
 
     @classmethod
-    def from_literal(cls, value: Self | str) -> Self:
+    def from_literal(cls: type[CellProfilerEnumT], value: CellProfilerEnumT | str) -> CellProfilerEnumT:
         """Return the enum member matching a CellProfiler UI literal."""
         if isinstance(value, cls):
             return value
-        return cast(
-            Self,
-            cellprofiler_enum_from_literal(
-                cast(type[Enum], cls),
-                cast(str, value),
-                aliases=cast(dict[str, Enum] | None, cls._literal_aliases()),
-            ),
+        return cellprofiler_enum_from_literal(
+            cls,
+            value,
+            aliases=cls._literal_aliases(),
         )
 
 
@@ -78,7 +76,7 @@ def cellprofiler_enum_from_literal(
     enum_type: type[CellProfilerEnumT],
     value: str,
     *,
-    aliases: dict[str, CellProfilerEnumT] | None = None,
+    aliases: Mapping[str, CellProfilerEnumT] | None = None,
 ) -> CellProfilerEnumT:
     """Return an enum member matched by CellProfiler UI literal text."""
     normalized = value.strip().casefold()

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from types import ModuleType
-from typing import TypeVar, cast
+from typing import TypeVar
 import numpy as np
 
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray, XpNamespace
@@ -37,7 +37,7 @@ class FlatfieldCorrectionMode(Enum):
         *,
         xp: XpNamespace | ModuleType,
         normalize_output: bool,
-    ) -> BackendArray:
+    ) -> _FlatfieldArrayT:
         """Apply this correction mode to ``image_float`` on array module ``xp``."""
         if self is FlatfieldCorrectionMode.DIVIDE:
             corrected = image_float / (illumination_field + 1e-6)
@@ -73,8 +73,8 @@ def run_low_rank_flatfield_correction(
     orig_dtype = image.dtype
     image_float = image.astype(xp.float32)
     data = image_float.reshape(z, y * x)
-    low_rank = xp.zeros_like(data)
-    sparse = xp.zeros_like(data)
+    low_rank: _FlatfieldArrayT = data * 0
+    sparse: _FlatfieldArrayT = data * 0
     norm_data = xp.linalg.norm(data, "fro")
 
     prev_residual = float("inf")
@@ -117,14 +117,14 @@ def run_low_rank_flatfield_correction(
 
     corrected = correction_mode.apply(
         image_float,
-        cast(_FlatfieldArrayT, low_rank.reshape(z, y, x)),
+        low_rank.reshape(z, y, x),
         xp=xp,
         normalize_output=normalize_output,
     )
     if xp.issubdtype(orig_dtype, xp.integer):
         max_val = xp.iinfo(orig_dtype).max
-        return cast(_FlatfieldArrayT, xp.clip(corrected, 0, max_val).astype(orig_dtype))
-    return cast(_FlatfieldArrayT, xp.clip(corrected, 0, None).astype(orig_dtype))
+        return corrected.clip(0, max_val).astype(orig_dtype)
+    return corrected.clip(0, None).astype(orig_dtype)
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,7 @@
 """Semantic equivalence checks for runtime outputs."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
@@ -85,7 +86,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import cast, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from PIL import Image, UnidentifiedImageError
@@ -529,7 +530,7 @@ class RuntimeMeasurementObservationAxis:
         record: StoredRuntimeValue,
     ) -> None:
         """Record a relationship artifact observed on this axis."""
-        relationship = cast(ObjectRelationship, record.data)
+        relationship = require_instance(record.data, ObjectRelationship)
         relationship_identity = RuntimeObjectRelationshipIdentity.from_relationship(
             relationship
         )
@@ -2774,7 +2775,7 @@ def _measurement_source_names_from_artifact_execution(
         for record in records:
             if record.key.artifact_type is not MeasurementsArtifactType:
                 continue
-            table = cast(MeasurementTable, record.data)
+            table = require_instance(record.data, MeasurementTable)
             if table.source_image_name is not None:
                 source_names.update(_source_name_aliases(table.source_image_name))
             for row in iter_measurement_rows((table,)):

@@ -8,9 +8,7 @@ methods and colocalization metrics.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import numpy as np
-from typing import cast
 from arraybridge.types import Array
 
 import logging
@@ -39,15 +37,15 @@ cucim_morphology = optional_import_placeholder("cucim.skimage.morphology")
 cucim_measure = optional_import_placeholder("cucim.skimage.measure")
 
 
-def _watershed_with_cpu_partition(image: np.ndarray, markers: np.ndarray, *, mask: np.ndarray) -> np.ndarray:
+def _watershed_with_cpu_partition(image: Array, markers: Array, *, mask: Array) -> Array:
     """Run watershed through the CPU fallback and restore the CuPy device."""
-    device = MemoryType.CUPY.library.device_of(cast(Array, image))
+    device = MemoryType.CUPY.library.device_of(image)
     labels = skimage_watershed(
-        MemoryType.CUPY.library.to_numpy(cast(Array, image)),
-        MemoryType.CUPY.library.to_numpy(cast(Array, markers)),
-        mask=MemoryType.CUPY.library.to_numpy(cast(Array, mask)),
+        MemoryType.CUPY.library.to_numpy(image),
+        MemoryType.CUPY.library.to_numpy(markers),
+        mask=MemoryType.CUPY.library.to_numpy(mask),
     )
-    return cast(np.ndarray, MemoryType.CUPY.library.from_numpy(labels, device))
+    return MemoryType.CUPY.library.from_numpy(labels, device)
 
 
 class CupyCellCountingBackend(SkimageLikeCellCountingBackend):

@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import cast
 
 import sqlite3
 from collections.abc import Mapping, Sequence
@@ -34,7 +33,9 @@ from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,
 )
 
+from functools import singledispatch
 from numbers import Integral, Real
+from types import NoneType
 from types import MappingProxyType
 import numpy as np
 from arraypipe.measurements.measurement_row_values import (
@@ -45,6 +46,58 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import (
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.analyst_projection_types import CellProfilerRelationshipProjectionName
+
+
+@singledispatch
+def _coerce_sqlite_scalar(value: object) -> int | float | str | bytes | None:
+    raise TypeError(
+        f"CPA SQLite rows require scalar values, got {type(value).__name__}."
+    )
+
+
+@_coerce_sqlite_scalar.register(NoneType)
+def _(value: None) -> None:
+    return None
+
+
+@_coerce_sqlite_scalar.register(bool)
+def _(value: bool) -> int:
+    return int(value)
+
+
+@_coerce_sqlite_scalar.register(int)
+def _(value: int) -> int:
+    return value
+
+
+@_coerce_sqlite_scalar.register(float)
+def _(value: float) -> float:
+    return value
+
+
+@_coerce_sqlite_scalar.register(str)
+def _(value: str) -> str:
+    return value
+
+
+@_coerce_sqlite_scalar.register(bytes)
+def _(value: bytes) -> bytes:
+    return value
+
+
+@_coerce_sqlite_scalar.register(np.floating)
+def _(value: np.floating) -> float:
+    return float(value)
+
+
+@_coerce_sqlite_scalar.register(Integral)
+def _(value: Integral) -> int:
+    return int(value)
+
+
+@_coerce_sqlite_scalar.register(Real)
+def _(value: Real) -> float:
+    return float(value)
 
 @dataclass(frozen=True, slots=True)
 class CPASQLiteTableWriter:
@@ -500,23 +553,7 @@ class CPASQLiteTableWriter:
 
     @staticmethod
     def _sqlite_value(value: object) -> int | float | str | bytes | None:
-        # Native SQLite scalars already satisfy the transport contract. Numeric
-        # ABC admission is only needed for non-native scalar implementations.
-        if value is None or type(value) in (int, float, str, bytes):
-            return cast(int | float | str | bytes | None, value)
-        if isinstance(value, bool):
-            return int(value)
-        if isinstance(value, np.floating):
-            return float(value)
-        if isinstance(value, (str, bytes)):
-            return value
-        if isinstance(value, Integral):
-            return int(value)
-        if isinstance(value, Real):
-            return float(value)
-        raise TypeError(
-            f"CPA SQLite rows require scalar values, got {type(value).__name__}."
-        )
+        return _coerce_sqlite_scalar(value)
 
     @staticmethod
     def _quote_identifier(identifier: str) -> str:

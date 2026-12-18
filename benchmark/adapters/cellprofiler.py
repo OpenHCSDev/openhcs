@@ -1,10 +1,10 @@
 """Native CellProfiler tool adapter."""
 
 from __future__ import annotations
+from benchmark.contracts.values import BenchmarkProvenanceMap, BenchmarkProvenanceValue, coerce_benchmark_float, coerce_benchmark_int, coerce_benchmark_provenance_map, coerce_benchmark_str
 from collections.abc import Mapping, Sequence
-from typing import cast
 from benchmark.contracts.metric import MetricCollector
-from benchmark.contracts.values import BenchmarkMetricMap, BenchmarkParameterMap, BenchmarkParameterValue, BenchmarkProvenanceMap
+from benchmark.contracts.values import BenchmarkParameterValue, BenchmarkProvenanceMap
 
 import csv
 import hashlib
@@ -282,7 +282,7 @@ class CellProfilerRunRequest:
     ) -> "CellProfilerRunRequest":
         resolved_dataset_path = Path(dataset_path)
         timeout = pipeline_params.get("cellprofiler_timeout_seconds")
-        timeout_seconds = float(cast(float | int | str, timeout)) if timeout is not None else None
+        timeout_seconds = coerce_benchmark_float(timeout) if timeout is not None else None
         if timeout_seconds is not None and (
             not isfinite(timeout_seconds) or timeout_seconds <= 0
         ):
@@ -787,7 +787,7 @@ class NativeCellProfilerInputDomainStrategy(ABC, metaclass=AutoRegisterMeta):
             NativeCellProfilerProvenanceField.INPUT_DOMAIN_STRATEGY
         )
         try:
-            declared_strategy = NativeCellProfilerInputDomainStrategyKey(cast(str, declared))
+            declared_strategy = NativeCellProfilerInputDomainStrategyKey(coerce_benchmark_str(declared))
         except (TypeError, ValueError):
             return False
         return declared_strategy is self.strategy_key
@@ -1301,7 +1301,8 @@ class CellProfilerAdapter(ToolAdapter):
             )
         if source.reference_url is not None:
             provenance["cppipe_reference_url"] = source.reference_url
-        _write_native_reference_success_marker(native_output_root, provenance)
+        typed_provenance = coerce_benchmark_provenance_map(provenance)
+        _write_native_reference_success_marker(native_output_root, typed_provenance)
         return BenchmarkResult(
             tool_name=self.name,
             dataset_id=request.dataset_id,
@@ -1310,7 +1311,7 @@ class CellProfilerAdapter(ToolAdapter):
             output_path=native_output_root,
             success=True,
             error_message=None,
-            provenance=cast(BenchmarkProvenanceMap, provenance),
+            provenance=typed_provenance,
         )
 
     def _cellprofiler_executable(self) -> Path:
@@ -1528,7 +1529,7 @@ def native_cellprofiler_reference_matches_scope(
 def _optional_positive_int(value: object, parameter_name: str) -> int | None:
     if value is None:
         return None
-    resolved_value = int(cast(int | str, value))
+    resolved_value = coerce_benchmark_int(value)
     if resolved_value <= 0:
         raise ValueError(f"{parameter_name} must be positive.")
     return resolved_value
@@ -1656,7 +1657,7 @@ class NativeCellProfilerSemanticSnapshotReferenceCompletenessStrategy(
 
 def native_cellprofiler_reference_provenance(
     reference_output_dir: Path,
-) -> dict[str, object]:
+) -> dict[str, BenchmarkProvenanceValue]:
     """Load successful native-reference provenance, if present."""
     marker = Path(reference_output_dir) / NATIVE_CELLPROFILER_SUCCESS_MARKER
     if not marker.is_file():
@@ -1665,12 +1666,12 @@ def native_cellprofiler_reference_provenance(
     if payload.get("schema_version") != NATIVE_CELLPROFILER_REFERENCE_SCHEMA_VERSION:
         return {}
     provenance = payload.get("provenance")
-    return dict(provenance) if isinstance(provenance, dict) else {}
+    return coerce_benchmark_provenance_map(provenance) if isinstance(provenance, dict) else {}
 
 
 def _write_native_reference_success_marker(
     reference_output_dir: Path,
-    provenance: dict[str, object],
+    provenance: BenchmarkProvenanceMap,
 ) -> None:
     marker = reference_output_dir / NATIVE_CELLPROFILER_SUCCESS_MARKER
     marker.write_text(

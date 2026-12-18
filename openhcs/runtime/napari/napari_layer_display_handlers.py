@@ -1,12 +1,13 @@
+from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_mapping, coerce_sequence
 """Concrete Napari layer display handlers for image, points, and shapes payloads."""
 
-from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from math import ceil
-from typing import ClassVar, Sequence, cast
+from typing import ClassVar, Sequence
 
 from arraypipe.axes.axis_declarations import StackAxis
 from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
@@ -211,7 +212,7 @@ class NapariShapeLayerPayload:
         reserved_labels = {
             label_id
             for item in layer_items
-            for shape_dict in cast(Sequence[ShapePayloadMap], item.data)
+            for shape_dict in (coerce_mapping(entry) for entry in coerce_sequence(item.data))
             if (label_id := _declared_shape_label(shape_dict)) is not None
         }
         next_fallback_label = 1
@@ -678,14 +679,12 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
                     "face_color": VisualMetadataField.LABEL.value,
                 }
             )
-            self.layer = cast(
-                Shapes(
-                    chunk.data,
-                    name=self.request.pipeline.server.layer_route_state.route(
-                        self.request.presentation.route_key
-                    ).title(),
-                    **layer_kwargs,
-                ),
+            self.layer = Shapes(
+                chunk.data,
+                name=self.request.pipeline.server.layer_route_state.route(
+                    self.request.presentation.route_key
+                ).title(),
+                **layer_kwargs,
             )
         else:
             self.layer.add(

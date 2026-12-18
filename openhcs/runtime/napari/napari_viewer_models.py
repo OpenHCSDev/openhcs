@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from python_introspect import JsonValue
 from typing import TypeAlias, TypeVar
 
 import numpy as np
@@ -31,7 +32,8 @@ DEFAULT_IMAGE_DATA_TYPE = "image"
 
 
 NapariWireValue: TypeAlias = (
-    str | int | float | bool | np.ndarray | np.dtype | tuple | list | dict | None
+    JsonValue
+    |     str | int | float | bool | np.ndarray | np.dtype | tuple | list | dict | None
 )
 
 

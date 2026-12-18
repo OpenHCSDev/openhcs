@@ -7,10 +7,11 @@ Tests core concepts:
 3. to_object() reconstruction
 4. Type-based invalidation
 """
+from typing import TypeVar
+_ReconstructedT = TypeVar("_ReconstructedT")
 
-import dataclasses
 from dataclasses import dataclass, fields, is_dataclass
-from typing import Generic, TypeVar, cast, Dict, Optional, Set
+from typing import Generic, TypeVar, Dict, Optional, Set
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -156,29 +157,19 @@ class FlatObjectState(Generic[_FlatObjT]):
             return self._cached_object
 
         logger.info("Reconstructing object from flat parameters...")
-        reconstructed = cast(_FlatObjT, self._reconstruct_from_prefix(""))
+        reconstructed = self._reconstruct_typed(type(self.object_instance), "")
         self._cached_object = reconstructed
         return reconstructed
 
     def _reconstruct_from_prefix(self, prefix: str) -> object:
-        """Recursively reconstruct dataclass from flat parameters.
-
-        Args:
-            prefix: Current path prefix (e.g., 'partition_filter_config')
-
-        Returns:
-            Reconstructed dataclass instance
-        """
-        # Determine the type to reconstruct
         if not prefix:
-            # Root level - use object_instance type
-            obj_type = type(self.object_instance)
-        else:
-            # Nested level - look up type from _path_to_type
-            found_type = self._path_to_type.get(prefix)
-            if found_type is None:
-                raise ValueError(f"No type mapping for prefix: {prefix}")
-            obj_type = found_type
+            return self._reconstruct_typed(type(self.object_instance), "")
+        found_type = self._path_to_type.get(prefix)
+        if found_type is None:
+            raise ValueError(f"No type mapping for prefix: {prefix}")
+        return self._reconstruct_typed(found_type, prefix)
+
+    def _reconstruct_typed(self, obj_type: type[_ReconstructedT], prefix: str) -> _ReconstructedT:
 
         prefix_dot = f"{prefix}." if prefix else ""
 

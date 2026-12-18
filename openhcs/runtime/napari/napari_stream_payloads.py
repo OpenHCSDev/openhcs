@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import cast
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
@@ -49,6 +48,24 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariSlots,
 )
 
+
+
+def _coerce_layer_data(value: object) -> LayerData:
+    if isinstance(value, (np.ndarray, list, tuple)):
+        return value
+    raise TypeError(f"Expected Napari LayerData array/list/tuple, got {type(value).__name__}")
+
+
+def _coerce_optional_layer_data(value: object) -> LayerData | None:
+    if value is None:
+        return None
+    return _coerce_layer_data(value)
+
+
+def _coerce_napari_dtype(value: object) -> str | np.dtype:
+    if isinstance(value, (str, np.dtype)):
+        return value
+    raise TypeError(f"Expected Napari dtype str or np.dtype, got {type(value).__name__}")
 
 @dataclass(frozen=True, kw_only=True)
 class NapariStreamLayerContext(
@@ -197,12 +214,7 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
 
     @property
     def shapes(self) -> LayerData:
-        return cast(
-            LayerData,
-            PayloadMap(self.raw, "Napari shapes/points message").required(
-                ViewerWireField.SHAPES
-            ),
-        )
+        return _coerce_layer_data(PayloadMap(self.raw, "Napari shapes/points message").required(ViewerWireField.SHAPES))
 
     @property
     def image_shape(self) -> tuple[int, ...]:
@@ -220,12 +232,7 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
 
     @property
     def dtype(self) -> str | np.dtype:
-        return cast(
-            str | np.dtype,
-            PayloadMap(self.raw, "Napari image message").required(
-                ViewerWireField.DTYPE
-            ),
-        )
+        return _coerce_napari_dtype(PayloadMap(self.raw, "Napari image message").required(ViewerWireField.DTYPE))
 
     @property
     def shm_name(self) -> str | None:
@@ -237,13 +244,8 @@ class NapariImagePayload(ImageIdMixin, NapariStreamLayerContext):
         return str(shm_name)
 
     @property
-    def direct_data(self) -> LayerData:
-        return cast(
-            LayerData,
-            PayloadMap(self.raw, "Napari image message").optional(
-                ViewerWireField.DATA
-            ),
-        )
+    def direct_data(self) -> LayerData | None:
+        return _coerce_optional_layer_data(PayloadMap(self.raw, "Napari image message").optional(ViewerWireField.DATA))
 
     def for_payload_image_data(self) -> np.ndarray:
         """Handle payload presence for NapariPayloadDataLoader._image_data."""

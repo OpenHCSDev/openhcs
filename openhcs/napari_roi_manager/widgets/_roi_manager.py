@@ -27,11 +27,18 @@ from numpy.typing import NDArray
 from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 
 from dataclasses import dataclass, field
-from typing import cast
-from python_introspect import to_jsonable
+from python_introspect import dataclass_from_mapping, to_jsonable
 import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
 @dataclass(frozen=True)
+class _RoiJsonPayload:
+    data: list[object]
+    shape_type: list[str]
+    names: list[str] | None = None
+    features: dict[str, list[object]] | None = None
+
+
+@dataclass
 class RoiData:
     data: list[NDArray[np.number]] = field(default_factory=list)
     shape_type: list[ShapeType] = field(default_factory=list)
@@ -75,17 +82,14 @@ class RoiData:
     @classmethod
     def from_json_dict(cls, js: dict[str, object]) -> RoiData:
         """Create RoiData from a JSON serializable dictionary."""
-        data = [np.array(d) for d in cast(list[object], js["data"])]
-        shape_type = [ShapeType(value) for value in cast(list[str], js["shape_type"])]
-        names = cast(list[str] | None, js.get("names"))
-        features = js.get("features")
-        if features is not None and not isinstance(features, dict):
-            raise TypeError("ROI JSON features must be a column mapping")
+        decoded = dataclass_from_mapping(_RoiJsonPayload, js)
+        data = [np.array(d) for d in decoded.data]
+        shape_type = [ShapeType(value) for value in decoded.shape_type]
         return RoiData(
             data,
             shape_type=shape_type,
-            names=names,
-            features=features,
+            names=decoded.names,
+            features=decoded.features,
         )
 
 @dataclass

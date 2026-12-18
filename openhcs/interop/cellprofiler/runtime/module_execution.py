@@ -1,6 +1,8 @@
+from __future__ import annotations
+from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument, coerce_cp_function_output
+from openhcs.core.boundary_coercion import require_instance
 """Execution bridge from generated CellProfiler modules to OpenHCS runtime state."""
 
-from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
@@ -83,7 +85,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBi
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.measurements.measurement_image_alignment import SourceImageReference
-from typing import cast
 from arraypipe.measurements.measurement_table_joins import joined_measurement_source_provenance
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_source_name_for_specs,
@@ -1154,7 +1155,7 @@ class CellProfilerModuleExecutor:
             contract_execute_seconds += time.perf_counter() - contract_started_at
             split_rows_started_at = time.perf_counter()
             returned_values, matched_outputs = self._returned_output_values(
-                cast(RuntimeFunctionOutput, raw_output),
+                coerce_cp_function_output(raw_output),
                 cellprofiler_runtime,
             )
             measurement_output = next(
@@ -1186,11 +1187,11 @@ class CellProfilerModuleExecutor:
             )
             combined_tables.append(measurement_table)
             combined_rows.append(
-                cast(
-                    ColumnarRows,
+                require_instance(
                     MeasurementRowOwnership(
                         source_image_name=measurement_table.source_image_name
                     ).annotate_rows(measurement_table.rows),
+                    ColumnarRows,
                 )
             )
             split_rows_seconds += time.perf_counter() - split_rows_started_at
@@ -1375,12 +1376,11 @@ class CellProfilerModuleExecutor:
         current_runtime_payload = (
             current_image
             if runtime_projection is None
-            else cast(
-                RuntimeCallableArgument,
+            else coerce_cp_callable_argument(
                 runtime_projection.project_value(
                     current_image,
                     RuntimeSliceProjection,
-                ),
+                )
             )
         )
         if not image_inputs:
@@ -1393,12 +1393,11 @@ class CellProfilerModuleExecutor:
                 and current_image_payload.metadata.plane_axis
                 is runtime_projection.axis
             ):
-                current_image_payload = cast(
-                    RuntimeCallableArgument,
+                current_image_payload = coerce_cp_callable_argument(
                     runtime_projection.project_value(
                         current_image_payload,
                         RuntimeSliceProjection,
-                    ),
+                    )
                 )
             return CellProfilerImageRequest(
                 input_binding_request=binding_request,
@@ -1429,8 +1428,7 @@ class CellProfilerModuleExecutor:
             edge = input_binding.input_edge_for_spec(spec)
             scope = adapter.request.execution_scope
             if scope is not None and edge.for_edge_image_request(spec, adapter):
-                value = cast(
-                    RuntimeCallableArgument,
+                value = coerce_cp_callable_argument(
                     edge.resolve_unstored_payload(
                         scope,
                         current_runtime_payload,
@@ -1562,13 +1560,13 @@ class CellProfilerModuleExecutor:
             (),
         )
         if runtime_projection is not None:
-            runtime_kwargs = cast(
-                dict[str, RuntimeCallableArgument],
-                runtime_projection.project_kwargs(
+            runtime_kwargs = {
+                k: coerce_cp_callable_argument(v)
+                for k, v in runtime_projection.project_kwargs(
                     runtime_kwargs,
                     RuntimeSliceProjection,
-                ),
-            )
+                ).items()
+            }
         if profile_enabled:
             log_module_profile(
                 "cp_invocation_project_runtime_kwargs",

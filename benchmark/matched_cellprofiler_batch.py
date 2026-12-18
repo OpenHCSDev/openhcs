@@ -5,8 +5,8 @@ boundary, not an alternative pipeline engine or a paper speedup generator.
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import cast
+from benchmark.contracts.values import coerce_benchmark_int, coerce_benchmark_mapping, coerce_benchmark_sequence
+
 
 from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.config.pipeline_config import (
@@ -1516,15 +1516,15 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         )
         observed_domains = tuple(
             tuple(
-                (str(directory), int(count))
-                for directory, count in cast(
-                    Iterable[tuple[object, int | str]],
-                    observation["assignment_image_set_counts"],
+                (
+                    str( coerce_benchmark_sequence(raw_pair)[0] ),
+                    coerce_benchmark_int(coerce_benchmark_sequence(raw_pair)[1]),
+                )
+                for raw_pair in coerce_benchmark_sequence(
+                    coerce_benchmark_mapping(observation)["assignment_image_set_counts"]
                 )
             )
-            for observation in cast(
-                Iterable[Mapping[str, object]], native_report["observations"]
-            )
+            for observation in coerce_benchmark_sequence(native_report["observations"])
         )
         if (
             any(

@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import cast
 from collections.abc import Sequence
+from functools import singledispatch
 
 from typing import ClassVar, Optional, Tuple
 
@@ -127,6 +127,27 @@ def display_data_on_image(
     output = request.render_slice()
     return image.with_pixels(output,
         metadata=image.metadata.with_axis(ColourSampleAxisSpec(), -1),)
+
+
+
+@singledispatch
+def _coerce_bound_rgb_color(value: object) -> tuple[float, float, float]:
+    raise ValueError(f"Unsupported CellProfiler color literal: {value!r}")
+
+
+@_coerce_bound_rgb_color.register(str)
+def _(value: str) -> tuple[float, float, float]:
+    return coerce_rgb_color(value)
+
+
+@_coerce_bound_rgb_color.register(Sequence)
+def _(value: Sequence[object]) -> tuple[float, float, float]:
+    channels: list[float] = []
+    for item in value:
+        if not isinstance(item, (int, float, str)):
+            raise ValueError(f"Unsupported CellProfiler color channel: {item!r}")
+        channels.append(float(item))
+    return coerce_rgb_color(channels)
 
 
 class DisplayDataOnImageModule(
@@ -306,7 +327,7 @@ class DisplayDataOnImageModule(
                 )
         if "text_color" in kwargs:
 
-            kwargs["text_color"] = coerce_rgb_color(cast(str | Sequence[float], kwargs["text_color"]))
+            kwargs["text_color"] = _coerce_bound_rgb_color(kwargs["text_color"])
         if kwargs.get("colormap") == "Default":
             kwargs["colormap"] = "viridis"
         bound = BoundModuleSettings(

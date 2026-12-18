@@ -1,9 +1,9 @@
 """Concrete CellProfiler runtime output recorder strategies."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 import time
-from typing import cast
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -163,7 +163,7 @@ class ObjectLabelsArtifactInputBinding(CellProfilerArtifactInputBinding):
         return self.object_labels()
 
     def source_image_name(self) -> str | None:
-        return cast(ObjectLabelSet, self.object_labels()).source_image_name
+        return require_instance(self.object_labels(), ObjectLabelSet).source_image_name
 
 
 class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
@@ -176,7 +176,7 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
         self,
         value: RuntimeCallableArgument,
     ) -> str | None:
-        return cast(ObjectLabelSet, value).source_image_name
+        return require_instance(value, ObjectLabelSet).source_image_name
 
     def record(self, request: CellProfilerOutputRecordRequest) -> None:
         module_type = CellProfilerModule.require_callable_contract_owner(

@@ -1,6 +1,8 @@
+from __future__ import annotations
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 """Relationship backends for CellProfiler-compatible processing."""
 
-from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
@@ -751,7 +753,6 @@ from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.callable.processing_contracts import Pure2DContract
 
-from typing import cast
 from arraypipe.artifacts.payload_kinds import (
     ObjectLabelsArtifactType,
     ObjectLineageArtifactType,
@@ -917,11 +918,11 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             )
             if spec.ref() not in endpoint_refs
         )
-        relationship_inputs = cast(
-            tuple[tuple[ArtifactSpec, ObjectRelationshipDeclaration], ...],
-            callable_contract.artifact_inputs.relation_refs(
+        relationship_inputs = tuple(
+            (spec, require_instance(decl, ObjectRelationshipDeclaration))
+            for spec, decl in callable_contract.artifact_inputs.relation_refs(
                 ObjectRelationshipDeclaration
-            ),
+            )
         )
         resolved: list[
             tuple[ArtifactSpec, ArtifactSpec, ObjectRelationshipDeclaration]
@@ -956,12 +957,12 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
     ) -> DirectedObjectRelationshipPayload:
         """Compose child-to-main and main-to-step-parent declarations exactly."""
 
+        sup_type = supporting_relationship_spec.artifact_type
+        if not (isinstance(sup_type, type) and issubclass(sup_type, ObjectLineageArtifactType)):
+            raise TypeError(f"Expected ObjectLineageArtifactType subclass, got {sup_type!r}")
         supporting_value = self.request.adapter.get_relationship(
             supporting_relationship_spec.name,
-            artifact_type=cast(
-                type[ObjectLineageArtifactType],
-                supporting_relationship_spec.artifact_type,
-            ),
+            artifact_type=sup_type,
         )
         main_slices, main_slice_count = self.relationship_pairs_by_slice(main_payload)
         supporting_slices, supporting_slice_count = self.relationship_pairs_by_slice(
@@ -1116,7 +1117,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             **runtime_callable_defaults(func),
             **self.request.kwargs,
         }
-        return cast(RelateObjectsDistanceMethod, call_kwargs["calculate_distances"])
+        return require_instance(call_kwargs["calculate_distances"], RelateObjectsDistanceMethod)
 
     def distance_measurements_declared(self) -> bool:
         distance_method = self.distance_method()
@@ -1464,20 +1465,20 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         declared_tables: list[MeasurementTable] = []
         for spec in self.request.callable_contract.artifact_inputs.specs:
             declared_tables.extend(
-                cast(
-                    tuple[MeasurementTable, ...],
+                require_instance(tbl, MeasurementTable)
+                for tbl in coerce_sequence(
                     spec.artifact_type.declared_measurement_tables(
                         spec, self.request.adapter
-                    ),
+                    )
                 )
             )
         tables = ColumnarMeasurementTableSchema.tables_for_object(
             tuple(declared_tables), child_spec.name
         )
-        child_labels = cast(
-            ObjectLabelValue,
-            self.request.declared_artifact_value(child_spec),
-        )
+        raw_child_labels = self.request.declared_artifact_value(child_spec)
+        if not isinstance(raw_child_labels, (ObjectLabelSet, RuntimeSliceAlignedValues)):
+            raise TypeError(f"Expected ObjectLabelValue, got {type(raw_child_labels).__name__}")
+        child_labels: ObjectLabelValue = raw_child_labels
         core_rows = ObjectLocationMeasurementRows(
             child_labels,
             child_spec.name,

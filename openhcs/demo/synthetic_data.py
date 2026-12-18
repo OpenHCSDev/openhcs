@@ -28,7 +28,7 @@ Usage:
 """
 
 from pathlib import Path
-from typing import cast, Optional, Tuple, List, Dict
+from typing import Optional, Tuple, List, Dict
 
 from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.source.source_projection import SourcePlaneProjection
@@ -368,6 +368,17 @@ class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
         return generator.timepoint_dir
 
 
+
+from openhcs.core.boundary_coercion import coerce_float, coerce_int as _coerce_wavelength_cell_count, coerce_sequence
+
+
+def _coerce_wavelength_size_range(value: object) -> tuple[float, float]:
+    seq = coerce_sequence(value)
+    if len(seq) != 2:
+        raise ValueError(f"cell_size_range must have 2 elements, got {len(seq)}")
+    return (coerce_float(seq[0]), coerce_float(seq[1]))
+
+
 class SyntheticMicroscopyGenerator:
     """Generate synthetic microscopy images for testing."""
 
@@ -590,8 +601,8 @@ class SyntheticMicroscopyGenerator:
 
         # Generate cells for this well and wavelength if not already generated
         if key not in self.cell_params:
-            w_num_cells = int(cast(int | str, w_params.get("num_cells", self.num_cells)))
-            w_cell_size_range = cast(Tuple[float, float], w_params.get("cell_size_range", self.cell_size_range))
+            w_num_cells = _coerce_wavelength_cell_count(w_params.get("num_cells", self.num_cells))
+            w_cell_size_range = _coerce_wavelength_size_range(w_params.get("cell_size_range", self.cell_size_range))
 
             # Generate cells for this wavelength
             cells: list[tuple[int, int, float, float, float, int]] = []

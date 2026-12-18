@@ -1,9 +1,9 @@
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import cast
 
 import numpy as np
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
@@ -343,7 +343,7 @@ def _relationship_rows(
         artifact_batch,
         RelationshipsArtifactType,
     ):
-        relationship = cast(ObjectRelationship, record.data)
+        relationship = require_instance(record.data, ObjectRelationship)
         image_numbers_by_slice = image_numbers.for_source_slices(
             scope=record.key.scope,
             provenance=relationship.source_provenance,
@@ -1127,7 +1127,7 @@ def _partitioned_spreadsheet_export(
                     continue
                 declared_domains = set()
                 for record in records:
-                    relationship = cast(ObjectRelationship, record.data)
+                    relationship = require_instance(record.data, ObjectRelationship)
                     if not relationship.payload.source_ids:
                         continue
                     relationship_field_groups.append(

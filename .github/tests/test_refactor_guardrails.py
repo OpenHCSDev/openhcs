@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from scripts import check_refactor_r1 as policy
-from scripts.check_no_typing_any import BANNED_SYMBOL, scan_repository, scan_source
+from scripts.check_no_typing_any import BANNED_CAST_SYMBOL, BANNED_SYMBOL, scan_repository, scan_source
 from scripts.check_refactor_r1 import (
     R1EmptyReportScope,
     SourceRevision,
@@ -653,3 +653,16 @@ def test_typing_any_is_banned_repo_wide():
     )
     assert "scripts/check_no_typing_any.py" in pr_steps
     assert "scripts/check_no_typing_any.py" in rg_steps
+
+
+def test_typing_cast_is_banned_repo_wide():
+    assert scan_repository(REPO) == ()
+
+    bad_cast_import = f"from typing import {BANNED_CAST_SYMBOL}\nx = {BANNED_CAST_SYMBOL}(int, 1)\n"
+    assert len(scan_source(bad_cast_import, Path("openhcs/sample.py"))) == 2
+
+    bad_cast_attr = f"import typing\nx = typing.{BANNED_CAST_SYMBOL}(int, 1)\n"
+    assert len(scan_source(bad_cast_attr, Path("openhcs/sample.py"))) == 1
+
+    domain_cast_ok = "def f(mv, tf, x):\n    return mv.cast('B'), tf.cast(x, 'float32')\n"
+    assert scan_source(domain_cast_ok, Path("openhcs/sample.py")) == ()

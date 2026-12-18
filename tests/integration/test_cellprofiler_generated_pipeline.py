@@ -1,4 +1,6 @@
 from __future__ import annotations
+from arraypipe.object_labels.runtime_object_labels import ObjectLabelSet
+from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from arraypipe.artifacts.payload_kinds import (
@@ -28,7 +30,6 @@ from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
@@ -63,7 +64,6 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import cast
 
 import numpy as np
 import pytest
@@ -609,7 +609,7 @@ def test_cppipe_relationship_outputs_are_compiler_derived_over_zmq(
     )
     assert relationship_records
     assert measurement_records
-    relationship = cast(ObjectRelationship, relationship_records[0].data)
+    relationship = require_instance(relationship_records[0].data, ObjectRelationship)
     assert relationship.declaration.source.name == "Nuclei"
     assert relationship.declaration.target.name == "Cells"
     assert relationship.declaration.relationship_type == "Parent"
@@ -686,10 +686,7 @@ def test_percent_positive_cppipe_executes_measurement_consumers_over_zmq(
         )
     )
     assert calculate_math_records
-    calculate_math_table = cast(
-        MeasurementTable,
-        calculate_math_records[0].data,
-    )
+    calculate_math_table = require_instance(calculate_math_records[0].data, MeasurementTable)
     calculate_math_rows = tuple(
         measurement_row_mapping(row)
         for row in calculate_math_table.rows.iter_row_mappings()
@@ -835,7 +832,7 @@ def test_official_colocalization_preserves_relationships_and_configured_export(
                 record.key.scope.component,
                 record.key.scope.value_text,
                 object_label_dense_array(record.data).shape,
-                cast(ObjectLabelValue, record.data).plane_axis,
+                require_instance(record.data, ObjectLabelSet).plane_axis,
             )
             for record in records
         )
@@ -899,7 +896,7 @@ def test_official_colocalization_preserves_relationships_and_configured_export(
         ("Objects1", "ColocalizedRegion"),
     }
     relationships = tuple(
-        cast(ObjectRelationship, record.data) for record in relationship_records
+        require_instance(record.data, ObjectRelationship) for record in relationship_records
     )
     assert {
         (

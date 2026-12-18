@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from python_introspect import dataclass_from_mapping
 from dataclasses import dataclass, fields
 from enum import Enum
 from pathlib import Path
-from collections.abc import Callable
-from typing import Literal, cast
+from typing import Literal
 
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
@@ -116,8 +116,7 @@ class CellProfilerDatabaseExportSettings:
                 values[value_key] = value
             else:
                 values[value_key] = default
-        factory = cast(Callable[..., CellProfilerDatabaseExportSettings], cls)
-        return factory(**values)
+        return dataclass_from_mapping(cls, values)
 
     def __post_init__(self) -> None:
         if not self.sqlite_file:

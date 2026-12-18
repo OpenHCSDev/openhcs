@@ -26,7 +26,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 )
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
 from abc import ABC, abstractmethod
-from typing import ClassVar, Generic, Sequence, cast
+from typing import ClassVar, Generic, Sequence
 from arraypipe.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadField,
     ViewerPayloadRecord,
@@ -295,10 +295,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ViewerPayloadField.PATH.value: item.address.path,
             ViewerPayloadField.COMPONENTS.value: dict(components),
             "payload_type": type(data).__name__,
-            "source_voxel_spacing": cast(
-                NapariWireValue,
-                to_jsonable(item.image_metadata.source_voxel_spacing),
-            ),
+            "source_voxel_spacing": to_jsonable(item.image_metadata.source_voxel_spacing),
         }
         summary.update(
             item.image_metadata.source_spatial_domain.to_viewer_wire_mapping()

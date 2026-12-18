@@ -6,8 +6,7 @@ compiler/executor path. It is not a headless substitute for the demo.
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import IO, cast
+from typing import IO
 
 from arraypipe.agent.authoring_capabilities import DescribeConfigSchemaCapability
 from arraypipe.agent.viewer_capabilities import (
@@ -437,12 +436,11 @@ def command_json(
     return dict(payload)
 
 
-def _seq(value: object) -> tuple[object, ...]:
-    return tuple(cast(Iterable[object], value or ()))
-
-
-def _map(value: object) -> dict[str, object]:
-    return dict(cast(Mapping[str, object], value or {}))
+from openhcs.core.boundary_coercion import (
+    coerce_int as _require_rehearsal_int,
+    coerce_opt_mapping as _map,
+    coerce_opt_sequence as _seq,
+)
 
 
 def response_has_errors(payload: Mapping[str, object]) -> bool:
@@ -2927,7 +2925,7 @@ def plate_viewer_tab_targets(tree: Mapping[str, object]) -> tuple[str, int, int]
     if len(candidates) != 1:
         raise RehearsalFailure("Selected-plate viewer tab identity is ambiguous.")
     path_id = str(candidates[0]["path_id"])
-    image_index = int(cast(int, candidates[0]["current_index"]))
+    image_index = _require_rehearsal_int(candidates[0]["current_index"])
     return path_id, image_index, 1 - image_index
 
 

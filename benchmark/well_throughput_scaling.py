@@ -1,7 +1,8 @@
 """Well-level OpenHCS throughput scaling for converted cppipe pipelines."""
 
 from __future__ import annotations
-from typing import cast
+from benchmark.contracts.values import coerce_benchmark_float
+
 
 import csv
 import hashlib
@@ -3417,7 +3418,7 @@ def _write_worker_lane_csv(
         if phase is None:
             lanes.setdefault(slot_key, (slot_val, axis_count, started_at, completed_at))
             continue
-        timestamp = float(cast(float | int | str, event["timestamp"]))
+        timestamp = coerce_benchmark_float(event["timestamp"])
         next_count, next_start, next_end = phase.advance_bounds(
             axis_count, started_at, completed_at, timestamp
         )
@@ -3473,7 +3474,7 @@ def _write_step_timings_csv(
             str(event.get("axis_id", "")),
             str(event.get("step_name", "")),
         )
-        timestamp = float(cast(float | int | str, event["timestamp"]))
+        timestamp = coerce_benchmark_float(event["timestamp"])
         if phase == "step_started":
             started[key] = timestamp
             continue

@@ -1,8 +1,7 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
-from typing import cast
-from collections.abc import Iterable
+from functools import singledispatch
 
 import inspect
 from collections.abc import Callable, Mapping, Sequence
@@ -117,6 +116,22 @@ def _parse_overwrite_mode(
     if parsed is None:
         raise ValueError(f"Unsupported ExportToDatabase overwrite mode {value!r}.")
     return parsed
+
+
+
+@singledispatch
+def _require_cpa_image_channels(value: object) -> tuple[CPAImageChannelSpec, ...]:
+    raise TypeError(f"Expected sequence of CPAImageChannelSpec, got {type(value).__name__}")
+
+
+@_require_cpa_image_channels.register(Sequence)
+def _(value: Sequence[object]) -> tuple[CPAImageChannelSpec, ...]:
+    channels: list[CPAImageChannelSpec] = []
+    for item in value:
+        if not isinstance(item, CPAImageChannelSpec):
+            raise TypeError(f"Expected CPAImageChannelSpec, got {type(item).__name__}")
+        channels.append(item)
+    return tuple(channels)
 
 
 class ExportToDatabaseModule(ArtifactExportModule):
@@ -416,7 +431,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
                 source_binding_plan=artifact_batch.source_binding_plan,
             )
             if parameters["include_all_images"]
-            else tuple(cast(Iterable[CPAImageChannelSpec], parameters["image_channels"]))
+            else _require_cpa_image_channels(parameters["image_channels"])
         )
         projection = CellProfilerAnalystProjectionBuilder(
             source_binding_plan=artifact_batch.source_binding_plan,

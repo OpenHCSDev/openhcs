@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import cast
 
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.source.source_metadata import SourceMetadataScalar
 
 
-_NO_STATIC_DEFAULT = object()
+class _NoStaticDefault(Enum):
+    UNSET = "unset"
+
+
+_NO_STATIC_DEFAULT = _NoStaticDefault.UNSET
 
 
 class CellProfilerSourceMetadataField(Enum):
@@ -43,7 +46,7 @@ class CellProfilerSourceMetadataField(Enum):
         """Return defaults independent of an individual source image."""
 
         return {
-            field.field_name: cast(SourceMetadataScalar, field._static_default)
+            field.field_name: field._static_default
             for field in cls
             if field._static_default is not _NO_STATIC_DEFAULT
         }
