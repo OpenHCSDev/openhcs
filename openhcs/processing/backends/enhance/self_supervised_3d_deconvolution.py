@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Tuple
 
 from arraypipe.memory import torch as torch_func
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 
 from openhcs.processing.backends.enhance.deconvolution import (
     DeconvolutionBlurMode,

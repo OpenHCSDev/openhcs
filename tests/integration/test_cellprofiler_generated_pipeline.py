@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -9,27 +9,27 @@ from arraypipe.artifacts.payload_kinds import (
     RelationshipsArtifactType,
     SpatialGridArtifactType,
 )
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_bindings_config import source_bindings_defaults_to_base
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     LazyVFSConfig,
     MaterializeToDisk,
     PipelineConfig,
-    source_bindings_defaults_to_base,
 )
 from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
 from arraypipe.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.object_labels.runtime_relationships import ObjectRelationship
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
@@ -42,20 +42,20 @@ from arraypipe.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
 )
-from arraypipe.source.source_bindings import (
+from arraypipe.dataset_sources.source_bindings import (
     FromPipelineStart,
     NamedSourceBinding,
 )
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 
 import ast

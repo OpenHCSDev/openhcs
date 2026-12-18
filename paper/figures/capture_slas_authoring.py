@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client import McpDevClient
 
 
 def main():

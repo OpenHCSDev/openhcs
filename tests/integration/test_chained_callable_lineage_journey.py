@@ -1,22 +1,20 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
+from arraypipe.agent.context import AgentProgressQueue
 from arraypipe.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
 from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
-from arraypipe.callable.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
-from arraypipe.callable.function_patterns import MainFlowInputProjection
+from arraypipe.array_callable.custom_functions.manager import register_custom_function
+from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.function_patterns import MainFlowInputProjection
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
-    LazySourceBindingsConfig,
     LazyStepMaterializationConfig,
     PipelineConfig,
 )
@@ -26,13 +24,13 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.types import ProgressExecutionContext
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
@@ -43,7 +41,7 @@ from inspect import unwrap
 import numpy as np
 import pytest
 import tifffile
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from polystore.roi import load_rois_from_zip
 

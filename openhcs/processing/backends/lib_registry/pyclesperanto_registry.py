@@ -13,12 +13,12 @@ from collections.abc import Callable
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.callable_declaration_values import POSITIONAL_PARAMETER_KINDS
-from arraypipe.callable.unified_registry import LibraryRegistryBase
+from arraypipe.array_callable.callable_declaration_values import POSITIONAL_PARAMETER_KINDS
+from arraypipe.array_callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
-from arraypipe.callable.unified_registry import ImportedLibraryRegistry
-from arraypipe.callable.runtime_testing_registry import RuntimeTestingRegistryBase
+from arraypipe.array_callable.unified_registry import ImportedLibraryRegistry
+from arraypipe.array_callable.runtime_testing_registry import RuntimeTestingRegistryBase
 
 
 

@@ -13,14 +13,14 @@ from typing import (
     get_type_hints,
 )
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -31,7 +31,7 @@ from arraypipe.pipeline.annotation_checks import (
 )
 
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DeclaredObjectsInputOutputBindingsMixin,

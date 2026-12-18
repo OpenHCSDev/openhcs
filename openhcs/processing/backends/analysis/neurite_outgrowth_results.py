@@ -6,9 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 import numpy as np
-from arraypipe.source.source_voxel_spacing import (
-    SourceVoxelSpacingUnit,
-)
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacingUnit
 
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NeuriteDiagnosticPlanes
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult

@@ -5,15 +5,15 @@ from __future__ import annotations
 import logging
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import (
@@ -23,8 +23,8 @@ from arraypipe.payload.aligned_image_execution_modes import (
 )
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.callable.function_contracts import runtime_bound_parameters
+from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule

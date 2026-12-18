@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import ColourAxis
-from arraypipe.callable.callable_decorators import requires_payload_axis
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.callable_decorators import requires_payload_axis
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack

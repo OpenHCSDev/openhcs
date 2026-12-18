@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, fields, make_dataclass, replace
 from types import MappingProxyType
 from typing import ClassVar, cast
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
@@ -24,10 +24,10 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureRelation,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import resolved_callable_parameter
-from arraypipe.steps.function_runtime import (
+from arraypipe.callable.function_contracts import resolved_callable_parameter
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

@@ -6,9 +6,9 @@ from typing import Tuple
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.memory import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
@@ -16,8 +16,8 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.pipeline.function_contracts import (
-    composed_image_payload,
+from arraypipe.payload.aligned_image_payload import composed_image_payload
+from arraypipe.callable.function_contracts import (
     required_axis_roles,
     runtime_bound_parameters,
 )

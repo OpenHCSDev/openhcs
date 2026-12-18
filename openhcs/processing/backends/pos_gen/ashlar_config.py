@@ -12,7 +12,7 @@ from typing import List, Tuple
 
 import numpy as np
 
-from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.callable.function_contracts import artifact_inputs, artifact_outputs
 
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,

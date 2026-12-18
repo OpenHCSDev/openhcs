@@ -7,19 +7,19 @@ from dataclasses import replace
 from enum import Enum
 from pathlib import Path
 
-from arraypipe.config.pipeline_config import SourceBindingsConfig
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.source.imported_metadata_table import (
+from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
+from arraypipe.util.field_spec import FieldSpec
+from arraypipe.dataset_sources.imported_metadata_table import (
     ImportedMetadataJoin,
     ImportedMetadataTable,
 )
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_matchers import (
     FromFileName,
     FromFolderName,
     PathIsImage,
     SourceFileName,
 )
-from arraypipe.source.source_metadata_filters import (
+from arraypipe.dataset_sources.source_metadata_filters import (
     MetadataExtractionRule,
     MetadataSource,
     SourceFilterClause,

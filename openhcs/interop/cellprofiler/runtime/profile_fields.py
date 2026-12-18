@@ -10,7 +10,7 @@ from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_profile import RuntimeProfileFieldValue
 
 from arraybridge import ArrayGeometry
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 

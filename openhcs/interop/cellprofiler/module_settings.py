@@ -14,7 +14,7 @@ from typing import (
     get_type_hints,
 )
 
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from metaclass_registry.own_declarations import OwnDeclarations
 
 from openhcs.interop.cellprofiler.module_setting_coverage import (

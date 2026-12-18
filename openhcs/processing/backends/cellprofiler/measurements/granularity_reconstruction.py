@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from skimage import morphology
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 
 from arraybridge.types import MemoryType
@@ -23,7 +23,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumpyDefaultBackend,
     OpenCVNumpyBackend,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

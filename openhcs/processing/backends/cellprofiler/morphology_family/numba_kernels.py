@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES
 
 from openhcs.processing.backends.cellprofiler.morphology_family import morphology_label_filters_numba as morphology_label_filters_numba
 from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import (
@@ -28,7 +28,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.numba_binary_mor
     _hole_fill_flags_below_size_numba,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

@@ -8,11 +8,12 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from pathlib import Path
 
-from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
+from arraypipe.source.image_metadata_interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.source import DiskOnlyDatasetSource, FormatSpecificSource
-from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
+from arraypipe.source.workspace_metadata import WorkspaceMetadataHandler
 from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
-from arraypipe.io.virtual_workspace_metadata_schema import FIELDS, get_metadata_path
+from arraypipe.dataset_sources.workspace_metadata_config import get_metadata_path
+from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
 from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
 from polystore.virtual_workspace import SourcePixelRef

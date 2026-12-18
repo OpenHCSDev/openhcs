@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectArtifactMemberSubjectRelation,
     ObjectMeasurementSubjectRelation,

@@ -4,16 +4,16 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
     SpatialGraphArtifactType,
 )
-from arraypipe.artifacts.payload_relations import ObjectArtifactMemberSubjectRelation
+from arraypipe.array_artifacts.payload_relations import ObjectArtifactMemberSubjectRelation
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import (
     ImageFileOptions,

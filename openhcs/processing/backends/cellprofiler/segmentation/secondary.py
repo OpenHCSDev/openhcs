@@ -14,7 +14,7 @@ from python_introspect import set_signature_analysis_target
 
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )

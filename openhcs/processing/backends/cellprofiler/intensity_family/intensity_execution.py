@@ -8,9 +8,9 @@ from typing import ClassVar, TypeAlias
 
 import numpy as np
 from arraypipe.axes.alias_property import AliasProperty
-from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
-from arraypipe.callable.processing_contracts import FlexibleContract
-from arraypipe.callable.runtime_batch_contracts import (
+from arraypipe.array_callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.array_callable.processing_contracts import FlexibleContract
+from arraypipe.orchestrator.dataset_step_execution import (
     RuntimeBatchInvocationRequest,
     SliceIndexRuntimeParameter,
 )
@@ -21,12 +21,12 @@ from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import dense_object_label_measurement_row_domain
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )

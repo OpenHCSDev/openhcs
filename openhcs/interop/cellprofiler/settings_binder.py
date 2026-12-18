@@ -18,9 +18,9 @@ from arraypipe.artifacts.plans import (
 )
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.source.source_location_schemes import resolve_source_file
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.dataset_sources.source_location_schemes import resolve_source_file
 from arraypipe.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 
 from arraypipe.artifacts.relations import ArtifactSidecarSourceRelation

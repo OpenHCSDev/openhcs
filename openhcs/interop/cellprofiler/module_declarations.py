@@ -17,11 +17,11 @@ from typing import (
 )
 
 from arraypipe.axes.axis_declarations import AxisRole
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.callable.callable_declarations import CallableImportIdentity
 from arraypipe.callable.catalog_declarations import FunctionCatalogDeclaration
-from arraypipe.callable.function_pattern_syntax import NormalizedFunctionItem
-from arraypipe.config.pipeline_config import SourceBindingsConfig
+from arraypipe.array_callable.function_pattern_syntax import NormalizedFunctionItem
+from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
@@ -32,8 +32,8 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.invocation_artifacts import ArtifactInputPlan
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.artifacts.plans import ArtifactSpecRef
@@ -59,7 +59,7 @@ from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
@@ -68,18 +68,16 @@ from arraypipe.artifacts.relations import (
     ArtifactSpecRelation,
     SourceStackLineageSourceRelation,
 )
-from arraypipe.callable.callable_contract import CallableProjection
-from arraypipe.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-)
+from arraypipe.array_callable.callable_contract import CallableProjection
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.interop.cellprofiler.setting_names import setting_names
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
-from arraypipe.pipeline.artifact_planning import ArtifactGraph
-from arraypipe.pipeline.artifact_declarations import ArtifactProducer
+from arraypipe.array_pipeline.artifact_planning import ArtifactGraph
+from arraypipe.array_pipeline.artifact_declarations import ArtifactProducer
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
-from arraypipe.callable.function_pattern_syntax import DEFAULT_GROUP_KEY
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.pipeline.artifact_planning import artifact_producers_for_outputs
+from arraypipe.array_callable.function_pattern_syntax import DEFAULT_GROUP_KEY
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_pipeline.artifact_planning import artifact_producers_for_outputs
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.setting_names import split_symbol_names
 

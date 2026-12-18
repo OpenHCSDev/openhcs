@@ -6,13 +6,13 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from metaclass_registry.strategies import enum_member_with_payload
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation

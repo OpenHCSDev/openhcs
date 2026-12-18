@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_plane_projection import as_runtime_value

@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from scipy.ndimage import distance_transform_edt
 from scipy.ndimage import label
 

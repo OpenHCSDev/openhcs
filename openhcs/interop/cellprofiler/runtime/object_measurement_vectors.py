@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import time
 
 import numpy as np
-from arraypipe.artifact_store.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
-from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
+from arraypipe.measurements.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
+from arraypipe.measurements.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_feature_queries import (
     ColumnarMeasurementTableSchema,
@@ -20,7 +20,7 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
@@ -30,14 +30,14 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerSliceAlignedValues
 from typing import cast
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.measurements.measurement_feature_queries import (
     MeasurementFeatureQuery,
     RuntimeObjectLabelMeasurementQuery,
     RuntimeObjectSliceMeasurementQuery,
 )
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )

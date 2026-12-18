@@ -4,21 +4,21 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
     ObjectLineageArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.steps.function_runtime import RuntimeFunctionOutput
+from arraypipe.array_steps.function_runtime import RuntimeFunctionOutput
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

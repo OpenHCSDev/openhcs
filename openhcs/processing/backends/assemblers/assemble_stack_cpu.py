@@ -4,9 +4,9 @@ from __future__ import annotations
 from typing import List, Tuple, Union
 
 import numpy as np  # type: ignore
-from arraypipe.callable.processing_contracts import VolumetricToSliceContract
+from arraypipe.array_callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
+from arraypipe.callable.function_contracts import artifact_inputs
 from scipy.ndimage import affine_transform  # type: ignore
 
 from openhcs.processing.backends.assemblers.blending import (

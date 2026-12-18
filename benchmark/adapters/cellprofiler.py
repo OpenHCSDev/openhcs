@@ -22,14 +22,14 @@ from typing import ClassVar, Mapping
 from urllib.parse import quote
 
 from arraypipe.config.partition_filter import PartitionFilterProcessor
-from arraypipe.config.pipeline_config import (
-    GlobalPipelineConfig,
+from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
-from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
-from arraypipe.source.imported_metadata_table import ImportedMetadataTable
+from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
+from arraypipe.dataset_sources.imported_metadata_table import ImportedMetadataTable
 from arraypipe.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,

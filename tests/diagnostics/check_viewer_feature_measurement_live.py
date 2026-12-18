@@ -29,7 +29,7 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
     from polystore.virtual_workspace import SourcePixelRef
     from arraypipe.payload.image_file_serialization import ImageFileFormat
     from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-    from arraypipe.source.source_voxel_spacing import (
+    from arraypipe.dataset_sources.source_voxel_spacing import (
         SourceVoxelSpacing,
         SourceVoxelSpacingUnit,
     )
@@ -38,9 +38,9 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         PlaneAddress,
         SourcePlaneProjection,
     )
-    from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+    from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
     from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
-    from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+    from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
 
     root.mkdir()
     gradient = (10 * np.arange(64)[:, None] + np.arange(64)[None, :]).astype(np.uint16)
@@ -195,7 +195,7 @@ def main() -> None:
         raise SystemExit(
             "Exact source dependency checkout not established; no MCP startup."
         )
-    from arraypipe.mcp.dev_client_runner import McpDevClient
+    from arraypipe.mcp.dev_client import McpDevClient
     from arraypipe.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
     from arraypipe.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
     from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG

@@ -37,7 +37,7 @@ from arraypipe.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
@@ -48,8 +48,8 @@ from arraypipe.payload.runtime_tabular_values import (
     measurement_row_mapping,
 )
 from arraypipe.source.source_image_provenance import SourceImageProvenance
-from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
-from arraypipe.source.source_plane_alignment import (
+from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.array_artifacts.payload_kinds import (
     SourcePlaneIdentitySequence,
     SourcePlaneIdentitySequenceAlignment,
 )

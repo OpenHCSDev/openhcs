@@ -13,38 +13,36 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arraypipe.config.pipeline_config import (
-    LazySourceBindingsConfig,
-    PipelineConfig,
-    SourceBindingsConfig,
-)
+from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
+from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.source.imported_metadata_table import (
+from arraypipe.dataset_sources.imported_metadata_table import (
     ImportedMetadataJoin,
     ImportedMetadataTable,
 )
-from arraypipe.source.source_binding_plans import (
+from arraypipe.dataset_sources.source_binding_plans import (
     PairByMetadata,
     PairByOrder,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
 )
-from arraypipe.source.source_bindings import (
+from arraypipe.dataset_sources.source_bindings import (
     ComponentSelector,
     FromPipelineStart,
     NamedSourceBinding,
     SourceSelector,
 )
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_matchers import (
     FromFileName,
     PathIsImage,
     SourceFileName,
 )
-from arraypipe.source.source_metadata_filters import (
+from arraypipe.dataset_sources.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
 )
-from arraypipe.source.source_selectors import MetadataSelector
+from arraypipe.dataset_sources.source_selectors import MetadataSelector
 from python_introspect import to_jsonable
 
 from benchmark.contracts.dataset import DatasetSpec
@@ -418,7 +416,7 @@ class ValidationCorpusPreparer:
     def _write_source_bindings(path: Path, config: SourceBindingsConfig) -> None:
         from pycodify import Assignment, generate_python_source
 
-        import arraypipe.io.pycodify_formatters  # noqa: F401
+        import arraypipe.array_callable.pycodify_formatters  # noqa: F401
 
         path.write_text(
             generate_python_source(
@@ -438,7 +436,7 @@ class ValidationCorpusPreparer:
 
         from pycodify import Assignment, BlankLine, CodeBlock, generate_python_source
 
-        import arraypipe.io.pycodify_formatters  # noqa: F401
+        import arraypipe.array_callable.pycodify_formatters  # noqa: F401
 
         lazy_config = LazySourceBindingsConfig(
             metadata_rules=config.metadata_rules,

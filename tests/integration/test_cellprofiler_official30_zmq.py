@@ -19,7 +19,7 @@ from arraypipe.agent.dto.viewer import ViewerWindowStateRequest
 from arraypipe.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from arraypipe.agent.services.viewer_window_service import ViewerWindowService
 from arraypipe.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
-from arraypipe.artifact_store.runtime_execution_validation import (
+from arraypipe.materialization.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
 )
@@ -35,7 +35,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerRuntimeEndpoint,
 )
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
-from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime import DataControlPortPairAuthority, TransportMode

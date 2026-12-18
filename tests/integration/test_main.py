@@ -9,7 +9,7 @@ Refactored using Systematic Code Refactoring Framework:
 """
 
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -33,7 +33,7 @@ from arraypipe.dataset_sources.source import DatasetSourceChoice
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
-from arraypipe.steps.function_step import FunctionStep as Step
+from arraypipe.array_steps.function_step import FunctionStep as Step
 
 
 import json

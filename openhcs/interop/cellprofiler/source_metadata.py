@@ -5,8 +5,8 @@ from __future__ import annotations
 from enum import Enum
 from typing import cast
 
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.source.source_metadata import SourceMetadataScalar
+from arraypipe.util.field_spec import FieldSpec
+from arraypipe.dataset_sources.source_metadata import SourceMetadataScalar
 
 
 _NO_STATIC_DEFAULT = object()

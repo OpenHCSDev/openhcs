@@ -6,14 +6,14 @@ import ast
 from collections.abc import Sequence
 from pathlib import Path
 
-from arraypipe.callable.compiled_function_pattern import compile_function_pattern
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
-from arraypipe.payload.vfs_protocol import FileManagerLike
-from arraypipe.pipeline.compilation_session import (
+from arraypipe.array_callable.compiled_function_pattern import compile_function_pattern
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.util.vfs_protocol import FileManagerLike
+from arraypipe.array_pipeline.compilation_session import (
     CompilationDatasetScope,
     CompilationPathResolver,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from openhcs.processing.backends.cellprofiler.image_processing.imagej_macro import run_imagej_macro
 from tests.artifact_graphs import admitted_graph

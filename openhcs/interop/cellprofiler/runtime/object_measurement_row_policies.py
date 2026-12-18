@@ -5,7 +5,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_row_values import (
     measurement_row_object_name,
@@ -18,12 +18,12 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScalarLiteral,
     MeasurementTable,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

@@ -4,7 +4,7 @@ from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 import skimage.measure
 from skimage.measure._regionprops_utils import EULER_COEFS3D_26
@@ -24,7 +24,7 @@ from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import 
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_aquicksort_indices
 
 import scipy.ndimage
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_ordered_label_maximum_indices

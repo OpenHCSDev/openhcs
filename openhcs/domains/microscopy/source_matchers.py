@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from arraypipe.source.source_matchers import PathMatchType
+from arraypipe.dataset_sources.source_matchers import PathMatchType
 
 
 class PathIsTif(PathMatchType):

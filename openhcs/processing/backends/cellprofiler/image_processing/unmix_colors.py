@@ -6,7 +6,7 @@ from enum import Enum
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack

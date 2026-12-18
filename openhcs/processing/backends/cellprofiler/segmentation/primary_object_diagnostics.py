@@ -12,7 +12,7 @@ from dataclasses import dataclass, fields as dataclass_fields
 from typing import Tuple, get_type_hints
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming

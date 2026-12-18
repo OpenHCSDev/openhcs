@@ -44,7 +44,7 @@ from arraypipe.authoring.ui_identities import (
 from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from arraypipe.qt.ui_tab_identities import DualEditorTab
+from arraypipe.qt.windows.dual_editor_tabs import DualEditorTab
 from openhcs.pyqt_gui.widgets.plate_manager import PlateViewerTab
 
 

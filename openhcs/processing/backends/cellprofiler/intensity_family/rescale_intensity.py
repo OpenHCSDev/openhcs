@@ -7,11 +7,11 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.processing_contracts import Pure2DContract, Pure3DContract
 from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_image_values import ImagePayload

@@ -8,16 +8,16 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.payload.vfs_protocol import DatasetInputFile
-from arraypipe.util.numba_runtime import njit
+from arraypipe.util.vfs_protocol import DatasetInputFile
+from arraypipe.payload.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy

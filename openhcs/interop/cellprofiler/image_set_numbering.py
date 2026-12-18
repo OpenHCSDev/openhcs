@@ -21,7 +21,7 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_image_provenance import SourceImageProvenance
-from arraypipe.source.source_matching import (
+from arraypipe.dataset_sources.source_matching import (
     SourceImageSetIdentity,
     SourceImageSetIdentityPolicy,
 )

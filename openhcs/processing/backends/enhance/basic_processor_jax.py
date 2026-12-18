@@ -7,17 +7,17 @@ from arraypipe.artifacts.main_flow_specs import (
     MainFlowPlaneProjectionOutputSpec,
     MainFlowStackOutputSpec,
 )
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
 from arraypipe.axes.axis_declarations import ColourAxis
-from arraypipe.callable.processing_contracts import Pure3DContract
-from arraypipe.config.pipeline_config import DtypeConfig
+from arraypipe.array_callable.processing_contracts import Pure3DContract
+from arraypipe.array_steps.function_step import DtypeConfig
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import ImageFileOptions, NameByArtifactName
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     allowed_group_by_roles,
     artifact_outputs,
     required_axis_roles,

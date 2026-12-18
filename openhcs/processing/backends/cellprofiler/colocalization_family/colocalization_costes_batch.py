@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 
 import numpy as np
-from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
+from arraypipe.orchestrator.dataset_step_execution import RuntimeBatchInvocationRequest
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype

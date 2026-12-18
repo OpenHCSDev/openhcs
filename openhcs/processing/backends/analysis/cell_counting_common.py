@@ -20,7 +20,7 @@ from typing import Callable, ClassVar, Self
 import numpy as np
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, JsonOptions
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 
 
 

@@ -11,14 +11,14 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import cast
 
-from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.array_artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.authoring.ui_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 from arraypipe.runtime.viewer.viewer_control_protocol import (
     ViewerControlField,
@@ -26,7 +26,7 @@ from arraypipe.runtime.viewer.viewer_control_protocol import (
 )
 from arraypipe.runtime.viewer.viewer_protocol import ViewerLayerField
 from arraypipe.session.code_document import DatasetManagerCodeDocumentAuthority
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from arraypipe.authoring.session.operations.datasets import ShowLiveResults
 
@@ -51,7 +51,7 @@ from polystore.streaming.identity import StreamProducerIdentity, StreamProducerO
 from zmqruntime import TransportMode
 
 from arraypipe.agent.dto.ui_bridge import UiSelectedDatasetWorkflowKind
-from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client import McpDevClient
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from zmqruntime.viewer_protocol import ViewerTransportEndpoint
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG

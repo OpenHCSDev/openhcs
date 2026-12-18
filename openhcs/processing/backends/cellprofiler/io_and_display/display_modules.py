@@ -8,7 +8,7 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from arraypipe.dataset_sources.plane_stores import SourcePlaneStoreAdapter
+from arraypipe.source.source_binding_workspace import SourcePlaneStoreAdapter
 
 from openhcs.microscopes.bioformats import BioFormatsHandler
 from polystore.base import ensure_storage_registry, storage_registry

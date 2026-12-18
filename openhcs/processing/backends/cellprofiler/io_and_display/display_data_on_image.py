@@ -5,21 +5,21 @@ from collections.abc import Sequence
 from typing import ClassVar, Optional, Tuple
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule

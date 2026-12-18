@@ -9,15 +9,15 @@ from dataclasses import asdict, dataclass, replace
 from enum import Enum
 from typing import Annotated, ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_syntax import NormalizedFunctionItem
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_syntax import NormalizedFunctionItem
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
@@ -25,8 +25,8 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import (
     MeasurementSparseColumnarRows,
 )
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.steps.function_runtime import (
+from arraypipe.util.field_spec import FieldSpec
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

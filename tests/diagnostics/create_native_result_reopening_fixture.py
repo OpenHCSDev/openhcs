@@ -11,8 +11,8 @@ from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.core import materialize
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.source.source_spatial_domain import SourceSpatialDomain
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.roi import ROI, PointShape, load_rois_from_zip

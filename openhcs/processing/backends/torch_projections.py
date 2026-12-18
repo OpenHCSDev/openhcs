@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar, Self
 
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 
 
 @dataclass(frozen=True, kw_only=True)

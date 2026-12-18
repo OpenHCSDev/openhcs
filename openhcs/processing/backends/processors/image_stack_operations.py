@@ -196,9 +196,9 @@ class XpNamespace:
 
 
 ArrayT = TypeVar("ArrayT", np.ndarray, BackendArray)
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.pipeline.function_contracts import artifact_inputs
+from arraypipe.callable.function_contracts import artifact_inputs
 
 from openhcs.processing.backends.processors.method_axes import (
     SpatialBinMethod,

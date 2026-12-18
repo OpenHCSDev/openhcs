@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from typing import Mapping, cast
 
 import numpy as np
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
@@ -19,9 +19,9 @@ from arraypipe.source.source_candidate import (
     SourceDatasetIdentity,
     SourcePlaneStoreIdentity,
 )
-from arraypipe.source.source_matching import with_source_component_metadata
+from arraypipe.dataset_sources.source_matching import with_source_component_metadata
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from polystore.virtual_workspace import SourcePixelRef
 
 from polystore.constants import Backend

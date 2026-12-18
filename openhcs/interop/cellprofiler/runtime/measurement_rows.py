@@ -14,12 +14,12 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementS
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 
 

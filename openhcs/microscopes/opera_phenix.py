@@ -14,7 +14,7 @@ from arraypipe.dataset_sources.source import ImagesRootDatasetSource
 
 from polystore.constants import Backend
 from typing import Union
-from arraypipe.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
+from arraypipe.source.image_metadata_interfaces import DiskImageFileListingMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore.filemanager import FileManager
 from openhcs.domains.microscopy.axes import Microscopy

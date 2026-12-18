@@ -27,16 +27,16 @@ from arraypipe.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
+from arraypipe.array_steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from zmqruntime.viewer_protocol import ViewerWireValue
-from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_source_metadata import ROIFractionalZ
 from arraypipe.payload.roi_source_metadata import ROIArchiveSourceMetadata
 from collections.abc import Mapping, Sequence
 from math import isfinite
 import numpy as np
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
-from arraypipe.measurements.runtime_spatial_graph_elements import SpatialGraphNode
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraphNode
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from polystore.roi import PointShape, PolylineShape, ROI
 import logging
@@ -58,8 +58,8 @@ from arraypipe.materialization.input_projections import (
 )
 from arraypipe.materialization.source_stems import SourceStemAuthority
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
-from arraypipe.source.source_path_identity import source_path_identity
-from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.util.source_path_identity import source_path_identity
+from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
 
 logger = logging.getLogger(__name__)
 

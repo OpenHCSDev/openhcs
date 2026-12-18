@@ -3,11 +3,11 @@
 from __future__ import annotations
 from typing import cast
 
-from arraypipe.artifacts.payload_kinds import DatabaseExportableInputArtifactKind
+from arraypipe.array_artifacts.payload_kinds import DatabaseExportableInputArtifactKind
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.materialization.constants import WriteMode
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import FileBundleOptions

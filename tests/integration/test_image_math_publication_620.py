@@ -12,9 +12,9 @@ from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSource
 from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.types import ProgressExecutionContext
-from arraypipe.source.source_matchers import FromFileName
-from arraypipe.source.source_metadata_filters import MetadataExtractionRule
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_matchers import FromFileName
+from arraypipe.dataset_sources.source_metadata_filters import MetadataExtractionRule
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 
 from dataclasses import replace
 from hashlib import sha256
@@ -27,8 +27,8 @@ from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceP
 from skimage.color import rgb2gray
 import tifffile
 
+from arraypipe.agent.context import AgentProgressQueue
 from arraypipe.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )

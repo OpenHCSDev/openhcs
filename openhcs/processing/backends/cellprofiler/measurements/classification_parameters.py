@@ -3,8 +3,8 @@ from __future__ import annotations
 from abc import abstractmethod
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding

@@ -19,7 +19,7 @@ from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.execution.session_events import InitializationFailed
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.session.session_policies import CallerThread
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 
 from openhcs.application.zmq_config import OpenHCSZMQConfig

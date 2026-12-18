@@ -6,16 +6,15 @@ from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Union
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
-from arraypipe.config.pipeline_config import (
+from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
-from arraypipe.dataset_sources.interfaces import (
-    GetPixelSizeMetadataHandler,
-    MetadataHandler,
-)
+from arraypipe.source.image_metadata_interfaces import GetPixelSizeMetadataHandler
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
@@ -23,13 +22,11 @@ from arraypipe.dataset_sources.source import (
     BroadStoreSource,
     ProjectsDeclaredSourceBindingsDatasetSource,
 )
-from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
-from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
+from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
+from arraypipe.source.workspace_metadata import WorkspaceMetadataHandler
 from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
-from arraypipe.io.virtual_workspace_metadata_schema import (
-    FIELDS,
-    get_metadata_path,
-)
+from arraypipe.dataset_sources.workspace_metadata_config import get_metadata_path
+from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
 from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.bioformats_storage import BioFormatsStorageBackend
@@ -52,6 +49,12 @@ class BioFormatsFilenameParser(SourceSchemaFilenameParser):
 
 class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
     """Metadata view over exact store-emitted source planes."""
+
+    def _source_voxel_spacings(self) -> tuple[SourceVoxelSpacing, ...]:
+        return tuple(
+            SourceVoxelSpacing.from_source_metadata(candidate.metadata)
+            for candidate in self.source_dataset().candidates
+        )
 
     def __init__(
         self,

@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 
 from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.measurements.runtime_measurements import MeasurementScope
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import (
     CPAImageChannelSpec,

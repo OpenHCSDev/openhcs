@@ -39,16 +39,16 @@ from polystore.constants import Backend
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
-from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
+from arraypipe.source.image_metadata_interfaces import ImageMetadataHandler
 from openhcs.domains.microscopy.axes import Microscopy
 from arraypipe.source.plane_address import PlaneAddress
 from polystore.virtual_workspace import SourcePixelRef
 from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 from arraypipe.source.source_projection_set import SourceProjectionSet
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
-from arraypipe.io.virtual_workspace_metadata_schema import get_metadata_path
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.workspace_metadata_config import get_metadata_path
 from dataclasses import replace
-from arraypipe.source.source_metadata_records import source_metadata_dict
+from arraypipe.dataset_sources.source_metadata_records import source_metadata_dict
 import tifffile
 from abc import ABC, abstractmethod
 from datetime import datetime

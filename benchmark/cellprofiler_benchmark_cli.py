@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
-from arraypipe.source.source_matchers import PathIsImage
+from arraypipe.dataset_sources.source_matchers import PathIsImage
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.contracts.run_artifacts import ComparisonRunArtifact
@@ -237,7 +237,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             RuntimeObservationExportScopeName,
         )
         from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathRootSet
-        from arraypipe.agent.session_access import AgentPathDatasetAccess
+        from arraypipe.agent.context import AgentPathDatasetAccess
         from arraypipe.session.session_policies import CallerThread
         from arraypipe.session.session import Session
         from arraypipe.config.pipeline_config import GlobalPipelineConfig

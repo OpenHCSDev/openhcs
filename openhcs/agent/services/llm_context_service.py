@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.agent.authoring_contexts import (
+from arraypipe.agent.services.default_authoring_sections import (
     CustomFunctionRuntimeContext,
     PipelineAuthoringRulesContext,
     SourceBindingWorkflowContext,
@@ -30,7 +30,7 @@ from arraypipe.agent.authoring_context_declarations import (
     AuthoringContextDeclaration,
     AuthoringContextRoute,
 )
-from arraypipe.agent.authoring_contexts import (
+from arraypipe.agent.services.default_authoring_sections import (
     CustomFunctionAuthoringContext as ArrayPipeCustomFunctionAuthoringContext,
     DebuggingAuthoringContext as ArrayPipeDebuggingAuthoringContext,
     FirstUseAuthoringContext as ArrayPipeFirstUseAuthoringContext,

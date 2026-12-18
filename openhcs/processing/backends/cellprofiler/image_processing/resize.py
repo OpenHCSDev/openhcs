@@ -1,5 +1,5 @@
 from __future__ import annotations
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray
 
@@ -8,17 +8,17 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.processing_contracts import Pure2DContract, Pure3DContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.array_shapes import trailing_spatial_target_shape
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
 from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,

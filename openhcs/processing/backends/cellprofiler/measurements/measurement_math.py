@@ -6,25 +6,25 @@ from collections.abc import Iterable, Sequence
 import time
 from collections.abc import Callable
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.callable.function_contracts import runtime_bound_parameters
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from python_introspect import public_names_from_objects
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
@@ -76,7 +76,7 @@ from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumn
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowValueField,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,

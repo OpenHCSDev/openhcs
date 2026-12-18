@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from arraypipe.config import pipeline_config
+from arraypipe.dataset_sources.source_bindings_config import (
+    SourceBindingsConfig,
+    StepSourceBindingsConfig,
+)
 from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
-from arraypipe.source.source_metadata_filters import MetadataExtractionRule
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_metadata_filters import MetadataExtractionRule
+from arraypipe.array_steps.function_step import FunctionStep
 
 from arraypipe.agent.services.architecture_projection_service import (
     ArchitectureTopicProjection,
@@ -109,15 +113,15 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingsConfig",
-                pipeline_config.SourceBindingsConfig.__name__,
+                SourceBindingsConfig.__name__,
                 "Pipeline-level source-universe and semantic binding declaration.",
-                pipeline_config.SourceBindingsConfig,
+                SourceBindingsConfig,
             ),
             InternalApiSymbolSpec(
                 "source.StepSourceBindingsConfig",
-                pipeline_config.StepSourceBindingsConfig.__name__,
+                StepSourceBindingsConfig.__name__,
                 "First-class FunctionStep field for semantic input bindings.",
-                pipeline_config.StepSourceBindingsConfig,
+                StepSourceBindingsConfig,
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingWorkspaceProjector",

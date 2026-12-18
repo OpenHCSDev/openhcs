@@ -6,9 +6,9 @@ from dataclasses import replace
 from typing import ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding

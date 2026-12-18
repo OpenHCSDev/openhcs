@@ -69,7 +69,7 @@ from zmqruntime import (
 from zmqruntime.transport import resolve_transport_mode
 
 from arraypipe.agent.authoring_capabilities import InspectPipelineSourceArtifactPlanCapability
-from arraypipe.agent.dataset_capabilities import (
+from arraypipe.agent.capabilities import (
     InspectDatasetPathCapability,
     SampleDatasetImageCapability,
 )
@@ -95,14 +95,14 @@ from formbridge.bridge.dto import (
 from python_introspect import dataclass_from_mapping
 from formbridge.bridge.identities import ManagedWindowWidgetIdentity
 from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
-from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client import McpDevClient
 from arraypipe.qt.config import ArrayPipeUiBridgeServerConfig
 from openhcs.pyqt_gui.config import (
     UIConfig,
     get_default_ui_config,
 )
 from openhcs.agent.ui_bridge_identities import ImageBrowserWindowIdentity
-from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewWidget
+from arraypipe.qt.windows.dual_editor_tabs import ArtifactPlanViewWidget
 from arraypipe.qt.widgets.dataset_browser import DatasetBrowserWidget
 from arraypipe.qt.windows.live_measurements_window import (
     ArrayPipeLiveMeasurementsWindow,
@@ -1254,7 +1254,7 @@ from arraypipe.source.source_bindings import (
     NamedSourceBinding,
     SourceSelector,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,

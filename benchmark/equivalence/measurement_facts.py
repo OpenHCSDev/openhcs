@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from arraypipe.equivalence.cell_numeric_equivalence import finite_signature_number
+from arraypipe.equivalence.measurement_features import finite_signature_number
 from arraypipe.equivalence.cells import (
     RuntimeCellMissingStrategy,
     RuntimeCellSignature,
@@ -17,7 +17,7 @@ from arraypipe.equivalence.keys import (
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
-from arraypipe.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
+from arraypipe.equivalence.relationships import RuntimeMeasurementNamePartsProjection
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier

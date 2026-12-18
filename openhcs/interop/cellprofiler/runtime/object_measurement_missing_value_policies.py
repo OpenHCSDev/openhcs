@@ -5,7 +5,7 @@ from enum import Enum
 
 import numpy as np
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 
 class MissingObjectMeasurementValuePolicy(str, Enum):

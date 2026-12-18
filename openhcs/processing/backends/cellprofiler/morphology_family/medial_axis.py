@@ -4,8 +4,8 @@ Original: medialaxis
 """
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory.decorators import numpy as numpy_backend
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

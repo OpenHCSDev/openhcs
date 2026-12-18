@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.pipeline.artifact_planning import (
+from arraypipe.array_pipeline.artifact_planning import (
     ArtifactGraph,
     extract_artifact_declarations,
 )

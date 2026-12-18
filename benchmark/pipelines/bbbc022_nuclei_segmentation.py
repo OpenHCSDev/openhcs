@@ -23,7 +23,7 @@ from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepMaterializationConfig,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 # Core imports
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig

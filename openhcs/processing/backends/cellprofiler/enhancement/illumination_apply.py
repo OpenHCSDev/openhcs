@@ -6,14 +6,14 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.payload_relations import InputStackBroadcastSourceRelation
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_relations import InputStackBroadcastSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

@@ -5,9 +5,9 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_array_values import RuntimeArrayData

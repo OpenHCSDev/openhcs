@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import Sequence, cast
 
 import numpy as np
-from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
+from arraypipe.array_artifacts.payload_relations import ObjectArtifactSubjectBinding
 from arraypipe.runtime.viewer.viewer_controls import FeatureSelectionFields
 from qtpy.QtWidgets import QDockWidget
 

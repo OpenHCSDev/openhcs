@@ -16,7 +16,7 @@ from dataclasses import (
 from pathlib import Path
 
 
-from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
+from arraypipe.materialization.runtime_execution_validation import RuntimeArtifactExecutionObservation
 from arraypipe.execution.execution_state import ExecutionOutputSummary
 from arraypipe.runtime.observation_export_scope import ExportRuntimeOutcomes
 from arraypipe.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams

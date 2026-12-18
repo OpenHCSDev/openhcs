@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.payload.runtime_array_values import RuntimeArrayData, array_geometry
 from arraypipe.payload.runtime_image_values import (

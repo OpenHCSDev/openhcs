@@ -5,18 +5,18 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import InputObjectMeasurementSourceRelation
+from arraypipe.array_artifacts.payload_relations import InputObjectMeasurementSourceRelation
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.equivalence.relationships import (
     GenericRelationshipAggregateFeatureSemantics,
     RelationshipAggregateFeatureContext,
@@ -27,9 +27,9 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureSemanticMarker,
 )
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
-from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.callable.function_contracts import runtime_bound_parameters
 
 from arraypipe.artifacts.relations import (
     ArtifactSpecRelation,
@@ -687,7 +687,7 @@ class RelateObjectsChildMeanFeatureDeclaration(RuntimeMeasurementFeatureDeclarat
 
 import numpy as np
 from arraypipe.memory.decorators import numpy as numpy_decorator
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 
 
 class RelateObjectsDistanceAggregateFeatureSemantics(
@@ -746,13 +746,13 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 
 from typing import cast
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ObjectLabelsArtifactType,
     ObjectLineageArtifactType,
 )
@@ -765,11 +765,11 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeatureDeclaration,
 )
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     DirectParentReferenceFeatureMarker,
     ObjectRelationship,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import (
@@ -786,8 +786,8 @@ from arraypipe.measurements.runtime_measurements import MeasurementTable
 from openhcs.interop.cellprofiler.runtime.object_location_measurement_rows import ObjectLocationMeasurementRows
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import RelationshipMeasurementRows
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
-from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_artifacts.payload_kinds import SourcePlaneIdentitySequenceAlignment
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.measurement_dialect import cellprofiler_dialect_for_measurement_owner
 from arraypipe.measurements.runtime_measurements import measurement_axis_integer_domain

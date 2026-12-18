@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from arraypipe.memory import numpy
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     HMM_TRACE_ARTIFACT_OUTPUTS,

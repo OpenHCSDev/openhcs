@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
-from arraypipe.source.source_matching import source_component_metadata_value
+from arraypipe.dataset_sources.source_matching import source_component_metadata_value
 
 from benchmark.adapters.cellprofiler import (
     EmbeddedImagePlaneNativeCellProfilerInputDomainStrategy,
