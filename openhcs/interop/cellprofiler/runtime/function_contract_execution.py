@@ -163,7 +163,7 @@ class CellProfilerContractCall(ContractCall):
             )
         prepare_started_at = time.perf_counter()
         slices = tuple(
-            Pure2DInputSlicer.strategy_for_value(image).slice_value(image, memory_type)
+            Pure2DInputSlicer.strategy_for_value(image).slice_value(memory_type)
         )
         if len(slices) != projection.axis_size:
             raise RuntimeSliceProjectionDeclarationError(
