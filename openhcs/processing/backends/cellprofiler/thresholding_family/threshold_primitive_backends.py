@@ -17,7 +17,7 @@ import math
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     weighted_otsu_threshold_numba_compatible as _weighted_otsu_threshold_numba_compatible,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

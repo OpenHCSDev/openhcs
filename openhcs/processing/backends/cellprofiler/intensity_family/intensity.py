@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.callable.callable_request_decorators import attach_processing_prepare
+from arraypipe.memory.decorators import attach_processing_prepare
 from arraypipe.callable.runtime_batch_executors import (
     measurement_image_batch_executor,
     pure_2d_batch_executor,

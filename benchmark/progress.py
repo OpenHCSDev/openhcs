@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterator, Mapping
 
 from arraypipe.config.pipeline_config import Backend
-from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.util.vfs_protocol import FileManagerLike
 
 
 

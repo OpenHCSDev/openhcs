@@ -33,7 +33,7 @@ from arraypipe.runtime.viewer.viewer_measurement_controls import (
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming_constants import StreamingDataType
 
-from arraypipe.payload.roi_point_metadata import ROIFractionalZ
+from arraypipe.payload.roi_source_metadata import ROIFractionalZ
 from openhcs.runtime.napari.napari_display_pipeline import (
     NapariLayerDisplayHandler,
     NapariLayerDisplayRequest,
@@ -64,7 +64,7 @@ from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 import colorsys
 from dataclasses import field
 from enum import Enum
-from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
+from arraypipe.array_artifacts.payload_relations import ObjectArtifactSubjectBinding
 from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 from openhcs.runtime.napari.napari_axis_presentation import NapariAxisPresentation

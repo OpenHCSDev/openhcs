@@ -8,21 +8,21 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.object_label_execution_modes import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.object_label_execution_modes import (
     NoSingletonRuntimeSlice,
     SelectedSingletonRuntimeSlice,
     SingletonRuntimeSlice,
 )
-from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
-from arraypipe.callable.runtime_adapters import RuntimeAdapterSpec
+from arraypipe.array_callable.runtime_adapter_request import RuntimeAdapterRequest
+from arraypipe.orchestrator.dataset_step_execution import RuntimeAdapterSpec
 from arraypipe.payload.aligned_image_execution_modes import NaturalExecution
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_image_values import ImagePayload
@@ -32,7 +32,7 @@ from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
 from arraypipe.payload.runtime_profile import RuntimeProfileTimer
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
@@ -68,7 +68,7 @@ from openhcs.interop.cellprofiler.runtime.runtime_profile import (
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceCollection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from arraypipe.callable.callable_declarations import ImagePayloadConsumption
+from arraypipe.payload.aligned_image_payload import ImagePayloadConsumption
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.measurements.measurement_image_alignment import MeasurementImageReferenceDomain
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
@@ -91,13 +91,13 @@ from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     single_source_name,
 )
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
-from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
 from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from dataclasses import replace
 import time
 
 from collections.abc import Hashable
-from arraypipe.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from arraypipe.array_callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     dense_label_argument_stage_profile_fields,

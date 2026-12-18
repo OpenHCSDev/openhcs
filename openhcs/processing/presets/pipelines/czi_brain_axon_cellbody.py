@@ -25,20 +25,20 @@ from pathlib import Path
 import numpy as np
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.dataset_sources.source_bindings_config import LazyStepSourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
-    LazyStepSourceBindingsConfig,
     PipelineConfig,
 )
 from arraypipe.payload.image_file_serialization import ImageFileFormat
-from arraypipe.source.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
 from arraypipe.source.source_candidate import SourceCandidate
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from polystore.base import (
     ImageSamplingRequest,
     ensure_storage_registry,

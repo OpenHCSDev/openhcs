@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import List, Tuple, Union
 
-from arraypipe.callable.processing_contracts import VolumetricToSliceContract
+from arraypipe.array_callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.memory import cupy as cupy_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
+from arraypipe.callable.function_contracts import artifact_inputs
 from arraypipe.util.import_utils import optional_import_placeholder
 
 from openhcs.processing.backends.assemblers.blending import (

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 

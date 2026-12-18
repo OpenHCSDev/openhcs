@@ -7,11 +7,11 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
     ImageMeasurementSubjectRelation,
     InputImageSetContextSourceRelation,
     ObjectMeasurementSubjectRelation,
@@ -21,24 +21,24 @@ from arraypipe.artifacts.specs import (
     ArtifactSpec,
     ArtifactSpecCollection,
 )
-from arraypipe.callable.callable_contract import (
+from arraypipe.array_callable.callable_contract import (
     CallableContract,
     CallableProjection,
 )
-from arraypipe.callable.callable_declarations import ImagePayloadConsumption
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.payload.aligned_image_payload import ImagePayloadConsumption
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
-from arraypipe.config.pipeline_config import SourceBindingsConfig
+from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
 from arraypipe.measurements.runtime_measurements import MeasurementScope
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
 )
@@ -256,8 +256,8 @@ class StandardImageTransformSettingsMixin(StandardImageInputOutputSettingsMixin)
 
 
 class StandardObjectsInputSettingMixin(
-    DeclaredObjectsInputOutputBindingsMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
+    DeclaredObjectsInputOutputBindingsMixin,
 ):
     """Shared standard input objects setting name and binding."""
 

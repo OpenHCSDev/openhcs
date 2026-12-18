@@ -7,11 +7,11 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.array_artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -21,10 +21,10 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.callable.function_contracts import runtime_bound_parameters
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -44,7 +44,7 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from collections.abc import Mapping
 from typing import Tuple
 import scipy.optimize
-from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementTableAxisProjection
+from arraypipe.measurements.measurement_slice_feature_queries import MeasurementTableAxisProjection
 from arraypipe.measurements.measurement_feature_queries import (
     ColumnarMeasurementTableSchema,
     MeasurementFeatureQuery,

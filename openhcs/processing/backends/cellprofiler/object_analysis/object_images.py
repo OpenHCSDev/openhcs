@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import (
+from arraypipe.payload.image_uint8_conversion import PersistentNumbaKernelPreparation
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
@@ -19,11 +19,9 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
-    special_inputs,
-)
-from arraypipe.util.numba_runtime import njit
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import special_inputs
+from arraypipe.payload.numba_runtime import njit
 
 
 from dataclasses import dataclass

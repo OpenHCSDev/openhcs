@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.object_label_execution_modes import MatchImageStackLabels
+from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,
 )
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
@@ -24,7 +24,7 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 
 
 from collections.abc import Callable
@@ -32,10 +32,8 @@ import numpy as np
 from typing import Annotated, ClassVar
 from dataclasses import dataclass
 
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
-    special_inputs,
-)
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import special_inputs
 
 from python_introspect import project_dataclass, public_names_from_objects
 from openhcs.interop.cellprofiler.module_callable_abi import CellProfilerModuleCallableABI

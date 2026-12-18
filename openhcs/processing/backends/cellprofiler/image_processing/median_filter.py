@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,

@@ -25,8 +25,8 @@ from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.payload.vfs_protocol import DatasetInputDirectory
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.util.vfs_protocol import DatasetInputDirectory
+from arraypipe.callable.function_contracts import artifact_outputs
 
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,

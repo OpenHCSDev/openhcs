@@ -31,8 +31,8 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.array_steps.function_step import FunctionStep
 
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT

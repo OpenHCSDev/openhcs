@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
@@ -13,9 +13,9 @@ from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
 from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 import logging
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

@@ -20,8 +20,8 @@ from arraypipe.object_labels.runtime_object_label_domains import (
     ObjectLabelDomainScope,
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.util.field_spec import FieldSpec
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 

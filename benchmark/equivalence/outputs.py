@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
+from arraypipe.materialization.runtime_execution_validation import RuntimeArtifactExecutionObservation
 from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.io.virtual_workspace_metadata import (
     workspace_metadata_config,
@@ -12,8 +12,8 @@ from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
-from arraypipe.source.source_binding_roles import SourceArtifactRole
-from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.dataset_sources.source_binding_roles import SourceArtifactRole
+from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.source.source_projection_set import SourceProjectionSet
 
 

@@ -11,7 +11,7 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.config.streaming_config_base import LazyStepPartitionFilterConfig
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 # Edit this pipeline and save to apply changes
 

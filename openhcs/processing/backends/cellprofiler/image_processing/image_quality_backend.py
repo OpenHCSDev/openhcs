@@ -19,7 +19,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from scipy.fftpack import fft2
 from scipy.fft import rfft2
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

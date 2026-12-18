@@ -5,18 +5,18 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import ClassVar
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import InputStackBroadcastSourceRelation
+from arraypipe.array_artifacts.payload_relations import InputStackBroadcastSourceRelation
 from arraypipe.artifacts.relations import ArtifactSidecarSourceRelation
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_decorators import preserves_payload_axes
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.callable_decorators import preserves_payload_axes
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
@@ -25,7 +25,7 @@ from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 import numpy as np
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

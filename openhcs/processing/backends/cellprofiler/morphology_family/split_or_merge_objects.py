@@ -3,20 +3,20 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.processing_contracts import Pure2DContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DeclaredObjectsInputOutputBindingsMixin,

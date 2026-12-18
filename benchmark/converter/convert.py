@@ -8,7 +8,7 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 

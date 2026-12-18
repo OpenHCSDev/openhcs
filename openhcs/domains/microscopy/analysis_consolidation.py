@@ -10,9 +10,9 @@ from pathlib import Path
 import pandas as pd
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.context.processing_context import ExecutingContext
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.materialization.outputs import Output
-from arraypipe.steps.function_artifact_materialization import (
+from arraypipe.array_steps.function_artifact_materialization import (
     MaterializedRuntimeArtifact,
     RuntimeArtifactMaterialization,
 )

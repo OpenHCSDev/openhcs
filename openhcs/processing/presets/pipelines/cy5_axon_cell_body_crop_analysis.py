@@ -10,7 +10,7 @@ from arraypipe.config.pipeline_config import (
 )
 
 from arraybridge.decorators import DtypeConversion
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,

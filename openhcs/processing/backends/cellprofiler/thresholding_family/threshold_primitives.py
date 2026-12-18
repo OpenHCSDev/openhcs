@@ -8,7 +8,7 @@ import numpy as np
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementScalarLiteral
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings

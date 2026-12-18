@@ -15,8 +15,8 @@ import logging
 import re
 from pathlib import Path
 
-from arraypipe.payload.vfs_protocol import FileManagerLike
-from arraypipe.source.source_binding_roles import ImagePlaneSource
+from arraypipe.util.vfs_protocol import FileManagerLike
+from arraypipe.dataset_sources.source_binding_roles import ImagePlaneSource
 
 
 from polystore.constants import Backend

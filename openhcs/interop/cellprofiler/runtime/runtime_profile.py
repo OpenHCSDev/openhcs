@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 import logging
 
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_profile import (
     RuntimeProfileFieldValue,

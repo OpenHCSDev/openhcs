@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
-from arraypipe.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
+from arraypipe.array_artifacts.runtime_relationships import DirectParentReferenceFeatureMarker
 
 
 from python_introspect import declared_public_names

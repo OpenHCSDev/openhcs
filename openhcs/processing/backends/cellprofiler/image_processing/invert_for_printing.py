@@ -5,14 +5,14 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TileAxis
-from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import composed_image_payload
+from arraypipe.payload.aligned_image_payload import composed_image_payload
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

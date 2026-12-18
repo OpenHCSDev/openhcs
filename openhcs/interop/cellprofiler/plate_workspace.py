@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from arraypipe.config.pipeline_config import source_bindings_defaults_to_base
-from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.dataset_sources.source_bindings_config import source_bindings_defaults_to_base
+from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
 from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,

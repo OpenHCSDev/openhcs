@@ -5,7 +5,7 @@ import inspect
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -14,13 +14,13 @@ from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
@@ -33,13 +33,13 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import (
     required_axis_roles,
     runtime_bound_parameters,
     special_inputs,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

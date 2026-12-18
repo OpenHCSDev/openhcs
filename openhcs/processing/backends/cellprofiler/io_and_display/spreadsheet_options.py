@@ -18,7 +18,7 @@ from arraypipe.measurements.measurement_row_values import (
 )
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementScope
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.processing.backends.cellprofiler._tabular_native import render_csv as _render_native_csv

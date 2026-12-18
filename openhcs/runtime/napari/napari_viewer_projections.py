@@ -37,7 +37,7 @@ from arraypipe.runtime.viewer.viewer_protocol import (
     ViewerControlResponseField,
     ViewerDescriptorField,
 )
-from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming.receivers.napari.layer_inspection import NapariNativeLayerTransformInspection
 from polystore.streaming.receivers.napari.viewport_presentation import NapariNativeViewportPresentation

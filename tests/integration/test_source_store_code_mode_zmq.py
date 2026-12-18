@@ -9,19 +9,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 from arraypipe.axes.axis_declarations import AxisFamily
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_bindings_config import (
+    LazySourceBindingsConfig,
+    LazyStepSourceBindingsConfig,
+)
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
-    LazyStepSourceBindingsConfig,
     LazyVFSConfig,
     MaterializeToDisk,
     PipelineConfig,
 )
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
@@ -36,15 +38,15 @@ from arraypipe.session.code_document import (
     DatasetManagerCodeDocumentAuthority,
     DatasetManagerOrchestratorCodePayload,
 )
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from arraypipe.source.source_metadata import SourceMetadataFields
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import SourceSelector
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_metadata import SourceMetadataFields
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import SourceSelector
+from arraypipe.array_steps.function_step import FunctionStep
 from objectstate import set_global_config
 from ome_zarr.format import Format
 from zmqruntime.execution.responses import (

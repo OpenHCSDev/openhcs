@@ -6,7 +6,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 

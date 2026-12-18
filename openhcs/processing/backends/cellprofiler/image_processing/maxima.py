@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )

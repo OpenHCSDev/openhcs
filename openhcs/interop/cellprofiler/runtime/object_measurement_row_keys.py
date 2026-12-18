@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.measurement_row_values import measurement_object_label
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 ObjectMeasurementAxisKey = tuple[RuntimeCallableArgument, ...]
 

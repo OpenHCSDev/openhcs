@@ -2,37 +2,35 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.context import AgentProgressQueue
 from arraypipe.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
+from arraypipe.array_callable.function_step_document import FunctionStepDocument
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Ungrouped
-from arraypipe.callable.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
-from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
-from arraypipe.callable.function_step_document import FunctionStepDocumentCodec
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.invocation_contract_providers import MainFlowArtifactContractProvider
-from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.array_callable.custom_functions.manager import register_custom_function
+from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.function_pattern_normalization import normalize_function_pattern
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_contract_providers import MainFlowArtifactContractProvider
+from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     PipelineConfig,
-    StepSourceBindingsConfig,
 )
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
@@ -48,20 +46,20 @@ from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from arraypipe.progress.types import ProgressExecutionContext
-from arraypipe.source.source_binding_plans import PairByOrder
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_binding_plans import PairByOrder
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from dataclasses import dataclass, replace
 from csv import DictReader
@@ -396,10 +394,8 @@ def test_exact_secondary_selector_survives_authoring_compile_and_execution(tmp_p
     source = PipelineDocumentCodec.render(document)
     reconstructed = PipelineDocumentCodec.from_source(source)
     measurement = reconstructed.pipeline_steps[-1]
-    step_source = FunctionStepDocumentCodec.render(
-        FunctionStepDocumentCodec.from_value(measurement)
-    )
-    measurement = FunctionStepDocumentCodec.from_source(step_source).step
+    step_source = FunctionStepDocument.from_value(measurement).render()
+    measurement = FunctionStepDocument.from_validated_source(step_source).step
     reconstructed.pipeline_steps[-1] = measurement
     authored = next(normalize_function_pattern(measurement.func).iter_items())
     assert authored.kwargs_dict[selector] == ("Cells",)
@@ -477,7 +473,7 @@ def test_omitted_secondary_selector_still_fails_closed(tmp_path):
 def test_explicit_measurement_rosters_preserve_compiled_source_groups(
     tmp_path, producer_group_by,
 ):
-    from arraypipe.steps.function_execution import FunctionStepExecutor
+    from arraypipe.array_steps.function_execution import FunctionStepExecutor
 
     _write_plate(tmp_path)
     original = _document()

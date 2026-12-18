@@ -43,7 +43,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_ordered_label_maximum_indices
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @dataclass(frozen=True, slots=True)

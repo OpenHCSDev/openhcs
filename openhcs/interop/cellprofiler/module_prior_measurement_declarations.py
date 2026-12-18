@@ -4,19 +4,19 @@ from dataclasses import replace
 from functools import lru_cache
 
 from arraypipe.artifacts.main_flow_specs import ArtifactSpecAccumulator
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import InputObjectMeasurementSourceRelation
+from arraypipe.array_artifacts.payload_relations import InputObjectMeasurementSourceRelation
 from arraypipe.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 

@@ -11,7 +11,7 @@ from enum import StrEnum
 from pathlib import Path
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )

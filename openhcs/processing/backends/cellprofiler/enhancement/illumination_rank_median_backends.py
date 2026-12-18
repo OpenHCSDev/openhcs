@@ -18,7 +18,7 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
 )
 import skimage.filters
 
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from scipy import signal
 
 @njit(cache=True)

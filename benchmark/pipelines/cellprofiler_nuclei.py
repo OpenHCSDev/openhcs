@@ -21,7 +21,7 @@ import numpy as np
 from arraypipe.materialization.core import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions
 from arraypipe.memory.decorators import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from scipy import ndimage
 from skimage.filters import threshold_otsu, gaussian
 from skimage.segmentation import watershed, clear_border

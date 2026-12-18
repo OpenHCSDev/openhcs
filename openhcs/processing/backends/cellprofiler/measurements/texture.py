@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -13,11 +13,11 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory.decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
     warmup_image_and_label_payload,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
@@ -29,8 +29,8 @@ from dataclasses import dataclass, fields
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
-from arraypipe.pipeline.function_contracts import special_inputs
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.callable.function_contracts import special_inputs
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
@@ -70,7 +70,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from skimage.exposure import rescale_intensity
 from skimage.util import img_as_ubyte
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 ObjectIntensityCrops = tuple[np.ndarray, tuple[np.ndarray, ...]]

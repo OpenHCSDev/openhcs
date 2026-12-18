@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Mapping
 
-from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
-from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.source.source_binding_workspace import PlaneStoreUnavailableError
+from arraypipe.util.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_projection_set import SourceDatasetDiagnostic
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.geometry import GridIndexFields
 
 

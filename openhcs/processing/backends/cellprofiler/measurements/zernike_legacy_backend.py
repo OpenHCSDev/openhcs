@@ -6,7 +6,7 @@ import math
 import time
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.measurements.zernike import (
     IntensityZernikeMoments,

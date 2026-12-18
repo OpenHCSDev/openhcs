@@ -93,7 +93,7 @@ def _visible_source_filemanager() -> FileManager:
 
 
 def _openhcs_metadata_filename() -> str:
-    from arraypipe.io.virtual_workspace_metadata_schema import workspace_metadata_config
+    from arraypipe.dataset_sources.workspace_metadata_config import workspace_metadata_config
 
     return workspace_metadata_config().METADATA_FILENAME
 

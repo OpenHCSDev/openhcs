@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
-from arraypipe.dataset_sources.interfaces import ImageMetadataHandler
+from arraypipe.source.image_metadata_interfaces import ImageMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore import (
     OMEROAddressComponent,

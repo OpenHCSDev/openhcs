@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from typing import Tuple, TypeAlias
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
@@ -27,9 +27,9 @@ from arraypipe.object_labels.runtime_object_labels import (
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
     warmup_image_and_label_payload,
 )
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from arraypipe.artifacts.relations import (
@@ -57,7 +57,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
 from typing import ClassVar
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 
 

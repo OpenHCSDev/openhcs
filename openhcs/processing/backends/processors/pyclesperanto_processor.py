@@ -10,10 +10,10 @@ from __future__ import annotations
 from typing import List, Optional
 
 from arraybridge import MemoryType
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.memory import pyclesperanto as pyclesperanto_func
-from arraypipe.pipeline.function_contracts import artifact_inputs
+from arraypipe.callable.function_contracts import artifact_inputs
 
 from arraypipe.util.import_utils import optional_import_placeholder
 from openhcs.processing.backends.processors import image_stack_operations as operations

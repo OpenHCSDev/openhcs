@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
 from arraypipe.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )
 from arraypipe.payload.runtime_image_values import project_image_mask_to_data_domain
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

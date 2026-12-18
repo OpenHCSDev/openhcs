@@ -6,8 +6,8 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.source.source_metadata import (
+from arraypipe.util.field_spec import FieldSpec
+from arraypipe.dataset_sources.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,
 )

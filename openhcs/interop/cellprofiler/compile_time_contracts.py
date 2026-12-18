@@ -6,31 +6,31 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_normalization import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_normalization import (
     NormalizedFunctionGroup,
     NormalizedFunctionPattern,
     normalize_function_pattern,
 )
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import (
+from arraypipe.array_callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     InvocationContractPlan,
     unnamed_main_flow_artifact_name,
 )
-from arraypipe.callable.invocation_contract_providers import (
+from arraypipe.array_callable.invocation_contract_providers import (
     CompositeInvocationContractProvider,
     InvocationContractProvider,
     InvocationContractProviderFactory,
 )
-from arraypipe.pipeline.artifact_planning import extract_artifact_declarations
-from arraypipe.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
+from arraypipe.array_pipeline.artifact_planning import extract_artifact_declarations
+from arraypipe.array_pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.module_execution import (

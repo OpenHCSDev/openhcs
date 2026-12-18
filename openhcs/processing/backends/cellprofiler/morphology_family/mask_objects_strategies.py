@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats

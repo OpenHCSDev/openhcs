@@ -7,7 +7,7 @@ from arraypipe.agent.capability_declarations import (
     ProgressAcknowledgedCapability,
 )
 from arraypipe.agent.capability_transport import ToolName, tool_name
-from arraypipe.agent.dataset_capabilities import DatasetPathCapability
+from arraypipe.agent.capabilities import DatasetPathCapability
 from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,

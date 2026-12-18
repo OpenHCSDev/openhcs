@@ -9,7 +9,7 @@ from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

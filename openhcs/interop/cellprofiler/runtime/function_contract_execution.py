@@ -6,22 +6,22 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.library_contract_call import CallableContractContractCall
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.processing_contracts import ContractCall
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.processing_contracts import (
     PlaneSplit,
     ProcessingContract,
     Pure2DSliceResultBatch,
 )
-from arraypipe.callable.pure2d_strategies import (
+from arraypipe.array_callable.pure2d_strategies import (
     Pure2DAuxiliaryOutputAggregator,
     Pure2DInputSlicer,
 )
-from arraypipe.callable.runtime_batch_contracts import (
+from arraypipe.orchestrator.dataset_step_execution import (
     RuntimeBatchInvocationRequest,
     SliceIndexRuntimeParameter,
 )
-from arraypipe.callable.runtime_callable_policy import (
+from arraypipe.array_callable.library_contract_call import (
     RuntimeCallablePolicy,
     SignatureFilteredKwargs,
 )
@@ -37,7 +37,7 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
@@ -56,7 +56,7 @@ _CELLPROFILER_RUNTIME_CALLABLE_POLICY = RuntimeCallablePolicy(
 )
 
 
-class CellProfilerContractCall(CallableContractContractCall):
+class CellProfilerContractCall(ContractCall):
     """CellProfiler modules: compiled ABI, compiled plane projection, profiling."""
 
     def __init__(

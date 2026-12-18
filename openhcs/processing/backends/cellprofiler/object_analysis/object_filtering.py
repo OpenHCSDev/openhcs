@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
@@ -19,12 +19,10 @@ from arraypipe.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.object_labels.runtime_relationships import (
-    ObjectRelationshipDeclaration,
-)
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )

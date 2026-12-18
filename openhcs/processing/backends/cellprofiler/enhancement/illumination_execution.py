@@ -6,8 +6,8 @@ from abc import abstractmethod
 from dataclasses import dataclass, field, replace
 
 import numpy as np
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -59,7 +59,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RectBivariateSpline
 from functools import lru_cache
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 class ConvexHullSmoothingBackendStrategy(

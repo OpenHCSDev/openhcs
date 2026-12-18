@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreAmbiguityError,
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
 from arraypipe.payload.image_file_serialization import ImageFileFormat
-from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.util.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import (
     SourceDatasetConflictError,
     SourcePlaneDataset,

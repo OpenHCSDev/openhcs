@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arraypipe.callable.application_function_registry import ApplicationFunctionRegistry
+from arraypipe.array_callable.application_function_registry import ApplicationFunctionRegistry
 
 
 class OpenHCSRegistry(ApplicationFunctionRegistry):

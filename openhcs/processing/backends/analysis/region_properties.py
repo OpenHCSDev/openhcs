@@ -9,7 +9,7 @@ import numpy as np
 import skimage.measure
 from metaclass_registry import AutoRegisterMeta
 
-from arraypipe.util.numba_runtime import NUMBA_RUNTIME, njit
+from arraypipe.payload.numba_runtime import NUMBA_RUNTIME, njit
 from openhcs.processing.backends.numpy_runtime import numpy_avx512_skx_svml_symbol_available
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,

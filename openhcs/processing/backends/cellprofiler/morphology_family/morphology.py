@@ -7,9 +7,9 @@ behavior when explicitly requested.
 """
 from __future__ import annotations
 
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.callable_request_decorators import attach_processing_prepare
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.memory.decorators import attach_processing_prepare
+from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
     Pure3DContract,

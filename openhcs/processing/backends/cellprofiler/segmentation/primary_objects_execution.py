@@ -5,7 +5,7 @@ import time
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory import numpy
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata

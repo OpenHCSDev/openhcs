@@ -6,7 +6,7 @@ from typing import Optional
 
 # Import torch modules as optional dependencies
 from arraypipe.memory import torch as torch_decorator
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 from arraypipe.util.import_utils import optional_import_placeholder
 
 F = optional_import_placeholder("torch.nn.functional") if torch else None

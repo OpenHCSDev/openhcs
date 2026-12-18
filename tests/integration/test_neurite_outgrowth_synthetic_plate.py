@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import tifffile
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -29,12 +29,12 @@ from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.progress.live_measurements import LiveMeasurementProgressPayload
 from arraypipe.progress.types import ProgressExecutionContext, set_progress_queue
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from arraypipe.source.source_workspace_projection import (
     VirtualWorkspacePathLookup,
     VirtualWorkspaceSourceProjection,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from arraypipe.util.post_execute import PostExecuteHook
 from objectstate import ObjectStateRegistry, set_global_config
 from polystore.napari_stream import NapariStreamingBackend

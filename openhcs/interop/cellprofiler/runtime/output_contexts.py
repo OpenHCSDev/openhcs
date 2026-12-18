@@ -5,8 +5,8 @@ from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
 from dataclasses import dataclass
 
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,

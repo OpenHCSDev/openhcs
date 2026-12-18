@@ -14,7 +14,7 @@ import numpy as np
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from arraypipe.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
-from arraypipe.equivalence.sparse_numeric_tolerances import (
+from arraypipe.equivalence.measurement_features import (
     ShapeDescriptorSparseNumericTolerance,
     SparseNumericCounterToleranceProfile,
 )
@@ -24,7 +24,7 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import (
     FieldsStoredColumnsRows,

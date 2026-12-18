@@ -5,7 +5,7 @@ from typing import Optional, Tuple
 
 # Import torch modules as optional dependencies
 from arraypipe.memory import torch as torch_func
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 from typing import Union
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 from openhcs.processing.backends.torch_projections import TorchVolumeProjectionFields

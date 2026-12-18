@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.callable.callable_declarations import (
     AxisExecutionScope,
     FunctionStepExecutionScope,
 )
-from arraypipe.callable.processing_contracts import ProcessingContract
+from arraypipe.array_callable.processing_contracts import ProcessingContract
 
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,

@@ -7,7 +7,7 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
 )
 from arraypipe.measurements.wide_measurement_accumulator import wide_measurement_feature_columns
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 

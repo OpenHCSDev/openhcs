@@ -9,8 +9,8 @@ from typing import ClassVar
 import warnings
 
 import numpy as np
-from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.payload.image_uint8_conversion import PersistentNumbaKernelPreparation
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.payload.runtime_image_values import ImagePayload
 from python_introspect import public_names_from_objects
@@ -45,7 +45,7 @@ from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     sorted_three_class_otsu_thresholds,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 def _native_laplacian_of_gaussian(

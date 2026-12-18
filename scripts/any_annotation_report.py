@@ -45,7 +45,7 @@ class LiveOwners:
             is_global_config_type,
         )
         from arraypipe.config.pipeline_config import GlobalPipelineConfig
-        from arraypipe.callable import application_function_registry
+        from arraypipe.array_callable import application_function_registry
 
         def dataclasses_in(annotation: object):
             if is_dataclass(annotation):

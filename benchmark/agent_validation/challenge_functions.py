@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.memory import numpy
 from skimage.segmentation import expand_labels
 

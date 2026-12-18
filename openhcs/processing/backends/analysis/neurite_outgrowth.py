@@ -12,11 +12,11 @@ from dataclasses import dataclass
 from typing import Tuple, get_type_hints
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
@@ -31,8 +31,8 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
 from arraypipe.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
-from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.callable.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from skimage.measure import regionprops
 
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import segment_metaxpress_round_objects

@@ -8,7 +8,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAPropertyName
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings

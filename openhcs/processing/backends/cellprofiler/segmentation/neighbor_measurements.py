@@ -7,7 +7,7 @@ from typing import Annotated
 import numpy as np
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData

@@ -9,12 +9,12 @@ import time
 
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.orchestrator.dataset_step_execution import RuntimeBatchInvocationRequest
 from arraypipe.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeFunctionOutput,
 )

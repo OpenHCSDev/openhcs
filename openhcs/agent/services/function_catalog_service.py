@@ -8,7 +8,7 @@ from arraypipe.agent.dto.function_parameter_dto import FunctionRuntimeContractSu
 from arraypipe.agent.services.local_function_catalog_service import (
     LocalFunctionCatalogService,
 )
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 
 from arraypipe.agent.services.function_catalog_contract_summary import (
     artifact_specs,

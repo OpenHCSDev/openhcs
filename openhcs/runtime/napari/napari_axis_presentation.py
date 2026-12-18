@@ -11,7 +11,7 @@ from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from arraypipe.axes.viewer_component_coordinates import ViewerComponentCoordinates
 from arraypipe.axes.viewer_component_system import ViewerComponentLayout
 from arraypipe.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
-from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.dataset_sources.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 
 from openhcs.runtime.napari.napari_aggregate_axis_bindings import NapariAggregateAxisBindingSet

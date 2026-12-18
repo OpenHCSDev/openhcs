@@ -4,24 +4,24 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,
 )
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -31,16 +31,16 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import (
-    composed_image_payload,
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.payload.aligned_image_payload import composed_image_payload
+from arraypipe.callable.function_contracts import (
     resolved_callable_parameter,
     runtime_bound_parameters,
     special_inputs,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
 
 from dataclasses import dataclass, replace

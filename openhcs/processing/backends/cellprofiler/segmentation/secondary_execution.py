@@ -4,8 +4,8 @@ import logging
 import time
 
 import numpy as np
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.memory import numpy
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
@@ -14,7 +14,7 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
@@ -27,7 +27,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends im
 )
 from typing import Tuple, TypeAlias
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import (
     SecondaryMethod,
@@ -51,7 +51,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from dataclasses import dataclass
 
 

@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, ClassVar
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
-from arraypipe.callable.callable_request_decorators import attach_processing_prepare
-from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.memory.decorators import attach_processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -21,13 +21,13 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import required_axis_roles
-from arraypipe.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
+from arraypipe.callable.function_contracts import required_axis_roles
+from arraypipe.array_artifacts.payload_kinds import SourcePlaneIdentitySequenceAlignment
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
@@ -75,7 +75,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from typing import NamedTuple
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 class MutualInformationOffsetWorkspace(NamedTuple):
     """Numba-compatible workspace shared by mutual-information offset scorers."""

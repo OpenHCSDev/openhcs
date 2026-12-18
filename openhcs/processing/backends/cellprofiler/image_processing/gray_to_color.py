@@ -1,5 +1,5 @@
 from __future__ import annotations
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -7,23 +7,21 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
-from arraypipe.callable.callable_decorators import creates_payload_axis
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.array_callable.callable_decorators import creates_payload_axis
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from arraypipe.pipeline.function_contracts import (
-    composed_image_payload,
-    required_axis_roles,
-)
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.payload.aligned_image_payload import composed_image_payload
+from arraypipe.callable.function_contracts import required_axis_roles
+from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

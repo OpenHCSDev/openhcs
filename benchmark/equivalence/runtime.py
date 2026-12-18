@@ -4,15 +4,15 @@ from __future__ import annotations
 from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.materialization.runtime_execution_validation import RuntimeArtifactExecutionObservation
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementBearingArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
 from arraypipe.axes.component_group_scope import ComponentGroupScope
-from arraypipe.equivalence.cell_numeric_equivalence import (
+from arraypipe.equivalence.measurement_features import (
     finite_signature_number as _finite_signature_number,
     runtime_cell_signature_counters_equivalent,
     sparse_numeric_counters_equivalent as _sparse_numeric_counters_equivalent,
@@ -38,7 +38,7 @@ from arraypipe.equivalence.measurement_features import (
     SparseObjectBoundaryEquivalence,
     object_measurement_feature_matches_marker,
 )
-from arraypipe.equivalence.measurement_name_parts import RuntimeAggregateFeatureIdentity
+from arraypipe.equivalence.relationships import RuntimeAggregateFeatureIdentity
 from arraypipe.equivalence.policy import (
     RuntimeEquivalencePolicy,
     RuntimeMeasurementFeatureNumericTolerance,
@@ -66,11 +66,11 @@ from arraypipe.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
-from arraypipe.object_labels.runtime_relationships import ObjectRelationship
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.source.source_image_identity import SourceImageProvenanceIdentity
-from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
 
 import base64
 import binascii
@@ -92,7 +92,7 @@ from PIL import Image, UnidentifiedImageError
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
-import arraypipe.artifact_store.runtime_artifact_queries as runtime_artifact_queries
+import arraypipe.equivalence.runtime_artifact_queries as runtime_artifact_queries
 import arraypipe.measurements.measurement_feature_queries as measurement_feature_queries
 import arraypipe.measurements.measurement_row_materialization as measurement_row_materialization
 import arraypipe.equivalence.cells as equivalence_cells

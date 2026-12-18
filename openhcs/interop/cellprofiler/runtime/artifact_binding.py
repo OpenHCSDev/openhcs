@@ -15,14 +15,14 @@ from dataclasses import dataclass, replace
 import inspect
 from typing import get_origin
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_patterns import (
+from arraypipe.array_callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
     MainFlowInputProjection,
 )
@@ -37,8 +37,8 @@ from arraypipe.object_labels.runtime_object_label_building import SourceImageObj
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,

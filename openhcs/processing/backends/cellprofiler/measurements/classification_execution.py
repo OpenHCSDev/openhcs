@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.array_callable.processing_contracts import Pure2DContract
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
@@ -14,7 +14,7 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
@@ -45,7 +45,7 @@ from openhcs.processing.backends.cellprofiler.measurements.classification_types 
     SingleMeasurementClassificationRule,
     classification_threshold,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 class ObjectClassificationBackendStrategy(

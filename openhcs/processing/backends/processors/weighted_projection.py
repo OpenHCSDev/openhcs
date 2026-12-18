@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.callable.callable_preparation import RegisteredNumbaKernelPreparation
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
+from arraypipe.payload.image_uint8_conversion import RegisteredNumbaKernelPreparation
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from metaclass_registry import AutoRegisterMeta
 
 

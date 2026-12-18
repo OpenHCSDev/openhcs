@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 import numpy as np
-from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
-from arraypipe.callable.processing_contracts import Pure2DContract
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.array_callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.array_callable.processing_contracts import Pure2DContract
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
@@ -19,21 +19,21 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory.decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
     warmup_image_and_label_payload,
 )
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )

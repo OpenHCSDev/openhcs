@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import ArtifactMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_relations import ArtifactMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions
@@ -25,7 +25,7 @@ from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from scipy import ndimage
 from skimage.feature import blob_dog, blob_doh, blob_log, peak_local_max
 from skimage.filters import gaussian, median, threshold_li, threshold_otsu

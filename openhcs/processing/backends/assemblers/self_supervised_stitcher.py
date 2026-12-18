@@ -4,9 +4,9 @@ import math
 from typing import Dict, List, Optional, Tuple
 
 from arraypipe.memory import torch as torch_backend_func
-from arraypipe.payload.vfs_protocol import DatasetInputFile
+from arraypipe.util.vfs_protocol import DatasetInputFile
 
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 
 

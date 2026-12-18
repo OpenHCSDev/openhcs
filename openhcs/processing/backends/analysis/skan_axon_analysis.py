@@ -13,12 +13,12 @@ from typing import Optional, Tuple
 import logging
 
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
@@ -27,7 +27,7 @@ from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions, TiffStackOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory import numpy as numpy_func
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 
 # OpenHCS imports
 from openhcs.domains.microscopy.roi.options import ROIOptions

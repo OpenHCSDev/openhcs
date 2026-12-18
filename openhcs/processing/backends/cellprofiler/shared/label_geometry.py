@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 import numpy as np
-from arraypipe.util.numba_runtime import NUMBA_RUNTIME, njit
+from arraypipe.payload.numba_runtime import NUMBA_RUNTIME, njit
 
 from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import CellProfilerLabelHull
 from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _grouped_minimum_positions

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreAmbiguityError,
     PlaneStoreUnavailableError,
 )
@@ -16,8 +16,8 @@ from arraypipe.source.source_candidate import (
     SourceDatasetIdentity,
     SourcePlaneStoreIdentity,
 )
-from arraypipe.source.source_matching import with_source_component_metadata
-from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.dataset_sources.source_matching import with_source_component_metadata
+from arraypipe.util.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef

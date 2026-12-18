@@ -22,7 +22,7 @@ from dataclasses import (
 from pathlib import Path
 
 
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.pipeline_config import (
     CompilationDebugConfig,
     GlobalPipelineConfig,

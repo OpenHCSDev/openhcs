@@ -10,7 +10,7 @@ from arraypipe.util.import_utils import create_placeholder_class, optional_impor
 
 # --- Backend Imports as optional dependencies ---
 # PyTorch
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 
 nn = optional_import_or_none("torch.nn") if torch else None
 F = optional_import_or_none("torch.nn.functional") if torch else None

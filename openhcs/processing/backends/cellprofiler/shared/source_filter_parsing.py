@@ -4,7 +4,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_matchers import (
     PathIsImage,
     TextContains,
     TextContainsRegex,
@@ -13,7 +13,7 @@ from arraypipe.source.source_matchers import (
     TextMatchType,
     TextStartsWith,
 )
-from arraypipe.source.source_metadata_filters import (
+from arraypipe.dataset_sources.source_metadata_filters import (
     SourceFilterClause,
     SourceFilterMatchType,
     SourceFilterSubject,

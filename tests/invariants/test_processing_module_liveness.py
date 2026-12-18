@@ -15,7 +15,7 @@ from functools import cached_property
 from pathlib import Path
 
 from arraybridge import MemoryType
-from arraypipe.callable.catalog_eligibility import _source_declares_allowed_memory_type
+from arraypipe.array_callable.catalog_eligibility import _source_declares_allowed_memory_type
 
 import openhcs
 

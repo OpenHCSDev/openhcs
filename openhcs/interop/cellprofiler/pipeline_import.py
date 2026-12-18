@@ -9,24 +9,26 @@ from pathlib import Path
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
     FunctionPatternSyntax,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import ReadPipelineStart
-from arraypipe.config.pipeline_config import (
-    LazyProcessingConfig,
-    LazyStepSourceBindingsConfig,
-    PipelineConfig,
-    ProcessingConfig,
+from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
-from arraypipe.payload.vfs_protocol import FileManagerLike
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_bindings_config import LazyStepSourceBindingsConfig
+from arraypipe.config.pipeline_config import (
+    LazyProcessingConfig,
+    PipelineConfig,
+    ProcessingConfig,
+)
+from arraypipe.util.vfs_protocol import FileManagerLike
+from arraypipe.array_steps.function_step import FunctionStep
 from objectstate import config_context
 from objectstate.lazy_factory import (
     resolve_lazy_configurations_for_serialization,
@@ -45,14 +47,12 @@ from arraypipe.artifacts.plans import (
     ArtifactOutputPlan,
 )
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
-from arraypipe.callable.invocation_artifacts import (
-    InvocationContractPlan,
-)
+from arraypipe.array_callable.function_pattern_normalization import normalize_function_pattern
+from arraypipe.array_callable.invocation_artifacts import InvocationContractPlan
 from arraypipe.config.input_source import InputSource
-from arraypipe.pipeline.artifact_declarations import ArtifactProducer
-from arraypipe.pipeline.artifact_planning import extract_artifact_declarations
-from arraypipe.source.source_binding_declarations import source_binding_group_keys_for_group_by
+from arraypipe.array_pipeline.artifact_declarations import ArtifactProducer
+from arraypipe.array_pipeline.artifact_planning import extract_artifact_declarations
+from arraypipe.dataset_sources.source_binding_declarations import source_binding_group_keys_for_group_by
 from openhcs.interop.cellprofiler.compile_time_contracts import CellProfilerInvocationContractProvider
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 

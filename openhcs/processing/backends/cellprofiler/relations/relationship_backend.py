@@ -6,13 +6,13 @@ import numpy as np
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.object_labels.object_label_storage import dense_label_centers_2d_numba
-from arraypipe.object_labels.relationship_payload_kernel import ObjectRelationshipPayloadKernel
+from arraypipe.object_labels.relationship_payload_strategies import ObjectRelationshipPayloadKernel
 from arraypipe.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
@@ -25,7 +25,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

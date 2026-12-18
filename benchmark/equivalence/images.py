@@ -7,13 +7,13 @@ from pathlib import Path
 
 import imageio.v3 as imageio
 import numpy as np
-from arraypipe.equivalence.arrays import (
+from arraypipe.equivalence.cells import (
     canonical_numpy_array,
     semantic_array_payload,
 )
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
-from arraypipe.source.source_matching import source_component_metadata_value
+from arraypipe.dataset_sources.source_matching import source_component_metadata_value
 from arraypipe.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
 from arraypipe.source.source_projection import SourceArtifactProjection
 

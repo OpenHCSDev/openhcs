@@ -13,7 +13,7 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
 )
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.agent_validation.challenge_functions import (

@@ -38,7 +38,7 @@ from arraypipe.runtime.zmq.zmq_execution_client import (
     PipelineExecutionSubmission,
     ZMQExecutionClient,
 )
-from arraypipe.source.source_matching import (
+from arraypipe.dataset_sources.source_matching import (
     SourceImageSetIdentityPolicy,
     source_component_metadata_value,
 )

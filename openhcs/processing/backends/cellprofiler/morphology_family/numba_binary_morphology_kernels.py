@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import BinaryShrinkPattern
 
