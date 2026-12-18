@@ -53,7 +53,7 @@ class AbsentLibrary(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, AbsentLibrary())
 
 import openhcs
-from arraypipe.callable import application_function_registry
+from arraypipe.array_callable import application_function_registry
 
 try:
     functions = application_function_registry.ApplicationFunctionRegistry.active().discover_functions()
