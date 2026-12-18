@@ -6,10 +6,7 @@ the normal image writer preserves all four pass-through source planes.
 """
 
 from arraypipe.agent.context import AgentProgressQueue
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
@@ -102,11 +99,7 @@ def test_real_z_aggregation_persists_scalar_and_unchanged_source_planes(tmp_path
                 ),
             )],
         )
-        bundle = InProcessCompileInspectionGateway().compile(CompileInspectionInput(
-            plate=source, pipeline_document=document, axis_filter=("A01",),
-            global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True),
-            progress_queue=AgentProgressQueue(),
-        )).execution_bundle
+        bundle = _compile_inspection_in_process(dataset_root=source, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True), progress_queue=AgentProgressQueue()).execution_bundle
         context = bundle.runtime_contexts["A01"]
         assert tuple(context.step_plans[0].variable_components) == (Microscopy.ZIndex,)
         orchestrator = PipelineOrchestrator(source, pipeline_config=document.pipeline_config).initialize()

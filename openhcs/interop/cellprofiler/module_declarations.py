@@ -490,8 +490,10 @@ class CellProfilerModule(
         matches = tuple(
             module_type
             for module_type in registered_modules
-            if module_type.__module__ == identity.module_name
-            and identity.function_name in module_type.declared_function_names()
+            if identity.function_name in module_type.declared_function_names()
+            and CallableImportIdentity.from_callable(
+                module_type._require_declared_callable(identity.function_name)
+            ) == identity
         )
         if len(matches) > 1:
             raise ValueError(
@@ -1047,6 +1049,7 @@ class CellProfilerModule(
             )
         return table
 
+    @classmethod
     def _collect_leading_derived_identity_settings(
         cls,
         records: list[ModuleSetting],

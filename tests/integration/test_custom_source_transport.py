@@ -21,6 +21,8 @@ WORKTREE = Path(__file__).resolve().parents[2]
 # already; a child runs this file with PYTHONPATH=WORKTREE, so this is the checkout's OpenHCS,
 # which activates the checkout's external/*/src before arraypipe is imported from them.
 import openhcs  # noqa: E402, F401
+from arraypipe.orchestrator.bundle_execution import worker_executor_factory_create
+from arraypipe.array_callable.function_reference import function_reference
 
 import pytest  # noqa: E402
 from arraypipe.progress.types import (  # noqa: E402
@@ -125,7 +127,7 @@ from arraypipe.artifacts.specs import ArtifactSpec; from arraypipe.artifacts.mai
 from arraypipe.artifacts.streaming import OnDemandStreaming
 from arraypipe.array_artifacts.payload_relations import ObjectMeasurementSubjectRelation
 from arraypipe.artifacts.relations import GroupLineageSourceRelation
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -285,7 +287,6 @@ def _assert_specs(actual, expected):
 def _assert_payload(payload, kind):
     from arraypipe.array_pipeline.artifact_inspection import CompiledArtifactInvocationInspection
     from arraypipe.array_callable.callable_contract import CallableContract
-    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
     from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
     from arraypipe.array_callable import custom_functions
 
@@ -306,9 +307,7 @@ def _assert_payload(payload, kind):
             assert tuple(edge.storage_plan for edge in value.input_edges) == (None,)
             assert value.output_plans == expected.output_plans
         else:
-            expected = FunctionReferenceTransportAuthority.function_reference(
-                authoritative
-            )
+            expected = function_reference(authoritative)
             assert type(value) is type(expected)
             assert value == expected
             _assert_specs(value.declaration.artifact_outputs, contract.artifact_outputs)
@@ -361,7 +360,6 @@ def _assert_payload(payload, kind):
 
 def _produce(path, kind):
     from arraypipe.array_callable.callable_contract import CallableContract
-    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
 
     manager = _manager()
     payload = []
@@ -373,7 +371,7 @@ def _produce(path, kind):
         value = (
             _inspection(func)
             if kind == "inspection"
-            else FunctionReferenceTransportAuthority.function_reference(func)
+            else function_reference(func)
         )
         owner = (
             CallableContract.from_callable(func)
@@ -509,7 +507,6 @@ def _spawn(path):
     )
     from arraypipe.config.pipeline_config import MultiprocessingStartMethod
     from arraypipe.execution.cancellation import ExecutionCancellationSignal
-    from arraypipe.orchestrator.worker_execution import WorkerExecutorFactory
     from arraypipe.progress.types import ProgressExecutionContext, ProgressStatus
 
     # A future derived context can carry nontransportable local runtime state;
@@ -530,10 +527,7 @@ def _spawn(path):
         use_threading=False, configured_num_workers=2,
     )
     queue = multiprocessing.get_context(method.value).Queue()
-    resources = WorkerExecutorFactory(
-        log_file_base=None, progress_queue=queue,
-        cancellation=ExecutionCancellationSignal(),
-    ).create(runtime_environment=runtime, actual_max_workers=2)
+    resources = worker_executor_factory_create(None, queue, ExecutionCancellationSignal(), runtime_environment=runtime, actual_max_workers=2)
     contexts = _compiled_custom_contexts(payload, runtime)
     try:
         with resources.execution_context():

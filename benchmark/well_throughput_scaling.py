@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 import psutil
 from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
-from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.config.streaming_config_base import resolve_partition_filter_with_mode
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -3134,7 +3134,7 @@ def _replicate_source_binding_workspace_wells(
         selected_source_wells = available_source_wells
     else:
         selected_source_wells = tuple(
-            PartitionFilterProcessor.resolve_filter_with_mode(
+            resolve_partition_filter_with_mode(
                 source_partition_filter.partition_filter,
                 source_partition_filter.partition_filter_mode,
                 list(available_source_wells),

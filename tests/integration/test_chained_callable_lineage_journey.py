@@ -1,10 +1,7 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
 from arraypipe.agent.context import AgentProgressQueue
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
 from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
@@ -104,15 +101,7 @@ def test_chained_public_callable_uses_declared_main_flow_not_storage_argument(
     document = PipelineDocumentCodec.from_source(
         PipelineDocumentCodec.render(document)
     )
-    bundle = InProcessCompileInspectionGateway().compile(
-        CompileInspectionInput(
-            plate=plate,
-            pipeline_document=document,
-            axis_filter=("A01",),
-            global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True),
-            progress_queue=AgentProgressQueue(),
-        )
-    ).execution_bundle
+    bundle = _compile_inspection_in_process(dataset_root=plate, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True), progress_queue=AgentProgressQueue()).execution_bundle
     context = bundle.runtime_contexts["A01"]
     first, second = (context.step_plans[index] for index in range(2))
     first_invocation = next(first.compiled_function_pattern.iter_invocations())

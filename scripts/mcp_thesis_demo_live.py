@@ -8,6 +8,10 @@ compiler/executor path. It is not a headless substitute for the demo.
 from __future__ import annotations
 from typing import IO
 
+# Importing the package activates the pinned source-checkout externals before
+# this direct script entrypoint imports their public modules.
+import openhcs  # noqa: F401
+
 from arraypipe.agent.authoring_capabilities import DescribeConfigSchemaCapability
 from arraypipe.agent.viewer_capabilities import (
     SampleViewerWindowImageCapability,
@@ -49,9 +53,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 
-# Importing the package activates the pinned source-checkout externals before
-# this direct script entrypoint imports their public modules.
-import openhcs  # noqa: F401
 
 # isort: split
 
@@ -93,7 +94,7 @@ from formbridge.bridge.dto import (
 )
 from python_introspect import dataclass_from_mapping
 from formbridge.bridge.identities import ManagedWindowWidgetIdentity
-from arraypipe.agent.ui_bridge_environment import UIConfigCacheEnvironment
+from arraypipe.application import Application
 from arraypipe.mcp.dev_client import McpDevClient
 from arraypipe.qt.config import ArrayPipeUiBridgeServerConfig
 from openhcs.pyqt_gui.config import (
@@ -819,7 +820,7 @@ def start_ui(ctx: RunContext, *, isolated_bridge_port: int | None = None) -> Non
     env = os.environ.copy()
     env["OPENHCS_ENABLE_UI_BRIDGE"] = "true"
     env["OPENHCS_UI_BRIDGE_DESCRIPTOR_DIR"] = str(ctx.descriptor_dir)
-    env[UIConfigCacheEnvironment.cache_file_path_key] = str(config_cache_file)
+    env[Application.active().ui_config_cache_file_variable()] = str(config_cache_file)
     env["XDG_DATA_HOME"] = str((ctx.run_dir / "xdg-data").resolve())
     if isolated_bridge_port is not None:
         env["OPENHCS_UI_BRIDGE_PORT"] = str(isolated_bridge_port)
