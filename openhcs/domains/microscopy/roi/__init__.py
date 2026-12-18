@@ -17,7 +17,7 @@ from arraypipe.array_artifacts.payload_kinds import (
 from arraypipe.artifacts.payloads import ArtifactMaterializationPayload
 from arraypipe.io.result_file_formats import (
     ResultFileFormat,
-    RoiPreviewReader,
+    ResultFilePreviewReader,
     RoiStreamOpener,
 )
 from arraypipe.materialization.options import (
@@ -48,7 +48,7 @@ class RoiArchiveResultFile(ResultFileFormat):
 
     @classmethod
     def preview(
-        cls, reader: type[RoiPreviewReader], record, *, max_lines, max_bytes
+        cls, reader: type[ResultFilePreviewReader], record, *, max_lines, max_bytes
     ):
         return reader.roi_preview(
             record, max_examples=max_lines, max_bytes=max_bytes
