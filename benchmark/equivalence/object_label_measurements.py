@@ -1,6 +1,7 @@
 """Object-label derived runtime measurement projection."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
@@ -52,7 +53,7 @@ from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import cast, ClassVar
+from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 import numpy as np
@@ -121,7 +122,7 @@ class ObjectLabelMeasurementContext(ObjectLabelMeasurementState):
             RuntimeMeasurementSubjectKey
         ] = frozenset(),
     ) -> "ObjectLabelMeasurementContext":
-        label_set = cast(ObjectLabelSet, value.data)
+        label_set = require_instance(value.data, ObjectLabelSet)
         return cls.from_object_labels(
             label_set,
             label_set.name,
@@ -592,7 +593,7 @@ class RuntimeObjectLabelMeasurementAuthority:
         identifier_subjects: set[RuntimeMeasurementSubjectKey] = set()
         location_subjects: set[RuntimeMeasurementSubjectKey] = set()
         for record in records:
-            object_labels = cast(ObjectLabelSet, record.data)
+            object_labels = require_instance(record.data, ObjectLabelSet)
             subject = RuntimeMeasurementSubjectKey(
                 MeasurementScope.OBJECT,
                 object_labels.name,
@@ -836,7 +837,7 @@ def object_label_measurement_values_for_name(
 
     values_by_feature: RuntimeObjectValuesByLabel = {}
     for record in records:
-        object_labels = cast(ObjectLabelSet, record.data)
+        object_labels = require_instance(record.data, ObjectLabelSet)
         if normalize_runtime_identifier(object_labels.name) != subject.name:
             continue
         for key, values in object_label_location_values_by_label(
@@ -948,7 +949,7 @@ class RuntimeObjectLabelInstanceCatalog:
         counts: dict[RuntimeMeasurementSubjectKey, int] = {}
         named_plane_domains: list[tuple[str, tuple[tuple[int, ...], ...]]] = []
         for record in records:
-            object_labels = cast(ObjectLabelSet, record.data)
+            object_labels = require_instance(record.data, ObjectLabelSet)
             subject = RuntimeMeasurementSubjectKey(
                 MeasurementScope.OBJECT,
                 object_labels.name,

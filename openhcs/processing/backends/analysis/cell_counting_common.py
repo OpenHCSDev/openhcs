@@ -1,12 +1,10 @@
+from __future__ import annotations
+from types import ModuleType
 """Shared model types for cell-counting analysis backends."""
 
-from __future__ import annotations
 from typing import Generic, TypeVar
 
-from collections.abc import Mapping, Sequence
-from typing import cast
-import numpy.typing as npt
-from openhcs.processing.backends.processors.image_stack_operations import XpNamespace
+from openhcs.processing.backends.processors.image_stack_operations import BackendArray, XpNamespace
 
 
 import dataclasses
@@ -655,9 +653,9 @@ def run_multi_channel_colocalization(
     min_overlap_area: float,
     intensity_threshold: float,
     return_colocalization_map: bool,
-    stack_fn: Callable[[list[np.ndarray]], np.ndarray],
-    xp=np,
-) -> tuple[np.ndarray, list[MultiChannelResult]]:
+    stack_fn: Callable[[list[np.ndarray]], np.ndarray | BackendArray],
+    xp: XpNamespace | ModuleType = np,
+) -> tuple[np.ndarray | BackendArray, list[MultiChannelResult]]:
     """Run two-channel cell detection and colocalization analysis on a 3D stack."""
     if image_stack.ndim != 3:
         raise ValueError(f"Expected 3D image stack, got {image_stack.ndim}D")
@@ -683,7 +681,7 @@ def run_multi_channel_colocalization(
         min_overlap_area,
         intensity_threshold,
     )
-    output_stack = image_stack.copy()
+    output_stack: np.ndarray | BackendArray = image_stack.copy()
     if return_colocalization_map:
         coloc_map = create_colocalization_map(
             image_stack[chan_1], image_stack[chan_2], coloc_result, xp=xp
@@ -755,11 +753,11 @@ class CellCountingBackend(ABC, Generic[_CellParamsT]):
     """Shared execution and public-callable builder for cell counting backends."""
 
     params_type: ClassVar[type[CellDetectionParams]] = CellDetectionParams
-    xp: ClassVar[XpNamespace] = cast(XpNamespace, np)
+    xp: ClassVar[XpNamespace | ModuleType] = np
 
     @classmethod
-    def stack_arrays(cls, arrays: list[np.ndarray]) -> np.ndarray:
-        return cast(np.ndarray, cls.xp.stack(arrays, axis=0))
+    def stack_arrays(cls, arrays: list[np.ndarray]) -> np.ndarray | BackendArray:
+        return cls.xp.stack(arrays, axis=0)
 
     def extra_multi_channel_options(self) -> dict[str, object]:
         return {}
@@ -951,7 +949,7 @@ class CellCountingBackend(ABC, Generic[_CellParamsT]):
             min_overlap_area: float = 0.3,
             intensity_threshold: float = 0.5,
             return_colocalization_map: bool = False,
-        ) -> tuple[np.ndarray, list[MultiChannelResult]]:
+        ) -> tuple[np.ndarray | BackendArray, list[MultiChannelResult]]:
             """Count cells in multi-channel image stack with colocalization analysis."""
             extra = backend.extra_multi_channel_options()
             chan_1_params = backend.params_type.from_options(

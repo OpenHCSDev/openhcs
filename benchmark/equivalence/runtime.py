@@ -1,6 +1,7 @@
 """Semantic equivalence checks for runtime outputs."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from arraypipe.artifact_store.runtime_execution_validation import RuntimeArtifactExecutionObservation
@@ -71,7 +72,6 @@ from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 from arraypipe.source.source_image_identity import SourceImageProvenanceIdentity
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
-
 import base64
 import binascii
 import hashlib
@@ -85,7 +85,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import cast, ClassVar
+from typing import ClassVar
 
 import numpy as np
 from PIL import Image, UnidentifiedImageError
@@ -205,14 +205,12 @@ _RUNTIME_MEASUREMENT_PROJECTION_MODULES = (
 )
 _CACHE_MISS = object()
 
-
 def runtime_measurement_projection_cache_identity() -> tuple[tuple[str, str], ...]:
     """Return the core semantic-projection identity for measurement caches."""
     return tuple(
         (module.__name__, _module_source_digest(module))
         for module in _RUNTIME_MEASUREMENT_PROJECTION_MODULES
     )
-
 
 def _module_source_digest(module: ModuleType) -> str:
     try:
@@ -224,7 +222,6 @@ def _module_source_digest(module: ModuleType) -> str:
             else repr(module).encode("utf-8")
         )
     return hashlib.sha256(source).hexdigest()
-
 
 _RuntimeObjectValuesByObject = dict[
     tuple[str, RuntimeRequiredMeasurementKeys],
@@ -258,7 +255,6 @@ _RuntimeMeasurementFactCounterObjectCache = dict[
     tuple[RuntimeMeasurementFeatureKey, Counter[RuntimeCellSignature]],
 ]
 
-
 @dataclass(slots=True)
 class RuntimeAggregateMeanAccumulator:
     """Running aggregate mean state without retaining per-row values."""
@@ -279,7 +275,6 @@ class RuntimeAggregateMeanAccumulator:
         if self.count == 0:
             raise ValueError("Cannot compute mean without values.")
         return self.total / self.count
-
 
 def aggregate_mean_key_projection_key(value_key: RuntimeMeasurementFeatureKey, required_keys: RuntimeRequiredMeasurementKeys, key_cache: _AggregateMeanKeyCache, policy: RuntimeEquivalencePolicy) -> RuntimeMeasurementFeatureKey | None:
     cache_key = (
@@ -312,7 +307,6 @@ def aggregate_mean_key_projection_key(value_key: RuntimeMeasurementFeatureKey, r
         key_cache[cache_key] = mean_key
     return mean_key
 
-
 _AggregateValuesByFeature = dict[
     tuple[RuntimeMeasurementFeatureKey, RuntimeMeasurementRowIdentity],
     RuntimeAggregateMeanAccumulator,
@@ -321,7 +315,6 @@ _AggregateMeanKeyCache = dict[
     tuple[MeasurementScope, str | None, str, str, str | None],
     RuntimeMeasurementFeatureKey | None,
 ]
-
 
 @dataclass(slots=True, kw_only=True)
 class RuntimeObjectMeasurementFactRowDomain:
@@ -421,7 +414,6 @@ class RuntimeObjectMeasurementFactRowDomain:
             if identity.has_image_identity
         )
 
-
 class RuntimeMeasurementStatisticDependencyStrategy(
     EnumKeyedStrategyMixin[MeasurementStatistic],
     ABC,
@@ -442,7 +434,6 @@ class RuntimeMeasurementStatisticDependencyStrategy(
     ) -> tuple[RuntimeMeasurementFeatureKey, ...]:
         """Return semantic input keys needed to produce ``key``."""
 
-
 class ValueMeasurementStatisticDependencyStrategy(
     RuntimeMeasurementStatisticDependencyStrategy
 ):
@@ -455,7 +446,6 @@ class ValueMeasurementStatisticDependencyStrategy(
         key: RuntimeMeasurementFeatureKey,
     ) -> tuple[RuntimeMeasurementFeatureKey, ...]:
         return (key,)
-
 
 class MeanMeasurementStatisticDependencyStrategy(
     RuntimeMeasurementStatisticDependencyStrategy
@@ -477,7 +467,6 @@ class MeanMeasurementStatisticDependencyStrategy(
             ),
         )
 
-
 class CountMeasurementStatisticDependencyStrategy(
     RuntimeMeasurementStatisticDependencyStrategy
 ):
@@ -490,7 +479,6 @@ class CountMeasurementStatisticDependencyStrategy(
         key: RuntimeMeasurementFeatureKey,
     ) -> tuple[RuntimeMeasurementFeatureKey, ...]:
         return (key,)
-
 
 @dataclass(slots=True)
 class RuntimeMeasurementObservationAxis:
@@ -529,7 +517,7 @@ class RuntimeMeasurementObservationAxis:
         record: StoredRuntimeValue,
     ) -> None:
         """Record a relationship artifact observed on this axis."""
-        relationship = cast(ObjectRelationship, record.data)
+        relationship = require_instance(record.data, ObjectRelationship)
         relationship_identity = RuntimeObjectRelationshipIdentity.from_relationship(
             relationship
         )
@@ -659,7 +647,6 @@ class RuntimeMeasurementObservationAxis:
                 required_keys=required_measurement_keys,
             )
 
-
 def _remove_authoritative_object_label_location_facts(
     measurement_fact_counts: RuntimeMeasurementFactCounterMap,
     subjects: frozenset[RuntimeMeasurementSubjectKey],
@@ -684,7 +671,6 @@ def _remove_authoritative_object_label_location_facts(
         ):
             measurement_fact_counts.pop(key, None)
 
-
 def _object_location_subjects_matching_statistic(
     measurement_fact_counts: RuntimeMeasurementFactCounterMap,
     statistic: MeasurementStatistic,
@@ -706,7 +692,6 @@ def _object_location_subjects_matching_statistic(
             policy,
         )
     )
-
 
 @dataclass(slots=True, kw_only=True)
 class RuntimeMeasurementProjectionState(RuntimeObjectMeasurementFactRowDomain):
@@ -1013,7 +998,6 @@ class RuntimeMeasurementProjectionState(RuntimeObjectMeasurementFactRowDomain):
                 explicit_measurement_keys=explicit_measurement_keys,
             )
 
-
 @dataclass(slots=True, kw_only=True)
 class RuntimeTableRowProjectionRecorder(ABC):
     """Projection recorder for typed runtime measurement tables."""
@@ -1177,7 +1161,6 @@ class RuntimeTableRowProjectionRecorder(ABC):
             if self.required_key_index.requires_key(key):
                 self.state.measurement_fact_counter_for_projected_key(key)[value] += 1
 
-
 class RuntimeMeasurementObservationRecordHandler(
     ArtifactTypeStrategyMatchMixin,
     MostDerivedContextStrategyMixin[type[ArtifactType]],
@@ -1203,7 +1186,6 @@ class RuntimeMeasurementObservationRecordHandler(
     ) -> None:
         """Record one runtime artifact into measurement-observation state."""
 
-
 class MeasurementTableObservationRecordHandler(
     RuntimeMeasurementObservationRecordHandler
 ):
@@ -1221,7 +1203,6 @@ class MeasurementTableObservationRecordHandler(
             record, state.policy.measurement_dialect
         )
 
-
 class ObjectLabelsObservationRecordHandler(RuntimeMeasurementObservationRecordHandler):
     """Record object-label artifacts for object-domain completion."""
 
@@ -1235,7 +1216,6 @@ class ObjectLabelsObservationRecordHandler(RuntimeMeasurementObservationRecordHa
     ) -> None:
         state.object_label_records.append(record)
         axis_observation.accept_object_label_record(record)
-
 
 class RelationshipObservationRecordHandler(RuntimeMeasurementObservationRecordHandler):
     """Record relationship artifacts for axis-local relationship projection."""
@@ -1251,13 +1231,11 @@ class RelationshipObservationRecordHandler(RuntimeMeasurementObservationRecordHa
         del state
         axis_observation.accept_relationship_record(record)
 
-
 def _finite_numeric_runtime_cell_value(value: RuntimeCellSignature) -> float | None:
     if value.kind is not RuntimeCellValueKind.NUMBER:
         return None
     numeric_value = float(value.value)
     return numeric_value if math.isfinite(numeric_value) else None
-
 
 @dataclass(frozen=True, slots=True)
 class TieSensitiveLocationValueFeatureContext:
@@ -1328,7 +1306,6 @@ class TieSensitiveLocationValueFeatureContext:
             source_name=value_identity.source_name,
         )
 
-
 @dataclass(frozen=True, slots=True)
 class AggregateTieSensitiveLocationFeature:
     """Parsed aggregate max-location feature identity."""
@@ -1382,7 +1359,6 @@ class AggregateTieSensitiveLocationFeature:
             source_name=direct_value_key.source_name,
         )
 
-
 class TieSensitiveLocationValueFeatureStrategy(
     MostDerivedContextStrategyMixin[TieSensitiveLocationValueFeatureContext],
     ABC,
@@ -1413,7 +1389,6 @@ class TieSensitiveLocationValueFeatureStrategy(
     ) -> RuntimeMeasurementFeatureKey:
         """Return the value feature that gates location tie mismatches."""
 
-
 class DirectTieSensitiveLocationValueFeatureStrategy(
     TieSensitiveLocationValueFeatureStrategy
 ):
@@ -1435,7 +1410,6 @@ class DirectTieSensitiveLocationValueFeatureStrategy(
         if feature_family is None:
             raise ValueError("Direct tie-sensitive location strategy lost ownership.")
         return context.value_key_from_location_family(feature_family)
-
 
 class AggregateTieSensitiveLocationValueFeatureStrategy(
     TieSensitiveLocationValueFeatureStrategy
@@ -1464,7 +1438,6 @@ class AggregateTieSensitiveLocationValueFeatureStrategy(
             aggregate_feature.feature_family,
         )
 
-
 def tie_sensitive_location_feature_contract_value_feature_key(feature: RuntimeMeasurementFeatureKey, policy: RuntimeEquivalencePolicy) -> RuntimeMeasurementFeatureKey | None:
     """Return the value feature that makes this location tie-insensitive."""
     return TieSensitiveLocationValueFeatureStrategy.value_feature_key(
@@ -1473,7 +1446,6 @@ def tie_sensitive_location_feature_contract_value_feature_key(feature: RuntimeMe
             policy=policy,
         )
     )
-
 
 @dataclass(slots=True, kw_only=True)
 class RuntimeMeasurementObservationProjector(RuntimeMeasurementProjectionState):
@@ -1514,7 +1486,6 @@ class RuntimeMeasurementObservationProjector(RuntimeMeasurementProjectionState):
         self.record_artifacts()
         return RuntimeMeasurementProjectionState.project_measurement_fact_counts(self)
 
-
 RuntimeMeasurementSubjectCachePayload = tuple[str, str | None]
 RuntimeMeasurementFeatureCachePayload = tuple[
     RuntimeMeasurementSubjectCachePayload,
@@ -1531,7 +1502,6 @@ RuntimeMeasurementFactCachePayload = tuple[
     ...,
 ]
 
-
 RuntimeRelationshipCorrelationCachePayload = tuple[
     tuple[
         RuntimeMeasurementFeatureCachePayload,
@@ -1544,7 +1514,6 @@ RuntimeMeasurementSnapshotCachePayload = tuple[
     RuntimeMeasurementFactCachePayload,
     RuntimeRelationshipCorrelationCachePayload | None,
 ]
-
 
 @dataclass(slots=True)
 class RuntimeMeasurementSnapshot:
@@ -1797,7 +1766,6 @@ class RuntimeMeasurementSnapshot:
             }
         return cls(facts, relationships)
 
-
 @dataclass(slots=True)
 class RuntimeMeasurementSnapshotAccumulator:
     """Accumulate semantic measurement facts from independently executed windows."""
@@ -1820,7 +1788,6 @@ class RuntimeMeasurementSnapshotAccumulator:
             measurement_fact_counts=self._measurement_fact_counts
         )
 
-
 def runtime_output_equivalence(
     reference: RuntimeOutputSnapshot,
     candidate: RuntimeOutputSnapshot,
@@ -1835,7 +1802,6 @@ def runtime_output_equivalence(
         )
     )
 
-
 def runtime_output_root_equivalence(
     reference_output_root: Path,
     candidate_output_root: Path,
@@ -1848,7 +1814,6 @@ def runtime_output_root_equivalence(
         RuntimeOutputSnapshot.from_output_root(candidate_output_root),
         policy=policy,
     )
-
 
 def runtime_measurement_equivalence(
     reference: RuntimeMeasurementSnapshot,
@@ -1870,13 +1835,11 @@ def runtime_measurement_equivalence(
         )
     )
 
-
 def runtime_artifact_measurement_source_names(
     observation: RuntimeArtifactExecutionObservation,
 ) -> tuple[str, ...]:
     """Return source-image names carried by typed runtime artifacts."""
     return _measurement_source_names_from_artifact_execution(observation)
-
 
 def runtime_reference_artifact_equivalence(
     reference: RuntimeOutputSnapshot,
@@ -1938,7 +1901,6 @@ def runtime_reference_artifact_equivalence(
         )
     )
 
-
 def runtime_artifact_execution_equivalence(
     reference: RuntimeArtifactExecutionObservation,
     candidate: RuntimeArtifactExecutionObservation,
@@ -1957,7 +1919,6 @@ def runtime_artifact_execution_equivalence(
         )
     )
 
-
 def _runtime_artifact_count_differences(
     reference: RuntimeArtifactExecutionObservation,
     candidate: RuntimeArtifactExecutionObservation,
@@ -1975,7 +1936,6 @@ def _runtime_artifact_count_differences(
         ),
     )
 
-
 def _artifact_type_counts_repr(counts: Mapping[type[ArtifactType], int]) -> str:
     rendered_items = (
         f"{artifact_type.diagnostic_label()}: {count}"
@@ -1989,7 +1949,6 @@ def _artifact_type_counts_repr(counts: Mapping[type[ArtifactType], int]) -> str:
     )
     return "{" + ", ".join(rendered_items) + "}"
 
-
 def _total_record_counts(
     observation: RuntimeArtifactExecutionObservation,
 ) -> Counter[type[ArtifactType]]:
@@ -1997,7 +1956,6 @@ def _total_record_counts(
     for axis_counts in observation.record_counts_by_axis.values():
         counts.update(axis_counts)
     return counts
-
 
 def _measurement_differences(
     reference: RuntimeMeasurementSnapshot,
@@ -2049,7 +2007,6 @@ def _measurement_differences(
             )
         )
     return tuple(differences)
-
 
 def _measurement_feature_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
@@ -2116,7 +2073,6 @@ def _measurement_feature_values_equivalent(
         return True
     return False
 
-
 def _decode_embedded_png_thumbnail(
     signature: RuntimeCellSignature,
     feature_name: str,
@@ -2144,7 +2100,6 @@ def _decode_embedded_png_thumbnail(
             )
     except (OSError, UnidentifiedImageError):
         return None
-
 
 def _embedded_png_thumbnail_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
@@ -2188,7 +2143,6 @@ def _embedded_png_thumbnail_values_equivalent(
             return False
         unmatched.pop(match_index)
     return not unmatched
-
 
 def _duplicate_object_location_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
@@ -2246,7 +2200,6 @@ def _duplicate_object_location_values_equivalent(
         candidate_values,
     )
 
-
 def _duplicate_object_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
     reference: RuntimeMeasurementSnapshot,
@@ -2274,7 +2227,6 @@ def _duplicate_object_values_equivalent(
             policy,
         )
     )
-
 
 def _relationship_object_projection_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
@@ -2308,7 +2260,6 @@ def _relationship_object_projection_values_equivalent(
         candidate.measurement_fact_counts[feature],
     )
 
-
 def _candidate_counter_matches_reference_without_zero_padding(
     reference_values: Counter[RuntimeCellSignature],
     candidate_values: Counter[RuntimeCellSignature],
@@ -2324,11 +2275,9 @@ def _candidate_counter_matches_reference_without_zero_padding(
     )
     return without_zero_padding == reference_values
 
-
 def _runtime_cell_signature_is_zero(signature: RuntimeCellSignature) -> bool:
     numeric = _finite_signature_number(signature)
     return numeric == 0.0 if numeric is not None else False
-
 
 def _reference_counter_is_object_projection(
     reference_values: Counter[RuntimeCellSignature],
@@ -2340,19 +2289,6 @@ def _reference_counter_is_object_projection(
         reference_values[signature] >= candidate_count > 0
         for signature, candidate_count in candidate_values.items()
     )
-
-
-def _candidate_counter_without_duplicate_projection(
-    reference_values: Counter[RuntimeCellSignature],
-    candidate_values: Counter[RuntimeCellSignature],
-) -> Counter[RuntimeCellSignature] | None:
-    if set(reference_values) != set(candidate_values):
-        return None
-    return _candidate_counter_without_uniform_duplicate_projection(
-        reference_values,
-        candidate_values,
-    )
-
 
 def _candidate_counter_without_uniform_duplicate_projection(
     reference_values: Counter[RuntimeCellSignature],
@@ -2373,7 +2309,6 @@ def _candidate_counter_without_uniform_duplicate_projection(
         normalized[signature] = count
     return normalized
 
-
 def _candidate_counter_is_duplicate_projection(
     reference_values: Counter[RuntimeCellSignature],
     candidate_values: Counter[RuntimeCellSignature],
@@ -2390,7 +2325,6 @@ def _candidate_counter_is_duplicate_projection(
             return False
         duplicate_factors.add(factor)
     return len(duplicate_factors) == 1
-
 
 def _aggregate_mean_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
@@ -2430,7 +2364,6 @@ def _aggregate_mean_values_equivalent(
         )
     )
 
-
 def _feature_numeric_tolerance_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
     reference: RuntimeMeasurementSnapshot,
@@ -2466,7 +2399,6 @@ def _feature_numeric_tolerance_values_equivalent(
             return True
     return False
 
-
 def _tie_sensitive_location_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
     reference: RuntimeMeasurementSnapshot,
@@ -2495,7 +2427,6 @@ def _tie_sensitive_location_values_equivalent(
         policy,
     ).values_equivalent()
 
-
 def _threshold_entropy_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
     reference: RuntimeMeasurementSnapshot,
@@ -2518,7 +2449,6 @@ def _threshold_entropy_values_equivalent(
         candidate.measurement_fact_counts[feature],
         entropy_policy,
     )
-
 
 def runtime_threshold_sensitive_pair_tolerance_contract_values_equivalent(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, reference: RuntimeMeasurementSnapshot, candidate: RuntimeMeasurementSnapshot) -> bool:
     if (
@@ -2551,14 +2481,12 @@ def runtime_threshold_sensitive_pair_tolerance_contract_values_equivalent(policy
         for companion in runtime_threshold_sensitive_pair_tolerance_contract_companion_features(policy, feature, reference, candidate)
     )
 
-
 def runtime_threshold_sensitive_pair_tolerance_contract_owns_key(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey) -> bool:
     """Return whether this feature is a threshold-sensitive pair family."""
     return feature.belongs_to_source_qualified_feature_family(
         policy.measurement_dialect,
         policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
     )
-
 
 def runtime_threshold_sensitive_pair_tolerance_contract_companion_features(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, reference: RuntimeMeasurementSnapshot, candidate: RuntimeMeasurementSnapshot) -> tuple[RuntimeMeasurementFeatureKey, ...]:
     """Return comparable pair-orientation companions for ``feature``."""
@@ -2586,7 +2514,6 @@ def runtime_threshold_sensitive_pair_tolerance_contract_companion_features(polic
             key=lambda key: key.sort_key,
         )
     )
-
 
 def runtime_threshold_sensitive_pair_tolerance_contract_is_companion_feature(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, other: RuntimeMeasurementFeatureKey, *, source_tokens: Counter[str]) -> bool:
     """Return whether ``other`` is the opposite orientation for ``feature``."""
@@ -2625,7 +2552,6 @@ def runtime_threshold_sensitive_pair_tolerance_contract_is_companion_feature(pol
         )
         == source_tokens
     )
-
 
 @dataclass(frozen=True, slots=True)
 class RuntimeMeasurementFeatureSemantics:
@@ -2708,7 +2634,6 @@ class RuntimeMeasurementFeatureSemantics:
             feature_name.endswith(suffix) for suffix in tolerance.feature_name_suffixes
         )
 
-
 def _indexed_descriptor_values_equivalent(
     feature: RuntimeMeasurementFeatureKey,
     reference: RuntimeMeasurementSnapshot,
@@ -2730,7 +2655,6 @@ def _indexed_descriptor_values_equivalent(
         candidate.measurement_fact_counts[feature],
         policy,
     )
-
 
 def _primary_row_object_count_measurement_facts(
     primary_row_identities: _RuntimeMeasurementPrimaryRowSet,
@@ -2764,7 +2688,6 @@ def _primary_row_object_count_measurement_facts(
         facts.append((key, runtime_cell_signature(str(len(object_labels)), policy)))
     return tuple(facts)
 
-
 def _measurement_source_names_from_artifact_execution(
     observation: RuntimeArtifactExecutionObservation,
 ) -> tuple[str, ...]:
@@ -2774,9 +2697,10 @@ def _measurement_source_names_from_artifact_execution(
         for record in records:
             if record.key.artifact_type is not MeasurementsArtifactType:
                 continue
-            table = cast(MeasurementTable, record.data)
-            if table.source_image_name is not None:
-                source_names.update(_source_name_aliases(table.source_image_name))
+            table = require_instance(record.data, MeasurementTable)
+            src_image_name = table.source_image_name
+            if src_image_name is not None:
+                source_names.update(_source_name_aliases(src_image_name))
             for row in iter_measurement_rows((table,)):
                 row_source_name = measurement_row_source_image_name(
                     measurement_row_mapping(row)
@@ -2785,13 +2709,11 @@ def _measurement_source_names_from_artifact_execution(
                     source_names.update(_source_name_aliases(row_source_name))
     return tuple(sorted(source_names, key=normalize_runtime_identifier))
 
-
 def _source_name_aliases(source_name: str) -> tuple[str, ...]:
     source_pair = RuntimeMeasurementSourcePair.from_source_name(source_name)
     if source_pair is None:
         return (source_name,)
     return (source_pair.source_name, source_pair.first, source_pair.second)
-
 
 _MEASUREMENT_QUALIFIER_FIELDS = (
     "scale",
@@ -2799,7 +2721,6 @@ _MEASUREMENT_QUALIFIER_FIELDS = (
     "gray_levels",
 )
 _MEASUREMENT_QUALIFIER_FIELD_SET = frozenset(_MEASUREMENT_QUALIFIER_FIELDS)
-
 
 def record_measurement_facts(
     measurement_fact_counts: RuntimeMeasurementFactCounterMap,
@@ -2811,7 +2732,6 @@ def record_measurement_facts(
         if required_keys is not None and key not in required_keys:
             continue
         runtime_measurement_fact_counter(measurement_fact_counts, key)[value] += 1
-
 
 def sample_number_reference_feature(
     key: RuntimeMeasurementFeatureKey,
@@ -2827,7 +2747,6 @@ def sample_number_reference_feature(
         and "number" in parts
     )
 
-
 def runtime_measurement_fact_counter(
     measurement_fact_counts: RuntimeMeasurementFactCounterMap,
     key: RuntimeMeasurementFeatureKey,
@@ -2838,7 +2757,6 @@ def runtime_measurement_fact_counter(
         counter = Counter()
         measurement_fact_counts[key] = counter
     return counter
-
 
 def object_row_occurrence_scope(
     scoped: RuntimeScopedMeasurementTable,
@@ -2865,7 +2783,6 @@ def object_row_occurrence_scope(
         if len(slice_indices) > 1:
             return None
     return execution_scope.group_scope
-
 
 def image_row_occurrence_identity(
     scoped: RuntimeScopedMeasurementTable,

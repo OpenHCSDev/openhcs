@@ -6,7 +6,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, make_dataclass, replace
 from types import MappingProxyType
-from typing import ClassVar, cast
+from typing import ClassVar
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -655,17 +655,14 @@ class MeasureColocalizationModule(
     @classmethod
     def shared_object_measurement_runtime_kwargs(
         cls, adapter: CellProfilerRuntimeAdapter
-    ) -> RuntimeCallableKwargs:
+    ) -> Mapping[str, object]:
         """Share exact Costes image-pair thresholds across object sets in one step."""
         del cls
-        return cast(
-            RuntimeCallableKwargs,
-            {
-                "costes_threshold_batch": adapter.request.context.runtime_step_value(
-                    ColocalizationCostesThresholdBatch
-                )
-            },
-        )
+        return {
+            "costes_threshold_batch": adapter.request.context.runtime_step_value(
+                ColocalizationCostesThresholdBatch
+            )
+        }
 
     @classmethod
     def _threshold_mask_groups(

@@ -1,6 +1,9 @@
+from __future__ import annotations
+
+from functools import singledispatch
+from openhcs.core.boundary_coercion import require_instance
 """Measurement row semantics for runtime equivalence."""
 
-from __future__ import annotations
 
 from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
@@ -58,7 +61,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Generic, cast
+from typing import Generic
 
 from benchmark.equivalence.measurement_facts import (
     RuntimeDirectionalPairMeasurementDerivationContract,
@@ -750,6 +753,15 @@ class RuntimeIndexedRowValues:
         )
 
 
+@singledispatch
+def _coerce_opt_row_identity(value: object) -> MeasurementObjectRowIdentity | None:
+    raise TypeError(f'Expected MeasurementObjectRowIdentity | None, got {type(value).__name__}')
+
+@_coerce_opt_row_identity.register(type(None) | MeasurementObjectRowIdentity)
+def _(value: MeasurementObjectRowIdentity | None) -> MeasurementObjectRowIdentity | None:
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeMeasurementRowMapping:
     """Nominal row boundary for runtime measurement-row semantics."""
@@ -859,10 +871,12 @@ class RuntimeMeasurementRowMapping:
         return self._declared_values[declaration_type]
 
     def source_name(self) -> str | None:
-        return cast(str | None, self.declared_value(MeasurementRowSourceImageName))
+        val = self.declared_value(MeasurementRowSourceImageName)
+        return None if val is None else require_instance(val, str)
 
     def object_name(self) -> str | None:
-        return cast(str | None, self.declared_value(MeasurementRowObjectName))
+        val = self.declared_value(MeasurementRowObjectName)
+        return None if val is None else require_instance(val, str)
 
     def object_label(self, *, object_id_field: str | None = None) -> int | None:
         """Resolve the declared object identity before generic row-axis aliases."""
@@ -871,7 +885,8 @@ class RuntimeMeasurementRowMapping:
                 self.row,
                 object_id_field=object_id_field,
             )
-        return cast(int | None, self.declared_value(MeasurementRowObjectLabel))
+        val = self.declared_value(MeasurementRowObjectLabel)
+        return None if val is None else require_instance(val, int)
 
     def object_identity_value(
         self,
@@ -890,8 +905,7 @@ class RuntimeMeasurementRowMapping:
         return field_name, value
 
     def identity_role(self) -> MeasurementObjectRowIdentity | None:
-        return cast(
-            MeasurementObjectRowIdentity | None,
+        return _coerce_opt_row_identity(
             MeasurementRowObjectIdentityRole.resolve_value_from_row(
                 self.row,
                 carrier_identity=self.object_row_identity,
@@ -1277,67 +1291,15 @@ class RuntimeWideRowProjection:
             projected_key=column.projected_key,
         ):
             return ()
-        if isinstance(value_projector, RuntimeMeasurementCellFactProjection):
-            if value_is_mapping:
-                projected_values = value_projector.project(
-                    column.key,
-                    value,
-                    self.policy,
-                    required_keys=self.required_keys,
-                    required_key_index=self.required_key_index,
-                    value_is_mapping=True,
-                )
-            else:
-                signature = runtime_measurement_cell_signature_if_present(
-                    value,
-                    self.policy,
-                )
-                if signature is None:
-                    return ()
-                padding_group_presence[column.padding_group] = True
-                return cast(
-                    "RuntimeRowProjectionRecords[RuntimeRowProjectionValueT]",
-                    (
-                        RuntimeRowProjectionRecord(
-                            column.padding_group,
-                            column.key,
-                            signature,
-                            column.measured_object_anchor,
-                            column.producer_owned_feature,
-                        ),
-                    ),
-                )
-            padding_group_presence[column.padding_group] = True
-            return tuple(
-                RuntimeRowProjectionRecord(
-                    column.padding_group,
-                    cell_key,
-                    cell_value,
-                    column.measured_object_anchor,
-                    column.producer_owned_feature,
-                )
-                for cell_key, cell_value in projected_values
-            )
-        if (
-            isinstance(value_projector, RuntimeMeasurementCellNumericProjection)
-            and not value_is_mapping
-        ):
-            numeric_value = measurement_numeric_runtime_value(value, self.policy)
-            if numeric_value is None:
-                return ()
-            padding_group_presence[column.padding_group] = True
-            return cast(
-                RuntimeRowProjectionRecords[RuntimeRowProjectionValueT],
-                (
-                    RuntimeRowProjectionRecord(
-                        column.padding_group,
-                        column.key,
-                        numeric_value,
-                        column.measured_object_anchor,
-                        column.producer_owned_feature,
-                    ),
-                ),
-            )
+        fast_records = value_projector.project_static_scalar_column(
+            column,
+            value,
+            self.policy,
+            padding_group_presence,
+            value_is_mapping=value_is_mapping,
+        )
+        if fast_records is not None:
+            return fast_records
         padding_group_presence[column.padding_group] = True
         projected_values = value_projector.project(
             column.key,
@@ -1746,6 +1708,18 @@ class RuntimeRowValueProjection(
     ) -> RuntimeProjectedCells[RuntimeRowProjectionValueT]:
         """Project one wide-form cell into semantic values."""
 
+    def project_static_scalar_column(
+        self,
+        column: RuntimeWideProjectionColumn,
+        value: object,
+        policy: RuntimeEquivalencePolicy,
+        padding_group_presence: RuntimeMeasurementPaddingGroupPresence,
+        *,
+        value_is_mapping: bool,
+    ) -> RuntimeRowProjectionRecords[RuntimeRowProjectionValueT] | None:
+        del column, value, policy, padding_group_presence, value_is_mapping
+        return None
+
 
 @dataclass(frozen=True, slots=True)
 class RuntimeMeasurementCellValue:
@@ -1797,6 +1771,31 @@ class RuntimeMeasurementCellFactProjection(
     RuntimeRowValueProjection[RuntimeCellSignature],
 ):
     """Project runtime measurement cells into cell-signature facts."""
+
+    def project_static_scalar_column(
+        self,
+        column: RuntimeWideProjectionColumn,
+        value: object,
+        policy: RuntimeEquivalencePolicy,
+        padding_group_presence: RuntimeMeasurementPaddingGroupPresence,
+        *,
+        value_is_mapping: bool,
+    ) -> RuntimeRowProjectionRecords[RuntimeCellSignature] | None:
+        if value_is_mapping:
+            return None
+        signature = runtime_measurement_cell_signature_if_present(column.key, value, policy)
+        if signature is None:
+            return ()
+        padding_group_presence[column.padding_group] = True
+        return (
+            RuntimeRowProjectionRecord(
+                column.padding_group,
+                column.key,
+                signature,
+                column.measured_object_anchor,
+                column.producer_owned_feature,
+            ),
+        )
 
     def project(
         self,
@@ -1860,6 +1859,31 @@ class RuntimeMeasurementCellFactProjection(
 class RuntimeMeasurementCellNumericProjection(
     RuntimeRowValueProjection[float],
 ):
+    def project_static_scalar_column(
+        self,
+        column: RuntimeWideProjectionColumn,
+        value: object,
+        policy: RuntimeEquivalencePolicy,
+        padding_group_presence: RuntimeMeasurementPaddingGroupPresence,
+        *,
+        value_is_mapping: bool,
+    ) -> RuntimeRowProjectionRecords[float] | None:
+        if value_is_mapping:
+            return None
+        numeric_value = measurement_numeric_runtime_value(value, policy)
+        if numeric_value is None:
+            return ()
+        padding_group_presence[column.padding_group] = True
+        return (
+            RuntimeRowProjectionRecord(
+                column.padding_group,
+                column.key,
+                numeric_value,
+                column.measured_object_anchor,
+                column.producer_owned_feature,
+            ),
+        )
+
     """Project runtime measurement cells into numeric values."""
 
     def project(

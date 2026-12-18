@@ -2,6 +2,8 @@
 """Build the OpenHCS ChatGPT web-plugin package and review packet."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_mapping as _required_mapping
+from openhcs.core.boundary_coercion import coerce_nonempty_str as _required_text
 
 import argparse
 import ipaddress
@@ -156,27 +158,6 @@ NEGATIVE_REVIEW_CASES = (
     },
 )
 
-
-def _required_mapping(
-    value: object,
-    *,
-    label: str,
-) -> Mapping[str, object]:
-    if not isinstance(value, Mapping):
-        raise ValueError(f"{label} must be a JSON object.")
-    return value
-
-
-def _required_text(
-    value: object,
-    *,
-    label: str,
-) -> str:
-    if not isinstance(value, str) or not value or value != value.strip():
-        raise ValueError(f"{label} must be a non-empty trimmed string.")
-    return value
-
-
 def validate_public_https_url(
     url: str,
     *,
@@ -217,7 +198,6 @@ def validate_public_https_url(
             raise ValueError(f"{label} must use a public host: {value}")
     return value
 
-
 def validate_remote_mcp_url(url: str) -> str:
     """Return a production-safe universal MCP endpoint URL."""
     return validate_public_https_url(
@@ -225,7 +205,6 @@ def validate_remote_mcp_url(url: str) -> str:
         label="Hosted MCP server URL",
         allow_query=False,
     )
-
 
 def normalize_registered_app_id(app_id: str) -> str:
     """Return the canonical ID accepted by a plugin's ``.app.json``."""
@@ -239,7 +218,6 @@ def normalize_registered_app_id(app_id: str) -> str:
         return value.removeprefix("plugin_")
     return value
 
-
 def validate_plugin_relative_path(path: str, *, label: str) -> str:
     """Validate one manifest path relative to the plugin root."""
     value = _required_text(path, label=label)
@@ -249,7 +227,6 @@ def validate_plugin_relative_path(path: str, *, label: str) -> str:
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         raise ValueError(f"{label} must stay inside the plugin package.")
     return value
-
 
 def _source_release_metadata(source_manifest: Path) -> dict[str, object]:
     try:
@@ -281,7 +258,6 @@ def _source_release_metadata(source_manifest: Path) -> dict[str, object]:
     release_metadata = {key: source[key] for key in projected_keys if key in source}
     release_metadata["developer_name"] = developer_name
     return release_metadata
-
 
 def _plugin_manifest(
     *,
@@ -329,7 +305,6 @@ def _plugin_manifest(
         }
     )
     return manifest
-
 
 def _submission_packet(
     *,
@@ -402,7 +377,6 @@ def _submission_packet(
         ),
     }
 
-
 def _submission_authentication(
     authentication_mode: type[McpHttpAuthenticationMode],
 ) -> dict[str, object]:
@@ -412,7 +386,6 @@ def _submission_authentication(
         "type": "oauth" if authentication_mode.requires_oauth else "none",
         "user_login_required": authentication_mode.requires_oauth,
     }
-
 
 def build_hosted_plugin(
     *,
@@ -494,7 +467,6 @@ def build_hosted_plugin(
     shutil.copyfile(source_asset, asset_path)
     return manifest_path, app_path, submission_path, asset_path
 
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True, help="Public production HTTPS MCP URL.")
@@ -530,7 +502,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         print(path)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,6 +1,6 @@
 """Declaration-configured standalone experimental analysis."""
 from __future__ import annotations
-from typing import cast
+from functools import singledispatch
 
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -22,6 +22,23 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 PlateDictionary = dict[str, dict[str, dict[str, object]]]
+
+
+@singledispatch
+def _coerce_float_or_keep(value: object) -> object:
+    return value
+
+
+@_coerce_float_or_keep.register(int)
+@_coerce_float_or_keep.register(float)
+@_coerce_float_or_keep.register(str)
+def _coerce_numeric_cell(value: int | float | str) -> object:
+    if value is True or value is False:
+        return value
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return value
 
 PLATE_96_ROW_LABELS = string.ascii_uppercase[:8]
 
@@ -98,20 +115,24 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
             plates_dict[plate_id][well][feature] = self.measurement_value(raw_value)
         return plates_dict
 
-    def process(self) -> dict[str, object]:
-        """Project this bound result DataFrame through this strategy's contract."""
+    def process_with_plates(self) -> tuple[PlateDictionary, list[str], dict[str, object]]:
+        """Project typed plates dictionary, ordered feature names, and summary dict."""
         features = self.features()
         plates_dict = self.fill_plates_dict(
             self.create_plates_dict(features),
             features,
         )
-        return {
+        return plates_dict, features, {
             "raw_df": self.raw_df,
             "features": features,
             "plate_names": list(plates_dict),
             "plates_dict": plates_dict,
             "format_name": self.scope_name,
         }
+
+    def process(self) -> dict[str, object]:
+        """Project this bound result DataFrame through this strategy's contract."""
+        return self.process_with_plates()[2]
 
     def empty_wells(self, features: list[str] | None = None) -> dict[str, dict[str, object]]:
         feature_names = self.features() if features is None else features
@@ -125,10 +146,7 @@ class ExperimentalResultFormatStrategy(metaclass=AutoRegisterMeta):
         """Project numeric spreadsheet cells into a stable floating domain."""
         if value is None or pd.isna(value):
             return None
-        try:
-            return float(cast(int | float | str, value))
-        except (TypeError, ValueError):
-            return value
+        return _coerce_float_or_keep(value)
 
 @dataclass(frozen=True)
 class CX5ExperimentalResultFormat(ExperimentalResultFormatStrategy):
@@ -1044,9 +1062,7 @@ class ExperimentalAnalysisEngine:
         try:
             parsed = self._parse_experiment_config(config_file)
             result_format = ExperimentalResultFormatStrategy.for_scope(parsed.scope)
-            processed_data = result_format.from_results(results_path).process()
-            plates_dict = cast(PlateDictionary, processed_data["plates_dict"])
-            features = cast(List[str], processed_data["features"])
+            plates_dict, features, processed_data = result_format.from_results(results_path).process_with_plates()
 
             experiment_dict_locations = make_experiment_dict_locations(
                 parsed.plate_groups,

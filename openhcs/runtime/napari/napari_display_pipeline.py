@@ -33,6 +33,7 @@ from openhcs.runtime.napari.napari_layer_kinds import (
     mount_napari_layer,
 )
 from openhcs.runtime.napari.napari_layer_route_state import (
+    NapariLayerRouteStateStore,
     NapariPendingLayerUpdate,
 )
 from openhcs.runtime.napari.napari_streaming_handlers import (
@@ -536,15 +537,9 @@ class NapariLayerDisplayHandler(
 class NapariLayerDisplayPipeline:
     """Owns debounced Napari layer display and update routing."""
 
-    server: object
-    _display_work_by_route: dict[
-        str,
-        tuple[NapariPendingLayerUpdate, NapariLayerDisplayWork],
-    ]
-    _native_frame_waiters: dict[Future[None], Callable[[], None]]
-    _native_frame_mutation_depth: int
-    def __init__(self, server: object) -> None:
+    def __init__(self, server: object, layer_route_state: NapariLayerRouteStateStore) -> None:
         self.server = server
+        self.layer_route_state = layer_route_state
         self.axis_projector = ViewerLayerAxisProjector()
         self.dimension_label_overlay = NapariDimensionLabelOverlayController(server)
         self._display_work_by_route: dict[

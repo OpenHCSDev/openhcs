@@ -1,7 +1,8 @@
 """Shared .cppipe source resolution for benchmark adapters."""
 
 from __future__ import annotations
-from typing import cast
+from benchmark.contracts.metric import MetricCollector
+from benchmark.contracts.values import coerce_benchmark_int, coerce_benchmark_path
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -14,7 +15,6 @@ from benchmark.contracts.tool_adapter import ToolExecutionError
 from benchmark.datasets.registry import get_dataset_spec
 
 CPPipeReferenceMaterializer = Callable[[str, Path], Path]
-
 
 @dataclass(frozen=True, slots=True)
 class CPPipeSourceRequest:
@@ -42,10 +42,10 @@ class CPPipeSourceRequest:
         return cls(
             dataset_id=dataset_id,
             output_dir=Path(output_dir),
-            cppipe_path=Path(cast(str | Path, cppipe_value)) if cppipe_value else None,
+            cppipe_path=coerce_benchmark_path(cppipe_value) if cppipe_value else None,
             reference_url=str(reference_url) if reference_url is not None else None,
             reference_index=(
-                int(cast(int | str, reference_index)) if reference_index is not None else None
+                coerce_benchmark_int(reference_index) if reference_index is not None else None
             ),
         )
 
@@ -56,14 +56,12 @@ class CPPipeSourceRequest:
         if self.reference_url == "":
             raise ValueError("CPPipeSourceRequest.reference_url cannot be empty.")
 
-
 @dataclass(frozen=True, slots=True)
 class CPPipeSourceResolution:
     """Resolved CellProfiler pipeline source."""
 
     path: Path
     reference_url: str | None = None
-
 
 def resolve_cppipe_source(
     request: CPPipeSourceRequest,
@@ -94,7 +92,6 @@ def resolve_cppipe_source(
         reference_url=reference_url,
     )
 
-
 def reference_cppipe_url(dataset_id: str, reference_index: int) -> str:
     """Resolve one canonical .cppipe URL from the dataset registry."""
     try:
@@ -112,7 +109,6 @@ def reference_cppipe_url(dataset_id: str, reference_index: int) -> str:
             f"index {reference_index} is out of range."
         ) from exc
 
-
 def materialize_cppipe_reference(
     reference_url: str,
     target_dir: Path,
@@ -127,3 +123,4 @@ def materialize_cppipe_reference(
     with urlopen(reference_url) as response:  # noqa: S310
         target_path.write_bytes(response.read())
     return target_path
+

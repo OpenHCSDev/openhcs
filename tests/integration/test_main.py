@@ -215,20 +215,6 @@ def _headless_mode() -> bool:
     return False
 
 
-def _napari_enabled() -> bool:
-    """Check if Napari streaming should be enabled."""
-    if _headless_mode():
-        return False
-    return os.getenv("OPENHCS_DISABLE_NAPARI", "false").lower() != "true"
-
-
-def _fiji_enabled() -> bool:
-    """Check if Fiji streaming should be enabled."""
-    if _headless_mode():
-        return False
-    return os.getenv("OPENHCS_DISABLE_FIJI", "false").lower() != "true"
-
-
 @pytest.fixture
 def test_function_dir(tmp_path, microscope_config):
     """Give every parametrization a fresh plate directory.

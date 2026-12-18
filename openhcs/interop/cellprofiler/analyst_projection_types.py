@@ -186,3 +186,38 @@ class _CPAObjectScope:
             property_name: (subject_dialect.object_location_field(axis_name),)
             for property_name, axis_name in location_axes
         }
+
+from functools import singledispatch
+from numbers import Integral, Real
+from typing import TypeAlias
+import numpy as np
+
+SqliteScalarValue: TypeAlias = int | float | str | bytes | None
+
+@singledispatch
+def coerce_sqlite_scalar(value: object) -> SqliteScalarValue:
+    raise TypeError(f"CPA SQLite rows require scalar values, got {type(value).__name__}.")
+
+@coerce_sqlite_scalar.register(type(None))
+def _(value: None) -> None:
+    return None
+
+@coerce_sqlite_scalar.register(bool)
+def _(value: bool) -> int:
+    return int(value)
+
+@coerce_sqlite_scalar.register(int | float | str | bytes)
+def _(value: int | float | str | bytes) -> SqliteScalarValue:
+    return value
+
+@coerce_sqlite_scalar.register(np.bool_)
+def _(value: np.bool_) -> int:
+    return int(bool(value))
+
+@coerce_sqlite_scalar.register(np.integer | Integral)
+def _(value: Integral) -> int:
+    return int(value)
+
+@coerce_sqlite_scalar.register(np.floating | Real)
+def _(value: Real) -> float:
+    return float(value)

@@ -15,11 +15,9 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from types import ModuleType
 
 import numpy as np
 import numpy.typing as npt
-from typing import cast
 from collections.abc import Iterator
 from typing import Self, TypeVar
 from arraybridge.libraries import ArrayLibrary, DType
@@ -88,6 +86,12 @@ class BackendArray:
     def flatten(self) -> Self:
         raise NotImplementedError
     def copy(self) -> Self:
+        raise NotImplementedError
+    def clip(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def repeat(self, *args: object, **kwargs: object) -> Self:
+        raise NotImplementedError
+    def round(self, *args: object, **kwargs: object) -> Self:
         raise NotImplementedError
     def max(self, *args: object, **kwargs: object) -> Self:
         raise NotImplementedError
@@ -465,7 +469,7 @@ def dtype_target_range(dtype: npt.DTypeLike) -> tuple[float, float]:
 
     np_dtype = np.dtype(dtype)
     if np.issubdtype(np_dtype, np.integer):
-        limits = np.iinfo(int(0) if np_dtype == np.dtype(np.int64) else cast(type[np.integer], np_dtype.type))
+        limits = np.iinfo(np.zeros((), dtype=np_dtype))
         return limits.min, limits.max
     if np_dtype in (np.float16, np.float32, np.float64):
         return 0.0, 1.0

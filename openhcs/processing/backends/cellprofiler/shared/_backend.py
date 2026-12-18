@@ -17,7 +17,7 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
-from typing import Annotated, ClassVar, Self, TypeAlias, TypeVar, cast
+from typing import Generic, Annotated, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
 from arraypipe.callable.callable_contract import CallableContract
@@ -79,27 +79,29 @@ def _selection_name(name: str, cls: type) -> str | None:
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerBackendRegistrySnapshot:
+class CellProfilerBackendRegistrySnapshot(Generic[BackendStrategyT]):
     """Immutable registry view used as the backend-selection cache key."""
 
-    strategy_family: type[CellProfilerBackendStrategyMixin]
+    strategy_family: type[BackendStrategyT]
     memory_type: MemoryType
     registry_keys: tuple[str, ...]
 
     @classmethod
     def for_family(
         cls,
-        strategy_family: type[CellProfilerBackendStrategyMixin],
+        strategy_family: type[BackendStrategyT],
         memory_type: MemoryType,
-    ) -> CellProfilerBackendRegistrySnapshot:
+    ) -> CellProfilerBackendRegistrySnapshot[BackendStrategyT]:
         registry = strategy_family.__registry__
         return cls(strategy_family, memory_type, tuple(sorted(registry)))
 
     @property
     def registry(self) -> dict[str, type[BackendStrategyT]]:
-        return cast(
-            dict[str, type[BackendStrategyT]], self.strategy_family.__registry__
-        )
+        return {
+            key: entry
+            for key, entry in self.strategy_family.__registry__.items()
+            if isinstance(entry, type) and issubclass(entry, self.strategy_family)
+        }
 
     def available_backend_providers(self) -> tuple[type[BackendProvider], ...]:
         return self.strategy_family.available_backend_providers(self.memory_type)
@@ -279,10 +281,11 @@ class _BackendProviderChoice(str):
 
     @property
     def provider(self) -> type[BackendProvider]:
-        return cast(
-            type[BackendProvider],
-            CellProfilerBackendSelection.__registry__[self.value],
-        )
+        key = str.__str__(self)
+        candidate = CellProfilerBackendSelection.__registry__[key]
+        if isinstance(candidate, type) and issubclass(candidate, BackendProvider):
+            return candidate
+        raise TypeError(f"Expected BackendProvider subclass for {key!r}, got {candidate!r}")
 
 
 CellProfilerBackendProvider = Enum(

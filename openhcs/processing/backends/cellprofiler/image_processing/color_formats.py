@@ -1,4 +1,6 @@
 from __future__ import annotations
+from functools import singledispatch
+from openhcs.core.boundary_coercion import coerce_float
 
 from collections.abc import Sequence
 
@@ -35,3 +37,18 @@ def coerce_rgb_color(value: str | Sequence[float]) -> tuple[float, float, float]
         raise ValueError(f"CellProfiler color must have three channels, got {parts!r}.")
     scale = 255.0 if max(parts) > 1.0 else 1.0
     return (parts[0] / scale, parts[1] / scale, parts[2] / scale)
+
+
+@singledispatch
+def coerce_bound_rgb_color(value: object) -> tuple[float, float, float]:
+    raise TypeError(f"Expected RGB color str or 3-sequence, got {type(value).__name__}")
+
+
+@coerce_bound_rgb_color.register(str)
+def _(value: str) -> tuple[float, float, float]:
+    return coerce_rgb_color(value)
+
+
+@coerce_bound_rgb_color.register(tuple | list)
+def _(value: Sequence[object]) -> tuple[float, float, float]:
+    return coerce_rgb_color(tuple(coerce_float(c) for c in value))

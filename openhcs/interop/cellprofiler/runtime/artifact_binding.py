@@ -1,11 +1,19 @@
 """Runtime artifact binding authorities for CellProfiler modules."""
 
 from __future__ import annotations
+from collections.abc import Mapping, Sequence
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
+from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.context.processing_context import ExecutingContext
+
+from openhcs.core.boundary_coercion import require_instance
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 import inspect
-from typing import cast, get_origin
+from typing import get_origin
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -43,6 +51,59 @@ from openhcs.interop.cellprofiler.image_normalization import (
 from openhcs.interop.cellprofiler.runtime.adapter import (
     CellProfilerRuntimeAdapter,
 )
+
+from functools import singledispatch
+from openhcs.core.boundary_coercion import coerce_json_value
+from arraypipe.artifacts.payloads import NoMainFlowOutput
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+
+
+_CP_MAIN_FLOW_TYPES = (
+    RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues
+    | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet
+)
+
+@singledispatch
+def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
+    raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
+
+@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | _CP_MAIN_FLOW_TYPES | ExecutingContext)
+def _(value: RuntimeCallableArgument) -> RuntimeCallableArgument:
+    return value
+
+@coerce_cp_callable_argument.register(bytes | bytearray)
+def _(value: bytes | bytearray) -> RuntimeCallableArgument:
+    raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
+
+@coerce_cp_callable_argument.register(Mapping)
+def _(value: Mapping[str, object]) -> RuntimeCallableArgument:
+    return {str(k): coerce_json_value(v) for k, v in value.items()}
+
+@coerce_cp_callable_argument.register(Sequence)
+def _(value: Sequence[object]) -> RuntimeCallableArgument:
+    return [coerce_json_value(v) for v in value]
+
+
+@singledispatch
+def _coerce_cp_main_flow_item(value: object) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+    raise TypeError(f"Unsupported RuntimeFunctionOutput payload: {type(value).__name__}")
+
+@_coerce_cp_main_flow_item.register(_CP_MAIN_FLOW_TYPES)
+def _(value: RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+    return value
+
+
+@singledispatch
+def coerce_cp_function_output(value: object) -> RuntimeFunctionOutput:
+    return _coerce_cp_main_flow_item(value)
+
+@coerce_cp_function_output.register(NoMainFlowOutput)
+def _(value: NoMainFlowOutput) -> RuntimeFunctionOutput:
+    return value
+
+@coerce_cp_function_output.register(tuple)
+def _(value: tuple[object, ...]) -> RuntimeFunctionOutput:
+    return tuple(_coerce_cp_main_flow_item(item) for item in value)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -188,12 +249,12 @@ class RuntimeInputBindingRequest:
         return replace(self, selected_object_inputs=object_inputs)
 
     @property
-    def func(self) -> Callable[..., RuntimeFunctionOutput]:
+    def func(self) -> Callable[..., object]:
         """Return the canonical callable owned by the compiled contract."""
-        return cast(
-            Callable[..., RuntimeFunctionOutput],
-            self.adapter.request.require_callable_contract().resolve_canonical_raw_callable(),
-        )
+        raw_fn = self.adapter.request.require_callable_contract().resolve_canonical_raw_callable()
+        if not callable(raw_fn):
+            raise TypeError(f"Expected callable contract target, got {type(raw_fn).__name__}")
+        return raw_fn
 
     @property
     def declared_measurement_specs(self) -> tuple[ArtifactSpec, ...]:
@@ -213,7 +274,7 @@ class RuntimeInputBindingRequest:
         slice_axis = MeasurementRowAxisField.SLICE_INDEX
         for spec in measurement_specs:
             spec_tables = tuple(
-                cast(MeasurementTable, record.data)
+                require_instance(record.data, MeasurementTable)
                 for record in self.adapter.artifact_input_records(
                     spec.name,
                     MeasurementsArtifactType,
@@ -313,24 +374,22 @@ class RuntimeInputBindingRequest:
                 f"edge; found {authority_count}."
             )
         if source_artifact_binding is not None:
-            value = cast(
-                RuntimeCallableArgument,
+            value = coerce_cp_callable_argument(
                 replace(
                     self.adapter.request, source_payload=self.current_image,
-                ).source_artifact_payload(spec.ref()),
+                ).source_artifact_payload(spec.ref())
             )
         elif runtime_edge is not None:
             runtime_input = self.adapter.request.runtime_artifact_input(
                 runtime_edge,
                 backend=self.adapter.backend,
             )
-            value = cast(
-                RuntimeCallableArgument,
+            value = coerce_cp_callable_argument(
                 runtime_input.composed_value(
                     runtime_input.records(
                         self.adapter.request.context.runtime_value_store
                     )
-                ),
+                )
             )
         else:
             main_flow_projection = edge.main_flow_projection

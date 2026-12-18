@@ -1,4 +1,5 @@
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_mapping, coerce_opt_mapping, coerce_opt_sequence, coerce_sequence, coerce_str
 
 import json
 from collections.abc import Callable, Iterable
@@ -27,11 +28,10 @@ from numpy.typing import NDArray
 from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 
 from dataclasses import dataclass, field
-from typing import cast
-from python_introspect import to_jsonable
+from python_introspect import dataclass_from_mapping, to_jsonable
 import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
-@dataclass(frozen=True)
+@dataclass
 class RoiData:
     data: list[NDArray[np.number]] = field(default_factory=list)
     shape_type: list[ShapeType] = field(default_factory=list)
@@ -75,17 +75,20 @@ class RoiData:
     @classmethod
     def from_json_dict(cls, js: dict[str, object]) -> RoiData:
         """Create RoiData from a JSON serializable dictionary."""
-        data = [np.array(d) for d in cast(list[object], js["data"])]
-        shape_type = [ShapeType(value) for value in cast(list[str], js["shape_type"])]
-        names = cast(list[str] | None, js.get("names"))
-        features = js.get("features")
-        if features is not None and not isinstance(features, dict):
-            raise TypeError("ROI JSON features must be a column mapping")
+        js_map = coerce_mapping(js, 'roi_json')
+        raw_data = list(coerce_sequence(js_map['data'], 'data'))
+        raw_shapes = [coerce_str(s, 'shape_type') for s in coerce_sequence(js_map['shape_type'], 'shape_type')]
+        raw_names_seq = coerce_opt_sequence(js_map.get('names'), 'names')
+        raw_names = None if raw_names_seq is None else [coerce_str(s, 'names') for s in raw_names_seq]
+        raw_feat_map = coerce_opt_mapping(js_map.get('features'), 'features')
+        raw_features = None if raw_feat_map is None else {k: list(coerce_sequence(v, k)) for k, v in raw_feat_map.items()}
+        data = [np.array(d) for d in raw_data]
+        shape_type = [ShapeType(value) for value in raw_shapes]
         return RoiData(
             data,
             shape_type=shape_type,
-            names=names,
-            features=features,
+            names=raw_names,
+            features=raw_features,
         )
 
 @dataclass
@@ -251,7 +254,6 @@ class RoiTuple:
             raise ValueError(f"Unsupported shape type: {self.shape_type}")
         return converter(self, self.data[:, -1], self.data[:, -2])
 
-
 _SHAPE_TO_ROI_CONVERTERS: dict[
     ShapeType, Callable[[RoiTuple, NDArray[np.number], NDArray[np.number]], ImagejRoi]
 ] = {
@@ -261,8 +263,6 @@ _SHAPE_TO_ROI_CONVERTERS: dict[
     ShapeType.POLYGON: RoiTuple._polygon_to_roi,
     ShapeType.ELLIPSE: RoiTuple._ellipse_to_roi,
 }
-
-
 
 class QRoiManagerButtons(QtW.QWidget):
     def __init__(self, parent=None):
@@ -540,7 +540,6 @@ class QRoiListWidget(QtW.QTableView):
             {index.row() for index in self.selectionModel().selectedRows()}
         )
 
-
 def _ij_rect_corners(ijroi: ImagejRoi) -> NDArray[np.float64]:
     """Return ImageJ rectangle/oval corner coordinates shifted to Napari pixel centers."""
     if ijroi.subpixelresolution:
@@ -676,8 +675,6 @@ def encode_rotated_roi_width(width: float, byteorder: str) -> tuple[int, int, in
 def decode_rotated_roi_width(ints: tuple[int, int, int], byteorder: str) -> float:
     s = struct.pack(byteorder + "BBh", *ints)
     return struct.unpack(byteorder + "f", s)[0]
-
-
 
 class QCustomDialog(QtW.QDialog):
     def __init__(self, parent: QtW.QWidget | None = None):
@@ -825,14 +822,11 @@ class QSpecifyDialog(QtW.QDialog):
             self.layer.data = data
         self.layer.selected_data = {self._shape_index}
 
-
-
 def _native_object(value):
     """Return the native Napari owner carried by a plugin public proxy."""
     if isinstance(value, PublicOnlyProxy):
         return value.__wrapped__
     return value
-
 
 class _RoiFileFormat(ABC, metaclass=AutoRegisterMeta):
     """Nominal ROI file format handler selected once from a file suffix."""
@@ -861,7 +855,6 @@ class _RoiFileFormat(ABC, metaclass=AutoRegisterMeta):
     def ensure_imagej_zip_path(cls, path: Path) -> Path:
         return path.with_suffix(".zip")
 
-
 class _JsonRoiFileFormat(_RoiFileFormat):
     """JSON ROI serialization format."""
 
@@ -878,7 +871,6 @@ class _JsonRoiFileFormat(_RoiFileFormat):
         with path.open("w") as stream:
             json.dump(widget._roi_data().to_json_dict(), stream)
 
-
 class _ImageJRoiFileFormat(_RoiFileFormat):
     """ImageJ ``.roi`` format (read-only; saving uses JSON unless ``.zip``)."""
 
@@ -892,7 +884,6 @@ class _ImageJRoiFileFormat(_RoiFileFormat):
     def save(cls, widget: QRoiManager, path: Path) -> None:
         _JsonRoiFileFormat.save(widget, path)
 
-
 class _ImageJZipRoiFileFormat(_ImageJRoiFileFormat):
     """ImageJ ``.zip`` ROI archive format."""
 
@@ -905,7 +896,6 @@ class _ImageJZipRoiFileFormat(_ImageJRoiFileFormat):
     @classmethod
     def ensure_imagej_zip_path(cls, path: Path) -> Path:
         return path
-
 
 class QRoiManager(QtW.QWidget):
     """Fiji-style manager bound directly to an ordinary native Shapes layer."""

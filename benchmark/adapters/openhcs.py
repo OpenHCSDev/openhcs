@@ -1,10 +1,10 @@
 """OpenHCS tool adapter."""
 
 from __future__ import annotations
+from benchmark.contracts.values import BenchmarkMetricValue, coerce_benchmark_float, coerce_benchmark_path, coerce_benchmark_provenance_map
 from collections.abc import Mapping, Sequence
-from typing import cast
 from benchmark.contracts.metric import MetricCollector
-from benchmark.contracts.values import BenchmarkMetricMap, BenchmarkParameterMap, BenchmarkParameterValue, BenchmarkProvenanceMap
+from benchmark.contracts.values import BenchmarkParameterValue
 
 import hashlib
 import importlib.util
@@ -226,6 +226,8 @@ class OpenHCSRunRequest:
         ):
             raise ValueError("openhcs_timeout_seconds must be finite and positive.")
 
+
+
     @property
     def dataset_id(self) -> str:
         return self.cppipe_source.dataset_id
@@ -269,7 +271,7 @@ class OpenHCSRunRequest:
                 pipeline_params=pipeline_params,
             ),
             equivalence_reference_output_dir=(
-                Path(cast(str | Path, reference_dir)) if reference_dir is not None else None
+                coerce_benchmark_path(reference_dir) if reference_dir is not None else None
             ),
             compare_image_outputs=_boolean_pipeline_option(
                 pipeline_params, "compare_image_outputs", default=True
@@ -280,7 +282,7 @@ class OpenHCSRunRequest:
             raise_on_equivalence_failure=_boolean_pipeline_option(
                 pipeline_params, "raise_on_equivalence_failure", default=True
             ),
-            openhcs_timeout_seconds=float(cast(float | int | str, timeout)),
+            openhcs_timeout_seconds=coerce_benchmark_float(timeout),
             dump_compiled_plans=_truthy_debug_flag(dump_compiled_plans),
             metrics=metrics,
         )
@@ -598,19 +600,19 @@ class OpenHCSAdapter(ToolAdapter):
             tool_name=self.name,
             dataset_id=request.dataset_id,
             pipeline_name=request.pipeline_name,
-            metrics=cast(BenchmarkMetricMap, metric_results),
+            metrics=metric_results,
             output_path=execution_output_root,
             success=equivalence_failure_message is None,
             error_message=equivalence_failure_message,
-            provenance=cast(BenchmarkProvenanceMap, provenance),
+            provenance=coerce_benchmark_provenance_map(provenance),
         )
 
     def _metric_results(
         self,
         metrics: tuple[MetricCollector, ...],
-    ) -> dict[str, object]:
+    ) -> dict[str, BenchmarkMetricValue]:
         """Return metric results, skipping metrics unused by cached execution."""
-        results: dict[str, object] = {}
+        results: dict[str, BenchmarkMetricValue] = {}
         for metric in metrics:
             try:
                 results[metric.name] = metric.get_result()
@@ -656,19 +658,6 @@ class OpenHCSAdapter(ToolAdapter):
         )
         return self._run_converted_cppipe_pipeline(request)
 
-    def _validated_metric_collectors(
-        self,
-        metrics: Sequence[object],
-    ) -> tuple[MetricCollector, ...]:
-        """Validate metric collectors once and return a typed immutable bundle."""
-        validated_metrics: list[MetricCollector] = []
-        for metric in metrics:
-            if not isinstance(metric, MetricCollector):
-                raise ToolExecutionError(
-                    f"Metric {metric} does not extend MetricCollector"
-                )
-            validated_metrics.append(metric)
-        return tuple(validated_metrics)
 
 
 @contextmanager

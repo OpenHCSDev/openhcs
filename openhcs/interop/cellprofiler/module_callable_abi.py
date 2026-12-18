@@ -1,6 +1,7 @@
+from __future__ import annotations
+from collections.abc import Mapping
 """CellProfiler callable ABI authority."""
 
-from __future__ import annotations
 
 import inspect
 from dataclasses import replace
@@ -252,7 +253,7 @@ class CellProfilerModuleCallableABI:
     @classmethod
     def shared_object_measurement_runtime_kwargs(
         cls, adapter: CellProfilerRuntimeAdapter
-    ) -> RuntimeCallableKwargs:
+    ) -> Mapping[str, object]:
         """Project runtime-owned values shared by this module's object calls."""
         del cls, adapter
         return {}

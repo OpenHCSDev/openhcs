@@ -6,8 +6,8 @@ timing. This measures concurrent native jobs rather than projecting one well.
 """
 
 from __future__ import annotations
-from collections.abc import Mapping
-from typing import cast
+from benchmark.contracts.values import coerce_benchmark_mapping
+
 
 import argparse
 import json
@@ -56,7 +56,7 @@ def _source_paths(plane_mappings: dict[str, object]) -> tuple[Path, ...]:
 
     paths = []
     for raw_mapping in plane_mappings.values():
-        mapping = cast(Mapping[str, object], raw_mapping)
+        mapping = coerce_benchmark_mapping(raw_mapping)
         if mapping.get("backend") != "disk":
             raise ValueError("Native synthetic wells require disk source planes.")
         path = Path(str(mapping["backend_address"])).resolve(strict=True)

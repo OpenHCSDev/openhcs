@@ -5,21 +5,21 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 """
 
 from __future__ import annotations
+from functools import singledispatch
+from numbers import Integral, Real
+from openhcs.interop.cellprofiler.analyst_projection_types import coerce_sqlite_scalar as _coerce_analyst_value
+from openhcs.core.boundary_coercion import require_instance
 
 from typing import TypeAlias
 from arraypipe.payload.runtime_image_values import ImagePayload
 AnalystValue: TypeAlias = int | float | str | bytes | None
 
-
-def _coerce_analyst_value(val: object) -> AnalystValue:
-    if val is True or val is False:
-        return int(val)
-    return cast(AnalystValue, val)
+from types import NoneType
+import numpy as _np_scalar
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import cast
 
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -109,6 +109,8 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.interop.cellprofiler.database_column_dialect import (
     SubjectColumnDialect,
 )
+
+from openhcs.core.boundary_coercion import coerce_int as _coerce_cpa_required_int
 
 def _source_image_projection_values(
     source_path: Path,
@@ -802,14 +804,12 @@ class CPATableRowProjection:
             )
         value = row[field_spec.name]
         try:
-            return int(cast(int | float | str | bytes, value))
+            return _coerce_cpa_required_int(value)
         except (TypeError, ValueError) as exc:
             raise ValueError(
                 f"CPA export requires integer field {field_spec.name!r} in "
                 f"table '{table_name}', got {value!r}."
             ) from exc
-
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerAnalystProjectionBuilder:
@@ -973,7 +973,7 @@ class CellProfilerAnalystProjectionBuilder:
                 if settings.wants_relationship_tables:
                     for record in relationship_records[axis_id]:
                         row_projection.image_numbers_for_relationship(
-                            record, cast(ObjectRelationship, record.data)
+                            record, require_instance(record.data, ObjectRelationship)
                         )
             worker_projection = replace(row_projection, context=None)
             projected_partitions = map_partition_invocations(
@@ -986,9 +986,9 @@ class CellProfilerAnalystProjectionBuilder:
             projected_by_axis = dict(
                 zip(
                     measurement_tables,
-                    cast(
-                        tuple[CellProfilerAnalystProjection, ...],
-                        projected_partitions,
+                    tuple(
+                        require_instance(partition, CellProfilerAnalystProjection)
+                        for partition in projected_partitions
                     ),
                     strict=True,
                 )
@@ -1518,11 +1518,8 @@ class CellProfilerAnalystProjectionBuilder:
         ],
     ) -> None:
         for record in records:
-            relationship = cast(ObjectRelationship, record.data)
-            relationship_declaration = cast(
-                ObjectRelationshipDeclaration,
-                relationship.declaration,
-            )
+            relationship = require_instance(record.data, ObjectRelationship)
+            relationship_declaration = require_instance(relationship.declaration, ObjectRelationshipDeclaration)
             declaration = (
                 relationship_declaration.relationship_type,
                 relationship_declaration.source.name,

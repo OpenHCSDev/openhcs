@@ -8,8 +8,6 @@ exact accent projected by the running OpenHCS UI for that plate scope.
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import cast
 
 from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.authoring.ui_identities import (
@@ -63,6 +61,7 @@ from scripts.mcp_assay_showcase import (
     complete_human_results_table_action,
     discover_live_measurement_surface_id,
     documentation_fixture_blueprint,
+    LiveMeasurementSummary,
     live_measurement_evidence,
     scenario_blueprints,
 )
@@ -205,7 +204,7 @@ def compiled_presentation_contract(
             resolve_identity(identity)
             for identity in (definition.contribution.supporting_presentation_identities)
         ),
-        measurement_names=tuple(cast(Iterable[str], contracts["measurement_names"])),
+        measurement_names=tuple(contracts.measurement_names),
     )
 
 
@@ -298,15 +297,10 @@ class FinalResultPresentation:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class MeasurementPresentation:
+@dataclass(frozen=True, kw_only=True)
+class MeasurementPresentation(LiveMeasurementSummary):
     """Populated live-table evidence for every compiled Measurements output."""
 
-    surface_id: str
-    measurement_names: tuple[str, ...]
-    row_count: int
-    populated_preview_count: int
-    previews: tuple[dict[str, object], ...]
     human_results_table: dict[str, object]
 
 
@@ -1441,15 +1435,12 @@ class McpMasterDemoOperations(MasterDemoOperations):
             )
         except ShowcaseFailure as exc:
             raise MasterDemoFailure(str(exc)) from exc
-        previews = evidence.get("previews")
-        if not isinstance(previews, list):
-            raise MasterDemoFailure("Live measurement evidence has no previews.")
         return MeasurementPresentation(
             surface_id=surface_id,
-            measurement_names=tuple(cast(Iterable[str], evidence["measurement_names"])),
-            row_count=int(cast(int, evidence["row_count"])),
-            populated_preview_count=int(cast(int, evidence["populated_preview_count"])),
-            previews=tuple(dict(preview) for preview in previews),
+            measurement_names=evidence.measurement_names,
+            row_count=evidence.row_count,
+            populated_preview_count=evidence.populated_preview_count,
+            previews=evidence.previews,
             human_results_table=dict(human_results),
         )
 

@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import cast
 from collections.abc import Sequence
 
 from typing import ClassVar, Optional, Tuple
@@ -39,7 +38,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.interop.cellprofiler_setting_normalization import normalize_cellprofiler_setting_name
-from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
+from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_bound_rgb_color
 from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import (
     ColorMapScale,
     DisplayDataOnImageRequest,
@@ -48,12 +47,10 @@ from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_ima
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.display_modules import DisplayModule
 
-
 class _DisplayMeasurementsRuntimeParameter(OptionalArrayRuntimeParameter):
     """Runtime-bound object measurement vector rendered by DisplayDataOnImage."""
 
     parameter_name = "measurements"
-
 
 @numpy(contract=Pure2DContract)
 @special_inputs("labels")
@@ -306,7 +303,7 @@ class DisplayDataOnImageModule(
                 )
         if "text_color" in kwargs:
 
-            kwargs["text_color"] = coerce_rgb_color(cast(str | Sequence[float], kwargs["text_color"]))
+            kwargs["text_color"] = coerce_bound_rgb_color(kwargs["text_color"])
         if kwargs.get("colormap") == "Default":
             kwargs["colormap"] = "viridis"
         bound = BoundModuleSettings(

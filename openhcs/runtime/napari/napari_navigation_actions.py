@@ -4,7 +4,7 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
-from typing import ClassVar, Sequence, cast
+from typing import ClassVar
 
 import numpy as np
 from arraypipe.axes.viewer_component_coordinates import ComponentValue
@@ -568,7 +568,7 @@ class NapariNavigationControlAction(
             items[0].address.stream_layer_data_type,
         ).result_coordinate_authority
         return coordinate_authority.axis_indices(
-            coordinates=cast(Sequence[object], coordinates),
+            coordinates=tuple(coordinates),
             axis_labels=dimension_state.axis_labels,
             spatial_axis_labels=presentation.spatial_axis_labels,
             displayed_axis_indices=tuple(

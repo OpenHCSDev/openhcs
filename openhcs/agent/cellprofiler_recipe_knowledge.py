@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
-from typing import cast
+from openhcs.core.boundary_coercion import coerce_json_mapping
 
 from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseDocumentSummary,
@@ -166,15 +166,15 @@ class CellProfilerRecipeProjection(KnowledgeDocumentProjection):
     @staticmethod
     def _case_name(case: Mapping[str, JsonValue]) -> str:
         # Names are validated once by the source manifest boundary.
-        return cast(str, case["name"])
+        return str(case["name"])
 
     @staticmethod
     def _recipe_projection(
         document: KnowledgeBaseDocumentSummary,
         manifest: ComparisonManifestSnapshot,
     ) -> tuple[tuple[str, ...], tuple[tuple[int, Mapping[str, JsonValue]], ...]]:
-        cases = cast(tuple[Mapping[str, JsonValue], ...], manifest.cases)
-        payload = cast(Mapping[str, JsonValue], manifest.payload)
+        cases = tuple(coerce_json_mapping(case) for case in manifest.cases)
+        payload = coerce_json_mapping(manifest.payload)
 
         recipe_lines = [
             "Official30 Benchmark Pipeline Recipes",

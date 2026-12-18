@@ -9,8 +9,7 @@ the registered live-measurements state surface, and inspect materialized results
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import TypeVar, cast
+from typing import TypeVar
 
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
@@ -1022,7 +1021,32 @@ def _run_stage(
     return result
 
 
-def artifact_contracts(plan: Mapping[str, object]) -> dict[str, object]:
+@dataclass(frozen=True)
+class ArtifactContracts:
+    axis_count: int
+    step_count: int
+    step_names: list[str]
+    source_file_count: int
+    source_truncated_file_count: int
+    outputs: list[dict[str, str]]
+    measurement_names: list[str]
+    final_biological_outputs: list[dict[str, str]]
+
+
+@dataclass(frozen=True)
+class LiveMeasurementSummary:
+    surface_id: str
+    measurement_names: tuple[str, ...]
+    row_count: int
+    populated_preview_count: int
+    previews: tuple[dict[str, object], ...]
+    matching_entry_count: int = 0
+
+
+from openhcs.core.boundary_coercion import coerce_sequence_or_empty as _coerce_route_sequence, coerce_mapping_or_empty, coerce_sequence_or_empty
+
+
+def artifact_contracts(plan: Mapping[str, object]) -> ArtifactContracts:
     steps = plan.get("steps")
     workspace = plan.get("source_workspace")
     if plan.get("axis_count") != 1 or not isinstance(steps, list) or not steps:
@@ -1072,16 +1096,18 @@ def artifact_contracts(plan: Mapping[str, object]) -> dict[str, object]:
         raise ShowcaseFailure(
             "Artifact plan source scope must be non-empty and untruncated."
         )
-    return {
-        "axis_count": plan.get("axis_count"),
-        "step_count": plan.get("step_count"),
-        "step_names": step_names,
-        "source_file_count": file_count,
-        "source_truncated_file_count": truncated_count,
-        "outputs": outputs,
-        "measurement_names": measurement_names,
-        "final_biological_outputs": outputs,
-    }
+    raw_step_count = plan.get("step_count")
+    step_count = raw_step_count if isinstance(raw_step_count, int) else len(steps)
+    return ArtifactContracts(
+        axis_count=1,
+        step_count=step_count,
+        step_names=step_names,
+        source_file_count=file_count,
+        source_truncated_file_count=truncated_count,
+        outputs=outputs,
+        measurement_names=measurement_names,
+        final_biological_outputs=outputs,
+    )
 
 
 def live_measurement_evidence(
@@ -1090,7 +1116,7 @@ def live_measurement_evidence(
     surface_id: str,
     plate_path: Path,
     measurement_names: Sequence[str],
-) -> dict[str, object]:
+) -> LiveMeasurementSummary:
     state = surface.get("payload")
     if not isinstance(state, Mapping):
         raise ShowcaseFailure("Live-measurements state surface has no typed payload.")
@@ -1131,14 +1157,14 @@ def live_measurement_evidence(
             "Live-measurements surface did not expose populated owner-declared "
             f"tables: {missing}."
         )
-    return {
-        "surface_id": surface_id,
-        "matching_entry_count": len(matching_entries),
-        "populated_preview_count": len(populated),
-        "measurement_names": sorted(observed_names),
-        "row_count": sum(int(preview["row_count"]) for preview in populated),
-        "previews": populated,
-    }
+    return LiveMeasurementSummary(
+        surface_id=surface_id,
+        matching_entry_count=len(matching_entries),
+        populated_preview_count=len(populated),
+        measurement_names=tuple(sorted(observed_names)),
+        row_count=sum(int(preview["row_count"]) for preview in populated),
+        previews=tuple(dict(preview) for preview in populated),
+    )
 
 
 def discover_live_measurement_surface_id(
@@ -1335,8 +1361,8 @@ def _present_napari_output(
         "port": SHOWCASE_NAPARI_PORT,
         "route_keys": route_keys,
         "selected_route_key": selected_route_key,
-        "visible_route_keys": list(cast(Iterable[object], isolated.get("visible_route_keys") or ())),
-        "hidden_route_keys": list(cast(Iterable[object], isolated.get("hidden_route_keys") or ())),
+        "visible_route_keys": list(_coerce_route_sequence(isolated.get("visible_route_keys"))),
+        "hidden_route_keys": list(_coerce_route_sequence(isolated.get("hidden_route_keys"))),
         "layers": [
             {
                 "route_key": layer["route_key"],
@@ -1617,10 +1643,10 @@ def _run_scenario(
             ),
         )
         contracts = artifact_contracts(plan_payload)
-        if contracts["source_file_count"] != blueprint.wavelengths:
+        if contracts.source_file_count != blueprint.wavelengths:
             raise ShowcaseFailure(
                 "Compiled source scope does not match the assay channel count: "
-                f"{contracts['source_file_count']} != {blueprint.wavelengths}."
+                f"{contracts.source_file_count} != {blueprint.wavelengths}."
             )
         _run_stage(ctx, "apply_ui_source", lambda: _apply_source(client, ctx))
         for stage_name, workflow_name in (
@@ -1645,7 +1671,7 @@ def _run_scenario(
             lambda: _present_napari_output(
                 client,
                 ctx,
-                compiled_step_names=cast(Sequence[str], contracts["step_names"]),
+                compiled_step_names=contracts.step_names,
                 presentation_identity=blueprint.presentation_identity,
             ),
         )
@@ -1711,7 +1737,7 @@ def _run_scenario(
             surface_payload,
             surface_id=live_surface_id,
             plate_path=plate_path,
-            measurement_names=cast(Sequence[str], contracts["measurement_names"]),
+            measurement_names=contracts.measurement_names,
         )
         records_payload = _run_stage(
             ctx,
@@ -1740,7 +1766,7 @@ def _run_scenario(
             ),
         )
         materialized = _materialized_measurement_evidence(
-            _result_records(records_payload), cast(Sequence[str], contracts["measurement_names"])
+            _result_records(records_payload), contracts.measurement_names
         )
         elapsed = time.perf_counter() - started
         assay_budget = blueprint.assay_budget.scaled(budget_scale)
@@ -1763,9 +1789,9 @@ def _run_scenario(
                 "plate_path": str(plate_path),
                 "generator_result": generation,
             },
-            "artifact_contracts": contracts,
+            "artifact_contracts": asdict(contracts),
             "napari_presentation": napari_presentation,
-            "live_measurements": live_measurements,
+            "live_measurements": asdict(live_measurements),
             "human_results_table": human_results_table,
             "materialized_measurements": materialized,
             "stages": [asdict(stage) for stage in ctx.stage_records],

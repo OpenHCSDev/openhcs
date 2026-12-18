@@ -1,7 +1,6 @@
 """CellProfiler-compatible spreadsheet projection over runtime artifacts."""
 
 from __future__ import annotations
-from typing import cast
 
 from arraypipe.artifacts.payload_kinds import DatabaseExportableInputArtifactKind
 from arraypipe.artifacts.plans import ArtifactInputPlan
@@ -44,6 +43,7 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_option_
     cellprofiler_output_directory,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import SpreadsheetFileSelection
+
 
 
 class ExportToSpreadsheetModule(ArtifactExportModule):
@@ -241,7 +241,7 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         kwargs = dict(bound.kwargs)
         kwargs["file_selections"] = cls._file_selections(
             module,
-            delimiter=cast(SpreadsheetDelimiter, kwargs.get("delimiter", SpreadsheetDelimiter.COMMA)),
+            delimiter=SpreadsheetDelimiter.coerce_literal(kwargs.get("delimiter", SpreadsheetDelimiter.COMMA)),
             export_all=bool(kwargs.get("export_all_measurement_types", True)),
         )
         unmapped = dict(bound.unmapped_kwargs)

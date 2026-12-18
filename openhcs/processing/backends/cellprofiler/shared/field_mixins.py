@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
+from python_introspect import dataclass_from_mapping
 from dataclasses import MISSING, dataclass, fields
-from typing import Annotated, Self, cast
+from typing import Annotated, Self
 
 import numpy as np
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
@@ -29,7 +30,7 @@ class RuntimeKwargsRecord:
                 and record_field.default_factory is MISSING
             ):
                 raise KeyError(record_field.name)
-        return cast(Callable[..., Self], cls)(**values)
+        return dataclass_from_mapping(cls, values)
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,8 @@
 """Well-level OpenHCS throughput scaling for converted cppipe pipelines."""
 
 from __future__ import annotations
-from typing import cast
+from benchmark.reports.cppipe_figures import _plain_log_tick_label as _plain_numeric_tick_label
+from benchmark.contracts.values import coerce_benchmark_float
 
 import csv
 import hashlib
@@ -93,26 +94,22 @@ WELL_THROUGHPUT_EVENTS_CSV = "well_throughput_progress_events.csv"
 WELL_THROUGHPUT_LANES_CSV = "well_throughput_worker_lanes.csv"
 WELL_THROUGHPUT_STEPS_CSV = "well_throughput_step_timings.csv"
 
-
 class WellThroughputExecutionRoute(StrEnum):
     """Execution boundary that produced a throughput observation."""
 
     LEGACY_DIRECT = "legacy-direct-v1"
     ORDINARY_ZMQ_OUTCOMES = "ordinary-zmq-outcomes-v1"
 
-
 LEGACY_DIRECT_EXECUTION_ROUTE = WellThroughputExecutionRoute.LEGACY_DIRECT
 ORDINARY_ZMQ_OUTCOMES_EXECUTION_ROUTE = (
     WellThroughputExecutionRoute.ORDINARY_ZMQ_OUTCOMES
 )
-
 
 class WellThroughputServerLifecycle(StrEnum):
     """Whether observation total time includes client-owned server startup."""
 
     FRESH_PER_OBSERVATION = "fresh-per-observation"
     REUSED_PER_SWEEP = "reused-per-sweep"
-
 
 @dataclass(frozen=True, slots=True)
 class WellThroughputMode:
@@ -133,14 +130,12 @@ class WellThroughputMode:
         if self.worker_count < 1:
             raise ValueError("worker_count must be positive.")
 
-
 @dataclass(frozen=True, slots=True)
 class WellThroughputObservationKey:
     """Unique identity for one case/mode throughput observation."""
 
     case_name: str
     mode_name: str
-
 
 class WellThroughputPreset(StrEnum):
     """Named preliminary well/core scaling modes."""
@@ -153,7 +148,6 @@ class WellThroughputPreset(StrEnum):
     def mode(self) -> WellThroughputMode:
         """Return the native OpenHCS mode represented by this preset."""
         return WELL_THROUGHPUT_PRESET_MODES[self]
-
 
 WELL_THROUGHPUT_PRESET_MODES: Mapping[WellThroughputPreset, WellThroughputMode] = {
     WellThroughputPreset.WELL_1_THREAD_1: WellThroughputMode(
@@ -185,7 +179,6 @@ DEFAULT_WELL_THROUGHPUT_PRESETS: tuple[WellThroughputPreset, ...] = (
     WellThroughputPreset.WELLS_16_WORKERS_4,
 )
 
-
 @dataclass(frozen=True, slots=True)
 class WellThroughputModeOrder:
     """Publication order for named well-throughput modes."""
@@ -207,11 +200,9 @@ class WellThroughputModeOrder:
         custom = tuple(name for name in unique_names if name not in self.names)
         return (*known, *custom)
 
-
 WELL_THROUGHPUT_MODE_ORDER = WellThroughputModeOrder.from_presets(
     DEFAULT_WELL_THROUGHPUT_PRESETS
 )
-
 
 @dataclass(frozen=True, slots=True)
 class WellThroughputBenchmarkPlan:
@@ -290,7 +281,6 @@ class WellThroughputBenchmarkPlan:
             "with well_throughput_modes."
         )
 
-
 @dataclass(frozen=True, slots=True)
 class WellThroughputPresentationSources:
     """CSV inputs for the publication-oriented throughput figure pack."""
@@ -301,7 +291,6 @@ class WellThroughputPresentationSources:
     additional_wells_per_core_csvs: tuple[Path, ...] = ()
     module_coverage_semantic_families_csv: Path | None = None
 
-
 @dataclass(frozen=True, slots=True)
 class WellThroughputPresentationMode:
     """One mode shown in the presentation throughput figures."""
@@ -310,7 +299,6 @@ class WellThroughputPresentationMode:
     label: str
     worker_count: int
     wells_per_core: int
-
 
 class ModuleAbstractionCoverageKind(StrEnum):
     """Presentation coverage state for one absorbed CellProfiler module."""
@@ -352,7 +340,6 @@ class ModuleAbstractionCoverageKind(StrEnum):
             return cls.UNCOVERED
         raise ValueError(f"Unsupported module family coverage: {family_coverage!r}")
 
-
 @dataclass(frozen=True, slots=True)
 class ModuleAbstractionCoverageRow:
     """Presentation row for one absorbed CellProfiler module."""
@@ -366,7 +353,6 @@ class ModuleAbstractionCoverageRow:
     def evidence_text(self) -> str:
         """Return the semicolon-delimited coverage evidence text."""
         return ";".join(self.evidence_modules)
-
 
 @dataclass(frozen=True, slots=True)
 class ModuleAbstractionCoverageTable:
@@ -419,7 +405,6 @@ class ModuleAbstractionCoverageTable:
             for coverage in ModuleAbstractionCoverageKind
         }
 
-
 @dataclass(frozen=True, slots=True)
 class PresentationAxisBand:
     """One visible y-axis interval in a broken presentation axis."""
@@ -442,7 +427,6 @@ class PresentationAxisBand:
     def as_ylim(self) -> tuple[float, float]:
         """Return the matplotlib y-limit tuple for this band."""
         return (self.lower, self.upper)
-
 
 @dataclass(frozen=True, slots=True)
 class PresentationAxisBandPolicy:
@@ -492,7 +476,6 @@ class PresentationAxisBandPolicy:
             and present[index] / present[index - 1] >= self.minimum_gap_ratio
         )
         return candidates[: max(self.max_bands - 1, 0)]
-
 
 @dataclass(frozen=True, slots=True)
 class WellThroughputPresentationReport:
@@ -1510,7 +1493,6 @@ class WellThroughputPresentationReport:
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return path
 
-
 @dataclass(frozen=True, slots=True)
 class WellsPerCoreSummaryRow:
     """Speedup summary statistics for one core count and wells/core setting."""
@@ -1548,7 +1530,6 @@ class WellsPerCoreSummaryRow:
             max=max(finite_values),
         )
 
-
 @dataclass(frozen=True, slots=True)
 class NativeCellProfilerExecutionBaseline:
     """Single-sample native CP execution baseline for projected throughput speedups."""
@@ -1560,14 +1541,12 @@ class NativeCellProfilerExecutionBaseline:
         """Return the preliminary native CP projection for repeated samples."""
         return self.execution_seconds * int(well_count)
 
-
 class WellThroughputStatus(StrEnum):
     """Terminal status for one well-throughput observation."""
 
     SUCCESS = "success"
     MEMORY_LIMIT_EXCEEDED = "memory_limit_exceeded"
     ERROR = "error"
-
 
 @dataclass(slots=True)
 class ChildProcessTerminator:
@@ -1598,7 +1577,6 @@ class ChildProcessTerminator:
                 continue
         psutil.wait_procs(still_alive, timeout=self.kill_timeout_seconds)
 
-
 class WorkerLaneEventPhase(str, Enum):
     """Progress-event phases that update benchmark worker-lane summaries."""
 
@@ -1628,7 +1606,6 @@ class WorkerLaneEventPhase(str, Enum):
         if self is WorkerLaneEventPhase.AXIS_COMPLETED:
             return (axis_count + 1, started_at, max(completed_at, timestamp))
         return (axis_count, started_at, completed_at)
-
 
 def _require_declared_worker_observation(
     events: Sequence[dict[str, object]],
@@ -1668,7 +1645,6 @@ def _require_declared_worker_observation(
             f"OpenHCS used {len(worker_pids)} worker processes, "
             f"expected {mode.worker_count}."
         )
-
 
 @dataclass(frozen=True, slots=True)
 class WellThroughputResult:
@@ -1799,7 +1775,6 @@ class WellThroughputResult:
         """Return whether this observation completed normally."""
         return self.status is WellThroughputStatus.SUCCESS
 
-
 def _source_tree_sha256(path: Path) -> str:
     """Hash a source file/tree by relative name and content, following symlinks."""
 
@@ -1828,7 +1803,6 @@ def _source_tree_sha256(path: Path) -> str:
     visit(source, Path("."), frozenset())
     return digest.hexdigest()
 
-
 def _benchmark_implementation_sha256() -> str:
     """Hash executable Python sources used by the throughput benchmark."""
 
@@ -1856,7 +1830,6 @@ def _benchmark_implementation_sha256() -> str:
             digest.update(b"file\0" + relative + b"\0")
             digest.update(bytes.fromhex(sha256_file(resolved)))
     return digest.hexdigest()
-
 
 def well_throughput_run_input_sha256(
     manifest_path: Path,
@@ -1904,7 +1877,6 @@ def well_throughput_run_input_sha256(
     }
     encoded = json.dumps(declaration, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-
 
 def run_well_throughput_suite(
     manifest_path: Path,
@@ -2036,7 +2008,6 @@ def run_well_throughput_suite(
                 )
     return tuple(results)
 
-
 @dataclass(frozen=True, slots=True)
 class PreparedWellThroughputCase:
     """One imported pipeline over a source workspace, ready for a timed run."""
@@ -2048,7 +2019,6 @@ class PreparedWellThroughputCase:
     pipeline_steps: list[FunctionStep]
     pipeline_config: PipelineConfig
     well_ids: tuple[str, ...]
-
 
 def run_case_well_throughput(
     *,
@@ -2114,7 +2084,6 @@ def run_case_well_throughput(
         execution_client=execution_client,
         timing_observer=timing_observer,
     )
-
 
 def run_prepared_well_throughput(
     case: PreparedWellThroughputCase,
@@ -2361,7 +2330,6 @@ def run_prepared_well_throughput(
         server_lifecycle=server_lifecycle,
     )
 
-
 def native_execution_baselines_from_summary_csv(
     path: Path,
 ) -> Mapping[str, NativeCellProfilerExecutionBaseline]:
@@ -2380,7 +2348,6 @@ def native_execution_baselines_from_summary_csv(
         )
     return baselines
 
-
 def well_throughput_plan_from_manifest(
     manifest_path: Path,
 ) -> WellThroughputBenchmarkPlan | None:
@@ -2395,7 +2362,6 @@ def well_throughput_plan_from_manifest(
         tuple(WellThroughputPreset(str(raw_mode)) for raw_mode in raw_modes)
     )
 
-
 def well_throughput_start_method_from_manifest(
     manifest_path: Path,
 ) -> MultiprocessingStartMethod:
@@ -2406,7 +2372,6 @@ def well_throughput_start_method_from_manifest(
     if raw_method is None:
         return MultiprocessingStartMethod.FORK
     return MultiprocessingStartMethod(str(raw_method))
-
 
 def write_well_throughput_csv(
     path: Path,
@@ -2423,7 +2388,6 @@ def write_well_throughput_csv(
         for row in rows:
             writer.writerow(asdict(row))
 
-
 def read_well_throughput_csv(path: Path) -> tuple[WellThroughputResult, ...]:
     """Read existing throughput observations for resumable benchmark runs."""
     path = Path(path)
@@ -2433,7 +2397,6 @@ def read_well_throughput_csv(path: Path) -> tuple[WellThroughputResult, ...]:
         rows = tuple(csv.DictReader(handle))
     return tuple(_well_throughput_result_from_row(row) for row in rows)
 
-
 def _required_phase_seconds(timing: PhaseTimingTrace, phase: BenchmarkPhase) -> float:
     durations = tuple(
         record.seconds for record in timing.records if record.phase is phase
@@ -2441,7 +2404,6 @@ def _required_phase_seconds(timing: PhaseTimingTrace, phase: BenchmarkPhase) -> 
     if not durations:
         raise RuntimeError(f"Ordinary pipeline run did not report {phase.name} timing.")
     return sum(durations)
-
 
 def _require_single_execution_route(rows: Sequence[WellThroughputResult]) -> None:
     routes = {row.execution_route for row in rows}
@@ -2458,7 +2420,6 @@ def _require_single_execution_route(rows: Sequence[WellThroughputResult]) -> Non
             f"{sorted(lifecycle.value for lifecycle in lifecycles)!r}. "
             "Select one server lifecycle before plotting."
         )
-
 
 def generate_well_throughput_figures(
     csv_path: Path,
@@ -2679,7 +2640,6 @@ def generate_well_throughput_figures(
     )
     return tuple(outputs)
 
-
 def _well_throughput_result_from_row(
     row: Mapping[str, str],
 ) -> WellThroughputResult:
@@ -2717,12 +2677,10 @@ def _well_throughput_result_from_row(
         run_input_sha256=row.get("run_input_sha256") or None,
     )
 
-
 def _optional_float(value: str | None) -> float | None:
     if value in (None, ""):
         return None
     return float(value)
-
 
 def _mean_present(values: Iterable[float | None]) -> float | None:
     present = tuple(value for value in values if value is not None)
@@ -2730,24 +2688,9 @@ def _mean_present(values: Iterable[float | None]) -> float | None:
         return None
     return sum(present) / len(present)
 
-
-def _plain_numeric_tick_label(value: float, position: int) -> str:
-    del position
-    if value <= 0.0 or not math.isfinite(value):
-        return ""
-    if value >= 100.0:
-        return f"{value:.0f}"
-    if value >= 10.0:
-        return f"{value:.1f}".rstrip("0").rstrip(".")
-    if value >= 1.0:
-        return f"{value:.2f}".rstrip("0").rstrip(".")
-    return f"{value:.3f}".rstrip("0").rstrip(".")
-
-
 def _bar_offsets(method_count: int, width: float) -> tuple[float, ...]:
     center = (method_count - 1) / 2.0
     return tuple((index - center) * width for index in range(method_count))
-
 
 def _write_well_throughput_average_speedup_csv(
     path: Path,
@@ -2790,7 +2733,6 @@ def _write_well_throughput_average_speedup_csv(
                         "sample_count": len(mode_rows),
                     }
                 )
-
 
 def _plot_well_throughput_average_speedup_points(
     rows: Sequence[WellThroughputResult],
@@ -3007,7 +2949,6 @@ def _plot_well_throughput_average_speedup_points(
         plt.close(fig)
         return tuple(outputs)
 
-
 def _plot_well_throughput_ram(
     rows: Sequence[WellThroughputResult],
     *,
@@ -3136,13 +3077,11 @@ def _plot_well_throughput_ram(
         plt.close(fig)
     return tuple(outputs)
 
-
 def _deterministic_jitter(index: int, count: int) -> float:
     if count <= 1:
         return 0.0
     spread = 0.18
     return ((index / (count - 1)) - 0.5) * spread
-
 
 def _replicate_source_binding_workspace_wells(
     metadata_path: Path,
@@ -3295,7 +3234,6 @@ def _replicate_source_binding_workspace_wells(
     )
     return target_wells
 
-
 def _synthetic_well_virtual_path(
     parser: SourceSchemaFilenameParser,
     virtual_path: str,
@@ -3313,10 +3251,8 @@ def _synthetic_well_virtual_path(
     )
     return str(Path(virtual_path).with_name(filename))
 
-
 def _synthetic_well_ids(count: int) -> tuple[str, ...]:
     return tuple(f"W{index:03d}" for index in range(1, count + 1))
-
 
 def _write_progress_diagnostics(
     output_root: Path,
@@ -3348,7 +3284,6 @@ def _write_progress_diagnostics(
         well_count=well_count,
         events=events,
     )
-
 
 def _write_progress_events_csv(
     path: Path,
@@ -3395,7 +3330,6 @@ def _write_progress_events_csv(
                 }
             )
 
-
 def _write_worker_lane_csv(
     path: Path,
     *,
@@ -3417,7 +3351,7 @@ def _write_worker_lane_csv(
         if phase is None:
             lanes.setdefault(slot_key, (slot_val, axis_count, started_at, completed_at))
             continue
-        timestamp = float(cast(float | int | str, event["timestamp"]))
+        timestamp = coerce_benchmark_float(event["timestamp"])
         next_count, next_start, next_end = phase.advance_bounds(
             axis_count, started_at, completed_at, timestamp
         )
@@ -3453,7 +3387,6 @@ def _write_worker_lane_csv(
                 )
             )
 
-
 def _write_step_timings_csv(
     path: Path,
     *,
@@ -3473,7 +3406,7 @@ def _write_step_timings_csv(
             str(event.get("axis_id", "")),
             str(event.get("step_name", "")),
         )
-        timestamp = float(cast(float | int | str, event["timestamp"]))
+        timestamp = coerce_benchmark_float(event["timestamp"])
         if phase == "step_started":
             started[key] = timestamp
             continue

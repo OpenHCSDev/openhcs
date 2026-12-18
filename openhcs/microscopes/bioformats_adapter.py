@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from collections.abc import Sequence
-from typing import Mapping, cast
+from typing import Mapping
+from python_introspect import dataclass_from_mapping
 
 import numpy as np
 from arraypipe.dataset_sources.plane_stores import (
@@ -36,10 +36,8 @@ from openhcs.microscopes.bioformats_metadata_records import (
     BIOFORMATS_MANIFEST_FILENAME,
     BioFormatsImage,
     BioFormatsPixels,
-    BioFormatsPlane,
     BioFormatsPlate,
     BioFormatsWell,
-    BioFormatsWellSample,
 )
 
 
@@ -151,91 +149,64 @@ class ImageFileStoreAdapter(SourcePlaneStoreAdapter):
         return tuple(datasets)
 
 
+from openhcs.core.boundary_coercion import (
+    coerce_float,
+    coerce_int,
+    coerce_mapping,
+    coerce_sequence_or_empty,
+    coerce_opt_str,
+    coerce_str,
+)
+
+
 def _metadata_from_mapping(
     root: Path,
     payload: Mapping[str, object],
 ) -> BioFormatsStoreMetadata:
-    raw_dataset_id = payload.get("dataset_id")
-    raw_plates = cast(Sequence[Mapping[str, object]], payload["plates"])
-    raw_images = cast(Sequence[Mapping[str, object]], payload["images"])
-    plates = tuple(
-        BioFormatsPlate(
-            plate_id=str(plate["plate_id"]),
-            name=(
-                None
-                if "name" not in plate or plate["name"] is None
-                else str(plate["name"])
-            ),
-            wells=tuple(
-                BioFormatsWell(
-                    well_id=str(well["well_id"]),
-                    row=int(cast(int | str, well["row"])),
-                    column=int(cast(int | str, well["column"])),
-                    samples=tuple(
-                        BioFormatsWellSample(
-                            sample_id=str(sample["sample_id"]),
-                            image_id=str(sample["image_id"]),
-                            index=int(cast(int | str, sample["index"])),
-                        )
-                        for sample in cast(Sequence[Mapping[str, object]], well["samples"])
-                    ),
-                )
-                for well in cast(Sequence[Mapping[str, object]], plate["wells"])
-            ),
-        )
-        for plate in raw_plates
-    )
-    images = tuple(_image_from_mapping(root, image) for image in raw_images)
     return BioFormatsStoreMetadata(
         root=root,
-        plates=plates,
-        images=images,
-        declared_dataset_id=None if raw_dataset_id is None else str(raw_dataset_id),
-    )
-
-
-def _image_from_mapping(
-    root: Path,
-    payload: Mapping[str, object],
-) -> BioFormatsImage:
-    source_path_raw = payload["source_path"]
-    source_path = _absolute_path(root, str(source_path_raw))
-    raw_source_files = cast(Sequence[object] | None, payload.get("source_files"))
-    source_file_values: Sequence[object] = (
-        (source_path_raw,) if raw_source_files is None else raw_source_files
-    )
-    pixels = cast(Mapping[str, object], payload["pixels"])
-    pixel_size = float(cast(float | int | str, payload["pixel_size"]))
-    image_name = payload.get("image_name")
-    reader = payload.get("reader")
-    return BioFormatsImage(
-        image_id=str(payload["image_id"]),
-        image_name=None if image_name is None else str(image_name),
-        source_path=source_path,
-        source_files=tuple(
-            _absolute_path(root, str(value)) for value in source_file_values
+        declared_dataset_id=coerce_opt_str(payload.get("dataset_id")),
+        plates=tuple(
+            _plate_from_mapping(coerce_mapping(raw_plate))
+            for raw_plate in coerce_sequence_or_empty(payload.get("plates"))
         ),
-        series_index=int(cast(int | str, payload["series_index"])),
-        reader=str(reader if reader is not None else "bioformats"),
+        images=tuple(
+            _image_from_mapping(root, coerce_mapping(raw_image))
+            for raw_image in coerce_sequence_or_empty(payload.get("images"))
+        ),
+    )
+
+
+def _plate_from_mapping(raw: Mapping[str, object]) -> BioFormatsPlate:
+    return BioFormatsPlate(
+        plate_id=coerce_str(raw.get("plate_id")),
+        name=coerce_opt_str(raw.get("name")),
+        wells=tuple(
+            dataclass_from_mapping(BioFormatsWell, coerce_mapping(well))
+            for well in coerce_sequence_or_empty(raw.get("wells"))
+        ),
+    )
+
+
+def _image_from_mapping(root: Path, raw: Mapping[str, object]) -> BioFormatsImage:
+    source_path = _absolute_path(root, coerce_str(raw.get("source_path")))
+    declared_files = tuple(
+        _absolute_path(root, coerce_str(item))
+        for item in coerce_sequence_or_empty(raw.get("source_files"))
+    )
+    pixel_size = coerce_float(raw["pixel_size"])
+    return BioFormatsImage(
+        image_id=coerce_str(raw.get("image_id")),
+        image_name=coerce_opt_str(raw.get("image_name")),
+        source_path=source_path,
+        source_files=declared_files or (source_path,),
+        series_index=coerce_int(raw["series_index"]),
+        reader=coerce_str(raw.get("reader", "bioformats")),
         channel_names=tuple(
-            None if value is None else str(value)
-            for value in cast(Sequence[object], payload["channel_names"])
+            coerce_opt_str(ch) for ch in coerce_sequence_or_empty(raw.get("channel_names"))
         ),
         source_voxel_spacing=SourceVoxelSpacing((pixel_size, pixel_size)),
-        pixels=BioFormatsPixels(
-            size_c=int(cast(int | str, pixels["size_c"])),
-            size_z=int(cast(int | str, pixels["size_z"])),
-            size_t=int(cast(int | str, pixels["size_t"])),
-            planes=tuple(
-                BioFormatsPlane(
-                    c=int(cast(int | str, plane["c"])),
-                    z=int(cast(int | str, plane["z"])),
-                    t=int(cast(int | str, plane["t"])),
-                    index=int(cast(int | str, plane["index"])),
-                )
-                for plane in cast(Sequence[Mapping[str, object]], pixels["planes"])
-            ),
-        ),
+        pixels=dataclass_from_mapping(BioFormatsPixels, coerce_mapping(raw["pixels"])),
     )
 
 

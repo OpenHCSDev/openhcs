@@ -6,6 +6,7 @@ sources and are imported through the public CellProfiler interoperability API.
 """
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_nonempty_str as _required_text
 
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
@@ -51,18 +52,6 @@ REPOSITORY_ROOT = (
 OFFICIAL30_MANIFEST_PATH = (
     REPOSITORY_ROOT / "benchmark/manifests/official30_portable_axis1.json"
 )
-
-
-def _required_text(mapping: Mapping[str, JSONValue], key: str) -> str:
-    try:
-        value = mapping[key]
-    except KeyError as exc:
-        raise ValueError(
-            f"Official30 lab-meeting declaration is missing {key!r}."
-        ) from exc
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Official30 lab-meeting field {key!r} must be text.")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

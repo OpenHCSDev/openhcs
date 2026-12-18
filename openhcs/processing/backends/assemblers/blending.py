@@ -1,9 +1,8 @@
 """Nominal image-tile blending and stack-assembly contract shared by backends."""
 
 from __future__ import annotations
-from collections.abc import Sequence
 from types import ModuleType
-from typing import TypeVar, cast
+from typing import TypeVar
 import numpy as np
 
 from openhcs.processing.backends.processors.image_stack_operations import BackendArray
@@ -217,6 +216,7 @@ def assemble_tile_stack(
     overlap_blend_fraction: float = 1.0,
     as_cpu: Callable[[BackendArray], BackendArray] = _identity,
     normalize_positions: Callable[..., np.ndarray | BackendArray] | None = None,
+    zeros_float32: Callable[[tuple[int, int]], _BlendArrayT] | None = None,
 ) -> _BlendArrayT:
     """Assemble overlapping 2D image tiles into one blended canvas on ``xp``."""
     if not isinstance(image_tiles, xp.ndarray) or image_tiles.ndim != 3:
@@ -227,7 +227,7 @@ def assemble_tile_stack(
         )
     if image_tiles.shape[0] == 0:
         logger.warning("image_tiles array is empty (0 tiles).")
-        return cast(_BlendArrayT, xp.empty((0, 0), dtype=image_tiles.dtype))
+        return image_tiles.reshape(0, 0)
 
     if isinstance(positions, list):
         if not positions:
@@ -272,10 +272,16 @@ def assemble_tile_stack(
     canvas_height = max_y - min_y
     if canvas_width <= 0 or canvas_height <= 0:
         logger.warning("Invalid canvas size: %dx%d", canvas_height, canvas_width)
-        return cast(_BlendArrayT, xp.array([], dtype=xp.uint16))
+        return image_tiles.reshape(-1)[:0].astype(xp.uint16)
 
-    composite_accum = xp.zeros((canvas_height, canvas_width), dtype=xp.float32)
-    weight_accum = xp.zeros((canvas_height, canvas_width), dtype=xp.float32)
+    if zeros_float32 is None:
+        seed_zero = image_tiles.reshape(-1)[:1].astype(xp.float32) * 0
+        row_zeros = seed_zero.repeat(canvas_width)
+        composite_accum = row_zeros.reshape(1, canvas_width).repeat(canvas_height, axis=0)
+        weight_accum = row_zeros.reshape(1, canvas_width).repeat(canvas_height, axis=0)
+    else:
+        composite_accum = zeros_float32((canvas_height, canvas_width))
+        weight_accum = zeros_float32((canvas_height, canvas_width))
 
     blend_masks = blend_method.build_masks(
         build_none=lambda: xp.ones((num_tiles, tile_h, tile_w), dtype=xp.float32),
@@ -354,13 +360,9 @@ def assemble_tile_stack(
             tile_y_start:tile_y_end, tile_x_start:tile_x_end
         ]
 
-    stitched = composite_accum / xp.where(weight_accum > 0, weight_accum, 1)
+    safe_weight = weight_accum * (weight_accum > 0) + (weight_accum <= 0)
+    stitched = composite_accum / safe_weight
     if xp.issubdtype(input_dtype, xp.integer):
         dtype_info = xp.iinfo(input_dtype)
-        return cast(
-            _BlendArrayT,
-            xp.clip(xp.rint(stitched), dtype_info.min, dtype_info.max).astype(
-                input_dtype
-            ),
-        )
-    return cast(_BlendArrayT, stitched.astype(input_dtype))
+        return stitched.round().clip(dtype_info.min, dtype_info.max).astype(input_dtype)
+    return stitched.astype(input_dtype)

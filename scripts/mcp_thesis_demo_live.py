@@ -6,8 +6,7 @@ compiler/executor path. It is not a headless substitute for the demo.
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import IO, cast
+from typing import IO
 
 from arraypipe.agent.authoring_capabilities import DescribeConfigSchemaCapability
 from arraypipe.agent.viewer_capabilities import (
@@ -111,6 +110,12 @@ from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 
+_BASELINE_EDITED_REVERTED_ROSTER: tuple[str, ...] = ('baseline', 'edited', 'reverted')
+
+_FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER: tuple[str, ...] = ('fiji_streaming_config.enabled', 'fiji_streaming_config.port', 'fiji_streaming_config.tile_mode')
+
+_NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER: tuple[str, ...] = ('napari_streaming_config.enabled', 'napari_streaming_config.port', 'napari_streaming_config.tile_mode')
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DEMO_ROOT = ROOT / "mcp_outputs" / "thesis_demo" / "live"
 DEFAULT_TEST_PLATE_DIR = (
@@ -198,20 +203,12 @@ AUTHORING_SCHEMA_PROBES = (
     (
         "pipeline",
         "napari_streaming_config",
-        (
-            "napari_streaming_config.enabled",
-            "napari_streaming_config.port",
-            "napari_streaming_config.tile_mode",
-        ),
+        _NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER,
     ),
     (
         "pipeline",
         "fiji_streaming_config",
-        (
-            "fiji_streaming_config.enabled",
-            "fiji_streaming_config.port",
-            "fiji_streaming_config.tile_mode",
-        ),
+        _FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER,
     ),
     (
         "step",
@@ -249,20 +246,12 @@ AUTHORING_SCHEMA_PROBES = (
     (
         "step",
         "napari_streaming_config",
-        (
-            "napari_streaming_config.enabled",
-            "napari_streaming_config.port",
-            "napari_streaming_config.tile_mode",
-        ),
+        _NAPARI_STREAMING_CONFIG_EN_8CB98D_ROSTER,
     ),
     (
         "step",
         "fiji_streaming_config",
-        (
-            "fiji_streaming_config.enabled",
-            "fiji_streaming_config.port",
-            "fiji_streaming_config.tile_mode",
-        ),
+        _FIJI_STREAMING_CONFIG_ENAB_098C75_ROSTER,
     ),
 )
 
@@ -437,12 +426,13 @@ def command_json(
     return dict(payload)
 
 
-def _seq(value: object) -> tuple[object, ...]:
-    return tuple(cast(Iterable[object], value or ()))
-
-
-def _map(value: object) -> dict[str, object]:
-    return dict(cast(Mapping[str, object], value or {}))
+from openhcs.core.boundary_coercion import (
+    coerce_mapping_or_empty,
+    coerce_sequence_or_empty,
+    coerce_int as _require_rehearsal_int,
+    coerce_mapping_or_empty as _map,
+    coerce_sequence_or_empty as _seq,
+)
 
 
 def response_has_errors(payload: Mapping[str, object]) -> bool:
@@ -2927,7 +2917,7 @@ def plate_viewer_tab_targets(tree: Mapping[str, object]) -> tuple[str, int, int]
     if len(candidates) != 1:
         raise RehearsalFailure("Selected-plate viewer tab identity is ambiguous.")
     path_id = str(candidates[0]["path_id"])
-    image_index = int(cast(int, candidates[0]["current_index"]))
+    image_index = _require_rehearsal_int(candidates[0]["current_index"])
     return path_id, image_index, 1 - image_index
 
 
@@ -3054,7 +3044,7 @@ def function_component_button_action(tree: Mapping[str, object]) -> dict[str, ob
             and action_path[: len(action_bar_path)] == action_bar_path
             and "button" in _seq(action.get("action_kinds"))
         ),
-        key=lambda action: _seq(action.get("path")),
+        key=lambda action: tuple(str(segment) for segment in _seq(action.get("path"))),
     )
     if len(buttons) < 3:
         raise RehearsalFailure(
@@ -4674,7 +4664,7 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
             phase,
             requirement="UI-visible pipeline authoring",
         )
-        for phase in ("baseline", "edited", "reverted")
+        for phase in _BASELINE_EDITED_REVERTED_ROSTER
     ]
     first_aliases = [
         (
@@ -4756,7 +4746,7 @@ def build_objective_evidence(report: Mapping[str, object]) -> dict[str, object]:
             phase,
             requirement="UI-visible source configuration",
         ).get("plate_state_revision")
-        for phase in ("baseline", "edited", "reverted")
+        for phase in _BASELINE_EDITED_REVERTED_ROSTER
     ]
     if len(set(revisions)) != 3 or any(
         not isinstance(revision, str) or not revision for revision in revisions

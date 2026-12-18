@@ -1,6 +1,7 @@
 """Figures for converted cppipe throughput-scaling benchmarks."""
 
 from __future__ import annotations
+from benchmark.reports.cppipe_figures import _average_rows
 
 import csv
 import math
@@ -364,25 +365,6 @@ def _throughput_metric_rows(
                 speedup_denominator=speedup_denominator,
                 include_average=False,
             )
-        )
-
-
-def _average_rows(rows: Iterable[BenchmarkMetricRow]) -> Iterable[BenchmarkMetricRow]:
-    by_method: dict[str, list[BenchmarkMetricRow]] = {}
-    for row in rows:
-        by_method.setdefault(row.method, []).append(row)
-    for method, method_rows in by_method.items():
-        yield BenchmarkMetricRow(
-            pipeline_name="Average",
-            method=method,
-            assay_category=AGGREGATE_LABEL,
-            module_category=AGGREGATE_LABEL,
-            accuracy_fraction=_mean_present(
-                row.accuracy_fraction for row in method_rows
-            ),
-            raw_seconds=_mean_present(row.raw_seconds for row in method_rows),
-            speedup=_mean_present(row.speedup for row in method_rows),
-            peak_memory_mb=_mean_present(row.peak_memory_mb for row in method_rows),
         )
 
 

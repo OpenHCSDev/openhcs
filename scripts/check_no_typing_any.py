@@ -1,58 +1,88 @@
 #!/usr/bin/env python3
-"""Zero-tolerance AST gate banning typing.Any across the entire OpenHCS repository."""
+"""Zero-tolerance AST gate banning typing.Any and typing.cast across the entire OpenHCS repository."""
 
 from __future__ import annotations
 
 import argparse
 import ast
 from collections.abc import Sequence
+from functools import singledispatch
 from pathlib import Path
-from typing import cast
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SCANNED_TREES = ("openhcs", "scripts", "benchmark", "tests", ".github")
 BANNED_SYMBOL = "A" + "ny"
+BANNED_CAST_SYMBOL = "ca" + "st"
 TYPING_MODULES = frozenset({"typing", "typing_extensions"})
 QUOTE_PREFIXES = (chr(39), chr(34))
 
 
+@singledispatch
+def _ast_name_id(node: object) -> str | None:
+    return None
+
+
+@_ast_name_id.register(ast.Name)
+def _(node: ast.Name) -> str | None:
+    return node.id
+
+
 class _TypingAnyAstScanner(ast.NodeVisitor):
-    """Single-pass AST visitor recording prohibited typing.Any usages without isinstance switches."""
+    """Single-pass AST visitor recording prohibited typing.Any and typing.cast usages."""
 
     def __init__(self, relative_path: Path) -> None:
         self._path = relative_path.as_posix()
         self._annotation_depth = 0
         self._string_probe = False
         self.matched_in_probe = False
+        self._typing_module_aliases: set[str] = set()
         self.violations: set[tuple[int, str]] = set()
 
-    def _record(self, line: int, detail: str) -> None:
+    def _record(self, line: int, tag: str, detail: str) -> None:
         if self._string_probe:
             self.matched_in_probe = True
             return
-        self.violations.add((line, f"{self._path}:{line}: [BAN-TYPING-ANY] {detail}"))
+        self.violations.add((line, f"{self._path}:{line}: [{tag}] {detail}"))
 
     def _visit_annotation(self, expr: ast.expr) -> None:
         self._annotation_depth += 1
         self.visit(expr)
         self._annotation_depth -= 1
 
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            mod_name = alias.name
+            if mod_name in TYPING_MODULES:
+                asname = alias.asname
+                self._typing_module_aliases.add(mod_name if asname is None else asname)
+
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        if node.module in TYPING_MODULES:
+        mod_name = node.module
+        if mod_name in TYPING_MODULES:
             for alias in node.names:
-                if alias.name == BANNED_SYMBOL:
+                sym = alias.name
+                if sym == BANNED_SYMBOL:
                     self._record(
                         node.lineno,
-                        f"Importing {BANNED_SYMBOL} from {node.module} is banned; use nominal or generic types.",
+                        "BAN-TYPING-ANY",
+                        f"Importing {BANNED_SYMBOL} from {mod_name} is banned; use nominal or generic types.",
+                    )
+                elif sym in (BANNED_CAST_SYMBOL, "*"):
+                    self._record(
+                        node.lineno,
+                        "BAN-TYPING-CAST",
+                        f"Importing {sym} from {mod_name} is banned; use nominal types or boundary decoders.",
                     )
 
     def visit_Name(self, node: ast.Name) -> None:
         if node.id == BANNED_SYMBOL:
-            self._record(node.lineno, f"Using {BANNED_SYMBOL} is banned; use nominal or generic types.")
+            self._record(node.lineno, "BAN-TYPING-ANY", f"Using {BANNED_SYMBOL} is banned; use nominal or generic types.")
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if node.attr == BANNED_SYMBOL:
-            self._record(node.lineno, f"Using .{BANNED_SYMBOL} is banned; use nominal or generic types.")
+            self._record(node.lineno, "BAN-TYPING-ANY", f"Using .{BANNED_SYMBOL} is banned; use nominal or generic types.")
+        elif node.attr == BANNED_CAST_SYMBOL and _ast_name_id(node.value) in self._typing_module_aliases:
+            self._record(node.lineno, "BAN-TYPING-CAST", f"Using .{BANNED_CAST_SYMBOL} is banned; use nominal types or boundary decoders.")
         self.generic_visit(node)
 
     def visit_arg(self, node: ast.arg) -> None:
@@ -85,7 +115,7 @@ class _TypingAnyAstScanner(ast.NodeVisitor):
         if val is None or not repr(val).startswith(QUOTE_PREFIXES):
             return
         try:
-            parsed = ast.parse(cast(str, val), mode="eval")
+            parsed = ast.parse(str(val), mode="eval")
         except SyntaxError:
             return
         probe = _TypingAnyAstScanner(Path(self._path))
@@ -94,12 +124,13 @@ class _TypingAnyAstScanner(ast.NodeVisitor):
         if probe.matched_in_probe:
             self._record(
                 node.lineno,
+                "BAN-TYPING-ANY",
                 f"Stringized {BANNED_SYMBOL} annotation is banned; use nominal or generic types.",
             )
 
 
 def scan_source(source: str, relative_path: Path) -> tuple[str, ...]:
-    """Return all prohibited typing.Any AST usages in ``source``."""
+    """Return all prohibited typing.Any and typing.cast AST usages in ``source``."""
     tree = ast.parse(source, filename=relative_path.as_posix())
     scanner = _TypingAnyAstScanner(relative_path)
     scanner.visit(tree)
@@ -150,9 +181,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for violation in violations:
         print(violation)
     if violations:
-        print(f"typing-any ban failed: {len(violations)} violation(s)")
+        print(f"typing-any/cast ban failed: {len(violations)} violation(s)")
         return 1
-    print("typing-any ban passed: 0 violations across openhcs, scripts, benchmark, tests, .github")
+    print("typing-any/cast ban passed: 0 violations across openhcs, scripts, benchmark, tests, .github")
     return 0
 
 

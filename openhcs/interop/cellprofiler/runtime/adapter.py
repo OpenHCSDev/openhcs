@@ -1,6 +1,7 @@
 """Thin CellProfiler-style view over OpenHCS runtime artifacts."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
 from arraypipe.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
@@ -38,7 +39,6 @@ from arraypipe.util.artifact_key_selection import AdapterRecordedArtifactOutputP
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import cast
 
 import numpy as np
 
@@ -232,13 +232,10 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             name,
             ObjectLabelsArtifactType,
         )
-        objects = cast(
-            ObjectLabelSet,
-            self._artifact_input(
+        objects = require_instance(self._artifact_input(
                 name,
                 ObjectLabelsArtifactType,
-            ).composed_value(records),
-        )
+            ).composed_value(records), ObjectLabelSet)
         objects = objects.plane_axis.for_one_plane_per_source_binding_get_objects(objects, ObjectLabelSet, RuntimeSliceProjection)
         return objects
 
@@ -285,7 +282,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             group_key=group_key,
             match_group=match_group,
         )
-        return tuple(cast(MeasurementTable, record.data) for record in records)
+        return tuple(require_instance(record.data, MeasurementTable) for record in records)
 
     def declared_measurement_input_records(
         self,
@@ -338,12 +335,11 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             artifact_type,
             group_key=group_key,
         )
-        return cast(
-            ObjectRelationship | RuntimeSliceAlignedValues[ObjectRelationship],
-            self._artifact_input(
-                name,
-                artifact_type,
-            ).composed_value(records),
+        composed = self._artifact_input(name, artifact_type).composed_value(records)
+        if isinstance(composed, (ObjectRelationship, RuntimeSliceAlignedValues)):
+            return composed
+        raise TypeError(
+            f"Expected ObjectRelationship or RuntimeSliceAlignedValues, got {type(composed).__name__}"
         )
 
     def add_spatial_grid(

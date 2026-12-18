@@ -1,8 +1,9 @@
 """OpenHCS cppipe throughput scaling benchmark."""
 
 from __future__ import annotations
+from benchmark.contracts.values import coerce_benchmark_float, coerce_benchmark_sequence
+
 from collections.abc import Iterable
-from typing import cast
 
 import csv
 import json
@@ -518,14 +519,14 @@ def _configure_worker_environment() -> None:
 
 def _phase_seconds(provenance: Mapping[str, object]) -> dict[str, float]:
     phase_totals: dict[str, float] = {}
-    for raw_record in cast(Iterable[object], provenance.get("phase_timing_records", ())):
+    for raw_record in coerce_benchmark_sequence(provenance.get("phase_timing_records", ())):
         if not isinstance(raw_record, Mapping):
             continue
         phase = raw_record.get("phase")
         seconds = raw_record.get("seconds")
         if phase is None or seconds is None:
             continue
-        phase_totals[str(phase)] = phase_totals.get(str(phase), 0.0) + float(cast(float | int | str, seconds))
+        phase_totals[str(phase)] = phase_totals.get(str(phase), 0.0) + coerce_benchmark_float(seconds)
     return phase_totals
 
 

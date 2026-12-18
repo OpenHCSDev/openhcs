@@ -38,6 +38,7 @@ def assemble_stack_cpu(
         image_tiles,
         positions,
         xp=np,
+        zeros_float32=lambda shape: np.zeros(shape, dtype=np.float32),
         affine_sampler=affine_transform,
         backend_name="NumPy",
         blend_method=blend_method,

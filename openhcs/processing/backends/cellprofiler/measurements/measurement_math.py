@@ -1,6 +1,7 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 from collections.abc import Iterable, Sequence
 
 import time
@@ -38,7 +39,6 @@ from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSett
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from collections.abc import Mapping
-from typing import cast
 from arraypipe.measurements.measurement_row_materialization import measurement_rows
 from arraypipe.measurements.measurement_row_values import measurement_row_has_object_identity
 from arraypipe.measurements.runtime_measurements import (
@@ -422,7 +422,7 @@ def resolve_measurement_image_operand_tables(
     return tuple(
         table
         for record in source_records
-        for table in (cast(MeasurementTable, record.data),)
+        for table in (require_instance(record.data, MeasurementTable),)
         if (
             query.table_may_carry_feature(table)
             or query.optional_value_index((table,)) is not None

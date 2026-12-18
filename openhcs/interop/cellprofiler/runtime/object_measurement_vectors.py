@@ -1,6 +1,7 @@
 """Object-measurement vector binding authorities for CellProfiler runtime."""
 
 from __future__ import annotations
+from openhcs.core.boundary_coercion import require_instance
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -29,7 +30,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerSliceAlignedValues
-from typing import cast
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.measurements.measurement_feature_queries import (
     MeasurementFeatureQuery,
@@ -121,7 +121,7 @@ class ObjectLabelMeasurementSliceRequest(RuntimeObjectSliceMeasurementQuery):
         if not records:
             return ()
         tables = ColumnarMeasurementTableSchema.tables_for_object_feature(
-            tuple(cast(MeasurementTable, record.data) for record in records),
+            tuple(require_instance(record.data, MeasurementTable) for record in records),
             self.object_name,
             self.feature_name,
             dialect=CELLPROFILER_MEASUREMENT_DIALECT,

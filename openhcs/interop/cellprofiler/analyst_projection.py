@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import cast
+from openhcs.interop.cellprofiler.analyst_projection_types import coerce_sqlite_scalar as _coerce_sqlite_scalar
 
 import sqlite3
 from collections.abc import Mapping, Sequence
@@ -34,7 +34,9 @@ from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,
 )
 
+from functools import singledispatch
 from numbers import Integral, Real
+from types import NoneType
 from types import MappingProxyType
 import numpy as np
 from arraypipe.measurements.measurement_row_values import (
@@ -500,31 +502,13 @@ class CPASQLiteTableWriter:
 
     @staticmethod
     def _sqlite_value(value: object) -> int | float | str | bytes | None:
-        # Native SQLite scalars already satisfy the transport contract. Numeric
-        # ABC admission is only needed for non-native scalar implementations.
-        if value is None or type(value) in (int, float, str, bytes):
-            return cast(int | float | str | bytes | None, value)
-        if isinstance(value, bool):
-            return int(value)
-        if isinstance(value, np.floating):
-            return float(value)
-        if isinstance(value, (str, bytes)):
-            return value
-        if isinstance(value, Integral):
-            return int(value)
-        if isinstance(value, Real):
-            return float(value)
-        raise TypeError(
-            f"CPA SQLite rows require scalar values, got {type(value).__name__}."
-        )
+        return _coerce_sqlite_scalar(value)
 
     @staticmethod
     def _quote_identifier(identifier: str) -> str:
         if not isinstance(identifier, str) or not identifier:
             raise ValueError("SQLite identifiers must be non-empty strings.")
         return '"' + identifier.replace('"', '""') + '"'
-
-
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerAnalystProjection:
@@ -669,7 +653,6 @@ class CellProfilerAnalystProjection:
             return bytes(connection.serialize())
         finally:
             connection.close()
-
 
 @dataclass(frozen=True, slots=True)
 class CPAPropertiesRenderer:

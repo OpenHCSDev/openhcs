@@ -24,9 +24,10 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     NapariStreamLayerItem,
 )
+from python_introspect import JsonValue
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue
 from abc import ABC, abstractmethod
-from typing import ClassVar, Generic, Sequence, cast
+from typing import ClassVar, Generic, Sequence
 from arraypipe.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadField,
     ViewerPayloadRecord,
@@ -295,10 +296,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ViewerPayloadField.PATH.value: item.address.path,
             ViewerPayloadField.COMPONENTS.value: dict(components),
             "payload_type": type(data).__name__,
-            "source_voxel_spacing": cast(
-                NapariWireValue,
-                to_jsonable(item.image_metadata.source_voxel_spacing),
-            ),
+            "source_voxel_spacing": to_jsonable(item.image_metadata.source_voxel_spacing),
         }
         summary.update(
             item.image_metadata.source_spatial_domain.to_viewer_wire_mapping()
@@ -372,7 +370,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         )
 
     @staticmethod
-    def json_scalar(value: np.generic | bool | int | float | str) -> NapariWireValue:
+    def json_scalar(value: np.generic | bool | int | float | str) -> bool | int | float | str:
         return napari_json_scalar(value)
 
 
@@ -573,7 +571,7 @@ class NapariViewerPayloadProjection(
         route_key: str,
         dimension_state: NapariDimensionLayerState,
         payload_budget: _NapariShapePayloadBudget,
-    ) -> tuple[dict[str, NapariWireValue], ...]:
+    ) -> tuple[dict[str, JsonValue], ...]:
         return tuple(
             self.record_for_item(
                 matched_item,
@@ -638,13 +636,13 @@ class NapariViewerPayloadProjection(
         components: dict[str, ComponentValue],
         data: LayerData,
         payload_budget: _NapariShapePayloadBudget,
-    ) -> dict[str, NapariWireValue]:
+    ) -> dict[str, JsonValue]:
         array_values, array_value_summary = self.array_value_projection(
             item.data,
             image_metadata=item.image_metadata,
             aggregate_indices=aggregate_indices,
         )
-        return self.payload_record_type(
+        return dict(self.payload_record_type(
             route_key=route_key,
             data_type=item.address.stream_layer_data_type.value,
             path=item.address.path,
@@ -655,7 +653,7 @@ class NapariViewerPayloadProjection(
             array_values=array_values,
             array_value_summary=array_value_summary,
             shape_payloads=self.shape_payloads(data, payload_budget),
-        ).to_wire_mapping()
+        ).to_wire_mapping())
 
     @staticmethod
     def aggregate_data_slice(
@@ -674,7 +672,7 @@ class NapariViewerPayloadProjection(
         *,
         image_metadata: ImagePayloadMetadata | None = None,
         aggregate_indices: tuple[int, ...] = (),
-    ) -> tuple[tuple[NapariWireValue, ...], ViewerArrayValueSummary]:
+    ) -> tuple[tuple[JsonValue, ...], ViewerArrayValueSummary]:
         if not self.request.controls.include_array_values:
             return (), ViewerArrayValueSummary()
         summary: dict[str, NapariWireValue] = {
@@ -737,7 +735,7 @@ class NapariViewerPayloadProjection(
         self,
         data: LayerData,
         payload_budget: _NapariShapePayloadBudget,
-    ) -> tuple[dict[str, NapariWireValue], ...]:
+    ) -> tuple[dict[str, JsonValue], ...]:
         if not self.request.controls.include_shape_payloads:
             return ()
         if not isinstance(data, (list, tuple)):
@@ -747,7 +745,7 @@ class NapariViewerPayloadProjection(
         )
         if not record_limit:
             return ()
-        records: list[dict[str, NapariWireValue]] = []
+        records: list[dict[str, JsonValue]] = []
         for payload in data:
             if not isinstance(payload, Mapping):
                 continue
@@ -765,7 +763,7 @@ class NapariViewerPayloadProjection(
         return tuple(records)
 
     @classmethod
-    def wire_value(cls, value: NapariWireValue) -> NapariWireValue:
+    def wire_value(cls, value: NapariWireValue) -> JsonValue:
         if isinstance(value, np.ndarray):
             return cls.wire_value(value.tolist())
         if isinstance(value, np.generic):

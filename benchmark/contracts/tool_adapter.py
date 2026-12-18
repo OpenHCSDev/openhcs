@@ -83,6 +83,19 @@ class ToolAdapter(ABC):
         """
         pass
 
+    def _validated_metric_collectors(
+        self,
+        metrics: Sequence[object],
+    ) -> tuple[MetricCollector, ...]:
+        validated_metrics: list[MetricCollector] = []
+        for metric in metrics:
+            if not isinstance(metric, MetricCollector):
+                raise ToolExecutionError(
+                    f"Metric {metric} does not extend MetricCollector"
+                )
+            validated_metrics.append(metric)
+        return tuple(validated_metrics)
+
 
 class ToolAdapterError(Exception):
     """Base exception for tool adapter errors."""

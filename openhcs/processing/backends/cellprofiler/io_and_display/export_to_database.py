@@ -1,8 +1,8 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
-from typing import cast
-from collections.abc import Iterable
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
+from functools import singledispatch
 
 import inspect
 from collections.abc import Callable, Mapping, Sequence
@@ -117,6 +117,22 @@ def _parse_overwrite_mode(
     if parsed is None:
         raise ValueError(f"Unsupported ExportToDatabase overwrite mode {value!r}.")
     return parsed
+
+
+
+@singledispatch
+def _require_cpa_image_channels(value: object) -> tuple[CPAImageChannelSpec, ...]:
+    raise TypeError(f"Expected sequence of CPAImageChannelSpec, got {type(value).__name__}")
+
+
+@_require_cpa_image_channels.register(Sequence)
+def _(value: Sequence[object]) -> tuple[CPAImageChannelSpec, ...]:
+    channels: list[CPAImageChannelSpec] = []
+    for item in value:
+        if not isinstance(item, CPAImageChannelSpec):
+            raise TypeError(f"Expected CPAImageChannelSpec, got {type(item).__name__}")
+        channels.append(item)
+    return tuple(channels)
 
 
 class ExportToDatabaseModule(ArtifactExportModule):
@@ -416,7 +432,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
                 source_binding_plan=artifact_batch.source_binding_plan,
             )
             if parameters["include_all_images"]
-            else tuple(cast(Iterable[CPAImageChannelSpec], parameters["image_channels"]))
+            else _require_cpa_image_channels(parameters["image_channels"])
         )
         projection = CellProfilerAnalystProjectionBuilder(
             source_binding_plan=artifact_batch.source_binding_plan,
@@ -813,10 +829,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
             raise TypeError("image_channels must be a tuple or list.")
         channels = tuple(image_channels)
         for channel in channels:
-            if not isinstance(channel, CPAImageChannelSpec):
-                raise TypeError(
-                    "image_channels must contain CPAImageChannelSpec values."
-                )
+            require_instance(channel, CPAImageChannelSpec)
         return (
             ModuleSetting(
                 cls.property_image_count_setting.canonical,
@@ -848,16 +861,13 @@ class ExportToDatabaseModule(ArtifactExportModule):
         cls,
         group_fields: object,
     ) -> tuple[ModuleSetting, ...]:
-        if not isinstance(group_fields, (tuple, list)):
-            raise TypeError("group_fields must be a tuple or list.")
-        fields = tuple(group_fields)
+        fields = tuple(coerce_sequence(group_fields))
         normalized: list[tuple[str, str]] = []
         for field in fields:
-            if not isinstance(field, (tuple, list)) or len(field) != 2:
-                raise TypeError(
-                    "group_fields must contain two-item name/column sequences."
-                )
-            name, columns = (str(value).strip() for value in field)
+            seq_field = coerce_sequence(field)
+            if len(seq_field) != 2:
+                raise TypeError("group_fields must contain two-item name/column sequences.")
+            name, columns = (str(value).strip() for value in seq_field)
             if not name or not columns:
                 raise ValueError("group_fields names and columns cannot be empty.")
             normalized.append((name, columns))

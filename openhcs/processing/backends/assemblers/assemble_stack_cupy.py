@@ -47,6 +47,7 @@ def assemble_stack_cupy(
         image_tiles,
         positions,
         xp=cp,
+        zeros_float32=lambda shape: cp.zeros(shape, dtype=cp.float32),
         affine_sampler=affine_transform,
         backend_name="CuPy",
         blend_method=blend_method,

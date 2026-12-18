@@ -98,7 +98,7 @@ from openhcs.application import OpenHCS
 import weakref
 from concurrent.futures import Future
 from contextlib import contextmanager
-from typing import Sequence, cast
+from typing import Sequence
 from arraypipe.runtime.viewer.viewer_protocol import ViewerNavigationControlOptions
 from qtpy.QtCore import Qt
 from openhcs.runtime.napari.napari_navigation_actions import NapariNavigationControlAction
@@ -224,11 +224,11 @@ class NapariResultSelectionController:
         """Replace Napari's stock cyan when it would blend into result layers."""
 
         settings = self._highlight_settings()
-        color = tuple(float(component) for component in settings.highlight_color)
+        color = self._normalize_rgba(settings.highlight_color, context="result highlight")
         if color == _NAPARI_STOCK_HIGHLIGHT_COLOR:
             settings.highlight_color = list(_DEFAULT_RESULT_SELECTION_HIGHLIGHT_COLOR)
             color = _DEFAULT_RESULT_SELECTION_HIGHLIGHT_COLOR
-        return cast(tuple[float, float, float, float], color)
+        return color
 
     def set_highlight_thickness(self, thickness: int) -> None:
         """Set the native selected-outline width and redraw current selections."""
@@ -259,7 +259,12 @@ class NapariResultSelectionController:
     ) -> tuple[float, float, float, float]:
         if isinstance(color, (str, bytes)) or len(color) != 4:
             raise ValueError(f"Napari {context} color must contain RGBA values.")
-        rgba = tuple(float(component) for component in color)
+        rgba = (
+            float(color[0]),
+            float(color[1]),
+            float(color[2]),
+            float(color[3]),
+        )
         if any(
             not np.isfinite(component) or component < 0 or component > 1
             for component in rgba
@@ -267,7 +272,7 @@ class NapariResultSelectionController:
             raise ValueError(
                 f"Napari {context} RGBA values must be finite and between 0 and 1."
             )
-        return cast(tuple[float, float, float, float], rgba)
+        return rgba
 
     def connect_selection_observer(self, callback: Callable[[], None]) -> None:
         """Observe native group selection or result color changes."""
@@ -1093,7 +1098,7 @@ class NapariViewerServer(
         self.layer_batch_debounce_delay_ms = DEFAULT_LAYER_BATCH_DEBOUNCE_DELAY_MS
         self._batch_processors: dict[str, NapariBatchProcessor] = {}
         self._batch_processors_lock = threading.Lock()
-        self.display_pipeline = NapariLayerDisplayPipeline(self)
+        self.display_pipeline = NapariLayerDisplayPipeline(self, self.layer_route_state)
         self.result_selection_controller = NapariResultSelectionController(self)
         self.accepted_stream_batches: queue.Queue[NapariAcceptedStreamBatch] = (
             queue.Queue()

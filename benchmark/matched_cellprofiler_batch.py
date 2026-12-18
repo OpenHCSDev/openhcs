@@ -5,8 +5,8 @@ boundary, not an alternative pipeline engine or a paper speedup generator.
 """
 
 from __future__ import annotations
-from collections.abc import Iterable
-from typing import cast
+from benchmark.contracts.values import coerce_benchmark_int, coerce_benchmark_mapping, coerce_benchmark_sequence
+
 
 from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
 from arraypipe.config.pipeline_config import (
@@ -130,6 +130,10 @@ from openhcs.interop.cellprofiler.plate_workspace import (
 )
 from python_introspect import to_jsonable
 from openhcs.domains.microscopy.axes import Microscopy
+
+_GIT_REV_PARSE_HEAD_ROSTER: tuple[str, ...] = ('git', 'rev-parse', 'HEAD')
+
+_GIT_STATUS_PORCELAIN_ROSTER: tuple[str, ...] = ('git', 'status', '--porcelain')
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -1268,11 +1272,11 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
             "Loaded OpenHCS does not belong to the declared production root."
         )
     source_commit = subprocess.check_output(
-        ("git", "rev-parse", "HEAD"), cwd=production_root, text=True
+        _GIT_REV_PARSE_HEAD_ROSTER, cwd=production_root, text=True
     ).strip()
     source_dirty = bool(
         subprocess.check_output(
-            ("git", "status", "--porcelain"), cwd=production_root, text=True
+            _GIT_STATUS_PORCELAIN_ROSTER, cwd=production_root, text=True
         ).strip()
     )
     if args.production_source_root is not None and source_dirty:
@@ -1363,11 +1367,11 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         "benchmark_harness": {
             "source_root": str(project_root),
             "source_commit": subprocess.check_output(
-                ("git", "rev-parse", "HEAD"), cwd=project_root, text=True
+                _GIT_REV_PARSE_HEAD_ROSTER, cwd=project_root, text=True
             ).strip(),
             "source_dirty": bool(
                 subprocess.check_output(
-                    ("git", "status", "--porcelain"), cwd=project_root, text=True
+                    _GIT_STATUS_PORCELAIN_ROSTER, cwd=project_root, text=True
                 ).strip()
             ),
             "file_sha256": harness_inventory,
@@ -1516,15 +1520,15 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
         )
         observed_domains = tuple(
             tuple(
-                (str(directory), int(count))
-                for directory, count in cast(
-                    Iterable[tuple[object, int | str]],
-                    observation["assignment_image_set_counts"],
+                (
+                    str( coerce_benchmark_sequence(raw_pair)[0] ),
+                    coerce_benchmark_int(coerce_benchmark_sequence(raw_pair)[1]),
+                )
+                for raw_pair in coerce_benchmark_sequence(
+                    coerce_benchmark_mapping(observation)["assignment_image_set_counts"]
                 )
             )
-            for observation in cast(
-                Iterable[Mapping[str, object]], native_report["observations"]
-            )
+            for observation in coerce_benchmark_sequence(native_report["observations"])
         )
         if (
             any(
@@ -2038,11 +2042,11 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
     _require_native_reference_unchanged(provenance)
     if args.production_source_root is not None and (
         subprocess.check_output(
-            ("git", "rev-parse", "HEAD"), cwd=production_root, text=True
+            _GIT_REV_PARSE_HEAD_ROSTER, cwd=production_root, text=True
         ).strip()
         != source_commit
         or subprocess.check_output(
-            ("git", "status", "--porcelain"), cwd=production_root, text=True
+            _GIT_STATUS_PORCELAIN_ROSTER, cwd=production_root, text=True
         ).strip()
     ):
         raise RuntimeError("Production source changed during candidate capture.")

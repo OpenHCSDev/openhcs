@@ -1,11 +1,12 @@
 from __future__ import annotations
+from openhcs.core.boundary_coercion import coerce_mapping, coerce_sequence
 
 from collections.abc import Callable, Hashable, Iterable, Mapping
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from numbers import Integral
 from types import MappingProxyType
-from typing import Sequence, cast
+from typing import Sequence
 
 import numpy as np
 from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
@@ -111,7 +112,7 @@ def layer_feature_values(
 ) -> tuple[object, ...] | None:
     """Read one feature column from a mounted Napari layer's features or metadata."""
     try:
-        values = cast(Mapping[str, Sequence[object]], layer.features)[feature_name]
+        values = coerce_sequence(coerce_mapping(layer.features)[feature_name])
     except (KeyError, TypeError):
         metadata = layer.metadata
         metadata_values = metadata.get(feature_name)
@@ -266,6 +267,7 @@ class NapariResultElementSelections:
         indices = tuple(sorted(set(data_indices)))
         for data_index in indices:
             self.require_data_index(data_index)
-        native_layer = cast(napari.layers.Shapes | napari.layers.Points, self.layer)
-        displayed = set(native_layer._view_indices)
+        if not isinstance(self.layer, (napari.layers.Shapes, napari.layers.Points)):
+            raise TypeError(f'Expected Shapes or Points layer, got {type(self.layer).__name__}')
+        displayed = set(self.layer._view_indices)
         return tuple(index for index in indices if index in displayed)

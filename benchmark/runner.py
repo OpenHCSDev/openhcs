@@ -1,12 +1,17 @@
 """Benchmark runner."""
 
 from __future__ import annotations
-from typing import cast
-from benchmark.contracts.values import BenchmarkParameterMap, BenchmarkProvenanceMap
+
+from collections.abc import Mapping
+from benchmark.contracts.values import coerce_benchmark_provenance_map
+from benchmark.contracts.values import BenchmarkParameterValue
+from benchmark.contracts.values import (
+    BenchmarkParameterValue,
+)
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Iterable
 
 from benchmark.adapters.cellprofiler import (
     CellProfilerAdapter,
@@ -42,7 +47,7 @@ def benchmark_pipeline_params(
     dataset_spec: DatasetSpec,
     pipeline_name: str,
     acquired: AcquiredDataset,
-) -> dict[str, object]:
+) -> dict[str, BenchmarkParameterValue]:
     """The named pipeline's parameters with the acquired dataset's context."""
     return {
         **get_pipeline_spec(pipeline_name).parameters,
@@ -82,7 +87,7 @@ def run_benchmark(
         tool_result = adapter.run(
             dataset_path=acquired.path,
             pipeline_name=pipeline_spec.name,
-            pipeline_params=cast(BenchmarkParameterMap, pipeline_params),
+            pipeline_params=pipeline_params,
             metrics=list(metrics),
             output_dir=tool_output_dir,
         )
@@ -117,7 +122,7 @@ def run_cellprofiler_compatibility_benchmark(
         native_result = native_adapter.run(
             dataset_path=acquired.path,
             pipeline_name=pipeline_spec.name,
-            pipeline_params=cast(BenchmarkParameterMap, pipeline_params),
+            pipeline_params=pipeline_params,
             metrics=metric_collectors,
             output_dir=output_root / f"{native_adapter.name}_{dataset_spec.id}",
         )
@@ -128,7 +133,7 @@ def run_cellprofiler_compatibility_benchmark(
             pipeline_name=pipeline_spec.name,
             tool_name=native_adapter.name,
         )
-    converted_params = {
+    converted_params: dict[str, BenchmarkParameterValue] = {
         **pipeline_params,
         "equivalence_reference_output_dir": str(native_result.output_path),
     }
@@ -136,7 +141,7 @@ def run_cellprofiler_compatibility_benchmark(
     converted_result = converted_adapter.run(
         dataset_path=acquired.path,
         pipeline_name=pipeline_spec.name,
-        pipeline_params=cast(BenchmarkParameterMap, converted_params),
+        pipeline_params=converted_params,
         metrics=metric_collectors,
         output_dir=output_root / f"{converted_adapter.name}_{dataset_spec.id}",
     )
@@ -174,8 +179,13 @@ def run_cellprofiler_cppipe_parity(
     resolved_output_root = output_root or Path.cwd() / "benchmark_outputs"
     resolved_output_root.mkdir(parents=True, exist_ok=True)
 
-    base_params: dict[str, object] = {
-        **dict(pipeline_params or {}),
+    coerced_input_params = (
+        coerce_benchmark_provenance_map(pipeline_params)
+        if pipeline_params is not None
+        else {}
+    )
+    base_params: dict[str, BenchmarkParameterValue] = {
+        **coerced_input_params,
         "dataset_id": resolved_dataset_id,
         "cppipe_path": str(resolved_cppipe_path),
     }
@@ -188,7 +198,7 @@ def run_cellprofiler_cppipe_parity(
         native_result = native_adapter.run(
             dataset_path=resolved_dataset_path,
             pipeline_name=resolved_pipeline_name,
-            pipeline_params=cast(BenchmarkParameterMap, base_params),
+            pipeline_params=base_params,
             metrics=metric_collectors,
             output_dir=(
                 Path(native_cellprofiler_output_dir)
@@ -207,13 +217,10 @@ def run_cellprofiler_cppipe_parity(
     converted_result = converted_adapter.run(
         dataset_path=resolved_dataset_path,
         pipeline_name=resolved_pipeline_name,
-        pipeline_params=cast(
-            BenchmarkParameterMap,
-            {
-                **base_params,
-                "equivalence_reference_output_dir": str(native_result.output_path),
-            },
-        ),
+        pipeline_params={
+            **base_params,
+            "equivalence_reference_output_dir": str(native_result.output_path),
+        },
         metrics=metric_collectors,
         output_dir=resolved_output_root / f"{converted_adapter.name}_{run_slug}",
     )
@@ -249,14 +256,11 @@ def _cached_cellprofiler_reference_result(
         metrics={},
         output_path=resolved_reference,
         success=True,
-        provenance=cast(
-            BenchmarkProvenanceMap,
-            {
-                "pipeline_source": "native_cppipe",
-                "reused_reference_output": True,
-                **native_cellprofiler_reference_provenance(resolved_reference),
-            },
-        ),
+        provenance={
+            "pipeline_source": "native_cppipe",
+            "reused_reference_output": True,
+            **native_cellprofiler_reference_provenance(resolved_reference),
+        },
     )
 
 

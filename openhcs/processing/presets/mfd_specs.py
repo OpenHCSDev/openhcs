@@ -1,11 +1,9 @@
 """Typed builders for MFD preset pipelines."""
 
 from __future__ import annotations
-from typing import cast
 from arraypipe.steps.function_step import FunctionEntry
 
-from collections.abc import Callable, Mapping, Sequence
-from typing import TypeAlias
+from collections.abc import Callable
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -131,15 +129,12 @@ def _compartment_crop(channel: str) -> FunctionEntry:
 
 
 def _crop_compartments_func() -> FunctionSpec:
-    return cast(
-        FunctionSpec,
-        {
-            "1": _compartment_crop("1"),
-            "2": _compartment_crop("2"),
-            "3": _compartment_crop("3"),
-            "4": [_compartment_crop("4"), tophat],
-        },
-    )
+    return {
+        "1": [_compartment_crop("1")],
+        "2": [_compartment_crop("2")],
+        "3": [_compartment_crop("3")],
+        "4": [_compartment_crop("4"), tophat],
+    }
 
 
 def _cell_count_func(
@@ -176,18 +171,17 @@ def _axon_analysis_func() -> FunctionEntry:
 
 
 def _analysis_func(*, include_cy5_cell_count: bool) -> FunctionSpec:
-    channel_4: FunctionSpec = []
-    if include_cy5_cell_count:
-        channel_4 = _cell_count_func(min_cell_area=100, max_cell_area=1000)
-    return cast(
-        FunctionSpec,
-        {
-            "1": [],
-            "2": _cell_count_func(min_cell_area=40, max_cell_area=200),
-            "3": _axon_analysis_func(),
-            "4": channel_4,
-        },
+    channel_4: list[FunctionEntry] = (
+        [_cell_count_func(min_cell_area=100, max_cell_area=1000)]
+        if include_cy5_cell_count
+        else []
     )
+    return {
+        "1": [],
+        "2": [_cell_count_func(min_cell_area=40, max_cell_area=200)],
+        "3": [_axon_analysis_func()],
+        "4": channel_4,
+    }
 
 
 def _channel_preprocess_func(include_channel_4: bool) -> FunctionSpec:

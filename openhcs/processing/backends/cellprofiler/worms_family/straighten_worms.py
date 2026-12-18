@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import cast
 from xml.dom.minidom import Document, Element
 
 import inspect
@@ -804,7 +803,7 @@ class UntangleWormsModule(
         doc = parse(str(training_path))
         kwargs: dict[str, float | int | tuple[object, ...]] = {}
         for tag_name, parameter_name, coerce in cls.training_parameter_tags:
-            elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
+            elements = doc.getElementsByTagName(tag_name)
             if len(elements) != 1:
                 continue
             text = "".join(
@@ -830,7 +829,7 @@ class UntangleWormsModule(
 
     @classmethod
     def xml_vector_values(cls, doc: Document, tag_name: str) -> tuple[float, ...]:
-        elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
+        elements = doc.getElementsByTagName(tag_name)
         if len(elements) != 1:
             return ()
         return tuple(
@@ -844,7 +843,7 @@ class UntangleWormsModule(
     def xml_matrix_values(
         cls, doc: Document, tag_name: str
     ) -> tuple[tuple[float, ...], ...]:
-        elements = cast(Element, doc.documentElement).getElementsByTagName(tag_name)
+        elements = doc.getElementsByTagName(tag_name)
         if len(elements) != 1:
             return ()
         return tuple(
