@@ -1,7 +1,7 @@
 """Runtime artifact binding authorities for CellProfiler modules."""
 
 from __future__ import annotations
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
@@ -10,8 +10,8 @@ from arraypipe.context.processing_context import ExecutingContext
 
 from openhcs.core.boundary_coercion import require_instance
 
-from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from enum import Enum
 import inspect
 from typing import get_origin
 
@@ -36,7 +36,10 @@ from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSliceInvariantValue,
+)
 from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
 from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
@@ -53,7 +56,6 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
 )
 
 from functools import singledispatch
-from openhcs.core.boundary_coercion import coerce_json_value
 from arraypipe.artifacts.payloads import NoMainFlowOutput
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
@@ -67,7 +69,7 @@ _CP_MAIN_FLOW_TYPES = (
 def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
     raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
 
-@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | _CP_MAIN_FLOW_TYPES | ExecutingContext)
+@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | Enum | RuntimeSliceInvariantValue | _CP_MAIN_FLOW_TYPES | ExecutingContext)
 def _(value: RuntimeCallableArgument) -> RuntimeCallableArgument:
     return value
 
@@ -77,11 +79,11 @@ def _(value: bytes | bytearray) -> RuntimeCallableArgument:
 
 @coerce_cp_callable_argument.register(Mapping)
 def _(value: Mapping[str, object]) -> RuntimeCallableArgument:
-    return {str(k): coerce_json_value(v) for k, v in value.items()}
+    return {str(k): coerce_cp_callable_argument(v) for k, v in value.items()}
 
 @coerce_cp_callable_argument.register(Sequence)
 def _(value: Sequence[object]) -> RuntimeCallableArgument:
-    return [coerce_json_value(v) for v in value]
+    return [coerce_cp_callable_argument(v) for v in value]
 
 
 @singledispatch
