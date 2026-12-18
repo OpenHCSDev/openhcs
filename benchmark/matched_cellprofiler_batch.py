@@ -8,7 +8,7 @@ from __future__ import annotations
 from benchmark.contracts.values import coerce_benchmark_int, coerce_benchmark_mapping, coerce_benchmark_sequence
 
 
-from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.materialization.runtime_export_models import RuntimeExportObservation
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,

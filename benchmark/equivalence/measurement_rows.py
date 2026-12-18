@@ -7,8 +7,6 @@ from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
-    RuntimeMeasurementCellSignatureProjection,
-    cell_signature_numeric_value,
     measurement_numeric_runtime_value,
     measurement_table_cell_payload,
     runtime_cell_signature,
@@ -20,13 +18,13 @@ from arraypipe.equivalence.cells import (
 )
 from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementFeatureKeySourceContext,
     RuntimeMeasurementSubjectKey,
 )
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
-from arraypipe.equivalence.measurement_key_projections import (
-    RuntimeMeasurementFeatureKeyProjection,
-    canonical_measurement_feature_name,
+from arraypipe.equivalence.feature_projection import (
+    RuntimeMeasurementFeatureProjection,
+    RuntimeLongFormMeasurementFeatureProjection,
+    RuntimeMeasurementNameProjection,
 )
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_declarations import MeasuredObjectAnchorFeatureMarker
@@ -47,7 +45,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     RuntimeMeasurementFeatureOwner,
 )
-from arraypipe.object_labels.object_instance_relationships import ObjectInstanceKey
+from arraypipe.object_labels.object_instances import ObjectInstanceKey
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
@@ -268,7 +266,7 @@ class RuntimeSampleNumberOffset:
         slice_index = numeric_value - self.value - 1.0
         if slice_index < 0 or not slice_index.is_integer():
             return runtime_key
-        return ObjectInstanceKey(object_id, slice_index=int(slice_index))
+        return ObjectInstanceKey.from_id(object_id, slice_index=int(slice_index))
 
 
 def measurement_row_qualifiers_from_indexed_values_cached(
@@ -1541,7 +1539,7 @@ class RuntimeRowProjectionContext(RuntimeWideRowProjection):
         return tuple(
             (key, numeric_value)
             for key, value in derived_facts
-            if (numeric_value := cell_signature_numeric_value(value)) is not None
+            if (numeric_value := value.numeric_value()) is not None
         )
 
     def row_schema(self, header: tuple[str, ...]) -> RuntimeMeasurementRowSchema:
@@ -1654,16 +1652,7 @@ class RuntimeRowProjectionContext(RuntimeWideRowProjection):
         )
         key = self.key_cache.get(cache_key, _CACHE_MISS)
         if key is _CACHE_MISS:
-            key = RuntimeMeasurementFeatureKeyProjection(
-                RuntimeMeasurementFeatureKeySourceContext(
-                    field_name,
-                    subject,
-                    self.policy,
-                    qualifiers,
-                    self.source_name,
-                    self.known_source_names,
-                )
-            ).key()
+            key = RuntimeMeasurementFeatureProjection(field_name, subject, policy=self.policy, qualifiers=qualifiers, source_name=self.source_name, known_source_names=self.known_source_names).key()
             self.key_cache[cache_key] = key
         return key
 
@@ -1760,7 +1749,7 @@ class RuntimeMeasurementCellValue:
     def nested_key(self, name: object) -> RuntimeMeasurementFeatureKey:
         return RuntimeMeasurementFeatureKey.from_subject_feature(
             self.key.subject,
-            f"{self.key.feature_name}_{canonical_measurement_feature_name(str(name), self.policy)}",
+            f"{self.key.feature_name}_{RuntimeMeasurementNameProjection.from_feature_name(str(name), self.policy, None, ()).project()[0]}",
             self.key.statistic,
             source_name=self.key.source_name,
         )
@@ -2065,10 +2054,7 @@ class RuntimeLongFormMeasurementSource:
             self.feature_text,
             self.value,
         )
-        return RuntimeMeasurementCellSignatureProjection(
-            normalized_value,
-            policy,
-        ).signature()
+        return runtime_measurement_cell_signature(normalized_value, policy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -2135,24 +2121,14 @@ def runtime_measurement_long_form_fact_projector_resolved_fact(context: CachedRu
 
 
 def _runtime_measurement_long_form_fact_projector_feature_key(context: CachedRuntimeLongFormMeasurementContext, feature_text: str, qualifiers: tuple[str, ...]) -> RuntimeMeasurementFeatureKey | None:
-    return RuntimeMeasurementFeatureKeyProjection(
-        RuntimeMeasurementFeatureKeySourceContext(
-            feature_text,
-            context.subject,
-            context.policy,
-            qualifiers,
-            context.source_name,
-            context.known_source_names,
-        ),
-        strip_subject_suffix=False,
-    ).key()
+    return RuntimeLongFormMeasurementFeatureProjection(feature_text, context.subject, policy=context.policy, qualifiers=qualifiers, source_name=context.source_name, known_source_names=context.known_source_names).key()
 
 
 def numeric_long_form_measurement_values(
     fact: RuntimeMeasurementFact,
 ) -> RuntimeNumericMeasurementValues:
     key, cell_value = fact
-    numeric_value = cell_signature_numeric_value(cell_value)
+    numeric_value = cell_value.numeric_value()
     if numeric_value is None:
         return ()
     return ((key, numeric_value),)

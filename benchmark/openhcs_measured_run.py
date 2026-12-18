@@ -25,7 +25,6 @@ from arraypipe.runtime.zmq.zmq_execution_client import (
     ZMQExecutionClient,
     ZMQExecutionRequestBuilder,
     ZMQPipelineRunPhase,
-    run_compiled_pipeline,
 )
 from arraypipe.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,
@@ -331,11 +330,7 @@ def execute_measured_openhcs_pipeline_on_client(
         ZMQPipelineRunPhase.WAIT_EXECUTION: BenchmarkPhase.WAIT_OPENHCS,
     }
     try:
-        run = run_compiled_pipeline(
-            client,
-            submission,
-            phase_context=lambda phase: phase_timing.phase(benchmark_phases[phase]),
-        )
+        run = client.run_compiled_pipeline(submission, phase_context=lambda phase: phase_timing.phase(benchmark_phases[phase]))
     except RuntimeError as exc:
         raise ToolExecutionError(str(exc)) from exc
     try:

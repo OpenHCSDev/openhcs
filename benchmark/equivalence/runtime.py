@@ -13,13 +13,11 @@ from arraypipe.array_artifacts.payload_kinds import (
 )
 from arraypipe.axes.component_group_scope import ComponentGroupScope
 from arraypipe.equivalence.measurement_features import (
-    finite_signature_number as _finite_signature_number,
     runtime_cell_signature_counters_equivalent,
     sparse_numeric_counters_equivalent as _sparse_numeric_counters_equivalent,
 )
 from arraypipe.equivalence.cells import (
     RuntimeCellSignature,
-    RuntimeCellValueKind,
     runtime_cell_signature,
 )
 from arraypipe.equivalence.keys import (
@@ -62,7 +60,7 @@ from arraypipe.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
     RuntimeScopedMeasurementTable,
 )
-from arraypipe.object_labels.object_instance_relationships import (
+from arraypipe.object_labels.object_instances import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
@@ -77,7 +75,6 @@ import binascii
 import hashlib
 import inspect
 import io
-import math
 import sys
 from abc import ABC, abstractmethod
 from collections import Counter
@@ -364,7 +361,7 @@ class RuntimeObjectMeasurementFactRowDomain:
                 _fact_key,
                 value,
             ) in RuntimeMeasurementFactProjectionContract.dedupe_records(records):
-                numeric_value = _finite_numeric_runtime_cell_value(value)
+                numeric_value = value.strict_finite_numeric_value()
                 if numeric_value is None:
                     continue
                 image_row_identity = object_identity.image_identity
@@ -1231,11 +1228,6 @@ class RelationshipObservationRecordHandler(RuntimeMeasurementObservationRecordHa
         del state
         axis_observation.accept_relationship_record(record)
 
-def _finite_numeric_runtime_cell_value(value: RuntimeCellSignature) -> float | None:
-    if value.kind is not RuntimeCellValueKind.NUMBER:
-        return None
-    numeric_value = float(value.value)
-    return numeric_value if math.isfinite(numeric_value) else None
 
 @dataclass(frozen=True, slots=True)
 class TieSensitiveLocationValueFeatureContext:
@@ -1758,8 +1750,8 @@ class RuntimeMeasurementSnapshot:
                 RuntimeMeasurementFeatureKey.from_cache_payload(
                     key
                 ): ObjectInstanceRelationship(
-                    tuple(ObjectInstanceKey(*source) for source, _target in pairs),
-                    tuple(ObjectInstanceKey(*target) for _source, target in pairs),
+                    tuple(ObjectInstanceKey.from_id(*source) for source, _target in pairs),
+                    tuple(ObjectInstanceKey.from_id(*target) for _source, target in pairs),
                     slice_count,
                 )
                 for key, pairs, slice_count in relationship_payload
@@ -2077,12 +2069,11 @@ def _decode_embedded_png_thumbnail(
     signature: RuntimeCellSignature,
     feature_name: str,
 ) -> tuple[str, RuntimeImageSnapshot] | None:
-    if signature.kind is not RuntimeCellValueKind.TEXT or not isinstance(
-        signature.value, str
-    ):
+    text = signature.text_value()
+    if not isinstance(text, str):
         return None
     try:
-        raw_bytes = base64.b64decode(signature.value, validate=True)
+        raw_bytes = base64.b64decode(text, validate=True)
     except (ValueError, binascii.Error):
         return None
     if not raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -2276,7 +2267,7 @@ def _candidate_counter_matches_reference_without_zero_padding(
     return without_zero_padding == reference_values
 
 def _runtime_cell_signature_is_zero(signature: RuntimeCellSignature) -> bool:
-    numeric = _finite_signature_number(signature)
+    numeric = signature.finite_numeric_value()
     return numeric == 0.0 if numeric is not None else False
 
 def _reference_counter_is_object_projection(

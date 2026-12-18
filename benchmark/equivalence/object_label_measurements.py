@@ -28,18 +28,17 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureSemanticMarker,
     object_location_coordinate_arrays,
 )
-from arraypipe.object_labels.object_instance_relationships import (
+from arraypipe.object_labels.object_instances import (
     ObjectInstanceKey,
     ObjectLabelInstanceDomains,
 )
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
+    ObjectLabelDomainMetadataStrategy,
     ObjectLabelDomainScope,
     PayloadLabelScope,
     PlaneLabelScope,
-    dense_object_label_identity_domains,
-    dense_object_label_plane_id_domains,
 )
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelData,
@@ -172,11 +171,11 @@ class ObjectLabelMeasurementContext(ObjectLabelMeasurementState):
 
     def dense_identity_domains(self) -> tuple[tuple[int, ...], ...]:
         """Return dense object identity domains for this object-label payload."""
-        return dense_object_label_identity_domains(self.object_labels)
+        return ObjectLabelDomainMetadataStrategy.for_value(self.object_labels).declared_plane_domains()
 
     def dense_plane_id_domains(self) -> tuple[tuple[int, ...], ...]:
         """Return dense object ID domains aligned to measurement planes."""
-        return dense_object_label_plane_id_domains(self.object_labels)
+        return ObjectLabelDomainMetadataStrategy.for_value(self.object_labels).declared_plane_domains()
 
     def has_declared_object_domain(self) -> bool:
         """Return whether this context carries explicit object-domain metadata."""
@@ -954,7 +953,7 @@ class RuntimeObjectLabelInstanceCatalog:
                 MeasurementScope.OBJECT,
                 object_labels.name,
             )
-            identity_domains = dense_object_label_identity_domains(object_labels)
+            identity_domains = ObjectLabelDomainMetadataStrategy.for_value(object_labels).declared_plane_domains()
             counts[subject] = max(
                 counts.get(subject, 0),
                 max(
@@ -1014,7 +1013,7 @@ def _object_label_location_values_by_label_for_plane(
 
     return {
         RuntimeMeasurementFeatureKey(subject, feature_name): {
-            ObjectInstanceKey(label, slice_index=slice_index): float(value)
+            ObjectInstanceKey.from_id(label, slice_index=slice_index): float(value)
             for label, value in zip(resolved_object_ids, coordinate.values, strict=True)
             if coordinate.include_missing or np.isfinite(value)
         }
