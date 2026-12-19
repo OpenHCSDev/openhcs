@@ -143,8 +143,10 @@ Storage, paths, and persistence
   ``partition_filter=0`` keeps that automatic output runtime-only; in exclude
   mode, zero excludes nothing. It does not disable explicitly requested step
   checkpoints or named-artifact materialization. Compiled plan inspection
-  reports ``main_flow_axis_persistence_enabled`` for each step so this effective
-  scope is visible before execution rather than inferred from the output plate.
+  includes ``main_flow_axis_persistence_enabled`` in each returned step summary,
+  so that summary's effective scope is visible before execution rather than
+  inferred from the output plate. Inspection is bounded and reports how many
+  axes and steps it omitted.
 
 ``StepMaterializationConfig``
   Explicit per-step persistent copy of that step's ordinary main-flow result.
