@@ -104,7 +104,7 @@ dependencies = [
     # External dependencies (PyPI versions for production builds)
     "zmqruntime>=0.6.8",
     "pycodify>=0.2.1",
-    "objectstate>=5.0.5",
+    "objectstate>=5.0.6",
     "python-introspect>=0.4.6",
     "metaclass-registry>=0.5.2",
     "arraybridge>=0.5.2",
