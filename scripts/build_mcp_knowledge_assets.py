@@ -1,4 +1,4 @@
-"""Project canonical MCP knowledge documents into an installable package tree."""
+"""Project manifest-declared MCP knowledge into an installable package tree."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 
+from arraypipe.agent.knowledge_manifest_schema import knowledge_source_projections
+from arraypipe.agent.skill_bundle import AgentSkillBundle, unredirected_absolute_path
+
 _BUILD_SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -23,11 +26,8 @@ def _build_module(relative_path: str) -> SimpleNamespace:
 
 _KNOWLEDGE_PATHS = _build_module("openhcs/application/knowledge_paths.py")
 _RECIPE_MANIFEST = _build_module("openhcs/agent/cellprofiler_recipe_manifest.py")
-_SKILL_BUNDLE = _build_module("external/arraypipe/src/arraypipe/agent/skill_bundle.py")
 _UPSTREAM_SOURCES = _build_module("benchmark/contracts/upstream_sources.py")
-AgentSkillBundle = _SKILL_BUNDLE.AgentSkillBundle
 AGENT_PLUGIN_MANIFEST_PATH = _KNOWLEDGE_PATHS.AGENT_PLUGIN_MANIFEST_PATH
-unredirected_absolute_path = _SKILL_BUNDLE.unredirected_absolute_path
 ComparisonManifestSnapshot = _RECIPE_MANIFEST.ComparisonManifestSnapshot
 recipe_source_closures = _RECIPE_MANIFEST.recipe_source_closures
 ManifestRootAcquisitionKind = _UPSTREAM_SOURCES.ManifestRootAcquisitionKind
@@ -196,12 +196,8 @@ def knowledge_asset_projections(
     recipe_type: type[ComparisonManifestSnapshot] = ComparisonManifestSnapshot,
 ) -> dict[Path, Path]:
     """Packaged resource path -> canonical source, within the path budget."""
-    # The kernel's manifest schema comes from the arraypipe submodule, which a full
-    # checkout has. Only projection needs it: a wheel built from an sdist ships the
-    # already-projected assets and never projects.
-    projections = _build_module(
-        "external/arraypipe/src/arraypipe/agent/knowledge_manifest_schema.py"
-    ).knowledge_source_projections(
+    # The published SDK owns the schema in both source and isolated builds.
+    projections = knowledge_source_projections(
         project_root / KNOWLEDGE_MANIFEST_RELATIVE_PATH,
         source_root=project_root,
         document_closures=recipe_source_closures(recipe_type, project_root),
