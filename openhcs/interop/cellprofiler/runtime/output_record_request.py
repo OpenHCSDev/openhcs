@@ -14,7 +14,7 @@ from arraypipe.object_labels.runtime_object_label_domains import (
     ObjectLabelDomainScope,
     PayloadLabelScope,
 )
-from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.array_artifacts.payload_kinds import SourcePlaneIdentitySequenceAlignment
 
@@ -27,6 +27,7 @@ from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
+    coerce_cp_callable_argument,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerImageRequest,
@@ -100,7 +101,9 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         transient = ref in self.declared_only_outputs
         match recorded, transient:
             case True, False:
-                return self.adapter.artifact_output_value(output_plan)
+                return coerce_cp_callable_argument(
+                    self.adapter.artifact_output_value(output_plan)
+                )
             case False, True:
                 return self.declared_only_outputs[ref]
             case True, True:
@@ -169,7 +172,8 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         if not specs:
             raise ValueError("Measurement source context requires declared artifacts.")
         artifact_values = tuple(self.declared_artifact_value(spec) for spec in specs)
-        metadata = tuple(value.metadata for value in artifact_values)
+        image_payloads = tuple(ImagePayload.of(value) for value in artifact_values)
+        metadata = tuple(value.metadata for value in image_payloads)
         identity_policy = SourceImageSetIdentityPolicy(
             frozenset(
                 grouped.component
@@ -177,10 +181,8 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
             )
         )
         image_set_axes = tuple(
-            value.metadata.source_provenance.image_set_axis(
-                identity_policy
-            )
-            for value in artifact_values
+            source_metadata.source_provenance.image_set_axis(identity_policy)
+            for source_metadata in metadata
         )
         unaligned_indexes = SourcePlaneIdentitySequenceAlignment.unaligned_axis_indexes(
             image_set_axes
@@ -198,7 +200,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
     def artifact_source_payload(
         self,
         edge: InvocationArtifactInputEdgePlan,
-    ) -> RuntimeCallableArgument:
+    ) -> ImagePayload:
         """Resolve one declared input in the callable invocation's exact scope."""
 
         spec = edge.spec
@@ -212,8 +214,8 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         self,
         edge: InvocationArtifactInputEdgePlan,
         value: RuntimeCallableArgument,
-    ) -> RuntimeCallableArgument:
-        """Admit source context carried by an exact input's runtime value."""
+    ) -> ImagePayload:
+        """Decode source image context carried by an exact input's runtime value."""
 
         payload = edge.spec.artifact_type.source_image_payload_from_runtime_value(value)
         if payload is None:
@@ -221,9 +223,9 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
                 f"Callable {self.callable_contract.function_name!r} input "
                 f"{edge.spec.ref()!r} does not carry source image context."
             )
-        return payload
+        return ImagePayload.of(payload)
 
-    def declared_source_payload(self) -> RuntimeCallableArgument:
+    def declared_source_payload(self) -> ImagePayload:
         """Resolve this output's exact compiled runtime-context source."""
 
         source_ref = self.output_plan.source_context_source()
@@ -237,7 +239,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
             self.adapter.request.require_artifact_input_edge(source_ref)
         )
 
-    def output_source_payload(self) -> RuntimeCallableArgument:
+    def output_source_payload(self) -> ImagePayload:
         """Use consumed context; independently requested source reads remain live."""
 
         source_ref = self.output_plan.source_context_source()

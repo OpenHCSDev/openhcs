@@ -1,12 +1,11 @@
 """CellProfiler output value and source-context policies."""
 
 from __future__ import annotations
-from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 
 from dataclasses import dataclass
 
 from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
-from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
@@ -17,11 +16,11 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 class CellProfilerObjectLabelOutputSourceContext:
     """Source provenance and CP parent-image context for one object-label output."""
 
-    source_payload: RuntimeCallableArgument
-    parent_image_payload: RuntimeCallableArgument | None
+    source_payload: ImagePayload
+    parent_image_payload: ImagePayload | None
 
     @property
-    def source_metadata(self):
+    def source_metadata(self) -> ImagePayloadMetadata:
         """Return metadata for the declared source payload."""
         return self.source_payload.metadata
 
@@ -35,5 +34,4 @@ class CellProfilerObjectLabelOutputSourceContext:
 
     def for_source_context_record(self, object_labels, request: CellProfilerOutputRecordRequest) -> None:
         """Handle source_context presence for ObjectLabelsOutputRecorder.record."""
-        if self.source_payload is not None:
-            object_labels.validate_source_alignment(request.spec.name)
+        object_labels.validate_source_alignment(request.spec.name)

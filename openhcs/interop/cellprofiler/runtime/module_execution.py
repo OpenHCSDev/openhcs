@@ -1,5 +1,5 @@
 from __future__ import annotations
-from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument, coerce_cp_function_output
+from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument
 from functools import singledispatch
 """Execution bridge from generated CellProfiler modules to OpenHCS runtime state."""
 
@@ -1164,7 +1164,7 @@ class CellProfilerModuleExecutor:
             contract_execute_seconds += time.perf_counter() - contract_started_at
             split_rows_started_at = time.perf_counter()
             returned_values, matched_outputs = self._returned_output_values(
-                coerce_cp_function_output(raw_output),
+                raw_output,
                 cellprofiler_runtime,
             )
             measurement_output = next(

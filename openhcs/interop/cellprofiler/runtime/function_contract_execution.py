@@ -46,6 +46,9 @@ from arraypipe.array_steps.function_runtime import (
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
+from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+    coerce_cp_function_output,
+)
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     log_module_profile,
 )
@@ -246,8 +249,8 @@ def execute_cellprofiler_function_contract(
     *,
     execution_mode: type[ImagePayloadExecutionMode],
     plane_projection: RuntimePlaneAxisValueProjection | None = None,
-) -> RuntimeCallableArgument:
-    """Run a resolved CellProfiler callable under its contract and mode."""
+) -> RuntimeFunctionOutput:
+    """Run a resolved CellProfiler callable and decode its canonical output."""
     if not isinstance(callable_contract, CallableContract):
         raise TypeError(
             "execute_cellprofiler_function_contract requires a compiled "
@@ -295,9 +298,11 @@ def execute_cellprofiler_function_contract(
         function=callable_contract.function_name,
         mode=execution_mode.key,
     )
-    return callable_contract.contextualize_returned_canonical_output(
-        result,
-        plane_projection=call.plane_projection,
+    return coerce_cp_function_output(
+        callable_contract.contextualize_returned_canonical_output(
+            result,
+            plane_projection=call.plane_projection,
+        )
     )
 
 
@@ -305,7 +310,7 @@ def _execute_runtime_batch_invocation(
     callable_contract: CallableContract,
     func: Callable[..., RuntimeFunctionOutput],
     request: RuntimeBatchInvocationRequest,
-) -> RuntimeCallableArgument:
+) -> RuntimeFunctionOutput:
     """Execute one invocation from a core runtime batch request."""
     return execute_cellprofiler_function_contract(
         callable_contract,

@@ -137,7 +137,7 @@ class CellProfilerModuleCallableABI:
     def source_payload(
         cls,
         request: CellProfilerOutputRecordRequest,
-    ) -> RuntimeCallableArgument | None:
+    ) -> ImagePayload | None:
         """Return the default image-output source payload."""
 
         del cls
