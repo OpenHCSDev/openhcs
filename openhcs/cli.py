@@ -33,7 +33,7 @@ def main(argv: Sequence[str] | None = None) -> int | None:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments[:1] == ["skills"]:
         return _run_with_arguments(
-            _load_main("arraypipe.agent.skill_sync"),
+            _load_main("arraypipe.mcp.client_registration_models"),
             arguments[1:],
         )
     if arguments[:1] == ["mcp"]:
