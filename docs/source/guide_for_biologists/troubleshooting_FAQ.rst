@@ -52,9 +52,10 @@ Accepting preserves and restores the current session and edit history; cancellin
 leaves the current UI and server running.
 
 An MCP/UI bridge mismatch is a separate process-boundary error. Restart the MCP
-client and OpenHCS from the same installed OpenHCS environment; descriptors from
-another checkout or version are intentionally rejected before they can change
-the running UI.
+client and OpenHCS from the same installed OpenHCS environment. The bridge
+rejects incompatible declared application identities, versions, or protocols
+before UI dispatch. Those checks compare declarations, not source-directory
+contents.
 
 An attached MCP client can request the main window's **Restart OpenHCS and
 restore session** action once initialisation, compilation and execution have
