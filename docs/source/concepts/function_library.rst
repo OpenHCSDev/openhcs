@@ -24,10 +24,11 @@ declare:
 Image transport
 ---------------
 
-Image inputs use 3D transport even for a single logical plane. The leading axis
-is a declared variable-component plane axis, not always physical Z.
-``ProcessingContract`` determines whether the callable runs per slice, over the
-full stack, flexibly, or as a volumetric-to-slice operation.
+The configured assembled stack axis is not necessarily physical Z, and that
+assembly alone does not determine the callable's input rank. The complete
+callable contract and invocation environment determine per-plane, whole-stack,
+flexible, or volumetric-to-slice handling; ``ProcessingContract`` contributes
+one part of that contract.
 
 Functions may return images, object labels, measurements, relationships,
 tables, grids, files, or structured combinations. “All functions return 3D
@@ -52,9 +53,10 @@ Function patterns
 Functions appear in a ``FunctionStep`` as a callable, callable/kwargs tuple,
 chain, or dictionary pattern. Signature analysis validates user kwargs while
 runtime-bound parameters remain owned by the contract and adapter. An
-enum-annotated parameter requires a member of the declared enum; passing its raw
-string value is rejected rather than silently creating a second enum-to-string
-interpretation.
+enum-annotated parameter requires a member of the declared enum at compiled
+invocation validation. An explicit authoring decoder can convert declared wire
+values first; passing an undecoded string directly as a callable kwarg does not
+satisfy that validation.
 
 Callable contracts and library registries project non-authorable parameters
 into the shared form exclusions. Runtime context, artifact inputs, output
@@ -98,10 +100,10 @@ image available for comparison.
 Percentile normalization remaps intensity endpoints. Per-plane normalization is
 useful when each plane needs its own robust contrast scale, but it removes real
 intensity differences between those planes. Stack normalization uses one pair of
-endpoints for the assembled input and therefore preserves relative differences
-within that invocation, but independently fitting each well or site can still
-erase between-sample differences. Neither form preserves absolute intensity
-calibration.
+endpoints for the assembled input, so unclipped pixels share one fitted scale
+within that invocation. Values outside the fitted range can still clip, and
+independently fitting each well or site can erase between-sample differences.
+Neither form preserves absolute intensity calibration.
 
 White top-hat filtering estimates local background from a spatial
 structuring-element scale. It is appropriate for bright targets smaller than
