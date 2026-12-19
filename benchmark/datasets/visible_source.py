@@ -104,7 +104,7 @@ def _contains_openhcs_metadata(
     backend: str,
 ) -> bool:
     metadata_filename = _openhcs_metadata_filename()
-    _, files = filemanager.collect_dirs_and_files(
+    files = filemanager.list_files(
         alias_path,
         backend,
         recursive=True,
@@ -136,7 +136,7 @@ def _alias_tree_matches_source(
             () if source_path.name == metadata_filename else (Path(source_path.name),)
         )
     else:
-        _, source_files = filemanager.collect_dirs_and_files(
+        source_files = filemanager.list_files(
             source_path,
             backend,
             recursive=True,
@@ -149,7 +149,7 @@ def _alias_tree_matches_source(
             )
         )
 
-    _, alias_files = filemanager.collect_dirs_and_files(
+    alias_files = filemanager.list_files(
         alias_path,
         backend,
         recursive=True,
@@ -195,7 +195,7 @@ def _create_visible_alias_tree(
         )
         return
 
-    _, source_files = filemanager.collect_dirs_and_files(
+    source_files = filemanager.list_files(
         source_path,
         backend,
         recursive=True,

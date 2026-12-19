@@ -1600,8 +1600,16 @@ class RuntimeRowProjectionContext(RuntimeWideRowProjection):
         return (
             owner.owns_primary_measurement_feature_name(field_name)
             if owner is not None
-            else self.policy.measurement_dialect.feature_name_has_primary_category(
-                field_name
+            else any(
+                len(parts) > len(prefix) and parts[: len(prefix)] == prefix
+                for parts in (
+                    tuple(
+                        part
+                        for part in normalize_runtime_identifier(field_name).split("_")
+                        if part
+                    ),
+                )
+                for prefix in self.policy.measurement_dialect.primary_category_prefixes()
             )
         )
 
@@ -1772,7 +1780,7 @@ class RuntimeMeasurementCellFactProjection(
     ) -> RuntimeRowProjectionRecords[RuntimeCellSignature] | None:
         if value_is_mapping:
             return None
-        signature = runtime_measurement_cell_signature_if_present(column.key, value, policy)
+        signature = runtime_measurement_cell_signature_if_present(value, policy)
         if signature is None:
             return ()
         padding_group_presence[column.padding_group] = True

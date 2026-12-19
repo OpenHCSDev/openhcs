@@ -14,6 +14,7 @@ from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.dataset_sources.source_binding_roles import SourceArtifactRole
 from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
 from arraypipe.source.source_projection_set import SourceProjectionSet
 
 
@@ -162,9 +163,42 @@ class RuntimeOutputSnapshot:
             )
             if not projections:
                 continue
-            whole_images, plane_groups = SourceProjectionSet(
-                projections
-            ).image_export_groups(image_set_policy)
+            whole_images_list = []
+            plane_cohorts: dict[tuple[object, ...], list] = {}
+            for projection in SourceProjectionSet(projections).artifact_projections:
+                cohort_key = projection.image_plane_cohort_key(image_set_policy)
+                if cohort_key is None:
+                    whole_images_list.append(projection)
+                else:
+                    plane_cohorts.setdefault(cohort_key, []).append(projection)
+            ordered_groups = []
+            for cohort_group in plane_cohorts.values():
+                stack_axis = AxisFamily.active().one(StackAxis)
+                stack_values = tuple(
+                    projection.component_value(stack_axis) for projection in cohort_group
+                )
+                if any(value is None or not value.isdecimal() for value in stack_values):
+                    raise ValueError(
+                        f"Exported {stack_axis.name} planes require integral source "
+                        "coordinates."
+                    )
+                ordered = tuple(
+                    projection
+                    for _, projection in sorted(
+                        zip((int(value) for value in stack_values), cohort_group, strict=True),
+                        key=lambda item: item[0],
+                    )
+                )
+                first_value = int(ordered[0].component_value(stack_axis))
+                if tuple(
+                    int(projection.component_value(stack_axis)) for projection in ordered
+                ) != tuple(range(first_value, first_value + len(ordered))):
+                    raise ValueError(
+                        f"Exported {stack_axis.name} planes must be unique and contiguous."
+                    )
+                ordered_groups.append(ordered)
+            whole_images = tuple(whole_images_list)
+            plane_groups = tuple(ordered_groups)
             for projection in whole_images:
                 if projection.ref.source_axis_indices:
                     raise ValueError(

@@ -108,10 +108,9 @@ class RuntimeDirectionalPairMeasurementDerivationContract:
         if required_keys is None:
             return False
         return any(
-            key.belongs_to_source_qualified_feature_family(
-                self.policy.measurement_dialect,
+            (key.source_qualified_feature_family(self.policy.measurement_dialect,
                 self.regression_slope_family,
-            )
+            ) is not None)
             for key in required_keys
         )
 
@@ -134,10 +133,9 @@ class RuntimeDirectionalPairMeasurementDerivationContract:
                 )
             )
 
-        if key.belongs_to_source_qualified_feature_family(
-            self.policy.measurement_dialect,
+        if (key.source_qualified_feature_family(self.policy.measurement_dialect,
             self.regression_slope_family,
-        ):
+        ) is not None):
             pair = self.declared_source_pair_for_key(
                 key,
                 self.regression_slope_family,
@@ -216,10 +214,9 @@ class RuntimeDirectionalPairMeasurementDerivationContract:
         slope_facts = tuple(
             (key, value)
             for key, value in facts
-            if key.belongs_to_source_qualified_feature_family(
-                self.policy.measurement_dialect,
+            if (key.source_qualified_feature_family(self.policy.measurement_dialect,
                 self.regression_slope_family,
-            )
+            ) is not None)
         )
         if not slope_facts:
             return facts
@@ -330,10 +327,12 @@ class RuntimeMeasurementFactProjectionContract:
         """Return the row-padding family for a measurement field."""
         normalized_field = normalize_runtime_identifier(field_name)
         parts = tuple(part for part in normalized_field.split("_") if part)
-        feature_group = RuntimeMeasurementNamePartsProjection(
-            parts,
-            dialect,
-        ).category_prefix() or (table_group,)
+        matches = tuple(
+            prefix
+            for prefix in dialect.category_prefixes()
+            if len(parts) >= len(prefix) and parts[: len(prefix)] == prefix
+        )
+        feature_group = max(matches, key=len) if matches else (table_group,)
         return key.subject, key.source_name, feature_group
 
     @classmethod

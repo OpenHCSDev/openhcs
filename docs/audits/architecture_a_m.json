@@ -956,7 +956,7 @@
       {
         "path": "pyproject.toml",
         "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "openhcs/omero/README.md",
@@ -1560,7 +1560,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Proves persistent protocol isolation, cold native imports after handshake, and process-handle restoration on normal and exceptional exits.",
-        "sha256": "a17743542214798514c9ec5522e5155ca2da913c04f7f7e6b3fca39591a20d99"
+        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",

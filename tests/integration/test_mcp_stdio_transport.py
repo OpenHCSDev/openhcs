@@ -143,7 +143,7 @@ def test_stdio_transport_allows_cold_native_import_after_handshake(
     OpenHCS startup already loads SciPy; SQLite remains an actual cold native
     initialization rather than a second lookup of a preloaded scientific module.
     """
-    candidate_modules = ["_sqlite3", "_lzma", "_bz2", "_decimal"]
+    candidate_modules = ["_codecs_jp", "_codecs_kr", "_codecs_cn", "_codecs_tw", "_lsprof", "_multibytecodec"]
     server_script = tmp_path / "cold_native_mcp_server.py"
     server_script.write_text(
         """\

@@ -810,17 +810,17 @@ class FilterObjectsModule(
             ) in CellProfilerMeasurementFeature.child_count_object_names(
                 measurement_features
             ):
-                child_spec = declared_inputs.by_name_and_artifact_type(
+                target_ref = ArtifactSpec.input(
                     child_object_name,
                     ObjectLabelsArtifactType,
-                )
-                if child_spec is None:
-                    continue
+                ).ref()
                 matches = tuple(
                     spec
                     for spec, declaration in relationship_declarations
-                    if declaration.source == object_specs[0].ref()
-                    and declaration.target == child_spec.ref()
+                    if declaration.source.for_plan_type(ArtifactInputPlan)
+                    == object_specs[0].ref().for_plan_type(ArtifactInputPlan)
+                    and declaration.target.for_plan_type(ArtifactInputPlan)
+                    == target_ref
                 )
                 if len(matches) > 1:
                     raise ValueError(

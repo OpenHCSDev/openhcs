@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from math import ceil
 from typing import ClassVar, Sequence
 
+from arraypipe.source.source_spatial_domain_adapters import dense_array_in_source_spatial_domain
 from arraypipe.axes.axis_declarations import StackAxis
 from arraypipe.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from arraypipe.axes.viewer_component_coordinates import (
@@ -652,9 +653,17 @@ class NapariImageLayerDisplayHandler(NapariLayerDisplayHandler):
                 materialized_items.append(item)
                 continue
             source_domain = item.image_metadata.source_spatial_domain
-            materialized_data = source_domain.materialize_if_declared(
-                item.data,
-                spatial_axes_yx=spatial_axes,
+            materialized_data = (
+                dense_array_in_source_spatial_domain(
+                    item.data,
+                    spatial_axes_yx=spatial_axes,
+                    spatial_origin_yx=source_domain.origin_yx,
+                    source_spatial_shape_yx=source_domain.source_shape_yx,
+                    fill_value=source_domain.fill_value,
+                    value_name=source_domain.value_name,
+                )
+                if source_domain.has_values
+                else item.data
             )
             materialized_items.append(
                 replace(item, data=materialized_data)

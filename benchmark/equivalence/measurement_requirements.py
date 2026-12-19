@@ -45,10 +45,10 @@ class RequiredRuntimeMeasurementProjection:
             if key.statistic == MeasurementStatistic.MEAN.value:
                 keys.add(
                     RuntimeMeasurementFeatureKey(
-                        key.subject,
-                        key.feature_name,
-                        MeasurementStatistic.VALUE.value,
-                        key.source_name,
+                        subject=key.subject,
+                        feature_name=key.feature_name,
+                        statistic=MeasurementStatistic.VALUE.value,
+                        source_name=key.source_name,
                     )
                 )
             keys.update(pair_derivation.required_input_keys(key))
@@ -84,8 +84,8 @@ class RequiredRuntimeMeasurementProjection:
         if self.required_keys is None:
             return (
                 RuntimeMeasurementFeatureKey(
-                    subject,
-                    ObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
+                    subject=subject,
+                    feature_name=ObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
                 ),
             )
         return tuple(
@@ -115,9 +115,9 @@ class RequiredRuntimeMeasurementProjection:
             and key.source_name is None
             and object_measurement_feature_matches_marker(
                 RuntimeMeasurementFeatureKey(
-                    key.subject,
-                    key.feature_name,
-                    MeasurementStatistic.VALUE.value,
+                    subject=key.subject,
+                    feature_name=key.feature_name,
+                    statistic=MeasurementStatistic.VALUE.value,
                     source_name=key.source_name,
                 ),
                 ObjectLocationFeatureMarker,

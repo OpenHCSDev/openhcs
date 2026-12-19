@@ -6,7 +6,9 @@ import argparse
 import re
 import runpy
 import shutil
+import os
 import subprocess
+import time
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -156,6 +158,7 @@ class PinnedNativeRecipeSources:
 
     def materialize(self) -> None:
         """Fetch exactly the recorded files at each pinned revision."""
+        git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
         for checkout, pinned in self._checkouts.items():
             checkout.mkdir(parents=True)
             for command in (
@@ -167,18 +170,27 @@ class PinnedNativeRecipeSources:
                     "--no-cone",
                     *sorted(f"/{path}" for path in pinned.repository_paths),
                 ),
-                (
-                    "fetch",
-                    "--quiet",
-                    "--depth",
-                    "1",
-                    "--filter=blob:none",
-                    "origin",
-                    pinned.git_ref,
-                ),
-                ("checkout", "--quiet", "FETCH_HEAD"),
             ):
-                subprocess.run(("git", *command), cwd=checkout, check=True)
+                subprocess.run(("git", *command), cwd=checkout, env=git_env, check=True)
+            for attempt in range(3):
+                try:
+                    subprocess.run(
+                        ("git", "fetch", "--quiet", "--depth", "1", "origin", pinned.git_ref),
+                        cwd=checkout,
+                        env=git_env,
+                        check=True,
+                    )
+                    subprocess.run(
+                        ("git", "checkout", "--quiet", "FETCH_HEAD"),
+                        cwd=checkout,
+                        env=git_env,
+                        check=True,
+                    )
+                    break
+                except subprocess.CalledProcessError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(2.0 * (attempt + 1))
 
 
 def project_knowledge_assets(

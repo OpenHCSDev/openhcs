@@ -75,7 +75,7 @@ class CellProfilerImageRequest(CellProfilerSourceIdentityMixin):
                 if bound.spec.parameter_name == parameter_name
             )
             value = self.kwargs[parameter_name]
-            if isinstance(value, tuple):
+            if isinstance(value, (tuple, list)):
                 values = value
             else:
                 values = ImagePayload.of(value).parameter_edge_values(len(parameter_edges))

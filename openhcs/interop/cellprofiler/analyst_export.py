@@ -105,6 +105,7 @@ from arraypipe.payload.image_file_serialization import (
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.source.source_image_provenance import SourceImageProvenance
+from arraypipe.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from arraypipe.dataset_sources.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.interop.cellprofiler.database_column_dialect import (
     SubjectColumnDialect,
@@ -650,7 +651,7 @@ class CPATableRowProjection:
                     "CPA source-bound thumbnails require a runtime context."
                 )
             return
-        workspace = self.context.runtime_source_workspace_projections.projection_if_available()
+        workspace = WorkspaceSourceProjections.for_context(self.context).projection_if_available()
         if workspace is None:
             if settings.write_image_thumbnails and any(
                 binding.alias in settings.thumbnail_image_names

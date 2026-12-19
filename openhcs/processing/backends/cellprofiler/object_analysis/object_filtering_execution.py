@@ -379,7 +379,7 @@ def filter_objects(
             *relabeled_objects,
             *(plane.relationship for plane in relabeled_planes),
         )
-    object_ids = ObjectLabelIdDomainStrategy.for_value(labels).present_ids(labels)
+    object_ids = ObjectLabelIdDomainStrategy.for_value(labels).present_ids()
     selection_measurement_values = (
         None
         if measurement_values is None
@@ -394,7 +394,7 @@ def filter_objects(
             object_ids=object_ids,
             filter_method=filter_method,
             measurement_values=selection_measurement_values,
-            measurement_features=measurement_features,
+            measurement_features=tuple(measurement_features),
             measurement_min_values=measurement_min_values,
             measurement_max_values=measurement_max_values,
             measurement_use_minimum=measurement_use_minimum,
