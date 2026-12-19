@@ -60,8 +60,9 @@ surface, so ROI inspection and cropping do not require a second plugin install
 or a separately published ROI-manager distribution.
 
 OpenHCS streams ROI artifacts through the registered ``SHAPES`` display
-boundary as native N-dimensional Napari Shapes layers. Each member retains its
-stable ``label`` feature and scalarized source metadata. Consequently the same
+boundary as native N-dimensional Napari Shapes layers. Each member carries a
+``label`` feature and scalarized source metadata. Declared labels are preserved;
+unlabeled shapes receive viewer fallback labels. Consequently the same
 layer can be selected, edited with Napari's Shapes controls, inspected as ROI
 geometry, or supplied to the crop plugin without a callable-specific viewer
 adapter. OpenHCS's first-party ROI Manager reads those Shapes features directly
@@ -131,13 +132,17 @@ analysis. ``SWCOptions`` writes a directed acyclic morphology forest as standard
 SWC. ``SpatialGraphROIOptions`` writes a 2-D ``.graph.roi.zip`` projection whose
 polyline members retain graph/node identities and branch features. Viewer
 capability routing selects that ROI projection for Napari automatically, where
-it appears as a native path Shapes layer. Select that layer to see branch
-distance, Euclidean distance, tortuosity, distance from the soma, branch type,
-and neuron identity in the ROI table. Selecting a row selects the exact
-rendered branch. When the graph output declares an object-member subject,
-selection expands to every branch owned by that object and to the one linked
-aggregate-measurement row. The branch rows remain separate and retain their
-edge metrics; OpenHCS does not fabricate one disconnected polygon to represent
+it appears as a native path Shapes layer. Its ROI table retains the scalar branch
+features supplied by the producing callable. Neurite callables can supply
+branch distance, Euclidean distance, tortuosity, distance from the soma, branch
+type, and neuron identity; those columns are not required or created by the
+generic graph projection. Selecting a row selects the exact rendered branch.
+When the graph output declares an object-member subject, selection follows
+those links across the supplied result layers. Only members with displayed
+geometry on the current slice enter native selection; aggregate-measurement
+rows participate when a linked result layer supplies them. The branch rows
+remain separate and retain their edge metrics; OpenHCS does not fabricate one
+disconnected polygon to represent
 the neuron. Framework linkage keys live in native layer metadata rather than
 cluttering the biological result table.
 

@@ -83,9 +83,10 @@ route-state defect, not evidence that the source axes changed.
 After the last batch is accepted, OpenHCS waits for the viewer to settle before
 capturing state or closing a non-persistent viewer. Napari reports incremental
 completed/total layer-update progress while yielding between routes on the Qt
-event loop. The settlement deadline measures time without forward progress, not
-the total time required for a large transfer. A route exception or a genuinely
-stalled update fails execution instead of being hidden behind a successful ZMQ
+event loop. The settlement deadline renews when progress counters advance or
+the viewer reports an active native work unit; it is not an absolute transfer
+time limit. A route failure, or a no-progress timeout without declared active
+work, fails execution instead of being hidden behind a successful ZMQ
 acknowledgment.
 
 A layer count or nonzero-pixel check verifies delivery, not scientific
