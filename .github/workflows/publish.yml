@@ -30,6 +30,7 @@ concurrency:
 jobs:
   verify-release-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
     permissions:
       actions: read
       contents: read
@@ -89,7 +90,8 @@ jobs:
           else
             python -m scripts.release_readiness \
               --repository "$GITHUB_REPOSITORY" \
-              --commit "${{ steps.release.outputs.release_sha }}"
+              --commit "${{ steps.release.outputs.release_sha }}" \
+              --wait-seconds 2700
           fi
 
       # Resolved once here so the sdist, every wheel and every installer pin the
