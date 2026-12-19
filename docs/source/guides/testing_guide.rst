@@ -242,13 +242,14 @@ failures.
 Start with the smallest failing variant and add ``-v --tb=short -s``. For ZMQ
 failures, begin with the client, server, or viewer log path reported by the
 failing launch. With the default ``LoggingConfig`` and no explicit override,
-GUI logs are written beneath ``get_openhcs_data_dir() / "logs"``: this is
-``$XDG_DATA_HOME/openhcs/logs`` when ``XDG_DATA_HOME`` is set and otherwise
+``LoggingConfig.resolved_log_directory()`` uses the application's XDG data
+location: ``$XDG_DATA_HOME/openhcs/logs`` when ``XDG_DATA_HOME`` is set and otherwise
 ``~/.local/share/openhcs/logs``. For viewer failures, first prove the viewer can
 start independently. For OMERO failures, distinguish dependency installation,
 server readiness, authentication, source projection, and result
 materialization. The CI failure step emits OMERO component diagnostics and the
 ``Tables-0`` log before the container logs so independent table-service startup
-is visible. A cold packaged deployment may recover that component only after
-PolyStore reports its managed repository; an external deployment remains under
-its operator's lifecycle control.
+is visible. Recovery waits for PolyStore's managed repository and requires that
+this manager started the selected Compose stack, including a caller-supplied
+Compose file. Merely attaching to an already-running deployment does not enable
+that recovery path.

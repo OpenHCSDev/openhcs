@@ -257,10 +257,12 @@ ordinary execution runtime and retains the measured receipt;
 ``--execution-plate`` can identify a prepared input while preserving the
 original plate identity. For large pipelines,
 ``--observation-scope outcomes`` retains per-axis status, output roots, and
-server environment without transferring runtime array values to the parent.
-The default ``values`` scope retains the full runtime observation needed for
-value-equivalence checks. ``openhcs_run_datasets`` exposes the same typed
-scope when an observation export path is requested.
+server environment without embedding runtime array values in that export. It
+does not request full worker-record retention, but records needed by compiled
+dataset-scoped execution still return to the parent. The default ``values``
+scope retains the full runtime observation needed for value-equivalence checks.
+``openhcs_run_datasets`` exposes the same typed scope when an observation export
+path is requested.
 
 Codex
 -----

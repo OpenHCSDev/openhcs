@@ -14,12 +14,17 @@ For any OpenHCS entry point, set the process-wide authority before startup:
 
    OPENHCS_CPU_ONLY=true openhcs
 
-Both forms select the same CPU-only mode before optional runtimes are imported.
-The mode bypasses GPU inventory, restricts function discovery to CPU-compatible
-registry declarations, and prevents the application, execution server, and
-workers from importing GPU backends. A pipeline containing a GPU-only callable
-should fail during selection or compilation rather than fall back silently to
-an unrelated implementation.
+Both forms select the same CPU-only policy. The GUI launch handler applies
+``--no-gpu`` before its optional-dependency checks and application construction.
+Discovery skips registry declarations without CPU-only support, compilation
+rejects remaining GPU-framework requirements, and the process policy is
+projected into managed child processes. A GPU-only callable should fail during
+selection or compilation rather than fall back silently to an unrelated
+implementation.
+
+This policy is not a Python import sandbox. Custom source or third-party setup
+can still import a GPU library directly; avoid those imports in a CPU-only
+workflow.
 
 For reproducible CPU environments, also avoid installing optional CUDA
 libraries. ``CUDA_VISIBLE_DEVICES`` controls device visibility in the usual way,
