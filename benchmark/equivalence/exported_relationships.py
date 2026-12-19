@@ -12,6 +12,7 @@ from arraypipe.equivalence.cells import runtime_cell_signature
 from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSubjectKey,
+    normalize_runtime_source_name,
 )
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.equivalence.relationships import (
@@ -343,15 +344,15 @@ class RelationshipMeasurementSemantics:
     @property
     def child_count_key(self) -> RuntimeMeasurementFeatureKey:
         return RuntimeMeasurementFeatureKey(
-            self.source_subject,
-            f"{self.target_name}_count",
+            subject=self.source_subject,
+            feature_name=f"{self.target_name}_count",
         )
 
     @property
     def parent_key(self) -> RuntimeMeasurementFeatureKey:
         return RuntimeMeasurementFeatureKey(
-            self.target_subject,
-            self.source_name,
+            subject=self.target_subject,
+            feature_name=self.source_name,
         )
 
     @property
@@ -742,15 +743,20 @@ def object_measurement_values_by_label(
             subject = row_subject_projection.subject()
             if subject != object_subject:
                 continue
-            source_qualification = subject.bind_row_source_identity(
-                row_subject_projection.source_name()
+            raw_row_source_name = row_subject_projection.source_name()
+            feature_source_name = subject.scope.normalize_row_source_name(
+                None
+                if raw_row_source_name is None
+                else normalize_runtime_source_name(raw_row_source_name),
+                subject.name,
+                MeasurementDialect.unqualified_sample_names(),
             )
             row_context = RuntimeRowProjectionContext.from_row(
                 runtime_row,
                 subject,
                 policy,
                 measurement_feature_owner=table.measurement_feature_owner,
-                source_name=source_qualification.feature_source_name,
+                source_name=feature_source_name,
                 known_source_names=known_source_names,
                 required_keys=row_required_keys,
                 table_padding_group=table_padding_group,
@@ -1165,10 +1171,10 @@ class ExportedRelationshipMeasurementSemantics(RelationshipMeasurementSemantics)
                 if parent_object_name is None:
                     continue
                 key = RuntimeMeasurementFeatureKey(
-                    RuntimeMeasurementSubjectKey(
+                    subject=RuntimeMeasurementSubjectKey(
                         MeasurementScope.RELATIONSHIP, child_name
                     ),
-                    normalize_runtime_identifier(parent_object_name),
+                    feature_name=normalize_runtime_identifier(parent_object_name),
                 )
                 values = pairs.setdefault(key, [])
                 for raw_row in table.rows.iter_row_mappings():

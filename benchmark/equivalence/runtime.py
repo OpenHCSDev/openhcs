@@ -24,6 +24,7 @@ from arraypipe.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
+    normalize_runtime_source_name,
 )
 from arraypipe.equivalence.measurement_feature_semantics import (
     RuntimeMeasurementDescriptorSemantics,
@@ -457,10 +458,10 @@ class MeanMeasurementStatisticDependencyStrategy(
     ) -> tuple[RuntimeMeasurementFeatureKey, ...]:
         return (
             RuntimeMeasurementFeatureKey(
-                key.subject,
-                key.feature_name,
-                MeasurementStatistic.VALUE.value,
-                key.source_name,
+                subject=key.subject,
+                feature_name=key.feature_name,
+                statistic=MeasurementStatistic.VALUE.value,
+                source_name=key.source_name,
             ),
         )
 
@@ -656,10 +657,10 @@ def _remove_authoritative_object_label_location_facts(
         if key.subject not in subjects:
             continue
         location_role_key = RuntimeMeasurementFeatureKey(
-            key.subject,
-            key.feature_name,
-            MeasurementStatistic.VALUE.value,
-            key.source_name,
+            subject=key.subject,
+            feature_name=key.feature_name,
+            statistic=MeasurementStatistic.VALUE.value,
+            source_name=key.source_name,
         )
         if object_measurement_feature_matches_marker(
             location_role_key,
@@ -680,10 +681,10 @@ def _object_location_subjects_matching_statistic(
         if key.statistic == statistic.value
         and object_measurement_feature_matches_marker(
             RuntimeMeasurementFeatureKey(
-                key.subject,
-                key.feature_name,
-                MeasurementStatistic.VALUE.value,
-                key.source_name,
+                subject=key.subject,
+                feature_name=key.feature_name,
+                statistic=MeasurementStatistic.VALUE.value,
+                source_name=key.source_name,
             ),
             ObjectLocationFeatureMarker,
             policy,
@@ -812,15 +813,20 @@ class RuntimeMeasurementProjectionState(RuntimeObjectMeasurementFactRowDomain):
                 and subject not in row_required_subjects
             ):
                 return
-            source_qualification = subject.bind_row_source_identity(
-                row_subject_projection.source_name()
+            raw_row_source_name = row_subject_projection.source_name()
+            feature_source_name = subject.scope.normalize_row_source_name(
+                None
+                if raw_row_source_name is None
+                else normalize_runtime_source_name(raw_row_source_name),
+                subject.name,
+                MeasurementDialect.unqualified_sample_names(),
             )
             row_context = RuntimeRowProjectionContext.from_row(
                 row,
                 subject,
                 self.policy,
                 measurement_feature_owner=table.measurement_feature_owner,
-                source_name=source_qualification.feature_source_name,
+                source_name=feature_source_name,
                 known_source_names=self.known_source_names,
                 required_keys=row_required_keys,
                 table_padding_group=table_padding_group,
@@ -1274,7 +1280,7 @@ class TieSensitiveLocationValueFeatureContext:
     ) -> RuntimeMeasurementFeatureKey:
         """Return direct value key for one source-qualified location family."""
         value_family = (
-            self.policy.measurement_dialect.target_family_for_relation_source_family(
+            self.policy.measurement_dialect.measurement_feature_relation_declarations().target_family_name(
                 measurement_features.TieSensitiveLocationValueFeatureRelation,
                 feature_family.feature_name,
             )
@@ -2362,7 +2368,13 @@ def _feature_numeric_tolerance_values_equivalent(
     policy: RuntimeEquivalencePolicy,
 ) -> bool:
     feature_semantics = RuntimeMeasurementFeatureSemantics(feature, policy)
-    for tolerance in policy.resolved_feature_numeric_tolerances():
+    provider = policy.feature_numeric_tolerances_provider
+    tolerances = (
+        (*policy.feature_numeric_tolerances, *provider())
+        if provider is not None
+        else policy.feature_numeric_tolerances
+    )
+    for tolerance in tolerances:
         if not feature_semantics.matches_numeric_tolerance(tolerance):
             continue
         if (
@@ -2474,9 +2486,12 @@ def runtime_threshold_sensitive_pair_tolerance_contract_values_equivalent(policy
 
 def runtime_threshold_sensitive_pair_tolerance_contract_owns_key(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey) -> bool:
     """Return whether this feature is a threshold-sensitive pair family."""
-    return feature.belongs_to_source_qualified_feature_family(
-        policy.measurement_dialect,
-        policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+    return (
+        feature.source_qualified_feature_family(
+            policy.measurement_dialect,
+            policy.measurement_dialect.threshold_sensitive_pair_feature_names(),
+        )
+        is not None
     )
 
 def runtime_threshold_sensitive_pair_tolerance_contract_companion_features(policy: RuntimeEquivalencePolicy, feature: RuntimeMeasurementFeatureKey, reference: RuntimeMeasurementSnapshot, candidate: RuntimeMeasurementSnapshot) -> tuple[RuntimeMeasurementFeatureKey, ...]:
@@ -2670,9 +2685,9 @@ def _primary_row_object_count_measurement_facts(
         if subject in existing_subjects:
             continue
         key = RuntimeMeasurementFeatureKey(
-            subject,
-            ObjectCoreMeasurementFeature.OBJECT_COUNT.value,
-            MeasurementStatistic.COUNT.value,
+            subject=subject,
+            feature_name=ObjectCoreMeasurementFeature.OBJECT_COUNT.value,
+            statistic=MeasurementStatistic.COUNT.value,
         )
         if required_keys is not None and key not in required_keys:
             continue

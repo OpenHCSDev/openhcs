@@ -339,7 +339,7 @@ def classify_objects_single_measurement(
             for rule_index, rule in enumerate(classification_rules)
             for output_index in rule.retained_image_rule_indices(rule_index)
         )
-        if classified_image_rule_indices != configured_output_indices:
+        if tuple(classified_image_rule_indices) != configured_output_indices:
             raise ValueError(
                 "ClassifyObjects declared image outputs do not match active "
                 "classification rules: "
@@ -380,7 +380,7 @@ def classify_objects_single_measurement(
         backend,
     )
     configured_output_indices = () if retained_image_name is None else (0,)
-    if classified_image_rule_indices != configured_output_indices:
+    if tuple(classified_image_rule_indices) != configured_output_indices:
         raise ValueError(
             "ClassifyObjects declared image outputs do not match the active "
             f"classification rule: {classified_image_rule_indices!r} != "

@@ -217,9 +217,9 @@ class ObjectLabelMeasurementContext(ObjectLabelMeasurementState):
         if subject in self.object_count_subjects:
             return ()
         key = RuntimeMeasurementFeatureKey(
-            subject,
-            ObjectCoreMeasurementFeature.OBJECT_COUNT.value,
-            MeasurementStatistic.COUNT.value,
+            subject=subject,
+            feature_name=ObjectCoreMeasurementFeature.OBJECT_COUNT.value,
+            statistic=MeasurementStatistic.COUNT.value,
         )
         if self.required_keys is not None and key not in self.required_keys:
             return ()
@@ -548,7 +548,7 @@ def _object_location_feature_facts(
     *,
     include_missing: bool = True,
 ) -> RuntimeMeasurementFacts:
-    key = RuntimeMeasurementFeatureKey(subject, feature_name)
+    key = RuntimeMeasurementFeatureKey(subject=subject, feature_name=feature_name)
     return tuple(
         (key, runtime_cell_signature(str(value), policy))
         for value in values
@@ -566,7 +566,7 @@ def _object_location_mean_feature_fact(
     finite_values = finite_values[np.isfinite(finite_values)]
     if finite_values.size == 0:
         return ()
-    key = RuntimeMeasurementFeatureKey(subject, feature_name, "mean")
+    key = RuntimeMeasurementFeatureKey(subject=subject, feature_name=feature_name, statistic="mean")
     return ((key, runtime_cell_signature(str(float(np.mean(finite_values))), policy)),)
 
 
@@ -1012,7 +1012,7 @@ def _object_label_location_values_by_label_for_plane(
         return {}
 
     return {
-        RuntimeMeasurementFeatureKey(subject, feature_name): {
+        RuntimeMeasurementFeatureKey(subject=subject, feature_name=feature_name): {
             ObjectInstanceKey.from_id(label, slice_index=slice_index): float(value)
             for label, value in zip(resolved_object_ids, coordinate.values, strict=True)
             if coordinate.include_missing or np.isfinite(value)

@@ -1030,7 +1030,7 @@
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
         "role": "Bounded JSON singledispatch projection (to_jsonable) for callables, registered types, dataclasses, paths, enums, and collections.",
-        "sha256": "095e9221e149c9508174d29b861b4a9015c661d8f8b8831fc352297e1b40ac12"
+        "sha256": "b1be52687460d40a283c89f579acb86ce14107e0951a839da08707bf7213c4d7"
       },
       {
         "path": "external/python-introspect/src/python_introspect/dataclass_projection.py",
@@ -1249,7 +1249,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       }
     ],
     "findings": [
@@ -1416,7 +1416,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -1462,7 +1462,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -2120,7 +2120,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2135,7 +2135,7 @@
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
         "role": "Bounded JSON singledispatch projection (to_jsonable) for callables, registered types, dataclasses, paths, enums, and collections.",
-        "sha256": "095e9221e149c9508174d29b861b4a9015c661d8f8b8831fc352297e1b40ac12"
+        "sha256": "b1be52687460d40a283c89f579acb86ce14107e0951a839da08707bf7213c4d7"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -2191,7 +2191,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "tests/pytest_integration_options.py",
@@ -2227,7 +2227,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
@@ -2354,7 +2354,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration.",
-        "sha256": "a17743542214798514c9ec5522e5155ca2da913c04f7f7e6b3fca39591a20d99"
+        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -2646,7 +2646,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
@@ -2781,7 +2781,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3c6e5ef929b6bc78a8d7cb224e168eada1fe34734eb47df12535103372ab79f3"
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
       },
       {
         "path": "setup.py",

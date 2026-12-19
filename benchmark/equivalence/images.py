@@ -88,7 +88,13 @@ class RuntimeImageSnapshot:
                 raise ValueError(
                     "Exported source planes require scalar image metadata."
                 )
-            metadata.require_scalar_source_plane()
+            metadata.plane_axis.require_unstacked(
+                "Exported source planes require scalar image metadata."
+            )
+            if metadata.axes.has_values:
+                raise ValueError(
+                    "Exported Z planes cannot carry declared non-spatial axes."
+                )
             indexed_metadata = SourcePlaneIndexedMetadata.from_metadata(
                 metadata.source_component_metadata or {},
                 expected_plane_count=len(projections),
@@ -119,7 +125,11 @@ class RuntimeImageSnapshot:
                 raise ValueError(
                     "Exported Z planes require exactly two spatial pixel axes."
                 )
-            metadata.require_source_image_pixels(array)
+            metadata.source_spatial_domain.require_image_window(array.shape)
+            if metadata.source_dtype and np.dtype(metadata.source_dtype) != array.dtype:
+                raise ValueError(
+                    "Exported image pixels conflict with their declared dtype."
+                )
             arrays.append(array)
             paths.append(path)
             metadata_values.append(

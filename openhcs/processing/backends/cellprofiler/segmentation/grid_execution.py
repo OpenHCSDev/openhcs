@@ -45,11 +45,9 @@ class DefineGridCycleScope(str, Enum):
     ONCE = "once"
 
     @classmethod
-    def from_setting(
-        cls, value: object, *, default: DefineGridCycleScope = EACH_CYCLE
-    ) -> DefineGridCycleScope:
+    def from_setting(cls, value: object) -> DefineGridCycleScope:
         if value is None:
-            return default
+            return cls.EACH_CYCLE
         if isinstance(value, cls):
             return value
         if isinstance(value, Enum):

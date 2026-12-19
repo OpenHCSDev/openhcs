@@ -206,7 +206,7 @@ def erode_objects(
         build_structuring_element(structuring_element, size), labels.ndim
     )
     phase_started_at = time.perf_counter()
-    input_labels = ObjectLabelIdDomainStrategy.for_value(labels).present_ids(labels)
+    input_labels = ObjectLabelIdDomainStrategy.for_value(labels).present_ids()
     input_count = len(input_labels)
     runtime_profiler.log(
         "erode_objects_input_labels", time.perf_counter() - phase_started_at
@@ -218,7 +218,7 @@ def erode_objects(
     runtime_profiler.log(
         "erode_objects_backend", time.perf_counter() - phase_started_at
     )
-    eroded_labels = ObjectLabelIdDomainStrategy.for_value(eroded).present_ids(eroded)
+    eroded_labels = ObjectLabelIdDomainStrategy.for_value(eroded).present_ids()
     if preserve_midpoints:
         phase_started_at = time.perf_counter()
         missing_labels = np.setdiff1d(
@@ -410,9 +410,7 @@ def resize_objects_3d(
             planes=planes,
         ),
     )
-    output_ids = ObjectLabelIdDomainStrategy.for_value(resized_labels).present_ids(
-        resized_labels
-    )
+    output_ids = ObjectLabelIdDomainStrategy.for_value(resized_labels).present_ids()
     stats = ResizeObjects3DStats(
         slice_index=0,
         original_depth=dense.shape[0],
