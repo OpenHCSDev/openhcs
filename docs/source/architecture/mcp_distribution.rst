@@ -238,20 +238,19 @@ they never contain MCP tool-name lists. The installed server defaults to
 ``desktop`` while the development client explicitly uses ``full`` for complete
 surface audits. The desktop profile includes both UI-owned workflows and
 independent headless execution. Those routes share pipeline declarations but
-retain separate state owners: a headless session does not create Plate Manager
-rows or ObjectState history. Capability discovery and bound tools/resources are
-filtered by the same ``AgentCapabilitySurfaceSelection`` instance.
+retain separate session state. Headless pipeline updates still use
+``Session``'s ObjectState bindings. Capability discovery and bound tools/resources
+are filtered by the same declared ``AgentCapabilitySurfaceSelection`` policy.
 
 The development client resolves each requested tool to its capability
 declaration and validates it against that same selected profile before starting
 a one-shot server or dispatching through a persistent session. An unsupported
-command reports the compatible registered profiles. Its command timeout is a
+command reports the compatible registered profiles. Each tool call has a
 transport-inactivity deadline: standard MCP progress carrying the current
 request token renews it, and a matching response finishes the request. Unrelated
-traffic does not renew that outer deadline. The persistent session does not wrap
-that operation in a second absolute wall-clock timeout, so declared progress
-can keep legitimate catalogue preparation alive without weakening detection of
-a silent server.
+traffic does not renew that deadline. ``McpDevClient`` adds no second absolute
+deadline around its command coroutine. Multi-stage commands can still own
+separate stage watchers, as described below.
 
 Hosted HTTP lane
 ----------------
@@ -313,43 +312,42 @@ Long-running local-tool liveness
 --------------------------------
 
 Long-running MCP behaviour is declared with the capability that owns the
-operation. ``AgentCapabilityDeclaration`` can state a progress interval and
-whether the operation is safe to move to a worker thread. The generic FastMCP
-binder consumes those fields, emits standard MCP progress when the request
-supplies a progress token, and chooses the declared execution context. A
-worker-safe operation can emit periodic liveness updates while its task runs.
-The binder does not switch on tool names or maintain a second list of slow
-operations. Clients treat those notifications as transport activity, not as
-proof of completion or permission to extend any operation-owned maximum
-duration.
+operation. ``AgentCapabilityDeclaration`` supplies a progress interval and an
+``invoke_sync_with_progress`` hook. The default hook uses ``asyncio.to_thread``;
+``MainThreadProgressCapability`` instead delegates to the main-thread dispatcher.
+The generic FastMCP binder uses those declarations and emits standard progress
+when the request supplies a progress token. It does not switch on tool names
+or maintain a second list of slow operations. Clients treat those notifications
+as transport activity, not proof of completion or permission to extend an
+operation-owned maximum duration.
 
 Synthetic-plate generation uses this worker-safe route for the complete service
-call, including plate inspection after image files have been written. Its
-generator owns a separate random state, so concurrent requests preserve seeded
-pixels without changing the caller's random sequence. Progress remains active
-until inspection and the typed result are complete.
+call, including plate inspection after image files have been written. Each
+generator constructs a local ``numpy.random.RandomState`` from the requested
+seed. Progress remains active until inspection and the typed result are complete.
 
-In verbose mode, a bounded ``faulthandler`` timer covers the entire declared
-invocation and writes a delayed stack diagnostic to stderr. This exposes a
-blocked worker even when the event loop continues emitting liveness updates.
-The diagnostic does not alter the operation's result or execution context.
+For heartbeat-declaring capabilities in verbose mode, a one-shot process-wide
+``faulthandler`` timer surrounds the awaited invocation and writes a delayed
+stack diagnostic to stderr. The owner cancels the timer afterwards. It is a
+diagnostic, not an operation timeout or a separate per-request timer service.
 
-Source-backed orchestrator-session creation remains on the MCP process's main
-thread because its import and compiler-facing setup is thread-sensitive. The
-binder emits the standard ``started`` progress event before entering that
-synchronous section, and the service logs its source-parse start and
-completion. The event loop cannot emit periodic progress while the synchronous
-main-thread operation is blocked. None of those signals is scientific percent
-completion or success; the client must still wait for the actual typed result.
+Both local transports use ``McpTransportExecutor``: the SDK coroutine runs on
+an executor thread while the process main thread serves dispatched application
+callbacks. Synchronous main-thread work therefore does not mean the SDK event
+loop itself runs on that thread. The capability's execution hook and heartbeat
+declaration determine its progress route; no universal source-creation
+``started`` event is promised.
 
-Session creation and submitted execution are separate phases. The development
-``execute-source`` command first creates the source-backed session, then submits
-that exact session. Automation that must remain observable over a long run
-submits without an opaque aggregate wait and polls the typed execution-status
-capability until a terminal state. The initial progress event and the
-start/completion diagnostics expose the pre-submit phase; execution status,
-cancellation, results, and viewer settlement remain runtime-service
-responsibilities.
+The development ``execute-source`` command uses the existing headless session:
+it connects to the execution server, adds the dataset, sets its pipeline source,
+and requests initialization, compilation, and execution in order.
+``SessionJourney`` follows dataset rows and session events for each stage.
+``--no-wait`` skips the run-stage watcher, not initialization and compilation.
+Each watcher checks its own monotonic ``--stage-timeout-ms`` deadline between
+status calls; it does not preempt an in-flight MCP request. That stage policy is
+separate from the request's progress-renewed transport timeout. Session state
+and execution results, rather than heartbeat notifications, establish the
+workflow outcome.
 
 Distribution metadata
 ---------------------
