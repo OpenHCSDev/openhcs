@@ -164,6 +164,9 @@ def desktop_package_requirement(
 ) -> str:
     """Project the exact desktop requirement from available authorities."""
     if capability_requirements:
+        # Only the installed-capability check needs the application's entry point.
+        import openhcs  # noqa: F401
+
         from arraypipe.agent.capabilities import (
             DesktopLocalCapabilitySurfaceProfile,
             get_capability_registry,
@@ -175,7 +178,16 @@ def desktop_package_requirement(
             capability_transport=CapabilityTransport.LOCAL_STDIO,
             capability_surface_profile=profile,
         )
-        extras = profile.distribution_extras(registry.capabilities)
+        extras = tuple(
+            sorted(
+                set(profile.distribution_base_extras)
+                | {
+                    extra
+                    for capability in registry.capabilities
+                    for extra in capability.required_extras
+                }
+            )
+        )
     else:
         extras = metadata_package_extras()
     unknown_extras = set(extras) - read_optional_dependency_names()
