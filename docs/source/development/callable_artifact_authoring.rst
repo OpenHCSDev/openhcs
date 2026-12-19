@@ -27,12 +27,15 @@ a UI- or agent-owned list.
 Configuration parameters can still receive an explicit per-function override;
 semantic controls can select execution behaviour. The contract derives these
 overridable names from configuration bindings and runtime parameter declarations.
-Code generation preserves explicit settings while omitting injected objects.
+Compilation consumes config-bound overrides into runtime bindings before
+public-ABI validation. Code generation excludes injected names but retains
+configuration and semantic-control overrides; clean-mode output may omit a
+value equal to its declared default.
 
-Public keyword validation uses the canonical raw callable signature. When a
-parameter annotation declares an enum, callers must provide a member of that
-exact enum type. A string equal to the member's value is not the same nominal
-declaration and is rejected before compilation.
+``CallableContract.validate_public_kwargs`` binds against the canonical callable
+signature. When a parameter annotation declares an enum, this validation
+requires a member of that enum type. A string equal to the member's value is
+not the same nominal declaration and is rejected at this boundary.
 
 Processing semantics
 --------------------
@@ -90,15 +93,18 @@ its pixels to code outside OpenHCS.
 Typed table and object-label outputs
 ------------------------------------
 
-A callable declaring ``MeasurementsArtifactType`` returns a schema-bearing
-``ColumnarRows`` payload in the declared output position. Its ``fields`` and
-physical ``columns`` must agree exactly in name and order; the runtime wraps the
-payload in the measurement value carrying subject, source, and feature-owner
-context. A measurement-producing declaration must also put its nominal
-``RuntimeMeasurementFeatureOwner`` on the output ``ArtifactSpec``. Later
-measurement consumers query that owner; they must not infer it from the
-producer invocation name. Returning a bare list of dictionaries or relying on
-a filename is not a measurement contract.
+A callable declaring ``MeasurementsArtifactType`` returns schema-bearing
+``ColumnarRows``, or an existing ``MeasurementTable`` whose name and subject
+match the declared output. Row ``fields`` and physical ``columns`` must agree
+in name and order. Runtime contextualization binds the rows to the declared
+measurement subject and source provenance. Generic/native declarations do not
+require a feature owner. When an output advertises a runtime feature vocabulary,
+put its nominal ``RuntimeMeasurementFeatureOwner`` on the output ``ArtifactSpec``.
+Owner-dependent consumers query that declaration rather than inferring ownership
+from the producer invocation name. CellProfiler's recorded-measurement output
+policy explicitly requires a declared owner; the generic optional field does not
+relax that guard. Returning a bare list of dictionaries or relying on a filename
+is not a measurement contract.
 
 A callable declaring ``ObjectLabelsArtifactType`` returns the complete integer
 label payload for that output. Runtime contextualization produces the nominal
@@ -118,7 +124,7 @@ object measurements occupy their explicitly declared trailing positions.
 
 The complete declaration below can be saved in an importable Python module or
 submitted as one custom-function source. Imports are explicit, including the
-OpenHCS memory decorator (not ``numpy`` the array library). The nominal feature
+ArrayPipe memory decorator (not ``numpy`` the array library). The nominal feature
 owner queries the feature enum; there is no separate feature-name lookup table.
 The dataclass owns the row schema, including the empty-row case.
 
@@ -484,9 +490,12 @@ Summarize declared measurements once per plate
 ----------------------------------------------
 
 A terminal ``PLATE`` callable receives ``RuntimeArtifactBatch``, not an image
-or a directory of CSVs. The parent executes it once after the compiled axes
-complete, selecting records through its exact artifact input declarations.
-The existing ``ExportToSpreadsheet`` implementation uses this same ABI.
+or a directory of CSVs. The parent owns this terminal phase and selects records
+through the callable's exact artifact input declarations. The default
+``DatasetStepSchedule`` visits each terminal step once; a specialized schedule
+can repeat steps, and a declared completion policy can reuse an earlier result
+instead of calling the function again. The existing ``ExportToSpreadsheet``
+implementation uses this same ABI.
 Do not add ``@numpy`` or a ``ProcessingContract``: these declare axis-local
 image processing and are rejected for plate scope.
 
@@ -558,10 +567,12 @@ expresses the declared measurement input type; it does not load or convert data.
 No file loading, guessed
 paths, bare dictionary return or ``Any`` annotation is needed.
 
-The current plate executor requires exactly one ``SpecialArtifactType`` output;
-it does not support a plate-scoped ``MeasurementsArtifactType`` output.
-Here that side-channel payload is schema-bearing ``ColumnarRows``, which the
-existing CSV materializer renders without a custom writer. It is not a new
+Dataset-scoped outputs must use ``SpecialArtifactType``; a plate-scoped
+``MeasurementsArtifactType`` output is rejected. With no declared outputs the
+callable must return ``None``. One declared output receives the returned payload
+directly; multiple outputs require a mapping with exactly the declared output
+names. Here the one side-channel payload is schema-bearing ``ColumnarRows``,
+which the existing CSV materializer renders without a custom writer. It is not a new
 object-measurement table or object-label domain. An empty table contributes
 zero rows without losing its schema;
 unavailable required inputs are a binding error, not a reason to scan files.

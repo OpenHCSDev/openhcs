@@ -15,9 +15,10 @@ is a projection consumer and does not own a second subscriber. For endpoint
 observation, the generic browser owns one immutable
 ``EndpointObservationSnapshot``. The OpenHCS main window derives the configured
 endpoint's status-bar presentation and Plate Manager's contextual Connect/Compile
-action from that snapshot. Client connection
-ownership remains with ZMQRuntime's ``EndpointClientSession`` rather than being
-inferred from browser rows.
+action from that snapshot. ``ZMQClientService`` owns connection lifetime and
+retirement; its ZMQRuntime ``EndpointClientSession`` carries the client and its
+application-compatibility admission proof. Connection admission is not inferred
+from browser rows.
 
 Boundary
 --------
@@ -52,10 +53,11 @@ Browser Components
 - ``ZMQServerManagerWidget``:
   renders execution/viewer/generic servers and synchronises live scan results,
   startup observations and active launching-viewer records without another
-  endpoint state. A launching row is rebuilt from the current ZMQRuntime viewer
-  snapshot, refreshed while that snapshot changes, and removed when the viewer
-  is neither launching nor discovered. Presentation and synchronisation are
-  methods on this widget, not separate presenter/sync classes.
+  endpoint state. During server-snapshot rendering, launching rows come from
+  the current ZMQRuntime viewer snapshot and disappear when the viewer is
+  neither launching nor discovered. This rendering path is separate from the
+  dedicated viewer-state notification slot. Presentation and synchronisation
+  are methods on this widget, not separate presenter/sync classes.
 - ``EndpointShutdownService``:
   generic graceful/force shutdown execution with typed per-endpoint outcomes
   and progress-tracker retirement.
@@ -92,14 +94,20 @@ Manager) is the sole subscriber that registers progress events. The browser
 observes accepted registry mutations, marshals the notification through a queued
 Qt signal, and coalesces redraws at the interval declared by
 ``ProgressUIConfig``. Server scans independently supply the current typed
-running/queued heartbeat entries. Expansion/selection preservation is delegated
-to the generic browser base.
+running/queued heartbeat entries. The generic base can capture and restore
+expansion/selection by tree keys during a full rebuild. ArrayPipe overrides
+server-snapshot rendering to update existing port rows in place; its progress
+subtree synchronizer separately restores keyed expansion state. Selection is
+not promised for rows that disappear or are replaced.
 
 Server scans and startup events both produce a new
 ``EndpointObservationSnapshot`` through the generic browser's single commit
-boundary. One snapshot emission updates the server tree and the dedicated
-right-hand endpoint indicator and refreshes the contextual compile action. The
-action projects the current endpoint phase without retaining a connection flag.
+boundary. A changed committed snapshot renders the server tree, then emits the
+snapshot to update the dedicated right-hand endpoint indicator and refresh the
+contextual compile action. Scan requests coalesce into one active scan and at
+most one follow-up; a result from an obsolete authority is discarded and
+requests a fresh scan. The action projects the current endpoint phase without
+retaining a connection flag.
 The central status text remains available for
 workflow messages. Startup callbacks only commit
 observations and request a scan; they do not update any of those projections
