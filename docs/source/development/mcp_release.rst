@@ -103,6 +103,12 @@ CLI:
    mcpb validate "$MCPB_ROOT/manifest.json"
    mcpb pack "$MCPB_ROOT" dist/openhcs.mcpb
 
+Manifest validation and packing do not execute the bundled ``server/main.py``.
+Check that this entrypoint invokes the application-activated OpenHCS stdio
+adapter, then qualify the bundle through its own launch path. The installed
+console-script smoke and native installer client registration exercise different
+entrypoints and do not establish MCPB startup.
+
 Production MCPB artifacts require the project release certificate. A development
 self-signed artifact is not a public release.
 
