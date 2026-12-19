@@ -25,6 +25,7 @@ from arraypipe.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STR
 
 from arraypipe.artifacts.relations import ArtifactSidecarSourceRelation
 from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.boundary_coercion import coerce_sequence, coerce_sequence_or_empty
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,
@@ -101,6 +102,13 @@ class CellProfilerEnumSettingParser(Generic[_EnumT]):
 
     def __call__(self, value: str) -> _EnumT:
         return coerce_cellprofiler_enum(self.enum_type, value)
+
+    def values(self, value: object, field_name: str) -> tuple[_EnumT, ...]:
+        """Decode a sequence with the same literals and enum identity as one value."""
+        return tuple(
+            coerce_cellprofiler_enum(self.enum_type, item)
+            for item in coerce_sequence(value, field_name)
+        )
 
 
 def cellprofiler_enum_setting_parser(
@@ -522,6 +530,14 @@ class MeasurementFeatureSettingBinding(SettingToKeywordBinding):
             normalized
             for value in setting_values(module, self.setting_name)
             if (normalized := normalized_symbol_name(value)) is not None
+        )
+
+    def runtime_feature_names(self, kwargs: Mapping[str, object]) -> tuple[str, ...]:
+        """Read this binding's runtime feature sequence at its decoding boundary."""
+        parameter_name = self.require_parameter_name()
+        return tuple(
+            str(value)
+            for value in coerce_sequence_or_empty(kwargs.get(parameter_name), parameter_name)
         )
 
     def _bind_present_value(

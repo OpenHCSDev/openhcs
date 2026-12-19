@@ -752,15 +752,8 @@ class FilterObjectsModule(
     ) -> dict[str, RuntimeCallableArgument]:
         declared_inputs = request.declared_inputs
         object_inputs = declared_inputs.of_artifact_type(ObjectLabelsArtifactType)
-        raw_measurement_features = request.kwargs.get(
-            FilterObjectsModule.measurement_feature_binding.require_parameter_name()
-        )
-        measurement_features = tuple(
-            str(value)
-            for value in coerce_sequence_or_empty(
-                raw_measurement_features,
-                cls.measurement_feature_binding.require_parameter_name(),
-            )
+        measurement_features = cls.measurement_feature_binding.runtime_feature_names(
+            request.kwargs
         )
         contract = request.adapter.request.require_callable_contract()
         output_specs = contract.artifact_outputs
