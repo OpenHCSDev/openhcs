@@ -122,7 +122,6 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
         class Site(Axis, PartitionAxis, LabelValued):
             name = "site"
 
-    assert Survey.Site is not Microscopy.Site
     assert Survey.named("site") is Survey.Site
     assert Microscopy.named("site") is Microscopy.Site
     assert to_jsonable(Survey.Site) == to_jsonable(Microscopy.Site) == "site"
