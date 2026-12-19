@@ -45,11 +45,12 @@ generated code includes the explicit assignment again. Provide
 ``pipeline_config`` when the pipeline needs non-default source, processing,
 viewer, or materialisation settings.
 
-Reuse the exact imports shown in generated code. Plate Manager accepts external
-processing functions listed in the execution endpoint's catalogue, including
-``skimage.filters.edges.sobel``. Applying the document resolves the selected
-catalogue wrapper, preserving its processing contract and runtime controls.
-Wildcard imports and functions absent from that catalogue are rejected.
+Reuse the exact imports shown in generated code. For MCP/UI-bridge Plate Manager
+documents, external processing imports must match the execution endpoint's
+catalogue, including ``skimage.filters.edges.sobel``. The bridge resolves the
+selected catalogue wrapper, preserving its processing contract and runtime
+controls, and rejects wildcard imports. Local window callbacks execute trusted
+Python through their own workflow rather than this bridge AST import policy.
 
 Channel-grouped patterns may combine individual functions, ``(function, kwargs)``
 pairs, and lists of functions. Explicit per-function settings, including dtype
@@ -62,12 +63,14 @@ locale-aware text, so a value such as ``99.8`` remains readable without changing
 the field's configured numeric precision.
 
 Applying a complete Pipeline Editor or Plate Manager code document reconciles
-the submitted declaration with the live ObjectState graph. Unchanged and
-unambiguously edited occurrences retain their history across reordering; added
-occurrences receive new scopes and omitted occurrences are removed. Ambiguous
-duplicate edits receive new scopes instead of inheriting state by list position.
-Equivalent callable wrappers and explicitly written signature defaults do not
-create false occurrence replacements.
+the submitted declaration with the live ObjectState graph. Unchanged declarations
+and unambiguously edited occurrences can retain their scope tokens across
+reordering; added occurrences receive new scopes and omitted occurrences are
+removed. Ambiguous duplicate edits receive new scopes instead of inheriting state
+by list position. Retained, reusable child states keep their history; a changed
+parameter schema can require rebuilding a child at the same scope. Equivalent
+callable wrappers and explicitly written signature defaults do not create false
+occurrence replacements.
 Inspect the apply result and receipt; do not assume that equivalent declarations
 automatically suppress state changes or snapshots across every surface.
 
@@ -79,11 +82,13 @@ provides an explicit save action retains that smaller editor's normal dirty-stat
 workflow.
 
 After applying step code, inspect its function fields directly. An occurrence
-keeps its existing child state when its function and editable parameter surface
-are unchanged. Adding or removing an explicit keyword can change that surface;
-the child is then rebuilt at the same scope so the form does not retain a stale
-parameter schema. Changes made in a function form also appear when you reopen
-its Code view, including changes to a group that is not currently selected in
+can keep its existing child state when its function and editable parameter
+surface are unchanged and its declared kwargs round-trip through that state.
+Adding or removing an explicit keyword can change the surface. A changed surface
+or a stale state that loses kwargs causes replacement at the same scope;
+unrecoverable round-trip loss is reported rather than silently using defaults.
+Changes made in a function form also appear when you reopen its Code view,
+including changes to a group that is not currently selected in
 the function list.
 
 .. openhcs-gallery:: lazy-inheritance
@@ -124,10 +129,10 @@ For an attached agent, follow :ref:`openhcs-task-authorization`: routine edits
 within existing task authority do not need another approval request. Read,
 explain, re-read, validate, apply with the fresh revision and declared
 confirmation policy, retain the receipt, then inspect the relevant state
-surface. Small field-level ObjectState mutations have a
-request token but no base-revision guard; use them only after a fresh field read
-and verify immediately afterward. Prefer the code document for atomic related
-changes.
+surface. Small field-level ObjectState mutations have a request token but no
+base-revision guard. The token labels the receipt; it does not deduplicate
+repeated field mutations. Use them only after a fresh field read and verify
+immediately afterward. Prefer the code document for atomic related changes.
 
 pycodify owns generic Python source serialization and import/collision handling.
 ArrayPipe owns ``PipelineDocument`` and the shared code/UI drivers that connect
