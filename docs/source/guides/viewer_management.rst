@@ -1,17 +1,17 @@
 Viewer streaming
 ================
 
-OpenHCS declares viewer streaming on a step independently of artifact
-materialization. Compilation lowers enabled streaming configuration into typed
-transport and viewer plans. PolyStore owns the
-streaming backend primitives, while ZMQRuntime owns generic process, socket,
-acknowledgment, and viewer-lifecycle machinery.
+Viewer streaming is declared on a step independently of artifact
+materialization. ArrayPipe owns the shared ``StreamingDefaults`` and
+``StreamingConfig`` declarations and compiles enabled configurations into typed
+transport and viewer plans. PolyStore owns streaming backend primitives, while
+ZMQRuntime owns generic process, socket, acknowledgment, and viewer-lifecycle
+machinery.
 
-OpenHCS keeps only application semantics: supported viewer identities, step
-configuration, metadata projection, display policy, and Napari/Fiji adapters.
-Those declarations are rooted in ``StreamingConfig`` and the registered
-streaming configuration types; generic code should iterate that registry rather
-than maintain a viewer-name table.
+OpenHCS registers its Napari/Fiji viewer families and owns their microscopy
+display settings, payload projection, and viewer adapters. Generic code queries
+the registered streaming configuration types rather than maintaining a
+viewer-name table.
 
 For task instructions, including how to restrict a diagnostic run to one step
 and a bounded set of wells, use :doc:`../user_guide/real_time_visualization`.

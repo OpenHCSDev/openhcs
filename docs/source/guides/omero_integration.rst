@@ -1,7 +1,7 @@
 OMERO integration
 =================
 
-OMERO support crosses three ownership boundaries:
+OMERO support crosses the following ownership boundaries:
 
 ``omero_openhcs``
   Owns the OMERO.web application, templates, and application-level integration.
@@ -14,9 +14,13 @@ PolyStore
   types, table parsing and service readiness, image-plane batching, and the
   canonical OMERO well and plane addresses.
 
+ArrayPipe
+  Owns generic dataset/source bindings, compilation, and execution contracts
+  used with the selected storage backend.
+
 OpenHCS
-  Owns microscope/source selection, source bindings, compilation, processing,
-  the desktop workflows that choose an OMERO source, and the packaged
+  Supplies the OMERO microscope integration and processing callables, the
+  desktop workflows that choose an OMERO source, and the packaged
   ``openhcs/omero`` deployment bundle and instance lifecycle. The lifecycle
   accepts a connection only after the PolyStore table-service declaration
   reports readiness; a responsive Blitz gateway alone is not the complete

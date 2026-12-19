@@ -120,9 +120,11 @@ blocks below GitHub's hosted parser ceiling.
 
 The Website workflow validates gallery generation against the exact recorded
 source candidates rather than waiting for their PyPI releases. Its validation
-job resolves the required projects from submodule metadata, while deployment
-consumes the checked-in dependency-free gallery projection. Website evidence
-therefore remains available while the separate publication gate is red.
+job checks out recursive submodules, resolves the required projects from their
+metadata, builds the landing page, and uploads that validated site artifact.
+The dependent deployment job publishes the same artifact without a second
+checkout or rebuild. Website evidence therefore remains available while the
+separate publication gate is red.
 
 The Windows installer smoke also exercises a staged update while both the old
 environment entry point and the stable GUI launcher are held without delete

@@ -26,6 +26,12 @@ filename exclusions, and output names. Consolidation consumes
 materialized analysis artifacts; it is not an image-processing ``FunctionStep``
 and does not reconstruct compiler state.
 
+For automatic consolidation, do not assume a filename exclusion protects a
+non-text export: saved-output text extraction happens before that filename
+filter. Review the exact materialization boundary in
+:doc:`../architecture/analysis_consolidation_system` when combining tables with
+other output kinds.
+
 Keep artifact producers explicit. A callable or module declares its outputs,
 the compiler plans their materialization, and automatic consolidation consumes
 the tables recorded by the completed execution. Each step-specific results
