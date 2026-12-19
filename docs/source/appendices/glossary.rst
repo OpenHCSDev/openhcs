@@ -44,8 +44,9 @@ Glossary
       that routes compiled group keys to callables.
 
    Group by
-      A processing declaration that partitions already assembled arrays. It
-      controls fan-out only when a dictionary function pattern is used.
+      A processing declaration that partitions already assembled arrays.
+      Dictionary patterns select a pattern for each compiled group key;
+      non-dictionary patterns reuse the same pattern across groups.
 
    Main flow
       The primary image/result stream passed from one pipeline step to the next.

@@ -3,7 +3,8 @@ Component identities
 
 Components name the semantic dimensions of a dataset. For microscopy they are
 well, site, channel, Z index, and timepoint. Each is a declared axis: a class
-nested in the domain's axis family, which the domain activates once per process.
+nested in the domain's axis family. The active family is selected per process;
+child processes can inherit that declaration.
 
 Axes, families, and roles
 -------------------------
@@ -51,23 +52,26 @@ Stack and grouping use
        processing_config=LazyProcessingConfig.from_config(processing),
    )
 
-Site declares the stack axis. Channel partitions those site stacks for
-dictionary routing. ``ProcessingContract`` separately declares whether each
-callable has per-plane or whole-stack semantics.
+Here ``variable_components`` makes site the assembled stack axis; this does
+not give ``Microscopy.Site`` the separate ``StackAxis`` role. Channel partitions
+those site stacks for dictionary routing. The complete callable contract and
+invocation environment determine per-plane or whole-stack handling;
+``ProcessingContract`` is one part of that contract.
 
 Runtime scope
 -------------
 
 Compiled group identity is represented by ``ComponentGroupScope`` and runtime
-artifact keys use ``RuntimeExecutionAxisScope``. Component identity is not
-recovered from path text at runtime.
+artifact keys use ``RuntimeExecutionAxisScope``. Runtime artifact queries match
+these semantic fields and their planned backend locations, rather than treating
+a filename alone as the artifact's identity.
 
 Extension rule
 --------------
 
 A new domain declares one ``AxisFamily`` subclass and activates it. Do not
-create copied component lists or name family members in compiler, UI,
-storage, or backend code; ask the active family by role.
+create copied component lists or name domain members in generic compiler, UI,
+storage, or backend mechanisms; ask the active family by role.
 
 See :doc:`data_dimensions` and
 :doc:`../architecture/processing_semantics`.

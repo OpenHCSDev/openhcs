@@ -47,19 +47,20 @@ Sources
 Dataset sources (including registered microscope sources) interpret plate
 layouts and metadata. Source bindings give semantic aliases to selected images
 and metadata. The compiler resolves those bindings against an explicit source
-universe and virtual-workspace projection; runtime adapters do not rescan
-directories or reinterpret filenames.
+universe and virtual-workspace projection. Typed plans supply selected source
+identities, scopes, and bindings to runtime adapters.
 
 Axes and processing
 -------------------
 
-OpenHCS transports image inputs as 3D arrays, including single-plane cases.
+Stack assembly does not by itself determine the shape passed to a callable.
 Three independent declarations matter:
 
-- ``variable_components`` says what changes along the stack axis;
+- ``variable_components`` says what changes along the assembled stack axis;
 - ``group_by`` groups assembled arrays and routes dictionary patterns;
-- ``ProcessingContract`` says whether a callable has per-plane, whole-stack,
-  flexible, or volumetric-to-slice semantics.
+- ``ProcessingContract`` contributes per-plane, whole-stack, flexible, or
+  volumetric-to-slice behavior. The complete callable contract and invocation
+  environment also govern image-payload handling.
 
 Configuration and ObjectState
 -----------------------------

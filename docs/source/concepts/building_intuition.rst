@@ -30,10 +30,11 @@ Ask these questions separately:
 
 1. What does the stack axis represent? Declare it with
    ``variable_components``.
-2. Should assembled arrays be partitioned for dictionary routing? Declare it
-   with ``group_by``.
+2. How should assembled arrays be grouped? Declare it with ``group_by``.
+   A dictionary chooses patterns per group; a non-dictionary pattern is reused.
 3. Does the algorithm depend on each plane independently or on the complete
-   stack? The callable's ``ProcessingContract`` answers that.
+   stack? Read the complete callable contract and invocation environment,
+   including its ``ProcessingContract``.
 
 Outputs are artifacts
 ---------------------
@@ -65,7 +66,8 @@ Choose the owning layer
   memory metadata: ArrayBridge
 - toolkit-neutral form behavior: formbridge
 - Qt form behavior: pyqt-reactive
-- OpenHCS workflow behavior: OpenHCS application service
+- shared workflow behavior: ArrayPipe
+- microscopy-specific workflow behavior: OpenHCS application specialization
 
 Keeping behavior on its owner prevents the compiler and UI from accumulating
 parallel name tables and fallback rules.
