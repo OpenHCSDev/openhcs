@@ -109,9 +109,11 @@ Sources and execution shape
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``SequentialProcessingConfig``
-  Chooses plate components that are processed through the whole pipeline one
-  combination at a time to bound memory. It does not replace
-  ``variable_components`` or ``group_by``.
+  Chooses plate-component combinations processed in order within each partition.
+  Each combination gets a fresh execution context; its image caches and runtime
+  store are cleared before the next combination. Returned observations have a
+  separate retention policy, so this does not bound all retained result memory.
+  It does not replace ``variable_components`` or ``group_by``.
 
 ``PartitionFilterConfig`` and ``StepPartitionFilterConfig``
   Reusable include/exclude selection for pipeline operations and individual

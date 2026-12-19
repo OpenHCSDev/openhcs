@@ -53,12 +53,13 @@ Progress and cancellation
 Workers emit typed progress events to the execution's queue. The parent and ZMQ
 runtime project those events for UI consumers. ZMQRuntime owns the terminal
 execution status and applies cancellation only to the requested execution.
-ArrayPipe owns an execution-scoped cancellation authority: inline and threaded
-lanes check it between contexts, steps, and axes, while process execution stops
-owned worker processes. A callable already in progress reaches its next safe
-boundary before stopping. Cancellation never becomes success or failure when
-late worker completion or an exception reaches the server, and every path still
-runs cleanup.
+ArrayPipe owns an execution-scoped cancellation authority. Inline and threaded
+lanes check it between contexts, steps, and axes: an active callable reaches the
+next cooperative boundary before stopping. Process execution terminates owned
+workers and can interrupt an active callable without running its Python
+finalizers. Cancellation must remain terminal when late worker completion or an
+exception reaches the server. Parent-owned teardown remains required even when
+a terminated worker cannot run its own callable or context finalizers.
 Worker ``AxisCompletedProgressPhase`` (``axis_completed``) events close only
 the axis-scoped portion. Terminal dataset/plate steps, post-execute hooks
 (including output consolidation), viewer settlement, and final state projection
@@ -71,7 +72,8 @@ Invariants
 - compile all selected axes before executing any of them;
 - create every multiprocessing primitive from the same resolved context;
 - pass typed bundles and values, not reconstructed path dictionaries;
-- keep compiler state in the parent and immutable runtime state in workers;
+- keep compilation mutation in the parent and mutable execution state in its
+  owning runtime context;
 - make success, failure, cancellation, and broken-pool paths converge on cleanup.
 
 See :doc:`pipeline_compilation_system`,

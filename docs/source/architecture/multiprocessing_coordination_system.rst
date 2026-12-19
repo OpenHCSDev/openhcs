@@ -17,9 +17,12 @@ model.
    worker lanes; each lane executes its ordered contexts and returns typed
    ``ExecutionResult`` values.
 
-Worker processes install the ``CompiledExecutionBundle`` through the worker-lane
-authority. Runtime stores and adapters are process-local; cross-process state is
-limited to serialized bundle data, progress channels, and result messages.
+Worker-lane planning projects the ``CompiledExecutionBundle`` for the selected
+route. Fork workers may inherit rich runtime contexts. Process-pool workers
+receive serialized context snapshots and worker-safe steps; prepared workers
+receive a serialized bundle slice. Each executing context creates its own
+runtime store and caches. Progress and results cross process boundaries through
+their declared channels and messages.
 Cancellation remains parent-owned: process workers are interrupted through the
 execution server's worker ownership boundary, whereas inline and threaded lanes
 observe the execution-scoped cooperative cancellation signal directly.

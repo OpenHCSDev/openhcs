@@ -21,7 +21,11 @@ The same component declarations have distinct jobs:
   a dictionary pattern instead routes to its explicitly keyed callable chains.
 
 ``sequential_components``
-  Chooses dimensions processed in bounded sequential slices.
+  Chooses component-value combinations run as ordered contexts within each
+  partition. Each combination has a fresh execution context; its image-cache
+  and runtime-store cleanup runs before the next. Returned observations follow
+  a separate retention policy, so sequential execution alone does not bound all
+  retained result memory.
 
 ``PartitionAxis`` (``AxisFamily.partition_axis()``)
   Declares the parallel execution axis that partitions independent compiled
