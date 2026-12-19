@@ -2078,40 +2078,154 @@
   },
   {
     "path": "docs/source/reference/configuration.rst",
-    "source_sha256": "25dd69bdda2903b1cf1270e3bffd5538a4b62816b1835ec7a0cfcb3cc94a1442",
+    "source_sha256": "502d3b5bcf2e6806e40fa6ad8877994d08872a5d6e63ad60236deb692fbf9058",
     "audience": [
-      "desktop users",
       "pipeline authors",
-      "MCP clients"
+      "desktop configuration users",
+      "MCP-assisted authors"
     ],
-    "user_need": "Look up exact configuration paths, types, defaults, inheritance, and values.",
+    "user_need": "Look up current declared configuration fields and use the correct schema-navigation and authoring boundary.",
     "diataxis": "reference",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
-      },
-      {
-        "path": "openhcs/pyqt_gui/config.py",
-        "role": "Declares UI configuration, including logging, theming, viewer, and execution-server settings.",
-        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+        "path": "docs/source/conf.py",
+        "role": "Registers the generated-reference Sphinx extension; this is a generated declaration reference, not an independent field catalogue.",
+        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
       },
       {
         "path": "docs/source/_ext/openhcs_config_reference.py",
-        "role": "Generates the Sphinx configuration reference from the live dataclass declarations instead of a copied field table.",
+        "role": "The Sphinx directive delegates to the shared active-application configuration projection and inserts its generated RST.",
         "sha256": "a04b5fd071094708b6d64239fb2a5e7ca65a31080d07136d2becd0c8e2469ed2"
       },
       {
-        "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
-        "role": "Owns preview detail, collection bounds, and wrapping declarations.",
-        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_document_projection.py",
+        "role": "Renders reflected field paths, types, defaults, enum/registry choices, inheritance notes and declaring owners; filters ui_hidden and expands the four declared configuration roots.",
+        "sha256": "3040426b41487af4dd965c651ee1d37089ae27219c0ca35f840d7fd9027c6c0c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/config.py",
+        "role": "Defines catalogue versus nested authoring paths, default facts, nested_schema_path, schema authoring destination and ConfigPatch carrier.",
+        "sha256": "1df298057ea3d514c90ae5c09a37f4743d6b04acc85f8cd1047ee0d98a1e769f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_declarations.py",
+        "role": "Registers global/pipeline/step schemas, their authoring destinations and reflected fields; schema lookup is distinct from the draft-filtered config-class selector.",
+        "sha256": "0059e8b55dc41a878694eb38d79f6286d111f9c465d147f8a8f00f3957911e26"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_schema_inspection.py",
+        "role": "Reflects dataclass and constructor fields recursively, preserving authoring paths, collection markers, hidden/lazy/inheritance metadata, declared defaults and MRO field owners.",
+        "sha256": "2019a1f6462d5c07c855cb9963f43b3e7de6fcb4719e0dc231aecd346afa757c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_schema_types.py",
+        "role": "Supplies lazy and nested dataclass traversal, type displays and nominal registry choices consumed by field-schema inspection.",
+        "sha256": "5c95fa7803b0c2ada67b2daa1ce9dbf3755535887bdda6943145d033797e0be9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_service.py",
+        "role": "MCP schema reflection defaults to root fields and follows path_prefix for subtrees; draft creation uses the draft-filtered class selector, not the read-only schema selector.",
+        "sha256": "3309be659da52c3747644d4130bd1a5a015ddcf763d73581d4f045c0801baac5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/authoring_capabilities.py",
+        "role": "DescribeConfigSchemaCapability dispatches ConfigSchemaRequest to the shared ConfigService; draft/step payload paths and the separate UI ObjectState authoring boundary are declared explicitly.",
+        "sha256": "651835ce01540003072a8ce79b4239686a788f8a92d37840452b1257002f9190"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_transport.py",
+        "role": "ToolName qualifies describe_config_schema under the active application rather than maintaining a separate OpenHCS tool-name mapping.",
+        "sha256": "9d7d39c60e299ce08723aa0fd5b8982076a369def366505097a0f959cf59042c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "Application.qualified_name composes the application name and capability suffix used by the documented MCP operation.",
+        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "The OpenHCS application declares name=openhcs and the OpenHCS agent profile, supplying the concrete MCP namespace.",
+        "sha256": "4e2637ce86a8334907d2e6eea27c520ba42de42f36c04ea1ba5e0ae36f7f1314"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Declares the concrete global config and assembles registered sections; the lazy PipelineConfig is derived by the ObjectState injection factory, not separately copied fields.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/steps/abstract.py",
+        "role": "The actual step constructor and refreshed registered-streaming signature own the nested configuration override keys reflected for FunctionStep.",
+        "sha256": "406b54e16fcf541645b4a923589821a0cae6e6a750dc6ef9b62e492ca9904655"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "FunctionStep is the concrete step schema named by the agent declaration; its shared constructor/config hierarchy is not a ConfigPatch UI configuration.",
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/lazy_factory.py",
+        "role": "Creates global field-injection/lazy config classes and the PipelineConfig name; unresolved None fields read through the active context/default resolution rather than becoming independent concrete defaults.",
+        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+      },
+      {
+        "path": "openhcs/agent/profile.py",
+        "role": "UiAgentConfigDeclaration exposes UIConfig for schema/reference with ObjectState authoring and excludes it from draft creation.",
+        "sha256": "7c8e91bde5a6ba340ae8b8a83475809c1be1d56127558c3107cbe3a26897aa00"
+      },
+      {
+        "path": "openhcs/pyqt_gui/config.py",
+        "role": "Concrete process UIConfig extends the shared desktop configuration with OpenHCS shortcuts and execution transport.",
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "role": "BaseUIConfig declares list previews, logging, shortcuts, progress, transport and agent bridge settings, plus its ObjectState scope identity.",
+        "sha256": "a1ef9dd6421682e94778d4d5c3d5a45ac94c624286834d617e62d803006fa1ae"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/parameter_help_service.py",
+        "role": "The same UnifiedParameterAnalyzer-based dataclass field descriptions supply schema inspection and the desktop help-window/parameter-help path.",
+        "sha256": "ef926cdf03578b7cb821dee12c6c2475429b4e80e9c8c046c61cb0c9a878fabd"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/clickable_help_components.py",
+        "role": "HelpContext routes config/parameter help controls to the actual desktop help-window functions.",
+        "sha256": "669d8c7af872f2dd1125b4e08a4696c07b17ac0f33f33372c1efdf7c79733947"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/help_window_manager.py",
+        "role": "Desktop config-class help uses docstring_info_for_target; parameter help uses resolved_parameter_description and parameter_help_content from the shared FormBridge service.",
+        "sha256": "d966b00de72293185a70012677b8dee957c8cacea94619f4e509d032ae45491d"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/config_window.py",
+        "role": "Config editor tabs carry caller-owned ObjectState; their help controls use the saved configuration type, linking the generated declaration reference to desktop help introspection.",
+        "sha256": "1fad8150e153f9923ee32b5d1c303020e414d30c59f1b2060eb8ba5b15bc55e4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
+        "role": "The global/UI configuration editor obtains the exact typed UI ObjectState from its scope and passes that state to the UI config tab; UI editing is not ConfigPatch draft creation.",
+        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "Registers the window creation authority with the concrete UI config type and publishes applied UI config to its consumers.",
+        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "OpenHCSMainWindow binds the shared window authority to the concrete UIConfig declaration.",
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Compared the complete generated-reference page and its four directive roots with the actual shared projection, schema reflection and desktop help path. Field facts remain derived from declarations, not copied into a separately maintained catalogue.",
+      "Clarified nested_schema_path navigation and limited nested payload construction to draft/step configurations. UIConfig is reflected but not draftable; its concrete desktop editor uses the typed live ObjectState route."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified openhcs-config-reference directives (global, pipeline, step, ui), openhcs_describe_config_schema, UIConfig ObjectState authoring path, and moved config/preview-formatting owners; page remains accurate."
+      "2026-12-19: compared complete source page against selected OpenHCS main44fe4 and SDK0.50.5 declaration/projection bodies, schema/draft selectors, field inspection/type helpers, concrete UIConfig/window binding and shared desktop-help consumers. Whole-file pins retain coupled helper invalidation.",
+      "Retained full config-declaration/service reads were transferred only after proving complete public170/current0505 byte equality; additional current field-inspection, helper, UI/help and authoring bodies were read explicitly. Scope is generated declaration/reference correctness, not application startup or scientific behavior."
     ]
   },
   {
