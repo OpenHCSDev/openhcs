@@ -18,7 +18,7 @@ configuration objects.
 .. code-block:: python
 
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    def normalize(image, *, scale=1.0):
@@ -110,7 +110,7 @@ through the declaration-generated :doc:`../reference/configuration` rather than
 copying a static field table. These are the stable import locations for the
 main integration surface:
 
-``arraypipe.steps.function_step.FunctionStep``
+``arraypipe.array_steps.function_step.FunctionStep``
    A declarative processing step.
 
 ``arraypipe.config.pipeline_config.PipelineConfig``

@@ -2,7 +2,9 @@ The OpenHCS session
 ===================
 
 Every client of OpenHCS (the Qt GUI, headless MCP, scripts) works through one
-``Session`` (``openhcs/authoring/session``). The session holds no copy of what
+``Session`` (``arraypipe.session.session``). OpenHCS specialises it with
+``OpenHCSSession`` in ``openhcs/authoring/session/openhcs_session.py`` for its
+example pipeline and batch-summary hooks. The session holds no copy of what
 ObjectState already owns: the dataset list, each dataset's ``PipelineConfig``
 and its pipeline steps live in ObjectState. The session owns the runtime state
 around them: pending initialisation and compilation, compiled artifacts, the
@@ -11,40 +13,42 @@ execution batch, debug sessions, live measurements and the runtime projection.
 Ownership map
 -------------
 
-``session.py``
+``external/arraypipe/src/arraypipe/session/session.py``
   ``Session``: dataset add/delete/split, initialisation, compile and run, stop,
   debug runs, finished-execution records, admission checks, and the ports a
   client supplies (``MainThread``, ``DatasetAccess``, ``Renderer``).
 
-``operations/``
+``arraypipe.authoring.session.operations``
   The ``SessionOperation`` family. One class per action: label, tooltip,
   request and result types, availability and ``run``. Headless operations are
-  also MCP tools, derived in ``openhcs.agent.capabilities``; renderer
+  also MCP tools, derived in ``arraypipe.agent.capabilities``; renderer
   operations ask the attached renderer to present something.
 
-``views.py``
+``external/arraypipe/src/arraypipe/authoring/session/views.py``
   ``SessionView`` family: ``DatasetListView`` and ``PipelineStepsView`` derive
-  frozen states (``openhcs.agent.dto.session``) and name the operations a
+  frozen states (``arraypipe.agent.dto.session``) and name the operations a
   renderer binds to its buttons.
 
-``events.py``
+``external/arraypipe/src/arraypipe/execution/session_events.py``
   The ``SessionEvent`` family and the event log. Clients subscribe (the GUI's
   ``QtSessionEventRelay``) or wait for events past a sequence number (MCP's
   ``openhcs_session_events``); none polls.
 
-``compile_batch.py``, ``submission.py``, ``execution_control.py``, ``debug_runs.py``, ``progress.py``
-  Compile batches, submission and terminal following, stop and failure
-  convergence, debug execution, progress registration and projection.
+``arraypipe.session.compilation``, ``execution_batch``, ``run_requests``, ``debug_runs``, ``progress``
+  Compilation, execution-batch and request records, debug execution, progress
+  registration and projection. ``Session`` owns batch building, submission,
+  terminal following and stop/failure convergence; execution controls live in
+  ``arraypipe.execution.execution_control``.
 
-``dataset_document.py``
+``external/arraypipe/src/arraypipe/session/dataset_document.py``
   The datasets as one code document: render it, and apply an edited one within
   a selected or all-datasets ``DatasetDocumentScope``.
 
-``pipelines.py``
+``external/arraypipe/src/arraypipe/session/pipelines.py``
   Pipeline declaration reconciliation and saved-baseline commits for the
   pipeline, step and nested-function ObjectState graph.
 
-Dataset scope kinds (``openhcs/core/dataset_sources/dataset_scopes.py``) say what a row
+Dataset scope kinds (``external/arraypipe/src/arraypipe/dataset_sources/dataset_scopes.py``) say what a row
 stands for; CellProfiler registers one row per ``.cppipe`` from interop.
 Pipeline file formats are ``PipelineImporter`` subclasses keyed by suffix.
 

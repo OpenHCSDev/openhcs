@@ -39,7 +39,7 @@ Stack and grouping use
 .. code-block:: python
 
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    processing = ProcessingConfig(

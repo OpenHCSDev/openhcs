@@ -27,7 +27,8 @@ The equivalent step declaration is:
 
 .. code-block:: python
 
-   from arraypipe.config.pipeline_config import LazyDtypeConfig
+   import openhcs
+   from arraypipe.config.dtype_config import LazyDtypeConfig
    from arraybridge.decorators import DtypeConversion
 
    step.dtype_config = LazyDtypeConfig(
@@ -43,8 +44,10 @@ step's result:
 
 .. code-block:: python
 
-   from arraypipe.config.pipeline_config import LazyDtypeConfig, LazyStepMaterializationConfig
-   from arraypipe.steps.function_step import FunctionStep
+   import openhcs
+   from arraypipe.config.dtype_config import LazyDtypeConfig
+   from arraypipe.config.pipeline_config import LazyStepMaterializationConfig
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.processing.backends.processors.numpy_processor import create_projection
    from arraybridge.decorators import DtypeConversion
 
