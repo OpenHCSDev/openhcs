@@ -133,7 +133,8 @@ Agent-visible screenshots are bounded to an explicitly resolved OpenHCS or
 viewer ``QWidget``. pyqt-reactive owns the generic capture declaration and
 renders either that widget or its owning Qt window. Its window manager also
 filters Qt's live visible top-level windows before application projection.
-OpenHCS owns application window identity, access checks, DTOs, and transport.
+OpenHCS supplies application window identity. ArrayPipe and formbridge own the
+shared access-policy, DTO and bridge-transport projections.
 Native desktop screen grabs are not a supported capture scope because a
 window-system grab can include pixels from unrelated applications under some
 compositors.
@@ -245,9 +246,10 @@ The development client resolves each requested tool to its capability
 declaration and validates it against that same selected profile before starting
 a one-shot server or dispatching through a persistent session. An unsupported
 command reports the compatible registered profiles. Its command timeout is a
-transport-inactivity deadline: each response or standard MCP progress
-notification renews the deadline. The persistent session does not wrap the
-same operation in a second absolute wall-clock timeout, so declared progress
+transport-inactivity deadline: standard MCP progress carrying the current
+request token renews it, and a matching response finishes the request. Unrelated
+traffic does not renew that outer deadline. The persistent session does not wrap
+that operation in a second absolute wall-clock timeout, so declared progress
 can keep legitimate catalogue preparation alive without weakening detection of
 a silent server.
 
