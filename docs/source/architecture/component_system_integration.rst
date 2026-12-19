@@ -10,10 +10,15 @@ contexts, stack construction, grouping, and filtering.
 The same component declarations have distinct jobs:
 
 ``variable_components``
-  Determines what each position on the transported third array axis means.
+  Determines which component values vary along the assembled image-stack axis.
+  The microscopy default is ``Microscopy.Site``, through ``DefaultVariable``.
+  This is separate from the nominal ``StackAxis`` role, which belongs to
+  ``Microscopy.ZIndex``.
 
 ``group_by``
-  Partitions already assembled inputs and controls dictionary-pattern routing.
+  Partitions assembled inputs for ordinary callable and chain patterns too.
+  Those reuse one compiled callable chain for each resolved execution group;
+  a dictionary pattern instead routes to its explicitly keyed callable chains.
 
 ``sequential_components``
   Chooses dimensions processed in bounded sequential slices.
@@ -23,9 +28,11 @@ The same component declarations have distinct jobs:
   contexts—``Microscopy.Well`` in microscopy.
 
 Metadata caches and source projections are the authority for values available
-on a particular plate. UI selectors, compiler stages, and runtime filters query
-those projections; they do not invent component keys or depend on a concrete
-microscope module.
+on a particular plate. Axis-choice fields instead query the active family:
+``VariableAxisChoices`` uses ``variable_axes()``, and ``GroupingChoices`` uses
+``grouping_choices()``. Declaring which axes may be selected and discovering
+which values exist on one plate are separate jobs. Compiler stages and runtime
+filters consume those declarations and source projections.
 
 Complete component values cross internal boundaries as
 ``AxisValues`` keyed by the active family's axes in declaration
