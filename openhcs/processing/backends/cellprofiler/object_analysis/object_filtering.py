@@ -27,6 +27,7 @@ from arraypipe.array_steps.function_runtime import (
     RuntimeCallableKwargs,
 )
 
+from openhcs.core.boundary_coercion import coerce_sequence_or_empty
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_setting_literal,
 )
@@ -754,10 +755,12 @@ class FilterObjectsModule(
         raw_measurement_features = request.kwargs.get(
             FilterObjectsModule.measurement_feature_binding.require_parameter_name()
         )
-        measurement_features = (
-            ()
-            if raw_measurement_features is None
-            else tuple(str(value) for value in raw_measurement_features)
+        measurement_features = tuple(
+            str(value)
+            for value in coerce_sequence_or_empty(
+                raw_measurement_features,
+                cls.measurement_feature_binding.require_parameter_name(),
+            )
         )
         contract = request.adapter.request.require_callable_contract()
         output_specs = contract.artifact_outputs
@@ -845,9 +848,9 @@ class FilterObjectsModule(
                 scoped_request, object_specs, measurement_features
             )
         )
-        measurement_tables = tuple(
-            bound.get(MeasurementTablesRuntimeParameter.require_parameter_name())
-            or ()
+        table_parameter_name = MeasurementTablesRuntimeParameter.require_parameter_name()
+        measurement_tables = coerce_sequence_or_empty(
+            bound.get(table_parameter_name), table_parameter_name
         )
         measurement_values = bound.get(
             _FilterMeasurementValuesRuntimeParameter.require_parameter_name()

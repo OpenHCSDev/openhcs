@@ -453,7 +453,9 @@ class CorrectIlluminationCalculateModule(
         variable_components: tuple[type[Axis], ...],
     ) -> type[ImagePayloadExecutionMode]:
         del cls, image, variable_components
-        scope = kwargs.get("calculation_scope", CalculationScope.EACH)
+        scope = coerce_cellprofiler_enum(
+            CalculationScope, kwargs.get("calculation_scope", CalculationScope.EACH)
+        )
         if scope.uses_all_images:
             return FullStackExecution
         return default

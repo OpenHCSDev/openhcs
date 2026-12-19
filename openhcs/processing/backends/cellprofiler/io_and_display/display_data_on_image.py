@@ -20,6 +20,7 @@ from arraypipe.callable.function_contracts import (
 )
 from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
+from openhcs.core.boundary_coercion import require_instance
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -157,7 +158,7 @@ class DisplayDataOnImageModule(
                 request,
                 object_ref=object_spec,
                 feature_name=feature_name,
-                labels=labels,
+                labels=require_instance(labels, ObjectLabelValue, labels_parameter),
             )
             .vector()
             .runtime_value,

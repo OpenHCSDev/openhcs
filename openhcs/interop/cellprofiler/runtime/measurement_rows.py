@@ -275,8 +275,8 @@ class ModuleOwnedResultMeasurementRows(ABC):
 
     @staticmethod
     def json_object_mapping(
-        value: RuntimeCallableArgument,
-    ) -> Mapping[str, RuntimeCallableArgument]:
+        value: object,
+    ) -> Mapping[str, object]:
         if isinstance(value, Mapping):
             return value
         if value in (None, ""):

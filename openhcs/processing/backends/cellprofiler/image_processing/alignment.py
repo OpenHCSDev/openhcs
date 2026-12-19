@@ -1202,7 +1202,8 @@ class AlignModule(
                 f"{cls.__name__} requires at least one declared image output."
             )
         source_payloads = tuple(
-            request.artifact_output_value(spec) for spec in image_output_specs
+            ImagePayload.of(request.artifact_output_value(spec))
+            for spec in image_output_specs
         )
         identity_policy = (
             request.adapter.request.source_binding_plan.image_set_identity_policy()

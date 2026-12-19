@@ -31,6 +31,7 @@ from arraypipe.array_steps.function_runtime import (
     RuntimeCallableKwargs,
 )
 
+from openhcs.core.boundary_coercion import coerce_numeric_float, coerce_numeric_int
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
 )
@@ -797,8 +798,8 @@ class ClassifyObjectsSingleMeasurementModule(
                 object_classes = self.json_object_mapping(
                     result[object_classes_field.name]
                 )
-                slice_index = int(result[slice_field.name])
-                total_objects = int(result[total_objects_field.name])
+                slice_index = coerce_numeric_int(result[slice_field.name], slice_field.name)
+                total_objects = coerce_numeric_int(result[total_objects_field.name], total_objects_field.name)
                 bin_names = tuple(str(name) for name in bin_counts)
                 summary_row: dict[str, object] = {
                     slice_field.name: slice_index,
@@ -810,8 +811,8 @@ class ClassifyObjectsSingleMeasurementModule(
                     percent_feature = feature_template.PERCENT_PER_BIN.feature_name(
                         bin_name=str(bin_name)
                     )
-                    summary_row[count_feature] = int(count)
-                    summary_row[percent_feature] = float(bin_percentages[bin_name])
+                    summary_row[count_feature] = coerce_numeric_int(count, count_feature)
+                    summary_row[percent_feature] = coerce_numeric_float(bin_percentages[bin_name], percent_feature)
                     fields.extend(
                         (
                             feature_template.OBJECTS_PER_BIN.field_spec(count_feature),
@@ -846,7 +847,7 @@ class ClassifyObjectsSingleMeasurementModule(
         def object_class_rows(
             self,
             *,
-            object_classes: RuntimeCallableKwargs,
+            object_classes: Mapping[str, object],
             bin_names: tuple[str, ...],
             slice_index: int,
             total_objects: int,

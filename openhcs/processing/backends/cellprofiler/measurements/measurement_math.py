@@ -1,7 +1,7 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs.core.boundary_coercion import require_instance
+from openhcs.core.boundary_coercion import coerce_numeric_float, require_instance
 from collections.abc import Iterable, Sequence
 
 import time
@@ -359,7 +359,7 @@ class MathCalculationRequest:
 
 
 def _row_field_text(
-    row_mapping: Mapping[str, RuntimeCallableArgument],
+    row_mapping: Mapping[str, object],
     field_name: str,
     missing_label: str,
 ) -> str:
@@ -368,7 +368,7 @@ def _row_field_text(
 
 def _operand_row_source_text(
     table_name: str,
-    row_mapping: Mapping[str, RuntimeCallableArgument],
+    row_mapping: Mapping[str, object],
 ) -> str:
     row_axis = MeasurementRowAxisField.SLICE_INDEX
     return (
@@ -434,7 +434,7 @@ def resolve_measurement_image_operand_vectors(
     feature_name: str,
 ) -> tuple[np.ndarray, ...] | None:
     """Resolve image-level CalculateMath operands into slice-aligned values."""
-    matched: list[tuple[Mapping[str, RuntimeCallableArgument], float, str]] = []
+    matched: list[tuple[Mapping[str, object], float, str]] = []
     query = MeasurementFeatureQuery(
         feature_name,
         dialect=CELLPROFILER_MEASUREMENT_DIALECT,
@@ -459,7 +459,7 @@ def resolve_measurement_image_operand_vectors(
             matched.append(
                 (
                     row_mapping,
-                    float(value),
+                    coerce_numeric_float(value, feature_name),
                     _operand_row_source_text(table.name, row_mapping),
                 )
             )
@@ -475,7 +475,7 @@ def resolve_measurement_image_operand_vectors(
         raw_slice = row_mapping.get(axis_name)
         if raw_slice in (None, ""):
             raise ValueError(f"Measurement row does not declare axis {axis_name!r}.")
-        rows_by_slice.setdefault(int(float(raw_slice)), []).append((value, source))
+        rows_by_slice.setdefault(int(coerce_numeric_float(raw_slice, axis_name)), []).append((value, source))
 
     expected_indices = set(range(len(rows_by_slice)))
     if set(rows_by_slice) != expected_indices:
