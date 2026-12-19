@@ -144,8 +144,10 @@ pipeline change that is clearer to review as Python.
 These two write paths do not have identical concurrency contracts. A code
 document apply requires its observed base revision, has an explicit confirmation
 policy, rejects time-travel edits unless opted in, and returns pre/post/undo
-snapshot facts. A field mutation has an idempotency request token but does not
-carry a base revision. Before a field mutation, confirm the UI is at branch head,
+snapshot facts. A field mutation carries a correlation token echoed by its
+receipt, but no base revision. The field-mutation dispatcher does not use that
+token to deduplicate requests, so reusing it is not an idempotent retry
+contract. Before a field mutation, confirm the UI is at branch head,
 re-read the exact field and scope, apply one small approved change, then re-read
 the field and related state surface. Prefer a code document when several fields
 must remain atomic or concurrent UI edits are plausible.
@@ -193,12 +195,15 @@ extra keywords retain their supplied order after the declared parameters.
 When a nested function ObjectState exists, formbridge projects its current
 values into the function pattern, including groups whose panes are not visible.
 Step-code application uses that same pattern-reconciliation path before
-refreshing the panes. A child state is retained when both its function authority
-and editable parameter surface are unchanged. Adding or removing an explicit
-keyword can change that surface; in that case the generic owner rebuilds the
-child at the same scope instead of applying values against a stale ObjectState
-schema. A step editor retains its existing saved baseline until its Save action;
-a complete pipeline apply keeps the pipeline's commit semantics. Generic
+refreshing the panes. A child state can be retained when its function authority
+and editable parameter surface are unchanged and its reconstruction still
+preserves the declared kwargs. Adding or removing an explicit keyword can
+change that surface. A restored child may also carry an older flattened schema
+even when the callable surface matches. In either case the generic owner
+rebuilds the child at the same scope; failure to round-trip the replacement is
+an explicit error rather than a lossy state handoff. A step editor retains its
+existing saved baseline until its Save action; a complete pipeline apply keeps
+the pipeline's commit semantics. Generic
 numeric controls in pyqt-reactive likewise own locale-aware decimal presentation
 without changing the stored numeric value or creating an OpenHCS-specific
 display formatter.
