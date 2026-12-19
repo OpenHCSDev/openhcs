@@ -10,21 +10,27 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
-        "role": "Defines the extracted abstract manager widget, lifecycle hooks, selection, and item-management mechanism.",
+        "role": "AbstractManagerWidget owns generic manager lifecycle, selection and code-document hooks; the page directs readers to pyqt-reactive.",
         "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_widgets.py",
-        "role": "Exercises the reusable pyqt-reactive widget behaviours referenced by the transition page.",
-        "sha256": "fb4b474634e6856071eb201be8fe0854cabc4ae1598c2b7e2c21b804964d82f3"
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "role": "ArrayPipe supplies the shared dataset-manager integration inherited by the OpenHCS desktop.",
+        "sha256": "056a19455ffa994aba6940c75ea5d78f05a562a3387a74f830c8d84001e688c6"
       }
     ],
     "findings": [
-      "Legacy URL retained as a redirect stub pointing to pyqt-reactive's AbstractManagerWidget owner documentation and OpenHCS integration pages."
+      "Rechecked the transition URL against current AbstractManagerWidget and its ArrayPipe application consumer; no generic widget implementation belongs on this OpenHCS page.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified the redirect stub, intersphinx target (external/pyqt-reactive/docs/architecture/abstract_manager_widget.rst), local :doc: links, and existing pyqt-reactive authority files; no edits required."
+      "Complete 11-line page compared with the generic manager root, its current shared dataset manager and the external documentation target; retain the redirect, without claiming tests or UI execution.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-admission-trace.json SHA256 93ae9cbdb88e979648b7733901ffc6bf08ad58fd2efba74ee43482eddfab0fd9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-selected-0505-clean-mode-comparison.json SHA256 278cd2049121df219d4d7e2da63a583c5e3a059aa026a365a114c14d082afe68.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -38,21 +44,63 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_table_browser.py",
-        "role": "Defines search, selection, filtering, visibility, and presentation state for the extracted table browser.",
+        "role": "AbstractTableBrowser owns generic Qt search integration, columns, selection and visibility/order state.",
         "sha256": "0ab7259b0b99942d4a30dd06dc48e66d4cac7d06607dd568534e06ab62d27b71"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_widgets.py",
-        "role": "Covers the generic widget behaviour supplied by pyqt-reactive.",
-        "sha256": "fb4b474634e6856071eb201be8fe0854cabc4ae1598c2b7e2c21b804964d82f3"
+        "path": "external/formbridge/src/formbridge/services/search_service.py",
+        "role": "Owns the framework-neutral text filtering called by the Qt table.",
+        "sha256": "b23de40c7fce4c94ca22e08a25c8e1a2286641a9ab3e33cd4110dad381faa65d"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/function_table_browser.py",
+        "role": "Defines the shared FunctionTableBrowser specialization inherited from AbstractTableBrowser.",
+        "sha256": "69b5e5fb60c805ddddc36a6d36e64db14eddae164eb97df4069dfa1e00def5e5"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/record_table_browser.py",
+        "role": "Defines the shared RecordTableBrowser specialization inherited from AbstractTableBrowser.",
+        "sha256": "0d15520bb730e44735d9ddb8de75ba9b0edfc4384f0ee3a53a0e61bdfd3b6eb4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
+        "role": "DatasetBrowserWindow builds the shared browser widget and joins dataset-manager selection.",
+        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
+        "role": "The shared Function Selector is an ArrayPipe consumer, not an OpenHCS-owned table mechanism.",
+        "sha256": "a2cbf22e6ad778c121dc149c86680c9f88a890d2653c79ce33898377fe6ea27b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_browser.py",
+        "role": "Owns the shared dataset-browser record table and source-axis grid projection.",
+        "sha256": "8ba19c2d8e2407dca0b053de427e90f4bfb86dfff3baae690a95ee1fe9e8a647"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "OpenHCS ImageBrowserWindow specializes only the application window identity.",
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Supplies microscopy axis declarations consumed by the shared browser.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       }
     ],
     "findings": [
-      "Legacy URL retained as a redirect stub pointing to pyqt-reactive's AbstractTableBrowser owner documentation and OpenHCS integration pages."
+      "The page assigned shared Function Selector and Image Browser column/search integration to OpenHCS; the current product ImageBrowserWindow instead specializes only its identity over ArrayPipe browsing.",
+      "Complete retained page source-body comparison within its stated owner boundaries; no application/UI/scientific execution claim."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified the redirect stub, intersphinx target (external/pyqt-reactive/docs/architecture/abstract_table_browser.rst), local :doc: links, and existing pyqt-reactive authority files; no edits required."
+      "Complete 16-line ownership page is now body-compared: nine defining/consumer files and34 retained spans cover Qt table/search/filter/selection/presentation state, the two shared specializations, ArrayPipe application construction/data projection, and the identity-only OpenHCS leaf plus microscopy declarations. Literal external/local destinations resolve. table-browser-comparison.json retains exact bytes; no GUI/performance or linked-page prose result is inferred.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/table-browser-comparison.json SHA256 467612d3b41add0e76b1186a2ff0b84710c5a972957e0262ebbfee4d823d8b83.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/window-ownership-comparison.json SHA256 ca32a4a791e050f8992e53d6986f7b889ba73594b43a58ab4f2c6cfd5d69ec60."
     ]
   },
   {
@@ -454,27 +502,40 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Lowers declarations into typed step plans, including declaration-derived framework-device assignments.",
+        "role": "Owns PipelineCompiler and declaration-derived device assignment.",
         "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Declares ResolvedPipelineDefinition; it is not defined by the compile-session module.",
+        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Defines ResolvedPipelineDefinition and the scoped CompilationSession authority.",
+        "role": "Declares CompilationSession.",
         "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Assembles and validates worker-safe CompiledExecutionBundle instances without a process-global GPU registry.",
+        "role": "Owns runtime/transport execution bundle and worker-start plans.",
         "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       }
     ],
     "findings": [
-      "The old compilation-service URL no longer owns compiler facts and intentionally redirects to pipeline_compilation_system.",
-      "Updated moved authority path from openhcs/core/compiled_execution.py to openhcs/core/execution/compiled_execution.py."
+      "The transition page is still accurate, but all three declared OpenHCS core authority paths were removed by extraction.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified the transition stub and target link against openhcs/core/pipeline/compiler.py, openhcs/core/pipeline/compilation_session.py, and openhcs/core/execution/compiled_execution.py; updated the moved compiled_execution.py authority path."
+      "Compared the complete redirect with the current ArrayPipe compiler/session/bundle declarations; retained the local detailed integration link.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-runtime-filter-comparison.json SHA256 101babb3aafea70f6b443e3d765002497d2bfdc1a412d3928d6fb3479d574483.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/memory-ownership-comparison.json SHA256 237b23b532d1449337b720720935cee9c68d9336c5071658e197005299c315d5.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/sdk-0505-reviewed-body-rebinding.json SHA256 6d649377bc1736aeae8fb40400b47ce5a07e7987cc93b609fa2df5b216e9df7d."
     ]
   },
   {
@@ -488,27 +549,39 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Implements the current compiler stages, including declaration-derived framework-device assignment.",
+        "role": "Owns current compilation orchestration.",
         "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Declares the resolved pipeline definition named by this transition.",
+        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Defines immutable ResolvedPipelineDefinition and scoped CompilationSession consumed during compilation.",
+        "role": "Declares the compile-session type.",
         "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Defines typed step-plan fields, exact framework footprints, and framework-local device bindings.",
+        "role": "Owns typed mutable compile-time step plans.",
         "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       }
     ],
     "findings": [
-      "The former fixed-phase compiler narrative is archived and this URL intentionally redirects to pipeline_compilation_system.",
-      "Removed stale StepSnapshot reference (openhcs/core/pipeline/step_snapshot.py was deleted) in favor of ResolvedPipelineDefinition in openhcs/core/pipeline/compilation_session.py, and updated moved compiled_step_plan.py authority path."
+      "The former compiler description remains only a transition; its authority paths now belong to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified compiler ownership in openhcs/core/pipeline/compiler.py, openhcs/core/pipeline/compilation_session.py, and openhcs/core/execution/compiled_step_plan.py; replaced stale StepSnapshot mention with ResolvedPipelineDefinition and updated moved/deleted authority paths."
+      "Compared each named compiler/session/plan declaration and the complete transition text; retained the current integration link without reviving fixed-phase prose.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-runtime-filter-comparison.json SHA256 101babb3aafea70f6b443e3d765002497d2bfdc1a412d3928d6fb3479d574483.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/memory-ownership-comparison.json SHA256 237b23b532d1449337b720720935cee9c68d9336c5071658e197005299c315d5.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -522,22 +595,34 @@
     "authority": [
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
-        "role": "Implements generic lazy dataclass creation and resolution owned by ObjectState.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "role": "Owns generic lazy dataclass creation and resolution.",
+        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares OpenHCS domain configuration that consumes ObjectState mechanics.",
+        "role": "Owns the generic pipeline configuration hierarchy.",
         "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "openhcs/domains/microscopy/config.py",
+        "role": "OpenHCS adds microscopy-specific global sections rather than owning the generic hierarchy.",
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       }
     ],
     "findings": [
-      "Generic lazy dataclass configuration moved to ObjectState; this URL intentionally redirects to ObjectState docs, component_system_integration, and external_foundations.",
-      "Updated moved authority path from openhcs/core/config.py to openhcs/core/config/pipeline_config.py."
+      "The ObjectState redirect remains valid; replaced the removed generic OpenHCS config authority with ArrayPipe plus the actual microscopy sections.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified the redirect stub, intersphinx target, and local doc links against external/ObjectState/src/objectstate/lazy_factory.py and openhcs/core/config/pipeline_config.py; updated moved config authority path."
+      "Compared complete redirect and current generic/domain config declarations; no copied field catalogue or new configuration owner was introduced.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -551,31 +636,44 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
-        "role": "Implements generic callable and signature analysis.",
+        "role": "Owns callable/signature analysis.",
         "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
-        "role": "Orders supplied parameters by signature with optional default omission and caller-owned equality.",
+        "role": "Owns declaration-derived signature projection.",
         "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
-        "role": "Implements generic nominal registration and family discovery.",
+        "role": "Owns AutoRegisterMeta registration.",
         "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
-        "role": "Declares OpenHCS AxisFamily and nominal Axis classes using AutoRegisterMeta.",
+        "role": "Owns generic Axis and AxisFamily declarations.",
         "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "OpenHCS declares the concrete Microscopy axis family.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       }
     ],
     "findings": [
-      "Legacy URL intentionally retained as a redirect stub pointing to python-introspect, metaclass-registry, and OpenHCS integration documentation."
+      "The external mechanism redirect is correct; its generic AxisFamily proof moved to ArrayPipe and OpenHCS now contributes Microscopy.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified redirect stub, intersphinx target, local :doc: links, and current python-introspect, metaclass-registry (v0.5.2 core.py), and openhcs/core/axes/axis_declarations.py authority files; no edits required."
+      "Compared the complete transition and current family/analysis owner declarations; retained its two owner links and local component integration link.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-mutation-trace.json SHA256 8ea0b519520945db5894c31d261187b57a0035a70e6e81482c449a46ab6a97c2.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/table-browser-comparison.json SHA256 467612d3b41add0e76b1186a2ff0b84710c5a972957e0262ebbfee4d823d8b83."
     ]
   },
   {
@@ -624,7 +722,7 @@
   },
   {
     "path": "docs/source/architecture/component_validation_system.rst",
-    "source_sha256": "2a2293d2989519779724082a3e9b841134e6b247e2b4141fdd3b126abb881bf3",
+    "source_sha256": "e139d553dfb9d6f4cc19d546137e4c09968bde6f5c41dba5574ce322c067cb20",
     "audience": [
       "OpenHCS configuration and compiler maintainers"
     ],
@@ -633,27 +731,86 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
-        "role": "Declares AxisFamily, nominal Axis classes, Ungrouped, and boundary name decoding (named, grouping_named).",
-        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+        "role": "Owns family name decoding and Ungrouped declaration.",
+        "sha256": "057b6285c271f8a3ac5f532c8519c80002b0f88bbd35cc3ea20abc35bc6456cc",
+        "symbols": [
+          "AxisFamily.variable_axes",
+          "AxisFamily.named",
+          "AxisFamily.grouping_named"
+        ]
       },
       {
-        "path": "external/python-introspect/src/python_introspect/validation.py",
-        "role": "Defines GenericValidator and ValidationResult for step axis/grouping and dict-pattern-key validation.",
-        "sha256": "0e05482d1392a1b7a1cd3c187588f2f40ced9f2d41ae6f0c44098f007472fa38"
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Owns the concrete microscopy family.",
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34",
+        "symbols": [
+          "Microscopy"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/component_validation.py",
+        "role": "ValidationResult.validate_step/validate_dict_pattern_keys own family and grouping validation; there is no GenericValidator owner.",
+        "sha256": "54b96a803b9c3fddceca34161a08b07b4ce3a57b10d8a678e4a876934c868abc",
+        "symbols": [
+          "ValidationResult"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/funcstep_contract_validator.py",
-        "role": "Validates callable grouping, required axis roles, function-step components, and declared input, output, and execution memory.",
-        "sha256": "b5b3c4a40f9c504c40d401372ba1930070bd67bce37e989ac5e31e21ead534ae"
+        "role": "Owns callable grouping/required-axis-role/declared stack-chain checks and source-group key validation.",
+        "sha256": "af0d1949bdd8ce4d03db430dd1b3b52027611848ab95b600672e48b683d730bb",
+        "symbols": [
+          "validate_compiled_step_plan",
+          "validate_grouped_pattern_keys",
+          "validate_allowed_group_by",
+          "_validate_required_axis_roles",
+          "_validate_processing_contract_chain",
+          "_validate_step_axes"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Validates axis-scoped grouped patterns against source component values.",
+        "sha256": "6fc20f9a6fa7d9b3f5d399b931ad3529b53877796b699ac3cf3bc2cde08dcf40",
+        "symbols": [
+          "ResolvedPipelineDefinition.validate_source_group_domains"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Delegates pipeline sequential/variable overlap checks to each step.",
+        "sha256": "5c4e8ba4abfe0862ad9d1a2a50f0451e7f9f2c3d59d9afff29c41e25f38ca60d",
+        "symbols": [
+          "PipelineCompiler.validate_sequential_components_compatibility",
+          "PipelineCompiler.validate_sequential_components_for_session"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Rejects sequential axes also present in the step variable axes.",
+        "sha256": "91d98724d17af702d9f6ea126000a573829ac1d1a62a3231bf59cb1b3d96b1bd",
+        "symbols": [
+          "FunctionStep.validate_sequential_components_compatibility"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "The compile coordinator calls resolved source-group validation before compiling axis contexts.",
+        "sha256": "720f60af8aa69ea4e47ce9114944e357c3fc0e37b6afdb822016545661d8de23",
+        "symbols": [
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ]
       }
     ],
     "findings": [
-      "Replaced stale 'nominal enum members' wording with nominal Axis/GroupingDeclaration classes and noted AxisFamily.grouping_named for grouping spellings.",
-      "Added openhcs/core/axes/axis_declarations.py as authority and updated openhcs/core/components/validation.py role to reflect GenericValidator rather than enum conversion."
+      "Moved validation to current ArrayPipe owners and corrected the stale GenericValidator attribution; OpenHCS supplies the microscopy declarations.",
+      "Complete retained page source-body comparison within its stated owner boundaries; no application/UI/scientific execution claim."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Checked AxisFamily.named, AxisFamily.grouping_named, GenericValidator, FuncStepContractValidator, and unit tests; removed stale enum-member wording and updated authority list."
+      "Complete page reread and corrected against selected0.50.5 actual family/value/contract/sequential owners in component-validation-selected-comparison receipts (8files). validate_step checks family membership and disjoint grouping/assembly, not source-value availability; the source-universe claim is replaced with the actual grouped-source key pass. Declared roles/stack-chain checks and sequential/variable overlap are named instead of an unsupported universal topology guarantee. The real compile coordinator call and source-group validator bodies were read; NRA labels the coordinator receiver untyped, not a typed proof. Prior170 numeric key dropping is historical: selected5 compares exact string keys to actual source values without numeric retry, as already source-reviewed in the selected-SDK delta. Required key rejection is preserved; no new old170 defect, runtime/science or linked-package blanket clearance. Pending prose join/final audit binding remain with integrator.",
+      "Actual selected-source8-file/16-span comparison and one-page validator EXIT0; dictionary source-key checks remain separate from family membership. No checker changes.",
+      "Private retained body evidence: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-validation-selected-comparison-508b11e9525f.json SHA256 57fb6e6a0483ca5c650852da9ac51c96980948d46cd8ca1b54604af43a74200c."
     ]
   },
   {
@@ -717,27 +874,39 @@
     "authority": [
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
-        "role": "Implements reusable lazy dataclass configuration mechanics.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+        "role": "Owns generic lazy configuration generation.",
+        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
       },
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
-        "role": "Implements generic scoped context resolution.",
+        "role": "Owns scoped configuration context resolution.",
         "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the OpenHCS global, pipeline, step, and standalone configuration hierarchy.",
+        "role": "Owns the generic global/pipeline/step hierarchy.",
         "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "openhcs/domains/microscopy/config.py",
+        "role": "Owns added microscopy configuration sections.",
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       }
     ],
     "findings": [
-      "Generic lazy configuration and scoped context resolution moved to ObjectState; this URL intentionally redirects to ObjectState docs, system_overview, and external_foundations.",
-      "Updated moved authority path from openhcs/core/config.py to openhcs/core/config/pipeline_config.py."
+      "Retained the ObjectState redirect while replacing the removed OpenHCS generic configuration authority.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified the redirect stub, intersphinx target, and local links against external/ObjectState/src/objectstate/lazy_factory.py, external/ObjectState/src/objectstate/context_manager.py, and openhcs/core/config/pipeline_config.py; updated moved config authority path."
+      "Compared the complete redirect and generic versus domain hierarchy declarations; no field list was copied into the ledger.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -751,21 +920,25 @@
     "authority": [
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
-        "role": "Implements reusable configuration-context registration and resolution.",
+        "role": "Owns generic scoped context resolution.",
         "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Consumes already resolved configuration in a scoped compiler session.",
+        "role": "Consumes resolved configuration in one compile session.",
         "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       }
     ],
     "findings": [
-      "The transition page intentionally redirects the extracted context-management URL to ObjectState's architecture documentation and OpenHCS's system overview."
+      "The ObjectState redirect is still valid; scoped compiler consumption moved to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub, intersphinx target (:external+objectstate:doc:`architecture`), local links (:doc:`system_overview`, :doc:`external_foundations`), and both authority owners (`context_manager.py`, `compilation_session.py`); no edits required."
+      "Compared the complete transition page to ObjectState context ownership and current CompilationSession; retained the integration route.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -779,16 +952,26 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/field_change_dispatcher.py",
-        "role": "Implements generic change dispatch and subscription mechanics.",
+        "role": "Owns subscribed cross-window field change routing.",
         "sha256": "811e9f1a55c6fbdcf038e032961a360fc7883a1eb30286fed587479ab7c86e12"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "role": "Owns manager preview refresh integration with shared widget lifecycle.",
+        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
       }
     ],
     "findings": [
-      "The transition page intentionally redirects the extracted cross-window update URL to pyqt-reactive's documentation and OpenHCS's UI services integration boundary."
+      "The deleted cross_window_preview_mixin was not the current authority; the reusable dispatch remains with pyqt-reactive.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub, intersphinx target (:external+pyqt-reactive:doc:`architecture/cross_window_update_optimization`), local links (:doc:`ui_services_architecture`, :doc:`external_foundations`), and both pyqt-reactive authority files; no edits required."
+      "Compared the complete owner redirect with current field-change dispatcher and manager subscription/refresh hooks; no desktop performance result is claimed.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-admission-trace.json SHA256 93ae9cbdb88e979648b7733901ffc6bf08ad58fd2efba74ee43482eddfab0fd9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -802,21 +985,29 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
-        "role": "Owns persisted custom-function lifecycle and projects validated declarations through the custom runtime registry.",
+        "role": "Owns persisted custom-function source validation/registration lifecycle.",
         "sha256": "e21a2e1e8e68ba52f9aafe33944b1ba2110ba3dbf6818d65556632e2c1fb095b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
-        "role": "Defines how registered callables enter ordinary FunctionStep declarations.",
+        "role": "Owns callable admission through normal function-step declarations.",
         "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       }
     ],
     "findings": [
-      "The architecture URL no longer owns a separate mechanism and serves as a transition redirect to the maintained user workflow."
+      "The user-workflow redirect remains correct; both generic lifecycle and FunctionStep authorities moved to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub, target page (:doc:`../user_guide/custom_function_management`), and both OpenHCS authority owners (`manager.py`, `function_step.py`); no edits required."
+      "Compared the full six-line redirect with the current custom-function manager and ordinary step contract; no alternative runtime was added.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-fidelity-0503-trace.json SHA256 c0943e9101ce9fc9f137062a4efe87d809974d0358b4dc6a953dfa50c142635f.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-fidelity-trace.json SHA256 50a30977cd154d7285412464d6f533720389b5ff25d7fd556dc713fcb466ffba.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -830,26 +1021,58 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
-        "role": "Implements live top-level window discovery plus generic registered window lifecycle, reuse, parentage, and cleanup.",
+        "role": "Owns generic live window discovery, reuse, parentage and cleanup.",
         "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/scope_window_factory.py",
-        "role": "Implements generic scope-keyed window construction and navigation.",
+        "role": "Owns generic scope-keyed route/handler selection and construction.",
         "sha256": "5f9a5b7881f428e66c6908f63bc14e341474ad61cb094834499b2174cfb9638c"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
+        "role": "ArrayPipeWindowCreationAuthority owns concrete ObjectState-backed config/step/function factories and registration.",
+        "sha256": "d51f5fb8f884729c7930fd9498a4b73c90a9d9ba2243c45677acc76334054f28"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
+        "role": "ManagedFloatingWindow owns application main-window parentage; ManagedChildCleanupWindow owns composed-child close cleanup.",
+        "sha256": "d04ebcd3fd083c04a519b24e75ba682405a160177248337478e5512ef7f7e5e0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "role": "Defines the shared pipeline mutation and compile/run session actions.",
+        "sha256": "de81f3ffe5afefa463bc9b341eef1ebc2163adebceccae1c90533c3fe59bff34"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "Binds the product browser identity and actual extra synthetic-plate action callback.",
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
+        "role": "Owns shared application window/document identities.",
+        "sha256": "f71746a847cba207148504484c94cba2b33ff623ac5648c218c539e490c07d59"
+      },
+      {
         "path": "openhcs/agent/ui_bridge_identities.py",
-        "role": "Owns the nominal declarations for stable OpenHCS widget and window identities, presentation titles, and complete stable-window family projection.",
+        "role": "Owns Image Browser and About OpenHCS product identity leaves.",
         "sha256": "eee54cf03482c966f158dcafe0de26bd12158189161563bf943591ffed8d8122"
       }
     ],
     "findings": [
-      "The generic declarative-window mechanism remains extracted in pyqt-reactive while OpenHCS retains stable product window identities; the redirect page remains accurate."
+      "Generic application identities/actions/factories belong to ArrayPipe. Corrected the parentage/child-cleanup attribution: those managed floating-window mechanisms are ArrayPipe, distinct from pyqt-reactive registry cleanup.",
+      "Complete retained page source-body comparison within its stated owner boundaries; no application/UI/scientific execution claim."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub, pyqt-reactive intersphinx targets (`development/window_manager_usage`, `architecture/scope_window_factory`), local links (`ui_services_architecture`, `external_foundations`), and all five authority owners; no edits required."
+      "Complete short page is now body-compared against generic live registry/reuse/navigation, scope routes and factories, ArrayPipe ObjectState scope selection/managed parent-child lifecycle/shared identities/actions, and actual OpenHCS identity/action leaves. window-ownership-comparison.json retains exact bodies and four literal destinations; no Qt interaction or linked-page result is inferred.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-admission-trace.json SHA256 93ae9cbdb88e979648b7733901ffc6bf08ad58fd2efba74ee43482eddfab0fd9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/mcp-liveness-trace.json SHA256 e8afb9b75a33f3c5b7978482a712b2a94a5f54517478d45d920ec0b4f3f7a80d.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/table-browser-comparison.json SHA256 467612d3b41add0e76b1186a2ff0b84710c5a972957e0262ebbfee4d823d8b83.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/window-ownership-comparison.json SHA256 ca32a4a791e050f8992e53d6986f7b889ba73594b43a58ab4f2c6cfd5d69ec60."
     ]
   },
   {
@@ -863,16 +1086,28 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "role": "Defines callable, sequential-chain, and dictionary-fan-out patterns and derives execution memory through nested declarations.",
+        "role": "Owns normalized pattern execution and invocation input edges.",
         "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
+        "role": "Owns callable/chain/dictionary pattern normalization.",
+        "sha256": "7a5135d5dc2cd815b96e9e2a58a07e5c27fe684e5359f5c706f93a2e2e73fde7"
       }
     ],
     "findings": [
-      "The case-study URL is a transition redirect to ../concepts/function_patterns, and its authority module moved from openhcs/core/function_patterns.py to openhcs/core/callable/function_patterns.py."
+      "The short route to current dictionary semantics is valid; its implementation authority moved to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub and target (:doc:`../concepts/function_patterns`) and updated the moved authority path to `openhcs/core/callable/function_patterns.py` alongside `tests/unit/test_function_patterns.py`."
+      "Compared the complete transition to current normalized dictionary/chain declarations; retained the concepts link instead of duplicating its examples.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-graph-edge-comparison-978e270112ce.json SHA256 debab6e18e5eae909694e4afb05c6f3fe8e0fd96047be4801ba3093193b9d37b.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-graph-edge-comparison-a43acb4c325a.json SHA256 87d6e3a0fb6cf496a437271897c6c41eddaeb81e9cf04a20ea31fde44f4261f9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -886,21 +1121,21 @@
     "authority": [
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
-        "role": "Implements dynamic lazy dataclass generation, validation, and resolution.",
-        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
-      },
-      {
-        "path": "external/ObjectState/tests/test_lazy_factory.py",
-        "role": "Verifies generated lazy dataclass semantics and resolution.",
-        "sha256": "e927970996ce8ccf793209c3bad5c3900244a87ecb464fc1d2eb7843e9f1fc85"
+        "role": "Owns generated lazy dataclass creation, inheritance and resolution.",
+        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
       }
     ],
     "findings": [
-      "The transition page intentionally redirects the extracted dynamic-dataclass URL to ObjectState's architecture documentation and OpenHCS's resolution boundary."
+      "The ObjectState transition remains correct; the current generator still owns this mechanism, not OpenHCS.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub, intersphinx target (:external+objectstate:doc:`architecture`), local links (:doc:`system_overview`, :doc:`external_foundations`), and both ObjectState authority files; no edits required."
+      "Compared complete redirect to lazy_factory generation/resolution declarations and external architecture target. This is source review, not a fresh test pass.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-lifecycle-comparison.json SHA256 98099fc8acf36ca4284a9110370b8f63d0c1867b9c22909806e63c9a0f26b4ec.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1130,21 +1365,21 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/field_change_dispatcher.py",
-        "role": "Implements generic field-change subscription, dispatch, and cleanup.",
+        "role": "Owns generic subscribed change dispatch and cleanup.",
         "sha256": "811e9f1a55c6fbdcf038e032961a360fc7883a1eb30286fed587479ab7c86e12"
-      },
-      {
-        "path": "external/pyqt-reactive/tests/test_core.py",
-        "role": "Exercises reusable reactive update and lifecycle behaviour.",
-        "sha256": "d020bbf048405b0231056d63827771b390e42f48bf8a46ae00f7e87d61f79b70"
       }
     ],
     "findings": [
-      "Redirect stub retained for the extracted field-change dispatcher URL; generic dispatch ownership remains in pyqt-reactive."
+      "The transition correctly points to the reusable pyqt-reactive dispatcher; current source still owns registration and delivery.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub and verified the pyqt-reactive field_change_dispatcher implementation, intersphinx target (architecture/field_change_dispatcher), and local OpenHCS doc links remain accurate."
+      "Compared the complete redirect with the actual dispatcher contract and external documentation target; retained it without claiming a timing benchmark.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-admission-trace.json SHA256 93ae9cbdb88e979648b7733901ffc6bf08ad58fd2efba74ee43482eddfab0fd9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1158,26 +1393,30 @@
     "authority": [
       {
         "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
-        "role": "Implements the OpenHCS Fiji visualization adapter over compiled streaming declarations.",
+        "role": "Owns the microscopy/application Fiji visualizer adapter.",
         "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
       },
       {
         "path": "external/PolyStore/src/polystore/fiji_stream.py",
-        "role": "Implements generic Fiji streaming storage mechanics.",
+        "role": "Owns generic Fiji streaming storage.",
         "sha256": "ed91c38acb491967d061dcc767386f1ad3e529e3896374735c3a5faac18abf6b"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Defines the generic viewer-control transport protocol.",
+        "role": "Owns generic viewer control transport.",
         "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       }
     ],
     "findings": [
-      "Redirect stub for the former Fiji streaming URL remains accurate; updated moved authority path from openhcs/runtime/fiji_stream_visualizer.py to openhcs/runtime/fiji/fiji_stream_visualizer.py."
+      "The short transition still leads to the right streaming integration; application, storage and transport responsibilities remain distinct.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub, verified local links to streaming_boundary_and_wrappers and external_foundations, and resolved the moved FijiStreamVisualizer authority path under openhcs/runtime/fiji/."
+      "Compared the complete transition with the three current owner boundaries; no Fiji process or scientific stream was started.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1191,26 +1430,31 @@
     "authority": [
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/animation/flash_mixin.py",
-        "role": "Implements reusable flash propagation, widget-geometry masking, paint acknowledgement, and animation coordination on PySide6.",
+        "role": "Owns Qt flash propagation and paint/lifetime coordination.",
         "sha256": "f96647bbdd87716915ee2c96df75d012d2586058b96b3d0bbbd5e7a03914cd75"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/animation/flash_config.py",
-        "role": "Declares generic flash phases, timing, colour, and paint-acknowledged playback.",
+        "role": "Owns QtRefreshRateProvider and re-exports the toolkit-neutral formbridge declarations.",
         "sha256": "9989e979fe78590461c51acd1b7f327db04f569452070367f92d9058c9f4469f"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_flash_destruction_lifetime.py",
-        "role": "Verifies Qt-owned cleanup receivers survive native sender destruction and Python garbage collection.",
-        "sha256": "eb14cd7d9e301fef2260957c5ed54f834ee20ba3232f5dfecb8908dbb1327d28"
+        "path": "external/formbridge/src/formbridge/animation/flash_config.py",
+        "role": "Declares toolkit-neutral FlashConfig, FlashPhase and FlashPlayback.",
+        "sha256": "b907457d4279abc224673a30c67d800fdd40f9c91e5fa7fbd97b1eef1861c411"
       }
     ],
     "findings": [
-      "Redirect stub retained for the extracted flash-animation URL; generic PySide6 flash animation ownership remains in pyqt-reactive."
+      "The pyqt-reactive redirect remains accurate; this page contains no OpenHCS animation implementation or fresh rendering result.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub and verified the pyqt-reactive PySide6 flash_mixin/flash_config owners, intersphinx target (architecture/flash_animation_system), and local OpenHCS links remain accurate."
+      "Compared the entire transition and current animation declarations; retained the external owner and local integration links.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/flash-ownership-trace.json SHA256 0f22c87f4f6c15a145c86c8b5a680ad4168b84a3737f926ad457ba82345cebc3.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1224,16 +1468,28 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
-        "role": "Defines callable, sequential-chain, and dictionary-fan-out patterns and derives execution memory through nested declarations.",
+        "role": "Owns compiled pattern execution and input-edge semantics.",
         "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_normalization.py",
+        "role": "Owns callable/chain/dictionary normalization.",
+        "sha256": "7a5135d5dc2cd815b96e9e2a58a07e5c27fe684e5359f5c706f93a2e2e73fde7"
       }
     ],
     "findings": [
-      "Redirect stub for the former function-pattern URL remains accurate; updated moved authority path from openhcs/core/function_patterns.py to openhcs/core/callable/function_patterns.py."
+      "The concepts redirect is correct; implementation authority moved from OpenHCS core to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub, verified the ../concepts/function_patterns target exists, and resolved the moved authority path to openhcs/core/callable/function_patterns.py."
+      "Compared the entire transition to the normalized pattern owners; preserved the concepts route without copying its semantics.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-graph-edge-comparison-978e270112ce.json SHA256 debab6e18e5eae909694e4afb05c6f3fe8e0fd96047be4801ba3093193b9d37b.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-graph-edge-comparison-a43acb4c325a.json SHA256 87d6e3a0fb6cf496a437271897c6c41eddaeb81e9cf04a20ea31fde44f4261f9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1247,26 +1503,34 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
-        "role": "Implements generic wrapped-target and parameter signature analysis.",
+        "role": "Owns generic wrapped callable/parameter signature analysis.",
         "sha256": "f29ac7a6fabdc8208f0aa768ee1221fe995dff9eb45a03b3e674e1f5c74883e5"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
-        "role": "Orders supplied parameters by signature with optional default omission and caller-owned equality.",
+        "role": "Owns declaration-driven parameter ordering.",
         "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Adds OpenHCS processing, runtime, artifact, scope, and ArrayBridge memory semantics to analysed callables.",
+        "role": "Owns bound processing/runtime/artifact and memory callable contracts.",
         "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       }
     ],
     "findings": [
-      "Redirect stub for the extracted callable-analysis URL remains accurate; updated moved authority path from openhcs/core/callable_contract.py to openhcs/core/callable/callable_contract.py."
+      "The python-introspect owner remains correct; callable-contract specialization now belongs to ArrayPipe.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub, verified python-introspect owners and local OpenHCS links, and resolved the moved authority path to openhcs/core/callable/callable_contract.py."
+      "Compared the complete transition with analyzer/declaration projection and current callable contract; retained the integration link.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-declarations-comparison.json SHA256 a2255d08201142d52708ce2167f848d6368b05cee79b493d35ad5bb868935f32.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-mutation-trace.json SHA256 8ea0b519520945db5894c31d261187b57a0035a70e6e81482c449a46ab6a97c2.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/cp-invocation-comparison-a43-sdk0505.json SHA256 17e11d930e51109781602e65a6348bbb24289289823a03caf1e101084d98f3a8.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1280,21 +1544,25 @@
     "authority": [
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
-        "role": "Implements AutoRegisterMeta, RegistryConfig, families, and generic registry ownership.",
+        "role": "Owns AutoRegisterMeta, RegistryConfig and RegistryFamily.",
         "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
-        "role": "Defines generic enum-, nominal-type-, and context-keyed strategy selection mixins over registered declarations.",
+        "role": "Owns generic enum/nominal/context strategy selection.",
         "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
       }
     ],
     "findings": [
-      "Legacy URL intentionally retained as a redirect stub pointing to metaclass-registry owner documentation and OpenHCS nominal-ownership/external-foundations pages."
+      "No actionable page defect: the complete transition names the correct external registration owner and does not claim OpenHCS owns its mechanics.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified redirect stub, metaclass-registry intersphinx link, local :doc: links, and updated metaclass-registry v0.5.2 core.py and strategies.py authority files; no edits required."
+      "Compared the complete transition to the current metaclass and strategy declarations; retained both owner and local nominal-ownership links.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1368,21 +1636,26 @@
     "authority": [
       {
         "path": "external/formbridge/src/formbridge/core/performance_monitor.py",
-        "role": "Implements reusable reactive performance monitoring and timing records.",
+        "role": "Owns generic reactive performance records.",
         "sha256": "94c5baec51bd5b68fddf15e4440d8319cc88ff39ed37bd341e372388a9e12d4c"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/field_change_dispatcher.py",
-        "role": "Implements coalesced generic update dispatch used by reactive forms.",
+        "role": "Owns shared subscribed change dispatch.",
         "sha256": "811e9f1a55c6fbdcf038e032961a360fc7883a1eb30286fed587479ab7c86e12"
       }
     ],
     "findings": [
-      "Redirect stub for extracted reactive GUI performance mechanism; performance_monitor.py moved from external/pyqt-reactive to external/formbridge/src/formbridge/core/performance_monitor.py while pyqt-reactive retains field_change_dispatcher.py and external docs ownership."
+      "The generic performance-mechanism redirect remains accurate; it makes no measured latency claim.",
+      "Complete page ownership/declaration/link review only; matching header/file bytes do not certify linked method bodies or runtime behavior."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified redirect targets (pyqt-reactive intersphinx mapping, ui_services_architecture, external_foundations) and resolved performance_monitor.py to external/formbridge/src/formbridge/core/performance_monitor.py."
+      "Compared the complete transition with current performance-record and dispatcher owners; retained the external architecture route without running a benchmark.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-admission-trace.json SHA256 93ae9cbdb88e979648b7733901ffc6bf08ad58fd2efba74ee43482eddfab0fd9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
@@ -1765,36 +2038,67 @@
     "authority": [
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Owns callable input, output, and execution memory metadata keys and decorator semantics.",
+        "role": "Owns memory metadata decorators.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Declares reusable memory types together with framework capability and device behaviour.",
+        "role": "Owns MemoryType and declaration metadata keys.",
         "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
       },
       {
         "path": "external/arraybridge/src/arraybridge/converters.py",
-        "role": "Implements generic cross-framework array conversion.",
+        "role": "Owns cross-framework array conversion.",
         "sha256": "0dca90c1d0b56110676569eb0ac452dfea2c59bd7979228f018346bc0d44dfab"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Projects ArrayBridge metadata into immutable callable input, output, and execution memory contracts.",
+        "role": "Owns bound callable memory contract projection.",
         "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Derives exact step framework footprints and owns framework-local device bindings.",
+        "role": "Owns exact compiled framework footprint.",
         "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Owns device resolution and assignment.",
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/step_plan_components.py",
+        "role": "FrameworkDeviceAssignment owns exact compiled framework/device subsets.",
+        "sha256": "ba7d24977d7c15bb3732113cb9c987009ca7a0d7cb22749ac92c9a0fa8b33fa4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Projects declared input/output/execution memory into the bound framework footprint.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "role": "Composes ArrayBridge decorators with processing/preparation metadata and the runtime image-payload boundary.",
+        "sha256": "c8a560dcfffd44e323050d4bb217a85645da1169a64cec44bd8c2de9c3ce879f"
       }
     ],
     "findings": [
-      "Redirect stub for extracted ArrayBridge memory-type mechanism; OpenHCS boundary authorities moved to openhcs/core/callable/callable_contract.py, openhcs/core/execution/compiled_step_plan.py, and openhcs/core/util/framework_device_resolver.py."
+      "Generic callable projection/device plans/runtime adapters moved to ArrayPipe, while ArrayBridge retains memory and conversion mechanics.",
+      "Complete retained page source-body comparison within its stated owner boundaries; no application/UI/scientific execution claim."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified ArrayBridge intersphinx target and OpenHCS doc links (gpu_resource_management, external_foundations), and resolved moved callable_contract, compiled_step_plan, and framework_device_resolver authority paths."
+      "Complete 12-line ownership page is now body-compared against eight defining/delegating files and19 retained spans: dynamic MemoryType, input/output/execution keys, actual decorator writes, generic conversion, compiled footprint/device assignment and ArrayPipe runtime wrapper. memory-ownership-comparison.json binds these bodies and all three literal destinations. No GPU import, execution/conversion/cleanup run or linked-page acceptance is inferred.",
+      "Current selected ArrayPipe0.50.5/current-main/submodule owner bindings were compared before updating invalidation pins; the scope remains the page role, not all code in each authority file.",
+      "Private per-page source/declaration evidence ledger: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/current-owner-bindings-978e270112ce-cdda9e2a126a-v4.json SHA256 76e31e1a087deb5d5471e4a2d7f32a170a68f317ff4c5fe132e9e18aa7f466f6.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-declarations-comparison.json SHA256 a2255d08201142d52708ce2167f848d6368b05cee79b493d35ad5bb868935f32.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-partial-comparison.json SHA256 7025c006c4f5cf72104387352ded1ac63aaefbb665fb87d837e8ff985a9b1e91.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-runtime-filter-comparison.json SHA256 101babb3aafea70f6b443e3d765002497d2bfdc1a412d3928d6fb3479d574483.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/consolidation-comparison.json SHA256 b6a03e62d711da405089896e3e9f3261c70eb32cceca1c7ffbb6d07e8f18259f.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/cp-invocation-comparison-a43-sdk0505.json SHA256 17e11d930e51109781602e65a6348bbb24289289823a03caf1e101084d98f3a8.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/group-axis-trace.json SHA256 cf1451d016af9dd3fa567887a9d355de8b253da4d6e1fd3f05a05dfa78c97fc9.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/memory-ownership-comparison.json SHA256 237b23b532d1449337b720720935cee9c68d9336c5071658e197005299c315d5.",
+      "Retained comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/navigation-routes-comparison.json SHA256 0045c8291c96c93aaef292b7a6408e746d5a733927a8dfb1500a95dadfa5ab11."
     ]
   },
   {
