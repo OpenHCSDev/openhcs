@@ -78,12 +78,14 @@ The ``openhcs_official30_benchmark_recipes`` document derives its case catalog
 directly from ``benchmark/manifests/official30_portable_axis1.json``. Every case
 advertises an ``<case>-openhcs-python`` child section. Requesting that exact
 section resolves the manifest-declared ``.cppipe`` and dataset roots, calls the
-canonical public CellProfiler importer, and returns one factored, importable
-Python document defining ``pipeline_config`` and ``pipeline_steps``.
+canonical public CellProfiler importer, and returns a section containing one
+factored, importable Python document defining ``pipeline_config`` and
+``pipeline_steps``.
 
-Request converted source with ``max_chars=50000``. Fifteen current recipes are
-larger than the default 12,000-character response bound; a truncated response
-is useful for inspection but is not importable Python.
+Request converted source with ``max_chars=50000`` and check the response's
+``truncated`` flag before using the Python. The default response bound is
+12,000 characters; a truncated section is useful for inspection but does not
+provide a complete Python document.
 
 Catalog listing, search, and ordinary recipe reads do not convert all 30 cases.
 Conversion happens only for the requested source section and is recomputed from
@@ -106,7 +108,7 @@ The catalog response contains document summaries:
 .. code-block:: json
 
    {
-     "schema_version": "openhcs.agent.v1",
+     "schema_version": "arraypipe.agent.v1",
      "documents": [
        {
          "document_id": "openhcs_architecture_quick_start",

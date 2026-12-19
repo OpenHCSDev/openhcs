@@ -1,7 +1,7 @@
 OMERO integration
 =================
 
-OMERO support crosses three ownership boundaries:
+OMERO support crosses the following ownership boundaries:
 
 ``omero_openhcs``
   Owns the OMERO.web application, templates, and application-level integration.
@@ -14,10 +14,13 @@ PolyStore
   types, table parsing and service readiness, image-plane batching, and the
   canonical OMERO well and plane addresses.
 
+ArrayPipe
+  Owns generic dataset/source bindings, compilation, and execution contracts
+  used with the selected storage backend.
+
 OpenHCS
-  Owns microscope/source selection, source bindings, compilation, processing,
-  the desktop workflows that choose an OMERO source, and the packaged
-  ``openhcs/omero`` deployment bundle and instance lifecycle. The lifecycle
+  Supplies the OMERO microscope integration and processing callables, plus the
+  packaged ``openhcs/omero`` deployment bundle and instance lifecycle. The lifecycle
   accepts a connection only after the PolyStore table-service declaration
   reports readiness; a responsive Blitz gateway alone is not the complete
   storage contract.
@@ -26,8 +29,8 @@ OpenHCS
 through its own ``OMEROPlaneAddress`` declaration. Pattern discovery projects
 symbolic fields through PolyStore's matching ``OMEROPlaneFilenameTemplate``.
 OpenHCS's ``OMEROFilenameParser`` maps both boundaries into
-``FilenameParseResult``; neither package copies the filename grammar or imports
-the other's registry.
+``FilenameParseResult`` by consuming PolyStore's address and template
+declarations rather than duplicating their filename grammar.
 
 Deployment maturity belongs to the packaged ``openhcs/omero`` bundle; web-client
 application behaviour belongs to ``omero_openhcs``. Treat a web entry point as
@@ -38,7 +41,11 @@ credentials into pipeline source or assume that a remote OMERO plate is a local
 directory.
 
 The default Compose declaration starts the pinned upstream OMERO.web viewer. It
-does not install or expose the alpha ``omero_openhcs`` panel. Connect through
+does not install or expose the alpha ``omero_openhcs`` panel. The packaged stack
+uses development credentials and publishes service ports without a loopback-only
+binding; do not expose it to an untrusted network.
+
+Connect through
 ``OMEROInstanceManager`` so the same packaged declaration and complete
 gateway-plus-table-service readiness contract are used by desktop, test, and
 packaged environments. The manager derives local connection defaults from that
@@ -50,8 +57,10 @@ boundary. During a cold packaged start, repository creation and the OMERO table
 component may finish independently. If the table component stops before the
 repository exists, the manager waits for PolyStore's managed-repository
 declaration, restarts that component within the packaged Compose stack, and
-rechecks table readiness. Explicitly configured external stacks are never
-restarted by this recovery path.
+rechecks table readiness. Recovery is enabled when this manager successfully
+started Compose, including a caller-supplied ``docker_compose_path``; it is not
+restricted to the default packaged file. Attaching to an already-running stack
+does not enable this recovery path.
 
 The current desktop alpha does not expose a supported OMERO management or
 credential-entry window. The UI reference therefore records no OMERO desktop
@@ -88,6 +97,13 @@ by the selected microscope/source declaration. Compilation then resolves normal
 main-flow and named source bindings. Runtime workers access the configured
 PolyStore backend; they do not open ad hoc OMERO connections based on path
 strings.
+
+When a backend is reconstructed in a worker, its serialized connection
+parameters retain host, port, and username, not the password. Configure the
+matching credential in that worker's ``OMERO_PASSWORD`` environment before
+execution; PolyStore's fallback differs from the packaged Compose development
+login. A successful parent-process connection does not prove that a reconstructed
+worker can authenticate.
 
 Testing
 -------

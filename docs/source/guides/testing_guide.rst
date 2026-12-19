@@ -3,9 +3,10 @@
 Testing guide
 =============
 
-OpenHCS separates fast unit tests, CPU integration matrices, optional viewer
-tests, and live OMERO integration. The command-line options are registered in
-``tests/pytest_integration_options.py`` and composed into the integration matrix
+OpenHCS separates structural invariants and numerical parity checks, CPU
+integration matrices, optional viewer tests, and live OMERO integration. The
+command-line options are registered in ``tests/pytest_integration_options.py``
+and composed into the integration matrix
 by ``tests/integration/conftest.py``.
 
 Default local discovery
@@ -26,16 +27,16 @@ install optional dependencies or guarantee that a live service is available.
 Focused commands
 ----------------
 
-Run unit tests in CPU-only mode:
+Run structural invariants and numerical parity checks in CPU-only mode:
 
 .. code-block:: console
 
-   OPENHCS_CPU_ONLY=1 python -m pytest tests/unit -q
+   OPENHCS_CPU_ONLY=1 python -m pytest tests/invariants tests/parity -q
 
-The unit suite includes native Napari layer rendering and needs a working OpenGL
-context. On a headless Linux host with Xvfb and Mesa installed, run it with
-``QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a`` before the Python
-command. Qt's ``offscreen`` plugin alone does not supply that renderer context.
+For a check that needs Qt/OpenGL on headless Linux, use Xvfb and Mesa. The CI
+invariants/parity job selects ``QT_QPA_PLATFORM=xcb``,
+``QT_XCB_GL_INTEGRATION=xcb_glx`` and ``LIBGL_ALWAYS_SOFTWARE=1``, and runs its
+Python command under ``xvfb-run``. Select live-viewer tests separately.
 
 Run one integration boundary explicitly:
 
@@ -60,20 +61,18 @@ CI coverage
 matrix. It covers Python and operating-system boundaries, disk/zarr with
 ImageXpress and OperaPhenix, submodule and published-dependency installation,
 and wheel integration. A dedicated Python 3.14 job builds and installs the
-candidate wheel, excludes the unavailable CellProfiler parity oracle, and runs
-the core callable, debug, and MCP tests against that installation. A dedicated
-source job runs ``tests/pyqt_gui`` with
+candidate wheels with ``dev,mcp`` extras and runs ``tests/invariants``,
+``tests/parity`` and the MCP stdio integration tests against that installation.
+A dedicated source job runs ``tests/pyqt_gui`` with
 offscreen Qt against the exact pinned pyqt-reactive wheel. Dedicated Linux jobs
 run OMERO on supported Python versions with an explicit ZeroC Ice wheel.
-The unit/core job uses Xvfb, the XCB Qt backend and Mesa software OpenGL so native
-Napari image and ROI settlement tests exercise a real rendering context.
-An uncaptured native Qt/OpenGL preflight proves that context before pytest,
-so missing system libraries produce their own diagnostics rather than a
-captured application-startup abort.
+The invariants/parity job configures Xvfb, the XCB Qt backend and Mesa software
+OpenGL. The separate live-viewer job checks Qt/XCB startup and the active
+binding's plugin directory before invoking its reader and viewer tests.
 
 The Python/OS boundary matrix also opens fresh MCP stdio sessions before
-importing NumPy and SciPy inside a tool. These tests exercise cold native-library
-loading while the protocol reader is active, plus protocol-channel isolation
+importing the native ``_sqlite3`` module inside a tool. That cold-import case runs
+after the protocol handshake. Related cases check protocol-channel isolation
 and restoration when the transport exits.
 
 The ordinary-pipeline observation and measured-wrapper integration tests run
@@ -90,8 +89,10 @@ nightly schedules, and manual dispatches, while pull requests run the targeted
 Documentation, and PR Checks runs use event-and-ref concurrency so a newer run
 for the same event and ref (such as updating a pull request) cancels its
 superseded predecessor and spends hosted capacity on the current commit. A
-manual dispatch remains independent. Diagnose the newest exact-commit run; a
-cancelled predecessor does not prove either success or a product defect.
+manual dispatch uses a separate group from scheduled or tag-triggered runs;
+a newer manual run on the same ref can still cancel an older manual run.
+Diagnose the newest exact-commit run; a cancelled predecessor does not prove
+either success or a product defect.
 
 The source, GUI, OMERO, parity, viewer, and wheel-candidate jobs build the
 recursively recorded first-party submodule snapshots and run independently of
@@ -103,10 +104,10 @@ installation can run. An unpublished first-party change therefore keeps
 release readiness red without hiding current-source or native-installer test
 results.
 
-The foundational unit/core job and maintained Qt GUI job (``tests/pyqt_gui``)
-emit fail-closed coverage artifacts. The dependent Combined Coverage Artifact
-workflow combines
-them with the instrumented Python-boundary, backend/microscope, OMERO, and
+The foundational invariants/parity job and maintained Qt GUI job
+(``tests/pyqt_gui``) emit fail-closed coverage artifacts. The dependent Combined
+Coverage Artifact workflow combines them with the instrumented Python-boundary,
+backend/microscope, OMERO, and
 installed-wheel jobs after the complete matrix succeeds. Its report therefore
 describes the union of those instrumented suites; installer and live-viewer
 jobs remain separate behavioral gates.
@@ -120,9 +121,11 @@ blocks below GitHub's hosted parser ceiling.
 
 The Website workflow validates gallery generation against the exact recorded
 source candidates rather than waiting for their PyPI releases. Its validation
-job resolves the required projects from submodule metadata, while deployment
-consumes the checked-in dependency-free gallery projection. Website evidence
-therefore remains available while the separate publication gate is red.
+job checks out recursive submodules, resolves the required projects from their
+metadata, builds the landing page, and uploads that validated site artifact.
+The dependent deployment job publishes the same artifact without a second
+checkout or rebuild. Website evidence therefore remains available while the
+separate publication gate is red.
 
 The Windows installer smoke also exercises a staged update while both the old
 environment entry point and the stable GUI launcher are held without delete
@@ -140,8 +143,9 @@ ready endpoint's advertised log to be readable and non-empty, then drives the
 live UI through a packaged desktop MCP session. It discovers the main and
 Datasets windows, invokes the declared code action, verifies its new window, and
 captures the main window and newly opened editor through the production MCP
-snapshot capability before closing the GUI. It verifies each PNG's path,
-dimensions, byte size, and SHA-256 against the typed capability response. Both
+snapshot capability before closing the GUI. It requires a readable PNG path and
+positive dimensions in the typed capability response, then checks the source and
+retained files' byte size and SHA-256 against that response. Both
 execution and authenticated UI-bridge endpoints are allocated through the
 configured transport declaration; cleanup targets only those endpoints and
 removes the bridge descriptor.
@@ -168,11 +172,11 @@ The native installer jobs build one metadata-discovered wheelhouse from the
 recorded first-party submodules, then deliberately provide an unreachable pip
 configuration file and unreachable pip and uv primary and extra index
 overrides. Windows installation and reinstall, macOS installation, and the
-staged-update worker must resolve the prepared candidates from that wheelhouse
-without contacting the injected index. This proves both the unreleased
-dependency graph and that a workstation's package-index settings cannot
-redirect a managed desktop installation. Each job opens the actual Windows or
-macOS installer, captures its welcome state, activates its primary control, and
+staged-update worker are exercised with that wheelhouse and those overrides.
+The jobs require successful completion and reject durable installer logs that
+contain the injected index URL. These result/log checks are distinct from
+recording the installer's network traffic. Each job opens the actual Windows
+or macOS installer, captures its welcome state, activates its primary control, and
 requires visible progress and successful completion before testing the
 installed desktop and staged update. The Windows lane also rejects serialized
 PowerShell progress records in the durable log. The three window records and
@@ -185,10 +189,13 @@ profile-owned binary-wheel policy. The dual-architecture macOS lanes therefore
 exercise the declared Intel compatibility lines through the released desktop
 path rather than a test-only resolver configuration.
 
-On ``main``, the Python quality job checks the cumulative change set since the
-most recent ancestor whose Python quality job succeeded. A failed Python change
-remains in scope on later runs until that job succeeds, independently of
-publication, installer, or platform outcomes. Pull requests use their base
+For runs on ``main``, the ``code-quality`` job searches the latest 100 workflow
+runs for an ancestor whose same job succeeded, reading at most 100 job records
+per run. It then checks the cumulative Python change set since that commit. If
+it finds no qualifying baseline in that window, it fails instead of selecting
+an unchecked boundary. A failed Python change remains in scope on later runs
+until that job succeeds, independently of publication, installer, or platform
+outcomes. Pull requests use their base
 commit as the corresponding boundary.
 
 The standard execution matrix uses ``--it-visualizers none``. A separate Xvfb
@@ -224,8 +231,8 @@ Keep credentials in the environment and close connections owned by a test. See
 Failure diagnosis
 -----------------
 
-The CI unit/core job prints each test name and short failure tracebacks. If a
-test stalls for two minutes, Python's fault handler prints its thread stacks;
+The CI invariants/parity job prints each test name and short failure tracebacks.
+If a test stalls for two minutes, Python's fault handler prints its thread stacks;
 this diagnostic does not extend the job deadline. For a local reproduction,
 add ``-vv --tb=short -o faulthandler_timeout=120`` to the focused pytest command.
 
@@ -240,13 +247,14 @@ failures.
 Start with the smallest failing variant and add ``-v --tb=short -s``. For ZMQ
 failures, begin with the client, server, or viewer log path reported by the
 failing launch. With the default ``LoggingConfig`` and no explicit override,
-GUI logs are written beneath ``get_openhcs_data_dir() / "logs"``: this is
-``$XDG_DATA_HOME/openhcs/logs`` when ``XDG_DATA_HOME`` is set and otherwise
+``LoggingConfig.resolved_log_directory()`` uses the application's XDG data
+location: ``$XDG_DATA_HOME/openhcs/logs`` when ``XDG_DATA_HOME`` is set and otherwise
 ``~/.local/share/openhcs/logs``. For viewer failures, first prove the viewer can
 start independently. For OMERO failures, distinguish dependency installation,
 server readiness, authentication, source projection, and result
 materialization. The CI failure step emits OMERO component diagnostics and the
 ``Tables-0`` log before the container logs so independent table-service startup
-is visible. A cold packaged deployment may recover that component only after
-PolyStore reports its managed repository; an external deployment remains under
-its operator's lifecycle control.
+is visible. Recovery waits for PolyStore's managed repository and requires that
+this manager started the selected Compose stack, including a caller-supplied
+Compose file. Merely attaching to an already-running deployment does not enable
+that recovery path.

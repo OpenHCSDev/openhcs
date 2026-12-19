@@ -1855,7 +1855,7 @@ jobs:
           import openhcs
           from arraypipe.config.pipeline_config import PipelineConfig
           from arraypipe.io.pipeline_document import PipelineDocumentCodec
-          from arraypipe.steps.function_step import FunctionStep
+          from arraypipe.array_steps.function_step import FunctionStep
 
           pipeline_document = PipelineDocumentCodec.from_values(
               pipeline_config=PipelineConfig(),
@@ -2214,7 +2214,7 @@ jobs:
           from qtpy.QtCore import QLibraryInfo
           from qtpy.QtWidgets import QApplication
 
-          from openhcs.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
+          from arraypipe.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
 
           del cv2
           ViewerQtEnvironmentPolicy().apply_to(os.environ)

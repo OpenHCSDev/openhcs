@@ -4,12 +4,12 @@ ZMQ Server Browser System
 Overview
 --------
 
-OpenHCS implements a thin wrapper over the generic pyqt-reactive browser:
+OpenHCS uses ArrayPipe's thin wrapper over the generic pyqt-reactive browser:
 
 - Generic base: ``pyqt_reactive.widgets.shared.ZMQServerBrowserWidgetABC``
-- OpenHCS adapter: ``openhcs.pyqt_gui.widgets.shared.zmq_server_manager.ZMQServerManagerWidget``
+- ArrayPipe adapter: ``arraypipe.qt.widgets.shared.zmq_server_manager.ZMQServerManagerWidget``
 
-This split keeps UI infrastructure generic while preserving OpenHCS-specific
+This split keeps UI infrastructure generic while ArrayPipe supplies execution
 progress semantics and topology validation. For execution progress, the browser
 is a projection consumer and does not own a second subscriber. For endpoint
 observation, the generic browser owns one immutable
@@ -22,10 +22,10 @@ inferred from browser rows.
 Boundary
 --------
 
-This page documents OpenHCS-owned browser behavior:
+This page documents the ArrayPipe browser behavior used by OpenHCS:
 
 - progress topology validation
-- OpenHCS tree construction and presentation
+- execution tree construction and presentation
 
 Generic widget infrastructure (tree rebuild/state sync/poll scheduling and
 endpoint actions) remains owned by ``pyqt-reactive``, while toolkit-neutral
@@ -33,31 +33,29 @@ endpoint observation snapshots and scan coalescing live in ``formbridge``.
 ZMQRuntime owns the typed shutdown modes, execution, and outcomes used by those
 actions.
 
-OpenHCS Browser Components
---------------------------
+Browser Components
+------------------
 
 - ``EndpointObservationSnapshot``:
   canonicalises responsive heartbeats and in-progress startup observations by
   port, then derives endpoint status without persistent connection flags.
 - ``RuntimeExecutionTopology``:
-  derives worker/well ownership and step names from each retained event
+  derives worker/partition ownership and step names from each retained event
   snapshot and validates worker claims without persistent browser state.
 - ``RuntimeTreeProjectionBuilder``:
   builds typed core runtime trees with recursive aggregation policies.
 - ``ProgressTreeBuilder``:
   is the thin Qt adapter over the core runtime-tree projection.
-- ``ExecutionProgressProjection``:
-  supplies the typed running/queued heartbeat entries to the shared core
-  lifecycle projection.
-- ``ServerRowPresenter``:
-  type-dispatched rendering for execution/viewer/generic servers.
-- ``LiveServerTreeSync``:
-  renders live scan results, startup observations, and active launching-viewer
-  lifecycle records without storing another endpoint state. A launching row is
-  rebuilt from the current ZMQRuntime viewer snapshot, refreshed in place while
-  that snapshot changes, and removed when the viewer is neither launching nor
-  discovered. ``ServerRowPresenter`` supplies the corresponding execution,
-  viewer, and generic rows.
+- ``ExecutionRuntimeProjection``:
+  joins retained events and typed running/queued heartbeat entries into the
+  shared subject lifecycle projection.
+- ``ZMQServerManagerWidget``:
+  renders execution/viewer/generic servers and synchronises live scan results,
+  startup observations and active launching-viewer records without another
+  endpoint state. A launching row is rebuilt from the current ZMQRuntime viewer
+  snapshot, refreshed while that snapshot changes, and removed when the viewer
+  is neither launching nor discovered. Presentation and synchronisation are
+  methods on this widget, not separate presenter/sync classes.
 - ``EndpointShutdownService``:
   generic graceful/force shutdown execution with typed per-endpoint outcomes
   and progress-tracker retirement.
@@ -65,22 +63,26 @@ OpenHCS Browser Components
 Canonical Tree Path
 -------------------
 
-Execution subtree path is invariant:
+With observed execution topology, the subtree path is:
 
-``plate -> worker -> well -> step``
+``subject -> worker -> partition -> step``
 
-Compilation path is plate -> compilation entries until execution events begin.
+A subject is the submitted dataset; a partition is the compiled axis assignment,
+which can represent a well in a microscopy pipeline. Queued subjects can have no
+children. If execution events arrive without worker topology, the projection
+keeps the subject node without inventing worker children. Compilation uses
+subject -> compilation entries until execution events begin.
 
 Aggregation Semantics
 ---------------------
 
 Tree percentages are recursive and policy-driven:
 
-- ``mean`` for parent aggregates (plate, worker)
-- ``explicit`` for leaf/detail nodes (well, step, compilation)
+- mean of child percentages for subject and worker node declarations
+- explicit percentages for partition, step and compilation declarations
 
-Policies are enforced per registered node type in
-``RuntimeTreeProjectionBuilder``.
+``RuntimeTreeProjectionBuilder`` uses these registered node declarations;
+subject finalisation also incorporates the shared lifecycle projection.
 
 Refresh/State Preservation
 --------------------------
@@ -107,11 +109,11 @@ row disappears and the endpoint indicator reports that it is not connected.
 Primary Modules
 ---------------
 
-- ``openhcs/pyqt_gui/widgets/shared/zmq_server_manager.py``
-- ``openhcs/pyqt_gui/widgets/shared/server_browser/progress_tree_builder.py``
-- ``openhcs/pyqt_gui/widgets/shared/server_browser/presentation_models.py``
-- ``openhcs/pyqt_gui/widgets/shared/server_browser/live_tree_sync.py``
-- ``openhcs/authoring/session/execution_client.py``
+- ``external/arraypipe/src/arraypipe/qt/widgets/shared/zmq_server_manager.py``
+- ``external/arraypipe/src/arraypipe/progress/runtime_tree.py``
+- ``external/arraypipe/src/arraypipe/progress/runtime_tree_nodes.py``
+- ``external/arraypipe/src/arraypipe/progress/execution_runtime_projection.py``
+- ``external/arraypipe/src/arraypipe/session/execution_client.py``
 - ``external/formbridge/src/formbridge/services/zmq_server_scan_service.py``
 - ``external/formbridge/src/formbridge/services/coalesced_scan_requests.py``
 - ``external/pyqt-reactive/src/pyqt_reactive/widgets/shared/zmq_server_browser_widget.py``

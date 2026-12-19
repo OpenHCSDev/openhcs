@@ -23,8 +23,9 @@ Glossary
       stain, or transmitted-light acquisition.
 
    Compiled execution bundle
-      The validated worker-safe steps, frozen processing contexts, and
-      environment decisions consumed by plate execution.
+      Compiler-owned execution data: rich runtime contexts, separate worker-safe
+      transport snapshots, worker assignments, and runtime environment decisions.
+      The transport snapshots do not track later runtime plan replacements.
 
    Compiled step plan
       The typed compiler-owned plan for one step on one execution axis. Runtime
@@ -43,8 +44,9 @@ Glossary
       that routes compiled group keys to callables.
 
    Group by
-      A processing declaration that partitions already assembled arrays. It
-      controls fan-out only when a dictionary function pattern is used.
+      A processing declaration that partitions already assembled arrays.
+      Dictionary patterns select a pattern for each compiled group key;
+      non-dictionary patterns reuse the same pattern across groups.
 
    Main flow
       The primary image/result stream passed from one pipeline step to the next.
@@ -79,9 +81,9 @@ Glossary
       ``FunctionStep`` objects.
 
    Processing contract
-      The semantic locality of a callable, such as plane-local
-      ``Pure2DContract`` or whole-stack ``Pure3DContract``. It is independent
-      of array memory type.
+      An execution strategy such as plane-local ``Pure2DContract`` or
+      whole-stack ``Pure3DContract``. The callable's complete contract also
+      governs image-payload handling; array memory type is a separate choice.
 
    Runtime adapter
       A declared boundary that converts typed compiler/runtime values into the
@@ -107,8 +109,8 @@ Glossary
       initialization and compilation.
 
    Variable components
-      The declaration that says what each position on the transported third
-      array axis means, such as site, channel, or Z.
+      The declaration that says what varies along the assembled image stack
+      axis, such as site, channel, or Z.
 
    Virtual workspace
       A source/reference projection that gives disparate storage backends a

@@ -1,9 +1,10 @@
 Repository setup
 ================
 
-OpenHCS uses nine first-party packages as both published dependencies and Git
-submodules. ``setup.py`` does not replace published requirements with local
-paths automatically.
+OpenHCS uses first-party packages, including the ArrayPipe kernel, as both
+published dependencies and Git submodules. The dependency declarations and
+``.gitmodules`` record the current set. ``setup.py`` does not replace published
+requirements with local paths automatically.
 
 Requirements
 ------------
@@ -33,6 +34,7 @@ Clone and install
    python -m pip install -e external/PolyStore
    python -m pip install -e external/formbridge
    python -m pip install -e external/pyqt-reactive
+   python -m pip install -e external/arraypipe
    python -m pip install -e ".[dev,gui]"
 
 Install optional extras such as ``dev-gui``, ``cellprofiler-compat``, ``viz``,
@@ -58,7 +60,7 @@ Verification
 
 .. code-block:: console
 
-   OPENHCS_CPU_ONLY=1 python -m pytest tests/unit -q
+   OPENHCS_CPU_ONLY=1 python -m pytest tests/invariants -q
    python -m pip install -e ".[docs]"
    sphinx-build -W --keep-going -b html docs/source docs/_build/html
 

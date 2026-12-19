@@ -6,9 +6,10 @@ reactive form models, preview formatting, help/code document models, async
 execution services, and UI bridge contracts. `pyqt-reactive
 <https://github.com/OpenHCSDev/PyQT-reactive>`_ builds on formbridge to own
 reusable PySide6 forms, widget descriptors, responsive layouts, rich
-parameter-help rendering, and window-management mechanics. OpenHCS owns the
-domain state topology and the adapters that attach those mechanisms to pipeline,
-execution, knowledge, and viewer services.
+parameter-help rendering, and window-management mechanics. ArrayPipe owns the
+pipeline/session state topology and reusable Qt workflow adapters. OpenHCS
+specializes those owners with microscopy state, processing libraries, and
+viewer/application declarations.
 
 Composition boundary
 --------------------
@@ -138,11 +139,12 @@ Process configuration topology
 ------------------------------
 
 ``UIConfig`` is the process-global desktop declaration. Its ``zmq`` field is an
-OpenHCS-owned ``OpenHCSZMQConfig`` subtype of ZMQRuntime's generic
-``ZMQConfig``; it is not mirrored as a widget settings table.
-``PyQtGuiRuntimeContext`` carries the current
-``UIConfig`` beside ``GlobalPipelineConfig``. The global configuration window
-edits their registered ObjectState scopes. The declaration contains only
+OpenHCS-owned ``OpenHCSZMQConfig`` subtype of ArrayPipe's
+``CheckoutZMQConfig``, built on ZMQRuntime's generic ``ZMQConfig``; it is not
+mirrored as a widget settings table. ArrayPipe's ``QtGuiRuntimeContext`` carries
+the current ``UIConfig`` beside ``GlobalPipelineConfig`` as its
+``pipeline_runtime`` value. The global configuration window edits their
+registered ObjectState scopes. The declaration contains only
 settings with real lifecycle owners: list-preview presentation,
 performance-monitor sampling and presentation, progress-update coalescing,
 application shortcuts, execution ZMQ,
@@ -151,7 +153,8 @@ plugin payloads, bridge reserve limits, and shortcut action descriptions are not
 duplicated as editable UIConfig fields. The update-check preference is itself a
 ``UIConfig`` field consumed by the desktop update lifecycle.
 
-``OpenHCSMainWindow.set_ui_config()`` is the live application boundary. It
+``ArrayPipeMainWindow.set_ui_config()``, inherited by
+``OpenHCSMainWindow``, is the live application boundary. It
 first reconciles every live consumer and only then publishes the runtime-context
 value and ``ui_config_changed`` signal. The system monitor applies
 ``performance_monitor`` through its idempotent update owner. Plate Manager
@@ -174,8 +177,8 @@ together; OpenHCS does not maintain a second collection of preview rules or copy
 the configuration's fields into panel-specific settings. Explicit row overrides
 remain owned by the item model; see :doc:`list_item_preview_system`.
 
-``MainWindowUiBridgeLifecycle`` owns bridge enable/disable and exact
-configuration reconciliation. An unchanged running configuration is a no-op.
+``ArrayPipeMainWindow._reconcile_ui_bridge()`` owns bridge enable/disable and
+exact configuration reconciliation. An unchanged running configuration is a no-op.
 A changed configuration stops the old server and starts a candidate; factory or
 partial-start failure cleans the candidate and restarts the prior server before
 the error reaches the save transaction. The outer UIConfig handoff similarly
@@ -183,40 +186,46 @@ reapplies the prior configuration if any later live consumer rejects the new
 one.
 
 Both process configuration roots use the same generic typed config-cache
-boundary. Writes serialize before opening a same-directory temporary file,
-flush and fsync it, atomically replace the cache target, and fsync the containing
-directory where supported. Startup loads and schema-migrates UIConfig using
-resolved type hints, then applies authoritative environment overrides for the
-agent bridge. There is no parallel Qt cache adapter and no main-window
-``QSettings`` timer or disabled window-state persistence surface.
+boundary. Writes render a Python configuration document before opening a
+same-directory temporary file, flush and fsync it, atomically replace the cache
+target, and fsync the containing directory where supported. Startup loads that
+canonical document, checks its declared root type, and applies authoritative
+environment overrides for the agent bridge. Cache loading executes trusted
+Python before type validation; it is not a schema-migration or sandbox boundary.
+See :doc:`serialization_boundaries`. There is no parallel Qt cache adapter and
+no main-window ``QSettings`` timer or disabled window-state persistence surface.
 
 An isolated launch or test may set ``OPENHCS_UI_CONFIG_CACHE_FILE`` to one
-absolute cache path. ``UIConfigCacheEnvironment`` resolves that process-local
-boundary before the ordinary XDG path is chosen; it does not add another
-configuration value or persistence implementation.
+absolute cache path. ArrayPipe's ``_ui_config_cache_file_path()`` resolves the
+active application's declared environment key before the ordinary XDG path is
+chosen; it does not add another configuration value or persistence
+implementation.
 
 The two-tab configuration window is one transaction, not two independent Save
 callbacks. It validates all materialized forms and runs mutation guards before
-reconstruction. It then checkpoints every affected ObjectState plus the
-independent saved/live global contexts, commits all states, and invokes explicit
-reversible persistence/live participants. A participant or saved-state failure
-first compensates attempted external participants in reverse order, restores the
-exact saved/live global-context split, and only then restores ObjectState's exact
-dirty/saved/provenance state. ObjectState observers therefore cannot see a
-rolled-back state beside a failed external candidate. Observer signals, token
-notification, and window close occur after the durable transaction and cannot
-roll it back. The first tab is materialized initially; inactive config forms and
-their actions are constructed once on first activation.
+reconstruction. It then checkpoints the affected ObjectStates, commits their
+saved values, and invokes explicit reversible persistence/live participants.
+Saved and live global pipeline configuration resolve through the registered
+global ObjectState; there is no independent global-context snapshot. A failed save
+first compensates attempted external participants in reverse order, then
+restores each state's captured dirty/saved/provenance and reconstruction state.
+Compensation failures are attached as notes to the logged save error rather
+than presented as a successful rollback. Observer signals, token notification,
+and window close occur after a successful transaction and cannot roll it back.
+The first tab is materialized initially; inactive config forms and their actions
+are constructed once on first activation.
 
 UI-thread mutation boundary
 ---------------------------
 
 Agent and background services never mutate Qt widgets directly.
-pyqt-reactive's ``UiThreadDispatcher`` owns one Qt-affine proxy. ``call()``
-provides bounded request/response dispatch when a result is required, while
-``post()`` queues fire-and-forget rendering or selection work through the same
-proxy. formbridge's ``AsyncOperationExecutor`` similarly owns the coroutine
-worker pool and shutdown boundary used by the OpenHCS service adapter. Both
+pyqt-reactive's ``UiThreadDispatcher`` owns one Qt-affine proxy over formbridge's
+``MainThreadDispatcher``. ``call()`` waits for the callback's authoritative
+outcome: its timeout can cancel work before it starts, but an already-running
+callback retains its result even beyond that interval. ``post()`` queues work
+without waiting for its result through the same proxy. formbridge's
+``AsyncOperationExecutor`` similarly owns the coroutine worker pool and shutdown
+boundary used by the OpenHCS service adapter. Both
 reject work after shutdown. Domain workflows choose whether a response is
 required; they do not grow their own signal/thread fallback chains.
 
@@ -231,20 +240,22 @@ Contextual Help routes
 formbridge owns the generic ``HelpDocument`` model and
 declaration-to-docstring/parameter-help projection, while pyqt-reactive owns
 the rich ``HelpDocumentBrowser``. The model carries an explicit plain-text,
-Markdown, or reStructuredText format; the browser owns safe rendering, theme
-hierarchy, wrapping, links, code blocks, scrolling, and layout-derived sizing.
+Markdown, or reStructuredText format; the browser owns format-aware rendering,
+theme hierarchy, wrapping, links, code blocks, scrolling, and layout-derived sizing.
 Config, nested-config, parameter, and field popups all use this one renderer.
 The old hand-built label/text-edit and plain-text browser paths no longer exist.
 
-OpenHCS manager classes declare a ``KnowledgeBaseDocumentTarget`` and install a
+Manager classes declare a ``KnowledgeBaseDocumentTarget`` and install a
 Help action beside the responsive title. The action opens the one managed help
 window through ``WindowManager`` and navigates that existing window to the
 declared source-backed document/section. Its Guides tab resolves content only
 through ``KnowledgeBaseService``. Its Functions tab enumerates and searches the
-authoritative function registry through ``FunctionCatalogService``, resolves
-the exact callable, then passes formbridge's structured docstring projection
-to the same rich renderer. Thus help now has one content/presentation
-abstraction without merging its semantic authorities: authored knowledge stays
+authoritative function registry through ``FunctionCatalogService``, requests the
+exact ``FunctionDetail``, and projects its signature, documentation and parameter
+fields into a ``HelpDocument`` for the same renderer. The help window does not
+import the callable to reconstruct that detail. Thus help has one
+content/presentation abstraction without merging its semantic authorities:
+authored knowledge stays
 in the knowledge manifest and callable/config help stays on the declarations
 and docstrings. No target-to-prose table, copied function list, compatibility
 renderer, or fallback help system is retained.

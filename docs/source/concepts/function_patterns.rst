@@ -38,7 +38,7 @@ A dictionary selects a function pattern for each compiled group key. The
 .. code-block:: python
 
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    by_channel = ProcessingConfig(
@@ -54,16 +54,16 @@ A dictionary selects a function pattern for each compiled group key. The
        processing_config=LazyProcessingConfig.from_config(by_channel),
    )
 
-Dictionary keys are validated against compiled grouping/source identity. They
-are not arbitrary filename matches.
+Dictionary keys name compiled groups. Component-group validation uses the
+source metadata; the keys do not perform arbitrary filename matching.
 
 Grouping is not stacking
 ------------------------
 
 ``variable_components`` declares what changes along the assembled 3D stack
-axis. ``group_by`` partitions already assembled arrays. It creates callable
-fan-out only for a dictionary pattern. With a single callable pattern, the same
-callable is applied to every assembled group.
+axis. ``group_by`` partitions already assembled arrays. A dictionary selects a
+pattern for each compiled group key; a single callable or chain reuses the same
+compiled pattern across groups.
 
 Callable contracts
 ------------------

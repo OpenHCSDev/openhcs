@@ -8,14 +8,17 @@ OpenHCS supports live bidirectional editing between UI state and Python code.
 The goal is not to maintain two independent representations or to export a
 script that is later re-imported into a passive GUI. The goal is to expose one
 ObjectState-backed workflow through both interactive UI controls and reviewable
-pycodified code documents.
+pycodified code documents. ArrayPipe owns the shared pipeline documents,
+session, editor and MCP workflow; formbridge owns toolkit-neutral bridge
+contracts, and pyqt-reactive owns Qt projections. OpenHCS supplies the active
+application, microscopy configuration and product-specific actions.
 
 The practical model is a reflected object system. Objects that are reflected in
 the UI are backed by typed ObjectState scopes, fields, or code-document
 projections. A user or agent can edit those objects through form controls,
 field-level ObjectState tools, or code mode, and the accepted edit applies back
-to the running UI state. Code-document apply has revision, confirmation, and
-snapshot protection. Field-level mutation is a narrower operation with a
+to the running UI state. Bridge code-document apply has revision, confirmation,
+and snapshot protection. Field-level mutation is a narrower operation with a
 request token but no base-revision guard, so it requires a fresh read and
 immediate post-mutation verification.
 
@@ -23,15 +26,15 @@ This lets a user or agent:
 
 * inspect and edit pipeline/config state in the UI;
 * read the same state as Python code;
-* validate edited code without mutating UI state;
-* apply code back into the running UI in real time with revision protection;
+* check the edited declarations before applying their UI state handoff;
+* use revision-protected bridge apply to update the running UI;
 * preserve provenance through ObjectState snapshots, branches, dirty markers,
   and time travel.
 
 Current Authority Model
 -----------------------
 
-The current model is:
+An agent's bridge-backed code-document edit follows this path:
 
 .. code-block:: text
 
@@ -54,15 +57,17 @@ application.
 Code Documents
 --------------
 
-A code document is a named projection of an ObjectState-backed UI surface. The
-Plate Manager orchestrator document, for example, projects selected plate paths,
-pipeline data, and relevant configs into pycodified Python.
+A code document is a named projection of an ObjectState-backed UI surface.
+The dataset-manager orchestrator document used by Plate Manager, for example,
+projects selected dataset paths, pipeline data, and relevant configs into
+pycodified Python.
 
-Every actual Code action has a nominal semantic document owned by the edited
-surface. Pipeline code uses ``PipelineDocument``; configuration and individual
-step editors use their config/step document authorities; Plate Manager owns a
-multi-plate aggregate that composes per-plate pipeline values. Generic window
-drivers, bridge DTOs, and editor widgets only project those documents.
+These editing paths project the declaration owned by the edited surface.
+Pipeline code uses ``PipelineDocument``; configuration and individual
+step editors use their config/step document authorities; ArrayPipe's dataset
+manager uses a shared multi-dataset aggregate that composes each dataset's
+pipeline values. Generic window drivers, bridge DTOs, and editor widgets project
+those documents.
 
 Coverage is declaration-driven. Adding a Code action must add or inherit its
 document contract at the same owning declaration boundary; generic catalogs
@@ -73,22 +78,56 @@ nominal owner.
 
 Code mode is therefore a live editing surface over the same UI object graph. It
 is useful when structured Python is clearer than clicking through nested forms,
-but it still participates in ObjectState revision checks, validation,
-snapshots, and UI status updates.
+and its bridge-backed apply path uses ObjectState revision checks, validation,
+snapshots and UI status updates. A local editor callback does not acquire those
+bridge guards merely by implementing a window driver.
 
-Plate Manager's source policy validates external processing imports against the
-execution endpoint's exact catalogue entries. Validation retains their typed
-references without importing processing libraries. Evaluation resolves only the
-selected wrappers, preserving their registered identities and execution
-contracts. The existing resolved-reference cache retains that ownership when
-the UI later exports the callable; it does not register a second native function.
+Trusted Python, not a sandbox
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The generic window driver owns dynamic writability and declaration-normalised
-source comparison. Catalogues project that capability, and apply providers
-enforce it before mutation. OpenHCS declarations supply the normaliser and any
-domain prerequisite, such as requiring a selected plate for Pipeline Editor
-mutation. The concrete driver remains the validation authority when optional
-normalisation cannot represent its callback contract.
+Python source documents are executable code. ``PipelineDocumentCodec.from_source``
+reads a ``PipelineDocument`` through ``PipelineStepsDocument`` and PyCodify's
+``SourceDocument.from_source``. That inherited reader calls
+``exec(compile(source, ...))`` before extracting and validating the public
+assignments. Syntax or declaration checks do not make that execution a sandbox.
+Only load source whose imports and Python behavior you trust.
+
+The dataset-manager bridge adds an AST/import policy before execution, but its
+``UiCodeDocumentExecutionService.validate_source`` still executes the admitted
+Python before validating the resulting payload. Even the bridge's validation
+operation can therefore run imports and constructors; it is not a side-effect-
+free preview. Apply separately checks confirmation and the current revision,
+then validates the source and hands the resulting public declarations to the
+snapshot-backed ObjectState operation. Those guards protect the declared state
+handoff, not arbitrary Python effects outside it.
+
+By default, the dataset-manager source policy admits ArrayPipe and the active
+application's import roots, plus specifically declared external value types.
+Other processing imports must match the endpoint's exact catalogue entries.
+That AST admission pass retains typed catalogue references. Execution resolves
+those selected references and evaluates the remaining admitted Python imports.
+Replacing the allowed import roots changes this admission rule. The resolved-reference cache retains the
+registered callable's identity and execution contract when the UI later exports
+it; that export does not register a second native function.
+
+The formbridge window driver exposes live writability and declaration-normalised
+source comparison. Its default revision token hashes the rendered clean source.
+Source comparison uses the registered codegen provider when a declaration type
+is available; without that provider/type, or when normalisation raises a syntax,
+type or value error, it compares the source text directly. The driver's
+validation and apply callbacks remain separate from this comparison.
+
+ArrayPipe's Qt application supplies the declaration-specific normalisers. Its
+pipeline normaliser calls the same executable document reader described above;
+normalising source is not a side-effect-free validation operation. The shared
+Pipeline Editor reports writability from its current dataset and separately
+requires a selected dataset when its workflow applies the document.
+
+WindowManager's driver registry and the UI bridge's document-provider registry
+are separate. The bridge catalogue enumerates registered providers, not every
+window driver or Code button. The dataset-manager bridge provider supplies its
+own summary, validation and apply guards; its admission is not a call to the
+window driver's writability method.
 
 Agents should use the code-document tools rather than scraping widgets:
 
@@ -111,8 +150,10 @@ ObjectState stores UI-editable values in typed scopes. Field projections expose:
 * resolved inherited values;
 * dirty/default markers;
 * provenance and scope identity;
-* field descriptions from the underlying Python type;
-* accepted enum inputs derived from that type declaration.
+* field descriptions from the underlying Python type.
+
+Field help additionally reflects the declaring type to supply enum inputs and
+annotation-choice labels.
 
 ObjectState field mutation is the narrow projection for one field; a code
 document is the revision-protected projection for a related configuration or
@@ -121,8 +162,10 @@ pipeline change that is clearer to review as Python.
 These two write paths do not have identical concurrency contracts. A code
 document apply requires its observed base revision, has an explicit confirmation
 policy, rejects time-travel edits unless opted in, and returns pre/post/undo
-snapshot facts. A field mutation has an idempotency request token but does not
-carry a base revision. Before a field mutation, confirm the UI is at branch head,
+snapshot facts. A field mutation carries a correlation token echoed by its
+receipt, but no base revision. The field-mutation dispatcher does not use that
+token to deduplicate requests, so reusing it is not an idempotent retry
+contract. Before a field mutation, confirm the UI is at branch head,
 re-read the exact field and scope, apply one small approved change, then re-read
 the field and related state surface. Prefer a code document when several fields
 must remain atomic or concurrent UI edits are plausible.
@@ -140,8 +183,9 @@ behaviour.
 The bridge descriptor, request, response, and discovery heartbeat carry the
 same OpenHCS application identity declared for execution endpoints. Both the
 bridge protocol and the exact OpenHCS version must match before a request can
-reach UI state. A stale MCP process therefore fails at the process boundary
-instead of interpreting a newer UI document with older DTO semantics.
+reach UI state. A client advertising a different application identity, version
+or protocol is rejected before UI dispatch. The gateway also checks the response
+schema and request ID before returning its payload.
 
 Headless sessions are different. They can compile and execute pipelines, but
 they do not update the visible Plate Manager state unless the workflow is routed
@@ -152,28 +196,41 @@ Round-Trip Expectations
 
 Round-trip fidelity means:
 
-* generated code uses stable OpenHCS imports and pycodified constructors;
-* omitted lazy fields remain omitted rather than being materialised as concrete
-  defaults;
+* generated code imports each declaration from its owning package: ArrayPipe
+  for generic pipeline types and OpenHCS for microscopy types and functions;
+* lazy-dataclass fields are rendered from raw values, not resolved inheritance;
+  clean mode applies omission rules, while full mode can spell inherited
+  ``None`` explicitly;
 * explicitly edited fields map back to typed ObjectState fields;
-* validation catches syntax, import, type, and policy errors before mutation;
+* validation checks syntax, imports, types and document policy before the
+  planned ObjectState handoff; source evaluation itself still executes Python;
 * apply returns enough snapshot/revision data to audit or undo the change.
 
 Function parameter order is projected by python-introspect from the function
-signature for both clean and full code views. The OpenHCS formatter supplies
-its semantic equality rule and whether signature defaults should be omitted;
+signature for both clean and full code views. ArrayPipe's callable formatter
+supplies its semantic equality rule and whether signature defaults should be
+omitted;
 extra keywords retain their supplied order after the declared parameters.
 
 When a nested function ObjectState exists, formbridge projects its current
 values into the function pattern, including groups whose panes are not visible.
 Step-code application uses that same pattern-reconciliation path before
-refreshing the panes. A child state is retained when both its function authority
-and editable parameter surface are unchanged. Adding or removing an explicit
-keyword can change that surface; in that case the generic owner rebuilds the
-child at the same scope instead of applying values against a stale ObjectState
-schema. A step editor retains its existing saved baseline until its Save action;
-a complete pipeline apply keeps the pipeline's commit semantics. Generic
-numeric controls in pyqt-reactive likewise own locale-aware decimal presentation
+refreshing the panes. A child state can be retained when its function authority
+and editable parameter surface are unchanged and its reconstruction still
+preserves the declared kwargs. Adding or removing an explicit keyword can
+change that surface. A restored child may also carry an older flattened schema
+even when the callable surface matches. In either case the generic owner
+rebuilds the child at the same scope; failure to round-trip the replacement is
+an explicit error rather than a lossy state handoff.
+
+Step-code updates use the form's normal change dispatcher. The tabbed window
+schedules a tab refresh from form changes; state/resolved-change callbacks also
+refresh its dirty markers. Applying step code does not itself mark the saved
+baseline: Save writes pending tab edits, invokes the step's save operation, then
+marks the managed state saved. A complete pipeline apply instead calls the
+session's pipeline-document operation, which commits the active pipeline, step
+and function-state tree. Generic numeric controls in pyqt-reactive likewise own
+locale-aware decimal presentation
 without changing the stored numeric value or creating an OpenHCS-specific
 display formatter.
 

@@ -3,8 +3,10 @@ Component validation
 
 Component declarations describe semantic microscope dimensions such as well,
 site, channel, Z, and time point. Each is an ``Axis`` class declared by the
-active ``AxisFamily``; subsets such as the variable axes are family queries,
-and a step's absent grouping is the explicit ``Ungrouped`` declaration.
+active ``AxisFamily``; OpenHCS supplies ``Microscopy`` while ArrayPipe owns
+the family, name decoding and compiler validators. Subsets such as the variable
+axes are family queries, and a step's absent grouping is the explicit
+``Ungrouped`` declaration.
 
 Validation decodes external names through ``AxisFamily.named`` (and
 ``AxisFamily.grouping_named`` for grouping spellings) and rejects

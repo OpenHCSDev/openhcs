@@ -16,7 +16,10 @@ context and typed plan set for each selected axis value.
 Image stack axis
 ----------------
 
-Image callables receive 3D image data, including logical single-plane inputs.
+The runtime assembles source planes into an image stack, including for logical
+single-plane inputs. The effective processing contract and adapter determine
+whether the underlying algorithm receives individual planes, the full stack,
+or a nominal image payload.
 ``variable_components`` declares which semantic components vary along the stack
 axis. The axis might represent sites, channels, Z planes, or another declared
 component; it must not be called Z merely because it occupies array axis 0.
@@ -87,7 +90,7 @@ Example
 .. code-block:: python
 
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    processing = ProcessingConfig(

@@ -1,8 +1,10 @@
 Developer guide
 ===============
 
-This section describes the current extension boundaries. Start with the
-workflow guide, then follow the owner for the concept you are changing.
+This section describes the current extension boundaries. ArrayPipe owns the
+pipeline/application kernel; OpenHCS supplies microscopy specializations.
+Start with the workflow guide, then follow the owner for the concept you are
+changing.
 
 Architecture and extension workflows
 ------------------------------------

@@ -27,7 +27,7 @@ must not be copied into an OpenHCS registry.
 .. code-block:: python
 
    from arraypipe.memory.decorators import numpy
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def normalize(image):

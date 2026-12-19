@@ -1,16 +1,17 @@
 Data-type conversion configuration
 ==================================
 
-``DtypeConfig`` is the OpenHCS configuration projection of ArrayBridge's nominal
-``DtypeConversionConfig``. It controls how decorated callables convert their
-output data type.
+``DtypeConfig`` is ArrayPipe's configuration projection of ArrayBridge's nominal
+``DtypeConversionConfig``. It controls the dtype policy applied to a decorated
+callable's main output. For a tuple result, ArrayBridge converts the first
+(main) element and leaves auxiliary results unchanged.
 
 Modes
 -----
 
 ``NATIVE_OUTPUT``
-  Preserve the callable/framework's natural output dtype. This is the OpenHCS
-  pipeline default.
+  Preserve the callable/framework's natural output dtype. This is the ArrayPipe
+  pipeline default used by OpenHCS.
 
 ``PRESERVE_INPUT``
   Convert the result back to the input dtype using ArrayBridge's declared
@@ -26,8 +27,9 @@ Configuration
 
 .. code-block:: python
 
+   import openhcs  # Activate the microscopy application before its kernel config.
    from arraybridge.decorators import DtypeConversion
-   from arraypipe.config.pipeline_config import DtypeConfig
+   from arraypipe.config.dtype_config import DtypeConfig
 
    preserve = DtypeConfig(
        default_dtype_conversion=DtypeConversion.PRESERVE_INPUT,
@@ -41,7 +43,7 @@ Callable boundary
 -----------------
 
 ArrayBridge memory decorators expose a runtime-bound ``dtype_config`` parameter
-through the callable contract. OpenHCS resolves the inherited configuration and
+through the callable contract. ArrayPipe resolves the inherited configuration and
 the compiler plans any memory conversion. A function occurrence may supply an
 explicit ``dtype_config`` override; the compiler consumes it into that
 invocation's configuration binding before validating ordinary function kwargs.
@@ -51,8 +53,10 @@ Ownership
 ---------
 
 ArrayBridge owns conversion runners, dtype scaling, framework-specific transfer,
-and direct-call defaults. OpenHCS owns configuration inheritance and how the
-resolved value enters callable contracts and compiled execution.
+and direct-call defaults. Its default for a direct decorated call outside the
+pipeline is ``PRESERVE_INPUT``; that is distinct from the pipeline's
+``NATIVE_OUTPUT`` default. ArrayPipe integrates ObjectState configuration
+inheritance with callable contracts and compiled execution.
 
 See :doc:`function_library` and
 :doc:`../architecture/external_foundations`.

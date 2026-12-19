@@ -13,8 +13,9 @@ present release path.
 Version projection
 ------------------
 
-Set the intended PEP 440 version in ``openhcs/__init__.py``, then synchronize
-the install-surface projections:
+Install ``scripts/requirements.txt`` in the release-tool environment. Set the
+intended PEP 440 version in ``openhcs/__init__.py``, then synchronize the
+install-surface projections:
 
 .. code-block:: bash
 
@@ -24,21 +25,20 @@ the install-surface projections:
    python scripts/sync_mcp_release_metadata.py --check --expected-version "$RELEASE_VERSION"
 
 The script reads the literal assignment with Python's AST and updates structured
-JSON/TOML metadata. This dependency-free phase validates versions, package
-identity, declared extra names, and agreement across the three packaging
-surfaces. Do not edit the same version independently in the Codex plugin, MCPB
-manifest, or ``server.json``.
+JSON/TOML metadata. This phase needs ``packaging`` but does not import the
+OpenHCS runtime. It validates versions, package identity, declared extra names,
+and agreement across the three packaging surfaces. Do not edit the same version
+independently in the Codex plugin, MCPB manifest, or ``server.json``.
 
 Local validation
 ----------------
 
-Run focused protocol and metadata tests, then build the actual wheel:
+Validate the package-version metadata, then build the actual wheel:
 
 .. code-block:: bash
 
    python -m pip install -r scripts/requirements.txt
-   python -m pytest tests/unit/agent/test_mcp_server.py
-   python -m pytest tests/unit/test_cli.py tests/unit/test_sync_mcp_release_metadata.py
+   python scripts/sync_mcp_release_metadata.py --check
    python -m build
 
 Read the synchronized desktop extras, install them from the built wheel into a
@@ -47,13 +47,15 @@ disposable environment, and then run the full registry-derived metadata check:
 .. code-block:: bash
 
    DESKTOP_EXTRAS=$(python scripts/sync_mcp_release_metadata.py --print-desktop-extras)
+   WHEEL=$(python -c 'from pathlib import Path; wheels = list(Path("dist").glob("*.whl")); assert len(wheels) == 1, wheels; print(wheels[0].resolve())')
    pip install "${WHEEL}[${DESKTOP_EXTRAS}]"
    python scripts/sync_mcp_release_metadata.py --check --capability-requirements
 
 Run ``scripts/smoke_installed_mcp.py`` and ``scripts/smoke_installed_gui.py``
 from outside the checkout. The MCP smoke test asserts that:
 
-* ``openhcs.__file__`` belongs to the installed environment;
+* ``openhcs.__file__`` is outside the forbidden checkout's ``openhcs`` package
+  tree, and the MCP child's source agrees with that imported package;
 * every console script declared by the installed distribution exists and loads
   its callable entry point;
 * the combined client environment contains the PySide6 UI dependency;
@@ -62,7 +64,8 @@ from outside the checkout. The MCP smoke test asserts that:
 * every document in the packaged knowledge catalogue can be read;
 * every native Python example section is derived and readable from the installed
   package; and
-* no knowledge path resolves back into the source checkout.
+* the selected knowledge root is not the forbidden checkout root. This check
+  does not individually compare every document path with that checkout.
 
 The same smoke then starts a fresh full-surface stdio client. It checks that
 the installed benchmark extension declares and lists its measured-run
@@ -79,10 +82,11 @@ reference, and verifies that the ready endpoint's advertised log is readable
 and contains output. A packaged desktop MCP session then verifies health and
 version identity, discovers the live main and Datasets (``datasets``) windows,
 and invokes the declared dataset code action (``show_dataset_code``). The probe
-requires the resulting window
-to appear, then captures the main window and opened editor through the
-production MCP snapshot capability. It verifies each PNG's path, dimensions,
-byte size, and SHA-256 before closing the GUI, removing the bridge descriptor,
+requires the registered window count to increase and at least one new window
+identity to appear. It captures the main window and every new identity through
+the production MCP snapshot capability; it does not independently check each
+new window's class against a code-editor type. It verifies each PNG's path,
+dimensions, byte size, and SHA-256 before closing the GUI, removing the bridge descriptor,
 and terminating only its allocated execution endpoint. An existing desktop
 server cannot influence this resolved-package test.
 
@@ -136,15 +140,18 @@ recorded submodules, build every metadata-discovered first-party wheel, verify
 that their declared version ranges can coexist, and test those installed
 wheels outside the checkout. These jobs run even when a changed dependency has
 not been released yet, so the publication gate cannot suppress feedback about
-the code that is actually on ``main``. The Linux wheel-candidate job runs the
-Python 3.14 core and MCP suite from an installed wheel without the unavailable
-CellProfiler parity oracle. The Linux wheel-candidate job also runs the
-live GUI/MCP probe before its installed integration suite. A complementary
-desktop candidate matrix builds the same recursively recorded first-party
-wheels and runs that probe on Windows and both macOS architectures. Each job
-retains its typed JSON result, native Qt screenshots, and isolated GUI and
-execution-server logs for 14 days. The probe fails when the exact log advertised
-by its ready execution endpoint is absent or empty. It has no
+the code that is actually on ``main``. ``python-314-core-tests`` runs the Python
+3.14 core and MCP suite from installed candidate wheels without the unavailable
+CellProfiler parity oracle. Separately, ``wheel-integration-test`` runs the
+installed GUI/MCP probe before its installed integration suite. That Linux job
+uses Qt's offscreen platform and currently uploads coverage, not its GUI evidence
+directory.
+
+The ``desktop-candidate-canary`` matrix builds the same recursively recorded
+first-party wheels and runs the probe on Windows and both macOS architectures.
+That matrix retains its typed JSON result, Qt widget captures, and isolated GUI
+and execution-server logs for 14 days. The probe fails when the exact log
+advertised by its ready execution endpoint is absent or empty. It has no
 dependency on the PyPI readiness job, so every supported desktop release
 boundary proves the candidate before the first dependency is published.
 The native Windows and dual-architecture macOS installer matrix is independent
@@ -162,10 +169,15 @@ native GUI snapshots for each installed desktop acceptance pass, including a
 partial journal when a deadline or process failure interrupts the pass.
 
 Before publication begins, the tag workflow resolves one annotated tag to its
-exact commit and requires a successful Integration Tests run and a successful
-Documentation run for that commit. Every installer, package, recovery, and Registry job then
-checks out the resolved commit rather than the workflow-dispatch branch. The
-publish job repeats the installed-wheel smoke before upload and rejects a tag
+exact commit. By default its verifier requires successful Integration Tests and
+Documentation runs for that commit. The existing owner-override annotation in
+an annotated tag instead skips that readiness invocation and emits a workflow
+warning; it is not evidence that either workflow passed. Version/tag validation
+and later dependency, build and publication checks still run. The ordinary
+``scripts.release`` entry point does not create this override.
+
+Every installer, package, recovery, and Registry job checks out the resolved
+commit rather than the workflow-dispatch branch. The publish job repeats the installed-wheel smoke before upload and rejects a tag
 whose version differs from the package authority or generated release metadata.
 
 Pull requests do not run the Integration Tests matrix or the Documentation
@@ -197,10 +209,11 @@ evidence still runs.
 The maintained Qt GUI workflow suite consequently runs against the exact recorded
 pyqt-reactive source snapshot. Published-dependency and installed-wheel jobs
 remain the proof for the public package boundary. The Python quality gate
-retains every change since the most recent ancestor whose ``code-quality`` job
-succeeded. Its baseline is therefore independent of unrelated publication and
-platform jobs, while an unrelated follow-up commit still cannot bypass a failed
-correctness check.
+diffs against an ancestor whose ``code-quality`` job completed successfully.
+The resolver examines at most 100 recent workflow runs and 100 jobs per run;
+it fails if that bounded search finds no eligible ancestor. This baseline is
+independent of unrelated publication and platform job conclusions, while an
+unrelated follow-up commit cannot discard the selected cumulative changes.
 
 The independent Documentation workflow runs the context-aware ``actionlint``
 checker across every GitHub Actions definition. Its release binary and checksum
@@ -210,19 +223,21 @@ matrix. A repository-wide regression also keeps expression-bearing ``run``
 blocks below GitHub's hosted parser ceiling.
 
 The scheduled Published Release Canary installs the latest stable desktop
-package from PyPI on Linux, Windows, and macOS, then runs the same live GUI/MCP
-probe and retains the corresponding screenshots. It detects dependency drift
-that occurs after a release, while the release-candidate and publication gates
+package from PyPI on Linux, Windows, and macOS, then runs the same GUI/MCP
+probe and retains its Qt widget captures. Its Linux lane explicitly uses the
+offscreen platform; it does not demonstrate physical desktop-window interaction.
+It detects dependency drift that occurs after a release, while the release-candidate and publication gates
 prevent known drift from being published.
 
 The native installer lanes resolve the prepared first-party candidates from
 their metadata-discovered local wheelhouse while injecting an unreachable
 workstation pip configuration and unreachable pip and uv primary and extra
 index overrides. The Windows installation, reinstall, and staged-update paths
-and the macOS installation must complete without contacting that index,
-proving that release behaviour does not depend on a runner's package-index
-settings. The Windows lane also rejects serialized PowerShell progress records
-in the durable installer log. The installer profile projects one binary-wheel
+and the macOS installation must complete under that injected configuration;
+the log checks reject the injected index URL. This exercises those specific
+overrides, not every possible runner package-index setting, and is not a
+network-traffic measurement. The Windows lane also rejects serialized
+PowerShell progress records in the durable installer log. The installer profile projects one binary-wheel
 policy into initial installation and staged update. The dual-architecture
 macOS lanes therefore exercise the declared Intel compatibility lines through
 the same wheel-backed path used by the released desktop.
@@ -239,17 +254,21 @@ After the release-candidate matrix is green and the release commit is on
 
 The script proves that the checkout is clean, on ``main``, synchronized with its
 configured upstream, and contains clean recursive submodules at their recorded
-commits. It requires an unpublished package version, synchronized release
-metadata, a valid package build, and successful Integration Tests and
-Documentation runs for the exact commit. After confirmation, it pushes one
-annotated ``v<version>`` tag through the configured upstream remote. Do not
+commits. It requires a package version newer than the version reported by
+PyPI's project response, synchronized release metadata, a valid package build,
+and successful Integration Tests and Documentation runs for the exact commit.
+That version comparison is not an exact-version absence query; upload still
+fails if the target distribution version already exists. After confirmation,
+it pushes one annotated ``v<version>`` tag through the configured upstream remote. Do not
 create a second MCP-specific or installer-specific tag.
 
-That tag starts ``.github/workflows/publish.yml``. The workflow builds and
-validates the Windows and macOS installer assets first, then builds and smoke
-tests the OpenHCS wheel outside the checkout. After publishing the wheel and
-source distribution to PyPI, it creates one GitHub Release containing those
-Python artifacts plus the directly runnable
+That tag starts ``.github/workflows/publish.yml``. After commit verification,
+native installer and platform-wheel builds can run in parallel. The publication
+job waits for the installer, native-wheel and Windows-wheel-signing jobs,
+builds the source distribution, validates the collected wheels, and smoke-tests
+an installed Linux desktop wheel outside the checkout. After publishing the
+wheels and source distribution to PyPI, it creates one GitHub Release containing
+those Python artifacts plus the directly runnable
 ``OpenHCS-Windows-Installer.exe`` and the single-file
 ``OpenHCS-macOS-Installer.dmg``. The dependent MCP Registry job waits until the
 exact PyPI version is downloadable, validates the generated registry metadata,
@@ -363,9 +382,10 @@ dialog while pinless cards sign without that prompt. It does not document a
 safe unattended GitHub-hosted-runner login flow, so OpenHCS does not claim or
 configure one.
 
-The helper validates the exact certificate-store object, accessible private
-key, validity period, and code-signing EKU before signing the existing
-``OpenHCS-Windows-Installer.exe``. It uses SHA-256 with Certum's RFC 3161
+The helper checks the exact certificate-store object, ``HasPrivateKey``,
+validity period, and code-signing EKU before signing the existing
+``OpenHCS-Windows-Installer.exe``. Actual provider/key access is exercised by
+SignTool; that operation must succeed. It uses SHA-256 with Certum's RFC 3161
 timestamp service, runs SignTool with the default Authenticode policy, and then
 requires PowerShell's native signature object to report ``Valid``, the exact
 configured signer thumbprint, and a timestamp-authority certificate.

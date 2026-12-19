@@ -7,9 +7,12 @@ not artifact materialization, a special pipeline class, or a direct viewer call.
 
 1. Install ``openhcs[gui,napari]``, ``openhcs[gui,fiji]``, or
    ``openhcs[gui,viz]``.
-2. Open a step in the Pipeline Editor.
-3. Enable its viewer configuration and choose persistence, batching, well
-   filters, and display options.
+2. Open a step in the Pipeline Editor and choose **Code**.
+3. Set its typed ``napari_streaming_config`` or ``fiji_streaming_config``
+   declaration and apply the code. These per-viewer sections are hidden from
+   the generated configuration form. ``streaming_defaults`` supplies shared
+   enablement, partition filtering, lifetime, and transport settings; viewer
+   declarations supply their display-specific settings.
 4. Compile. OpenHCS validates source metadata, transport, and viewer
    requirements independently of artifact materialization.
 5. Run the compiled plate and inspect the detached viewer.
@@ -80,9 +83,10 @@ route-state defect, not evidence that the source axes changed.
 After the last batch is accepted, OpenHCS waits for the viewer to settle before
 capturing state or closing a non-persistent viewer. Napari reports incremental
 completed/total layer-update progress while yielding between routes on the Qt
-event loop. The settlement deadline measures time without forward progress, not
-the total time required for a large transfer. A route exception or a genuinely
-stalled update fails execution instead of being hidden behind a successful ZMQ
+event loop. The settlement deadline renews when progress counters advance or
+the viewer reports an active native work unit; it is not an absolute transfer
+time limit. A route failure, or a no-progress timeout without declared active
+work, fails execution instead of being hidden behind a successful ZMQ
 acknowledgment.
 
 A layer count or nonzero-pixel check verifies delivery, not scientific

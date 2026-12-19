@@ -2,10 +2,11 @@ Architecture and ownership
 ==========================
 
 These explanations build a maintainer's mental model of the current
-OpenHCS-owned architecture: where declarations live, how compilation lowers
-them, and which runtime boundary consumes each result. Generic behaviour
-provided by a first-party dependency is explained by that package; OpenHCS
-pages discuss only the integration boundary and cross-package invariants.
+OpenHCS composition: which microscopy declarations it owns, how ArrayPipe
+lowers them, and which runtime boundary consumes each result. ArrayPipe owns
+the generic pipeline, session, MCP and shared Qt workflows. Supporting packages
+own their reusable mechanisms; these pages explain the OpenHCS integration and
+cross-package invariants.
 
 For exact supported imports and call signatures, use :doc:`../api/index`.
 
@@ -143,8 +144,8 @@ URLs without presenting historical migration material as current authority.
 Architecture invariants
 -----------------------
 
-- Public pipeline declarations are ``PipelineConfig`` plus
-  ``list[FunctionStep]``.
+- Public pipeline declarations are ArrayPipe's ``PipelineConfig`` plus
+  ``list[FunctionStep]``; OpenHCS adds microscopy configuration and callables.
 - ObjectState resolves declaration configuration once before compiler stages
   consume it.
 - ``CompilationSession`` and typed ``CompiledStepPlan`` fields are compiler

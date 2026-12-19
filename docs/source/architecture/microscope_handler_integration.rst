@@ -1,8 +1,9 @@
 Microscope handler integration
 ==============================
 
-``DatasetSource`` is the nominal root for dataset/microscope-specific
-behaviour. Concrete sources self-register under their ``source_name`` through
+ArrayPipe's ``DatasetSource`` is the nominal root for dataset-specific
+behaviour. OpenHCS supplies the microscopy axis family and vendor/source
+leaves. Concrete sources self-register under their ``source_name`` through
 ``AutoRegisterMeta`` and are loaded by domain package discovery.
 ``DatasetSourceChoice.open`` (on ``AutoDetectedSource`` or a concrete
 ``DatasetSource`` subclass, or via ``DatasetSourceChoice.named``) selects an
@@ -47,8 +48,9 @@ and backend I/O.
 A source may use a decoder-owned metadata handler while discovering exact
 source planes. Once it persists the canonical virtual workspace, its active
 ``metadata_handler`` becomes the workspace metadata owner
-(``OpenHCSMetadataHandler``). Consumers therefore read one post-initialisation
-authority instead of conditionally combining raw store coordinates with
+(``WorkspaceMetadataHandler`` in ArrayPipe). Consumers therefore read one
+post-initialisation authority instead of conditionally combining raw store
+coordinates with
 projected workspace coordinates.
 
 ``MetadataHandler.component_value_set()`` returns one complete
@@ -59,12 +61,14 @@ axis. Viewer and serialized mappings receive string keys only at their explicit
 boundary.
 
 The persisted workspace records the source declaration that produced its
-backing references. When ``OpenHCSDatasetSource`` reopens the workspace, that
+backing references. When ArrayPipe's ``WorkspaceDatasetSource`` reopens it, that
 registered ``DatasetSource`` class re-registers its decoder backends together
 with the plate-specific virtual-workspace backend via
 ``register_workspace_backends``. Replay therefore follows the original
-declaration without reconstructing a configuration-dependent ingestion instance
-or requiring the original ``SourceBindingsConfig``.
+declaration without reconstructing a configuration-dependent ingestion
+instance. ``WorkspaceDatasetSource.create`` may also retain source bindings
+when explicitly supplied; reopening is not a promise that every later bound
+source query can discard them.
 
 Extension boundary
 ------------------

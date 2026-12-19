@@ -12,7 +12,7 @@ function in the OpenHCS function catalog.
 .. code-block:: python
 
    from arraypipe.memory.decorators import numpy
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def subtract_background(image, *, offset=100):

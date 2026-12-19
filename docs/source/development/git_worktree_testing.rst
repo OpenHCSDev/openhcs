@@ -52,6 +52,7 @@ order (see also :doc:`repository_setup`), then install OpenHCS:
    python -m pip install -e external/PolyStore
    python -m pip install -e external/formbridge
    python -m pip install -e external/pyqt-reactive
+   python -m pip install -e external/arraypipe
    python -m pip install -e ".[dev,gui]"
 
 Do not share an editable virtual environment between worktrees. The most recent
@@ -81,7 +82,7 @@ Run the smallest suite that exercises the change first:
 
 .. code-block:: console
 
-   OPENHCS_CPU_ONLY=true python -m pytest tests/unit/path/to/test_owner.py -q
+   OPENHCS_CPU_ONLY=true python -m pytest tests/invariants/test_registry_library_boundary.py -q
 
 When the change crosses compilation or execution boundaries, run a bounded
 integration configuration before widening the matrix:
@@ -112,7 +113,7 @@ commit and recursive submodule revisions beside each result:
 
    git rev-parse HEAD
    git submodule status --recursive
-   OPENHCS_CPU_ONLY=true python -m pytest tests/unit -q > feature-results.txt 2>&1
+   OPENHCS_CPU_ONLY=true python -m pytest tests/invariants -q > feature-results.txt 2>&1
 
 Repeat from the comparison worktree, then compare the result files with
 ``diff``. Tracked fixtures are checked out independently in each worktree.

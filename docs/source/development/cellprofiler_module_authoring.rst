@@ -52,12 +52,13 @@ pipeline.
 Executable modules
 ------------------
 
-Executable declarations inherit ``CellProfilerModuleArtifactContracts``.
+Executable declarations inherit ``CellProfilerModule``.
 ``SettingToKeywordBinding.input()`` and ``SettingToKeywordBinding.output()``
-declare setting-backed roles; module leaf hooks add only the specialization the
-module owns. For each parsed invocation, the mixin resolves dynamic names,
-relations, and active bindings into an ordinary ``CallableContract``. Artifact
-inputs may then be satisfied by source bindings, main flow, metadata, or prior
+declare setting-backed roles. The module's ``callable_contract()`` and artifact
+hooks resolve dynamic names, relations, and active bindings into an ordinary
+``CallableContract``. ``CellProfilerModuleCallableABI`` supplies the shared
+runtime binding and output-context hooks; it is not a second artifact contract.
+Artifact inputs may then be satisfied by source bindings, main flow, metadata, or prior
 runtime producers. Outputs declare semantic type and relationships independently
 of their runtime Python return position. Standard measurement outputs carry the
 module declaration as their feature-vocabulary owner so later modules select

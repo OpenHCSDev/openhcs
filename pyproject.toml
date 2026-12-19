@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel", "arraypipe>=0.50.5"]
 build-backend = "setuptools.build_meta"
 
 [tool.black]
@@ -110,7 +110,7 @@ dependencies = [
     "arraybridge>=0.5.2",
     "polystore>=0.6.15",
     "formbridge>=0.2.5",
-    "arraypipe[mcp,qt]>=0.50.2",
+    "arraypipe[mcp,qt]>=0.50.5",
     "pyqt-reactive>=0.10.7",
 ]
 
@@ -382,8 +382,8 @@ openhcs = [
 # - With GPU support: pip install "openhcs[gpu]"
 # - Full installation: pip install "openhcs[all]"
 #
-# Integrated development installation requires explicitly installing the eight
-# editable packages under external/ before `pip install -e ".[dev,gui]"`.
+# Integrated development installation requires explicitly installing the
+# editable owner packages under external/ before `pip install -e ".[dev,gui]"`.
 # setup.py does not replace the published dependency requirements automatically.
 # See docs/source/development/repository_setup.rst for the exact commands.
 

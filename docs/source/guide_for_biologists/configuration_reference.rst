@@ -27,7 +27,7 @@ There are three declaration scopes, followed by one resolution boundary:
    ObjectState resolution at compile time
               |
               v
-   immutable step snapshots and typed compiled plans
+   resolved step declarations and typed compiled plans
 
 .. openhcs-gallery:: ui-pipeline-configuration
 
@@ -37,8 +37,8 @@ inheritance. Compilation resolves the hierarchy once. Runtime workers consume
 the resolved snapshots and plans and never reinterpret the live forms.
 
 Scope precedence is only one axis. Config dataclass inheritance is the other:
-it determines which related policies share a default. The important well-filter
-relationship is:
+it determines which related policies share a default. The filter-provenance
+branches are:
 
 .. code-block:: text
 
@@ -48,6 +48,10 @@ relationship is:
              |-- StepMaterializationConfig
              `-- StreamingDefaults
                     `-- registered Napari/Fiji streaming config
+
+``StepMaterializationConfig`` also inherits ``PathPlanningConfig`` for path
+fields. Its explicit filter-provenance branch is ``StepPartitionFilterConfig``;
+the diagram above describes filter inheritance, not its complete MRO.
 
 The broad pipeline ``partition_filter_config`` is applied before per-well contexts
 compile, so it reduces image loading, memory use, and processing. Descendant
@@ -63,11 +67,15 @@ root is reflected from the config-bearing keyword-only parameters declared by
 ``AbstractStep`` rather than a copied list. Call the tool again with a returned
 ``path_prefix`` to retrieve that family's generated dotted nested paths, field
 help, enum and registry values, inheritance markers, declaring type, default
-origin, and nested-schema route without loading the entire config tree. In the
-UI, use ObjectState field help to see raw, resolved, inherited, dirty, and
-default state before editing. For an enum field, the same help reports the
-accepted declaration-derived input strings; a member name is used when its
-stored value is not itself a string.
+origin, and nested-schema route without returning the entire field tree in one
+response. For a live field in the running UI, call
+``openhcs_ui_describe_object_state_field`` with its dotted ``field_path``; supply
+``object_state_scope_id`` when that path is not unique. Its field summary
+separates raw/resolved value previews, inheritance/provenance, dirty state, and
+differences from the declared signature default. The structured help response
+also includes accepted declaration-derived enum input strings; a member name is
+used when its stored value is not itself a string. Ordinary parameter tooltips
+are a separate display of the parameter's generated documentation.
 
 Common groups
 -------------
@@ -104,9 +112,11 @@ Sources and execution shape
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``SequentialProcessingConfig``
-  Chooses plate components that are processed through the whole pipeline one
-  combination at a time to bound memory. It does not replace
-  ``variable_components`` or ``group_by``.
+  Chooses plate-component combinations processed in order within each partition.
+  Each combination gets a fresh execution context; its image caches and runtime
+  store are cleared before the next combination. Returned observations have a
+  separate retention policy, so this does not bound all retained result memory.
+  It does not replace ``variable_components`` or ``group_by``.
 
 ``PartitionFilterConfig`` and ``StepPartitionFilterConfig``
   Reusable include/exclude selection for pipeline operations and individual
@@ -129,8 +139,9 @@ Storage, paths, and persistence
 
 ``PathPlanningConfig``
   Output workspace/root placement, directory naming, and which processed wells
-  seed the automatic main-flow output plate. ``partition_filter=0`` keeps that
-  automatic output runtime-only. It does not disable explicitly requested step
+  seed the automatic main-flow output plate. In the default include mode,
+  ``partition_filter=0`` keeps that automatic output runtime-only; in exclude
+  mode, zero excludes nothing. It does not disable explicitly requested step
   checkpoints or named-artifact materialization. Compiled plan inspection
   reports ``main_flow_axis_persistence_enabled`` for each step so this effective
   scope is visible before execution rather than inferred from the output plate.
@@ -168,6 +179,14 @@ Viewers
   scopes and override ``enabled=True`` only on that step's selected viewer
   config, optionally with a bounded ``partition_filter`` and ``persistent=True``;
   then compile again.
+
+Viewer-specific fields remain part of the typed configuration even when the
+configuration form hides them. ``StreamingConfig`` declares those sections
+hidden; the shared ``StreamingDefaults`` section remains a separate policy.
+For a per-step viewer override, use the Step Editor's **Code** button to edit the
+step's typed configuration, apply the document, and compile again. Hidden fields
+still inherit and resolve through ObjectState; absence from the form does not
+disable them.
 
 .. openhcs-gallery:: ui-step-settings-editor
 

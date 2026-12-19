@@ -3,7 +3,8 @@ Your first plate workflow
 
 In this tutorial you will generate a bounded synthetic microscopy plate, use
 the pipeline supplied with it, compile the analysis, and inspect the completed
-result. You do not need your own data or Python code.
+result. You do not need your own data or a separately written Python pipeline;
+you will enable one viewer setting in the editor's generated code.
 
 Before you begin
 ----------------
@@ -49,7 +50,22 @@ Inspect the supplied pipeline
 Read the Pipeline Editor from top to bottom. The workflow normalises the source
 images, combines channels, projects Z planes, computes tile positions,
 assembles the sites, and counts cells. Select any step to see its declared
-function and configuration, but do not change values during this tutorial.
+function and configuration. Leave the processing values unchanged.
+
+Enable the final viewer
+-----------------------
+
+A fresh configuration leaves viewer streaming disabled. The supplied final step
+selects Napari display handling but does not explicitly enable streaming.
+
+1. Open the final **Cell Counting** step and select **Code**.
+2. In its existing ``napari_streaming_config`` declaration, add ``enabled=True``.
+   Leave the other settings unchanged.
+3. Apply the code document.
+
+Viewer-specific sections are hidden from the generated form, so use this code
+route rather than looking for a Napari checkbox. This changes display
+configuration, not the cell-counting algorithm or its parameters.
 
 Compile the workflow
 --------------------

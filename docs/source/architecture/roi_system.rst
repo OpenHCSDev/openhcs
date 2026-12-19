@@ -7,10 +7,15 @@ single viewer or file format owns all three.
 Ownership
 ---------
 
-OpenHCS
+ArrayPipe
   Owns object-label and spatial-graph artifact declarations, compiled
-  materialization plans, source-plane and object-subject identity, automatic
-  semantic-to-ROI projection, and the Napari/Fiji adapters.
+  materialization plans, source-plane and object-subject identity, and the
+  generic materialization strategy boundary.
+
+OpenHCS
+  Owns microscopy ROI materialization options and writers, the registered
+  automatic object-label ROI/TIFF projections, spatial-graph ROI/SWC
+  projections, and the Napari/Fiji application adapters.
 
 `PolyStore <https://github.com/OpenHCSDev/PolyStore>`_
   Owns reusable ROI value types, ImageJ ROI archive parsing/writing, feature
@@ -38,9 +43,10 @@ type, producer, execution scope, source relations, materialization options, and
 object-subject relations. Runtime materialization gives the registered writer
 that complete plan.
 
-Object-label artifacts use their nominal materialization strategy to project
-label members into ROI shapes. Spatial graphs have two independent registered
-projections:
+OpenHCS registers the object-label materialization strategy with ArrayPipe's
+nominal ``AutomaticArtifactOutputMaterializationStrategy`` family. It retains
+ROI and label-TIFF representations, using the ROI writer to project label
+members into shapes. Spatial graphs have two independent registered projections:
 
 Projected materialization keeps semantic source identity separate from
 filename identity. A semantic identity may intentionally omit an axis that was

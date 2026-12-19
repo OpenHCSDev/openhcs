@@ -1,7 +1,9 @@
 ZMQ execution transition
 ========================
 
-ZMQRuntime owns generic transport; OpenHCS owns its compiled-execution adapter.
+ZMQRuntime owns generic transport; ArrayPipe owns the compiled-execution
+adapter and session lifecycle. ``openhcs.application.OpenHCS`` supplies the
+microscopy application's endpoint identity, launcher and runtime imports.
 The generic ``EndpointApplication`` declaration owns exact expected-versus-
 observed compatibility, and the connection retains the readiness
 ``PongResponse`` carrying the observed identity. OpenHCS supplies one versioned
@@ -44,14 +46,17 @@ other control requests. Startup activity may refresh the endpoint inactivity
 deadline, but it cannot extend the caller's total submit budget. OpenHCS reports
 separately whether preparation expired before the execute request or the
 request was sent without a reply, so callers do not invent an execution
-identifier or retry an unknown outcome blindly.
+identifier or retry an unknown outcome blindly. Synchronous request serialization
+is checked against the deadline after it returns; the deadline does not preempt
+that Python work.
 
 Headless MCP and desktop workflows share one ``Session``
-(``openhcs.authoring.session``) rather than maintaining a separate headless job
-store. ``Session`` owns one ``ZMQClientService`` for the active connection and
-records each accepted ordinary run as a ``SubmittedExecution`` carrying the
+(``arraypipe.session.session``), specialized by ``OpenHCSSession``, rather than
+maintaining a separate headless job store. ``Session`` owns one
+``ZMQClientService`` for the active connection and records each accepted
+ordinary run as a ``SubmittedExecution`` carrying the
 dataset scope, prepared ``ZMQExecutionRequestBuilder``, and accepting endpoint
-``PongResponse``. ``ExecutionSubmission.follow()`` polls that client through
+``PongResponse``. ``Session.follow()`` polls that client through
 ZMQRuntime's ``ExecutionStatusPoller`` until a terminal status arrives and
 records a ``FinishedExecution`` pairing the submitted request, accepting
 endpoint handshake, and server ``ExecutionRecord`` (including results and timing
@@ -63,8 +68,11 @@ before sending any compile or execution request. Benchmark callers use that same
 admission method; they do not maintain a separate version rule.
 
 Targeted single-execution cancellation remains on
-``ZMQExecutionClient.cancel_execution()``, which returns the server's applied
-flag with the observed status without treating a client timeout alone as
+``ZMQExecutionClient.cancel_execution()``, which returns the bounded control
+response. An ``OK`` response reports that the lifecycle cancellation transition
+was applied; already-terminal and unknown executions return errors. The response
+does not carry a separate applied flag or execution-status snapshot. Poll status
+when that observation is needed; a client timeout alone does not prove
 successful cancellation. Session-level batch stopping uses the ``StopExecution``
 operation through ``ExecutionControl.shut_down_execution_server()`` and
 ZMQRuntime's ``EndpointShutdownService`` (escalating to a force kill on a second
@@ -97,7 +105,8 @@ present, independently of an optional ``selected_pipeline_path``. The pycodified
 pipeline source remains the pipeline authority, and ``AgentPathDatasetAccess``
 enforces the agent path policy on dataset roots and outputs before submission.
 
-The execution server owns one ``FunctionCatalogPreparation``. On a cold cache,
+The execution server owns one ``FunctionCatalogPreparation`` from
+``arraypipe.runtime.zmq.function_catalog_server``. On a cold cache,
 ``RegistryService`` launches the launcher's dedicated
 ``--prepare-capabilities`` mode as an isolated child so behaviour probing runs
 on that interpreter's main thread without recursively constructing another
@@ -117,26 +126,28 @@ path declaration owns both the server log and its startup journal. A successful
 readiness handshake removes the journal; a failed startup retains it beside the
 log so the last reported phase remains available for diagnosis.
 
-``RegistryService`` admits an optional backend only after that backend's own
-registry declaration proves its runtime warm-up and complete module inventory.
-The admitted inventory remains fixed for the interpreter lifetime and is reused
-on both sides of persistent-cache preparation. A partially installed optional
-runtime therefore stays absent instead of reappearing after a failed import and
-invalidating an otherwise usable catalogue.
+``RegistryService`` asks each registry's ``is_available_for_catalog()`` before
+admission. The base check requires library availability and loading the declared
+module inventory; it is not a universal device warm-up guarantee. Runtime
+behaviour probing belongs to catalogue preparation. The admitted inventory is
+cached and reused on both sides of persistent-cache preparation until the
+service is explicitly cleared. Within that cached
+inventory, a partially installed optional runtime stays absent instead of being
+re-admitted by a later discovery read after its failed import.
 
 For native callables, local nominal declarations own any catalogue-module
 projection. Only declarations on that module's public surface enter the
 browsable catalogue; an explicitly transported private decorated callable can
 still be reconstructed from its own contract. Cache identity includes the
-current source revision and framework admission context. Distinct admission
+declared source mtimes and framework admission context. Distinct admission
 contexts, such as CPU-only and GPU-capable sessions, own distinct persistent
 cache documents and therefore cannot replace one another during concurrent
 preparation. A failed projection publishes no partial catalogue, and PolyStore's
 atomic JSON writer replaces one cache as a complete document. A reader that
 encounters an older or invalid document leaves the path intact while fresh
-preparation publishes its replacement. Clearing the service removes every
-derived lookup view. The transport service therefore consumes one
-declaration-derived catalogue instead of synchronizing a second function
+preparation publishes its replacement. Clearing the service releases the
+prepared catalogue, metadata, registry inventory, and resolved callable views.
+The transport service therefore consumes one declaration-derived catalogue instead of synchronizing a second function
 registry.
 
 Catalogue control messages preserve the endpoint's complete membership revision

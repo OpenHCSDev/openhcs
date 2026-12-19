@@ -4,28 +4,28 @@ Progress and Debugger Runtime Projection System
 Scope
 -----
 
-This page documents the OpenHCS implementation path only.
+This page documents the pipeline progress path used by OpenHCS.
 
-The generic progress registry and projection mechanisms live in
-``zmqruntime.progress`` and are documented in the ``zmqruntime`` docs. OpenHCS
-owns the microscopy-pipeline event vocabulary, execution-tree semantics, and
-retained debugger state layered over those mechanisms.
+The generic progress registry and transport mechanisms live in
+``zmqruntime.progress``. ArrayPipe owns the pipeline event vocabulary,
+execution-tree semantics, session projection, and retained debugger state.
+OpenHCS supplies microscopy subject and axis declarations over those owners.
 
 OpenHCS Implementation Path
 ---------------------------
 
-OpenHCS-specific modules:
+Pipeline-kernel modules:
 
 - ``arraypipe.progress.types`` owns the registered stream (``ProgressStream``),
   phase (``ProgressPhase``), and status (``ProgressStatus``) semantics carried by
   ``ProgressEvent``.
-- ``arraypipe.progress.registry`` owns OpenHCS semantic keying over the generic
+- ``arraypipe.progress.registry`` owns pipeline semantic keying over the generic
   registry.
 - ``arraypipe.progress.projection``, ``arraypipe.progress.debug_projection``,
-  and ``arraypipe.progress.runtime_tree`` own the OpenHCS execution, debugger,
+  and ``arraypipe.progress.runtime_tree`` own execution, debugger,
   and tree projections.
 - ``arraypipe.progress`` emits worker events through the configured progress
-  queue. ``openhcs.runtime.zmq.zmq_progress`` constructs execution-server events and
+  queue. ``arraypipe.runtime.zmq.zmq_progress`` constructs execution-server events and
   owns the compiler queue adapter.
 
 Consumption path:
@@ -36,9 +36,9 @@ Consumption path:
 4. Reconcile typed server-heartbeat running/queued entries by execution and
    subject identity in ``ExecutionRuntimeProjection``.
 5. Build runtime and execution-tree projections for status derivation.
-6. Coalesce registry mutations in ``ExecutionProgress`` and rebuild the
-   projection on the session's main thread (the GUI application thread in
-   desktop mode).
+6. Coalesce registry mutations in ``Session`` and rebuild the projection through
+   ``Session.rebuild_runtime_projection()`` on its main thread (the GUI
+   application thread in desktop mode).
 7. Render the same projection in Plate Manager and ZMQ server browser services.
 
 OpenHCS Invariants
@@ -78,16 +78,18 @@ retained state to status text:
 - ``DebugExecutionPolicy`` installs the selected event sink and controls bounded
   execution, replay, axis selection, and the debugger-specific execution shape.
 
-These are nominal authorities in ``arraypipe.debug.debug_runtime``. Consumers query their
-registries and typed values; they do not maintain command lists, event tables, or
-parallel debugger state machines.
+These authorities live in ``arraypipe.debug``: commands and boundaries in
+``debug_runtime``, cursor identity in ``debug_types``, snapshot and artifact
+records in ``debug_artifacts``, and execution policy in
+``debug_execution_policies``. Consumers query those typed owners; they do not
+maintain command lists, event tables, or parallel debugger state machines.
 
 Debugger projection path
 ------------------------
 
 ``ProgressDebugEventSink`` encodes a ``DebugProgressContext`` in an ordinary
-``ProgressEvent``. ``RuntimeProjectionBuilder`` then builds the normal execution
-projection and the debugger projection from the same immutable event snapshot.
+``ProgressEvent``. ``Session.build()`` then builds the normal execution
+projection and the debugger projection from the same retained event snapshot.
 ``DebugRuntimeProjectionBuilder`` filters events by debug session, resolves their
 snapshots, and derives current, last, and timeline frames while retaining the
 normal execution projection beside them.
@@ -118,7 +120,7 @@ Other typed-progress consumers
 ------------------------------
 
 The headless session registers progress exactly as the GUI does: one
-``ExecutionProgress`` owner per session rebuilds the runtime projection and
+``Session`` progress lifecycle rebuilds the runtime projection and
 publishes it as session events. ``openhcs_session_events`` returns those events
 past a sequence number, blocking until one arrives, and
 ``openhcs_session_datasets`` reads each dataset's runtime state, so a caller can

@@ -12,8 +12,8 @@ Inspect the owning declaration:
 
 - ``FunctionStep`` and its nested configuration;
 - the invocation's ``CallableContract``;
-- for CellProfiler lowering, its ``CellProfilerModuleArtifactContracts`` mixin,
-  active ``SettingToKeywordBinding`` declarations, and module leaf hooks;
+- for CellProfiler lowering, ``CellProfilerModule.callable_contract()``, active
+  ``SettingToKeywordBinding`` declarations, and the module's artifact hooks;
 - source bindings and source-universe declarations;
 - artifact specifications and runtime-bound parameters.
 

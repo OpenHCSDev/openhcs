@@ -1,7 +1,8 @@
 Building intuition
 ==================
 
-Think of OpenHCS as a declaration compiler, not a loop over image files.
+Think of OpenHCS as a microscopy application over ArrayPipe's declaration
+compiler, not a loop over image files.
 
 Sources are named inputs
 ------------------------
@@ -29,10 +30,11 @@ Ask these questions separately:
 
 1. What does the stack axis represent? Declare it with
    ``variable_components``.
-2. Should assembled arrays be partitioned for dictionary routing? Declare it
-   with ``group_by``.
+2. How should assembled arrays be grouped? Declare it with ``group_by``.
+   A dictionary chooses patterns per group; a non-dictionary pattern is reused.
 3. Does the algorithm depend on each plane independently or on the complete
-   stack? The callable's ``ProcessingContract`` answers that.
+   stack? Read the complete callable contract and invocation environment,
+   including its ``ProcessingContract``.
 
 Outputs are artifacts
 ---------------------
@@ -55,13 +57,17 @@ selection.
 Choose the owning layer
 -----------------------
 
-- source/file semantics: source declarations or microscope integration
+- pipeline declarations, source/artifact plans, and execution: ArrayPipe
+- microscopy source/file semantics: OpenHCS source declarations or microscope
+  integration
 - callable behavior: callable contract or owning module declaration
 - storage mechanism: PolyStore
 - array conversion, framework-local device mechanics, and generic callable
   memory metadata: ArrayBridge
-- UI form behavior: pyqt-reactive
-- OpenHCS workflow behavior: OpenHCS application service
+- toolkit-neutral form behavior: formbridge
+- Qt form behavior: pyqt-reactive
+- shared workflow behavior: ArrayPipe
+- microscopy-specific workflow behavior: OpenHCS application specialization
 
 Keeping behavior on its owner prevents the compiler and UI from accumulating
 parallel name tables and fallback rules.

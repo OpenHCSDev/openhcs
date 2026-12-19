@@ -156,12 +156,20 @@ is never an action-selection token.
 Filesystem access
 -----------------
 
-The MCP server accepts local paths only beneath explicitly configured roots:
+The MCP server checks local paths against its active readable and writable
+roots. Configure those roots explicitly for experiment data and outputs:
 
 .. code-block:: text
 
    OPENHCS_AGENT_READ_ROOTS=/path/to/plates
    OPENHCS_AGENT_WRITE_ROOTS=/path/to/openhcs-outputs
+
+When an override is unset or empty, the bounded defaults allow reading package,
+temporary, and application-data locations, and writing temporary files and the
+application's ``mcp_outputs`` directory. A source checkout also admits its
+repository for reads and its ``mcp_outputs`` subdirectory for writes. Each
+environment variable replaces that side's defaults rather than appending to
+them.
 
 Use the platform path separator when granting multiple roots: ``:`` on Unix
 and ``;`` on Windows. Grant the smallest useful directories. A client
@@ -169,6 +177,10 @@ installation must not assume access to the home directory or an entire drive.
 Rejected paths report the effective readable or writable roots used by the
 running server, so an agent can choose a permitted destination without
 inspecting OpenHCS source or guessing an unavailable environment variable.
+
+These are application-level checks on service paths, not an operating-system
+sandbox for executed Python. Authorize only trusted pipeline and custom-function
+source; declaration validation does not isolate its side effects.
 
 Inspect benchmark cases and runs
 --------------------------------
@@ -245,10 +257,12 @@ ordinary execution runtime and retains the measured receipt;
 ``--execution-plate`` can identify a prepared input while preserving the
 original plate identity. For large pipelines,
 ``--observation-scope outcomes`` retains per-axis status, output roots, and
-server environment without transferring runtime array values to the parent.
-The default ``values`` scope retains the full runtime observation needed for
-value-equivalence checks. ``openhcs_run_datasets`` exposes the same typed
-scope when an observation export path is requested.
+server environment without embedding runtime array values in that export. It
+does not request full worker-record retention, but records needed by compiled
+dataset-scoped execution still return to the parent. The default ``values``
+scope retains the full runtime observation needed for value-equivalence checks.
+``openhcs_run_datasets`` exposes the same typed scope when an observation export
+path is requested.
 
 Codex
 -----
@@ -284,9 +298,8 @@ Claude Desktop
 
 Claude Desktop releases use the signed ``.mcpb`` artifact generated from
 ``packaging/mcpb/openhcs``. Its installation form asks separately for a readable
-microscopy-data directory and writable output directory. Those choices become
-the MCP path policy; the extension does not receive unrestricted filesystem
-access.
+microscopy-data directory and writable output directory. Those choices configure
+the service path policy described above; executed Python still requires trust.
 
 The native OpenHCS installer can also register its already-installed stable
 launcher directly when Claude Desktop is detected, avoiding a second OpenHCS

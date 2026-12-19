@@ -7,7 +7,8 @@ path to rediscover content already recorded by the runtime.
 
 ``AnalysisConsolidationConfig`` and ``PlateMetadataConfig`` are microscopy
 configuration sections bound at compile time into ``AnalysisConsolidationHook``,
-a registered ``PostExecuteHook``. During execution,
+an OpenHCS leaf of ArrayPipe's registered ``PostExecuteHook`` family. During
+execution,
 ``AnalysisConsolidationHook.observe_saved_outputs`` projects the exact CSV
 content directly from each writer's already-saved persistent ``Output``
 instances without re-rendering artifacts, while ``observe_reused_outputs`` reads
@@ -19,19 +20,23 @@ directory retains its compiled persistent destination. Consolidation therefore
 neither scans a results directory nor treats a virtual backend address as a host
 file.
 
-Because ``observe_saved_outputs`` filters saved paths with
-``analysis_file_path_is_included`` before reading ``Output.require_text_content()``,
-non-table writers such as ROI writers are neither re-run nor queried for text
-content during consolidation.
+Saved content is a lazy iterator of ``Output.require_text_content()`` values.
+``TerminalMaterializationSpec`` returns no export entries without consuming that
+iterator. When consolidation is enabled, an explicit ``MaterializationSpec``
+consumes it, so its text request occurs before the downstream
+``analysis_file_path_is_included`` filter.
+That filename filter alone does not prove arbitrary non-text exports safe;
+``Output`` rejects content that is not declared as text. No writer is re-run.
 
 The generic consolidation layer reads ``AnalysisTableSource`` values and writes
 through an ``AnalysisSummaryWriter`` ABC. Local desktop consolidation uses a
 filesystem writer. Compiled execution uses a FileManager writer bound to the
 exact persistent backend and obtains save context through that backend's
 ``DataSink`` declaration. Per-result summaries use their owning step's storage
-context, including step-specific output subdirectories. The global table is
-merged in memory and written beneath the compiled output plate root using the
-shared main-flow storage context. It does not write into the input plate.
+context, including step-specific output subdirectories. When more than one
+result group produces a summary, their global table is merged in memory and
+written beneath the compiled output plate root using the shared main-flow
+storage context.
 
 Ownership
 ---------
@@ -44,10 +49,14 @@ Ownership
 - the consolidation layer owns well extraction, exclusions, merging, summary
   rendering, and summary filenames.
 
-Consolidation never infers missing artifacts from step names and does not mutate
-compiled plans. A source or destination failure is reported as a plate execution
-failure rather than logged and discarded. Manual desktop consolidation uses the
-same analysis functions on an explicitly selected results directory.
+Compiled consolidation never infers missing artifacts from step names and does
+not mutate compiled plans. A source or destination failure is reported as a plate
+execution failure rather than logged and discarded.
+
+The desktop plate viewer's **Consolidate Results** action uses the same summary
+functions with a filesystem writer. It discovers matching files in the selected
+plate's metadata-declared results directories. Its global-summary path is rooted
+at that selected plate, unlike the compiled hook's output-root binding.
 
 See :doc:`artifact_contract_system` and
 :doc:`../user_guide/analysis_consolidation`.

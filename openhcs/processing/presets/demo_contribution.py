@@ -22,6 +22,7 @@ from arraypipe.dataset_sources.source_selectors import ComponentSelector, Source
 from arraypipe.array_steps.function_step import FunctionStep
 from arraypipe.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import StreamProducerIdentity, StreamProducerOrigin
+from objectstate import LazyDataclassFactory
 
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
@@ -95,9 +96,9 @@ class PresetPipelineInputs:
         )
         return PipelineConfig(
             dataset_source=dataset_source,
-            partition_filter_config=PartitionFilterConfig(
-                partition_filter=partition_filter,
-            ),
+            partition_filter_config=LazyDataclassFactory.make_lazy_simple(
+                PartitionFilterConfig
+            )(partition_filter=partition_filter),
             path_planning_config=LazyPathPlanningConfig(
                 partition_filter=0,
                 global_output_folder=self.output_root.expanduser().resolve(),

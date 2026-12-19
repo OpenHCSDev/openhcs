@@ -1,8 +1,9 @@
 Compiling and running datasets
 ==============================
 
-The session (:doc:`plate_manager_services`) compiles and runs datasets for every
-client the same way.
+ArrayPipe's ``Session`` compiles and runs datasets through one shared workflow.
+OpenHCS's desktop composes that session with microscopy declarations and its
+Plate Manager (:doc:`plate_manager_services`).
 
 Compile-only flow
 -----------------
@@ -33,9 +34,11 @@ Run flow
 Lifecycle
 ---------
 
-``ExecutionProgress`` owns the session's one registry-mutation listener.
-Progress messages only mark the projection dirty; the session's main thread
-rebuilds it at most once per progress interval and publishes it. The session
+``Session._start_progress`` subscribes the session's registry-mutation listener.
+Registered progress events mark the projection dirty. The progress thread posts
+a tick to the declared main-thread dispatcher, which rebuilds and publishes the
+projection. Live measurements and artifact notifications also have their own
+session events; progress is not limited to dirty marking. The session
 owns its execution client for its lifetime; configuration changes, explicit
 server shutdown, failures and ``Session.close`` own disconnection. In the GUI
 the server browser's endpoint snapshot is bound to the session as its endpoint

@@ -21,8 +21,8 @@ Compiler authorities
 
 ``CompilationSession`` owns cross-step compile state. One
 ``CompiledStepPlan`` per step and execution axis owns the resolved typed fields.
-Compiler stages query declaration authorities and registry strategies; they do
-not match backend names or maintain mirrored feature lists.
+Compiler stages query declaration authorities and registry strategies to populate
+these plans.
 
 The main responsibilities are:
 
@@ -36,10 +36,13 @@ The main responsibilities are:
 Execution boundary
 ------------------
 
-The runtime bundle contains worker-safe steps, frozen processing contexts, and
-environment decisions. Runtime code may validate required typed fields, but it
-must not repeat compiler inference. The GUI and ZMQ execution service both use
-this compile-before-execute boundary.
+The bundle retains rich in-process compiled contexts separately from its
+pickle-safe transport snapshots, worker assignments, and environment decisions.
+Its frozen dataclass does not deep-freeze runtime services or author
+configuration objects; replacing a runtime plan does not update an existing
+transport snapshot. Runtime code consumes the compiled plans rather than
+repeating compiler inference. The GUI and ZMQ execution service both use this
+compile-before-execute boundary.
 
 Debugging
 ---------

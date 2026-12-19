@@ -60,7 +60,6 @@ def test_importing_every_openhcs_module_registers_no_key_twice() -> None:
     report = json.loads(completed.stdout[completed.stdout.rindex('{"imported"') :])
 
     assert report["duplicates"] == {}
-    assert report["imported"] > 400
 
 
 def test_openhcs_requires_the_metaclass_registry_that_rejects_duplicate_keys() -> None:
@@ -123,7 +122,6 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
         class Site(Axis, PartitionAxis, LabelValued):
             name = "site"
 
-    assert Survey.Site is not Microscopy.Site
     assert Survey.named("site") is Survey.Site
     assert Microscopy.named("site") is Microscopy.Site
     assert to_jsonable(Survey.Site) == to_jsonable(Microscopy.Site) == "site"

@@ -1,17 +1,17 @@
 Viewer streaming
 ================
 
-OpenHCS declares viewer streaming on a step independently of artifact
-materialization. Compilation lowers enabled streaming configuration into typed
-transport and viewer plans. PolyStore owns the
-streaming backend primitives, while ZMQRuntime owns generic process, socket,
-acknowledgment, and viewer-lifecycle machinery.
+Viewer streaming is declared on a step independently of artifact
+materialization. ArrayPipe owns the shared ``StreamingDefaults`` and
+``StreamingConfig`` declarations and compiles enabled configurations into typed
+transport and viewer plans. PolyStore owns streaming backend primitives, while
+ZMQRuntime owns generic process, socket, acknowledgment, and viewer-lifecycle
+machinery.
 
-OpenHCS keeps only application semantics: supported viewer identities, step
-configuration, metadata projection, display policy, and Napari/Fiji adapters.
-Those declarations are rooted in ``StreamingConfig`` and the registered
-streaming configuration types; generic code should iterate that registry rather
-than maintain a viewer-name table.
+OpenHCS registers its Napari/Fiji viewer families and owns their microscopy
+display settings, payload projection, and viewer adapters. Generic code queries
+the registered streaming configuration types rather than maintaining a
+viewer-name table.
 
 For task instructions, including how to restrict a diagnostic run to one step
 and a bounded set of wells, use :doc:`../user_guide/real_time_visualization`.
@@ -60,8 +60,9 @@ surface, so ROI inspection and cropping do not require a second plugin install
 or a separately published ROI-manager distribution.
 
 OpenHCS streams ROI artifacts through the registered ``SHAPES`` display
-boundary as native N-dimensional Napari Shapes layers. Each member retains its
-stable ``label`` feature and scalarized source metadata. Consequently the same
+boundary as native N-dimensional Napari Shapes layers. Each member carries a
+``label`` feature and scalarized source metadata. Declared labels are preserved;
+unlabeled shapes receive viewer fallback labels. Consequently the same
 layer can be selected, edited with Napari's Shapes controls, inspected as ROI
 geometry, or supplied to the crop plugin without a callable-specific viewer
 adapter. OpenHCS's first-party ROI Manager reads those Shapes features directly
@@ -131,13 +132,17 @@ analysis. ``SWCOptions`` writes a directed acyclic morphology forest as standard
 SWC. ``SpatialGraphROIOptions`` writes a 2-D ``.graph.roi.zip`` projection whose
 polyline members retain graph/node identities and branch features. Viewer
 capability routing selects that ROI projection for Napari automatically, where
-it appears as a native path Shapes layer. Select that layer to see branch
-distance, Euclidean distance, tortuosity, distance from the soma, branch type,
-and neuron identity in the ROI table. Selecting a row selects the exact
-rendered branch. When the graph output declares an object-member subject,
-selection expands to every branch owned by that object and to the one linked
-aggregate-measurement row. The branch rows remain separate and retain their
-edge metrics; OpenHCS does not fabricate one disconnected polygon to represent
+it appears as a native path Shapes layer. Its ROI table retains the scalar branch
+features supplied by the producing callable. Neurite callables can supply
+branch distance, Euclidean distance, tortuosity, distance from the soma, branch
+type, and neuron identity; those columns are not required or created by the
+generic graph projection. Selecting a row selects the exact rendered branch.
+When the graph output declares an object-member subject, selection follows
+those links across the supplied result layers. Only members with displayed
+geometry on the current slice enter native selection; aggregate-measurement
+rows participate when a linked result layer supplies them. The branch rows
+remain separate and retain their edge metrics; OpenHCS does not fabricate one
+disconnected polygon to represent
 the neuron. Framework linkage keys live in native layer metadata rather than
 cluttering the biological result table.
 

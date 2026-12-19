@@ -2,8 +2,11 @@ CellProfiler interoperability
 =============================
 
 CellProfiler interoperability is a pure translation into the same public
-declarations used by native OpenHCS pipelines. It does not introduce a second
-runtime, generated pipeline class, source-schema layer, or semantic sidecar.
+ArrayPipe declarations used by native OpenHCS pipelines. OpenHCS owns the
+CellProfiler parser, settings, module declarations and backend adapters;
+ArrayPipe owns ordinary compilation and execution. Translation does not
+introduce a second runtime, generated pipeline class, source-schema layer, or
+semantic sidecar.
 
 Acknowledgment and citation
 ---------------------------
@@ -35,10 +38,12 @@ module, setting, source-module, corpus, and processing-contract coverage from
 that registry and selected ``.cppipe`` files. It contains no execution
 observations or result-equivalence records.
 
-Official30 recipes provide broad end-to-end import, execution, and parity
-evidence through separate benchmark observations. An agent must not turn that
-corpus into the stronger claim that every historical CellProfiler version,
-plugin module, and setting combination has been tested. For an unfamiliar
+Official30 recipes define end-to-end import, execution, and parity acceptance
+routes. A recorded invocation and its benchmark observations, rather than the
+recipe or test definition alone, establish whether a particular run passed.
+An agent must not turn that corpus into the stronger claim that every
+historical CellProfiler version, plugin module, and setting combination has been
+tested. For an unfamiliar
 pipeline, import and compile the actual ``.cppipe`` and treat an explicit
 module/setting error as the compatibility boundary.
 
@@ -201,17 +206,17 @@ artifact inputs are then satisfied through the normal source planner.
 Artifacts and exports
 ---------------------
 
-Each executable module inherits ``CellProfilerModuleArtifactContracts``. For one
-parsed invocation, that mixin resolves active ``SettingToKeywordBinding``
-declarations and module leaf hooks into an ordinary ``CallableContract``. There
-is no parallel module-contract object. Exact semantic inputs and outputs use the
-registered artifact families: special side-channel values, images, object
+For one parsed invocation, ``CellProfilerModule.invocation_callable_contract``
+resolves active ``SettingToKeywordBinding`` declarations and module leaf hooks
+into an ordinary ``CallableContract``. There is no parallel module-contract
+object or separate artifact-contract mixin. Exact semantic inputs and outputs
+use the registered artifact families: special side-channel values, images, object
 labels, measurements, object lineage and relationships, tables, spatial grids,
 spatial graphs, and metadata. External resource paths remain bound callable
 arguments.
 
 Export modules are explicit steps. Plate-wide exporters declare
-``FunctionStepExecutionScope.PLATE`` rather than relying on an implicit
+``DatasetExecutionScope()`` rather than relying on an implicit
 post-pipeline sidecar. Materialisation and recording follow the normal artifact
 graph and runtime-store paths.
 

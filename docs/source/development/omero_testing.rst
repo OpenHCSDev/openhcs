@@ -18,8 +18,10 @@ dtype, padding, and Z/C/T order without a live server.
 
 Address tests must exercise ``OMEROWellAddress`` and ``OMEROPlaneAddress``
 directly, including multi-letter rows, Windows-style virtual paths, result
-suffixes, sparse site identities, and rejection of string-keyed coordinate
-bags. ``OMEROPlaneFilenameTemplate`` tests additionally prove that symbolic
+suffixes, sparse site identities, and rejection of raw string-keyed coordinate
+bags by the nominal constructor. Test the explicit ``from_wire_mapping()``
+decoder separately; it converts declared string fields into nominal components.
+``OMEROPlaneFilenameTemplate`` tests additionally prove that symbolic
 pattern fields round-trip without weakening concrete plane-address validation.
 OpenHCS tests only the nominal projection from PolyStore components into
 ``FilenameParseResult``.

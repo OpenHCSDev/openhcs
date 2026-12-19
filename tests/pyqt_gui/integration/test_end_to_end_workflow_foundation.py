@@ -1165,14 +1165,17 @@ def _validate_field_persistence(context: WorkflowContext) -> WorkflowContext:
 def _validate_inheritance_relationships(
     context: WorkflowContext,
 ) -> WorkflowContext:
-    """Validate scenario-declared lazy inheritance through canonical field paths."""
+    """Check every inherited value and the UI for fields declared visible."""
     scenario = context.test_scenario
     if scenario is None or not scenario.inheritance_expectations:
         return context
 
     from pyqt_reactive.protocols import PlaceholderStateTrackable
 
-    root_manager = context.config_window.form_manager
+    window = context.config_window
+    if window is None:
+        raise AssertionError("Inheritance validation requires an open config window.")
+    root_manager = window.form_manager
     for expectation in scenario.inheritance_expectations:
         source_manager = WidgetFinder.form_manager(
             root_manager,
@@ -1191,11 +1194,7 @@ def _validate_inheritance_relationships(
 
         for target_path_parts in expectation.target_paths:
             target_path = ".".join(target_path_parts)
-            target_manager = WidgetFinder.form_manager(
-                root_manager,
-                target_path_parts,
-            )
-            target_value = target_manager.state.get_resolved_value(target_path)
+            target_value = root_manager.state.get_resolved_value(target_path)
             if target_value != source_value:
                 raise AssertionError(
                     f"'{target_path}' resolved to {target_value!r}, not its declared "
@@ -1210,6 +1209,15 @@ def _validate_inheritance_relationships(
                     f"'{target_path}' resolved from excluded test source(s) "
                     f"{conflicting_sources}."
                 )
+
+            container_name = target_path_parts[0]
+            if window.active_tab.tree_helper.is_field_ui_hidden(
+                type(root_manager.state.saved_object),
+                container_name,
+                root_manager.state.parameter_structure.owner_paths[container_name],
+            ):
+                # Hidden config still participates in lazy resolution, not form layout.
+                continue
 
             widget = WidgetFinder.field_widget(root_manager, target_path_parts)
             if not isinstance(widget, PlaceholderStateTrackable):

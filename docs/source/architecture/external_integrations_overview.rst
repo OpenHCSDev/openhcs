@@ -17,8 +17,9 @@ Microscope and storage sources
 ------------------------------
 
 Registered ``DatasetSource`` implementations connect filename/metadata
-semantics to PolyStore source references and virtual workspaces. OpenHCS owns
-source selection and compiler bindings; PolyStore owns generic storage. See
+semantics to PolyStore source references and virtual workspaces. ArrayPipe owns
+the source-selection family and compiler bindings; OpenHCS supplies microscopy
+sources and PolyStore owns generic storage. See
 :doc:`microscope_handler_integration` and :doc:`source_model`.
 
 Viewers and remote execution
@@ -26,11 +27,12 @@ Viewers and remote execution
 
 ZMQRuntime owns generic transport, execution lifecycle, progress, cancellation,
 and viewer process primitives. PolyStore owns generic streaming backends.
-OpenHCS owns execution payloads, progress projection, streaming declarations,
-Napari/Fiji adapters, and cooperative cancellation within its worker lanes.
-ZMQRuntime keeps terminal execution state immutable and targets a cancellation
-request by execution identity; OpenHCS maps interruption onto the exact
-orchestrator and its owned workers. See :doc:`streaming_boundary_and_wrappers`.
+ArrayPipe owns execution payloads, progress projection, streaming declarations
+and cooperative worker-lane cancellation. OpenHCS supplies the application
+transport and its Napari/Fiji visualizer adapters. ZMQRuntime keeps terminal
+execution state immutable and targets cancellation by execution identity;
+ArrayPipe maps that interruption onto the exact orchestrator and its workers.
+See :doc:`streaming_boundary_and_wrappers`.
 
 OMERO
 -----

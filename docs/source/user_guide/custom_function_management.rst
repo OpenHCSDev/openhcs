@@ -37,7 +37,8 @@ Programmatic registration is available for tooling:
 
 .. code-block:: python
 
-   from openhcs.processing.custom_functions import CustomFunctionManager
+   import openhcs
+   from arraypipe.array_callable.custom_functions.manager import CustomFunctionManager
 
    manager = CustomFunctionManager()
    functions = manager.register_from_code(source_text, persist=True)

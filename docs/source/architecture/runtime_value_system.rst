@@ -1,6 +1,7 @@
 Runtime values, stores, and projection
 ======================================
 
+ArrayPipe owns the typed runtime values, stores, and projection used by OpenHCS.
 OpenHCS runtime data is not limited to ndarrays. Images, object labels,
 measurements, relationships, spatial grids, sparse labels, and tables carry
 different invariants and projection behavior. Each family has a nominal value
@@ -54,7 +55,8 @@ for:
 - exact current binding by artifact key and backend location
 - explicit replacement when a later producer supersedes a binding
 - typed queries derived from compiled artifact edges
-- append-only observations and revision-safe query caches
+- ordered observations with stable cursor positions during payload retirement
+- mutation-invalidated query caches
 
 Runtime consumers resolve an exact ``RuntimeArtifactQuery``. Missing,
 ambiguous, incorrectly typed, or incorrectly scoped results are errors; the
@@ -89,9 +91,10 @@ Function-output contextualization
 ---------------------------------
 
 A callable return does not inherit context from whichever runtime value happens
-to be nearby. ``ArtifactType.contextualize_output()`` dispatches first through
-the exact compiled output ``ArtifactType`` subclass and the returned payload's
-``contextualized_output`` hook (``contextualize_value``, ``contextualize_image``,
+to be nearby. The exact compiled output kind declares source contextualization
+through the ``SourceContextKind`` capability. Its ``contextualize_output()``
+method dispatches through the returned payload's ``contextualized_output`` hook
+(``contextualize_value``, ``contextualize_image``,
 ``contextualize_projected_image``, or ``contextualize_aligned``). For an image
 output, ``ImageArtifactType.contextualize_image()`` then delegates source-side
 context attachment directly to the nominal source payload chosen by the output's
@@ -113,26 +116,27 @@ selection and projects source metadata before generic image contextualization.
 indices, preserving channel identity even when only one channel remains.
 
 Object-label sources have a specialized image-output rule on
-``ObjectLabelValue.contextualize_image_output()``. A rendered label volume with
-no selected plane must acquire the invocation's declared plane axis, including
-when the volume depth is one. Its source-plane provenance count and rendered
-leading dimension must match that axis. A genuine 2D label value does not
-acquire a synthetic plane axis. These decisions use the nominal
-``ObjectLabelValue`` source plus declared provenance; rank alone is not an
-identity authority.
+``ObjectLabelValue.contextualize_image_output()``. Whole-image spatial semantics
+retain their declared context. Otherwise the invocation's
+``RuntimePlaneOutputProjection`` owns the transformation. A full runtime-plane
+projection requires the source-plane provenance count and rendered shape to
+match its axis, including a depth-one axis. An invocation without a runtime
+plane projection derives the existing source context without inventing that
+axis. These decisions use the nominal ``ObjectLabelValue`` source and its
+declared spatial/plane semantics; array rank alone is not an identity authority.
 
 Contextualizers attach source and plane context. The compiled artifact plan owns
 the artifact name and type, and the runtime store owns the resulting artifact
 key. A contextualizer must not rename a value, select a same-named plan, or
 coerce one artifact family into another.
 
-Artifact families without contextual image semantics inherit
-``ArtifactType.contextualize_value()``, which returns their values unchanged
-and does not invoke the image plane projector. Image, measurements, spatial
-grid, spatial graph, and object-label declarations override the relevant
-contextualization hooks on their ``ArtifactType`` subclasses. The artifact
-declaration therefore determines projection behaviour; individual backend
-result classes do not need a copied exemption registry.
+Artifact kinds without the source-context capability pass through
+``contextualize_artifact_output_from_projector()`` unchanged. Within the
+capability, ``SourceContextKind.contextualize_value()`` also defaults to returning
+the value unchanged. Image, measurements, spatial grid, spatial graph, and
+object-label declarations override the relevant contextualization hooks. The
+artifact declaration therefore determines projection behaviour; individual
+backend result classes do not need a copied exemption registry.
 
 Provenance invariant
 --------------------
@@ -147,9 +151,9 @@ for later workspace reconstruction. Their complete storage address is a separate
 file-identity fact: it may contain a coordinate such as ``SITE`` that was needed
 to name the file even when the producing operation collapsed ``SITE`` out of the
 semantic projection. Reload therefore restores the persisted projection and
-does not reintroduce filename coordinates as semantic provenance. Only legacy
-records without persisted semantic metadata use the complete source metadata as
-a compatibility fallback.
+does not reintroduce filename coordinates as semantic provenance. When a record
+has no persisted semantic metadata, the workspace loader instead attaches its
+complete source metadata; the condition is metadata presence, not file age.
 
 Adding a runtime value
 ----------------------

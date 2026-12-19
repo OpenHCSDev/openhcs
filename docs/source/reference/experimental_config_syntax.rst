@@ -13,7 +13,7 @@ Download :download:`experimental_config_example.xlsx
 Workbook structure
 ------------------
 
-The current parser reads two sheets with exact names:
+By default, the parser reads these two sheets:
 
 ``drug_curve_map``
   Experimental conditions and their well assignments.
@@ -22,7 +22,9 @@ The current parser reads two sheets with exact names:
   Mapping from each biological replicate and plate-group identifier to the
   physical plate identifier present in the consolidated results.
 
-Other sheets are ignored. In both parsed sheets, the first column contains row
+Programmatic callers can change the selected names with
+``ExperimentalAnalysisConfig.design_sheet_name`` and ``plate_groups_sheet_name``.
+Other sheets are ignored. In both selected sheets, the first column contains row
 labels and is loaded as the table index.
 
 ``drug_curve_map`` rows
@@ -187,8 +189,8 @@ pipeline or step configuration.
 
 The returned dictionary contains the declared format, features, conditions,
 feature tables, parsed experimental configuration, and processed source data.
-The directory workflow projects all five input/output filenames and the
-normalization method from ``config``.
+The directory workflow projects all five input/output filenames, both sheet
+names, export switches, and the normalization method from ``config``.
 
 The default ``results_file_name`` is the MetaXpress-style CSV used by the
 desktop task. For a workbook whose scope is ``EDDU_CX5``, construct the config

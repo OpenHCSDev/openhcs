@@ -112,13 +112,14 @@ From the repository root:
 
 .. code-block:: bash
 
-   python -m pytest -q \
-     tests/unit/agent/test_config_reference_service.py \
-     tests/unit/agent/test_config_schema_authority.py \
-     tests/unit/agent/test_knowledge_base_service.py \
-     tests/unit/pyqt_gui/test_user_facing_help_surfaces.py
+   python scripts/validate_docs.py docs/source
    python -m sphinx -E -W --keep-going -b html docs/source docs/build/html
 
-For live UI and MCP checks, follow
-:doc:`agent_workflow_validation`. Treat an MCP process from another checkout as
-drift evidence, not validation of the current source tree.
+The validator checks the active source corpus and its editorial/authority
+pins; Sphinx checks the rendered documentation. Neither proves live field help
+or a runtime schema response. For those UI and MCP checks, follow
+:doc:`agent_workflow_validation`. Generic schema/help services live in
+ArrayPipe and formbridge, so select any focused service checks from their
+current owning repository rather than the removed OpenHCS ``tests/unit`` tree.
+Treat an MCP process from another checkout as drift evidence, not validation of
+the current source tree.

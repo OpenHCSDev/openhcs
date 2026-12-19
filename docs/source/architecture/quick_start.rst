@@ -55,15 +55,11 @@ A minimal declaration uses an ordinary registered callable:
 
 .. code-block:: python
 
+   import openhcs
    from arraypipe.memory.decorators import numpy
-   from openhcs.constants.input_source import ReadPipelineStart
-   from arraypipe.config.pipeline_config import (
-       LazyProcessingConfig,
-       LazyStepSourceBindingsConfig,
-       PipelineConfig,
-   )
-   from arraypipe.steps.function_step import FunctionStep
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.config.pipeline_config import PipelineConfig
+   from arraypipe.array_steps.function_step import FunctionStep
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def rescale(image, *, gain: float = 1.0):
@@ -197,17 +193,20 @@ client code.
 Keep these independent concepts separate:
 
 ``variable_components``
-  Says what changes along the array's variable axis, such as site, channel, Z,
-  or time.
+  Says what changes along the configured assembled axis, such as site, channel,
+  Z, or time. Microscopy defaults to Site assembly; its nominal ``StackAxis``
+  role is carried separately by ZIndex.
 
 ``group_by``
-  Groups already assembled arrays and selects branches only for dictionary
-  function patterns. It does not define the stack axis.
+  Partitions execution groups for dictionary and non-dictionary patterns.
+  Dictionary group keys select branches; non-dictionary groups use the compiled
+  callable chain. Grouping does not define the assembled axis or nominal roles.
 
 ``ProcessingContract``
   Declares callable locality. ``Pure2DContract`` retains per-plane semantics
-  even when planes travel in a batch; ``Pure3DContract`` means the result
-  depends on the stack.
+  even when planes travel in a batch; ``Pure3DContract`` executes over the whole
+  declared image domain without per-plane splitting. These are not fixed
+  accepted-array-rank annotations.
 
 Unsupported microscope folders
 -------------------------------
@@ -222,26 +221,26 @@ For files such as ``A01_s1_DNA.tif`` and ``A01_s1_GFP.tif``:
 
 .. code-block:: python
 
-   from openhcs.constants.input_source import ReadPipelineStart
-   from arraypipe.config.pipeline_config import (
-       LazyProcessingConfig,
+   from arraypipe.config.input_source import ReadPipelineStart
+   from arraypipe.config.pipeline_config import LazyProcessingConfig, PipelineConfig
+   from arraypipe.dataset_sources.source_bindings_config import (
        LazySourceBindingsConfig,
        LazyStepSourceBindingsConfig,
-       PipelineConfig,
    )
-   from arraypipe.source.source_bindings import (
-       ComponentSelector,
-       FromFileName,
+   from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+   from arraypipe.dataset_sources.source_selectors import ComponentSelector, SourceSelector
+   from arraypipe.dataset_sources.source_metadata_filters import (
        MetadataExtractionRule,
-       NamedSourceBinding,
+       SourceFilterClause,
+   )
+   from arraypipe.dataset_sources.source_matchers import (
+       FromFileName,
        PathIsImage,
        SourceExtension,
        SourceFileName,
-       SourceFilterClause,
-       SourceSelector,
        TextContains,
    )
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
    from openhcs.processing.backends.processors.numpy_processor import (
        stack_percentile_normalize,
