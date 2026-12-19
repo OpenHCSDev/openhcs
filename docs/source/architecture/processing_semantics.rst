@@ -53,8 +53,10 @@ Related execution declarations
   contract, not an accepted-rank annotation.
 
 ``FunctionStepExecutionScope``
-  Declares whether a callable runs once per execution axis or once per plate.
-  Plate-scoped exporters are not simulated through grouping.
+  Declares axis-local execution or the parent's terminal dataset phase.
+  It does not guarantee a fixed call count: dataset schedules may repeat a
+  step, and completion reuse may avoid invoking its callable. Plate-scoped
+  exporters are not simulated through grouping.
 
 ``ImagePayloadConsumption`` and runtime image mode
   Declare whether the callable consumes the natural payload or a composed image
