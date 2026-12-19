@@ -21,7 +21,6 @@ from arraypipe.dataset_sources.source_bindings_config import (
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
-from arraypipe.dataset_sources.source_bindings_config import LazyStepSourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
     PipelineConfig,
@@ -31,6 +30,7 @@ from arraypipe.util.vfs_protocol import FileManagerLike
 from arraypipe.array_steps.function_step import FunctionStep
 from objectstate import config_context
 from objectstate.lazy_factory import (
+    LazyDataclassFactory,
     resolve_lazy_configurations_for_serialization,
 )
 
@@ -716,7 +716,7 @@ def _public_pipeline(
                 processing_config,
                 inherited=pipeline_processing,
             ),
-            source_bindings=LazyStepSourceBindingsConfig.from_config(
+            source_bindings=LazyDataclassFactory.make_lazy_simple(StepSourceBindingsConfig).from_config(
                 public_step_source_bindings,
                 inherited=step_source_bindings,
             ),
@@ -765,7 +765,7 @@ def _parsed_pipeline_declaration(
     )
     with config_context(pipeline_config):
         step_source_bindings = resolve_lazy_configurations_for_serialization(
-            LazyStepSourceBindingsConfig()
+            LazyDataclassFactory.make_lazy_simple(StepSourceBindingsConfig)()
         )
     if not isinstance(step_source_bindings, StepSourceBindingsConfig):
         raise TypeError(
