@@ -20,10 +20,11 @@ Declarations
   artifact.
 
 ``ArtifactSpec`` and ``ArtifactSpecRef``
-  A named input or output declaration and its stable semantic reference. A
-  measurement output also carries the nominal feature-vocabulary owner that
-  emitted it; consumers query that owner instead of reconstructing semantics
-  from an invocation name.
+  A named input or output declaration and its stable semantic reference.
+  Measurement declarations may also carry a nominal feature-vocabulary owner;
+  the CellProfiler recording policy requires one. Consumers querying that
+  vocabulary use its owner instead of reconstructing semantics from an
+  invocation name.
 
 ``CallableContract``
   Declares callable-level artifact inputs and outputs alongside processing and
