@@ -146,12 +146,16 @@ declaration help. That schema is read-only at the config-draft boundary; change
 those fields through the live UI ObjectState so the visible form, history, and
 revision token remain authoritative.
 
-Revision protection has two distinct producers. State and code-document reads
-return the ``base_revision_token`` used for state mutation. UI action catalogs
-return a ``selection_revision_token`` used as
-``observed_selection_revision_token`` for the same widget/action/selection.
-The generated tool schema names the required producer capability; a state token
-is never an action-selection token.
+Code-document reads return ``current_revision_token``. Use that document's value
+as ``base_revision_token`` when applying edited code to it. State-surface reads
+also expose ``current_revision_token``; send the same surface's value as
+``base_revision_token`` on a later read to check ``unchanged``.
+
+UI action catalogs instead return ``selection_revision_token``. Supply it as
+``observed_selection_revision_token`` to guard the same widget, action, and
+target selection. The action parameter's generated schema names the required
+action-catalog producer. Keep document, state-surface, and action-selection
+tokens with their own producer and operation.
 
 Filesystem access
 -----------------
