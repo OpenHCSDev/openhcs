@@ -7,9 +7,11 @@ marked ``ui_hidden`` are omitted. For the mental model behind scopes and
 resolution, read :doc:`../guide_for_biologists/configuration_reference`.
 
 Each configuration owner has an authoring destination. Its field catalogue
-paths are navigation paths, not literal JSON keys. For an MCP mutation, inspect
-``authoring_value_path`` through ``openhcs_describe_config_schema`` and construct
-the nested value at that destination.
+paths are navigation paths, not literal JSON keys. For a draft or step
+configuration payload, inspect ``openhcs_describe_config_schema`` and follow
+``nested_schema_path`` to the required subtree. Use ``authoring_value_path``
+to construct the nested value at the stated authoring destination. UI settings
+use the live ObjectState route described below.
 
 This reference is generated from the same typed declarations and introspection
 used by the desktop help controls and ``openhcs_describe_config_schema``. It is
