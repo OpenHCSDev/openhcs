@@ -1,10 +1,13 @@
 Concurrency model
 =================
 
-OpenHCS compiles the selected execution axes before starting workers. A
-``CompiledExecutionBundle`` carries the worker-safe steps, immutable
-``CompiledContext`` (frozen ``ProcessingContext``) instances, and environment
-decisions for one plate.
+ArrayPipe compiles the selected execution axes before starting workers.
+OpenHCS supplies the microscopy axis family and processing declarations.
+A ``CompiledExecutionBundle`` keeps rich ``runtime_contexts`` separate from
+pickle-safe ``transport_contexts`` derived at construction, together with
+worker-safe steps, assignments, and environment decisions. Frozen
+``CompiledContext`` fields do not make every referenced service or plan deeply
+immutable; later runtime plan replacement does not update the transport snapshot.
 
 Execution units
 ---------------
@@ -12,19 +15,20 @@ Execution units
 The active ``AxisFamily``'s declared ``PartitionAxis`` (``Microscopy.Well`` for
 microscopy) normally yields one context per well. Source discovery determines
 the available axis values; compiler stages create the corresponding typed step
-plans. Workers receive one compiled context at a time and never share mutable
-compiler state.
+plans. A worker lane receives its assigned contexts; process transport uses
+the normalized snapshots, while fork inheritance can retain the richer runtime
+contexts. Compiler-session mutation stays in the parent.
 
 Each immutable ``CompiledContext`` owns its multiprocessing ``axis_id``. Mapping
 keys distinguish runtime contexts, including sequential combinations, but do
 not encode an axis contract. Bundle projections and worker-lane grouping read
 the context-owned identity instead of parsing those keys.
 
-``bundle_execution`` owns the plate-level execution lifecycle.
-``worker_execution`` owns executor construction, bundle installation, task
-submission, result collection, cancellation, and cleanup. ``worker_lanes``
-provides the lane-planning and fork-inherited process-local bundle authority
-used by worker code.
+ArrayPipe's ``bundle_execution`` owns the dataset-level execution lifecycle.
+``WorkerExecutorResources`` and its subclasses own executor selection,
+submission, results, and cleanup; ``worker_lane_execution`` executes a lane.
+``worker_lanes`` provides assignment identities and the fork-inherited
+process-local bundle authority.
 
 At execution, ``CompiledContext.executing()`` produces an ``ExecutingContext``
 that binds its ``WorkerLaneExecutionContext`` directly.
@@ -32,7 +36,7 @@ The lane identity references the execution's worker-assignment mapping, without
 carrying other workers' processing contexts. Progress projects the current
 lane's owned axes; streaming projects the complete assigned axis domain so that
 every worker declares the same viewer coordinates. ``ProcessingContext`` does
-not retain separate copies of the lane's execution, plate, worker, or ownership
+not retain separate copies of the lane's execution, dataset, worker, or ownership
 fields.
 
 Start-method policy
@@ -49,7 +53,7 @@ Progress and cancellation
 Workers emit typed progress events to the execution's queue. The parent and ZMQ
 runtime project those events for UI consumers. ZMQRuntime owns the terminal
 execution status and applies cancellation only to the requested execution.
-OpenHCS owns an execution-scoped cancellation authority: inline and threaded
+ArrayPipe owns an execution-scoped cancellation authority: inline and threaded
 lanes check it between contexts, steps, and axes, while process execution stops
 owned worker processes. A callable already in progress reaches its next safe
 boundary before stopping. Cancellation never becomes success or failure when

@@ -1,7 +1,8 @@
 Abstraction lattices: one owner or a mirror?
 ============================================
 
-OpenHCS uses nominal declarations so each semantic question has one owner.
+OpenHCS composes ArrayPipe's nominal kernel declarations with microscopy-owned
+leaves so each semantic question has one owner.
 Registries make those owners discoverable; they do not make a second catalogue of
 the same facts legitimate. This distinction matters because a mirror can look
 well structured, typed, and thoroughly tested while still requiring two places
@@ -55,7 +56,7 @@ Caller-side dispatch
 Current owner map
 -----------------
 
-The following boundaries are verified by current declarations and tests:
+The following boundaries are defined by the current source declarations:
 
 ``CellProfilerModule``
   Module leaves own module names, settings binding, callable resolution, source
@@ -64,13 +65,15 @@ The following boundaries are verified by current declarations and tests:
   providers query those leaves rather than a module-name policy table.
 
 ``CallableContract`` and ``ArtifactSpecRelation``
-  Callable and cross-artifact semantics live on these declarations and their
-  nominal leaves. ``CompiledStepPlan`` adds execution consequences without
-  becoming a second declaration graph.
+  ArrayPipe owns these contracts, their generic relations, and
+  ``CompiledStepPlan``. OpenHCS contributes CellProfiler and microscopy
+  declarations; the compiled plan adds execution consequences without becoming
+  a second declaration graph.
 
 ``DatasetSource`` and ``SourceBindingsConfig``
-  These are distinct owners, not duplicates. A dataset source recognises and
-  projects a physical or virtual source layout; source bindings select, name,
+  These ArrayPipe declarations are distinct owners, not duplicates. A dataset
+  source recognises and projects a physical or virtual source layout; source
+  bindings select, name,
   and assign component identity to sources. ``SourceBindingsSource`` composes
   both for arbitrary declared files.
 
@@ -81,8 +84,10 @@ Strategy selection mixins
   specialisation; consumers make one call through the root.
 
 ``AgentCapabilityDeclaration``
-  MCP tool identity, contracts, effects, security facts, and surface
-  availability belong to the capability declaration registry.
+  ArrayPipe owns the capability root and generic MCP binding. OpenHCS adds
+  microscopy capabilities, such as synthetic-plate generation. Tool identity,
+  contracts, effects, security facts, and surface availability belong to that
+  declaration registry.
   ``CapabilityTransport`` members carry their transport-specific server
   instruction strategies, so the generic MCP builder does not restate the
   closed transport set. Packaging artifacts are projections, not independent
@@ -111,10 +116,9 @@ The current boundary is:
        -> PipelineConfig + list[FunctionStep]
        -> ordinary compilation and runtime
 
-``tests/unit/test_cellprofiler_static_deletion_gates.py`` protects the retired
-parallel paths and symbols. The test is a migration guard, not a replacement
-semantic registry: current behaviour must still be read from the surviving
-declarations.
+Current behaviour is defined by the surviving module declarations and their
+ordinary ArrayPipe consumers. A historical deletion check cannot establish
+runtime behaviour or replace those declarations.
 
 Source layouts and source bindings
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

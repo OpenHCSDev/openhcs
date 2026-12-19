@@ -3,7 +3,10 @@ Artifact contracts and planning
 
 Artifacts are typed semantic values that can enter a callable from sources,
 metadata, main flow, or a prior runtime producer. Their architecture is separate
-from Python parameter names and storage paths.
+from Python parameter names and storage paths. ArrayPipe owns the generic
+artifact contracts, compiler, runtime store, and materialisation machinery.
+OpenHCS supplies microscopy payload semantics and CellProfiler module
+translation on that same path.
 
 Declarations
 ------------
@@ -27,13 +30,13 @@ Declarations
   runtime behaviour. Its ordered ``ArtifactSpecCollection`` values are the
   generic callable ABI authority.
 
-``CellProfilerModuleArtifactContracts``
-  A CellProfiler module mixin, not a second contract object. It resolves active
-  ``SettingToKeywordBinding`` declarations and module leaf hooks for one parsed
-  invocation, then returns a ``CallableContract`` containing the resulting
-  exact input and output specs.
+``CellProfilerModule.invocation_callable_contract``
+  The module declaration resolves active ``SettingToKeywordBinding`` values and
+  leaf hooks for one parsed invocation, then returns a ``CallableContract``
+  containing the exact input and output specs. There is no separate
+  ``CellProfilerModuleArtifactContracts`` mixin in the current source.
 
-The callable contract validates artifact relations. CellProfiler's module mixin
+The callable contract validates artifact relations. The CellProfiler module
 also validates its setting-derived names, source availability, grouping
 sources, and module-specific relations before the invocation reaches generic
 compilation.
@@ -121,9 +124,11 @@ available producers, main-flow identity, and step identity. Invocation contract
 providers may replace a public callable with a compile-only runtime contract
 while retaining the ordinary public declaration at the boundary.
 
-Artifact extraction advances an ``ArtifactGraph``. The graph is the source of
-truth for producer identity, artifact kind, invocation ownership, grouping
-scope, and materialisation relationships across the pipeline.
+Artifact extraction advances an ``ArtifactGraph`` for the current step's
+function pattern. The graph owns
+producer identity, artifact kind, invocation ownership, grouping scope, and
+materialisation relationships within that pattern; the forward step context
+carries available producers between steps.
 
 When a native callable produces ordinary main flow without a named image
 artifact, ``unnamed_main_flow_artifact_name`` gives that producer a
@@ -173,8 +178,9 @@ second declaration object, also own which declared outputs are active.
 Invocation occurrence identity
 ------------------------------
 
-``ArtifactSpecRef`` identifies a semantic artifact type and name. It does not
-identify repeated occurrences of that artifact in one function pattern.
+``ArtifactSpecRef`` identifies the nominal input/output plan role, artifact
+type and name. It does not identify repeated occurrences of that artifact in
+one function pattern.
 ``InvocationArtifactInputProjectionKey`` adds the exact
 ``FunctionInvocationKey`` and zero-based input index. One
 ``InvocationArtifactInputEdgePlan`` is stored for each such occurrence and
@@ -248,9 +254,9 @@ user-facing file.
 
 Persistence is a separate compiled decision. An ``ArtifactSpec`` may carry an
 explicit materialisation contract; nominal artifact-type strategies may add
-terminal or viewer-only materialisation; and the global runtime-artifact
-materialisation setting controls whether persistent runtime-artifact storage is
-enabled. ``StepMaterializationConfig`` separately checkpoints the ordinary
+terminal or viewer-only materialisation. The compiled materialisation policy
+also controls whether persistent runtime-artifact storage is enabled.
+``StepMaterializationConfig`` separately checkpoints the ordinary
 main-flow image result. Inspect ``ArtifactOutputPlan.materialization`` and the
 step's compiled materialisation plans to learn what will actually persist.
 

@@ -4,7 +4,10 @@ Measurement and runtime equivalence
 Runtime equivalence compares semantic outputs rather than requiring byte-for-byte
 identity. It is used to validate backend and CellProfiler parity while accounting
 for measurement dialects, row identity, object-label domains, relationships, and
-declared numeric tolerances.
+declared numeric tolerances. ArrayPipe owns generic feature/row identities,
+measurement dialects, equivalence policies, reports and runtime observations.
+OpenHCS supplies CellProfiler measurement semantics and the benchmark adapter
+that selects the comparison policy.
 
 Inputs
 ------
@@ -99,7 +102,7 @@ Compared modalities and policy
 ------------------------------
 
 Measurement of an OpenHCS run is separate from CellProfiler comparison. The
-benchmark wrapper accepts the ordinary ``OpenHCSExecutionSubmission`` and uses
+benchmark wrapper accepts the ordinary ``PipelineExecutionSubmission`` and uses
 the normal compile-then-execute path. It requests either full runtime values or
 outcome-only evidence through the ordinary auxiliary execution declaration,
 validates the selected export and any declared axis count, and records phase

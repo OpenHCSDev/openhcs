@@ -1,25 +1,36 @@
 Extracted-package ownership
 ===========================
 
-OpenHCS depends on nine first-party packages extracted from formerly generic
-subsystems. Each package owns its reusable mechanism; OpenHCS owns the domain
-declarations and adapters that compose those mechanisms into a microscopy
-pipeline.
+OpenHCS depends on ArrayPipe and nine supporting first-party packages extracted
+from formerly generic subsystems. ArrayPipe owns the reusable pipeline and
+application kernel; OpenHCS declares the microscopy axes, source integrations,
+processing backends, CellProfiler translation and product identity. Supporting
+packages own the mechanisms composed by that kernel.
 
 Ownership catalog
 -----------------
 
+ArrayPipe
+  Owns pipeline/session declarations, callable and artifact contracts, source
+  planning, compilation, execution, measurements/equivalence, generic MCP
+  binding, and shared Qt workflows. Its ``Application`` declaration receives
+  OpenHCS's product names, transport, processing catalogue, knowledge and brand
+  adapters. It consumes the supporting packages below. See the
+  `ArrayPipe repository <https://github.com/OpenHCSDev/arraypipe>`_ and
+  :doc:`system_overview` for the OpenHCS composition boundary.
+
 ObjectState
   Owns lazy configuration types, context resolution, ObjectState editing,
-  snapshots, provenance, undo, and generic projection/composition. OpenHCS owns
-  its configuration hierarchy, compiler resolution boundary, and UI/code use.
+  snapshots, provenance, undo, and generic projection/composition. ArrayPipe
+  owns the generic configuration hierarchy and compiler resolution boundary;
+  OpenHCS adds microscopy configuration sections and UI/code policy.
   See :external+objectstate:doc:`ObjectState documentation <index>`.
 
 ArrayBridge
   Owns memory-type taxonomy, callable memory metadata and decorators (including
   input, output, and execution memory), device-neutral array geometry, array
   conversion, stack utilities, device streams, OOM behaviour, and the child-
-  process environment required to import each framework consistently. OpenHCS
+  process environment required to import each framework consistently. ArrayPipe
   projects those declarations into callable contracts and process launches, and
   owns semantic image shape roles, compiled conversion and framework-device
   plans, worker resource lifecycle, and resource policy. See
@@ -29,8 +40,9 @@ metaclass-registry
   Owns ``AutoRegisterMeta``, ``RegistryConfig``, ``RegistryFamily``, discovery
   (including recursive and selected discovery), generic caching, shared
   strategy-selection mixins (``metaclass_registry.strategies``), and discovery
-  imports that preserve host-owned root logging. OpenHCS owns its nominal roots,
-  declarations, and domain-specific strategy families. See
+  imports that preserve host-owned root logging. ArrayPipe owns generic
+  pipeline roots; OpenHCS owns its microscopy roots, declarations and
+  domain-specific strategy families. See
   :external+metaclass-registry:doc:`metaclass-registry documentation <index>`.
 
 PolyStore
@@ -38,10 +50,11 @@ PolyStore
   formats, ROI, virtual-workspace references, storage/streaming primitives,
   canonical OMERO well/plane addressing, the generic ImageJ runtime
   declaration, Zarr compressor and chunk strategy, TIFF codec/axis
-  configuration, and backend configuration declarations. OpenHCS owns
-  source-binding semantics, domain ``ImageFileFormat`` pixel/intensity
-  metadata, artifact materialization plans, and fieldless application
-  registration subtypes of PolyStore's ``ZarrConfig`` and ``TiffConfig``. See
+  configuration, and backend configuration declarations. ArrayPipe owns
+  source-binding semantics, ``ImageFileFormat`` pixel/intensity metadata,
+  artifact materialisation plans, and registration subtypes of PolyStore's
+  ``ZarrConfig`` and ``TiffConfig``. OpenHCS contributes microscope decoders
+  and source declarations. See
   :external+polystore:doc:`PolyStore documentation <index>`.
 
 formbridge
@@ -53,8 +66,9 @@ formbridge
   ``main_thread_dispatch``), application protocol registries, and the
   running-UI bridge contracts, DTOs, and ZMQ transport/server
   (``UiBridgeApplication``). Importing ``formbridge`` loads no GUI toolkit, so
-  headless servers share the same declarations as the desktop UI. OpenHCS owns
-  its domain declarations, protocol providers, and bridge identities. See the
+  headless servers share the same declarations as the desktop UI. ArrayPipe
+  supplies generic workflow providers and bridge composition; OpenHCS supplies
+  its application identity and microscopy-specific providers. See the
   `formbridge repository <https://github.com/OpenHCSDev/formbridge>`_.
 
 pyqt-reactive
@@ -62,14 +76,16 @@ pyqt-reactive
   managers, previews, animations, Qt-backed services and event-loop dispatch,
   live Qt-window discovery and infrastructure, Qt window/widget bridge
   introspection, and Qt-rendered window snapshots layered over ``formbridge``.
-  OpenHCS owns concrete workflows, Plate Manager, pipeline editors, application
-  window identity and authorisation, and domain transport adapters. See
+  ArrayPipe owns shared dataset-manager, pipeline-editor and application-window
+  workflows over those mechanisms. OpenHCS specializes the main window,
+  microscopy browser/generator actions, brand and application identity. See
   :external+pyqt-reactive:doc:`pyqt-reactive documentation <index>`.
 
 python-introspect
   Owns callable/signature analysis, wrapped-target resolution, parameter
   metadata, callable-declaration projection, and analyzer extensions. OpenHCS
-  owns domain exclusions, callable contracts, and step-editor consumption. See
+  contributes domain exclusions; ArrayPipe owns callable contracts and
+  step-editor consumption. See
   the `python-introspect repository
   <https://github.com/OpenHCSDev/python-introspect>`_.
 
@@ -77,14 +93,15 @@ ZMQRuntime
   Owns generic process lifecycle, exact spawned-process ownership groups,
   automatic child reaping, request/status/progress protocols, typed connection
   and operation cancellation, and viewer-control transport.
-  OpenHCS owns mapping compiled execution, source axes, runtime observations,
-  and application services onto those protocols. See the `ZMQRuntime repository
+  ArrayPipe maps compiled execution, declared axes, runtime observations and
+  application services onto those protocols. OpenHCS supplies its transport
+  identity and microscopy declarations. See the `ZMQRuntime repository
   <https://github.com/OpenHCSDev/zmqruntime>`_.
 
 pycodify
   Owns Python-source serialization, formatter registration, import construction,
-  and collision handling. OpenHCS owns formatters and round-trip policies for its
-  domain declarations. See the
+  and collision handling. ArrayPipe owns generic pipeline/callable formatters;
+  OpenHCS contributes its microscopy domain declarations. See the
   `pycodify repository <https://github.com/OpenHCSDev/pycodify>`_.
 
 Integration-page standard

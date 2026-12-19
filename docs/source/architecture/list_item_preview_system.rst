@@ -10,15 +10,15 @@ that compose it.
 OpenHCS integration
 -------------------
 
-OpenHCS registers one formatter for the ``PartitionFilterConfig`` declaration
-family. Config classes own their preview labels and whether an enabled member
+ArrayPipe owns the ``PartitionFilterConfig`` declaration family and its preview
+projection. Config classes own their labels and whether an enabled member
 remains visible without an explicit partition selection. ``PartitionFilterMode``
-subclasses own the compact include or exclude operator. The formatter resolves
-those declarations through formbridge's preview API; it does not scan unrelated
-registries or reproduce subtype tables.
+subclasses own the compact include or exclude operator. Formbridge consumes
+those declarations without an OpenHCS-only formatter or a second subtype table.
 
 ``UIConfig.list_previews`` embeds formbridge's ``FormattingConfig`` rather
-than redeclaring its fields. The main window applies that same policy to Plate
+than redeclaring its fields. OpenHCS inherits this field from ArrayPipe's
+``BaseUIConfig``. The shared main-window workflow applies that policy to Plate
 Manager and Pipeline Editor at startup and after a UI configuration save. Each
 manager uses the policy for both text formatting and row layout. Preview field
 selection and abbreviations still come from the domain declarations; display

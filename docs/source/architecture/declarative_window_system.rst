@@ -9,7 +9,8 @@ See :external+pyqt-reactive:doc:`window manager usage
 :external+pyqt-reactive:doc:`the scope-window factory
 <architecture/scope_window_factory>`.
 
-OpenHCS retains stable product window identities, domain factories, ObjectState
-scope selection, and pipeline/execution actions. Their cross-package composition
+ArrayPipe supplies shared window identities, factories, ObjectState scope
+selection and pipeline/execution actions. OpenHCS adds product-specific window
+identities and microscopy actions. Their cross-package composition
 is documented in :doc:`ui_services_architecture`; package ownership and
 migration policy are in :doc:`external_foundations`.

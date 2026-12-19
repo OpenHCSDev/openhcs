@@ -8,7 +8,10 @@ OpenHCS supports live bidirectional editing between UI state and Python code.
 The goal is not to maintain two independent representations or to export a
 script that is later re-imported into a passive GUI. The goal is to expose one
 ObjectState-backed workflow through both interactive UI controls and reviewable
-pycodified code documents.
+pycodified code documents. ArrayPipe owns the shared pipeline documents,
+session, editor and MCP workflow; formbridge owns toolkit-neutral bridge
+contracts, and pyqt-reactive owns Qt projections. OpenHCS supplies the active
+application, microscopy configuration and product-specific actions.
 
 The practical model is a reflected object system. Objects that are reflected in
 the UI are backed by typed ObjectState scopes, fields, or code-document
@@ -54,9 +57,10 @@ application.
 Code Documents
 --------------
 
-A code document is a named projection of an ObjectState-backed UI surface. The
-Plate Manager orchestrator document, for example, projects selected plate paths,
-pipeline data, and relevant configs into pycodified Python.
+A code document is a named projection of an ObjectState-backed UI surface.
+The dataset-manager orchestrator document used by Plate Manager, for example,
+projects selected dataset paths, pipeline data, and relevant configs into
+pycodified Python.
 
 Every actual Code action has a nominal semantic document owned by the edited
 surface. Pipeline code uses ``PipelineDocument``; configuration and individual
@@ -152,7 +156,8 @@ Round-Trip Expectations
 
 Round-trip fidelity means:
 
-* generated code uses stable OpenHCS imports and pycodified constructors;
+* generated code imports each declaration from its owning package: ArrayPipe
+  for generic pipeline types and OpenHCS for microscopy types and functions;
 * omitted lazy fields remain omitted rather than being materialised as concrete
   defaults;
 * explicitly edited fields map back to typed ObjectState fields;
@@ -160,8 +165,9 @@ Round-trip fidelity means:
 * apply returns enough snapshot/revision data to audit or undo the change.
 
 Function parameter order is projected by python-introspect from the function
-signature for both clean and full code views. The OpenHCS formatter supplies
-its semantic equality rule and whether signature defaults should be omitted;
+signature for both clean and full code views. ArrayPipe's callable formatter
+supplies its semantic equality rule and whether signature defaults should be
+omitted;
 extra keywords retain their supplied order after the declared parameters.
 
 When a nested function ObjectState exists, formbridge projects its current

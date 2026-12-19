@@ -1,7 +1,9 @@
 GPU resource management
 =======================
 
-GPU requirements originate in callable contracts. Memory decorators declare
+GPU requirements originate in callable contracts owned by ArrayPipe and
+populated from ArrayBridge declarations. OpenHCS contributes microscopy
+callables and its application process policy. Memory decorators declare
 input, output, and execution frameworks. Compilation validates the exact
 declared footprint and records framework-local device bindings on
 ``CompiledStepPlan``.
@@ -13,7 +15,7 @@ ArrayBridge's registered ``ArrayLibrary`` declarations (reached through
 ``MemoryType.<NAME>.library``) own optional-framework import policy,
 child-process import environments, device discovery, device scopes, and
 allocator cleanup; ``MemoryType`` itself is an enum view over those registered
-library names. OpenHCS requests those capabilities from the declarations
+library names. ArrayPipe requests those capabilities from the declarations
 rather than maintaining a second framework registry or a framework-specific
 library-path builder. Device resolution imports only frameworks present in the
 compiled pipeline. Catalogue preparation may import backend modules to discover
@@ -33,9 +35,11 @@ Compile-time assignment
 -----------------------
 
 Compilation collects the distinct GPU frameworks declared by every callable
-contract. ``FrameworkDeviceResolver`` receives that footprint and queries the
-corresponding ArrayBridge capabilities. Each distinct GPU-backed framework
-receives one framework-local device binding or compilation fails. Identifiers
+contract. ``resolve_framework_devices`` in ArrayPipe's compiler receives that
+footprint and queries the corresponding ArrayBridge capabilities;
+``assign_framework_devices`` projects the resulting bindings onto each plan.
+Each distinct GPU-backed framework receives one framework-local device binding
+or compilation fails. Identifiers
 from different frameworks are not treated as proof that they refer to one
 physical device.
 
@@ -51,9 +55,9 @@ conversion and for the execution framework's device scope during invocation.
 Process-isolated and inline workers clean their compiled framework/device
 footprint after each context. Thread-backed lanes share process-global storage
 and allocator caches, so the parent cleans their merged footprint only after all
-lanes have joined. OpenHCS owns compilation and worker lifecycle; it does not
-copy ArrayBridge's framework table or inspect concrete array classes in the
-compiler.
+lanes have joined. ArrayPipe owns compilation and worker lifecycle; OpenHCS
+uses that implementation rather than copying ArrayBridge's framework table or
+inspecting concrete array classes in a domain compiler.
 
 CPU-only discovery is selected with ``OPENHCS_CPU_ONLY=true`` or, for the
 desktop application, ``--no-gpu``. A GPU-only pipeline must fail explicitly

@@ -1,9 +1,11 @@
 Component-system integration
 ============================
 
-The microscope/source model discovers component values for a plate. The
-compiler carries those values into source universes, execution-axis contexts,
-stack construction, grouping, and filtering.
+OpenHCS's microscopy source model discovers component values for a plate.
+ArrayPipe owns the generic ``AxisFamily``, complete axis-value projections, and
+compiler. OpenHCS declares ``Microscopy`` and its vendor/source leaves; the
+shared compiler carries their values into source universes, execution-axis
+contexts, stack construction, grouping, and filtering.
 
 The same component declarations have distinct jobs:
 

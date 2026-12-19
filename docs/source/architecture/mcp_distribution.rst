@@ -2,7 +2,11 @@ MCP distribution architecture
 =============================
 
 The MCP distribution has one semantic authority and multiple transport and
-packaging projections.
+packaging projections. ArrayPipe owns the capability root, binder, local/HTTP
+transports, development client, session and desktop-registration mechanisms.
+OpenHCS entry points activate its ``Application`` and ``McpServerProfile``;
+OpenHCS contributes microscopy capabilities, knowledge, product metadata and
+synthetic-plate generation.
 
 Authority and projections
 -------------------------
@@ -164,9 +168,10 @@ OpenHCS transports that projection and resolves an action through the retained
 identity, independent of presentation order. An exact visible target therefore
 remains usable when another subtree or item model is truncated.
 
-Model-row actions are declared and executed by pyqt-reactive. The OpenHCS
-bridge resolves the projected row and delegates to that declaration, so native
-selection and preview-wrapping actions use the same row state as mouse input.
+Model-row actions are declared and executed by pyqt-reactive. The ArrayPipe
+bridge used by OpenHCS resolves the row and delegates to that declaration, so
+native selection and preview-wrapping actions use the same row state as mouse
+input.
 When a row exposes both actions, automatic invocation retains selection as its
 declared default; preview wrapping requires the explicit projected action.
 
@@ -274,8 +279,9 @@ Authoring guidance is a registry projection, not one static prompt.
 ``AuthoringContextDeclaration`` owns each requested ``kind``, its task route,
 and the knowledge targets that may deepen that route.
 ``AuthoringContextSection`` owns the sections that compose those declarations.
-``AgentAuthoringContextService`` iterates both registries and renders only the
-facets belonging to the selected declaration.
+ArrayPipe's ``AgentAuthoringContextService`` iterates both registries and
+renders only facets belonging to the selected declaration. OpenHCS registers
+its microscopy-specific context sections; it does not own a second renderer.
 
 The ``first_use`` context is therefore a compact router. It identifies the
 core model, asks the client to choose one task route, and points to targeted
@@ -358,10 +364,12 @@ behaviour.
 The native installer contract is also a generated boundary rather than a
 second product declaration. ``DESKTOP_INSTALL_PROFILE`` in
 ``openhcs_desktop_contract.installation`` owns only installer-specific Python, extras,
-binary-wheel, package-source isolation, and uv policy. The renderer combines it
-with the package name and entry points from ``pyproject.toml`` and the product
+binary-wheel, package-source isolation, and uv policy. The OpenHCS renderer
+combines it with the package name and entry points from ``pyproject.toml`` and the product
 name from the brand declaration, then pins the resulting contract to the exact
-release version embedded in each native installer. Native installation and
+release version embedded in each native installer. The installer remains an
+OpenHCS policy surface even though ``DesktopDeployment`` is supplied by
+ArrayPipe. Native installation and
 in-app replacement environments use that declared uv executable to create,
 populate, and verify the candidate without introducing a second seeded package
 manager. The same profile projects its binary-wheel policy into both paths, so

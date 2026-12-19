@@ -7,7 +7,8 @@ path to rediscover content already recorded by the runtime.
 
 ``AnalysisConsolidationConfig`` and ``PlateMetadataConfig`` are microscopy
 configuration sections bound at compile time into ``AnalysisConsolidationHook``,
-a registered ``PostExecuteHook``. During execution,
+an OpenHCS leaf of ArrayPipe's registered ``PostExecuteHook`` family. During
+execution,
 ``AnalysisConsolidationHook.observe_saved_outputs`` projects the exact CSV
 content directly from each writer's already-saved persistent ``Output``
 instances without re-rendering artifacts, while ``observe_reused_outputs`` reads
@@ -19,10 +20,12 @@ directory retains its compiled persistent destination. Consolidation therefore
 neither scans a results directory nor treats a virtual backend address as a host
 file.
 
-Because ``observe_saved_outputs`` filters saved paths with
-``analysis_file_path_is_included`` before reading ``Output.require_text_content()``,
-non-table writers such as ROI writers are neither re-run nor queried for text
-content during consolidation.
+Saved content is a lazy iterator of ``Output.require_text_content()`` values.
+``TerminalMaterializationSpec`` returns no export entries without consuming that
+iterator. An explicit ``MaterializationSpec`` consumes it, however, so its text
+request occurs before the downstream ``analysis_file_path_is_included`` filter.
+That filename filter alone does not prove arbitrary non-text exports safe;
+``Output`` rejects content that is not declared as text. No writer is re-run.
 
 The generic consolidation layer reads ``AnalysisTableSource`` values and writes
 through an ``AnalysisSummaryWriter`` ABC. Local desktop consolidation uses a
