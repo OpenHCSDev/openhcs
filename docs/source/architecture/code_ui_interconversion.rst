@@ -167,8 +167,11 @@ receipt, but no base revision. The field-mutation dispatcher does not use that
 token to deduplicate requests, so reusing it is not an idempotent retry
 contract. Before a field mutation, confirm the UI is at branch head,
 re-read the exact field and scope, apply one small approved change, then re-read
-the field and related state surface. Prefer a code document when several fields
-must remain atomic or concurrent UI edits are plausible.
+the field and related state surface. Prefer a code document when related fields
+need one validated Python change or concurrent UI edits are plausible.
+
+``ObjectStateRegistry.atomic`` and ``atomic_success`` coalesce history snapshots.
+Their bookkeeping does not itself roll back live field values if an edit fails.
 
 UI-owned and headless boundaries
 --------------------------------
