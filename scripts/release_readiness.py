@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -76,6 +77,8 @@ class ReleaseCommit:
         self,
         repository: str,
         command_runner: ReleaseCommandRunner = RELEASE_COMMANDS,
+        *,
+        wait_seconds: float = 0.0,
     ) -> tuple[str, ...]:
         """Verify every release workflow gate for this commit."""
         if re.fullmatch(r"[^/]+/[^/]+", repository) is None:
@@ -83,7 +86,12 @@ class ReleaseCommit:
                 f"Invalid GitHub repository identity: {repository!r}"
             )
         return tuple(
-            gate.successful_run(repository, self, command_runner)
+            gate.successful_run(
+                repository,
+                self,
+                command_runner,
+                wait_seconds=wait_seconds,
+            )
             for gate in ReleaseWorkflowGate
         )
 
@@ -134,6 +142,10 @@ class GitHubWorkflowRun:
             and self.conclusion == "success"
         )
 
+    def is_in_flight(self, commit: ReleaseCommit) -> bool:
+        """Return whether this run is still executing for the requested commit."""
+        return self.commit == commit and self.status != "completed"
+
 
 class ReleaseWorkflowGate(Enum):
     """Required exact-commit workflow evidence for an OpenHCS release."""
@@ -141,13 +153,12 @@ class ReleaseWorkflowGate(Enum):
     INTEGRATION = "integration-tests.yml"
     DOCUMENTATION = "docs.yml"
 
-    def successful_run(
+    def _fetch_runs(
         self,
         repository: str,
         commit: ReleaseCommit,
-        command_runner: ReleaseCommandRunner = RELEASE_COMMANDS,
-    ) -> str:
-        """Return the successful exact-commit run URL or fail closed."""
+        command_runner: ReleaseCommandRunner,
+    ) -> tuple[GitHubWorkflowRun, ...]:
         output = command_runner.run(
             "gh",
             "run",
@@ -173,16 +184,33 @@ class ReleaseWorkflowGate(Enum):
             isinstance(run, dict) for run in payload
         ):
             raise ReleaseReadinessError(f"Malformed {self.value} workflow evidence.")
-        runs = tuple(GitHubWorkflowRun.from_payload(run) for run in payload)
-        successful = next(
-            (run for run in runs if run.proves_success(commit)),
-            None,
-        )
-        if successful is None:
-            raise ReleaseReadinessError(
-                f"No successful {self.value} run exists for {commit.sha}."
+        return tuple(GitHubWorkflowRun.from_payload(run) for run in payload)
+
+    def successful_run(
+        self,
+        repository: str,
+        commit: ReleaseCommit,
+        command_runner: ReleaseCommandRunner = RELEASE_COMMANDS,
+        *,
+        wait_seconds: float = 0.0,
+        poll_interval_seconds: float = 30.0,
+    ) -> str:
+        """Return the successful exact-commit run URL, waiting for in-flight runs if configured."""
+        deadline = time.monotonic() + max(0.0, wait_seconds)
+        while True:
+            runs = self._fetch_runs(repository, commit, command_runner)
+            successful = next(
+                (run for run in runs if run.proves_success(commit)),
+                None,
             )
-        return successful.url
+            if successful is not None:
+                return successful.url
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not any(run.is_in_flight(commit) for run in runs):
+                raise ReleaseReadinessError(
+                    f"No successful {self.value} run exists for {commit.sha}."
+                )
+            time.sleep(min(poll_interval_seconds, remaining))
 
 
 @dataclass(frozen=True)
@@ -438,15 +466,26 @@ def main() -> int:
         "--commit",
         help="Full commit SHA used for exact workflow evidence verification.",
     )
+    parser.add_argument(
+        "--wait-seconds",
+        type=float,
+        default=0.0,
+        help="Maximum seconds to wait for in-flight exact-commit workflow runs.",
+    )
     args = parser.parse_args()
     try:
+        if args.wait_seconds < 0:
+            raise ReleaseReadinessError("--wait-seconds must be non-negative.")
         if (args.repository is None) != (args.commit is None):
             raise ReleaseReadinessError(
                 "--repository and --commit must be provided together."
             )
         if args.repository is not None and args.commit is not None:
             commit = ReleaseCommit.from_sha(args.commit)
-            for workflow_run in commit.successful_workflow_runs(args.repository):
+            for workflow_run in commit.successful_workflow_runs(
+                args.repository,
+                wait_seconds=args.wait_seconds,
+            ):
                 print(workflow_run)
             return 0
         readiness = ReleaseReadiness.prove()
