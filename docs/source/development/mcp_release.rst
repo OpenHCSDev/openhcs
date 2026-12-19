@@ -13,8 +13,9 @@ present release path.
 Version projection
 ------------------
 
-Set the intended PEP 440 version in ``openhcs/__init__.py``, then synchronize
-the install-surface projections:
+Install ``scripts/requirements.txt`` in the release-tool environment. Set the
+intended PEP 440 version in ``openhcs/__init__.py``, then synchronize the
+install-surface projections:
 
 .. code-block:: bash
 
@@ -24,21 +25,20 @@ the install-surface projections:
    python scripts/sync_mcp_release_metadata.py --check --expected-version "$RELEASE_VERSION"
 
 The script reads the literal assignment with Python's AST and updates structured
-JSON/TOML metadata. This dependency-free phase validates versions, package
-identity, declared extra names, and agreement across the three packaging
-surfaces. Do not edit the same version independently in the Codex plugin, MCPB
-manifest, or ``server.json``.
+JSON/TOML metadata. This phase needs ``packaging`` but does not import the
+OpenHCS runtime. It validates versions, package identity, declared extra names,
+and agreement across the three packaging surfaces. Do not edit the same version
+independently in the Codex plugin, MCPB manifest, or ``server.json``.
 
 Local validation
 ----------------
 
-Run focused protocol and metadata tests, then build the actual wheel:
+Validate the package-version metadata, then build the actual wheel:
 
 .. code-block:: bash
 
    python -m pip install -r scripts/requirements.txt
-   python -m pytest tests/unit/agent/test_mcp_server.py
-   python -m pytest tests/unit/test_cli.py tests/unit/test_sync_mcp_release_metadata.py
+   python scripts/sync_mcp_release_metadata.py --check
    python -m build
 
 Read the synchronized desktop extras, install them from the built wheel into a

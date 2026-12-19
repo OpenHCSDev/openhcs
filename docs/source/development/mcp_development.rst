@@ -107,9 +107,10 @@ directory remains authoritative and does not fall back to process discovery.
 
 For an isolated desktop configuration, set ``OPENHCS_UI_CONFIG_CACHE_FILE`` to
 the same absolute cache path used by that GUI. The development client forwards
-this override to its MCP child through ``UIConfigCacheEnvironment``, so function
-discovery reads the same configured execution endpoint. The bridge descriptor
-selects the UI connection; it does not also select the execution server. When
+this override to its MCP child using the active application's declared cache
+variable. ArrayPipe's ``_ui_config_cache_file_path()`` resolves the same key,
+so function discovery reads the same configured execution endpoint. The bridge
+descriptor selects the UI connection; it does not also select the execution server. When
 no cache override is set, the normal desktop configuration path remains in use.
 
 Each command is validated against the selected declaration-derived surface
@@ -197,9 +198,10 @@ The knowledge commands call the same MCP tools exposed to agents:
   optional ``--section-id`` plus ``--max-chars`` bound.
 * ``knowledge-search`` calls ``openhcs_search_knowledge``.
 
-The server only serves allowlisted repository documentation through
-``arraypipe.agent.services.knowledge_base_service``. Clients pass document ids,
-not arbitrary filesystem paths.
+The server serves the active application's allowlisted documentation through
+``arraypipe.agent.services.knowledge_base_service``: repository files in an
+explicit checkout or packaged resources in an installed distribution. Clients
+pass document ids, not arbitrary filesystem paths.
 
 What Not To Do
 --------------

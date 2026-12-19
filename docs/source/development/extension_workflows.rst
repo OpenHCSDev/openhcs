@@ -2,7 +2,8 @@ Extension workflows
 ===================
 
 Choose an extension boundary by the semantic owner, not by the first caller
-that needs the behavior.
+that needs the behavior. ArrayPipe owns the reusable pipeline kernel;
+OpenHCS extends it with microscopy declarations and application adapters.
 
 .. list-table::
    :header-rows: 1
@@ -28,12 +29,12 @@ that needs the behavior.
      - ArrayBridge
    * - Array framework, child import environment, or device discovery
      - ArrayBridge ``ArrayLibrary`` declaration family (exposed as the
-       ``MemoryType`` enum view); OpenHCS projects its process environment and
+       ``MemoryType`` enum view); ArrayPipe projects its process environment and
        compiles callable roles into per-step device bindings
    * - Storage, format, or ROI
      - PolyStore
    * - Image pixel/container semantics
-     - OpenHCS ``ImageFileFormat`` family
+     - ArrayPipe ``ImageFileFormat`` family; OpenHCS supplies microscopy interpretation
    * - Generic registration
      - metaclass-registry
    * - Toolkit-neutral reactive forms or UI bridge contract
@@ -86,7 +87,8 @@ Storage and transport split
 ---------------------------
 
 Runtime values keep semantic identity independent of persistence and transport.
-OpenHCS owns ``ArtifactKey`` and domain payload meaning. PolyStore owns generic
+ArrayPipe owns ``ArtifactKey`` and reusable payload contracts; OpenHCS owns
+microscopy-specific meanings and integrations. PolyStore owns generic
 storage mechanics, ArrayBridge owns memory conversion, and ZMQRuntime owns
 generic transport mechanics.
 

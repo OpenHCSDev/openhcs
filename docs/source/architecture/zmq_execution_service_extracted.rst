@@ -1,7 +1,9 @@
 ZMQ execution transition
 ========================
 
-ZMQRuntime owns generic transport; OpenHCS owns its compiled-execution adapter.
+ZMQRuntime owns generic transport; ArrayPipe owns the compiled-execution
+adapter and session lifecycle. ``openhcs.application.OpenHCS`` supplies the
+microscopy application's endpoint identity, launcher and runtime imports.
 The generic ``EndpointApplication`` declaration owns exact expected-versus-
 observed compatibility, and the connection retains the readiness
 ``PongResponse`` carrying the observed identity. OpenHCS supplies one versioned
@@ -47,11 +49,12 @@ request was sent without a reply, so callers do not invent an execution
 identifier or retry an unknown outcome blindly.
 
 Headless MCP and desktop workflows share one ``Session``
-(``openhcs.authoring.session``) rather than maintaining a separate headless job
-store. ``Session`` owns one ``ZMQClientService`` for the active connection and
-records each accepted ordinary run as a ``SubmittedExecution`` carrying the
+(``arraypipe.session.session``), specialized by ``OpenHCSSession``, rather than
+maintaining a separate headless job store. ``Session`` owns one
+``ZMQClientService`` for the active connection and records each accepted
+ordinary run as a ``SubmittedExecution`` carrying the
 dataset scope, prepared ``ZMQExecutionRequestBuilder``, and accepting endpoint
-``PongResponse``. ``ExecutionSubmission.follow()`` polls that client through
+``PongResponse``. ``Session.follow()`` polls that client through
 ZMQRuntime's ``ExecutionStatusPoller`` until a terminal status arrives and
 records a ``FinishedExecution`` pairing the submitted request, accepting
 endpoint handshake, and server ``ExecutionRecord`` (including results and timing
@@ -97,7 +100,8 @@ present, independently of an optional ``selected_pipeline_path``. The pycodified
 pipeline source remains the pipeline authority, and ``AgentPathDatasetAccess``
 enforces the agent path policy on dataset roots and outputs before submission.
 
-The execution server owns one ``FunctionCatalogPreparation``. On a cold cache,
+The execution server owns one ``FunctionCatalogPreparation`` from
+``arraypipe.runtime.zmq.function_catalog_server``. On a cold cache,
 ``RegistryService`` launches the launcher's dedicated
 ``--prepare-capabilities`` mode as an isolated child so behaviour probing runs
 on that interpreter's main thread without recursively constructing another

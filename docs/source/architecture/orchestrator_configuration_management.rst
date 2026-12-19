@@ -8,10 +8,11 @@ configs inherit until compilation resolves them.
 Resolution boundary
 -------------------
 
-Compilation registers the relevant scopes, resolves saved values and
-inheritance once, and snapshots the resulting configuration. Compiler stages
-and runtime contexts consume that resolved snapshot. They must not walk the UI,
-thread-local state, or fallback chains independently.
+Compilation resolves submitted saved values and inheritance once through
+``ObjectState.resolve_saved_object()`` and snapshots the resulting
+configuration; it does not register editor states to perform that resolution.
+Compiler stages and runtime contexts consume that resolved snapshot. They must
+not walk the UI, thread-local state, or fallback chains independently.
 
 The orchestrator delegates editable ObjectState fields to ``pipeline_config``
 through its declared ObjectState boundary. The desktop forms and code projection
@@ -29,7 +30,9 @@ Ownership
 ---------
 
 ObjectState owns generic scope, resolution, snapshot, and provenance mechanics.
-OpenHCS owns the configuration topology, domain dataclasses, compiler injection,
-and runtime projection. See :doc:`external_foundations`,
+ArrayPipe owns ``PipelineOrchestrator``, the pipeline configuration topology,
+compiler injection, and runtime projection. OpenHCS supplies the microscopy
+application, source declarations, and domain configuration over that kernel.
+See :doc:`external_foundations`,
 :doc:`pipeline_compilation_system`, and
 :doc:`code_ui_interconversion`.

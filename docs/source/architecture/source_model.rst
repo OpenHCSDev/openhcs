@@ -121,7 +121,7 @@ Serialized workspace schema
 
 Workspace metadata is a JSON/YAML compatibility boundary, so its records
 necessarily use stable string keys such as ``source_metadata``. Those keys are
-serialized schema, not a second runtime type system. ``OpenHCSMetadataFields``
+serialized schema, not a second runtime type system. ``WorkspaceMetadataFields``
 declares the top-level workspace field identities, while
 ``SourceProjectionMetadataSerializer`` owns the nested projection record it
 writes. The corresponding workspace reader reconstructs
@@ -211,7 +211,8 @@ Package boundary
 ----------------
 
 PolyStore owns FileManager, backend address resolution, ``SourcePixelRef``, and
-generic virtual-workspace/storage and bounded-sampling mechanics. OpenHCS owns
-``ImageFileFormat``, microscope metadata, typed source diagnostics, semantic
-source bindings, source universes, component identity, and how these facts
-become compiler and runtime plans.
+generic virtual-workspace/storage and bounded-sampling mechanics. ArrayPipe
+owns ``ImageFileFormat``, typed source bindings and diagnostics, source
+universes, workspace projection, and the compiler/runtime plans consuming them.
+OpenHCS supplies microscopy axes, microscope handlers and domain-specific
+source interpretation over those kernel declarations.

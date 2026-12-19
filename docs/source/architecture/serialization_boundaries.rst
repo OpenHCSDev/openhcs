@@ -2,7 +2,8 @@ Serialization boundaries
 ========================
 
 OpenHCS uses three distinct serialization authorities. They are not fallback
-formats for one another.
+formats for one another. ArrayPipe owns the pipeline-domain projections used
+by the application; the generic codecs remain in their packages below.
 
 Python source
 -------------
@@ -30,7 +31,7 @@ parallel class-name/enum tables.
 Image files
 -----------
 
-``ImageFileFormat`` owns OpenHCS image-container semantics: suffix ownership,
+ArrayPipe's ``ImageFileFormat`` owns image-container semantics: suffix ownership,
 pixel preparation, reading/writing, source dtype/intensity scale, and declared
 pixel-band axes. PolyStore owns the backend and generic persistence mechanism,
 not the microscopy meaning of loaded pixels.

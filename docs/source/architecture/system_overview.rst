@@ -100,9 +100,12 @@ array shape.
 Owners and adapters
 -------------------
 
-OpenHCS owns domain wiring: microscopy sources, pipeline declarations, compiler
-plans, processing contracts, artifacts, runtime values, and integrations. The
-extracted packages own their generic mechanisms:
+OpenHCS owns microscopy wiring: microscope handlers and axes, CellProfiler
+module semantics, microscopy processing functions, ROI options, and viewer
+adapters. ArrayPipe owns the reusable pipeline application kernel: declarations,
+compiler plans, processing contracts, artifacts, runtime values, sessions,
+Qt pipeline workflows, and agent services. The remaining extracted packages
+own their generic mechanisms:
 
 - ObjectState: lazy configuration and edit/snapshot machinery
 - ArrayBridge: memory types, callable memory-role metadata, conversion, child

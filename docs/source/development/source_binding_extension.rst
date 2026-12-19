@@ -30,9 +30,10 @@ to use the root registry or its strategy mixin.
 Virtual workspaces
 ------------------
 
-PolyStore owns ``SourcePixelRef`` and generic backend addressing. OpenHCS owns
-microscope metadata and ``VirtualWorkspaceSourceProjection``, which maps
-virtual paths to source references and provenance for one compilation session.
+PolyStore owns ``SourcePixelRef`` and generic backend addressing. ArrayPipe
+owns ``VirtualWorkspaceSourceProjection``, which maps virtual paths to source
+references and provenance for one compilation session. OpenHCS supplies the
+microscopy axes, handlers, and domain metadata interpretation.
 
 Verify declaration validation, strategy selection, physical and virtual path
 cases, metadata identity, and a compiled source-satisfied artifact input.

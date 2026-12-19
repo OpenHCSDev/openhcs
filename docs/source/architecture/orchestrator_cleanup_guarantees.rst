@@ -1,8 +1,10 @@
 Execution cleanup guarantees
 ============================
 
-The compiled plate execution boundary makes cleanup converge across success,
-failure, cancellation, and a broken process pool.
+ArrayPipe's compiled execution boundary makes cleanup converge across success,
+failure, cancellation, and a broken process pool. OpenHCS uses that boundary
+for microscopy plates; viewer adapters and domain post-execution hooks remain
+on their application declarations.
 
 Viewer acquisition is part of that execution transaction. If one required
 viewer fails to launch or readiness validation fails after earlier viewers were

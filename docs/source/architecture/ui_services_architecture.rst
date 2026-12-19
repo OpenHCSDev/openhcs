@@ -6,9 +6,10 @@ reactive form models, preview formatting, help/code document models, async
 execution services, and UI bridge contracts. `pyqt-reactive
 <https://github.com/OpenHCSDev/PyQT-reactive>`_ builds on formbridge to own
 reusable PySide6 forms, widget descriptors, responsive layouts, rich
-parameter-help rendering, and window-management mechanics. OpenHCS owns the
-domain state topology and the adapters that attach those mechanisms to pipeline,
-execution, knowledge, and viewer services.
+parameter-help rendering, and window-management mechanics. ArrayPipe owns the
+pipeline/session state topology and reusable Qt workflow adapters. OpenHCS
+specializes those owners with microscopy state, processing libraries, and
+viewer/application declarations.
 
 Composition boundary
 --------------------
@@ -138,11 +139,12 @@ Process configuration topology
 ------------------------------
 
 ``UIConfig`` is the process-global desktop declaration. Its ``zmq`` field is an
-OpenHCS-owned ``OpenHCSZMQConfig`` subtype of ZMQRuntime's generic
-``ZMQConfig``; it is not mirrored as a widget settings table.
-``PyQtGuiRuntimeContext`` carries the current
-``UIConfig`` beside ``GlobalPipelineConfig``. The global configuration window
-edits their registered ObjectState scopes. The declaration contains only
+OpenHCS-owned ``OpenHCSZMQConfig`` subtype of ArrayPipe's
+``CheckoutZMQConfig``, built on ZMQRuntime's generic ``ZMQConfig``; it is not
+mirrored as a widget settings table. ArrayPipe's ``QtGuiRuntimeContext`` carries
+the current ``UIConfig`` beside ``GlobalPipelineConfig`` as its
+``pipeline_runtime`` value. The global configuration window edits their
+registered ObjectState scopes. The declaration contains only
 settings with real lifecycle owners: list-preview presentation,
 performance-monitor sampling and presentation, progress-update coalescing,
 application shortcuts, execution ZMQ,
@@ -151,7 +153,8 @@ plugin payloads, bridge reserve limits, and shortcut action descriptions are not
 duplicated as editable UIConfig fields. The update-check preference is itself a
 ``UIConfig`` field consumed by the desktop update lifecycle.
 
-``OpenHCSMainWindow.set_ui_config()`` is the live application boundary. It
+``ArrayPipeMainWindow.set_ui_config()``, inherited by
+``OpenHCSMainWindow``, is the live application boundary. It
 first reconciles every live consumer and only then publishes the runtime-context
 value and ``ui_config_changed`` signal. The system monitor applies
 ``performance_monitor`` through its idempotent update owner. Plate Manager
@@ -174,8 +177,8 @@ together; OpenHCS does not maintain a second collection of preview rules or copy
 the configuration's fields into panel-specific settings. Explicit row overrides
 remain owned by the item model; see :doc:`list_item_preview_system`.
 
-``MainWindowUiBridgeLifecycle`` owns bridge enable/disable and exact
-configuration reconciliation. An unchanged running configuration is a no-op.
+``ArrayPipeMainWindow._reconcile_ui_bridge()`` owns bridge enable/disable and
+exact configuration reconciliation. An unchanged running configuration is a no-op.
 A changed configuration stops the old server and starts a candidate; factory or
 partial-start failure cleans the candidate and restarts the prior server before
 the error reaches the save transaction. The outer UIConfig handoff similarly
@@ -191,9 +194,10 @@ agent bridge. There is no parallel Qt cache adapter and no main-window
 ``QSettings`` timer or disabled window-state persistence surface.
 
 An isolated launch or test may set ``OPENHCS_UI_CONFIG_CACHE_FILE`` to one
-absolute cache path. ``UIConfigCacheEnvironment`` resolves that process-local
-boundary before the ordinary XDG path is chosen; it does not add another
-configuration value or persistence implementation.
+absolute cache path. ArrayPipe's ``_ui_config_cache_file_path()`` resolves the
+active application's declared environment key before the ordinary XDG path is
+chosen; it does not add another configuration value or persistence
+implementation.
 
 The two-tab configuration window is one transaction, not two independent Save
 callbacks. It validates all materialized forms and runs mutation guards before

@@ -33,9 +33,10 @@ Owner map
    semantic artifact inputs/outputs, and runtime behavior for one compiled
    invocation.
 
-``CellProfilerModuleArtifactContracts``
-   CellProfiler-only mixin that resolves active setting bindings and module leaf
-   hooks into the invocation's ordinary ``CallableContract``. It is not a
+``CellProfilerModule.callable_contract()``
+   CellProfiler-owned derivation from active setting bindings and module leaf
+   hooks into the invocation's ordinary ``CallableContract``. Shared runtime
+   ABI hooks come from ``CellProfilerModuleCallableABI``; neither creates a
    parallel generic runtime contract.
 
 ``CompilationSession`` and ``CompiledStepPlan``
@@ -72,7 +73,8 @@ Application boundaries
 The GUI, MCP services, and execution transports project typed compiler/runtime
 results. They own lifecycle, status, cancellation, and presentation, but not
 pipeline semantics. ZMQRuntime owns generic transport; pyqt-reactive owns
-generic UI reaction; OpenHCS adapters own domain integration.
+generic UI reaction. ArrayPipe owns the reusable compiled pipeline/session
+kernel; OpenHCS adapters own microscopy integration.
 
 Extension rule
 --------------

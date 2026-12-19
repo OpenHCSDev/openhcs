@@ -1,6 +1,7 @@
 Runtime values, stores, and projection
 ======================================
 
+ArrayPipe owns the typed runtime values, stores, and projection used by OpenHCS.
 OpenHCS runtime data is not limited to ndarrays. Images, object labels,
 measurements, relationships, spatial grids, sparse labels, and tables carry
 different invariants and projection behavior. Each family has a nominal value

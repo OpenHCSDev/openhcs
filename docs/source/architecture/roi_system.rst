@@ -7,10 +7,14 @@ single viewer or file format owns all three.
 Ownership
 ---------
 
-OpenHCS
+ArrayPipe
   Owns object-label and spatial-graph artifact declarations, compiled
-  materialization plans, source-plane and object-subject identity, automatic
-  semantic-to-ROI projection, and the Napari/Fiji adapters.
+  materialization plans, source-plane and object-subject identity, and the
+  generic materialization strategy boundary.
+
+OpenHCS
+  Owns microscopy ROI materialization options and writers, including spatial
+  graph ROI/SWC projections, and the Napari/Fiji application adapters.
 
 `PolyStore <https://github.com/OpenHCSDev/PolyStore>`_
   Owns reusable ROI value types, ImageJ ROI archive parsing/writing, feature

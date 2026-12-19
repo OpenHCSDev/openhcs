@@ -13,8 +13,8 @@ runtime storage.
 Current ownership is split across:
 
 - ``CallableContract`` input/output declarations for the generic callable ABI;
-- ``CellProfilerModuleArtifactContracts`` for deriving one CellProfiler
-  invocation's callable declarations from setting bindings and module hooks;
+- ``CellProfilerModule.callable_contract()`` and its module-owned artifact
+  hooks for deriving a CellProfiler invocation from setting bindings;
 - ``ArtifactGraph`` and typed artifact plans during compilation;
 - ``RuntimeValueStore`` and nominal runtime values during execution;
 - PolyStore for generic persistence formats and backend mechanics.

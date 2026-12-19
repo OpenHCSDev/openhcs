@@ -1,9 +1,12 @@
 Pipeline compilation
 ====================
 
-OpenHCS compiles all selected execution axes before running any of them. The
-compiler is organized around resolved declarations, sessions, and typed plan
-fields—not a public promise of a fixed number of phases.
+OpenHCS uses ArrayPipe to compile all selected execution axes before running
+any of them. ``arraypipe.array_pipeline`` owns compilation and typed plans;
+``arraypipe.orchestrator`` owns coordination and execution resources. OpenHCS
+supplies microscopy declarations and application adapters. The compiler is
+organized around resolved declarations, sessions, and typed plan fields—not a
+public promise of a fixed number of phases.
 
 Inputs and outputs
 ------------------
