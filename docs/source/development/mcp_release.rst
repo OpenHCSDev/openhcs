@@ -55,7 +55,8 @@ Run ``scripts/smoke_installed_mcp.py`` and ``scripts/smoke_installed_gui.py``
 from outside the checkout. The MCP smoke test asserts that:
 
 * ``openhcs.__file__`` is outside the forbidden checkout's ``openhcs`` package
-  tree, and the MCP child's source agrees with that imported package;
+  tree; the child reports the same application import root, while its separate
+  SDK server source path must match the parent's SDK server module;
 * every console script declared by the installed distribution exists and loads
   its callable entry point;
 * the combined client environment contains the PySide6 UI dependency;
@@ -144,9 +145,10 @@ The cross-platform and cross-Python matrix separates current-source evidence
 from publication evidence. Source-candidate jobs recursively check out the
 recorded submodules, build every metadata-discovered first-party wheel, verify
 that their declared version ranges can coexist, and test those installed
-wheels outside the checkout. These jobs run even when a changed dependency has
-not been released yet, so the publication gate cannot suppress feedback about
-the code that is actually on ``main``. ``python-314-core-tests`` runs the Python
+wheels outside the checkout. The current workflow nevertheless makes these
+source-candidate jobs depend on ``pypi-dependency-readiness``. A failure of that
+prerequisite can therefore suppress candidate feedback even though the jobs
+build their own source wheels. ``python-314-core-tests`` runs the Python
 3.14 core and MCP suite from installed candidate wheels without the unavailable
 CellProfiler parity oracle. Separately, ``wheel-integration-test`` runs the
 installed GUI/MCP probe before its installed integration suite. That Linux job
@@ -157,11 +159,9 @@ The ``desktop-candidate-canary`` matrix builds the same recursively recorded
 first-party wheels and runs the probe on Windows and both macOS architectures.
 That matrix retains its typed JSON result, Qt widget captures, and isolated GUI
 and execution-server logs for 14 days. The probe fails when the exact log
-advertised by its ready execution endpoint is absent or empty. It has no
-dependency on the PyPI readiness job, so every supported desktop release
-boundary proves the candidate before the first dependency is published.
-The native Windows and dual-architecture macOS installer matrix is independent
-of publication for the same reason: it stages a CI-only OpenHCS version, builds
+advertised by its ready execution endpoint is absent or empty. The matrix
+currently depends on the PyPI readiness job. The native Windows and
+dual-architecture macOS installer matrix has that prerequisite too. Its build stages a CI-only OpenHCS version, builds
 one metadata-discovered wheelhouse from the recorded submodules, and supplies
 that wheelhouse to the real bootstrap installers and staged updater. Each lane
 opens the shipping ``.exe`` or ``.app``, captures its welcome window, activates
@@ -206,11 +206,11 @@ The independent dependency-readiness job fetches the recorded submodule release
 tags, validates exact OpenHCS dependency floors and breaking-series ceilings,
 rejects published-input drift from those tags, waits until the exact wheels are
 visible through PyPI's installer-facing index, and projects hash-pinned wheel
-URLs into the public-package jobs. It gates PyPI-style installation without
-gating the source-candidate or native-installer matrices. The overall workflow
-therefore remains red while a required dependency is unpublished, but all
-source, GUI, OMERO, parity, viewer, wheel-candidate, and native-installer
-evidence still runs.
+URLs into the public-package jobs. In the current workflow it also gates the
+source-candidate and native-installer matrices, as well as the GUI, OMERO,
+parity, and viewer jobs that declare it in ``needs``. An unpublished dependency
+can therefore prevent those jobs from running; a local candidate wheelhouse
+does not remove that workflow dependency.
 
 The maintained Qt GUI workflow suite consequently runs against the exact recorded
 pyqt-reactive source snapshot. Published-dependency and installed-wheel jobs
