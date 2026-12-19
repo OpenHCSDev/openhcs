@@ -13,13 +13,17 @@ Answer these questions independently for every authored step:
 
 ``variable_components``
   **What varies along the assembled array axis?** This may be site, channel, Z,
-  or another declared component. It is the sole authority for stack-axis
-  meaning.
+  or another declared component. It selects that configured leading-axis meaning,
+  independently of nominal axis roles. In Microscopy, ``Site`` is the default
+  variable component, while ``ZIndex`` carries the nominal ``StackAxis`` role;
+  configuring Site assembly does not turn Site into that role.
 
 ``group_by``
-  **How is an already assembled value partitioned?** With a dictionary function
-  pattern, the resulting group identity also selects a callable branch. It does
-  not define the stack axis or assemble a second stack.
+  **How are inputs partitioned into execution groups?** Dictionary function
+  patterns use the group identity to select a callable branch. Non-dictionary
+  patterns also execute grouped inputs, using their compiled callable chain for
+  each group. Grouping does not choose ``variable_components`` or redefine the
+  nominal ``StackAxis`` role.
 
 ``input_source``
   **Where does the ordinary main-flow image come from?** The two choices are the
@@ -114,7 +118,8 @@ fields.
 Common mistakes
 ---------------
 
-- Treating ``group_by`` as the definition of the stack axis.
+- Treating ``group_by`` as the definition of the assembled axis.
+- Confusing configured Site assembly with Microscopy's nominal StackAxis/ZIndex.
 - Treating a named source binding as a third ``InputSource`` subclass.
 - Treating a value's presence in the runtime store as a persistence request.
 - Treating ``Pure2DContract`` as “the callable only accepts rank-2 arrays.”

@@ -173,8 +173,9 @@ declared bound instead of blocking the development loop.
 Headless compile and execution submissions apply ``submit_timeout_ms`` as one
 budget across execution-server startup, progress registration, task
 serialisation, and the control request. Startup progress can refresh the
-server's inactivity deadline, but it cannot extend this submission budget. The
-default comes from
+server's inactivity deadline, but it cannot extend this submission budget.
+Synchronous request serialization is checked after it returns, not interrupted
+at the deadline. The default comes from
 ``OpenHCSZMQConfig.execution_submission_timeout_ms`` and is intentionally longer
 than the short status/stop control budget. If the budget expires before the
 execute request is sent, the tool reports that known outcome. A timeout after
@@ -194,9 +195,10 @@ is checked against agent writable roots and must not already exist.
 It is carried by the shared typed auxiliary execution declaration; the MCP
 server does not maintain a second observation transport key or job lifecycle.
 The optional ``runtime_observation_export_scope`` uses that declaration's
-``values`` default or ``outcomes`` for per-axis status without parent-side
-array retention. An ``outcomes`` request without an export path is rejected
-before submission.
+``values`` default or ``outcomes`` for per-axis status without collecting value
+observations for that export. Compiled parent-side consumers can independently
+require runtime array retention and transfer. An ``outcomes`` request without an
+export path is rejected before submission.
 
 The knowledge commands call the same MCP tools exposed to agents:
 

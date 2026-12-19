@@ -148,7 +148,18 @@ Record a fixed window rectangle as lossless FFV1:
      --no-mouse \
      --display "${DISPLAY}"
 
-Keep the selected window stationary while recording. The command resolves its geometry once so that another window cannot enter the frame if the target is moved. Use ``--no-mouse`` when every visible interaction is driven through MCP; the capture report records that policy. Keep the default pointer capture for a separately labelled human UI demonstration. Both capture commands refuse to overwrite an existing source.
+Keep the selected window stationary on an isolated display while recording.
+The command resolves its geometry once and records that fixed screen rectangle;
+it does not follow the target. Moving the target or placing another window over
+that rectangle can record unrelated content. Use ``--no-mouse`` when every
+visible interaction is driven through MCP; the capture report records that
+policy. Keep the default pointer capture for a separately labelled human UI
+demonstration.
+
+Capture commands check for an existing source before writing, then publish via
+atomic replacement. They do not lock a source path across processes. Use one
+writer per source path; the existing-file check is not cross-process no-clobber
+arbitration.
 
 Declare derivatives once
 ------------------------
