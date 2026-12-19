@@ -20,10 +20,11 @@ Declarations
   artifact.
 
 ``ArtifactSpec`` and ``ArtifactSpecRef``
-  A named input or output declaration and its stable semantic reference. A
-  measurement output also carries the nominal feature-vocabulary owner that
-  emitted it; consumers query that owner instead of reconstructing semantics
-  from an invocation name.
+  A named input or output declaration and its stable semantic reference.
+  Measurement declarations may also carry a nominal feature-vocabulary owner;
+  the CellProfiler recording policy requires one. Consumers querying that
+  vocabulary use its owner instead of reconstructing semantics from an
+  invocation name.
 
 ``CallableContract``
   Declares callable-level artifact inputs and outputs alongside processing and
@@ -74,17 +75,23 @@ aggregate measurements onto every path or fabricating combined geometry.
 
 ``ArtifactOutputPlan.relations`` preserves these declarations through
 compilation. Runtime artifact materialisation passes the exact output plan into
-the registered writer, which may project the binding into framework-owned
-metadata beside the artifact's ordinary features. ROI persistence and viewer
-streaming carry that metadata without exposing the framework keys as biological
-table columns. A viewer can then join native rows by the exact subject token and
-subject identifier while leaving geometry, feature values, selection, colours,
-and layer order on the native layer owner.
+the registered writer. The microscopy label-mask and spatial-graph ROI writers
+query its binding and add framework-owned subject metadata beside ordinary
+features. The graph ROI writer accepts two-dimensional paths; this does not
+make every artifact format a linked ROI format.
 
-This is a generic relation path, not ROI- or neurite-specific dispatch. A new
-cross-artifact linkage belongs on an ``ArtifactSpecRelation`` leaf and its
-owning declarations; it must not be recovered later by matching column names,
-display labels, output paths, or assay vocabulary.
+ROI archives retain that metadata in their per-member sidecar. Napari's shape
+projection keeps the subject token and row identifiers in layer metadata,
+removes the framework keys from visible feature columns, and rejects mixed or
+incomplete subject bindings. Its selection index matches compatible native
+feature rows by subject token and identifier; geometry, feature values,
+selection, colours, and layer order remain on the native layer owner.
+
+Relation ownership is generic; another writer or viewer must implement the
+corresponding projection. A new cross-artifact linkage belongs on an
+``ArtifactSpecRelation`` leaf and its owning declarations; it must not be
+recovered later by matching column names, display labels, output paths, or assay
+vocabulary.
 
 Measurement source provenance
 -----------------------------
@@ -136,10 +143,11 @@ deterministic compiler-only identity. The identity lets a later artifact-owned
 consumer inherit the exact producer and group scope without generated-name
 prefix matching or a CellProfiler-specific branch.
 
-The initial raw image flow has the compiler-owned ``PIPELINE_INPUT_ARTIFACT``
-identity. A first-step consumer or a step selecting ``ReadPipelineStart`` can
-therefore inherit its actual source scope without referring to an earlier step.
-Explicit source bindings keep their own declared identities.
+At pipeline start, ``pipeline_input_artifacts()`` declares implicit flow for the
+active domain's registered primary-plane artifact types when no explicit primary
+source declaration supplies it. A first-step consumer or a step selecting
+``ReadPipelineStart`` can therefore inherit its source scope without referring
+to an earlier step. Explicit source bindings keep their own declared identities.
 
 ``MainFlowStackOutputSpec`` declares that an image output retains its input's
 stack axes and source lineage. Its binding hook resolves the current main-flow
