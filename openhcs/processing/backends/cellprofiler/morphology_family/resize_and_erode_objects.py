@@ -6,10 +6,10 @@ from dataclasses import replace
 
 import numpy as np
 from arraypipe.artifacts.relations import GroupLineageSourceRelation
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import Pure2DContract, Pure3DContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
@@ -27,12 +27,10 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
-    special_inputs,
-)
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import special_inputs
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_enum_from_literal
 from openhcs.interop.cellprofiler.module_artifact_declarations import (

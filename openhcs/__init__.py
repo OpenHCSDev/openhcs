@@ -12,7 +12,7 @@ import sys
 
 from openhcs._source_dependencies import ensure_source_checkout_external_paths
 
-__version__ = "0.8.11"
+__version__ = "0.8.12"
 
 ensure_source_checkout_external_paths()
 
@@ -32,8 +32,8 @@ OpenHCS.activate_entry_point()
 from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
 import openhcs.domains.microscopy.native_threading  # noqa: E402, F401
 import openhcs.domains.microscopy.source_matchers  # noqa: E402, F401
-import arraypipe.artifacts.payload_kinds  # noqa: E402, F401
-import arraypipe.artifacts.payload_relations  # noqa: E402, F401
+import arraypipe.array_artifacts.payload_kinds  # noqa: E402, F401
+import arraypipe.array_artifacts.payload_relations  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
 

@@ -391,6 +391,12 @@ class ReleaseReadiness:
 
     @staticmethod
     def _require_build(command_runner: ReleaseCommandRunner) -> None:
+        command_runner.run(
+            sys.executable,
+            "-m",
+            "scripts.validate_local_release_floors",
+            "--wait-for-pypi",
+        )
         with tempfile.TemporaryDirectory(prefix="openhcs-release-") as output_dir:
             command_runner.run(
                 sys.executable,

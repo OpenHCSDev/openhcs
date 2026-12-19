@@ -6,8 +6,8 @@ from enum import Enum
 from typing import Annotated, ClassVar
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_relations import (
     ImageOutputObjectRelation,
     ImageOutputSourceRelation,
 )

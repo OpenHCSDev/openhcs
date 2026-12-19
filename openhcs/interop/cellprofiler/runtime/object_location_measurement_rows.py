@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -13,21 +13,23 @@ from arraypipe.measurements.runtime_measurements import (
     ObjectLocationCoordinateValues,
     object_location_coordinate_arrays,
 )
+from arraypipe.object_labels.label_measurement_contracts import LabelLocationPlaneProvider
 from arraypipe.object_labels.object_label_storage import (
     object_label_axis_centers,
+    object_label_project_plane,
 )
 from arraypipe.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
     ObjectLabelDomainScope,
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.util.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.database_column_mapping import CellProfilerObjectCoreMeasurementFeature
 
 
 @dataclass(frozen=True, slots=True)
-class CellProfilerObjectLocationMeasurementRows(ABC):
+class CellProfilerObjectLocationMeasurementRows(LabelLocationPlaneProvider[ObjectLabelValue, ObjectLabelDomain]):
     """Emit declaration-owned CP locations over an exact object-label domain."""
 
     label_payload: ObjectLabelValue
@@ -92,9 +94,38 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
         domain = self.label_payload.object_label_domain()
         return domain.scope.location_measurement_plane_domains(self, domain)
 
+    def plane_label_plane_domains(
+        self,
+        domain: ObjectLabelDomain,
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
+        """Pair each projected label plane with its declared object IDs."""
+        object_id_domains = domain.declared_object_id_domains
+        if not object_id_domains:
+            raise ValueError(
+                "ObjectLocationMeasurementRows requires one declared object-ID domain per label plane."
+            )
+        plane_count = self.label_payload.declared_plane_count()
+        if plane_count is None or plane_count != len(object_id_domains):
+            raise ValueError(
+                "ObjectLocationMeasurementRows label-plane cardinality must match "
+                f"its declared domains; got {plane_count!r} planes and "
+                f"{len(object_id_domains)} domains."
+            )
+        return tuple(
+            (
+                object_label_project_plane(
+                    self.label_payload.labels,
+                    plane_index,
+                    plane_count=plane_count,
+                ),
+                object_ids,
+            )
+            for plane_index, object_ids in enumerate(object_id_domains)
+        )
+
     def centers_for_plane(
         self,
-        label_plane: RuntimeCallableArgument,
+        label_plane: object,
         *,
         domain: tuple[int, ...],
     ) -> tuple[tuple[CellProfilerObjectCoreMeasurementFeature, np.ndarray], ...]:

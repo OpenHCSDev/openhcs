@@ -12,7 +12,7 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementS
 from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 

@@ -13,8 +13,8 @@ from typing import List, Optional, Tuple
 import numpy as np
 from arraypipe.memory import numpy as numpy_func
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
-from arraypipe.payload.vfs_protocol import DatasetInputFile
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.util.vfs_protocol import DatasetInputFile
+from arraypipe.callable.function_contracts import artifact_outputs
 from python_introspect import set_signature_analysis_target
 
 from openhcs.processing.backends.analysis.multi_template_matching_ops import (

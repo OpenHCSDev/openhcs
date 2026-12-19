@@ -29,12 +29,12 @@ from zmqruntime.config import TransportMode
 import openhcs
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from arraypipe.mcp.bootstrap import mcp_verbose_environment_variable
-from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client import McpDevClient
 import copy
 from dataclasses import replace
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from arraypipe.agent.dto.dataset_inspection import (
     DatasetFileQueryRecordSummary,
     DatasetFileQueryResult,
@@ -57,10 +57,10 @@ from zmqruntime.messages import ControlMessageType
 from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from arraypipe.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from arraypipe.mcp.dev_client_commands.dataset_file_commands import QueryDatasetFilesCommandSpec
+from arraypipe.mcp.dev_client_commands.dataset import QueryDatasetFilesCommandSpec
 from arraypipe.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
 from arraypipe.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
-from arraypipe.mcp.dev_client_runner import McpDevCommandExecution
+from arraypipe.mcp.dev_client import McpDevCommandExecution
 from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import (
     LooseOperaPhenixNeuriteInputs,
     SemanticImageSource,

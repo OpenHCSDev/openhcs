@@ -22,7 +22,7 @@ import psutil
 import pytest
 from arraypipe.config.pipeline_config import PipelineConfig
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from benchmark.contracts.measured_run_receipt import MeasuredPipelineRunReceipt
 from benchmark.contracts.run_artifacts import MeasuredPipelineRunArtifact

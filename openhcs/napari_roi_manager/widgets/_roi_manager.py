@@ -29,7 +29,7 @@ from roifile import ROI_SUBTYPE, ROI_TYPE, ImagejRoi
 
 from dataclasses import dataclass, field
 from python_introspect import dataclass_from_mapping, to_jsonable
-import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+import arraypipe.payload.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
 @dataclass
 class RoiData:

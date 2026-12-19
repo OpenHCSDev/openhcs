@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
@@ -17,7 +17,7 @@ from arraypipe.measurements.measurement_row_materialization import (
 )
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
@@ -168,7 +168,9 @@ class ObjectArtifactOutputModule(
         row_batches = []
         for object_spec in cls.measurement_object_output_specs_for_request(request):
             location_rows = cls.object_location_measurement_row_type()(
-                request.artifact_output_value(object_spec),
+                request.object_label_set_for_value(
+                    object_spec, request.artifact_output_value(object_spec)
+                ),
                 object_name=object_spec.name,
                 domain_scope=request.object_label_output_domain_scope(),
             )

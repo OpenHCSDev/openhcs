@@ -1,28 +1,26 @@
 """Runtime artifact binding authorities for CellProfiler modules."""
 
 from __future__ import annotations
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
-from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
-from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.context.processing_context import ExecutingContext
 
 from openhcs.core.boundary_coercion import require_instance
 
-from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from enum import Enum
 import inspect
 from typing import get_origin
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_patterns import (
+from arraypipe.array_callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
     MainFlowInputProjection,
 )
@@ -36,12 +34,16 @@ from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
-from arraypipe.steps.function_runtime import (
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSliceProjectableValue,
+)
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
+    RuntimePayload,
 )
 
 from openhcs.interop.cellprofiler.image_normalization import (
@@ -53,21 +55,17 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
 )
 
 from functools import singledispatch
-from openhcs.core.boundary_coercion import coerce_json_value
 from arraypipe.artifacts.payloads import NoMainFlowOutput
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
-
-_CP_MAIN_FLOW_TYPES = (
-    RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues
-    | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet
-)
 
 @singledispatch
 def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
     raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
 
-@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | _CP_MAIN_FLOW_TYPES | ExecutingContext)
+@coerce_cp_callable_argument.register(
+    type(None) | bool | int | float | str | Enum
+    | RuntimeSliceProjectableValue | RuntimeArrayData | ExecutingContext
+)
 def _(value: RuntimeCallableArgument) -> RuntimeCallableArgument:
     return value
 
@@ -77,19 +75,19 @@ def _(value: bytes | bytearray) -> RuntimeCallableArgument:
 
 @coerce_cp_callable_argument.register(Mapping)
 def _(value: Mapping[str, object]) -> RuntimeCallableArgument:
-    return {str(k): coerce_json_value(v) for k, v in value.items()}
+    return {str(k): coerce_cp_callable_argument(v) for k, v in value.items()}
 
 @coerce_cp_callable_argument.register(Sequence)
 def _(value: Sequence[object]) -> RuntimeCallableArgument:
-    return [coerce_json_value(v) for v in value]
+    return [coerce_cp_callable_argument(v) for v in value]
 
 
 @singledispatch
-def _coerce_cp_main_flow_item(value: object) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+def _coerce_cp_main_flow_item(value: object) -> RuntimePayload:
     raise TypeError(f"Unsupported RuntimeFunctionOutput payload: {type(value).__name__}")
 
-@_coerce_cp_main_flow_item.register(_CP_MAIN_FLOW_TYPES)
-def _(value: RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+@_coerce_cp_main_flow_item.register(RuntimePayload)
+def _(value: RuntimePayload) -> RuntimePayload:
     return value
 
 
@@ -112,14 +110,14 @@ class RuntimeInputBindingRequest:
 
     adapter: CellProfilerRuntimeAdapter
     kwargs: RuntimeCallableKwargs
-    current_image: RuntimeCallableArgument
+    current_image: ImagePayload
     selected_object_inputs: tuple[ArtifactSpec, ...] | None = None
 
     @classmethod
     def for_image(
         cls,
         adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeCallableArgument,
+        current_image: object,
         *,
         kwargs: RuntimeCallableKwargs | None = None,
     ) -> RuntimeInputBindingRequest:
@@ -127,7 +125,7 @@ class RuntimeInputBindingRequest:
         return cls(
             adapter=adapter,
             kwargs={} if kwargs is None else kwargs,
-            current_image=current_image,
+            current_image=ImagePayload.of(current_image),
         )
 
     def __post_init__(self) -> None:
@@ -415,7 +413,7 @@ class RuntimeInputBindingRequest:
     @staticmethod
     def build_object_label_set_from_image(
         spec: ArtifactSpec,
-        value: RuntimeCallableArgument,
+        value: ImagePayload,
     ) -> ObjectLabelSet:
         metadata = value.metadata
         return SourceImageObjectLabelBuildRequest(
@@ -435,7 +433,9 @@ class RuntimeInputBindingRequest:
         spec: ArtifactSpec,
         value: RuntimeCallableArgument,
     ) -> ObjectLabelSet:
-        return value.record_as_object_label_set(self, spec)
+        return require_instance(
+            value, ImagePayload, "object-label artifact"
+        ).record_as_object_label_set(self, spec)
 
     @staticmethod
     def normalized_image_runtime_input_value(

@@ -11,7 +11,7 @@ the registered live-measurements state surface, and inspect materialized results
 from __future__ import annotations
 from typing import TypeVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -21,7 +21,7 @@ from arraypipe.authoring.ui_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 
 from arraypipe.authoring.session.operations.datasets import ShowLiveResults
@@ -41,7 +41,7 @@ import openhcs  # noqa: F401  # Activate recorded source dependencies before ext
 # isort: split
 
 from polystore.streaming.identity import StreamProducerIdentity
-from arraypipe.mcp.dev_client_runner import McpDevClient
+from arraypipe.mcp.dev_client import McpDevClient
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = os.environ.get("PYTHON_BIN", sys.executable)
@@ -402,7 +402,7 @@ from arraypipe.config.pipeline_config import (
     LazyPartitionFilterConfig,
     PipelineConfig,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 {processing_imports.rstrip()}
 {extra_imports.rstrip()}
 

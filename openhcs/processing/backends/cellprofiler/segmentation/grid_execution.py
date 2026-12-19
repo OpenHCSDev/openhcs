@@ -4,11 +4,11 @@ import re
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
-from arraypipe.measurements.spatial_grid_schema import (
+from arraypipe.measurements.runtime_spatial_grid import (
     SpatialGridOrdering,
     SpatialGridOrigin,
 )
@@ -20,7 +20,7 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (

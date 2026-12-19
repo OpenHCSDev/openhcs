@@ -8,10 +8,10 @@ from typing import Tuple
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
-from arraypipe.callable.processing_contracts import FlexibleContract
-from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.array_callable.processing_contracts import FlexibleContract
+from arraypipe.orchestrator.dataset_step_execution import RuntimeBatchInvocationRequest
 from arraypipe.callable.runtime_batch_executors import measurement_image_batch_executor
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementScope
@@ -22,9 +22,9 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import (
-    composed_image_payload,
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.payload.aligned_image_payload import composed_image_payload
+from arraypipe.callable.function_contracts import (
     required_axis_roles,
     runtime_bound_parameters,
     special_inputs,
@@ -69,7 +69,7 @@ from types import MappingProxyType
 from typing import ClassVar
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization import ObjectColocalizationMeasurements
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
     object_colocalization_base_reductions,

@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import ClassVar
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.callable.function_contracts import runtime_bound_parameters
 
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
@@ -33,14 +33,14 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from types import MappingProxyType
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     MeasurementTablesRuntimeParameter,
 )

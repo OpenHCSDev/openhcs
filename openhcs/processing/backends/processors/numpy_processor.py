@@ -12,7 +12,7 @@ from typing import Annotated, List, Optional, Tuple
 
 from arraybridge import MemoryType
 import numpy as np
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.processing_contracts import (
     Pure2DContract,
     VolumetricToSliceContract,
 )

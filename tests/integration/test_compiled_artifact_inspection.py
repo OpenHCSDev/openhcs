@@ -13,23 +13,23 @@ from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactAddre
 from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from arraypipe.artifact_store.runtime_artifact_values import ArtifactKey, RuntimeValue
 from arraypipe.artifact_store.runtime_stores import RuntimeValueStore
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.compiled_function_group import CompiledFunctionGroup
-from arraypipe.callable.compiled_function_pattern import CompiledFunctionPattern
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.compiled_function_group import CompiledFunctionGroup
+from arraypipe.array_callable.compiled_function_pattern import CompiledFunctionPattern
+from arraypipe.array_callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
 )
-from arraypipe.callable.function_patterns import CompiledFunctionInvocation
+from arraypipe.array_callable.function_patterns import CompiledFunctionInvocation
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from arraypipe.execution.compiled_execution import CompiledExecutionBundle
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_execution import CompiledExecutionBundle
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.execution.session_events import RuntimeArtifactAvailable
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from arraypipe.progress.runtime_artifacts import RuntimeArtifactProgressPayload
 from arraypipe.progress.types import (
     ProgressEvent,
@@ -41,17 +41,18 @@ from arraypipe.runtime.zmq.zmq_compilation import (
     ZMQCompileArtifactRecord,
 )
 from arraypipe.runtime.zmq.zmq_control import (
-    ZMQControlMessageRouter,
+    handle_zmq_control_message,
     ZMQControlRequestContext,
 )
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
+from arraypipe.orchestrator.compiled_invocation import CompiledBundleInvocation
 from arraypipe.runtime.zmq.zmq_execution_server import ZMQExecutionServer
 from arraypipe.runtime.zmq.zmq_execution_signature import ExecutionConfigBundle
 from arraypipe.session.compilation import CompiledDataset, wait_for_compile
 from arraypipe.session.progress_notifications import RuntimeArtifactAvailableNotification
 from arraypipe.session.session import Session
 from arraypipe.session.session_policies import CallerThread
-from arraypipe.util.artifact_inspection import (
+from arraypipe.array_pipeline.artifact_inspection import (
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
 )
@@ -59,7 +60,7 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from arraypipe.qt.widgets.artifact_plan_view import ArtifactPlanViewModel
+from arraypipe.qt.windows.dual_editor_tabs import ArtifactPlanViewModel
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime.messages import ExecutionRecord
 from tests.context_support import (
@@ -194,7 +195,7 @@ def _compiled_record() -> tuple[ZMQCompileArtifactRecord, ArtifactOutputPlan]:
             compilation_signature="request",
             debug_replay_signature="debug",
             compilation=ZMQCompilationResult(
-                execution_bundle=bundle,
+                invocation=CompiledBundleInvocation(bundle),
             ),
         ),
         output_plan,
@@ -211,7 +212,7 @@ def test_compiled_bundle_populates_static_view_then_runtime_enriches_same_row() 
 
         def get_compiled_artifact_inspection(self, execution_id):
             request = CompiledArtifactInspectionRequest(execution_id)
-            response = ZMQControlMessageRouter.handle(
+            response = handle_zmq_control_message(
                 request.to_dict(),
                 context,
             )

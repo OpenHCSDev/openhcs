@@ -25,7 +25,7 @@ from typing import Optional
 
 # Import JAX modules as optional dependencies
 from arraypipe.memory import jax as jax_func
-from arraypipe.util.lazy_gpu_imports import jax
+from arraypipe.payload.lazy_gpu_imports import jax
 from arraypipe.util.import_utils import optional_import_or_none
 
 jnp = optional_import_or_none("jax.numpy") if jax else None

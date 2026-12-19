@@ -16,14 +16,15 @@ from arraypipe.measurements.measurement_row_materialization import MeasurementPr
 from arraypipe.measurements.measurement_rows_axis_projections import ColumnarRowColumnOverlay
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.object_labels.label_measurement_contracts import LabelDomainAxisKeyProvider
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
+from openhcs.core.boundary_coercion import coerce_int
 from openhcs.interop.cellprofiler.runtime.object_measurement_missing_value_policies import MissingObjectMeasurementValuePolicy
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
     ObjectMeasurementAxisKey,
@@ -48,7 +49,7 @@ MeasurementAxisKeyTuple = tuple[ObjectMeasurementAxisKey, ...]
 ObjectMeasurementRowKey = tuple[int | None, ObjectMeasurementAxisKey]
 ObjectMeasurementConcreteRowKeys = list[ObjectMeasurementConcreteRowKey]
 ObjectMeasurementAxisOrder = dict[ObjectMeasurementAxisKey, int]
-ObjectMeasurementRowsByName = dict[str, list[RuntimeCallableArgument]]
+ObjectMeasurementRowsByName = dict[str, list[object]]
 
 MISSING_MEASUREMENT_ROW_VALUE = object()
 
@@ -88,7 +89,9 @@ class PlaneLabelDomainAxisKey(LabelDomainAxisKey):
 
 
 @dataclass(frozen=True)
-class ObjectMeasurementRowCompletionSchema:
+class ObjectMeasurementRowCompletionSchema(
+    LabelDomainAxisKeyProvider[ObjectLabelValue, LabelDomainAxisKey]
+):
     """Nominal table schema for completing object-scoped measurement rows."""
 
     fields: tuple[FieldSpec, ...]
@@ -175,15 +178,15 @@ class ObjectMeasurementRowCompletionSchema:
 
     def row_object_label(
         self,
-        row: Mapping[str, RuntimeCallableArgument],
+        row: Mapping[str, object],
     ) -> int | None:
         """Return the object identity encoded by one measurement row."""
         return measurement_object_label(row, object_id_field=self.object_id_field)
 
     def row_axis_key(
         self,
-        row: Mapping[str, RuntimeCallableArgument],
-    ) -> tuple[RuntimeCallableArgument, ...]:
+        row: Mapping[str, object],
+    ) -> tuple[object, ...]:
         """Return the exact measurement-axis key encoded by one measurement row."""
         missing_fields = tuple(
             field_name for field_name in self.axis_fields if field_name not in row
@@ -197,9 +200,9 @@ class ObjectMeasurementRowCompletionSchema:
 
     def row_with_object_id(
         self,
-        row: Mapping[str, RuntimeCallableArgument],
+        row: Mapping[str, object],
         object_id: int,
-    ) -> dict[str, RuntimeCallableArgument]:
+    ) -> dict[str, object]:
         """Return one row projected to the schema's object identity field."""
         projected_row = dict(row)
         projected_row[self.object_id_field] = object_id
@@ -209,7 +212,7 @@ class ObjectMeasurementRowCompletionSchema:
         self,
         rows: ColumnarRows,
         row_index: int,
-    ) -> tuple[RuntimeCallableArgument, ...]:
+    ) -> tuple[object, ...]:
         """Return one exact axis key directly from declared row columns."""
         axis_values = tuple(
             rows.column_values(field_name)[row_index] for field_name in self.axis_fields
@@ -235,7 +238,7 @@ class ObjectMeasurementRowCompletionSchema:
         projection: ObjectMeasurementRowIdentityProjectionResult,
         *,
         label_payload: ObjectLabelValue,
-    ) -> tuple[tuple[RuntimeCallableArgument, ...], ...]:
+    ) -> tuple[tuple[object, ...], ...]:
         """Return measurement axes valid for completing rows against labels."""
         if not self.axis_fields:
             return ((),)
@@ -259,7 +262,7 @@ class ObjectMeasurementRowCompletionSchema:
         *,
         label_payload: ObjectLabelValue,
         object_identity: MeasurementObjectRowIdentity,
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object, ...],
     ) -> tuple[int, ...]:
         label_ids = self.label_ids_for_axis(
             label_payload=label_payload,
@@ -271,7 +274,7 @@ class ObjectMeasurementRowCompletionSchema:
         self,
         *,
         label_payload: ObjectLabelValue,
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object, ...],
     ) -> tuple[int, ...]:
         """Return source label IDs in the declared domain for one measurement axis."""
         label_ids = self.explicit_label_ids_for_axis(
@@ -288,7 +291,7 @@ class ObjectMeasurementRowCompletionSchema:
         self,
         *,
         label_payload: ObjectLabelValue,
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object, ...],
     ) -> tuple[int, ...] | None:
         """Return explicitly declared source label IDs for one measurement axis."""
         if not isinstance(label_payload, ObjectLabelValue):
@@ -307,7 +310,7 @@ class ObjectMeasurementRowCompletionSchema:
         self,
         label_payload: ObjectLabelValue,
         *,
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object, ...],
     ) -> LabelDomainAxisKey:
         """Return the nominal axis key that identifies the label-id domain."""
         label_domain = label_payload.object_label_domain()
@@ -317,11 +320,44 @@ class ObjectMeasurementRowCompletionSchema:
             axis_key=axis_key,
         )
 
+    def payload_label_domain_axis_key(self) -> LabelDomainAxisKey:
+        """Construct the key selected by a payload-wide label scope."""
+        return PayloadLabelDomainAxisKey()
+
+    def plane_label_domain_axis_key(
+        self,
+        label_payload: ObjectLabelValue,
+        *,
+        axis_key: tuple[object, ...],
+    ) -> LabelDomainAxisKey:
+        """Validate the declared slice axis before constructing its domain key."""
+        slice_axis_name = MeasurementRowAxisField.SLICE_INDEX.value
+        label_payload.plane_axis.require_runtime_slices(
+            "Plane-scoped measurement domains require the runtime-slice axis."
+        )
+        if slice_axis_name not in self.axis_fields:
+            raise ValueError("Plane-scoped measurement rows must declare slice_index.")
+        slice_axis_position = self.axis_fields.index(slice_axis_name)
+        if slice_axis_position >= len(axis_key):
+            raise ValueError(
+                "Object measurement axis key does not contain its declared slice_index value."
+            )
+        slice_index = coerce_int(axis_key[slice_axis_position], slice_axis_name)
+        plane_count = label_payload.runtime_slice_plane_count()
+        if plane_count is None:
+            raise ValueError("Plane-scoped object labels must declare an exact plane count.")
+        if slice_index < 0 or slice_index >= plane_count:
+            raise ValueError(
+                f"Measurement slice_index {slice_index} is outside label stack "
+                f"with {plane_count} declared planes."
+            )
+        return PlaneLabelDomainAxisKey(slice_index=slice_index)
+
     def positive_extent_for_missing_measurements(
         self,
         *,
         label_payload: ObjectLabelValue,
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object, ...],
         row_policy: object,
     ) -> int | None:
         policy = MissingObjectMeasurementValuePolicy(
@@ -334,8 +370,8 @@ class ObjectMeasurementRowCompletionSchema:
         *,
         label_payload: ObjectLabelValue,
         row_policy: object,
-        row_keys: Sequence[tuple[int, tuple[RuntimeCallableArgument, ...]]],
-    ) -> dict[tuple[RuntimeCallableArgument, ...], int | None]:
+        row_keys: Sequence[tuple[int, tuple[object, ...]]],
+    ) -> dict[tuple[object, ...], int | None]:
         unique_axis_keys = tuple(
             dict.fromkeys(axis_key for _object_id, axis_key in row_keys)
         )
@@ -351,7 +387,7 @@ class ObjectMeasurementRowCompletionSchema:
     def missing_columnar_rows(
         self,
         *,
-        missing_row_keys: Sequence[tuple[int, tuple[RuntimeCallableArgument, ...]]],
+        missing_row_keys: Sequence[tuple[int, tuple[object, ...]]],
         label_payload: ObjectLabelValue,
         row_policy: object,
         object_row_identity: MeasurementObjectRowIdentity,
@@ -372,7 +408,7 @@ class ObjectMeasurementRowCompletionSchema:
             positive_extent_by_axis[axis_key] for _object_id, axis_key in row_keys
         )
         object_id_field_names = MeasurementRowAxisField.object_id_field_names()
-        columns: dict[str, Sequence[RuntimeCallableArgument]] = {}
+        columns: dict[str, Sequence[object]] = {}
         for field_name in self.field_names:
             if field_name == self.object_id_field:
                 columns[field_name] = object_ids
@@ -457,10 +493,10 @@ def project_object_measurement_rows(
             axis_keys=projected_row_keys.axis_keys(),
         )
     if object_identity is MeasurementObjectRowIdentity.ROW_ORDINAL:
-        projected_rows: list[Mapping[str, RuntimeCallableArgument]] = []
+        projected_rows: list[Mapping[str, object]] = []
         projected_row_keys_list: ObjectMeasurementSliceRowKeys = []
         measured_projected_row_keys: ObjectMeasurementSliceRowKeys = []
-        axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
+        axis_keys: list[tuple[object, ...]] = []
         metadata_fields = schema.metadata_fields
         for row_mapping in rows.iter_row_mappings():
             object_id = schema.row_object_label(row_mapping)
@@ -501,7 +537,7 @@ def project_object_measurement_rows(
             axis_keys=projected_axis_keys,
         )
     if object_identity is MeasurementObjectRowIdentity.ROW_SEQUENCE:
-        ordinal_by_axis: dict[tuple[RuntimeCallableArgument, ...], int] = {}
+        ordinal_by_axis: dict[tuple[object, ...], int] = {}
         selected_indices: list[int] = []
         projected_object_ids: list[int] = []
         projected_row_keys_list = []

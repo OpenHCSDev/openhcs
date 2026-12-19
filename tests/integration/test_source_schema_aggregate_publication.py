@@ -5,24 +5,19 @@ record. The original source-schema parser must admit genuinely collapsed Z while
 the normal image writer preserves all four pass-through source planes.
 """
 
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
+from arraypipe.agent.context import AgentProgressQueue
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
-from arraypipe.callable.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
-from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.array_callable.custom_functions.manager import register_custom_function
+from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     PipelineConfig,
 )
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
@@ -32,12 +27,12 @@ from arraypipe.materialization.options import CsvOptions
 from arraypipe.memory import numpy as numpy_function
 from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from arraypipe.progress.types import ProgressExecutionContext
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import FromFileName
-from arraypipe.source.source_metadata_filters import MetadataExtractionRule
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import FromFileName
+from arraypipe.dataset_sources.source_metadata_filters import MetadataExtractionRule
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
@@ -49,7 +44,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import tifffile
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.domains.microscopy.axes import Microscopy
@@ -104,11 +99,7 @@ def test_real_z_aggregation_persists_scalar_and_unchanged_source_planes(tmp_path
                 ),
             )],
         )
-        bundle = InProcessCompileInspectionGateway().compile(CompileInspectionInput(
-            plate=source, pipeline_document=document, axis_filter=("A01",),
-            global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True),
-            progress_queue=AgentProgressQueue(),
-        )).execution_bundle
+        bundle = _compile_inspection_in_process(dataset_root=source, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True), progress_queue=AgentProgressQueue()).execution_bundle
         context = bundle.runtime_contexts["A01"]
         assert tuple(context.step_plans[0].variable_components) == (Microscopy.ZIndex,)
         orchestrator = PipelineOrchestrator(source, pipeline_config=document.pipeline_config).initialize()

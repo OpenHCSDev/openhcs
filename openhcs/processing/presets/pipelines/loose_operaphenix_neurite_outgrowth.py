@@ -21,22 +21,22 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_bindings_config import LazyStepSourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepMaterializationConfig,
-    LazyStepSourceBindingsConfig,
     PipelineConfig,
 )
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.array_steps.function_step import FunctionStep
 
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import export_to_spreadsheet
 from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import identify_primary_objects

@@ -5,10 +5,10 @@ from enum import Enum
 from typing import Annotated
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
@@ -17,7 +17,7 @@ from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -337,7 +337,7 @@ class FlipAndRotateModule(
         """Bind scalar settings and expand CellProfiler coordinate pairs."""
 
         bound = cls._bind_declared_settings(module, binder=binder)
-        coordinate_kwargs: RuntimeCallableKwargs = {}
+        coordinate_kwargs: dict[str, RuntimeCallableArgument] = {}
         first_pixel = optional_setting_value(module, cls.first_pixel_setting)
         if first_pixel is not None:
             first_pixel_x, first_pixel_y = _parse_flip_coordinate_pair(first_pixel)

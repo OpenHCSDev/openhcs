@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.materialization.runtime_export_models import RuntimeExportObservation
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,

@@ -25,7 +25,7 @@ from arraypipe.runtime.zmq.zmq_execution_observation import (
 )
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
 from arraypipe.session.session_policies import CallerThread
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime import DataControlPortPairAuthority
 from zmqruntime.messages import ExecutionStatus, MessageFields

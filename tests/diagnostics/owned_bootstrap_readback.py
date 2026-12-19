@@ -6,21 +6,19 @@ import json
 from pathlib import Path
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import AxisFamily
-from arraypipe.io.virtual_workspace_metadata_schema import (
-    workspace_metadata_config,
-    WorkspaceMetadataSubdirectories,
-)
+from arraypipe.dataset_sources.workspace_metadata_config import workspace_metadata_config
+from arraypipe.io.virtual_workspace_metadata_schema import WorkspaceMetadataSubdirectories
 from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
-from arraypipe.source.source_binding_roles import (
+from arraypipe.dataset_sources.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
 )
-from arraypipe.source.source_matching import source_component_metadata_value
+from arraypipe.dataset_sources.source_matching import source_component_metadata_value
 from arraypipe.source.source_projection import PlaneAddress
 
 from arraypipe.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection

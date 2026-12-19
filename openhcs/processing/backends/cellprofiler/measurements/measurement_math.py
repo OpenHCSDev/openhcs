@@ -1,31 +1,31 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs.core.boundary_coercion import require_instance
+from openhcs.core.boundary_coercion import coerce_numeric_float, require_instance
 from collections.abc import Iterable, Sequence
 
 import time
 from collections.abc import Callable
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.relations import ArtifactSpecRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.callable.function_contracts import runtime_bound_parameters
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from python_introspect import public_names_from_objects
 
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
@@ -76,7 +76,7 @@ from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumn
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowValueField,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,
@@ -359,7 +359,7 @@ class MathCalculationRequest:
 
 
 def _row_field_text(
-    row_mapping: Mapping[str, RuntimeCallableArgument],
+    row_mapping: Mapping[str, object],
     field_name: str,
     missing_label: str,
 ) -> str:
@@ -368,7 +368,7 @@ def _row_field_text(
 
 def _operand_row_source_text(
     table_name: str,
-    row_mapping: Mapping[str, RuntimeCallableArgument],
+    row_mapping: Mapping[str, object],
 ) -> str:
     row_axis = MeasurementRowAxisField.SLICE_INDEX
     return (
@@ -434,7 +434,7 @@ def resolve_measurement_image_operand_vectors(
     feature_name: str,
 ) -> tuple[np.ndarray, ...] | None:
     """Resolve image-level CalculateMath operands into slice-aligned values."""
-    matched: list[tuple[Mapping[str, RuntimeCallableArgument], float, str]] = []
+    matched: list[tuple[Mapping[str, object], float, str]] = []
     query = MeasurementFeatureQuery(
         feature_name,
         dialect=CELLPROFILER_MEASUREMENT_DIALECT,
@@ -459,7 +459,7 @@ def resolve_measurement_image_operand_vectors(
             matched.append(
                 (
                     row_mapping,
-                    float(value),
+                    coerce_numeric_float(value, feature_name),
                     _operand_row_source_text(table.name, row_mapping),
                 )
             )
@@ -475,7 +475,7 @@ def resolve_measurement_image_operand_vectors(
         raw_slice = row_mapping.get(axis_name)
         if raw_slice in (None, ""):
             raise ValueError(f"Measurement row does not declare axis {axis_name!r}.")
-        rows_by_slice.setdefault(int(float(raw_slice)), []).append((value, source))
+        rows_by_slice.setdefault(int(coerce_numeric_float(raw_slice, axis_name)), []).append((value, source))
 
     expected_indices = set(range(len(rows_by_slice)))
     if set(rows_by_slice) != expected_indices:

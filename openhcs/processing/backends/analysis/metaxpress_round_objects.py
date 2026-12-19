@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
@@ -17,7 +17,7 @@ from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory import numpy
-from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.callable.function_contracts import artifact_inputs, artifact_outputs
 from skimage.segmentation import expand_labels
 
 from openhcs.domains.microscopy.roi.options import ROIOptions

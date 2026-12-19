@@ -3,11 +3,11 @@
 from __future__ import annotations
 from collections.abc import Callable
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
@@ -21,7 +21,7 @@ from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceConte
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,

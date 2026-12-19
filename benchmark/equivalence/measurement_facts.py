@@ -6,9 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from arraypipe.equivalence.cell_numeric_equivalence import finite_signature_number
 from arraypipe.equivalence.cells import (
-    RuntimeCellMissingStrategy,
     RuntimeCellSignature,
     runtime_cell_signature,
 )
@@ -17,7 +15,7 @@ from arraypipe.equivalence.keys import (
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
-from arraypipe.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
+from arraypipe.equivalence.relationships import RuntimeMeasurementNamePartsProjection
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
@@ -59,8 +57,8 @@ def _reverse_regression_slope(
     correlation_value: RuntimeCellSignature,
     slope_value: RuntimeCellSignature,
 ) -> float | None:
-    correlation = finite_signature_number(correlation_value)
-    slope = finite_signature_number(slope_value)
+    correlation = correlation_value.finite_numeric_value()
+    slope = slope_value.finite_numeric_value()
     if correlation is None or slope is None or slope == 0:
         return None
     return (correlation * correlation) / slope
@@ -298,7 +296,7 @@ class RuntimeMeasurementFactProjectionContract:
     @classmethod
     def is_observed_value(cls, value: RuntimeCellSignature) -> bool:
         """Return whether ``value`` represents an observed measurement."""
-        return not RuntimeCellMissingStrategy.for_kind(value.kind).is_missing(value)
+        return not value.is_missing()
 
     @classmethod
     def observed_padding_groups(
@@ -396,10 +394,8 @@ class RuntimeMeasurementFactProjectionContract:
                 continue
             current = values_by_key.get(key)
             if current is None or (
-                RuntimeCellMissingStrategy.for_kind(current.kind).is_missing(current)
-                and not RuntimeCellMissingStrategy.for_kind(value.kind).is_missing(
-                    value
-                )
+                current.is_missing()
+                and not value.is_missing()
             ):
                 values_by_key[key] = value
         return tuple(values_by_key.items())

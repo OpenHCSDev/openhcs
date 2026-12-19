@@ -5,8 +5,8 @@ Original: gaussianfilter
 
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 
 
@@ -31,7 +31,7 @@ class GaussianFilterModule(CellProfilerModule):
 
 import numpy as np
 from arraypipe.memory.decorators import numpy
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.payload.runtime_image_values import ImagePayload
 from skimage.filters import gaussian as skimage_gaussian
 

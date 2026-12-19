@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 from typing import Callable
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.callable_request_decorators import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.memory.decorators import (
     attach_processing_prepare,
     callable_request,
 )
-from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from python_introspect import set_signature_analysis_target
@@ -368,18 +368,18 @@ class WatershedModule(MeasurementArtifactOutputModule, ObjectArtifactOutputModul
         return BoundModuleSettings(kwargs, unmapped_kwargs, bound.setting_coverage)
 
 
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.memory.decorators import numpy
-from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.callable.function_contracts import special_inputs
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 
 from dataclasses import dataclass
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NativeNumpyBackend,
@@ -1645,6 +1645,10 @@ def watershed_library(
     """Apply library-style Watershed with topology-resolved auxiliary inputs.
 
     Args:
+        min_intensity: Relative seed-peak threshold, passed to peak_local_max as
+            threshold_rel: peaks must exceed this fraction of the seed-image
+            maximum. Dimensionless, not an absolute distance. CellProfiler 4
+            applies it to the internal distance-transform image.
         structuring_element: Footprint shape used to define neighboring pixels.
         structuring_element_size: Positive footprint radius or extent in pixels.
         topology_inputs: Ordered marker, intensity, or mask inputs selected by the

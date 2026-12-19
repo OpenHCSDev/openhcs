@@ -6,7 +6,7 @@ from functools import lru_cache
 import math
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 CELLPROFILER_THRESHOLD_ENTROPY_DELTA = 2.0**-8

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from arraypipe.callable.callable_preparation import RegisteredNumbaKernelPreparation
+from arraypipe.payload.image_uint8_conversion import RegisteredNumbaKernelPreparation
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from arraypipe.object_labels.runtime_object_label_domains import ObjectLabelDomain
 from arraypipe.object_labels.runtime_object_labels import (

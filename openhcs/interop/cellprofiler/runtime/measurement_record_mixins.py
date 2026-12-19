@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
-from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
@@ -115,9 +115,12 @@ class ProducedImageMeasurementRecordMixin(CellProfilerMeasurementTableModule):
     ) -> ImagePayloadMetadata:
         del rows
         source_spec = cls.primary_image_output_spec(request)
-        return (request.source.payload
+        source_payload = (
+            request.source.payload
             if source_spec is None
-            else request.artifact_output_value(source_spec)).metadata
+            else request.artifact_output_value(source_spec)
+        )
+        return ImagePayload.of(source_payload).metadata
 
 
 

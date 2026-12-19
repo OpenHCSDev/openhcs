@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -17,7 +17,7 @@ from arraypipe.artifacts.payload_kinds import (
 from arraypipe.artifacts.payloads import ArtifactMaterializationPayload
 from arraypipe.io.result_file_formats import (
     ResultFileFormat,
-    RoiPreviewReader,
+    ResultFilePreviewReader,
     RoiStreamOpener,
 )
 from arraypipe.materialization.options import (
@@ -26,9 +26,7 @@ from arraypipe.materialization.options import (
     NameByArtifactName,
 )
 from arraypipe.materialization.persistence import TerminalMaterializationSpec
-from arraypipe.pipeline.artifact_planning import (
-    AutomaticArtifactOutputMaterializationStrategy,
-)
+from arraypipe.array_pipeline.artifact_planning import AutomaticArtifactOutputMaterializationStrategy
 
 from openhcs.domains.microscopy.roi import writers as writers
 from openhcs.domains.microscopy.roi.options import ROIOptions
@@ -50,7 +48,7 @@ class RoiArchiveResultFile(ResultFileFormat):
 
     @classmethod
     def preview(
-        cls, reader: type[RoiPreviewReader], record, *, max_lines, max_bytes
+        cls, reader: type[ResultFilePreviewReader], record, *, max_lines, max_bytes
     ):
         return reader.roi_preview(
             record, max_examples=max_lines, max_bytes=max_bytes

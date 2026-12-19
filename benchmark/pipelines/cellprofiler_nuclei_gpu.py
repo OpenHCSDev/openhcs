@@ -19,7 +19,7 @@ import pyclesperanto as cle
 from arraypipe.materialization.core import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions
 from arraypipe.memory.decorators import pyclesperanto as pyclesperanto_func
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 
 from openhcs.domains.microscopy.roi.options import ROIOptions
 

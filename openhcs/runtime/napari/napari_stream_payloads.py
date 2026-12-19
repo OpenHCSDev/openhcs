@@ -19,7 +19,7 @@ from arraypipe.axes.viewer_component_system import ViewerComponentLayout
 from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
-from arraypipe.source.source_spatial_domain import SourceSpatialDomain
+from arraypipe.dataset_sources.source_spatial_domain import SourceSpatialDomain
 from polystore.streaming import StreamingSharedMemoryAuthority
 from polystore.streaming.identity import (
     StreamProducerDisplayNameAuthority,

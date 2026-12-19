@@ -1,8 +1,8 @@
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.callable.custom_functions import CustomFunctionManager
+from arraypipe.array_callable.custom_functions import CustomFunctionManager
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -14,11 +14,11 @@ from arraypipe.config.pipeline_config import (
     VFSConfig,
 )
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
-from arraypipe.pipeline.path_planner import PathPlannerPathAuthority
+from arraypipe.array_pipeline.path_planner import PathPlannerPathAuthority
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 import csv
 import io
@@ -182,7 +182,7 @@ def test_dual_channel_count_runs_on_synthetic_plate_with_channel_stack(
     [persisted_special_output_probe] = custom_function_manager.register_from_code(
         """
 from arraypipe.memory import numpy
-from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.callable.function_contracts import artifact_outputs
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import CsvOptions; from openhcs.domains.microscopy.roi.options import ROIOptions
 

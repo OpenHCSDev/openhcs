@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from arraypipe.callable.catalog_eligibility import (
+from arraypipe.array_callable.catalog_eligibility import (
     _dotted_expression_name,
     _memory_type_from_decorator,
     _module_import_bindings,
@@ -23,8 +23,8 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 from arraybridge.types import MemoryType
-from arraypipe.util import lazy_gpu_imports
-from arraypipe.callable import application_function_registry as openhcs_registry
+from arraypipe.payload import lazy_gpu_imports
+from arraypipe.array_callable import application_function_registry as openhcs_registry
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 OPTIONAL_FRAMEWORKS = tuple(
@@ -53,7 +53,7 @@ class AbsentLibrary(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, AbsentLibrary())
 
 import openhcs
-from arraypipe.callable import application_function_registry
+from arraypipe.array_callable import application_function_registry
 
 try:
     functions = application_function_registry.ApplicationFunctionRegistry.active().discover_functions()

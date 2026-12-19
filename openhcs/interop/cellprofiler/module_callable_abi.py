@@ -8,23 +8,24 @@ from dataclasses import replace
 from types import UnionType
 from typing import (
     ClassVar,
+    TypeVar,
     Union,
     get_args,
     get_origin,
     get_type_hints,
 )
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_output_matching import RuntimeOutputBundle
 from arraypipe.pipeline.annotation_checks import (
     annotation_accepts_runtime_type,
@@ -32,12 +33,11 @@ from arraypipe.pipeline.annotation_checks import (
 )
 
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
 )
-
 
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
@@ -53,6 +53,10 @@ CellProfilerOutputRecordRequest,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from collections.abc import Callable
+
+BindingPayloadT = TypeVar("BindingPayloadT", bound=RuntimeCallableArgument)
+
+
 def _callable_return_slot_variants(annotation: object) -> tuple[tuple[object, ...], ...]:
     """Return statically declared positional return-slot variants."""
 
@@ -133,7 +137,7 @@ class CellProfilerModuleCallableABI:
     def source_payload(
         cls,
         request: CellProfilerOutputRecordRequest,
-    ) -> RuntimeCallableArgument | None:
+    ) -> ImagePayload | None:
         """Return the default image-output source payload."""
 
         del cls
@@ -159,7 +163,7 @@ class CellProfilerModuleCallableABI:
         del cls
         source_payload = replace(
             request,
-            current_image=request.source.payload,
+            current_image=ImagePayload.of(request.source.payload),
         ).output_source_payload()
         return CellProfilerObjectLabelOutputSourceContext(
             source_payload,
@@ -330,10 +334,10 @@ class CellProfilerModuleCallableABI:
     def binding_current_image(
         cls,
         *,
-        current_image: RuntimeArrayData,
-        primary_image: RuntimeArrayData | None,
-    ) -> RuntimeArrayData:
-        """Return source image context used to bind special inputs."""
+        current_image: BindingPayloadT,
+        primary_image: BindingPayloadT | None,
+    ) -> BindingPayloadT:
+        """Select a source carrier without changing its type or value."""
 
         del cls
         return primary_image if primary_image is not None else current_image

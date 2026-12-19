@@ -9,7 +9,7 @@ import numpy as np
 import scipy.sparse
 from arraybridge.types import MemoryType
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import RadialDistributionArrays
@@ -34,7 +34,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaNumpyDefaultBackend,
 )
 from dataclasses import dataclass
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @dataclass(frozen=True)

@@ -11,17 +11,15 @@ from typing import ClassVar, Literal
 
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from arraypipe.artifacts.kinds import SpecialArtifactType
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.callable_declarations import DatasetExecutionScope
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.runtime_batch_contracts import (
-    RuntimeArtifactPartitionBatchRequest,
-)
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.orchestrator.dataset_step_execution import RuntimeArtifactPartitionBatchRequest
 from arraypipe.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
     runtime_batch_executor,
@@ -30,7 +28,7 @@ from arraypipe.callable.runtime_batch_executors import (
 from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.materialization.options import FileBundleOptions
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
 )

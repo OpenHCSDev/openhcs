@@ -1,5 +1,5 @@
 from __future__ import annotations
-from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument, coerce_cp_function_output
+from openhcs.interop.cellprofiler.runtime.artifact_binding import coerce_cp_callable_argument
 from functools import singledispatch
 """Execution bridge from generated CellProfiler modules to OpenHCS runtime state."""
 
@@ -8,21 +8,21 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.object_label_execution_modes import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.object_label_execution_modes import (
     NoSingletonRuntimeSlice,
     SelectedSingletonRuntimeSlice,
     SingletonRuntimeSlice,
 )
-from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
-from arraypipe.callable.runtime_adapters import RuntimeAdapterSpec
+from arraypipe.array_callable.runtime_adapter_request import RuntimeAdapterRequest
+from arraypipe.orchestrator.dataset_step_execution import RuntimeAdapterSpec
 from arraypipe.payload.aligned_image_execution_modes import NaturalExecution
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_image_values import ImagePayload
@@ -32,7 +32,7 @@ from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
 from arraypipe.payload.runtime_profile import RuntimeProfileTimer
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
@@ -68,7 +68,7 @@ from openhcs.interop.cellprofiler.runtime.runtime_profile import (
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceCollection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from arraypipe.callable.callable_declarations import ImagePayloadConsumption
+from arraypipe.payload.aligned_image_payload import ImagePayloadConsumption
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.measurements.measurement_image_alignment import MeasurementImageReferenceDomain
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
@@ -91,13 +91,13 @@ from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     single_source_name,
 )
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
-from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
 from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from dataclasses import replace
 import time
 
 from collections.abc import Hashable
-from arraypipe.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from arraypipe.array_callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     dense_label_argument_stage_profile_fields,
@@ -109,7 +109,7 @@ def object_measurement_runtime_inputs(
     object_label_execution: type[ObjectLabelInputExecutionMode],
     measurement_image: CellProfilerMeasurementImage,
     object_spec: ArtifactSpec,
-    label_payload: RuntimeCallableArgument,
+    label_payload: ObjectLabelValue,
     adapter: CellProfilerRuntimeAdapter,
 ) -> tuple[
     CellProfilerMeasurementImage,
@@ -229,7 +229,7 @@ def object_label_stage_event(
     stage: str,
     measurement_image: CellProfilerMeasurementImage,
     object_spec: ArtifactSpec,
-    value: RuntimeCallableArgument,
+    value: ObjectLabelValue,
 ) -> CellProfilerRuntimeProfileEvent:
     return CellProfilerRuntimeProfileEvent(
         "cp_per_object_label_stage",
@@ -515,9 +515,9 @@ class CellProfilerModuleExecutor:
             },
         )
         phase_profile = RuntimeProfileTimer.start()
-        returned_values, matched_outputs = self._returned_output_values(
+        returned_values, matched_outputs = self.callable_contract.resolve_returned_plan_values(
             raw_output,
-            adapter,
+            tuple(adapter.request.artifact_outputs.values()),
         )
         log_module_profile(
             "cp_split_output",
@@ -1163,9 +1163,9 @@ class CellProfilerModuleExecutor:
             )
             contract_execute_seconds += time.perf_counter() - contract_started_at
             split_rows_started_at = time.perf_counter()
-            returned_values, matched_outputs = self._returned_output_values(
-                coerce_cp_function_output(raw_output),
-                cellprofiler_runtime,
+            returned_values, matched_outputs = self.callable_contract.resolve_returned_plan_values(
+                raw_output,
+                tuple(cellprofiler_runtime.request.artifact_outputs.values()),
             )
             measurement_output = next(
                 matched_output
@@ -1184,7 +1184,7 @@ class CellProfilerModuleExecutor:
                 output_value=matched_value,
                 source=measurement_image,
                 kwargs=invocation_kwargs,
-                current_image=measurement_image.payload,
+                current_image=ImagePayload.of(measurement_image.payload),
                 declared_only_outputs=CellProfilerOutputRecorder.transient_output_values(
                     callable_contract=self.callable_contract,
                     active_output_plans=active_output_plans,
@@ -1346,21 +1346,6 @@ class CellProfilerModuleExecutor:
             )
         return measurement_plans[0]
 
-    def _returned_output_values(
-        self,
-        raw_output: RuntimeFunctionOutput,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> tuple[
-        Mapping[ArtifactSpecRef, RuntimeCallableArgument],
-        tuple[RuntimeMatchedOutput, ...],
-    ]:
-        """Resolve the callable ABI against this invocation's selected plans."""
-
-        return self.callable_contract.resolve_returned_plan_values(
-            raw_output,
-            tuple(adapter.request.artifact_outputs.values()),
-        )
-
     def _image_request(
         self,
         current_image: RuntimeCallableArgument,
@@ -1430,7 +1415,9 @@ class CellProfilerModuleExecutor:
         image_strategy = CellProfilerOutputRecorder.for_artifact_type(
             ImageArtifactType
         )
-        input_binding = replace(input_binding, current_image=current_runtime_payload)
+        input_binding = replace(
+            input_binding, current_image=ImagePayload.of(current_runtime_payload)
+        )
         primary_input_edges = []
         for spec in image_inputs:
             edge = input_binding.input_edge_for_spec(spec)

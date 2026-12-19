@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 
 import numpy as np
-from arraypipe.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
+from arraypipe.equivalence.measurement_features import runtime_cell_signature_counters_equivalent
 from arraypipe.equivalence.cells import RuntimeCellSignature
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 

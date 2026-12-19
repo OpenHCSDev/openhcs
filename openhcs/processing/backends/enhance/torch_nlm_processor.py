@@ -23,7 +23,7 @@ from enum import Enum
 
 # Import torch modules as optional dependencies
 from arraypipe.memory import torch as torch_func
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 from arraypipe.util.import_utils import optional_import_or_none
 
 # Import torch_nlm as optional dependency

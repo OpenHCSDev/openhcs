@@ -6,22 +6,22 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.library_contract_call import CallableContractContractCall
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.processing_contracts import ContractCall
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.processing_contracts import (
     PlaneSplit,
     ProcessingContract,
     Pure2DSliceResultBatch,
 )
-from arraypipe.callable.pure2d_strategies import (
+from arraypipe.array_callable.pure2d_strategies import (
     Pure2DAuxiliaryOutputAggregator,
     Pure2DInputSlicer,
 )
-from arraypipe.callable.runtime_batch_contracts import (
+from arraypipe.orchestrator.dataset_step_execution import (
     RuntimeBatchInvocationRequest,
     SliceIndexRuntimeParameter,
 )
-from arraypipe.callable.runtime_callable_policy import (
+from arraypipe.array_callable.library_contract_call import (
     RuntimeCallablePolicy,
     SignatureFilteredKwargs,
 )
@@ -37,7 +37,7 @@ from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
@@ -45,6 +45,10 @@ from arraypipe.steps.function_runtime import (
 
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
+)
+from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+    coerce_cp_callable_argument,
+    coerce_cp_function_output,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     log_module_profile,
@@ -56,7 +60,7 @@ _CELLPROFILER_RUNTIME_CALLABLE_POLICY = RuntimeCallablePolicy(
 )
 
 
-class CellProfilerContractCall(CallableContractContractCall):
+class CellProfilerContractCall(ContractCall):
     """CellProfiler modules: compiled ABI, compiled plane projection, profiling."""
 
     def __init__(
@@ -92,6 +96,13 @@ class CellProfilerContractCall(CallableContractContractCall):
             self.func if func is None else func,
             value,
             kwargs,
+        ).call()
+
+    def invoke_unbound(
+        self, value: RuntimeCallableArgument, kwargs: RuntimeCallableKwargs,
+    ) -> RuntimeFunctionOutput:
+        return _CELLPROFILER_RUNTIME_CALLABLE_POLICY.invocation(
+            self.func, (value,), kwargs,
         ).call()
 
     def full_stack_inputs(self, kwargs):
@@ -156,7 +167,7 @@ class CellProfilerContractCall(CallableContractContractCall):
             )
         prepare_started_at = time.perf_counter()
         slices = tuple(
-            Pure2DInputSlicer.strategy_for_value(image).slice_value(image, memory_type)
+            Pure2DInputSlicer.strategy_for_value(image).slice_value(memory_type)
         )
         if len(slices) != projection.axis_size:
             raise RuntimeSliceProjectionDeclarationError(
@@ -239,8 +250,8 @@ def execute_cellprofiler_function_contract(
     *,
     execution_mode: type[ImagePayloadExecutionMode],
     plane_projection: RuntimePlaneAxisValueProjection | None = None,
-) -> RuntimeCallableArgument:
-    """Run a resolved CellProfiler callable under its contract and mode."""
+) -> RuntimeFunctionOutput:
+    """Run a resolved CellProfiler callable and decode its canonical output."""
     if not isinstance(callable_contract, CallableContract):
         raise TypeError(
             "execute_cellprofiler_function_contract requires a compiled "
@@ -288,9 +299,11 @@ def execute_cellprofiler_function_contract(
         function=callable_contract.function_name,
         mode=execution_mode.key,
     )
-    return callable_contract.contextualize_returned_canonical_output(
-        result,
-        plane_projection=call.plane_projection,
+    return coerce_cp_function_output(
+        callable_contract.contextualize_returned_canonical_output(
+            result,
+            plane_projection=call.plane_projection,
+        )
     )
 
 
@@ -298,13 +311,13 @@ def _execute_runtime_batch_invocation(
     callable_contract: CallableContract,
     func: Callable[..., RuntimeFunctionOutput],
     request: RuntimeBatchInvocationRequest,
-) -> RuntimeCallableArgument:
+) -> RuntimeFunctionOutput:
     """Execute one invocation from a core runtime batch request."""
     return execute_cellprofiler_function_contract(
         callable_contract,
         func,
-        request.image,
-        request.kwargs,
+        coerce_cp_callable_argument(request.image),
+        {name: coerce_cp_callable_argument(value) for name, value in request.kwargs.items()},
         execution_mode=request.execution_mode,
         plane_projection=request.plane_projection,
     )

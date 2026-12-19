@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from collections.abc import Callable, Sequence
-from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.array_callable.callable_decorators import runtime_image_execution_mode
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
@@ -71,7 +71,7 @@ class SmoothModule(StandardImageInputOutputSettingsMixin, CellProfilerModule):
 from dataclasses import dataclass
 from enum import Enum
 import numpy as np
-from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory.decorators import processing_prepare
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
@@ -90,7 +90,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import (
     CellProfilerEnumAttributeMixin,
 )
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
 )

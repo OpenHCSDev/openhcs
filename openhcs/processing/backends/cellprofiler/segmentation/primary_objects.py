@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import logging
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.callable_contract import CallableProjection
-from arraypipe.callable.callable_request_decorators import attach_processing_prepare
+from arraypipe.array_callable.callable_contract import CallableProjection
+from arraypipe.memory.decorators import attach_processing_prepare
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from python_introspect import public_names_from_objects

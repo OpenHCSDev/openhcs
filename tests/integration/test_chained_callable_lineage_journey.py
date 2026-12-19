@@ -1,22 +1,17 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
-from arraypipe.agent.services.artifact_plan_inspection_service import (
-    AgentProgressQueue,
-    CompileInspectionInput,
-    InProcessCompileInspectionGateway,
-)
+from arraypipe.agent.context import AgentProgressQueue
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
-from arraypipe.callable.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
-from arraypipe.callable.function_patterns import MainFlowInputProjection
+from arraypipe.array_callable.custom_functions.manager import register_custom_function
+from arraypipe.callable.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from arraypipe.array_callable.function_patterns import MainFlowInputProjection
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
-    LazySourceBindingsConfig,
     LazyStepMaterializationConfig,
     PipelineConfig,
 )
@@ -26,13 +21,13 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.types import ProgressExecutionContext
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import (
     ComponentSelector,
     SourceSelector,
 )
@@ -43,7 +38,7 @@ from inspect import unwrap
 import numpy as np
 import pytest
 import tifffile
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from polystore.roi import load_rois_from_zip
 
@@ -106,15 +101,7 @@ def test_chained_public_callable_uses_declared_main_flow_not_storage_argument(
     document = PipelineDocumentCodec.from_source(
         PipelineDocumentCodec.render(document)
     )
-    bundle = InProcessCompileInspectionGateway().compile(
-        CompileInspectionInput(
-            plate=plate,
-            pipeline_document=document,
-            axis_filter=("A01",),
-            global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True),
-            progress_queue=AgentProgressQueue(),
-        )
-    ).execution_bundle
+    bundle = _compile_inspection_in_process(dataset_root=plate, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(num_workers=1, use_threading=True), progress_queue=AgentProgressQueue()).execution_bundle
     context = bundle.runtime_contexts["A01"]
     first, second = (context.step_plans[index] for index in range(2))
     first_invocation = next(first.compiled_function_pattern.iter_invocations())

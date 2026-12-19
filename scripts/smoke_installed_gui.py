@@ -30,7 +30,7 @@ if TYPE_CHECKING:
         UiWindowCatalog,
         UiWindowSnapshotResult,
     )
-    from arraypipe.mcp.dev_client_runner import McpDevClient, McpDevCommandExecution
+    from arraypipe.mcp.dev_client import McpDevClient, McpDevCommandExecution
     from openhcs.pyqt_gui.config import UIConfig
     from openhcs.application.zmq_config import OpenHCSZMQConfig
 
@@ -597,7 +597,7 @@ def run_installed_live_mcp_smoke(
     from arraypipe.authoring.session.operations.datasets import ShowDatasetCode
     from arraypipe.mcp.dev_client_command_base import CapabilityBackedCommandSpec
     from arraypipe.mcp.dev_client_commands.ui import InvokeActionCommandSpec
-    from arraypipe.mcp.dev_client_runner import McpDevClient
+    from arraypipe.mcp.dev_client import McpDevClient
     from arraypipe.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
 
     journal.record(InstalledGuiSmokePhase.WAITING_FOR_FUNCTION_CATALOG)
@@ -894,7 +894,9 @@ def run_installed_gui_smoke(
                         forbidden_root=forbidden_root,
                         function_catalog_service=application.function_catalog_service,
                         execution_services_prepared=(
-                            main_window.execution_services_prepared
+                            main_window.service_adapter.execute_async_operation(
+                                main_window._prepare_execution_services
+                            )
                         ),
                         execution_config=ui_config.zmq,
                         deadline=deadline,

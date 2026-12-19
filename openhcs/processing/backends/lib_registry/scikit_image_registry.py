@@ -10,11 +10,11 @@ from __future__ import annotations
 
 
 import numpy as np
-from arraypipe.callable.unified_registry import LibraryRegistryBase
+from arraypipe.array_callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
-from arraypipe.callable.unified_registry import ImportedLibraryRegistry
-from arraypipe.callable.runtime_testing_registry import RuntimeTestingRegistryBase
+from arraypipe.array_callable.unified_registry import ImportedLibraryRegistry
+from arraypipe.array_callable.runtime_testing_registry import RuntimeTestingRegistryBase
 
 
 class SkimageRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):

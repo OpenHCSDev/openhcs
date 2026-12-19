@@ -3,19 +3,19 @@ from __future__ import annotations
 import numpy as np
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.interop.cellprofiler.runtime.object_input_policies import OptionalArrayRuntimeParameter
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
 )
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
@@ -45,7 +45,7 @@ from openhcs.processing.backends.cellprofiler.object_analysis.object_filtering_s
     PerObjectAssignmentRequest,
 )
 from dataclasses import dataclass
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 
 
 @dataclass(frozen=True, slots=True)

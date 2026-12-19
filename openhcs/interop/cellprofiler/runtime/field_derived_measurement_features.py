@@ -14,9 +14,8 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceIdentityProjectableValue
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
 
@@ -142,7 +141,7 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
         feature_values: Mapping[str, object],
         qualified_parts: tuple[object, ...] = (),
         value_field: MeasurementRowValueField,
-    ) -> list[RuntimeCallableKwargs]:
+    ) -> list[dict[str, object]]:
         return [
             {
                 **dict(axis_values),
@@ -225,8 +224,8 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
         records: tuple[MeasurementFeatureRecord, ...],
         *,
         qualified_parts: tuple[object, ...] = (),
-    ) -> list[RuntimeCallableKwargs]:
-        rows: list[RuntimeCallableKwargs] = []
+    ) -> list[dict[str, object]]:
+        rows: list[dict[str, object]] = []
         for record in records:
             axis_values, feature_values = cls._partition_measurement_record(record)
             rows.extend(
@@ -248,7 +247,7 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
         object_name: str,
         qualified_parts: tuple[object, ...] = (),
         value_field: MeasurementRowValueField,
-    ) -> list[RuntimeCallableKwargs]:
+    ) -> list[dict[str, object]]:
         return [
             {
                 **dict(axis_values),
@@ -269,7 +268,7 @@ class FieldDerivedMeasurementFeatureModule(CellProfilerMeasurementTableModule):
         axis_values: Mapping[str, object],
         object_name: str,
         qualified_parts: tuple[object, ...] = (),
-    ) -> list[RuntimeCallableKwargs]:
+    ) -> list[dict[str, object]]:
         if not records:
             return []
         values_by_field: dict[str, list[float]] = {}

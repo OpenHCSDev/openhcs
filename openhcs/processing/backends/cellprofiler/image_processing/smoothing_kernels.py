@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 import numpy as np
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from skimage.filters.rank import percentile
 from scipy.ndimage import convolve
 import cv2

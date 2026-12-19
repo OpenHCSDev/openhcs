@@ -4,14 +4,14 @@ from __future__ import annotations
 from openhcs.core.boundary_coercion import require_instance
 
 from arraypipe.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
-from arraypipe.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
+from arraypipe.array_artifacts.runtime_artifact_inputs import RuntimeArtifactInput
 from arraypipe.artifact_store.runtime_artifact_records import (
     RuntimeArtifactLocation,
     RuntimeArtifactQuery,
     StoredRuntimeValue,
 )
 from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -21,11 +21,11 @@ from arraypipe.artifacts.payload_kinds import (
 )
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.array_callable.runtime_adapter_request import RuntimeAdapterRequest
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
-from arraypipe.object_labels.runtime_relationships import ObjectRelationship
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationship
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import (

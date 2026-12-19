@@ -9,40 +9,40 @@ from dataclasses import replace
 from typing import Callable, ClassVar
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
-from arraypipe.config.pipeline_config import SourceBindingsConfig
-from arraypipe.source.source_binding_plans import (
+from arraypipe.dataset_sources.source_bindings_config import SourceBindingsConfig
+from arraypipe.dataset_sources.source_binding_plans import (
     PairByOrder,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
     SourceSetPairing,
 )
-from arraypipe.source.source_binding_roles import (
+from arraypipe.dataset_sources.source_binding_roles import (
     BroadcastSource,
     ImagePlaneSource,
     MatchedSource,
 )
-from arraypipe.source.source_bindings import (
+from arraypipe.dataset_sources.source_bindings import (
     FromPipelineStart,
     NamedSourceBinding,
 )
-from arraypipe.source.source_matchers import (
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextContains,
     TextContainsRegex,
     TextDoesNotContain,
 )
-from arraypipe.source.source_matching import source_metadata_component
-from arraypipe.source.source_metadata_filters import (
+from arraypipe.dataset_sources.source_matching import source_metadata_component
+from arraypipe.dataset_sources.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
     SourceFilterMatchType,
 )
-from arraypipe.source.source_selectors import (
+from arraypipe.dataset_sources.source_selectors import (
     MetadataSelector,
     SourceSelector,
 )
-from arraypipe.source.source_spatial_domain import VolumeSourceSpatialDomain
-from arraypipe.source.source_voxel_spacing import (
+from arraypipe.dataset_sources.source_spatial_domain import VolumeSourceSpatialDomain
+from arraypipe.dataset_sources.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
@@ -63,18 +63,18 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from enum import Enum
 from arraypipe.artifacts.kinds import ArtifactType
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.source.source_binding_roles import (
+from arraypipe.dataset_sources.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
     SourceProjectionRole,
     SourceSetRole,
 )
-from arraypipe.source.source_bindings import SourceBindingOrigin
-from arraypipe.source.source_selectors import ComponentSelector
+from arraypipe.dataset_sources.source_bindings import SourceBindingOrigin
+from arraypipe.dataset_sources.source_selectors import ComponentSelector
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.processing.backends.cellprofiler.shared.source_filter_parsing import _source_filter_clauses
 from openhcs.processing.backends.cellprofiler.shared.source_metadata_modules import CellProfilerPathMetadataSource

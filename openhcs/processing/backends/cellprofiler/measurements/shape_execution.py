@@ -7,9 +7,9 @@ from functools import partial
 from types import MappingProxyType
 
 import numpy as np
-from arraypipe.callable.callable_request_decorators import attach_processing_prepare
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import attach_processing_prepare
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.memory import numpy as numpy_decorator
@@ -23,16 +23,14 @@ from arraypipe.object_labels.runtime_object_label_domains import (
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import (
     FieldsStoredColumnsRows,
     MeasurementObjectRowIdentity,
 )
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
-    special_inputs,
-)
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import special_inputs
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends.cellprofiler.measurements.shape import (
@@ -42,7 +40,7 @@ from openhcs.processing.backends.cellprofiler.measurements.shape import (
 from typing import Annotated, TypeAlias
 from arraypipe.measurements.object_label_measurement_values import ObjectFeatureValueTable
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,

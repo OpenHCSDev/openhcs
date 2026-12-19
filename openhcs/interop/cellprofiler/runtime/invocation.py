@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
-from arraypipe.callable.function_patterns import InvocationArtifactInputEdgePlan
-from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
-from arraypipe.callable.runtime_adapters import RuntimeImageExecutionContext
+from arraypipe.array_callable.function_patterns import InvocationArtifactInputEdgePlan
+from arraypipe.array_callable.runtime_adapter_request import RuntimeAdapterRequest
+from arraypipe.orchestrator.dataset_step_execution import RuntimeImageExecutionContext
 from arraypipe.equivalence.keys import RuntimeMeasurementSourcePair
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
@@ -14,14 +14,14 @@ from arraypipe.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
     SourceBindingPlaneAxis,
 )
-from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.dataset_sources.common_runtime_value import CommonRuntimeValue
 from arraypipe.source.source_image_provenance import SourceImageProvenance
 
 
 from dataclasses import dataclass
 from typing import ClassVar
 
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
 
 

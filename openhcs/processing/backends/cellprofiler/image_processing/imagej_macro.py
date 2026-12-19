@@ -6,17 +6,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
-from arraypipe.payload.vfs_protocol import DatasetInputFile
+from arraypipe.util.vfs_protocol import DatasetInputFile
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from arraypipe.pipeline.function_contracts import composed_image_payload
+from arraypipe.payload.aligned_image_payload import composed_image_payload
 
 from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

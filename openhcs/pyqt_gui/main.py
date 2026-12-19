@@ -18,7 +18,7 @@ from arraypipe.qt.services.ui_bridge_dataset_manager import (
     DatasetManagerStateSurfaceProvider,
     dataset_manager_state_identity,
 )
-from arraypipe.qt.services.ui_bridge_live_measurements import (
+from arraypipe.qt.services.ui_bridge_dataset_manager import (
     LiveMeasurementsStateSurfaceProvider,
     live_measurements_state_identity,
 )

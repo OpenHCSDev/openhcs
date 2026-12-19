@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementBearingArtifactType,
     RelationshipsArtifactType,
@@ -39,11 +39,11 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
     RuntimeScopedMeasurementTable,
 )
-from arraypipe.object_labels.runtime_relationships import ObjectRelationship
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationship
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
-from arraypipe.source.source_metadata import SourceMetadataScalar
+from arraypipe.dataset_sources.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.dataset_sources.source_metadata import SourceMetadataScalar
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import (
     CPAImageChannelSpec,
@@ -77,7 +77,7 @@ from collections.abc import Iterable
 from arraypipe.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
 from types import MappingProxyType
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.object_labels.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
 from numbers import Real
 from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
 import numpy as np
@@ -105,7 +105,7 @@ from arraypipe.payload.image_file_serialization import (
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.source.source_image_provenance import SourceImageProvenance
-from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
+from arraypipe.dataset_sources.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.interop.cellprofiler.database_column_dialect import (
     SubjectColumnDialect,
 )

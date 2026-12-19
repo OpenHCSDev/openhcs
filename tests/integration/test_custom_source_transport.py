@@ -21,6 +21,8 @@ WORKTREE = Path(__file__).resolve().parents[2]
 # already; a child runs this file with PYTHONPATH=WORKTREE, so this is the checkout's OpenHCS,
 # which activates the checkout's external/*/src before arraypipe is imported from them.
 import openhcs  # noqa: E402, F401
+from arraypipe.orchestrator.bundle_execution import worker_executor_factory_create
+from arraypipe.array_callable.function_reference import function_reference
 
 import pytest  # noqa: E402
 from arraypipe.progress.types import (  # noqa: E402
@@ -123,14 +125,14 @@ from enum import Enum
 from arraypipe.memory import numpy
 from arraypipe.artifacts.specs import ArtifactSpec; from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
-from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+from arraypipe.array_artifacts.payload_relations import ObjectMeasurementSubjectRelation
 from arraypipe.artifacts.relations import GroupLineageSourceRelation
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.callable.function_contracts import artifact_inputs, artifact_outputs
 from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
 from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner,
@@ -197,7 +199,7 @@ def {name}(image, auxiliary=None):
 
 def _manager():
     from openhcs.application import OpenHCS
-    from arraypipe.callable.custom_functions import CustomFunctionManager
+    from arraypipe.array_callable.custom_functions import CustomFunctionManager
 
     # Preexistence prevents get_data_file_path's legacy-home migration entirely.
     isolated_data = OpenHCS.xdg_paths().data_dir()
@@ -209,14 +211,14 @@ def _manager():
 
 
 def _inspection(func):
-    from arraypipe.util.artifact_inspection import CompiledArtifactInvocationInspection
+    from arraypipe.array_pipeline.artifact_inspection import CompiledArtifactInvocationInspection
     from arraypipe.artifacts.plans import ArtifactOutputPlan
-    from arraypipe.callable.callable_contract import CallableContract
-    from arraypipe.callable.function_pattern_syntax import (
+    from arraypipe.array_callable.callable_contract import CallableContract
+    from arraypipe.array_callable.function_pattern_syntax import (
         FunctionInvocationKey,
         InvocationArtifactInputProjectionKey,
     )
-    from arraypipe.callable.function_patterns import (
+    from arraypipe.array_callable.function_patterns import (
         CompiledFunctionInvocation,
         InvocationArtifactInputEdgePlan,
     )
@@ -283,11 +285,10 @@ def _assert_specs(actual, expected):
 
 
 def _assert_payload(payload, kind):
-    from arraypipe.util.artifact_inspection import CompiledArtifactInvocationInspection
-    from arraypipe.callable.callable_contract import CallableContract
-    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
+    from arraypipe.array_pipeline.artifact_inspection import CompiledArtifactInvocationInspection
+    from arraypipe.array_callable.callable_contract import CallableContract
     from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
-    from arraypipe.callable import custom_functions
+    from arraypipe.array_callable import custom_functions
 
     owners = []
     for name, token, (value, helpers) in zip(NAMES, TOKENS, payload, strict=True):
@@ -306,9 +307,7 @@ def _assert_payload(payload, kind):
             assert tuple(edge.storage_plan for edge in value.input_edges) == (None,)
             assert value.output_plans == expected.output_plans
         else:
-            expected = FunctionReferenceTransportAuthority.function_reference(
-                authoritative
-            )
+            expected = function_reference(authoritative)
             assert type(value) is type(expected)
             assert value == expected
             _assert_specs(value.declaration.artifact_outputs, contract.artifact_outputs)
@@ -360,8 +359,7 @@ def _assert_payload(payload, kind):
 
 
 def _produce(path, kind):
-    from arraypipe.callable.callable_contract import CallableContract
-    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
+    from arraypipe.array_callable.callable_contract import CallableContract
 
     manager = _manager()
     payload = []
@@ -373,7 +371,7 @@ def _produce(path, kind):
         value = (
             _inspection(func)
             if kind == "inspection"
-            else FunctionReferenceTransportAuthority.function_reference(func)
+            else function_reference(func)
         )
         owner = (
             CallableContract.from_callable(func)
@@ -437,7 +435,7 @@ def _spawned_custom_task(payload, execution_id, subject_id):
 def _spawned_compiled_custom_task(context, helpers):
     """Exercise queue transport of the captured contract, not just its reference."""
     import numpy as np
-    from arraypipe.callable.function_reference import FunctionReference
+    from arraypipe.array_callable.function_reference import FunctionReference
 
     plan = context.step_plans[0]
     (invocation,) = tuple(plan.compiled_function_pattern.iter_invocations())
@@ -454,11 +452,11 @@ def _compiled_custom_contexts(payload, runtime):
     from polystore.filemanager import FileManager
     from polystore.memory import MemoryStorageBackend
     from polystore.constants import Backend
-    from arraypipe.execution.compiled_execution import CompiledExecutionBundle
-    from arraypipe.execution.compiled_step_plan import CompiledStepPlan
-    from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
-    from arraypipe.callable.compiled_function_pattern import compile_function_pattern
-    from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+    from arraypipe.array_pipeline.compiled_execution import CompiledExecutionBundle
+    from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
+    from arraypipe.array_callable.function_pattern_normalization import normalize_function_pattern
+    from arraypipe.array_callable.compiled_function_pattern import compile_function_pattern
+    from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 
     contexts = {}
     for index, (reference, _helpers) in enumerate(payload):
@@ -503,13 +501,12 @@ def _compiled_custom_contexts(payload, runtime):
 
 def _spawn(path):
     import multiprocessing
-    from arraypipe.execution.compiled_execution import (
+    from arraypipe.array_pipeline.compiled_execution import (
         CompiledRuntimeEnvironmentPlan,
         CompiledWorkerStartPlan,
     )
     from arraypipe.config.pipeline_config import MultiprocessingStartMethod
-    from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
-    from arraypipe.orchestrator.worker_execution import WorkerExecutorFactory
+    from arraypipe.execution.cancellation import ExecutionCancellationSignal
     from arraypipe.progress.types import ProgressExecutionContext, ProgressStatus
 
     # A future derived context can carry nontransportable local runtime state;
@@ -530,10 +527,7 @@ def _spawn(path):
         use_threading=False, configured_num_workers=2,
     )
     queue = multiprocessing.get_context(method.value).Queue()
-    resources = WorkerExecutorFactory(
-        log_file_base=None, progress_queue=queue,
-        cancellation=ExecutionCancellationSignal(),
-    ).create(runtime_environment=runtime, actual_max_workers=2)
+    resources = worker_executor_factory_create(None, queue, ExecutionCancellationSignal(), runtime_environment=runtime, actual_max_workers=2)
     contexts = _compiled_custom_contexts(payload, runtime)
     try:
         with resources.execution_context():
@@ -574,8 +568,8 @@ def _child_main():
     # A script's sys.path starts in tests/integration, not the worktree root.
     sys.path.insert(0, str(WORKTREE))
     import openhcs
-    from arraypipe.callable.custom_functions import manager as manager_module
-    from arraypipe.callable.custom_functions import runtime_registry
+    from arraypipe.array_callable.custom_functions import manager as manager_module
+    from arraypipe.array_callable import custom_function_runtime as runtime_registry
 
     assert Path(openhcs.__file__).resolve() == WORKTREE / "openhcs/__init__.py"
     assert Path(manager_module.__file__).resolve().is_relative_to(WORKTREE)
@@ -606,7 +600,7 @@ def _child_main():
             _require_stale_rejection(old_reference.resolve)
             _require_stale_rejection(lambda: _load(path)[0][0].resolve())
             # Alpha's lifecycle must leave beta's nominal helper identity intact.
-            from arraypipe.callable.callable_contract import CallableContract
+            from arraypipe.array_callable.callable_contract import CallableContract
 
             beta = CallableContract.from_callable(payload[1][0].resolve())
             beta_owner = beta.artifact_outputs[0].measurement_feature_owner
@@ -615,8 +609,8 @@ def _child_main():
     elif role == "reject":
         _require_stale_rejection(lambda: _load(path)[0][0].resolve())
         # A change to alpha must not prevent beta's independent source loading.
-        from arraypipe.callable.callable_contract import CallableContract
-        from arraypipe.callable import custom_functions
+        from arraypipe.array_callable.callable_contract import CallableContract
+        from arraypipe.array_callable import custom_functions
 
         beta = CallableContract.from_callable(getattr(custom_functions, NAMES[1]))
         assert (

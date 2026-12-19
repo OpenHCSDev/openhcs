@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import psutil
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
-from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.config.streaming_config_base import resolve_partition_filter_with_mode
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -29,12 +29,12 @@ from arraypipe.config.pipeline_config import (
     MultiprocessingStartMethod,
     PipelineConfig,
 )
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 from arraypipe.config.streaming_config_base import (
     LazyPartitionFilterConfig,
     PartitionFilterConfig,
 )
-from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.source.source_workspace_projection import SourceSchemaFilenameParser
 from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from arraypipe.io.virtual_workspace_metadata import (
@@ -55,7 +55,7 @@ from arraypipe.runtime.zmq.zmq_execution_client import (
     ZMQExecutionClient,
 )
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionOutcomeExport
-from arraypipe.source.source_matching import with_source_component_metadata
+from arraypipe.dataset_sources.source_matching import with_source_component_metadata
 from arraypipe.source.source_projection import PlaneAddress
 from arraypipe.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
@@ -3134,7 +3134,7 @@ def _replicate_source_binding_workspace_wells(
         selected_source_wells = available_source_wells
     else:
         selected_source_wells = tuple(
-            PartitionFilterProcessor.resolve_filter_with_mode(
+            resolve_partition_filter_with_mode(
                 source_partition_filter.partition_filter,
                 source_partition_filter.partition_filter_mode,
                 list(available_source_wells),

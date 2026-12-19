@@ -1,6 +1,6 @@
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import LazyProcessingConfig
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.array_steps.function_step import FunctionStep
 
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.processing.backends.assemblers.assemble_stack_cupy import (

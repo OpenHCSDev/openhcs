@@ -33,11 +33,11 @@ from arraypipe.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
     RuntimeScopedMeasurementTable,
 )
-from arraypipe.object_labels.object_instance_relationships import (
+from arraypipe.object_labels.object_instances import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
@@ -48,8 +48,8 @@ from arraypipe.payload.runtime_tabular_values import (
     measurement_row_mapping,
 )
 from arraypipe.source.source_image_provenance import SourceImageProvenance
-from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
-from arraypipe.source.source_plane_alignment import (
+from arraypipe.dataset_sources.source_matching import SourceImageSetIdentityPolicy
+from arraypipe.array_artifacts.payload_kinds import (
     SourcePlaneIdentitySequence,
     SourcePlaneIdentitySequenceAlignment,
 )
@@ -211,8 +211,8 @@ class SingleSliceValueObjectInstanceKeyPlaneAlignmentStrategy(
         if slice_index is None:
             raise ValueError("Single-slice alignment requires a value slice index.")
         return {
-            ObjectInstanceKey(parent_id.object_id, slice_index=slice_index): tuple(
-                ObjectInstanceKey(child_id.object_id, slice_index=slice_index)
+            ObjectInstanceKey.from_id(parent_id.object_id, slice_index=slice_index): tuple(
+                ObjectInstanceKey.from_id(child_id.object_id, slice_index=slice_index)
                 for child_id in child_ids
             )
             for parent_id, child_ids in context.child_ids_by_parent.items()
@@ -279,9 +279,9 @@ class UnscopedValueObjectInstanceKeyPlaneAlignmentStrategy(
             ObjectInstanceKey, list[ObjectInstanceKey]
         ] = {}
         for parent_id, child_ids in context.child_ids_by_parent.items():
-            parent_key = ObjectInstanceKey(parent_id.object_id)
+            parent_key = ObjectInstanceKey.from_id(parent_id.object_id)
             unscoped_children_by_parent.setdefault(parent_key, []).extend(
-                ObjectInstanceKey(child_id.object_id) for child_id in child_ids
+                ObjectInstanceKey.from_id(child_id.object_id) for child_id in child_ids
             )
         return {
             parent_id: tuple(child_ids)
@@ -791,10 +791,7 @@ def object_measurement_values_by_label(
                             f"{local_slice_index} exceeds its source axis of "
                             f"{len(aligned_slice_indices)} plane(s)."
                         )
-                    object_instance_key = ObjectInstanceKey(
-                        object_instance_key.object_id,
-                        slice_index=aligned_slice_indices[local_slice_index],
-                    )
+                    object_instance_key = ObjectInstanceKey.from_id(object_instance_key.object_id, slice_index=aligned_slice_indices[local_slice_index])
                 values_by_feature[key][object_instance_key] = value
     return values_by_feature
 
@@ -1087,14 +1084,14 @@ class ExportedRelationshipMeasurementSemantics(RelationshipMeasurementSemantics)
             )
             if (
                 child_id <= 0
-                or ObjectInstanceKey(child_id, slice_index) not in children
+                or ObjectInstanceKey.from_id(child_id, slice_index) not in children
             ):
                 raise ValueError(
                     "Relationship table refers to an absent child endpoint."
                 )
             if (
                 parent_id > 0
-                and ObjectInstanceKey(parent_id, slice_index) not in parents
+                and ObjectInstanceKey.from_id(parent_id, slice_index) not in parents
             ):
                 raise ValueError(
                     "Relationship table refers to an absent parent endpoint."
@@ -1193,7 +1190,7 @@ class ExportedRelationshipMeasurementSemantics(RelationshipMeasurementSemantics)
                     if parent_id > 0:
                         values.append(
                             (
-                                ObjectInstanceKey(parent_id, slice_index),
+                                ObjectInstanceKey.from_id(parent_id, slice_index),
                                 child_key,
                             )
                         )

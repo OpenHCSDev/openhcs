@@ -5,6 +5,7 @@ private plate, segmentation replacement, mocked runtime or biological verdict.
 """
 
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.agent.context import _compile_inspection_in_process
 from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.progress.types import ProgressExecutionContext
 
@@ -31,7 +32,7 @@ def _field(empty=False):
     "mode", ["empty", "disabled", "watershed-disabled", "intensity", "shape"]
 )
 def test_real_registered_ipo_returns_same_run_stage_pixels(mode):
-    from arraypipe.config.pipeline_config import DtypeConfig
+    from arraypipe.array_steps.function_step import DtypeConfig
     from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
     from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import FillHolesOption
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
@@ -104,45 +105,40 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
 
     import tifffile
 
-    from arraypipe.agent.services.artifact_plan_inspection_service import (
-        AgentProgressQueue,
-        CompileInspectionInput,
-        InProcessCompileInspectionGateway,
-    )
+    from arraypipe.agent.context import AgentProgressQueue
+
     from arraypipe.config.input_source import ReadPipelineStart
     from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-    from arraypipe.artifacts.payload_kinds import (
+    from arraypipe.array_artifacts.payload_kinds import (
         ImageArtifactType,
         ObjectLabelsArtifactType,
     )
+    from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
     from arraypipe.config.pipeline_config import (
         GlobalPipelineConfig,
         LazyProcessingConfig,
-        LazySourceBindingsConfig,
         PipelineConfig,
     )
     from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
     from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
     from arraypipe.io.pipeline_document import PipelineDocumentCodec
     from arraypipe.object_labels.object_label_storage import object_label_dense_array
-    from arraypipe.source.source_metadata_filters import SourceFilterClause
-    from arraypipe.source.source_matchers import (
+    from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+    from arraypipe.dataset_sources.source_matchers import (
         SourceFileName,
         TextContains,
     )
-    from arraypipe.source.source_selectors import (
+    from arraypipe.dataset_sources.source_selectors import (
         ComponentSelector,
         SourceSelector,
     )
-    from arraypipe.source.source_bindings import NamedSourceBinding
-    from arraypipe.config.pipeline_config import StepSourceBindingsConfig
+    from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+    from arraypipe.dataset_sources.source_bindings_config import StepSourceBindingsConfig
     from arraypipe.source.source_image_provenance import SourceImageProvenance
-    from arraypipe.steps.metadata_targets import WorkspaceMetadataTarget
-    from arraypipe.steps.function_step import FunctionStep
-    from arraypipe.io.virtual_workspace_metadata_schema import (
-        FIELDS,
-        workspace_metadata_config,
-    )
+    from arraypipe.array_steps.metadata_targets import WorkspaceMetadataTarget
+    from arraypipe.array_steps.function_step import FunctionStep
+    from arraypipe.dataset_sources.workspace_metadata_config import workspace_metadata_config
+    from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
     from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
     from openhcs.processing.backends.cellprofiler.segmentation.primary_objects_execution import (
@@ -247,18 +243,9 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         PipelineDocumentCodec.render(document)
     )
     bundle = (
-        InProcessCompileInspectionGateway()
-        .compile(
-            CompileInspectionInput(
-                plate=tmp_path,
-                pipeline_document=document,
-                axis_filter=("A01",),
-                global_pipeline_config=GlobalPipelineConfig(
+        _compile_inspection_in_process(dataset_root=tmp_path, pipeline_document=document, axis_filter=("A01",), global_pipeline_config=GlobalPipelineConfig(
                     num_workers=1, use_threading=True
-                ),
-                progress_queue=AgentProgressQueue(),
-            )
-        )
+                ), progress_queue=AgentProgressQueue())
         .execution_bundle
     )
     context = bundle.runtime_contexts["A01"]
@@ -371,9 +358,9 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
             subdirectory
         ).entries.items()
     }
-    from arraypipe.dataset_sources.file_records import DatasetFileRecord
-    from arraypipe.dataset_sources.result_file_inventory import DatasetResultFileInventory
-    from arraypipe.dataset_sources.workspace_format import WorkspaceMetadataHandler
+    from arraypipe.source.file_records import DatasetFileRecord
+    from arraypipe.source.result_file_inventory import DatasetResultFileInventory
+    from arraypipe.source.workspace_format import WorkspaceMetadataHandler
 
     result_inventory = DatasetResultFileInventory.from_handler_and_configured_output_root(
         dataset_root=metadata_path.parent,

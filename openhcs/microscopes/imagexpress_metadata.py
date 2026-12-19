@@ -12,18 +12,18 @@ from arraypipe.components.parser_metaprogramming import (
     FilenameParseResult,
     format_filename_component,
 )
-from arraypipe.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
+from arraypipe.source.image_metadata_interfaces import DiskImageFileListingMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from typing import Final
 from xml.etree import ElementTree
-from arraypipe.dataset_sources.plane_stores import SourceMetadataEnricher
-from arraypipe.source.source_metadata import (
+from arraypipe.source.source_binding_workspace import SourceMetadataEnricher
+from arraypipe.dataset_sources.source_metadata import (
     DeclaredSourceMetadata,
     SourceMetadataMapping,
 )

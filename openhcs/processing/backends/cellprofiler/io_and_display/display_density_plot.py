@@ -3,11 +3,11 @@ from __future__ import annotations
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.array_callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.memory.decorators import numpy
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.callable.function_contracts import runtime_bound_parameters
 
 from openhcs.interop.cellprofiler.runtime.object_input_policies import MeasurementTablesRuntimeParameter
 from openhcs.interop.cellprofiler.setting_names import (

@@ -4,11 +4,11 @@ from collections.abc import Mapping
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
 from arraypipe.memory.decorators import numpy
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.callable.function_contracts import runtime_bound_parameters
 
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.interop.cellprofiler.runtime.object_input_policies import MeasurementTablesRuntimeParameter

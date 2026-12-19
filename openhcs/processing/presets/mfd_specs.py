@@ -1,7 +1,7 @@
 """Typed builders for MFD preset pipelines."""
 
 from __future__ import annotations
-from arraypipe.steps.function_step import FunctionEntry
+from arraypipe.array_steps.function_step import FunctionEntry
 
 from collections.abc import Callable
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from arraybridge.decorators import DtypeConversion
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
 from arraypipe.config.pipeline_config import LazyDtypeConfig, LazyProcessingConfig
-from arraypipe.steps.function_step import FunctionSpec, FunctionStep
+from arraypipe.array_steps.function_step import FunctionSpec, FunctionStep
 
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
     DetectionMethod,

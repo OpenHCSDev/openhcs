@@ -25,7 +25,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types
 from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
 from skimage.morphology.footprints import mirror_footprint
 from skimage.morphology.footprints import pad_footprint
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from functools import lru_cache
 
 

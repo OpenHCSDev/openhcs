@@ -7,17 +7,17 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 import numpy as np
-from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from arraypipe.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
+from arraypipe.orchestrator.dataset_step_execution import RuntimeBatchInvocationRequest
+from arraypipe.equivalence.measurement_features import runtime_cell_signature_counters_equivalent
 from arraypipe.equivalence.keys import RuntimeMeasurementFeatureKey
 from arraypipe.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import FieldsColumnarRows
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import ImageLabelsFieldsMixin

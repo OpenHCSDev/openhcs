@@ -7,13 +7,11 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
-from arraypipe.measurements.spatial_grid_schema import (
-    SpatialGridOrdering,
-    SpatialGridSpacingFields,
-)
+from arraypipe.measurements.runtime_spatial_grid import SpatialGridOrdering
+from arraypipe.measurements.runtime_spatial_grid import SpatialGridSpacingFields
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelPayload
@@ -21,7 +19,7 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 @njit(cache=True)

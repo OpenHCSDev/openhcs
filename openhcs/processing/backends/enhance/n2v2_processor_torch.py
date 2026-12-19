@@ -11,9 +11,9 @@ import logging
 from typing import Optional
 
 from arraypipe.memory import torch as torch_func
-from arraypipe.payload.vfs_protocol import DatasetInputFile, DatasetOutputFile
+from arraypipe.util.vfs_protocol import DatasetInputFile, DatasetOutputFile
 
-from arraypipe.util.lazy_gpu_imports import torch
+from arraypipe.payload.lazy_gpu_imports import torch
 from typing import List
 from arraypipe.util.import_utils import create_placeholder_class, optional_import_or_none
 

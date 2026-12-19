@@ -5,7 +5,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_row_values import (
     measurement_row_object_name,
@@ -18,12 +18,12 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScalarLiteral,
     MeasurementTable,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )
@@ -116,7 +116,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
 
     def row_has_measured_object(
         self,
-        row_mapping: Mapping[str, RuntimeCallableArgument],
+        row_mapping: Mapping[str,object],
         *,
         metadata_fields: Collection[str],
     ) -> bool:
@@ -190,7 +190,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         self,
         rows: ColumnarRows,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
     ) -> MeasurementObjectRowIdentity:
         """Return row identity for the concrete rows emitted by a module."""
         return rows.for_rows_object_identity_for_rows(label_payload, self)
@@ -199,7 +199,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         self,
         axis_fields: Sequence[str],
         *,
-        label_payload: RuntimeCallableArgument | None = None,
+        label_payload: ObjectLabelValue | None = None,
     ) -> tuple[str, ...]:
         """Return row-axis fields that partition object-row identity."""
         del label_payload
@@ -230,8 +230,8 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
                 rows,
                 MeasurementSparseColumnarRows.from_rows((), fields=rows.fields),
             )
-        object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
-        non_object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
+        object_rows: list[Mapping[str,object]] = []
+        non_object_rows: list[Mapping[str,object]] = []
         for row_mapping in rows.iter_row_mappings():
             if self.row_is_object_scoped(row_mapping):
                 object_rows.append(row_mapping)
@@ -443,7 +443,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         """Return the source owner for image-scoped rows emitted by this module."""
         return source_image_name
 
-    def row_is_object_scoped(self, row: Mapping[str, RuntimeCallableArgument]) -> bool:
+    def row_is_object_scoped(self, row: Mapping[str,object]) -> bool:
         """Return whether a raw emitted row belongs to the object domain."""
         return any(
             field_name in row
@@ -452,12 +452,12 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
 
     def measurement_values_have_result_payload(
         self,
-        values: Iterable[RuntimeCallableArgument],
+        values: Iterable[object],
     ) -> bool:
         """Return whether a sequence contains any present measurement value."""
         return any(self.measurement_value_is_present(value) for value in values)
 
-    def measurement_value_is_present(self, value: RuntimeCallableArgument) -> bool:
+    def measurement_value_is_present(self, value: object) -> bool:
         """Return whether a measurement cell is an observed value, not padding."""
         return MeasurementScalarLiteral(value).is_present_measurement_value
 
@@ -472,12 +472,12 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
     def _required_object_ids_for_axis(
         self,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
         projected_rows: ColumnarRows,
         object_identity: MeasurementObjectRowIdentity,
         object_id_field: str,
         axis_fields: Sequence[str],
-        axis_key: tuple[RuntimeCallableArgument, ...],
+        axis_key: tuple[object,...],
     ) -> tuple[int, ...]:
         """Return object row IDs required by this policy for one measurement axis."""
         del projected_rows, object_id_field
@@ -494,12 +494,12 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
     def _required_object_ids_by_axis(
         self,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
         projection: ObjectMeasurementRowIdentityProjectionResult,
         object_identity: MeasurementObjectRowIdentity,
         object_id_field: str,
         axis_fields: Sequence[str],
-        axis_keys: Sequence[tuple[RuntimeCallableArgument, ...]],
+        axis_keys: Sequence[tuple[object,...]],
     ) -> ObjectMeasurementIdsByAxis:
         """Return required object row IDs for every measurement axis."""
         schema = ObjectMeasurementRowCompletionSchema.for_completion_fields(
@@ -529,9 +529,14 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         self,
         rows: ColumnarRows,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: object,
     ) -> ColumnarRows:
-        """Pad per-object measurement rows across this policy's object domain."""
+        """Validate the label boundary and complete its declared object rows."""
+        if not isinstance(label_payload, ObjectLabelValue):
+            raise TypeError(
+                "Object-measurement row completion requires an ObjectLabelValue, "
+                f"got {type(label_payload).__name__}."
+            )
         if rows.covers_declared_object_measurement_domain and (
             self.object_identity_for_rows(rows, label_payload=label_payload).is_label_id
         ):
@@ -645,21 +650,19 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         *,
         schema: ObjectMeasurementRowCompletionSchema,
         object_identity: MeasurementObjectRowIdentity,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
     ) -> ColumnarRows | None:
         """Return rows unchanged when they already exactly cover the dense domain."""
         if not object_identity.is_label_id or not rows.row_count():
             return None
-        row_keys: list[tuple[int, tuple[RuntimeCallableArgument, ...]]] = []
-        axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
+        row_keys: list[tuple[int, tuple[object,...]]] = []
         for row_mapping in rows.iter_row_mappings():
             object_id = schema.row_object_label(row_mapping)
             if object_id is None:
                 return None
             axis_key = schema.row_axis_key(row_mapping)
             row_keys.append((object_id, axis_key))
-            if axis_key not in axis_keys:
-                axis_keys.append(axis_key)
+        axis_keys = ObjectMeasurementProjectedRowKeys(tuple(row_keys)).axis_keys()
         object_ids_by_axis = {
             axis_key: schema.object_ids_for_axis(
                 label_payload=label_payload,
@@ -681,7 +684,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         self,
         rows: ColumnarRows,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
     ) -> ObjectMeasurementRowCompletionSchema:
         """Return row-completion schema after policy-specific identity projection."""
         schema = ObjectMeasurementRowCompletionSchema.from_fields(rows.fields)
@@ -696,7 +699,7 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         schema: ObjectMeasurementRowCompletionSchema,
         object_identity: MeasurementObjectRowIdentity,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Project emitted rows into this policy's object identity domain."""
         del label_payload
@@ -728,8 +731,8 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         schema: ObjectMeasurementRowCompletionSchema,
         projection: ObjectMeasurementRowIdentityProjectionResult,
         *,
-        label_payload: RuntimeCallableArgument,
-    ) -> tuple[tuple[RuntimeCallableArgument, ...], ...]:
+        label_payload: ObjectLabelValue,
+    ) -> tuple[tuple[object,...], ...]:
         """Return measurement axis keys used to complete missing object rows."""
         axis_keys = schema.axis_keys_for_label_payload(
             projection, label_payload=label_payload
@@ -742,16 +745,11 @@ class CellProfilerObjectMeasurementRowPolicy(CellProfilerModuleAuthority):
         self,
         *,
         object_ids: Sequence[int],
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
         field_name: str,
         positive_label_extents: Sequence[int | None],
     ) -> tuple[float, ...]:
         """Return one missing field through one nominal policy resolution."""
-        if not isinstance(label_payload, ObjectLabelValue):
-            raise TypeError(
-                "Missing object-measurement values require an ObjectLabelValue, "
-                f"got {type(label_payload).__name__}."
-            )
         value_policy = MissingObjectMeasurementValuePolicy(
             type(self).missing_value_policy
         )
@@ -781,7 +779,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
         schema: ObjectMeasurementRowCompletionSchema,
         object_identity: MeasurementObjectRowIdentity,
         *,
-        label_payload: RuntimeCallableArgument,
+        label_payload: ObjectLabelValue,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Project label IDs to ordinals from the declared label domain."""
         if not object_identity.is_row_ordinal:
@@ -792,16 +790,16 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
                 label_payload=label_payload,
             )
         ordinal_by_axis_label: dict[
-            tuple[RuntimeCallableArgument, ...], dict[int, int]
+            tuple[object,...], dict[int, int]
         ] = {}
-        projected_rows: list[Mapping[str, RuntimeCallableArgument]] = []
-        row_keys: list[tuple[int, tuple[RuntimeCallableArgument, ...]]] = []
-        measured_row_keys: list[tuple[int, tuple[RuntimeCallableArgument, ...]]] = []
-        axis_keys: list[tuple[RuntimeCallableArgument, ...]] = []
+        projected_rows: list[Mapping[str,object]] = []
+        row_keys: list[tuple[int, tuple[object,...]]] = []
+        measured_row_keys: list[tuple[int, tuple[object,...]]] = []
+        axis_keys: list[tuple[object,...]] = []
         row_entries: list[
             tuple[
-                Mapping[str, RuntimeCallableArgument],
-                tuple[RuntimeCallableArgument, ...],
+                Mapping[str,object],
+                tuple[object,...],
                 bool,
             ]
         ] = []

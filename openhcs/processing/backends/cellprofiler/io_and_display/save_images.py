@@ -9,13 +9,13 @@ from pathlib import PurePosixPath
 from typing import Annotated, ClassVar
 from urllib.parse import quote
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
 )
-from arraypipe.artifacts.payload_relations import (
+from arraypipe.array_artifacts.payload_relations import (
+    ImageMeasurementSubjectRelation,
     MaterializationSourceIdentityRelation,
-    MeasurementSubjectArtifactSpecRelation,
 )
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.relations import (
@@ -24,13 +24,13 @@ from arraypipe.artifacts.relations import (
 )
 from arraypipe.artifacts.sidecars import MaterializedImageCopy
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.processing_contracts import Pure3DContract
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.processing_contracts import Pure3DContract
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.materialization.constants import WriteMode
 from arraypipe.materialization.contracts import MaterializationSpec
@@ -45,7 +45,7 @@ from arraypipe.measurements.runtime_measurements import MeasurementRowValueField
 from arraypipe.memory import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     runtime_context_parameter,
     special_inputs,
@@ -360,7 +360,7 @@ SaveImagesOutputLocation.DEFAULT_OUTPUT_SUBFOLDER.cellprofiler_literals = (
 
 
 class SaveImagesRecordedMeasurementSourceRelation(
-    MeasurementSubjectArtifactSpecRelation,
+    ImageMeasurementSubjectRelation,
 ):
     """Identify the exact saved image named by recorded file measurements."""
 

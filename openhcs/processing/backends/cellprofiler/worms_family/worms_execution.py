@@ -6,8 +6,8 @@ from enum import Enum
 from typing import TypeVar
 
 import numpy as np
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import (
@@ -32,7 +32,7 @@ from arraypipe.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from scipy.ndimage import binary_dilation, binary_opening
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema

@@ -2209,7 +2209,7 @@ def prepare_ui_context_reference_fixture(
 
     from zmqruntime import DataControlPortPairAuthority, TransportMode
 
-    from arraypipe.mcp.dev_client_runner import McpDevClient
+    from arraypipe.mcp.dev_client import McpDevClient
     from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
     from scripts.master_multi_plate_demo import (
         McpMasterDemoOperations,

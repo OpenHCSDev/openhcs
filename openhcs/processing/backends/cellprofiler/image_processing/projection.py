@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
-from arraypipe.callable.processing_contracts import VolumetricToSliceContract
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory.decorators import numpy
 

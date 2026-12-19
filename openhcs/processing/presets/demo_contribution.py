@@ -6,20 +6,20 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from arraypipe.callable.function_pattern_syntax import AuthoredFunctionPattern
+from arraypipe.array_callable.function_pattern_syntax import AuthoredFunctionPattern
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
 from arraypipe.config.pipeline_config import (
     LazyPathPlanningConfig,
-    LazySourceBindingsConfig,
     PipelineConfig,
 )
 from arraypipe.config.streaming_config_base import PartitionFilterConfig
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import SourceFileName, TextEquals
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import ComponentSelector, SourceSelector
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import SourceFileName, TextEquals
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import ComponentSelector, SourceSelector
+from arraypipe.array_steps.function_step import FunctionStep
 from arraypipe.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import StreamProducerIdentity, StreamProducerOrigin
 

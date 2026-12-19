@@ -5,20 +5,20 @@ import time
 
 import numpy as np
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
-from arraypipe.callable.processing_contracts import Pure2DContract
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.array_callable.processing_contracts import Pure2DContract
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.memory.decorators import processing_prepare
 from openhcs.processing.backends.cellprofiler.shared._preparation import (
     warmup_image_and_label_payload,
 )
-from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
+from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_profile import RuntimeProfiler
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
@@ -44,7 +44,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 def _footprint_offsets(footprint: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     footprint_array = np.asarray(footprint, dtype=bool)

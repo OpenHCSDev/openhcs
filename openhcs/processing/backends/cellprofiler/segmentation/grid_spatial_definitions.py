@@ -4,12 +4,12 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
-from arraypipe.measurements.spatial_grid_schema import (
+from arraypipe.measurements.runtime_spatial_grid import (
     SpatialGridOrdering,
     SpatialGridOrigin,
 )
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 from openhcs.domains.microscopy.geometry import GridIndexFields
 
 

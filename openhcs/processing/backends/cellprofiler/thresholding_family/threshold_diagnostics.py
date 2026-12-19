@@ -30,7 +30,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _histogram_entropy_numba,
     _threshold_weighted_variance_from_sums,
 )
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 
 class QuantizedThresholdDiagnosticContext(NamedTuple):

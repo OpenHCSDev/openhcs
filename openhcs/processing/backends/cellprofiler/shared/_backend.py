@@ -20,8 +20,8 @@ from functools import lru_cache
 from typing import Generic, Annotated, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.payload.image_uint8_conversion import PersistentNumbaKernelPreparation
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 

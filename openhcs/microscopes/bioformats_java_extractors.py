@@ -78,8 +78,8 @@ class BioFormatsJavaHandle:
         raise NotImplementedError
 
 from pathlib import Path
-from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.source.source_binding_workspace import PlaneStoreUnavailableError
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 from polystore.bioformats_java import (
     BioFormatsJavaContext,
     java_float,

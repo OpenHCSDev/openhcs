@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
-from arraypipe.source.source_binding_roles import ImagePlaneSource
+from arraypipe.dataset_sources.source_binding_roles import ImagePlaneSource
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 

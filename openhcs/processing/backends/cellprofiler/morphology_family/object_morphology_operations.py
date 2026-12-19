@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import Pure2DContract, Pure3DContract
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import Pure2DContract, Pure3DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.memory.decorators import numpy as numpy_decorator
@@ -11,10 +11,8 @@ from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,
 )
-from arraypipe.pipeline.function_contracts import (
-    object_label_input_execution_mode,
-    special_inputs,
-)
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.callable.function_contracts import special_inputs
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule, StandardImageInputOutputSettingsMixin
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

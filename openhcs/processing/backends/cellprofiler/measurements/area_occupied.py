@@ -4,24 +4,24 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
-from arraypipe.callable.callable_request_decorators import processing_prepare
-from arraypipe.callable.function_pattern_syntax import (
+from arraypipe.array_callable.callable_contract import CallableContract
+from arraypipe.memory.decorators import processing_prepare
+from arraypipe.array_callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from arraypipe.callable.object_label_execution_modes import FullStackLabels
-from arraypipe.callable.processing_contracts import (
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.object_label_execution_modes import FullStackLabels
+from arraypipe.array_callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,
 )
-from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.orchestrator.dataset_step_execution import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -31,16 +31,16 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.pipeline.function_contracts import (
-    composed_image_payload,
-    object_label_input_execution_mode,
+from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
+from arraypipe.payload.aligned_image_payload import composed_image_payload
+from arraypipe.callable.function_contracts import (
     resolved_callable_parameter,
     runtime_bound_parameters,
     special_inputs,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument, RuntimeCallableKwargs
 
 
 from dataclasses import dataclass, replace
@@ -77,7 +77,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+from openhcs.interop.cellprofiler.settings_binder import CellProfilerEnumSettingParser, SettingToKeywordBinding
 
 from enum import Enum
 from typing import Annotated, Optional
@@ -86,6 +86,7 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.analysis.region_properties import (
@@ -159,6 +160,15 @@ class AreaOccupiedRowsRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "area_occupied_rows"
     annotation_type = Sequence[AreaOccupiedRow]
     parameter_default = ()
+
+    @classmethod
+    def rows(cls, value: object) -> tuple[AreaOccupiedRow, ...]:
+        """Admit the same row declaration at runtime binding and native execution."""
+        parameter_name = cls.require_parameter_name()
+        return tuple(
+            require_instance(row, AreaOccupiedRow, parameter_name)
+            for row in coerce_sequence(value, parameter_name)
+        )
 
 @dataclass
 class AreaOccupiedMeasurement(MeasurementFeatureRecord):
@@ -375,9 +385,9 @@ class MeasureImageAreaOccupiedBinaryModule(
         image_request: CellProfilerImageRequest,
         runtime_kwargs: RuntimeCallableKwargs,
     ) -> CellProfilerImageRequest:
-        rows = runtime_kwargs[
-            AreaOccupiedRowsRuntimeParameter.require_parameter_name()
-        ]
+        rows = AreaOccupiedRowsRuntimeParameter.rows(
+            runtime_kwargs[AreaOccupiedRowsRuntimeParameter.require_parameter_name()]
+        )
         if any(row.operand.is_binary_image for row in rows):
             return image_request
         return super().project_invocation_image_request(
@@ -389,7 +399,7 @@ class MeasureImageAreaOccupiedBinaryModule(
     def bind_runtime_inputs(
         cls,
         request: RuntimeInputBindingRequest,
-    ) -> dict[str, object]:
+    ) -> dict[str, RuntimeCallableArgument]:
         bound = super().bind_runtime_inputs(request)
         rows = cls._runtime_rows(request)
         return {
@@ -411,8 +421,8 @@ class MeasureImageAreaOccupiedBinaryModule(
                 operand_parameter_name,
             ).default
         )
-        operands = tuple(
-            OperandChoice.from_literal(value) for value in operand_literals
+        operands = CellProfilerEnumSettingParser(OperandChoice).values(
+            operand_literals, operand_parameter_name
         )
         row_sources = cls._row_sources(request, operands)
         return tuple(
@@ -857,16 +867,11 @@ def measure_image_area_occupied(
         object_labels: Object-label planes for rows whose operand is an object
             set, in the same order as those rows in ``area_occupied_rows``.
     """
-    rows = tuple(area_occupied_rows)
+    rows = AreaOccupiedRowsRuntimeParameter.rows(area_occupied_rows)
     if not rows:
         raise ValueError(
             "MeasureImageAreaOccupied requires runtime-bound AreaOccupiedRow "
             "declarations."
-        )
-    if any(False for row in rows):
-        raise TypeError(
-            "MeasureImageAreaOccupied area_occupied_rows must contain only "
-            "AreaOccupiedRow values."
         )
     configured_operands = tuple(operand_choices)
     row_operands = tuple(row.operand for row in rows)

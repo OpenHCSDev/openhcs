@@ -12,7 +12,7 @@ from arraypipe.object_labels.object_label_storage import (
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.util.numba_runtime import njit
+from arraypipe.payload.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (
     align_binary_mask_to_shape,

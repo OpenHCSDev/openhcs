@@ -13,8 +13,9 @@ from typing import ClassVar
 
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 
 from arraypipe.artifacts.kinds import (
@@ -22,7 +23,7 @@ from arraypipe.artifacts.kinds import (
     ArtifactTypeStrategyMatchMixin,
     ArtifactTypeValue,
 )
-from arraypipe.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
@@ -232,7 +233,7 @@ class CellProfilerOutputRecorder(
                     output_value=output_value,
                     source=invocation,
                     kwargs=invocation.kwargs,
-                    current_image=current_image,
+                    current_image=ImagePayload.of(current_image),
                     declared_only_outputs=declared_only_outputs,
                 )
             )

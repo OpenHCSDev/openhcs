@@ -14,17 +14,17 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 
-from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+from arraypipe.array_artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.config.pipeline_config import LazyPathPlanningConfig
 from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
-from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+from arraypipe.array_pipeline.compiled_step_plan import CompiledStepPlan
 from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,
 )
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
-from arraypipe.source.source_matching import source_component_metadata_values
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_matching import source_component_metadata_values
+from arraypipe.array_steps.function_step import FunctionStep
 from polystore.streaming.identity import StreamProducerIdentity
 
 from benchmark.cellprofiler_comparison import (

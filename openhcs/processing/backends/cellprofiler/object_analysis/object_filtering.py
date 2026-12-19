@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from arraypipe.artifacts.payload_kinds import (
+from arraypipe.array_artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
@@ -19,16 +19,15 @@ from arraypipe.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.array_callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.object_labels.runtime_relationships import (
-    ObjectRelationshipDeclaration,
-)
-from arraypipe.steps.function_runtime import (
+from arraypipe.array_artifacts.runtime_relationships import ObjectRelationshipDeclaration
+from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )
 
+from openhcs.core.boundary_coercion import coerce_sequence_or_empty
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_setting_literal,
 )
@@ -753,13 +752,8 @@ class FilterObjectsModule(
     ) -> dict[str, RuntimeCallableArgument]:
         declared_inputs = request.declared_inputs
         object_inputs = declared_inputs.of_artifact_type(ObjectLabelsArtifactType)
-        raw_measurement_features = request.kwargs.get(
-            FilterObjectsModule.measurement_feature_binding.require_parameter_name()
-        )
-        measurement_features = (
-            ()
-            if raw_measurement_features is None
-            else tuple(str(value) for value in raw_measurement_features)
+        measurement_features = cls.measurement_feature_binding.runtime_feature_names(
+            request.kwargs
         )
         contract = request.adapter.request.require_callable_contract()
         output_specs = contract.artifact_outputs
@@ -847,9 +841,9 @@ class FilterObjectsModule(
                 scoped_request, object_specs, measurement_features
             )
         )
-        measurement_tables = tuple(
-            bound.get(MeasurementTablesRuntimeParameter.require_parameter_name())
-            or ()
+        table_parameter_name = MeasurementTablesRuntimeParameter.require_parameter_name()
+        measurement_tables = coerce_sequence_or_empty(
+            bound.get(table_parameter_name), table_parameter_name
         )
         measurement_values = bound.get(
             _FilterMeasurementValuesRuntimeParameter.require_parameter_name()

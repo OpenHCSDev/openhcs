@@ -13,7 +13,7 @@ from arraypipe.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
-from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.processing.backends.analysis.metaxpress_round_object_stages import (
     segment_metaxpress_round_objects,
@@ -66,12 +66,10 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
 
 import heapq
 from typing import Sequence
-from arraypipe.source.source_voxel_spacing import (
-    SourceVoxelSpacingUnit,
-)
+from arraypipe.dataset_sources.source_voxel_spacing import SourceVoxelSpacingUnit
 
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
-from arraypipe.measurements.runtime_spatial_graph_elements import (
+from arraypipe.measurements.runtime_spatial_graph import (
     SpatialGraphEdge,
     SpatialGraphNode,
 )

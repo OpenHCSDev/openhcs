@@ -8,7 +8,7 @@ import MTM
 import cv2
 import numpy as np
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.array_artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 
 from arraypipe.artifacts.kinds import SpecialArtifactType

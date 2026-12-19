@@ -28,7 +28,7 @@ from openhcs.runtime.viewer.viewer_families import FijiViewer, ImageIdMixin
 from collections.abc import Sequence
 from dataclasses import field
 import numpy as np
-from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+from arraypipe.payload.numba_runtime import NUMBA_FLOAT_DTYPES
 
 import json
 import threading

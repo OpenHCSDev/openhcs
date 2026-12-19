@@ -21,7 +21,7 @@ try:
     from cupyx.scipy import ndimage as cp_ndimage
 
     from arraypipe.memory.decorators import cupy as cupy_func
-    from arraypipe.pipeline.function_contracts import artifact_outputs
+    from arraypipe.callable.function_contracts import artifact_outputs
     from arraypipe.materialization.core import MaterializationSpec
     from openhcs.domains.microscopy.roi.options import ROIOptions
     from arraypipe.materialization.options import CsvOptions

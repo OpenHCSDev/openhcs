@@ -7,7 +7,7 @@ def _required_text(mapping: Mapping[str, object], key: str, label: str = 'metada
 from pathlib import Path
 from typing import Mapping
 
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
@@ -25,8 +25,8 @@ from itertools import product
 from arraypipe.source.source_candidate import (
     SourcePlaneStoreIdentity,
 )
-from arraypipe.source.source_matching import with_source_component_metadata
-from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.dataset_sources.source_matching import with_source_component_metadata
+from arraypipe.util.source_path_identity import absolute_source_path
 from ome_zarr.format import Format
 from polystore.ome_zarr_storage import OmeZarrArrayRef
 from polystore.virtual_workspace import SourcePixelRef

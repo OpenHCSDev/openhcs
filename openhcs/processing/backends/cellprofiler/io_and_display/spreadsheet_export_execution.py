@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
-from arraypipe.artifacts.payload_kinds import RelationshipsArtifactType
+from arraypipe.array_artifacts.payload_kinds import RelationshipsArtifactType
 from arraypipe.callable.callable_declarations import DatasetExecutionScope
-from arraypipe.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
+from arraypipe.orchestrator.dataset_step_execution import RuntimeArtifactPartitionBatchRequest
 from arraypipe.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
     runtime_batch_executor,
@@ -22,15 +22,15 @@ from arraypipe.materialization.csv_outputs import (
 )
 from arraypipe.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from arraypipe.object_labels.runtime_relationships import (
+from arraypipe.array_artifacts.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import (
     RuntimeKwargsRecord,
 )
-from arraypipe.pipeline.function_contracts import (
+from arraypipe.callable.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
 )

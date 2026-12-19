@@ -9,19 +9,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 from arraypipe.axes.axis_declarations import AxisFamily
-from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.dataset_sources.source_bindings_config import (
+    LazySourceBindingsConfig,
+    LazyStepSourceBindingsConfig,
+)
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
-    LazyStepSourceBindingsConfig,
     LazyVFSConfig,
     MaterializeToDisk,
     PipelineConfig,
 )
-from arraypipe.dataset_sources.plane_stores import (
+from arraypipe.source.source_binding_workspace import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,
 )
@@ -32,19 +34,16 @@ from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
-from arraypipe.session.code_document import (
-    DatasetManagerCodeDocumentAuthority,
-    DatasetManagerOrchestratorCodePayload,
-)
-from arraypipe.source.source_bindings import NamedSourceBinding
-from arraypipe.source.source_matchers import (
+from arraypipe.session.code_document import DatasetManagerOrchestratorCodePayload
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from arraypipe.source.source_metadata import SourceMetadataFields
-from arraypipe.source.source_metadata_filters import SourceFilterClause
-from arraypipe.source.source_selectors import SourceSelector
-from arraypipe.steps.function_step import FunctionStep
+from arraypipe.dataset_sources.source_metadata import SourceMetadataFields
+from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+from arraypipe.dataset_sources.source_selectors import SourceSelector
+from arraypipe.array_steps.function_step import FunctionStep
 from objectstate import set_global_config
 from ome_zarr.format import Format
 from zmqruntime.execution.responses import (
@@ -139,14 +138,14 @@ def _code_mode_round_trip(
             materialization_backend=MaterializeToDisk,
         ),
     )
-    payload = DatasetManagerCodeDocumentAuthority.from_values(
+    payload = DatasetManagerOrchestratorCodePayload.from_values(
         dataset_paths=[plate_root],
         pipeline_data={plate_root: [_source_step()]},
         global_pipeline_config=global_config,
         per_dataset_configs={plate_root: pipeline_config},
     )
-    source = DatasetManagerCodeDocumentAuthority.render(payload)
-    restored = DatasetManagerCodeDocumentAuthority.from_source(source)
+    source = DatasetManagerOrchestratorCodePayload.render(payload)
+    restored = DatasetManagerOrchestratorCodePayload.from_source(source)
     return source, restored
 
 

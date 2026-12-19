@@ -7,7 +7,7 @@ import inspect
 from pathlib import Path
 
 import pytest
-from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.callable.function_contracts import runtime_bound_parameters
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
