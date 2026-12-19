@@ -71,9 +71,9 @@ OpenGL. The separate live-viewer job checks Qt/XCB startup and the active
 binding's plugin directory before invoking its reader and viewer tests.
 
 The Python/OS boundary matrix also opens fresh MCP stdio sessions before
-importing ``scipy.ndimage`` and ``scipy.linalg`` inside a tool. Those cold-import
-cases run after the protocol handshake. Related cases check protocol-channel
-isolation and restoration when the transport exits.
+importing the native ``_sqlite3`` module inside a tool. That cold-import case runs
+after the protocol handshake. Related cases check protocol-channel isolation
+and restoration when the transport exits.
 
 The ordinary-pipeline observation and measured-wrapper integration tests run
 once in the Linux installed-wheel lane, rather than in every backend/microscope
