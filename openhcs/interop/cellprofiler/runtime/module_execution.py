@@ -1430,7 +1430,9 @@ class CellProfilerModuleExecutor:
         image_strategy = CellProfilerOutputRecorder.for_artifact_type(
             ImageArtifactType
         )
-        input_binding = replace(input_binding, current_image=current_runtime_payload)
+        input_binding = replace(
+            input_binding, current_image=ImagePayload.of(current_runtime_payload)
+        )
         primary_input_edges = []
         for spec in image_inputs:
             edge = input_binding.input_edge_for_spec(spec)

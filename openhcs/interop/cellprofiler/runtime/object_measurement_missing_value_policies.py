@@ -7,6 +7,10 @@ import numpy as np
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.array_steps.function_runtime import RuntimeCallableArgument
 
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_keys import (
+    ObjectMeasurementAxisKey,
+)
+
 
 class MissingObjectMeasurementValuePolicy(str, Enum):
     """How missing per-object measurement result fields are materialized."""
@@ -85,7 +89,12 @@ class MissingObjectMeasurementValuePolicy(str, Enum):
             values.append(0.0 if int(object_id) <= extent else np.nan)
         return tuple(values)
 
-    def positive_extent(self, owner, label_payload: ObjectLabelValue, axis_key: tuple[RuntimeCallableArgument, ...]):
+    def positive_extent(
+        self,
+        owner,
+        label_payload: ObjectLabelValue,
+        axis_key: ObjectMeasurementAxisKey,
+    ):
         if self is not MissingObjectMeasurementValuePolicy.ZERO_WITHIN_POSITIVE_EXTENT:
             return None
         return max(owner.label_ids_for_axis(label_payload=label_payload, axis_key=axis_key), default=0)

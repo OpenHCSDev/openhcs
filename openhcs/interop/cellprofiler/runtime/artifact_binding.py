@@ -39,7 +39,7 @@ from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
-    RuntimeSliceInvariantValue,
+    RuntimeSliceProjectableValue,
 )
 from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
 from arraypipe.array_steps.function_runtime import (
@@ -70,7 +70,10 @@ _CP_MAIN_FLOW_TYPES = (
 def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
     raise TypeError(f"Unsupported RuntimeCallableArgument payload: {type(value).__name__}")
 
-@coerce_cp_callable_argument.register(type(None) | bool | int | float | str | Enum | RuntimeSliceInvariantValue | _CP_MAIN_FLOW_TYPES | ExecutingContext)
+@coerce_cp_callable_argument.register(
+    type(None) | bool | int | float | str | Enum
+    | RuntimeSliceProjectableValue | RuntimeArrayData | ExecutingContext
+)
 def _(value: RuntimeCallableArgument) -> RuntimeCallableArgument:
     return value
 
