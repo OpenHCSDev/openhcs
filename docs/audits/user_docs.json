@@ -2351,109 +2351,198 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
-        "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
+        "role": "Owns PipelineDocument/config-plus-steps and its trusted Python execution-before-public-declaration-validation boundary.",
         "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/config/config_document.py",
-        "role": "Declares ConfigDocument and ConfigDocumentCodec for typed configuration source rendering and parsing.",
-        "sha256": "c69c170cacbd1a51a2449bd726b71975f696c6ca65892833e7f9f2242e9f9678"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/qt/windows/config_window.py",
-        "role": "Binds OpenHCSConfigWindow to ConfigDocumentCodec and registered window scopes.",
-        "sha256": "75d2c914f4e5ab935cdbd6a34687c691761f5c45eddfba486cfaa75a360c4a91"
-      },
-      {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/config_window.py",
-        "role": "Owns ConfigEditSession and ConfigCodeDocumentDriver for typed configuration source projection and application.",
-        "sha256": "1fad8150e153f9923ee32b5d1c303020e414d30c59f1b2060eb8ba5b15bc55e4"
-      },
-      {
-        "path": "external/formbridge/src/formbridge/services/window_code_document.py",
-        "role": "Owns generic window-document writability and declaration-normalised source comparison.",
-        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
-      },
-      {
-        "path": "external/formbridge/src/formbridge/bridge/object_state.py",
-        "role": "Projects driver capabilities, enforces writability and revision guards, and applies code documents to live ObjectState.",
-        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/agent/services/ui_bridge_service.py",
-        "role": "Owns OpenHCS UI-bridge operations and client environment for declaration inspection and mutation.",
-        "sha256": "b7b93222470398ba15fa04a5dc1de183b680b36259d3898dfc78c27ecd23f664"
-      },
-      {
-        "path": "external/pycodify/src/pycodify/__init__.py",
-        "role": "Exports the PyCodify source-generation and reconstruction API used for declaration round-tripping.",
-        "sha256": "140aa3fe0a87029138f159c97818d7020f377387c2dbdadc47e0bae4c0b72844"
-      },
-      {
-        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
-        "role": "Owns PlateManagerCodeWorkflow for selected and all-datasets code-document validation and application.",
-        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/session/dataset_document.py",
-        "role": "Owns selected-scope and all-datasets document synchronization and global-draft commit semantics.",
-        "sha256": "17b652e1354addb0928c7ac7c5a78e476ddd5b45925717c63931c37ee6f5a132"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
-        "role": "Owns PipelineObjectStateBinding for reconciled pipeline identity graphs, stable occurrence identities, and baseline commits.",
-        "sha256": "c1361a2c84ef34640cdf4cd105c91b677756a9bc895507455e4513c0bfb6fb89"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
-        "role": "Owns complete FunctionStep declaration equality through canonical callable-pattern projection.",
+        "role": "Declares FunctionStep and callable/pattern/config metadata retained through the shared document boundary.",
         "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
+        "role": "Normalizes declaration kwargs/defaults and callable transport identity without false occurrence changes.",
+        "sha256": "85ad57adc44d549a9d46a03adc1959af5a897f6e648871ddbc4e102f30e68eab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "Resolves registered processing callable references rather than guessing an imported wrapper.",
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
+        "role": "Applies canonical contract/runtime controls and reconstructs the registry-owned callable wrapper.",
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "role": "Supplies the current execution-endpoint catalogue used by bridge source admission.",
+        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_agent_bridge.py",
+        "role": "Owns bridge-only AST/import catalogue and wildcard policy; it is not the local-window execution policy.",
+        "sha256": "5a0266400323e6ab71acce645c386beb4413c30d37db99e4184f5105fabd6e1b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_dataset_manager.py",
+        "role": "Dataset provider read/scope/revision/confirmation/snapshot/apply owner; current clean-mode forwarding and datasets summary are explicitly reviewed.",
+        "sha256": "2bd6bfa4b289583ab122a64b592403ddcefd5780c651a5e99f0aa16a5c2271ae"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "role": "Builds selected/all dataset code documents and binds the apply callback to its document scope.",
+        "sha256": "056a19455ffa994aba6940c75ea5d78f05a562a3387a74f830c8d84001e688c6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/dataset_document.py",
+        "role": "Owns selected upsert versus all-list synchronization, submitted scope checks, global-draft commit decisions and rendering mode forwarding.",
+        "sha256": "17b652e1354addb0928c7ac7c5a78e476ddd5b45925717c63931c37ee6f5a132"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "role": "Defines definition versus deletion admission and global/default adoption, dataset ensure/sync/delete ownership.",
+        "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
+        "role": "Owns pipeline declaration synchronization and committed baseline progression for the active graph.",
+        "sha256": "c1361a2c84ef34640cdf4cd105c91b677756a9bc895507455e4513c0bfb6fb89"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
+        "role": "Actual pipeline window selected-dataset requirements and declaration apply callback.",
+        "sha256": "525d17f503eb17998f81805b8723e1a1ba89089faf005220f52d98689109e9ce"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
-        "role": "Applies a complete Pipeline Editor document and commits the reconciled live state graph.",
+        "role": "Local Pipeline Editor code apply is the commit action for reconciled pipeline/step/function states.",
         "sha256": "b65dce33a1e0d7ec72581df8691105c60479896c348e7c25b2153ec098feeead"
       },
       {
-        "path": "scripts/gallery_catalog.py",
-        "role": "Owns the lazy-inheritance scenario, representative poster, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/step_parameter_editor.py",
-        "role": "Applies edited function patterns through generic reconciliation before rebuilding parameter panes.",
+        "role": "Actual step Code driver/button and the step/config code document handoff.",
         "sha256": "7593f6ca88475f792be63350bcc064acd95c7597db94c14682430af0cce785f3"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_callable/pycodify_formatters.py",
-        "role": "Supplies OpenHCS semantic equality and clean/full choices to shared parameter projection.",
-        "sha256": "a867f55b9e28727889337d13aaeb1ccb2404d911755702a3745210afb6e5f69a"
+        "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
+        "role": "Nominal dataset/window identity declares the Datasets title; no copied button roster.",
+        "sha256": "f71746a847cba207148504484c94cba2b33ff623ac5648c218c539e490c07d59"
       },
       {
-        "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
-        "role": "Orders supplied parameters by signature with optional default omission and caller-owned equality.",
-        "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
+        "path": "external/formbridge/src/formbridge/services/window_code_document.py",
+        "role": "Shared typed window code-document driver contracts and smaller-editor save workflow.",
+        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
       },
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
-        "role": "Projects child parameter states into function-pattern code documents, retaining a child only while its function authority and editable surface match.",
+        "role": "Occurrence tokenization, grouped/list reconciliation, all-group live kwargs projection and round-trip reconstruction.",
         "sha256": "d15c765bf29aec04c446f5e695d7c65e7ae6097b431b9d0c28de9cabadad533b"
       },
       {
+        "path": "external/formbridge/src/formbridge/services/code_editor_form_updater.py",
+        "role": "Retains reusable function child states and rebuilds only when editable schema/kwargs round-trip requires it.",
+        "sha256": "9a6811ca8eec43774a2a4c1f84ba2a99b5e6aeb754cf375d7b90e562ec61588f"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/contracts.py",
+        "role": "Generic provider/summary/snapshot contracts separate local driver availability from bridge policy.",
+        "sha256": "3537ef59ed2e129de8908aa2523f1c5ea04c814408962d3851ba881c8c48c04f"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/dto.py",
+        "role": "Read/apply/field mutation request, revision, scope and receipt shapes; request_token is not a deduplication promise.",
+        "sha256": "4479e38af24333b17d86bf82e514b1c6c52b710218dd34fd9fc9a3d1fcd3e150"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/in_process.py",
+        "role": "Actual provider dispatch and field-mutation receipt flow, not an inferred local callback policy.",
+        "sha256": "cf2a65e924998dbc1cdfd01cdd3ecb70c934541d9bc494a746a4193903d096c7"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/object_state.py",
+        "role": "Concrete field mutation and returned receipt facts without adding a base-revision guard or deduplication.",
+        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/codegen.py",
+        "role": "Both clean/full formatters read raw stored fields; full rendering is not effective-inheritance resolution.",
+        "sha256": "f1cbf33ad9abb451c025752fe15b574c770ef5dcea8261fc38017bbc196fa93c"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/field_access.py",
+        "role": "Raw dictionary/slot field reads used by code generation.",
+        "sha256": "b4a48aaeddc7471b7f5ace4a20d926af25601458c15e312e38b03046b0a9777e"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state.py",
+        "role": "Dirty/signature/resolved/saved-epoch computation, materialized events and local mark_saved behavior retaining ancestor drafts.",
+        "sha256": "995acb5abb2cc153fef4cd475b07873e8235c2eb25e193e7f831b5bf9a2dc7ad"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/forms/parameter_form_manager.py",
+        "role": "Subscribes actual form instances to ObjectState events and invokes chrome refresh paths.",
+        "sha256": "a15751d3a60e702b0e27fcb19bb1905cb87b44b2d945ca0ff4fde31e4c7fc825"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/forms/parameter_form_chrome_sync.py",
+        "role": "Projects dirty and signature distinctions into asterisk and underlining independently.",
+        "sha256": "2223b926448d5550104e35ab2e62b5b62725e63245df18c3a4cca2330c362075"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/clickable_help_components.py",
+        "role": "Actual QFont underline and asterisk/group-title setters used by visible forms.",
+        "sha256": "669d8c7af872f2dd1125b4e08a4696c07b17ac0f33f33372c1efdf7c79733947"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/function_list_editor.py",
+        "role": "Visible group edits retain the full pattern then project all occurrence-owned kwargs.",
+        "sha256": "cc0591e38b7aea121e2f65fb0b4535d184e69e5c75b9f8da731b0da0df20b8d2"
+      },
+      {
         "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
-        "role": "Owns locale-aware compact numeric text without reducing configured precision.",
+        "role": "Compact locale-aware decimal display preserves the configured numeric precision.",
         "sha256": "396c9ff250018301a3912580265171b1ff6325e560fa58a10fd82d0f1046bf91"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_numeric_roundtrip.py",
-        "role": "Verifies numeric value preservation and compact presentation.",
-        "sha256": "44507f340d56eb1c682f4fd0bc033e1dde5f0e97b426f02e964845ef1ef300d7"
+        "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
+        "role": "Declared signature order precedes supplied-order extra keyword parameters.",
+        "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/documents.py",
+        "role": "Executes trusted Python source to obtain public assignments before semantic shape validation.",
+        "sha256": "9dc82c2edadb62ee976ddaa0fffc7bea5813e1fcc40755942e072517acf92de7"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/core.py",
+        "role": "Generic Python source serialization and import/collision handling used by the document projection.",
+        "sha256": "f5ae16c3bc62d2b2dc24f2701fb7fa936c6dd64fc602d3e64aabc8a38730ef18"
+      },
+      {
+        "path": "openhcs/agent/ui_bridge_application.py",
+        "role": "OpenHCS supplies application/domain integration over generic kernel and FormBridge code contracts.",
+        "sha256": "21d12c1d2f4207750db0a18a14ab25e818c772d9a62685117a10d8ee52f28acd"
+      },
+      {
+        "path": "openhcs/agent/services/llm_context_service.py",
+        "role": "First-use orientation explicitly permits routine bounded actions inside existing task authority while preserving fresh tokens and capability confirmation policy; this is policy guidance, not an automatic runtime grant.",
+        "sha256": "4674d92625dd67020d83981eb93cc5873c5d2783602fe98ac7efd04d8419f8d2"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state_registry.py",
+        "role": "AtomicBlock/AtomicBlockEntry and atomic_success coalesce successful history snapshots and restore history bookkeeping on failure; this scope does not itself restore live field values. The guide now avoids a generic atomic rollback promise.",
+        "sha256": "4934baec3c78861a5d61af33d338e3e20f51f9fe9532ed70d5cce14599a68667"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Current source supports the corrected distinction between trusted code execution/local callbacks and bridge-only admission; raw versus effective values; selected/all scope behavior; occurrence reuse/repair; independent dirty/save semantics.",
+      "Removed the unsupported atomic-related-change recommendation. AtomicBlock/AtomicBlockEntry and atomic_success manage grouped history and history bookkeeping; those owners do not establish live-value rollback. The guide now recommends grouped declaration validation/application."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: resolved six moved/split authority paths to their current openhcs/core/io, openhcs/authoring/session, formbridge, and pyqt-reactive owners and verified all document round-trip, scoping, writability, and reconciliation claims match current code."
+      "2026-12-19: complete proposed page reconciled against own18173/dce4 retained bodies, selected0.50.5 mode repair and62exact current source bindings; all matched. Whole-file pins retain callback/helper/saved-epoch invalidation. No new UI/runtime/scientific acceptance is inferred.",
+      "2026-12-19: verified the corrected guide bytes on merged 44fe4b02a4fef6b9425ca82cb0eeef99dad697cc and checked all 37 reviewed whole-file pins against that checkout and its selected SDK0.50.5 dependency with the existing authority_digest_of helper. Source-review scope; installed UI behavior and scientific execution remain separate."
     ]
   },
   {
