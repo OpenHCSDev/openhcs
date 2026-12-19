@@ -1,9 +1,10 @@
 Axes, grouping, and processing semantics
 ========================================
 
-OpenHCS transports image data as 3D arrays, including logical single-plane
-inputs. Array rank alone does not determine what the leading/third axis means or
-whether a callable has per-plane or whole-stack semantics.
+OpenHCS image payloads carry declared plane and spatial semantics. An assembled
+image stack may be 3D even when its logical inputs are single planes. Array rank
+alone does not determine what the leading axis means or whether a callable has
+per-plane or whole-stack semantics.
 
 Five questions, five owners
 ---------------------------
@@ -64,8 +65,8 @@ Processing contracts
   aggregates through nominal per-slice helpers.
 
 ``Pure3DContract``
-  The callable depends on the full variable-component stack and executes once
-  with whole-stack semantics.
+  The callable executes once over the full declared image domain with
+  whole-stack semantics, rather than splitting its plane axis.
 
 ``FlexibleContract``
   The callable supports both modes through an explicit semantic-control

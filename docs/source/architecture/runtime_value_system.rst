@@ -116,13 +116,14 @@ selection and projects source metadata before generic image contextualization.
 indices, preserving channel identity even when only one channel remains.
 
 Object-label sources have a specialized image-output rule on
-``ObjectLabelValue.contextualize_image_output()``. A rendered label volume with
-no selected plane must acquire the invocation's declared plane axis, including
-when the volume depth is one. Its source-plane provenance count and rendered
-leading dimension must match that axis. A genuine 2D label value does not
-acquire a synthetic plane axis. These decisions use the nominal
-``ObjectLabelValue`` source plus declared provenance; rank alone is not an
-identity authority.
+``ObjectLabelValue.contextualize_image_output()``. Whole-image spatial semantics
+retain their declared context. Otherwise the invocation's
+``RuntimePlaneOutputProjection`` owns the transformation. A full runtime-plane
+projection requires the source-plane provenance count and rendered shape to
+match its axis, including a depth-one axis. An invocation without a runtime
+plane projection derives the existing source context without inventing that
+axis. These decisions use the nominal ``ObjectLabelValue`` source and its
+declared spatial/plane semantics; array rank alone is not an identity authority.
 
 Contextualizers attach source and plane context. The compiled artifact plan owns
 the artifact name and type, and the runtime store owns the resulting artifact
@@ -150,9 +151,9 @@ for later workspace reconstruction. Their complete storage address is a separate
 file-identity fact: it may contain a coordinate such as ``SITE`` that was needed
 to name the file even when the producing operation collapsed ``SITE`` out of the
 semantic projection. Reload therefore restores the persisted projection and
-does not reintroduce filename coordinates as semantic provenance. Only legacy
-records without persisted semantic metadata use the complete source metadata as
-a compatibility fallback.
+does not reintroduce filename coordinates as semantic provenance. When a record
+has no persisted semantic metadata, the workspace loader instead attaches its
+complete source metadata; the condition is metadata presence, not file age.
 
 Adding a runtime value
 ----------------------

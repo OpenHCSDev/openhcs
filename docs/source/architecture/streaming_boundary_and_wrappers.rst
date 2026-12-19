@@ -92,11 +92,12 @@ branch on a CellProfiler module name or infer labels from an ndarray dtype.
 When a callable deliberately renders an image from labels, the compiled
 ``source_context_source`` relation selects the label artifact as the output's
 context source. Runtime contextualization then uses
-``ObjectLabelValue.contextualize_image_output()``. For an unselected volumetric
-invocation, including a depth-one volume, that method requires the declared
-plane axis, requires source-plane provenance cardinality to match it, and
-validates the rendered output shape. A true scalar 2D label image remains
-scalar. Array rank alone never creates source identity.
+``ObjectLabelValue.contextualize_image_output()``. Whole-image spatial semantics
+retain their declared context. Otherwise the invocation's plane-output
+projection owns the transformation: a full runtime-plane projection requires
+matching source-plane provenance and rendered shape, including for a depth-one
+axis, while an invocation without that projection does not fabricate one. Array
+rank alone never creates source identity.
 
 See :doc:`runtime_value_system` for the general output-context and projection
 rules and :doc:`artifact_contract_system` for compiled artifact relations.

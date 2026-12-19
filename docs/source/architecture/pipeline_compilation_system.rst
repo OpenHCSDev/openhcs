@@ -83,8 +83,11 @@ mutable ``CompilingContext`` (the compilation phase of ``ProcessingContext``)
 and projects the pipeline's source-image-set identity policy, resolved step axis
 filters, and bound ``PostExecuteHook`` instances onto it before constructing the
 narrower session boundary. Once axis compilation finishes,
-``CompilingContext.freeze()`` produces an immutable ``CompiledContext`` for
-bundle transport, which execution transitions into an ``ExecutingContext``.
+``CompilingContext.freeze()`` produces a ``CompiledContext`` whose fields cannot
+be reassigned; execution creates an ``ExecutingContext`` from it. The bundle
+retains rich runtime contexts and separately derives pickle-safe transport
+contexts at construction. Replacing a
+runtime plan later does not update those transport snapshots.
 ``CompilationSession`` does not retain a second pipeline-configuration owner.
 
 Each axis receives a ``CompilationSession`` joining:
@@ -180,10 +183,11 @@ axis. A plate-scoped step in a non-terminal position, missing merged inputs, or
 with ambiguous artifact scope is a compile/runtime error rather than a fallback
 to per-axis execution.
 
-After axis and plate-scoped work completes, the parent refreshes each populated
-OpenHCS metadata target from its completed storage contents before viewer
-settlement. While an image value is still typed, materialization records its
-semantic source projection beside the complete storage address. The address
+At the receiving execution boundary, the parent publishes recorded saved-output
+observations to each metadata target; partial saved outputs are retained when
+execution fails. On success, this publication precedes viewer settlement. While
+an image value is still typed, materialization records its semantic source
+projection beside the complete storage address. The address
 identifies the stored file; the projection preserves collapsed axes and source
 contributors without reconstructing either from its filename. Step plans
 declare the output targets, and the final plate refresh merges and deduplicates

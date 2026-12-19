@@ -10,9 +10,11 @@ Python source
 
 pycodify owns generic executable-Python generation, import construction,
 formatter registration, collision handling, and clean versus explicit output.
-OpenHCS owns formatters and round-trip policy for its domain declarations. Code
-documents are user-editable source and must pass the normal validation boundary
-before application.
+ArrayPipe registers the pipeline/callable formatters and owns
+``PipelineDocumentCodec``; OpenHCS selects its domain declarations. Loading a
+code document executes trusted Python through pycodify's ``SourceDocument``
+before validating the public pipeline assignments and applying them. That
+validation is not a sandbox: untrusted source must not be loaded.
 
 JSON transport
 --------------
