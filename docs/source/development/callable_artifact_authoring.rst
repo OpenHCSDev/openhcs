@@ -97,12 +97,14 @@ A callable declaring ``MeasurementsArtifactType`` returns schema-bearing
 ``ColumnarRows``, or an existing ``MeasurementTable`` whose name and subject
 match the declared output. Row ``fields`` and physical ``columns`` must agree
 in name and order. Runtime contextualization binds the rows to the declared
-measurement subject and source provenance. A measurement-producing declaration
-must also put its nominal ``RuntimeMeasurementFeatureOwner`` on the output
-``ArtifactSpec``. Later
-measurement consumers query that owner; they must not infer it from the
-producer invocation name. Returning a bare list of dictionaries or relying on
-a filename is not a measurement contract.
+measurement subject and source provenance. Generic/native declarations do not
+require a feature owner. When an output advertises a runtime feature vocabulary,
+put its nominal ``RuntimeMeasurementFeatureOwner`` on the output ``ArtifactSpec``.
+Owner-dependent consumers query that declaration rather than inferring ownership
+from the producer invocation name. CellProfiler's recorded-measurement output
+policy explicitly requires a declared owner; the generic optional field does not
+relax that guard. Returning a bare list of dictionaries or relying on a filename
+is not a measurement contract.
 
 A callable declaring ``ObjectLabelsArtifactType`` returns the complete integer
 label payload for that output. Runtime contextualization produces the nominal
