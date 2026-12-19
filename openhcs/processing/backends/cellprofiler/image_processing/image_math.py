@@ -787,7 +787,7 @@ class ImageMathPreparedOperands:
         image: RuntimeArrayData,
     ) -> tuple[RuntimeArrayData, ...]:
         metadata = image.metadata
-        if metadata.plane_axis.one_plane_per_source_binding:
+        if metadata.plane_axis.matches_leading_plane_axis(SourceBindingPlaneAxis):
             axis_size = metadata.source_provenance.source_plane_count
             if axis_size <= 0:
                 raise ValueError(
@@ -835,7 +835,7 @@ class ImageMathPreparedOperands:
 
     def output_metadata(self) -> ImagePayloadMetadata:
         metadata = self.source_image.metadata.without_unit_interval_intensity_scale()
-        if metadata.plane_axis.one_plane_per_source_binding:
+        if metadata.plane_axis.matches_leading_plane_axis(SourceBindingPlaneAxis):
             return metadata.collapse_leading_plane_axis()
         return metadata
 
