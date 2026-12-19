@@ -471,7 +471,7 @@
       "document_id": "openhcs_code_ui_interconversion",
       "section_count": 0,
       "source_path": "docs/source/architecture/code_ui_interconversion.rst",
-      "summary": "Live UI/code biconversion over ObjectState-backed UI objects: typed code documents, pycodified projections, revision-checked apply, snapshots, and real-time running-UI updates.",
+      "summary": "Live UI/code editing over ObjectState-backed UI objects: typed code documents, Python projections, revision-checked bridge apply, snapshots, and running-UI updates.",
       "tags": [
         "ObjectState",
         "GlobalPipelineConfig",
@@ -487,7 +487,7 @@
       "document_id": "openhcs_code_ui_editing",
       "section_count": 0,
       "source_path": "docs/source/user_guide/code_ui_editing.rst",
-      "summary": "User workflow for selecting the owning Code document, clean versus resolved source, revision-safe validation and apply, dirty markers, save behavior, snapshots, and recovery.",
+      "summary": "User workflow for selecting the owning Code document, clean versus full source, source validation, revision-checked bridge apply, dirty markers, save behavior, snapshots, and recovery.",
       "tags": [
         "code mode",
         "UI editing",

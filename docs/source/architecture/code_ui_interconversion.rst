@@ -17,8 +17,8 @@ The practical model is a reflected object system. Objects that are reflected in
 the UI are backed by typed ObjectState scopes, fields, or code-document
 projections. A user or agent can edit those objects through form controls,
 field-level ObjectState tools, or code mode, and the accepted edit applies back
-to the running UI state. Code-document apply has revision, confirmation, and
-snapshot protection. Field-level mutation is a narrower operation with a
+to the running UI state. Bridge code-document apply has revision, confirmation,
+and snapshot protection. Field-level mutation is a narrower operation with a
 request token but no base-revision guard, so it requires a fresh read and
 immediate post-mutation verification.
 
@@ -27,14 +27,14 @@ This lets a user or agent:
 * inspect and edit pipeline/config state in the UI;
 * read the same state as Python code;
 * check the edited declarations before applying their UI state handoff;
-* apply code back into the running UI in real time with revision protection;
+* use revision-protected bridge apply to update the running UI;
 * preserve provenance through ObjectState snapshots, branches, dirty markers,
   and time travel.
 
 Current Authority Model
 -----------------------
 
-The current model is:
+An agent's bridge-backed code-document edit follows this path:
 
 .. code-block:: text
 
@@ -62,8 +62,8 @@ The dataset-manager orchestrator document used by Plate Manager, for example,
 projects selected dataset paths, pipeline data, and relevant configs into
 pycodified Python.
 
-Every actual Code action has a nominal semantic document owned by the edited
-surface. Pipeline code uses ``PipelineDocument``; configuration and individual
+These editing paths project the declaration owned by the edited surface.
+Pipeline code uses ``PipelineDocument``; configuration and individual
 step editors use their config/step document authorities; ArrayPipe's dataset
 manager uses a shared multi-dataset aggregate that composes each dataset's
 pipeline values. Generic window drivers, bridge DTOs, and editor widgets project
@@ -78,8 +78,9 @@ nominal owner.
 
 Code mode is therefore a live editing surface over the same UI object graph. It
 is useful when structured Python is clearer than clicking through nested forms,
-but it still participates in ObjectState revision checks, validation,
-snapshots, and UI status updates.
+and its bridge-backed apply path uses ObjectState revision checks, validation,
+snapshots and UI status updates. A local editor callback does not acquire those
+bridge guards merely by implementing a window driver.
 
 Trusted Python, not a sandbox
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -100,12 +101,14 @@ then validates the source and hands the resulting public declarations to the
 snapshot-backed ObjectState operation. Those guards protect the declared state
 handoff, not arbitrary Python effects outside it.
 
-Plate Manager's source policy validates external processing imports against the
-execution endpoint's exact catalogue entries. Validation retains their typed
-references without importing processing libraries. Evaluation resolves only the
-selected wrappers, preserving their registered identities and execution
-contracts. The existing resolved-reference cache retains that ownership when
-the UI later exports the callable; it does not register a second native function.
+By default, the dataset-manager source policy admits ArrayPipe and the active
+application's import roots, plus specifically declared external value types.
+Other processing imports must match the endpoint's exact catalogue entries.
+That AST admission pass retains typed catalogue references. Execution resolves
+those selected references and evaluates the remaining admitted Python imports.
+Replacing the allowed import roots changes this admission rule. The resolved-reference cache retains the
+registered callable's identity and execution contract when the UI later exports
+it; that export does not register a second native function.
 
 The formbridge window driver exposes live writability and declaration-normalised
 source comparison. Its default revision token hashes the rendered clean source.
@@ -147,8 +150,10 @@ ObjectState stores UI-editable values in typed scopes. Field projections expose:
 * resolved inherited values;
 * dirty/default markers;
 * provenance and scope identity;
-* field descriptions from the underlying Python type;
-* accepted enum inputs derived from that type declaration.
+* field descriptions from the underlying Python type.
+
+Field help additionally reflects the declaring type to supply enum inputs and
+annotation-choice labels.
 
 ObjectState field mutation is the narrow projection for one field; a code
 document is the revision-protected projection for a related configuration or
@@ -193,8 +198,9 @@ Round-trip fidelity means:
 
 * generated code imports each declaration from its owning package: ArrayPipe
   for generic pipeline types and OpenHCS for microscopy types and functions;
-* omitted lazy fields remain omitted rather than being materialised as concrete
-  defaults;
+* lazy-dataclass fields are rendered from raw values, not resolved inheritance;
+  clean mode applies omission rules, while full mode can spell inherited
+  ``None`` explicitly;
 * explicitly edited fields map back to typed ObjectState fields;
 * validation checks syntax, imports, types and document policy before the
   planned ObjectState handoff; source evaluation itself still executes Python;
