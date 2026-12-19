@@ -171,11 +171,11 @@ The native installer jobs build one metadata-discovered wheelhouse from the
 recorded first-party submodules, then deliberately provide an unreachable pip
 configuration file and unreachable pip and uv primary and extra index
 overrides. Windows installation and reinstall, macOS installation, and the
-staged-update worker must resolve the prepared candidates from that wheelhouse
-without contacting the injected index. This checks the unreleased dependency
-graph and isolation from those injected index settings through the managed
-installation and update paths. Each job opens the actual Windows or
-macOS installer, captures its welcome state, activates its primary control, and
+staged-update worker are exercised with that wheelhouse and those overrides.
+The jobs require successful completion and reject durable installer logs that
+contain the injected index URL. These result/log checks are distinct from
+recording the installer's network traffic. Each job opens the actual Windows
+or macOS installer, captures its welcome state, activates its primary control, and
 requires visible progress and successful completion before testing the
 installed desktop and staged update. The Windows lane also rejects serialized
 PowerShell progress records in the durable log. The three window records and
@@ -189,11 +189,12 @@ exercise the declared Intel compatibility lines through the released desktop
 path rather than a test-only resolver configuration.
 
 For runs on ``main``, the ``code-quality`` job searches the latest 100 workflow
-runs for an ancestor whose same job succeeded, then checks the cumulative
-Python change set since that commit. If it finds no qualifying baseline in that
-window, it fails instead of selecting an unchecked boundary. A failed Python
-change remains in scope on later runs until that job succeeds, independently of
-publication, installer, or platform outcomes. Pull requests use their base
+runs for an ancestor whose same job succeeded, reading at most 100 job records
+per run. It then checks the cumulative Python change set since that commit. If
+it finds no qualifying baseline in that window, it fails instead of selecting
+an unchecked boundary. A failed Python change remains in scope on later runs
+until that job succeeds, independently of publication, installer, or platform
+outcomes. Pull requests use their base
 commit as the corresponding boundary.
 
 The standard execution matrix uses ``--it-visualizers none``. A separate Xvfb
