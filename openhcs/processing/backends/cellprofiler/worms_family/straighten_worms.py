@@ -69,6 +69,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
+from openhcs.core.boundary_coercion import coerce_int
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     control_points_for_label_image,
@@ -906,7 +907,7 @@ class StraightenWormsModule(
         if not measurement_inputs:
             return bound
         if "num_control_points" in request.kwargs:
-            num_control_points = int(request.kwargs["num_control_points"])
+            num_control_points = coerce_int(request.kwargs["num_control_points"], "num_control_points")
         else:
             parameter = inspect.signature(request.func).parameters["num_control_points"]
             if parameter.default is inspect.Parameter.empty:
@@ -914,11 +915,11 @@ class StraightenWormsModule(
                     f"{cls.module_name} requires num_control_points to reconstruct "
                     "producer control-point measurements."
                 )
-            num_control_points = int(parameter.default)
+            num_control_points = coerce_int(parameter.default, "num_control_points")
         control_points = WormControlPointMeasurementSchema(
             num_control_points=num_control_points
         ).control_points_from_rows(
-            request.runtime_value_for_spec(measurement_inputs[0]),
+            measurement_table_rows(request.runtime_value_for_spec(measurement_inputs[0])),
             object_name=object_inputs[0].name,
         )
         if control_points is not None:

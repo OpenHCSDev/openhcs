@@ -25,6 +25,7 @@ from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.util.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import ColumnValues
 
 
 from collections.abc import Callable
@@ -49,6 +50,7 @@ from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features imp
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
+    measurement_table_rows,
 )
 from openhcs.interop.cellprofiler.setting_names import optional_setting_value
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -316,7 +318,7 @@ class OverlapMeasurementRows(ModuleOwnedResultMeasurementRows):
                 f"{module_type.__name__}."
             )
         return cls(
-            request.output_value,
+            measurement_table_rows(request.output_value),
             module_type=module_type,
             qualifiers=module_type.measurement_qualifiers(request),
         )
@@ -325,7 +327,7 @@ class OverlapMeasurementRows(ModuleOwnedResultMeasurementRows):
         source_rows = self.results
         slice_field = MeasurementRowAxisField.SLICE_INDEX.value
         projected_fields = [self.source_field(slice_field)]
-        projected_columns: dict[str, object] = {
+        projected_columns: dict[str, ColumnValues] = {
             slice_field: source_rows.column_values(slice_field)
         }
         for field in source_rows.fields:

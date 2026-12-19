@@ -63,7 +63,7 @@ SettingParser = Callable[[str], CellProfilerSettingValue]
 
 def coerce_cellprofiler_enum(
     enum_type: type[_EnumT],
-    value: _EnumT | str,
+    value: object,
 ) -> _EnumT:
     """Coerce a CellProfiler literal into a nominal enum member."""
     if isinstance(value, enum_type):

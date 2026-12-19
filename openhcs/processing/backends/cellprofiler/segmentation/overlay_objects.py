@@ -13,11 +13,10 @@ from arraypipe.object_labels.object_label_storage import object_label_dense_arra
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
-from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode
 from arraypipe.callable.function_contracts import special_inputs
-from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument, RuntimeCallableKwargs
 
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
@@ -57,7 +56,7 @@ class OverlayObjectsModule(ObjectArtifactInputModule):
         cls,
         default: type[ImagePayloadExecutionMode],
         *,
-        image: RuntimeArrayData,
+        image: RuntimeCallableArgument,
         kwargs: RuntimeCallableKwargs,
         variable_components: tuple[type[Axis], ...],
     ) -> type[ImagePayloadExecutionMode]:

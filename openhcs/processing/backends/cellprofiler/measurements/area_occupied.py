@@ -40,7 +40,7 @@ from arraypipe.callable.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
-from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
+from arraypipe.array_steps.function_runtime import RuntimeCallableArgument, RuntimeCallableKwargs
 
 
 from dataclasses import dataclass, replace
@@ -77,7 +77,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
+from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding, coerce_cellprofiler_enum
 
 from enum import Enum
 from typing import Annotated, Optional
@@ -86,6 +86,7 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.analysis.region_properties import (
@@ -375,9 +376,11 @@ class MeasureImageAreaOccupiedBinaryModule(
         image_request: CellProfilerImageRequest,
         runtime_kwargs: RuntimeCallableKwargs,
     ) -> CellProfilerImageRequest:
-        rows = runtime_kwargs[
-            AreaOccupiedRowsRuntimeParameter.require_parameter_name()
-        ]
+        parameter_name = AreaOccupiedRowsRuntimeParameter.require_parameter_name()
+        rows = (
+            require_instance(row, AreaOccupiedRow, parameter_name)
+            for row in coerce_sequence(runtime_kwargs[parameter_name], parameter_name)
+        )
         if any(row.operand.is_binary_image for row in rows):
             return image_request
         return super().project_invocation_image_request(
@@ -389,7 +392,7 @@ class MeasureImageAreaOccupiedBinaryModule(
     def bind_runtime_inputs(
         cls,
         request: RuntimeInputBindingRequest,
-    ) -> dict[str, object]:
+    ) -> dict[str, RuntimeCallableArgument]:
         bound = super().bind_runtime_inputs(request)
         rows = cls._runtime_rows(request)
         return {
@@ -412,7 +415,8 @@ class MeasureImageAreaOccupiedBinaryModule(
             ).default
         )
         operands = tuple(
-            OperandChoice.from_literal(value) for value in operand_literals
+            coerce_cellprofiler_enum(OperandChoice, value)
+            for value in coerce_sequence(operand_literals, operand_parameter_name)
         )
         row_sources = cls._row_sources(request, operands)
         return tuple(

@@ -7,7 +7,7 @@ from functools import singledispatch
 from numbers import Integral
 from python_introspect import JsonValue
 from pathlib import Path
-from typing import TypeVar
+from typing import SupportsFloat, SupportsIndex, SupportsInt, TypeVar
 
 _T = TypeVar("_T")
 
@@ -37,6 +37,13 @@ def _(value: str, label: str = "value") -> float:
     return float(value)
 
 
+def coerce_numeric_float(value: object, label: str = "value") -> float:
+    """Decode a numeric measurement cell using Python's float conversion."""
+    if isinstance(value, (str, bytes, bytearray, memoryview, SupportsFloat, SupportsIndex)):
+        return float(value)
+    raise TypeError(f"Expected numeric measurement value for {label}, got {type(value).__name__}")
+
+
 @singledispatch
 def coerce_opt_float(value: object, label: str = "value") -> float | None:
     return coerce_float(value, label)
@@ -64,6 +71,13 @@ def _(value: Integral, label: str = "value") -> int:
 @coerce_int.register(str)
 def _(value: str, label: str = "value") -> int:
     return int(value)
+
+
+def coerce_numeric_int(value: object, label: str = "value") -> int:
+    """Decode a numeric measurement cell without losing integer precision."""
+    if isinstance(value, (str, bytes, bytearray, memoryview, SupportsInt, SupportsIndex)):
+        return int(value)
+    raise TypeError(f"Expected integer measurement value for {label}, got {type(value).__name__}")
 
 
 @singledispatch
