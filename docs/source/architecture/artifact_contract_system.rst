@@ -143,10 +143,11 @@ deterministic compiler-only identity. The identity lets a later artifact-owned
 consumer inherit the exact producer and group scope without generated-name
 prefix matching or a CellProfiler-specific branch.
 
-The initial raw image flow has the compiler-owned ``PIPELINE_INPUT_ARTIFACT``
-identity. A first-step consumer or a step selecting ``ReadPipelineStart`` can
-therefore inherit its actual source scope without referring to an earlier step.
-Explicit source bindings keep their own declared identities.
+At pipeline start, ``pipeline_input_artifacts()`` declares implicit flow for the
+active domain's registered primary-plane artifact types when no explicit primary
+source declaration supplies it. A first-step consumer or a step selecting
+``ReadPipelineStart`` can therefore inherit its source scope without referring
+to an earlier step. Explicit source bindings keep their own declared identities.
 
 ``MainFlowStackOutputSpec`` declares that an image output retains its input's
 stack axes and source lineage. Its binding hook resolves the current main-flow
