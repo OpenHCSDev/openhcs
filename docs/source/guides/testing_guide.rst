@@ -143,8 +143,9 @@ ready endpoint's advertised log to be readable and non-empty, then drives the
 live UI through a packaged desktop MCP session. It discovers the main and
 Datasets windows, invokes the declared code action, verifies its new window, and
 captures the main window and newly opened editor through the production MCP
-snapshot capability before closing the GUI. It verifies each PNG's path,
-dimensions, byte size, and SHA-256 against the typed capability response. Both
+snapshot capability before closing the GUI. It requires a readable PNG path and
+positive dimensions in the typed capability response, then checks the source and
+retained files' byte size and SHA-256 against that response. Both
 execution and authenticated UI-bridge endpoints are allocated through the
 configured transport declaration; cleanup targets only those endpoints and
 removes the bridge descriptor.
