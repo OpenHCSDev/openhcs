@@ -1,7 +1,7 @@
 [
   {
     "path": "docs/source/api/index.rst",
-    "source_sha256": "e3ce44a00dbec61aaff8d7d4586d7d20071eb5e3e5ac1e0bb421a4ce1911802f",
+    "source_sha256": "4d4c18b8ba4163f105b47877e39cd8fef1e7fae5974812c513aee4477984e1a2",
     "audience": [
       "Python integrators",
       "application developers"
@@ -10,34 +10,34 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/core/steps/function_step.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
         "role": "Declares FunctionStep and its callable, chain, and dictionary composition forms.",
-        "sha256": "f3414302444f7795d12e4be7b83160411c42b3d9f93540f94cf99d3c12735292"
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       },
       {
-        "path": "openhcs/core/orchestrator/orchestrator.py",
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
         "role": "Owns execution orchestration, worker submission, progress handling, and cleanup of compiled bundles.",
-        "sha256": "dc4cc09a302ca5ec2204f397903f8742d7ef4ae1f164c0943b8fa0d9df3516d8"
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
       },
       {
-        "path": "openhcs/core/execution/compiled_execution.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       },
       {
-        "path": "openhcs/core/progress/types.py",
+        "path": "external/arraybridge/src/arraybridge/types.py",
         "role": "Declares ProgressExecutionContext and typed progress queue contracts passed to execute_compiled_bundle.",
-        "sha256": "bbdee22766b0e9f4935abaa1fd1eeca0f968b2b12e3f536f41922c48733ef4f3"
+        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Owns the supported CellProfiler pipeline import boundary demonstrated by this API orientation.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       }
     ],
     "findings": [
@@ -50,7 +50,7 @@
   },
   {
     "path": "docs/source/appendices/glossary.rst",
-    "source_sha256": "05bec063e201e9dbd69f40e31e5097f2042680a108413e949c47aecc428c2baa",
+    "source_sha256": "a290ce230a951ce8bfa26c8617f6a7bcdeca93de08530b212211c57fa095ce62",
     "audience": [
       "OpenHCS users",
       "contributors"
@@ -59,39 +59,39 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/artifacts/kinds.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares the nominal artifact kind classes exchanged by compiled steps and runtime consumers.",
-        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       },
       {
-        "path": "openhcs/core/execution/compiled_step_plan.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
         "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
-        "sha256": "7cdc67a1bb6f6b8c349109bbea79e18a46f59123428192f8f149835078500fb9"
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       },
       {
-        "path": "openhcs/core/pipeline/compilation_session.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Owns compilation-scoped state and resolves declarations into frozen plans without leaking runtime values.",
-        "sha256": "827950ef0ba65cf35267d10b62f43d8c62733c728c25c0df7a74014f33bc88ed"
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
-        "path": "openhcs/core/artifact_store/runtime_stores.py",
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
         "role": "Implements scoped typed runtime-value storage and lookup for compiled execution.",
-        "sha256": "f1466c55e3644c9973c9e382bba75f60219c26be23a2c1fd1baef36d68f959f8"
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
       },
       {
-        "path": "openhcs/core/source/source_bindings.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
         "role": "Declares source bindings that map logical pipeline inputs to microscope-backed workspaces.",
-        "sha256": "400bd56fa0e41f6990c076428a79e32aa63d746b26158d89ebe21decca2811de"
+        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
       },
       {
-        "path": "openhcs/core/callable/callable_contract.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Declares the compiler-visible callable metadata and contract terms defined by the glossary.",
-        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       },
       {
-        "path": "openhcs/core/callable/processing_contracts.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Declares the nominal ProcessingContract family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract) defined by the glossary.",
-        "sha256": "51fd110fecac7ebd30133d3ef9f1e05aff98f4f916eb0b39d699f440de5fdcaf"
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
       }
     ],
     "findings": [
@@ -112,9 +112,9 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/artifacts/kinds.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares the nominal artifact kind classes referenced by the glossary exposed through the appendices index.",
-        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       },
       {
         "path": "docs/source/conf.py",
@@ -146,12 +146,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns installed benchmark execution and report commands.",
-        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
@@ -172,7 +172,7 @@
   },
   {
     "path": "docs/source/concepts/building_intuition.rst",
-    "source_sha256": "f4eb04f78f1e52241fa1b7f79b39609142f106832a0bf38b953a170592cf8f78",
+    "source_sha256": "c0b692d2d7f03f9e656289a5af57ead755bdb61e424e36cf59dfd1171d7ba31c",
     "audience": [
       "pipeline authors",
       "new contributors"
@@ -181,29 +181,29 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/source/source_bindings.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
         "role": "Declares source bindings that map logical pipeline inputs to microscope-backed workspaces.",
-        "sha256": "400bd56fa0e41f6990c076428a79e32aa63d746b26158d89ebe21decca2811de"
+        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
       },
       {
-        "path": "openhcs/core/artifacts/kinds.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares the nominal artifact kind classes exchanged by compiled steps and runtime consumers.",
-        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       },
       {
-        "path": "openhcs/core/callable/processing_contracts.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Declares the ProcessingContract family distinguishing per-plane and whole-stack callable semantics.",
-        "sha256": "51fd110fecac7ebd30133d3ef9f1e05aff98f4f916eb0b39d699f440de5fdcaf"
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
         "path": "external/arraybridge/README.md",
@@ -219,7 +219,7 @@
   },
   {
     "path": "docs/source/concepts/component_system_concepts.rst",
-    "source_sha256": "62a45ffd939eb4dd967901a564a7fb36b229e434a538488ae2792255a6b9f388",
+    "source_sha256": "37a304d22e84214b37aecce9c1f75b0b5f38a5d8f578840738f86b6fefaf3f98",
     "audience": [
       "pipeline authors",
       "compiler contributors"
@@ -228,19 +228,19 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/axes/axis_declarations.py",
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Declares Axis, AxisFamily, AxisRole capability mixins, and Ungrouped grouping declarations.",
-        "sha256": "9926c9d4f72e14e79a552bc3003a7598805527674fb3076051e7d797625554c0"
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
         "role": "Declares the Microscopy axis family (Site, Channel, ZIndex, Timepoint, Well) and axis roles.",
-        "sha256": "859f97262fd38998b0fb151d0eb4400a11016fde48156b8312a3891719f32813"
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       },
       {
-        "path": "openhcs/core/axes/component_group_scope.py",
+        "path": "external/arraypipe/src/arraypipe/axes/component_group_scope.py",
         "role": "Declares ComponentGroupScope and RuntimeExecutionAxisScope mapping nominal axes to execution scopes.",
-        "sha256": "6dab4facb4d2eb286feb4537d182c650393c571d0611575091c16b342e39b656"
+        "sha256": "3c0d3a8629e36de42bb5f3cef51cd9f47f6e9fc8505ad93fe45ff9d4b1447f8c"
       }
     ],
     "findings": [
@@ -253,7 +253,7 @@
   },
   {
     "path": "docs/source/concepts/core_model.rst",
-    "source_sha256": "87598a8470f0bd0e1f6269b4ec63928217180c1b6686338b6d09e178f5255764",
+    "source_sha256": "916e4bac7523e1e6780d3f4d02c042510817fe23e3586fdd6b9aed096175435e",
     "audience": [
       "imaging scientists",
       "integrators",
@@ -263,39 +263,39 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/pipeline/compilation_session.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Declares CompilationSession and ResolvedPipelineDefinition capturing resolved steps, scope IDs, and saved provenance.",
-        "sha256": "827950ef0ba65cf35267d10b62f43d8c62733c728c25c0df7a74014f33bc88ed"
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
-        "path": "openhcs/core/execution/compiled_execution.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       },
       {
-        "path": "openhcs/core/artifact_store/runtime_stores.py",
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
         "role": "Implements scoped typed runtime-value storage and lookup for compiled execution.",
-        "sha256": "f1466c55e3644c9973c9e382bba75f60219c26be23a2c1fd1baef36d68f959f8"
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
-        "path": "openhcs/core/execution/compiled_step_plan.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
         "role": "Declares the typed source, artifact, memory, framework-device, materialisation, and streaming plan fields summarised by the core model.",
-        "sha256": "7cdc67a1bb6f6b8c349109bbea79e18a46f59123428192f8f149835078500fb9"
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       }
     ],
     "findings": [
@@ -308,7 +308,7 @@
   },
   {
     "path": "docs/source/concepts/data_dimensions.rst",
-    "source_sha256": "e22cce074f4ad5a7eff04ff28eeefee4e64ef5646c013f61f4cf9b9dca00c25a",
+    "source_sha256": "d9d83e27aead1bc91c397dc785b84829f0822eaa32d3d14d99ab055f2cf3cbf7",
     "audience": [
       "pipeline authors",
       "imaging scientists"
@@ -317,54 +317,54 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/axes/axis_declarations.py",
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Declares the nominal Axis, AxisFamily, AxisRole, and Ungrouped grouping declarations.",
-        "sha256": "9926c9d4f72e14e79a552bc3003a7598805527674fb3076051e7d797625554c0"
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
         "role": "Declares the Microscopy axis family (Site, Channel, ZIndex, Timepoint, Well) and axis roles including PartitionAxis.",
-        "sha256": "859f97262fd38998b0fb151d0eb4400a11016fde48156b8312a3891719f32813"
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       },
       {
-        "path": "openhcs/core/callable/processing_contracts.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Declares the ProcessingContract class family (Pure2DContract, Pure3DContract, FlexibleContract, VolumetricToSliceContract).",
-        "sha256": "51fd110fecac7ebd30133d3ef9f1e05aff98f4f916eb0b39d699f440de5fdcaf"
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
       },
       {
-        "path": "openhcs/core/callable/variable_component_stack_requirement.py",
+        "path": "external/arraypipe/src/arraypipe/callable/variable_component_stack_requirement.py",
         "role": "Declares which nominal stack components a callable requires and how those requirements are validated.",
-        "sha256": "fbdcf597d97eee3d2749ff1c50145c3a8376055acbce7b577e358bd01035a8bc"
+        "sha256": "7e89216db3c5387ccad71487094adada469b1881a74c27418932ea2993221eec"
       },
       {
-        "path": "openhcs/core/axes/component_group_scope.py",
+        "path": "external/arraypipe/src/arraypipe/axes/component_group_scope.py",
         "role": "Declares how component groups map nominal dimensions to execution scopes.",
-        "sha256": "6dab4facb4d2eb286feb4537d182c650393c571d0611575091c16b342e39b656"
+        "sha256": "3c0d3a8629e36de42bb5f3cef51cd9f47f6e9fc8505ad93fe45ff9d4b1447f8c"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
-        "path": "openhcs/core/object_labels/runtime_object_label_domains.py",
+        "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
         "role": "Declares PayloadLabelScope and PlaneLabelScope object-identity domains without inferring them from array shape.",
-        "sha256": "d41398000320e4b5982e348a3226c85adf7d0c4fc6876069ffcfab9a5ff38538"
+        "sha256": "131dea306731dd241b7fdc7bba54f56a451b651973734b55c6ad13d2459c6bdb"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/watershed.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/watershed.py",
         "role": "Declares the full-stack image payload mode used by CellProfiler-compatible volumetric Watershed.",
-        "sha256": "0d91d192d6a9aab1a989bb416c400f96608a93b0b05c7fbbff994d25ca2f636f"
+        "sha256": "a92691882218533215219ea715489f1c378d65fe7ee12d766d63abf4cca087ac"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/primary_objects.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects.py",
         "role": "Declares IdentifyPrimaryObjects as a plane-local processing callable.",
-        "sha256": "219738fcdaed8e22a9e912db623135d399a1d96cca34a04e22df96439a42ee5a"
+        "sha256": "fac4a9ef446ff7439b6153a4956d8b209155053308c69a939307173911c7d66f"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/secondary.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary.py",
         "role": "Declares IdentifySecondaryObjects and IdentifyTertiaryObjects as plane-local processing callables.",
-        "sha256": "cc359b1fb8afef36fb7e39480c33dc61a865c8f5f2133392bb653763b5bea69f"
+        "sha256": "1f566050f3d2a17a502b736cb90c54630e77588415a0794594d7b5ea9ad533bd"
       }
     ],
     "findings": [
@@ -385,24 +385,24 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/dataset_sources/source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Declares the DatasetSource family, selection roles, and dataset-root opening contract.",
-        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
-        "path": "openhcs/core/dataset_sources/interfaces.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
         "role": "Declares the FilenameParser, MetadataHandler, and MetadataComponentValueSet contracts composed by dataset sources.",
-        "sha256": "24ad633bcc5b9b52491164e0e691395d2e67da66dc2a9bad3155190360bb096e"
+        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/artifact_store/runtime_artifact_values.py",
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
         "role": "Declares the typed runtime values carried for nominal artefact kinds.",
-        "sha256": "c066ec1cd92e2cb1ffc707f4beb91d16385a6cfb6cddefa1623a7906759decc9"
+        "sha256": "77f4f39ce27b6583af1fc170d06cd4d7c60c2e46e4030c1f297f53a22b68b6a6"
       }
     ],
     "findings": [
@@ -415,7 +415,7 @@
   },
   {
     "path": "docs/source/concepts/dtype_config_system.rst",
-    "source_sha256": "2d1622d60c3145c09fde9b9eddf64e252e3dbf5afccbf12a2be1fd8de939b528",
+    "source_sha256": "d0122d498856024c3dc7dbcc6c90994d0925d7cd0b37a68d0a854237065df39a",
     "audience": [
       "pipeline authors",
       "callable authors"
@@ -424,18 +424,13 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares DtypeConfig, LazyDtypeConfig, and the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
-      },
-      {
-        "path": "openhcs/core/memory/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "6ab2b70a878391cd044ddc2417f7715a571de984d19a3229c97e1ffcd4ba6427"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Declares decorators that write independent input, output, and execution memory roles plus DtypeConversion and DtypeConversionConfig.",
+        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       }
     ],
@@ -447,7 +442,7 @@
   },
   {
     "path": "docs/source/concepts/function_library.rst",
-    "source_sha256": "97efb0b55115f895788d7347782ffd3f655e7d5a54fb9bf1fb215f8b778f0dea",
+    "source_sha256": "cdb8cd53b3c9d1273b73282d6dcd4ff03f21f1337ec06dea121c2111c1e72870",
     "audience": [
       "imaging scientists",
       "callable authors"
@@ -456,24 +451,24 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/registry_service.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
       },
       {
-        "path": "openhcs/core/callable/callable_contract.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
         "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
-        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       },
       {
         "path": "openhcs/agent/services/function_catalog_service.py",
         "role": "Projects callable contracts from the unified function registry for agent discovery and selection.",
-        "sha256": "1d8b3d646219921036316cac73f5d821a54fb49973363c1360a1b7d4d1076a6c"
+        "sha256": "592bad65f21123fad15019895fd0ca6e9f8b1343df10f1fa98e6ed5eebe8ac59"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -488,7 +483,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
+        "sha256": "c9920c6115ce1eefafd96162528e5479f62095b55902cb7a86d8889ee4e900f5"
       }
     ],
     "findings": [
@@ -501,7 +496,7 @@
   },
   {
     "path": "docs/source/concepts/function_patterns.rst",
-    "source_sha256": "e2442305406dda7970ed64bcc4b52fe3fc6b533b4ffc87f21d522c7b455e14ec",
+    "source_sha256": "7458872e17dc709139b292db1bec2ec56d4e4045487e1b1d1244157a71423fc6",
     "audience": [
       "pipeline authors"
     ],
@@ -509,14 +504,14 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/steps/function_step.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
         "role": "Declares FunctionStep composition forms and canonical callable-pattern declaration identity.",
-        "sha256": "f3414302444f7795d12e4be7b83160411c42b3d9f93540f94cf99d3c12735292"
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       }
     ],
     "findings": [
@@ -538,19 +533,19 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       }
     ],
     "findings": [],
@@ -561,7 +556,7 @@
   },
   {
     "path": "docs/source/concepts/module_structure.rst",
-    "source_sha256": "94375af7d3aca4a1b2a5a2470cde3d7f485799de1442fa6c0752e89dbe689633",
+    "source_sha256": "fb8efb23b61e6471fa6b82187cabd2cccbed9a0af757d0cf93272bb9755126c5",
     "audience": [
       "contributors",
       "integrators"
@@ -572,12 +567,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
         "role": "Owns canonical OMERO well, concrete plane-address, and symbolic filename-template semantics.",
-        "sha256": "8a3ae8789fceba0f099eef2ee983d858a8f83b764f19b70dfa7bb88f521c0c92"
+        "sha256": "23644a40cd5d6381536612e2bd91404aa3da4439649981161b7c98cf7f664929"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -597,31 +592,26 @@
       {
         "path": ".gitmodules",
         "role": "Pins the repository paths and upstream URLs of the nine first-party submodules named in the ownership map.",
-        "sha256": "96b5eaa569a1c55edd9feefee33991635f3daa30bdd4e83feed0bfc155661bfe"
+        "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7"
       },
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
-      },
-      {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
-        "role": "Declares OpenHCS viewer protocol records, control messages, and launch contracts.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
+        "role": "Declares OpenHCS viewer protocol records, control messages, and launch contracts.",
         "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
@@ -652,7 +642,7 @@
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns registered benchmark command declarations and installed CLI construction.",
-        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
@@ -673,7 +663,7 @@
   },
   {
     "path": "docs/source/concepts/pipelines_and_steps.rst",
-    "source_sha256": "d26f0642ea090c7d289f710c1c8630c7435cde2ecee7c463d39f720b34cc53a4",
+    "source_sha256": "59613989b482340ba433184e86e7edc50feee69042d65a5fdffa8ccce1b493ba",
     "audience": [
       "pipeline authors"
     ],
@@ -681,29 +671,29 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/steps/function_step.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
         "role": "Declares FunctionStep and its callable, chain, and dictionary composition forms.",
-        "sha256": "f3414302444f7795d12e4be7b83160411c42b3d9f93540f94cf99d3c12735292"
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       },
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
         "role": "Declares the Microscopy axis family and Microscopy.Site axis used in pipeline step examples.",
-        "sha256": "859f97262fd38998b0fb151d0eb4400a11016fde48156b8312a3891719f32813"
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       }
     ],
     "findings": [
@@ -716,7 +706,7 @@
   },
   {
     "path": "docs/source/concepts/storage_system.rst",
-    "source_sha256": "0f5a2b1ae0168957ab7c9be901703a6dbc8774e70fedf6a97a29388a1d3f7084",
+    "source_sha256": "f6b3b2d191ad01af65690bd720522439e4090beca3d0087db784184185ff6529",
     "audience": [
       "pipeline authors",
       "storage integrators"
@@ -725,34 +715,34 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/core/artifact_store/runtime_stores.py",
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
         "role": "Implements scoped typed runtime-value storage and lookup for compiled execution.",
-        "sha256": "f1466c55e3644c9973c9e382bba75f60219c26be23a2c1fd1baef36d68f959f8"
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
       },
       {
-        "path": "openhcs/core/steps/function_artifact_materialization.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
         "role": "Owns the rules that materialise function outputs through the configured storage backend.",
-        "sha256": "a8a167e026fb8f266ee4d19df20a61039329a15eb560514ddce20d6f973da9a1"
+        "sha256": "9033ef24183351278cda16c4b97678cc9917c233288dcfe1256016a921b9f5e6"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
         "role": "Declares the storage backend interface and lifecycle shared by local and remote materialisation backends.",
-        "sha256": "0af4ee111d89d1cd64a301e57c101f845797802fde46ee3e18bb4300c0e60625"
+        "sha256": "eca4a597989057a4b817466edab550c584891470b93bdc7eae365b031bc3c770"
       },
       {
         "path": "external/PolyStore/src/polystore/config.py",
         "role": "Declares lossless disk-TIFF codec settings, defaults, and path-specific batching.",
-        "sha256": "e2636b6f085e9e1dbff8f828adbc014a7a7679e893e3a9cf44456e2a6d82ed26"
+        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
       },
       {
         "path": "external/PolyStore/src/polystore/disk.py",
         "role": "Applies TIFF codec settings in the disk writer without changing other formats.",
-        "sha256": "48103f3bfc7344a015d9e27c1379cff32989b6da28c713944dd76e0184b2acf8"
+        "sha256": "584ad99f6251261e51135295d06f8348ea222fc2c4c0eeccf68d61342dd1d696"
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
@@ -779,17 +769,17 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "openhcs/cli.py",
         "role": "Declares the installed OpenHCS command entry points and their launch routing.",
-        "sha256": "aff108b484aa8def0e76351b4a801bc19bdeac5e991879b26e98e5bab9933eff"
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
       },
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed-package MCP demonstration used by the getting-started verification flow.",
-        "sha256": "47571b702d20da08dda63c22d704a402d5686212195f1914c2efc71f7646d7fc"
+        "sha256": "a934d0e56d57698c075913eed1c729a78b97af620612d1dd6bfd76d5d3824463"
       },
       {
         "path": "openhcs_desktop_contract/installation.py",
@@ -819,12 +809,12 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Exercises the installed distribution, launchers, MCP/runtime path, viewers, and packaged restart worker outside the source checkout while deriving the GUI subprocess ceiling from the installed-GUI smoke timing authority.",
-        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
+        "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12"
       },
       {
         "path": "openhcs/desktop/update.py",
         "role": "Builds a staged desktop-update plan from the active managed environment.",
-        "sha256": "f78d88aa3416b3818f6068828dcce5f0bc4edac55e2a0674b859721028f52fcf"
+        "sha256": "ffd03ff2715a81459a6038d6c16f7b6c415f1b36db079f2a08b3c0541dc9ee79"
       },
       {
         "path": "openhcs_desktop_contract/update_worker.py",
@@ -832,14 +822,14 @@
         "sha256": "4a0518a6448d25c2907f860aed8bea5597c77287f4e878e1ae91e80f982ff43b"
       },
       {
-        "path": "openhcs/desktop/deployment.py",
+        "path": "external/arraypipe/src/arraypipe/desktop/deployment.py",
         "role": "Owns platform-specific managed environment paths, launchers, shortcuts, and atomic desktop publication.",
-        "sha256": "34d70ad0a7fc92c7a237b3d7ddcbb311e48acf7430bf4586fb4a6a25c041357a"
+        "sha256": "9a9d2542fd90a03531abf696848bc76e61ab648239e59082800e703a03daeb53"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
+        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
       }
     ],
     "findings": [],
@@ -861,82 +851,82 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Implements the PySide6 main window layout and applies the same preview policy to both managers at startup and after configuration save.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
         "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
         "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "c4158c6631f511612c298f57fa4aba1553e4ca02b7b853c88b5611fa202c8d52"
+        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/pipeline_editor.py",
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
         "role": "Implements step editing, pipeline compilation controls, and declaration feedback in the main UI.",
-        "sha256": "67807e926e2ae8f3785f8b43a44893a63cd8315253e044198fee8f50c805381d"
+        "sha256": "525d17f503eb17998f81805b8723e1a1ba89089faf005220f52d98689109e9ce"
       },
       {
-        "path": "openhcs/agent/services/ui_bridge_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/ui_bridge_service.py",
         "role": "Owns agent-to-UI declaration inspection and mutation, including code and form synchronisation.",
-        "sha256": "8eaea9d072801a4f6c72fec79480face8acd2086a2ddb995eb169ba0aa185b3f"
+        "sha256": "b7b93222470398ba15fa04a5dc1de183b680b36259d3898dfc78c27ecd23f664"
       },
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Owns the Pipeline Editor document rule that missing pipeline_config selects PipelineConfig().",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/shared/services/pipeline_editor_workflows.py",
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
         "role": "Applies Pipeline Editor documents and commits the reconciled editor state graph.",
-        "sha256": "3d0920f33f4a09937ee0871ddb8964c5364eec5ea1cb30e260e67590e5a43bb1"
+        "sha256": "b65dce33a1e0d7ec72581df8691105c60479896c348e7c25b2153ec098feeead"
       },
       {
-        "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
         "role": "Owns asynchronous preparation and reuse of the endpoint callable catalogue across desktop and local MCP authoring.",
-        "sha256": "76275c76e9cb164a6249c7cbb41e86c9db82778e3e426888f29a24f01dca6670"
+        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled Function Selector capture declaration, accessibility text, capture target, and generated visual projection.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
-        "path": "openhcs/pyqt_gui/services/ui_bridge_windows.py",
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
         "role": "Projects embedded manager navigation through the generic declared driver.",
-        "sha256": "9faac7dca7215c2f15fdbbbc14e15411b110342329d8d99ae43612671acae320"
+        "sha256": "f7505707f163a37fc51d0fd4ca417d699018ff2f51bc742aad402a8d3ea57710"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
         "role": "Embeds the persisted generic list-preview policy in UIConfig.",
-        "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       },
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
         "role": "Owns preview detail, collection bounds, and wrapping declarations.",
-        "sha256": "646ac2b01afef36389ba078a304f401e20c04eeae9f5732e55676921fff693a1"
+        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
         "role": "Owns per-row wrapping overrides, inherited view defaults, shared native/MCP toggling, and delegate paint acknowledgement.",
-        "sha256": "c24c276fb6839d8c961d4c5628f5532fd20c17554a01c9750a1c959549e20343"
+        "sha256": "0300c089b14649e61b90aff826b28efb389f5a167c69891898b62e149ef2af24"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/styled_text_layout.py",
         "role": "Declares graphical hanging guides on settings summaries independently of text.",
-        "sha256": "f87e7856d625dd4b1328bd0c0b0b7fd595566a90be3fda8037d21c49563371ec"
+        "sha256": "14502b22ac053c31a24fff912b475febcca71bd0c029f8022b1cd969ff09a284"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_text_rendering.py",
         "role": "Repeats declared guides for each visual line and reserves the matching gutter.",
-        "sha256": "12568da7ac1b20133b56be833e432e1b118b4b4c6e95786af1862535e7818ed0"
+        "sha256": "3c1c3a74957beffb52afedcf5c213844f349921dc71865f3be666230eb78ce3c"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/widget_tree_projection.py",
         "role": "Owns row action declarations, automatic selection and explicit preview toggling.",
-        "sha256": "a11ff626e9cd5f304454113e8e6d01c74d06d7a72392dc1c92caba6f51aaaa03"
+        "sha256": "eb865b605733823395566a41218e4d8a13917abf2d503a98e0b8e9f45ab6b57b"
       },
       {
         "path": "external/pyqt-reactive/tests/test_list_preview_wrapping.py",
         "role": "Native Qt regressions prove row wrapping, disclosure, refresh/reorder preservation, graphical guides, structural action parity, and delegate paint acknowledgement.",
-        "sha256": "76e8be03e536c3f0b4d96fec8ea5828eb9960b787cc2d5ca45499fb3f52c3d86"
+        "sha256": "46a225af0a509e95f3d37c6c989b94af30dca16a84edd08daa85adb4a8284b52"
       }
     ],
     "findings": [
@@ -949,7 +939,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/configuration_reference.rst",
-    "source_sha256": "24cee70ad7453463ebba6bf16a8d784f87df848e3deabfbcac893c9ae37ceeae",
+    "source_sha256": "dcfdea9e462694df0aa93efc1be155a19e3729f25db97dfcad209d71b7c3352d",
     "audience": [
       "imaging scientists",
       "pipeline authors"
@@ -958,49 +948,49 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, inheritance hierarchy, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
         "role": "Declares the microscopy GlobalConfigSection dataclasses (AnalysisConsolidationConfig, PlateMetadataConfig) and standalone ExperimentalAnalysisConfig.",
-        "sha256": "04e48242b530c1f67e6c5a092ea7c742e8558df79d70a3680993629deb3acc3b"
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "external/ObjectState/src/objectstate/object_state.py",
         "role": "Implements ObjectState provenance, inheritance resolution, and field-change propagation used by nested configuration objects.",
-        "sha256": "725e224092b818ba544027f1c5eba8225f829ef39027c16945715cc4df80dd6b"
+        "sha256": "995acb5abb2cc153fef4cd475b07873e8235c2eb25e193e7f831b5bf9a2dc7ad"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/config_service.py",
         "role": "Resolves and reflects configuration schemas (global, pipeline, step, ui) and creates draft configs through ObjectState-backed declarations.",
-        "sha256": "2dfb13cbef189a9411c7a54499b77fef8941456ac8b15b3b84063bae6eaa9884"
+        "sha256": "3309be659da52c3747644d4130bd1a5a015ddcf763d73581d4f045c0801baac5"
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
         "role": "Owns declaration-derived enum discovery, accepted input strings, and member coercion across transparent annotation wrappers.",
-        "sha256": "b186e5334e498ac0ff91ea9d27a39754cdc6decdf89f4005a506f3aabf1dfc31"
+        "sha256": "b2ccbcb45769fad8f70f74b119d8ae15a353b14a90fbc39a2928ad8253c1a3d7"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/object_state.py",
         "role": "Projects live ObjectState scopes, field provenance, and scope code documents through the UI bridge.",
-        "sha256": "96592068e4fd5e85d533a0304f989c01a4d1f07c933fbbf47b01ee547d68068e"
+        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
       },
       {
-        "path": "openhcs/agent/services/object_state_field_help_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/object_state_field_help_service.py",
         "role": "Projects declaration-derived accepted enum inputs and parameter documentation through live ObjectState field help.",
-        "sha256": "26aab10ed179bffbd687a8522a7aecef94d3f73738f0d02d968556af72f73e19"
+        "sha256": "54d79979f5b6643e6ecd84483311af515cf0f099fbd95ba9b13afa52a8aaa4c3"
       },
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Owns default PipelineConfig construction for source documents that provide pipeline_steps only.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled global, pipeline, step, and nested function configuration capture declarations, accessibility text, capture targets, and generated visual projections.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       }
     ],
     "findings": [
@@ -1024,27 +1014,27 @@
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
+        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
       },
       {
-        "path": "openhcs/agent/services/architecture_projection_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/architecture_projection_service.py",
         "role": "Projects maintained architecture sources into agent-readable results without copying an architecture catalogue.",
-        "sha256": "094b8974549724e7f014d77327ecbe66562d8df2dd47c640135f785fdc96eb0a"
+        "sha256": "9e330e5cddfa29020c555d1d0f36d067cb2cf694620f667b637325773837d2ff"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
+        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns packaged comparison execution and reporting commands.",
-        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
@@ -1065,7 +1055,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/glossary.rst",
-    "source_sha256": "0f36a6d90e71d79e1b33eafa06f2ef4b0d8193850e6e72a2260fae11360f47e4",
+    "source_sha256": "96d2ab49ac1e9bf3075ac2925291d9b30ced08f09107683b5576ed897cf089b6",
     "audience": [
       "imaging scientists editing pipelines"
     ],
@@ -1073,29 +1063,29 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/axes/axis_declarations.py",
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Declares the nominal Axis, AxisFamily, GroupingDeclaration, and Ungrouped abstractions used by pipelines.",
-        "sha256": "9926c9d4f72e14e79a552bc3003a7598805527674fb3076051e7d797625554c0"
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
         "path": "openhcs/domains/microscopy/axes.py",
         "role": "Declares the nominal Microscopy plate axes (Well, Site, Channel, ZIndex, Timepoint).",
-        "sha256": "859f97262fd38998b0fb151d0eb4400a11016fde48156b8312a3891719f32813"
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       },
       {
-        "path": "openhcs/core/callable/processing_contracts.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
         "role": "Declares ProcessingContract and its per-plane, whole-stack, flexible, and volumetric-to-slice semantics.",
-        "sha256": "51fd110fecac7ebd30133d3ef9f1e05aff98f4f916eb0b39d699f440de5fdcaf"
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares ProcessingConfig (variable_components, group_by, input_source) and OpenHCS configuration dataclasses.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       }
     ],
     "findings": [],
@@ -1106,7 +1096,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/image_sources.rst",
-    "source_sha256": "447026e845fc080d0e0323b9c409cfc565549c534cd252d65bcec98a34798ec1",
+    "source_sha256": "be4211cea38938cf391ba4a5fc6fec9e8fd21604e2a28a2640fe672d5ef44559",
     "audience": [
       "imaging scientists",
       "source-integration operators"
@@ -1115,49 +1105,49 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/core/dataset_sources/source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Declares the DatasetSource registry, SourceSelectionRole hierarchy, and DatasetSourceChoice contract.",
-        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
-        "path": "openhcs/core/dataset_sources/interfaces.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
         "role": "Declares the filename parser, metadata handler, and dataset metadata interfaces composed by dataset sources.",
-        "sha256": "24ad633bcc5b9b52491164e0e691395d2e67da66dc2a9bad3155190360bb096e"
+        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       },
       {
-        "path": "openhcs/core/dataset_sources/source_bindings_source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
         "role": "Implements SourceBindingsSource for arbitrary image folders described by SourceBindingsConfig declarations.",
-        "sha256": "ae63b5cdcf46293da727577e793b28a7ff1b192d9116f9250db20ea4c013801d"
+        "sha256": "511e0de1b7db1dbb98b0cd36f8c617247bf508c970b204ced2de502b5bccd528"
       },
       {
-        "path": "openhcs/core/source/source_bindings.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
         "role": "Declares source bindings that map logical pipeline inputs to dataset-source-backed workspaces.",
-        "sha256": "400bd56fa0e41f6990c076428a79e32aa63d746b26158d89ebe21decca2811de"
+        "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
       },
       {
-        "path": "openhcs/core/source/source_workspace_projection.py",
+        "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection.py",
         "role": "Projects source bindings and persisted semantic metadata into the concrete workspace identities compiled for execution.",
-        "sha256": "d65024f4f0bf9d73bd9a3291247d3af865d728c6047a320639a4ed942b80b9b1"
+        "sha256": "fc18ed143e758dafb7b32c92dd0ac5e6d035b939f1bb649bae35d3e6e39e6747"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/source/source_binding_workspace.py",
+        "path": "external/arraypipe/src/arraypipe/source/source_binding_workspace.py",
         "role": "Selects raw candidates and projects binding-owned component identity.",
-        "sha256": "5319b195cffa89af88feda1e23af7285f582377d219a81a6b0e3ffe97f2f2a11"
+        "sha256": "62e56beb31e8bbb622507bc0c8b8b467f4a512db55bcfe057bf1b7e708bafcc6"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled source-image browser capture, caption, accessibility text, dimensions, and source evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
         "path": "openhcs/microscopes/bioformats_adapter.py",
         "role": "Projects native OME-Zarr metadata into source planes, validates named axes and single-resolution images, reports packed-RGB exclusions, and keeps Java-backed CZI and OME-TIFF decoding separate.",
-        "sha256": "295b9c43306e0f8301e867519a5e9eb667a82fff7152a012b4ca39618e6f84ae"
+        "sha256": "5e510a15c2047e0ecd78c9f0ef44482048ff8c91ac1ccfe7620f0817859695b1"
       },
       {
         "path": "external/PolyStore/src/polystore/ome_zarr_metadata.py",
@@ -1167,27 +1157,27 @@
       {
         "path": "external/PolyStore/src/polystore/zarr.py",
         "role": "Owns Zarr output format, declared batch coordinates and chunks, and reads image arrays through their NGFF declarations.",
-        "sha256": "2e142cb0f2833262d6707587b4a669287dacf8af66c14f5a2814284993977fd8"
+        "sha256": "1929cd58dd9ea70a16178d3d33482614c4ffb6a20dd6cc18f59fa580364e1f2a"
       },
       {
         "path": "external/PolyStore/src/polystore/config.py",
         "role": "Owns the nominal Zarr compressor factories, Numcodecs creation, chunk strategy, and backend configuration.",
-        "sha256": "e2636b6f085e9e1dbff8f828adbc014a7a7679e893e3a9cf44456e2a6d82ed26"
+        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
       },
       {
         "path": "external/PolyStore/src/polystore/ome_zarr_storage.py",
         "role": "Reads an opaque OME-Zarr array reference without converting the underlying storage format or invoking Java.",
-        "sha256": "005bdd6ce615ff115050e1853aab0c56c50c65d1361c31ef6219bb0d6c4852b7"
+        "sha256": "05a0a1d6915125b219b4743525538ea4cafd268a2c649c41829af19edddc9671"
       },
       {
         "path": "tests/integration/test_source_store_code_mode_zmq.py",
         "role": "Exercises mixed-store code documents, source projection and the opt-in compile-then-execute ZMQ path for both NGFF formats.",
-        "sha256": "f8b18f2b7115736f7a23f4a2cba7d8ba647fdd458b8633ea8e3c7af870276f64"
+        "sha256": "dbf5b7813a313ae30741ed9ec2191cd4a92a89e7b2c6bf03563c24f4c94d617c"
       },
       {
         "path": "external/PolyStore/tests/test_zarr_backend.py",
         "role": "Proves format-2 output, every configured codec, array dtypes, chunks, metadata, historical precedence, batch mappings, and non-overwriting storage operations.",
-        "sha256": "9024cb38eea9970e970678e546857cf2e92be0e7304713e521f88b2089b05323"
+        "sha256": "597d62a878f39735d77b74d960096c03985eb14b5850c5ad3cb81a944b310bd5"
       },
       {
         "path": "external/PolyStore/tests/test_ome_zarr_metadata.py",
@@ -1195,24 +1185,24 @@
         "sha256": "7444723fcc0bd0cdedd6d8b9454be57ce929caa61698539da55c782f0b7fb420"
       },
       {
-        "path": "openhcs/core/artifacts/relations.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
         "role": "Owns InputImageSetContextSourceRelation and its exact input-image and context-bearing target constraints.",
-        "sha256": "dfa3dab81a02f00d85deaca6577154ac4a3af9f0c7b58747cdeea0dda2db4b3d"
+        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
       },
       {
-        "path": "openhcs/core/artifact_store/runtime_stores.py",
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
         "role": "RuntimeArtifactInput resolves exact artifact addresses and checks execution context through the declared image-set relation; it does not select arbitrary same-shape labels.",
-        "sha256": "f1466c55e3644c9973c9e382bba75f60219c26be23a2c1fd1baef36d68f959f8"
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
       },
       {
-        "path": "openhcs/core/source/source_matching.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_matching.py",
         "role": "SourceImageSetIdentityPolicy derives plane membership and retained sample identity from source declarations.",
-        "sha256": "d1fd3c589ee60dc25099ea64dbc3c6d9b04211c5faf88d6e4b3db326543a826a"
+        "sha256": "df4b496bf6ee73c24361a7f2c6911ab5887e959ebc6f9be5eb12af78f6afbe12"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
         "role": "The existing object-measurement declaration ancestor derives label input image-set relations from its selected image specs.",
-        "sha256": "7e372184244b420d0d2e26ba4af07ddea48c41c9c9a29d7c0756cb2081091b60"
+        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
       }
     ],
     "findings": [
@@ -1235,22 +1225,22 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/dataset_sources/source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Declares the DatasetSource registry, source selection roles, and dataset opening contract.",
-        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
-        "path": "openhcs/core/dataset_sources/interfaces.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
         "role": "Declares the filename parser and metadata handler contracts composed by dataset sources.",
-        "sha256": "24ad633bcc5b9b52491164e0e691395d2e67da66dc2a9bad3155190360bb096e"
+        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       }
     ],
     "findings": [],
@@ -1271,12 +1261,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "openhcs/cli.py",
         "role": "Declares the installed OpenHCS command entry points and their launch routing.",
-        "sha256": "aff108b484aa8def0e76351b4a801bc19bdeac5e991879b26e98e5bab9933eff"
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
       },
       {
         "path": "packaging/installers/windows/Install-OpenHCS.ps1",
@@ -1307,24 +1297,24 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/registry_service.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
       },
       {
         "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
         "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "c4158c6631f511612c298f57fa4aba1553e4ca02b7b853c88b5611fa202c8d52"
+        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
       }
     ],
     "findings": [],
@@ -1335,7 +1325,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/intro_stitching.rst",
-    "source_sha256": "fde83b50eb661c94d16d4d8986b86f565f6db1bdf7f57668293af7b1612e29d2",
+    "source_sha256": "434635de9d3cfb23ee79d79b0e59effa0c394c513f2b1f9e16849eb28880da19",
     "audience": [
       "first-time desktop users"
     ],
@@ -1343,29 +1333,29 @@
     "diataxis": "tutorial",
     "authority": [
       {
-        "path": "openhcs/pyqt_gui/windows/synthetic_plate_generator_window.py",
+        "path": "openhcs/domains/microscopy/plate/synthetic_plate_generation.py",
         "role": "Implements the guided UI for creating the synthetic plate used by the introductory workflow.",
-        "sha256": "1bea0683eb4d75af736bb7c402504892f6694ab92e80c97caba4306cabdf97c3"
+        "sha256": "05e2a653a72381fdf80806e3e0c37c7aaa4705ba041c54b6f3b37ad59874ecb3"
       },
       {
         "path": "openhcs/demo/synthetic_data.py",
         "role": "Generates the packaged deterministic synthetic microscopy plate consumed by the introductory workflow.",
-        "sha256": "2092d7eb20451927d3dc139172da41addca0398c98a8b7f6a36d914918d6d141"
+        "sha256": "475a6ac941ae265d15a1f0c66cbced74697b46d9fa586413c7a58438038d728d"
       },
       {
         "path": "openhcs/demo/synthetic_plate_pipeline.py",
         "role": "Provides the packaged example pipeline used to process the generated synthetic plate.",
-        "sha256": "015d548e53203fcda472b2f7dc9b7827d107c0ad9fac277de5d825de4ed6e962"
+        "sha256": "58e10171e8ca58d394310ab1b99484850b5d38a212683baa869601013c2a5907"
       },
       {
         "path": "tests/pyqt_gui/integration/test_end_to_end_workflow_foundation.py",
         "role": "Proves synthetic plate import and the desktop configuration lifecycle, including form readiness, inheritance, persistence, reset, and teardown.",
-        "sha256": "821fc009c7b151e1b97c0d7220023da69a9783f910a95b76c2e0394da3bf1e9b"
+        "sha256": "2ec4b77f36f5b2459483ad08592b6036ac099d5e2d0552c45013067348557c34"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled synthetic generator, plate metadata, and live measurement result capture declarations used by the first-workflow tutorial.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       }
     ],
     "findings": [],
@@ -1376,7 +1366,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/troubleshooting_FAQ.rst",
-    "source_sha256": "0c2fb0dbb43ec18efb8d4aeff2a728a35630516a6e506de677de5d070089f428",
+    "source_sha256": "09ce3610cde0bf8ac96bf154fcccf3037ae2e55ab0f151092a019df1f7124fd9",
     "audience": [
       "desktop operators diagnosing a failed workflow"
     ],
@@ -1386,77 +1376,77 @@
       {
         "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
         "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "c4158c6631f511612c298f57fa4aba1553e4ca02b7b853c88b5611fa202c8d52"
+        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
         "path": "openhcs/utils/environment.py",
         "role": "Detects runtime environment and optional backend availability, including CPU-only operation.",
-        "sha256": "3586a0499c9b182318ac50c4ff120ffe40ad79a57d052bd33a87213c11fb9236"
+        "sha256": "0b8fb12db8f800d60529647a04c99b1d9ee82b12cc5fab2b865fc318079ab8c5"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
+        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
+        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
-        "path": "openhcs/runtime/zmq/zmq_execution_client.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
         "role": "Implements execution-server connection, request submission, progress consumption, and connection-state reporting.",
-        "sha256": "065c7b74795adc182bd80f4473b5fd004ec67926539d494cfe4902e45cf4ffa6"
+        "sha256": "5d316b1525558b68ada8a7840ec6a3c17c17a50a98cda4dc2fa666335f7c9e93"
       },
       {
-        "path": "openhcs/runtime/zmq/zmq_application.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/application_endpoint.py",
         "role": "Declares the OpenHCS application identity and version used for endpoint handshake compatibility.",
-        "sha256": "078dc20848ff11777edefe355b90aa403594f18b6c1abbacaaa7af5773f3577c"
+        "sha256": "17bb11340e3a4e22aab947dc1fdf26aff388062bed2c96f42b668e5c3902cdca"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Wires the endpoint compatibility observation to the owning version-restart workflow.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/desktop/zmq_version_restart.py",
+        "path": "external/arraypipe/src/arraypipe/desktop/zmq_version_restart.py",
         "role": "Owns the mismatch prompt, one endpoint-replacement transaction, and its success or recovery outcome.",
-        "sha256": "18ec0fc544312c6f80c6e640ec58e18d99251f56344d6fcb6f0553ba9ebf7336"
+        "sha256": "bfa67fae622d356623f6831397810b7fa286aedaf0960523beebc4e58c2dce0a"
       },
       {
-        "path": "openhcs/desktop/restart.py",
+        "path": "external/arraypipe/src/arraypipe/desktop/restart.py",
         "role": "Preserves the current desktop session and ObjectState history across the version restart.",
-        "sha256": "ef8f6933b3b0f01c5829d45c02d1312c6133e9ddf42f56b7bb5f9f698835482a"
+        "sha256": "3dc28ef392bb6fa093a2b8a9fdb25fc201c950857cc6a03e4121a3e54ac2dd95"
       },
       {
-        "path": "openhcs/desktop/restart_worker.py",
+        "path": "external/arraypipe/src/arraypipe/desktop/restart_worker.py",
         "role": "Launches the saved restart command only after the current UI process exits.",
-        "sha256": "52d8a8f223d49dbd9ef42951fe507dfbea803b33ff4dfce3e198f4b1a9fe4ed7"
+        "sha256": "b5189f24515fa6eb9f13d65e7d283a5334a839afba08db49a18f50550acdfd03"
       },
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
-        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
+        "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12"
       },
       {
-        "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
         "role": "Owns asynchronous execution-endpoint catalogue loading, failure projection, revision state, and reuse.",
-        "sha256": "76275c76e9cb164a6249c7cbb41e86c9db82778e3e426888f29a24f01dca6670"
+        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
       },
       {
-        "path": "external/formbridge/src/formbridge/bridge/transport.py",
+        "path": "external/zmqruntime/src/zmqruntime/transport.py",
         "role": "Rejects UI bridge responses from an incompatible application or bridge protocol.",
-        "sha256": "c503879857b8ab20a9006a3b01b16cd68e600ab907b4d5e3fdebb3458c916168"
+        "sha256": "e486a4215d4b977553030e897589bccac637dfe4e9abb28cfb7594139b2196c2"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/server.py",
         "role": "Advertises the current application identity and rejects incompatible MCP requests before UI dispatch.",
-        "sha256": "e2be691885c93dc2d485139b029c0697f45cd0e3285bd40f98d4af9695c3cd7a"
+        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5"
       },
       {
         "path": "openhcs/agent/ui_bridge_application.py",
         "role": "Declares OpenHCS's UI bridge application identity, protocol version, and descriptor environment variables.",
-        "sha256": "14084b508f25f98ddd8391fb3f5e5712caac7b5a07c4345a65fd1a53f02866b7"
+        "sha256": "21d12c1d2f4207750db0a18a14ab25e818c772d9a62685117a10d8ee52f28acd"
       }
     ],
     "findings": [],
@@ -1467,7 +1457,7 @@
   },
   {
     "path": "docs/source/guides/complete_examples.rst",
-    "source_sha256": "8b333c1d16d686305cb47c157863e33977e2e4505159ba0cb51204ad2b0fca46",
+    "source_sha256": "52295355084f3630956e876fc6e43781841562b491be7842435b525f07c5aa2e",
     "audience": [
       "pipeline authors",
       "demo operators"
@@ -1478,22 +1468,22 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
+        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
         "role": "Declares the maintained MFD example pipeline specifications exposed through the example corpus.",
-        "sha256": "694c9d64e76c48c4e59cc05df4b609f401016b44b00bf5fe598f436b953033d1"
+        "sha256": "44dd41d25e09058853d629d99eb3cb3f78c4e87fe8a66df72e2c8ce64789af32"
       },
       {
         "path": "openhcs/processing/presets/pipelines/loose_operaphenix_neurite_outgrowth.py",
         "role": "Declares the maintained multi-step Operetta/Opera Phenix neurite-outgrowth example pipeline.",
-        "sha256": "993c42e655c1715fd11b258bb2cb984c0ea9e0118ac95d31b23e944e83afed72"
+        "sha256": "7d0fbd77b2a18aa0a457ed3744bee5319e9acdc5d04d0bb34909b0bceacf16a1"
       },
       {
         "path": "scripts/master_multi_plate_demo.py",
         "role": "Implements the maintained end-to-end multi-plate example referenced by the example guide.",
-        "sha256": "0b8040ad109482ca79c55fbac327f24f4b98af3be56f63d2f9e6bcc8ae5c0407"
+        "sha256": "7e274138e14080b2d752a9fc0b1451d25ac3f33e1a3ac2fe6ca4810466a332e9"
       }
     ],
     "findings": [
@@ -1506,7 +1496,7 @@
   },
   {
     "path": "docs/source/guides/example_corpus_map.rst",
-    "source_sha256": "9db0eaefec9323da884640458c1b39035cc0ff5b57040f6302bbed77dcc46cff",
+    "source_sha256": "d6ee5738ad9ec49fa73801f58438847a11cc3f199ae9cb00e55ef38ceb91f5fd",
     "audience": [
       "pipeline authors",
       "MCP agents assisting scientists"
@@ -1517,12 +1507,12 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
+        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
         "role": "Declares the maintained MFD example pipeline specifications exposed through the example corpus.",
-        "sha256": "694c9d64e76c48c4e59cc05df4b609f401016b44b00bf5fe598f436b953033d1"
+        "sha256": "44dd41d25e09058853d629d99eb3cb3f78c4e87fe8a66df72e2c8ce64789af32"
       },
       {
         "path": "benchmark/datasets/manifest.py",
@@ -1540,7 +1530,7 @@
   },
   {
     "path": "docs/source/guides/fiji_viewer_management.rst",
-    "source_sha256": "d43849175e6c3c30a558a63a0b675d1d2c27ace674fcb4072f7384f05e4a7e70",
+    "source_sha256": "9e85df6bfdd06bef9df967201598298e89fae6bdf8f9537acdeb74181e6277ea",
     "audience": [
       "viewer integrators",
       "pipeline authors"
@@ -1549,14 +1539,14 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/runtime/fiji/fiji_viewer_server.py",
+        "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
         "role": "Implements Fiji stream reception, debounced batch dispatch, settlement progress tracking, image-stack updates, ROI handling, and endpoint lifecycle.",
-        "sha256": "8c651f8388932b065b8a8f234048e842a8beb16d9f1886baac947bcab6a57a24"
+        "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
+        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
+        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/__init__.py",
@@ -1583,29 +1573,24 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/memory/decorators.py",
+        "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "6ab2b70a878391cd044ddc2417f7715a571de984d19a3229c97e1ffcd4ba6427"
-      },
-      {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
-        "role": "Declares OpenHCS viewer messages, launch policy, and server protocol records over ZMQRuntime.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
+        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer wire messages and base protocol records.",
+        "role": "Declares OpenHCS viewer messages, launch policy, and server protocol records over ZMQRuntime.",
         "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_local.py",
         "role": "Implements the OMERO-backed PolyStore adapter, including connection and object materialisation behaviour.",
-        "sha256": "021f6275a72b5b267053fafda7e4dec667ea5f283e92d8e39764f8d705a23e99"
+        "sha256": "c52c39638a9e6ff1dfd2543d2eddce0e93c14a06d7d6ff764425340c40cc3209"
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
@@ -1626,7 +1611,7 @@
   },
   {
     "path": "docs/source/guides/memory_type_integration.rst",
-    "source_sha256": "4d7968688f9f3470f5909c2a70d1baf8c03a0a6bbbcbc98853bdd85fc2f349d9",
+    "source_sha256": "957073247e06865de99014740617e1260e89dded7b6d12fa7872aec3ed747646",
     "audience": [
       "callable authors",
       "compiler contributors"
@@ -1645,54 +1630,34 @@
         "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
       },
       {
-        "path": "openhcs/constants/constants.py",
+        "path": "external/PolyStore/src/polystore/constants.py",
         "role": "Provides the legacy OpenHCS constants import surface as identity-preserving compatibility re-exports.",
-        "sha256": "41312ddf472faeb8e34b4aff95ac0a1a57c4172ec8f3d03a1c134c3ef1b2272f"
+        "sha256": "5b435d215086cfd12b4557d7cc1b654e3526cc3e4c11fbc05f5c93f53df596a7"
       },
       {
-        "path": "openhcs/core/memory/__init__.py",
+        "path": "external/pycodify/src/pycodify/__init__.py",
         "role": "Provides the OpenHCS memory integration import surface over ArrayBridge.",
-        "sha256": "b4433aeabf735452493fbc52d1c542486cc0c12003e7c504c1b74678a8492063"
-      },
-      {
-        "path": "openhcs/core/memory/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "6ab2b70a878391cd044ddc2417f7715a571de984d19a3229c97e1ffcd4ba6427"
-      },
-      {
-        "path": "openhcs/core/callable/callable_contract.py",
-        "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
-        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
-      },
-      {
-        "path": "openhcs/core/execution/compiled_step_plan.py",
-        "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
-        "sha256": "7cdc67a1bb6f6b8c349109bbea79e18a46f59123428192f8f149835078500fb9"
+        "sha256": "140aa3fe0a87029138f159c97818d7020f377387c2dbdadc47e0bae4c0b72844"
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Declares decorators that write independent input, output, and execution memory roles plus dtype policy.",
+        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
-        "path": "openhcs/core/pipeline/framework_device_assignment.py",
-        "role": "Projects each compilation's declaration-derived framework footprint into exact per-step device assignments.",
-        "sha256": "1aaa0276a7cd8a843835cde9754a54b4442eeff34b368aecc95d791110b3e283"
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
       },
       {
-        "path": "openhcs/core/util/framework_device_resolver.py",
-        "role": "Resolves each GPU framework against its own installed device namespace.",
-        "sha256": "75a74918e443b70e60c90b6261b9eec26dd15d31d4f02a6f12b8a7193f61ac2d"
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       },
       {
-        "path": "openhcs/core/steps/function_runtime.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_runtime.py",
         "role": "Scopes a callable body through its declared execution framework during worker invocation.",
-        "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
-      },
-      {
-        "path": "openhcs/core/orchestrator/worker_execution.py",
-        "role": "Cleans the exact compiled framework-device footprint during worker teardown.",
-        "sha256": "e9a57e7d7547dd38e925beeb6925b897e4ab85069b4657919da92b1acff62307"
+        "sha256": "13607c18ab4d254d420fcb1b08171acc642bd801059074cb6e63d2f02c227fe6"
       }
     ],
     "findings": [
@@ -1705,7 +1670,7 @@
   },
   {
     "path": "docs/source/guides/omero_integration.rst",
-    "source_sha256": "b900bea91d2eaecb90d593786b213830c6fd689b6cbc09c25f9b0c7ab2a6183e",
+    "source_sha256": "63537f15fe26482e1a2ea11594bbe766fa912cc01581e51547090fc14658e829",
     "audience": [
       "OMERO integrators",
       "deployment contributors"
@@ -1716,17 +1681,17 @@
       {
         "path": "external/PolyStore/src/polystore/omero_local.py",
         "role": "Implements the OMERO-backed PolyStore adapter, including connection and object materialisation behaviour.",
-        "sha256": "021f6275a72b5b267053fafda7e4dec667ea5f283e92d8e39764f8d705a23e99"
+        "sha256": "c52c39638a9e6ff1dfd2543d2eddce0e93c14a06d7d6ff764425340c40cc3209"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
         "role": "Owns strict concrete OMERO plane addresses and symbolic filename templates through one component grammar.",
-        "sha256": "8a3ae8789fceba0f099eef2ee983d858a8f83b764f19b70dfa7bb88f521c0c92"
+        "sha256": "23644a40cd5d6381536612e2bd91404aa3da4439649981161b7c98cf7f664929"
       },
       {
         "path": "external/PolyStore/src/polystore/filemanager.py",
         "role": "Delegates contextual save arguments and persistence to the selected DataSink instance.",
-        "sha256": "a9e9f3a8205216efc769accad06ab64d5373e6726733b2a1f2e3881613d1880e"
+        "sha256": "feed0c101e6a3df2f32d7c2c06282cccc53946b33a66e6a83e5db01ea1cce7cb"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_tables.py",
@@ -1741,27 +1706,27 @@
       {
         "path": "openhcs/domains/microscopy/analysis_consolidation.py",
         "role": "Projects execution-ledger CSV content and writes summaries through the compiled persistent backend.",
-        "sha256": "b26bf691a8f4f87c4317e32635c128449fbf226aef1291f11686a24846659ef2"
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
         "path": "external/PolyStore/src/polystore/base.py",
         "role": "Declares the storage backend interface and lifecycle shared by local and remote materialisation backends.",
-        "sha256": "0af4ee111d89d1cd64a301e57c101f845797802fde46ee3e18bb4300c0e60625"
+        "sha256": "eca4a597989057a4b817466edab550c584891470b93bdc7eae365b031bc3c770"
       },
       {
-        "path": "openhcs/core/dataset_sources/source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Declares the DatasetSource and RemoteServiceSource contract used by OMERO and other dataset sources.",
-        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
-        "path": "openhcs/core/dataset_sources/interfaces.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
         "role": "Declares the FilenameParser and MetadataHandler contracts implemented by OMERO source handlers.",
-        "sha256": "24ad633bcc5b9b52491164e0e691395d2e67da66dc2a9bad3155190360bb096e"
+        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       },
       {
         "path": "openhcs/microscopes/omero.py",
         "role": "Projects PolyStore's concrete and symbolic OMERO filename boundaries into OpenHCS components.",
-        "sha256": "ebcb611501dbd5e2faac21834e624e41b4580f0dffdbb48f223aa56bee4a4944"
+        "sha256": "27d1eadeec4e76a8d7baedcea9b105cecc41ba0aa10c8dfb864675825735171f"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -1776,12 +1741,12 @@
       {
         "path": "openhcs/runtime/runtime_util/omero_instance_manager.py",
         "role": "Owns OpenHCS instance lifecycle, packaged-only table-component recovery, exact Compose invocation, and complete readiness acceptance.",
-        "sha256": "9079d9146002dc99b49baf3a34097fa12abb1b7b1f87e5c9d860fe44649c1ff6"
+        "sha256": "c82c88a1cb6ce579b6fa4ba6dc71fe1d48510877806f175d2ffc1d17e0f31de6"
       },
       {
         "path": "pyproject.toml",
         "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "scripts/validate_wheel_deployment.py",
@@ -1791,12 +1756,12 @@
       {
         "path": "tests/integration/test_main.py",
         "role": "Exercises live OMERO instance and integration behaviour through the packaged OpenHCS boundary.",
-        "sha256": "ccd704ed0d98f5892aff115e9a3cd499b06b5bf151f37e716583cf43e5be6423"
+        "sha256": "57866ed23721c823c407726266481347b809deb169888e7fc94ad9315fd9309e"
       },
       {
         "path": "openhcs/agent/ui_bridge_identities.py",
         "role": "Declares the complete stable desktop-window family used to verify that the current UI exposes no OMERO management or credential surface.",
-        "sha256": "58e355537be33bd3640ef57353053406623015f6edbdf434dc71d033b2a1504c"
+        "sha256": "eee54cf03482c966f158dcafe0de26bd12158189161563bf943591ffed8d8122"
       }
     ],
     "findings": [],
@@ -1807,7 +1772,7 @@
   },
   {
     "path": "docs/source/guides/pipeline_compilation_workflow.rst",
-    "source_sha256": "051f6d70831eb9939375063651d825604695186de950275b512f5bd8c64a6293",
+    "source_sha256": "e1a270fe826ae8b818695816aa13d911f1e149b1b0d9876b2481324138b179ef",
     "audience": [
       "pipeline integrators",
       "compiler contributors"
@@ -1816,29 +1781,24 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/pipeline/compilation_session.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Owns compilation-scoped state and resolves declarations into frozen plans without leaking runtime values.",
-        "sha256": "827950ef0ba65cf35267d10b62f43d8c62733c728c25c0df7a74014f33bc88ed"
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
-        "path": "openhcs/core/execution/compiled_step_plan.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
         "role": "Declares typed per-step memory, conversion, framework-device assignment, and runtime decisions.",
-        "sha256": "7cdc67a1bb6f6b8c349109bbea79e18a46f59123428192f8f149835078500fb9"
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       },
       {
-        "path": "openhcs/core/execution/compiled_execution.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
-      },
-      {
-        "path": "openhcs/core/pipeline/framework_device_assignment.py",
-        "role": "Owns declaration-derived framework device assignment during compilation.",
-        "sha256": "1aaa0276a7cd8a843835cde9754a54b4442eeff34b368aecc95d791110b3e283"
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       }
     ],
     "findings": [],
@@ -1849,7 +1809,7 @@
   },
   {
     "path": "docs/source/guides/testing_guide.rst",
-    "source_sha256": "6e515c0c5c911a96e4ea3e3c7b7ba1e310c1aaea7df760dc63cf1f9782b20346",
+    "source_sha256": "7aa6bc8e58397ca03aa00e18238d4e0f2ecbefef11b6daa8191716b02b860437",
     "audience": [
       "contributors",
       "integration-test operators"
@@ -1870,22 +1830,22 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
+        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
         "role": "Defines the pull-request unit-subset and smoke workflows that run on pull requests with event-and-ref concurrency.",
-        "sha256": "d4c5859eb918a4e11a737f1e3e2bc1ce96555eb8b8a16f2556ca77b1038ed2fe"
+        "sha256": "87e82f6947dabc03b9ad900faf5cdb2979ee3f7a20963609679cdb8257e9c45a"
       },
       {
         "path": ".github/workflows/refactor-guardrails.yml",
         "role": "Defines the structural-ratchet and refactor guardrail checks that run on pull requests.",
-        "sha256": "4200f15d5d07fa8c8d4cc7e2ec7137320f05aab1c415266071b6cf5e51eb35fe"
+        "sha256": "116067a603807d89b122b92611e794e56f76b26d19657f8a2244928328dfac47"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
         "role": "Resolves the cumulative changed-Python boundary from the latest successful code-quality job on an ancestor workflow run.",
-        "sha256": "be32836149414a8edf9ea73e1316907847376c86156b758b786b21fbd96a3283"
+        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -1910,7 +1870,7 @@
       {
         "path": ".github/workflows/website-pages.yml",
         "role": "Validates gallery generation against metadata-resolved source candidates before deploying the checked-in dependency-free website projection.",
-        "sha256": "344d5958f07ff7937c513fd3764705bf2e7fe39f1c31371ba9571db3d82b977c"
+        "sha256": "0dd3237c017dcc9c98eddf161bb3f1cde0ae63814c06cc275ac52fed0d477ccf"
       },
       {
         "path": "tests/invariants/test_ci_action_pinning.py",
@@ -1935,27 +1895,27 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Runs installed GUI readiness and screenshot evidence, launch, MCP/runtime, viewer, and packaged restart-worker acceptance outside the source checkout while deriving the outer GUI process ceiling from the probe's timing authority.",
-        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
+        "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "60d0cbdf215771da9f725e4b78b87f8eb5d3128e2c8681fc1aa448ed58cac365"
+        "sha256": "6e7437d7ebcabb1954ba6c3cf2a47bb7fb5fc42c02826b879e557954f522ffbb"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
         "role": "Declares UI configuration, including logging, theming, viewer, and execution-server settings.",
-        "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       },
       {
-        "path": "openhcs/core/util/xdg_paths.py",
+        "path": "external/arraypipe/src/arraypipe/util/xdg_paths.py",
         "role": "Resolves OpenHCS data, cache, state, and log locations from the platform and XDG environment.",
-        "sha256": "7c6fa2b81511549967042f715dbfaed6ef39640584d3b18c9d591528012d8399"
+        "sha256": "355b902f1531ec32d7d4e6fa9a98ee6468f78cb7068e49cc6831573e44cc6f04"
       },
       {
         "path": "tests/integration/conftest.py",
         "role": "Composes the integration parameter axes and parametrises collected integration cases.",
-        "sha256": "a9c9dd0b425c30a6f3caf25560e6b376283552aaffd66aaf69866977b5b5d90d"
+        "sha256": "555c0f63432ee6cdf5fa36e3d6de20242f191be1de508d9c40e6ff55b03d7f7b"
       },
       {
         "path": ".vscode/settings.json",
@@ -1965,7 +1925,7 @@
       {
         "path": "openhcs/runtime/runtime_util/omero_instance_manager.py",
         "role": "Owns complete stack readiness and packaged-only table recovery used by explicitly selected OMERO tests.",
-        "sha256": "9079d9146002dc99b49baf3a34097fa12abb1b7b1f87e5c9d860fe44649c1ff6"
+        "sha256": "c82c88a1cb6ce579b6fa4ba6dc71fe1d48510877806f175d2ffc1d17e0f31de6"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_tables.py",
@@ -1985,7 +1945,7 @@
   },
   {
     "path": "docs/source/guides/viewer_management.rst",
-    "source_sha256": "9677f711607aaf8b3667ed02f29bf23103b33cc2518c5fb7d14b7feae3b85a14",
+    "source_sha256": "906b01e24032b4f26aab33ca2c588ea3e8b07f0715d9a64232f4e1badfb7c211",
     "audience": [
       "viewer integrators",
       "pipeline authors"
@@ -1996,7 +1956,7 @@
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
         "role": "Implements Napari stream reception, layer updates, ROI navigation, and endpoint lifecycle.",
-        "sha256": "d04d4d40a875b99041da448c99e64ba35d10a9498fc897310355395991d216aa"
+        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
       },
       {
         "path": "openhcs/napari_roi_manager/__init__.py",
@@ -2004,34 +1964,29 @@
         "sha256": "641d6663c3054fa56dc9472f879b6ee2b57efe661060f9d278fe504c853084dd"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
-        "role": "Declares OpenHCS viewer messages, launch policy, settlement records, and server contract over ZMQRuntime.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
-      },
-      {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer wire messages and base protocol records.",
+        "role": "Declares OpenHCS viewer messages, launch policy, settlement records, and server contract over ZMQRuntime.",
         "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_controls.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",
         "role": "Declares caller payload controls, response-wide shape projection policy, and one atomic layer-isolation request.",
-        "sha256": "749204a89aaa6d912abd9765b8560e4e0fceb3c764dbc63256bf7b0096a312be"
+        "sha256": "03f350a46cbdf629cc9aae54866d42f4ed91b561dd818250a43dbaf60017eb2e"
       },
       {
-        "path": "openhcs/agent/services/viewer_window_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/viewer_window_service.py",
         "role": "Projects bounded ROI metadata and one bulk isolation response into viewer-agent results.",
-        "sha256": "769e6c5acc55c9005485d3cc8729445e958bd7f5b823c275ac378a8489d24790"
+        "sha256": "0fc3b12135daf125fad6934ec303f9bdfd0392b58589a8aefe96f309f2b76d64"
       },
       {
         "path": "openhcs/napari.yaml",
         "role": "Declares the Napari plugin contribution and dock-widget entry point installed with OpenHCS.",
-        "sha256": "8214da51382bc405b45931b147681d8a028ac7ec826c966c722f8947688cad88"
+        "sha256": "acb427c0edbc85cbc55a9fde434ae77a56738146cc14e268abec4dda5a81461b"
       },
       {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
         "role": "Owns semantic display-axis alignment for images, points, shapes, translations, and exact-slice navigation.",
-        "sha256": "0994473086ab54dc1b76749ac990ebe8af4ea082589f986c13585f592b028c8a"
+        "sha256": "0fa63371f796fa5e89d4771700dffac961238ff78d2e9d55fb5ab22d2cde31b3"
       }
     ],
     "findings": [],
@@ -2052,29 +2007,29 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
-        "path": "openhcs/mcp/bootstrap.py",
+        "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "86c1623a13717e90f946bc613709ae594a0931d12f01bbcac1d140755abda583"
+        "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the landing-page workspace scenario, representative image, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       }
     ],
     "findings": [],
@@ -2095,12 +2050,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": "openhcs/cli.py",
         "role": "Declares the installed OpenHCS command entry points and their launch routing.",
-        "sha256": "aff108b484aa8def0e76351b4a801bc19bdeac5e991879b26e98e5bab9933eff"
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
       },
       {
         "path": "packaging/installers/windows/Install-OpenHCS.ps1",
@@ -2123,7 +2078,7 @@
   },
   {
     "path": "docs/source/reference/configuration.rst",
-    "source_sha256": "526b0bd4f86e96cb888a54f9231abe57d9d6eea06e551e925d9ef6eea18bc678",
+    "source_sha256": "25dd69bdda2903b1cf1270e3bffd5538a4b62816b1835ec7a0cfcb3cc94a1442",
     "audience": [
       "desktop users",
       "pipeline authors",
@@ -2133,29 +2088,24 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
         "role": "Declares UI configuration, including logging, theming, viewer, and execution-server settings.",
-        "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/agent/services/config_reference_service.py",
-        "role": "Builds configuration reference records from live dataclass fields, types, defaults, and help metadata.",
-        "sha256": "abb1d22b94104aa93971abc31f850ebf7953dccfeba731d6bad45bb5b42cafb4"
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       },
       {
         "path": "docs/source/_ext/openhcs_config_reference.py",
         "role": "Generates the Sphinx configuration reference from the live dataclass declarations instead of a copied field table.",
-        "sha256": "480a649a50dfad7a2d597a0e82afc8b221d97b6618383e9acdd1511198edca42"
+        "sha256": "a04b5fd071094708b6d64239fb2a5e7ca65a31080d07136d2becd0c8e2469ed2"
       },
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
         "role": "Owns preview detail, collection bounds, and wrapping declarations.",
-        "sha256": "646ac2b01afef36389ba078a304f401e20c04eeae9f5732e55676921fff693a1"
+        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
       }
     ],
     "findings": [],
@@ -2166,7 +2116,7 @@
   },
   {
     "path": "docs/source/reference/dimensionality_and_measurements.rst",
-    "source_sha256": "09dacb00418dcdb283d7649de08bb6812f327681b3dd975d23c4c456aeb9c3b4",
+    "source_sha256": "ec50429d591e16fd4794e48de300ebaa9c5785aedb3c60ff73490b52ba5a8d91",
     "audience": [
       "imaging scientists",
       "pipeline authors",
@@ -2176,49 +2126,49 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/payload/aligned_image_payload.py",
+        "path": "external/arraypipe/src/arraypipe/payload/aligned_image_payload.py",
         "role": "Declares the runtime image payload execution modes used to preserve complete stacks.",
-        "sha256": "e991def6196c9b98ff8a0e8dc45790072e78e4a14affc87a725d1eb147732641"
+        "sha256": "de4e5beae1c0434d46c70de4020a62aa613279158f6410596657b410e81f1b42"
       },
       {
-        "path": "openhcs/core/object_labels/runtime_object_label_domains.py",
+        "path": "external/arraypipe/src/arraypipe/object_labels/runtime_object_label_domains.py",
         "role": "Declares payload-scoped and plane-scoped object identity domains.",
-        "sha256": "d41398000320e4b5982e348a3226c85adf7d0c4fc6876069ffcfab9a5ff38538"
+        "sha256": "131dea306731dd241b7fdc7bba54f56a451b651973734b55c6ad13d2459c6bdb"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/watershed.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/watershed.py",
         "role": "Declares the full-stack payload route for CellProfiler-compatible Watershed.",
-        "sha256": "0d91d192d6a9aab1a989bb416c400f96608a93b0b05c7fbbff994d25ca2f636f"
+        "sha256": "a92691882218533215219ea715489f1c378d65fe7ee12d766d63abf4cca087ac"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/primary_objects.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/primary_objects.py",
         "role": "Declares the current plane-local IdentifyPrimaryObjects route.",
-        "sha256": "219738fcdaed8e22a9e912db623135d399a1d96cca34a04e22df96439a42ee5a"
+        "sha256": "fac4a9ef446ff7439b6153a4956d8b209155053308c69a939307173911c7d66f"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/secondary.py",
+        "path": "openhcs/processing/backends/cellprofiler/segmentation/secondary.py",
         "role": "Declares the current plane-local IdentifySecondaryObjects and IdentifyTertiaryObjects routes.",
-        "sha256": "cc359b1fb8afef36fb7e39480c33dc61a865c8f5f2133392bb653763b5bea69f"
+        "sha256": "1f566050f3d2a17a502b736cb90c54630e77588415a0794594d7b5ea9ad533bd"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/intensity_family/intensity.py",
         "role": "Declares volumetric object-intensity execution and its Z measurement features.",
-        "sha256": "f7176493e485f7b30d0e05ccc1df142f8bd3b1f6f05c2004e8b1ea8234b15359"
+        "sha256": "e650b164a43603fb882ef48ab958af8e03925e2812e5aa78783e44ef712dcaf6"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/shape.py",
+        "path": "openhcs/processing/backends/cellprofiler/measurements/shape.py",
         "role": "Declares full-stack object-shape input and the exact 3D feature schema.",
-        "sha256": "33c83c0c9c7ac3171ce63e4859fad8a399101f4492f649169ebe4ead6dd1c906"
+        "sha256": "924a74566b35305170b32e9d061c91859aa15bd1add856379c15f2df4015146c"
       },
       {
-        "path": "openhcs/processing/backends/cellprofiler/area_occupied.py",
+        "path": "openhcs/processing/backends/cellprofiler/measurements/area_occupied.py",
         "role": "Declares 3D occupied-volume measurements and physical voxel-spacing input.",
-        "sha256": "88de196659ed899dcb0aa29e6784e0b70bd5fbe8e68e7fc04d3548451621ae7d"
+        "sha256": "8915fc6e7f1747a2b32f3453b8c4469492e43b35079731fdaa96212eedd4c607"
       },
       {
         "path": "benchmark/manifests/official30_portable_axis1.json",
@@ -2236,7 +2186,7 @@
   },
   {
     "path": "docs/source/reference/experimental_config_syntax.rst",
-    "source_sha256": "b40850f9bdef7085e23271bead36af7ba1488a8f3c8afa0374990c09aaf1f225",
+    "source_sha256": "bcc00e3311c6613be70f704639d54cbc9b62c58c7c9df60904bdfc2e725137b5",
     "audience": [
       "experimental-analysis operators",
       "analysis integrators"
@@ -2245,29 +2195,19 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/processing/backends/experimental_analysis/layout_rows.py",
+        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
         "role": "Declares workbook row roles and parses controls, exclusions, doses, well groups, and replicate identities.",
-        "sha256": "9e1bd76a105c7673a1e0afb223eae262087563b5673ac05e540a40ff339ee5fe"
-      },
-      {
-        "path": "openhcs/processing/backends/experimental_analysis/analysis.py",
-        "role": "Parses experimental workbooks, assigns plate metadata, and prepares inputs for the analysis engine.",
-        "sha256": "fc508a06059d8c2c45472354430b007e12cc9179ee0b03b17e46792a0f30c7a2"
-      },
-      {
-        "path": "openhcs/processing/backends/experimental_analysis/result_formats.py",
-        "role": "Owns the CX5 workbook and MetaXpress CSV result contracts selected by the workbook scope.",
-        "sha256": "476288f02fca6502ebb77a8e9b6e3c6b541ecbfbb2a32e10e610026eb1b9cba4"
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
         "role": "Declares ExperimentalAnalysisConfig and NormalizationMethod used by the standalone experimental-analysis engine.",
-        "sha256": "04e48242b530c1f67e6c5a092ea7c742e8558df79d70a3680993629deb3acc3b"
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
-        "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
+        "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
       }
     ],
     "findings": [
@@ -2288,24 +2228,24 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/processing/backends/experimental_analysis/analysis.py",
+        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
         "role": "Parses experimental workbooks, assigns plate metadata, and prepares inputs for the analysis engine.",
-        "sha256": "fc508a06059d8c2c45472354430b007e12cc9179ee0b03b17e46792a0f30c7a2"
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
+        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
-        "path": "openhcs/core/artifacts/kinds.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares the nominal artefact types exchanged by compiled steps and runtime consumers.",
-        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       }
     ],
     "findings": [],
@@ -2327,22 +2267,22 @@
       {
         "path": "openhcs/agent/ui_bridge_identities.py",
         "role": "Declares the complete registered family of stable public UI window identities and their presentation titles.",
-        "sha256": "58e355537be33bd3640ef57353053406623015f6edbdf434dc71d033b2a1504c"
+        "sha256": "eee54cf03482c966f158dcafe0de26bd12158189161563bf943591ffed8d8122"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window and its stable docked surfaces from the registered identities.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/pyqt_gui/services/main_window_workflows.py",
+        "path": "external/arraypipe/src/arraypipe/qt/services/main_window_workflows.py",
         "role": "Projects registered window identities into WindowManager specifications for stable task windows.",
-        "sha256": "0b90d1f6c0ac924d9723fd6a4a92e6c95b15706f2720f157f13cd966e133befc"
+        "sha256": "09edca9e69bd5fe2f8ffdbddd2727bc03d6b68d709596d37cb56eb2a5440c565"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Projects every registered stable-window identity into its documentation scenario, capture target, filename, and accessibility text.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
         "path": "docs/source/_ext/openhcs_gallery.py",
@@ -2358,7 +2298,7 @@
   },
   {
     "path": "docs/source/user_guide/analysis_consolidation.rst",
-    "source_sha256": "6d6dd8f000eb7dd9c5783f37054a6523ea90685b81cf367ff5f7e82764e29f7d",
+    "source_sha256": "ead4ea634d3918c1e7b6730e3eabf472c3f5f7fbe4af19e34c91dce9283addb4",
     "audience": [
       "desktop operators with materialised analysis results"
     ],
@@ -2368,32 +2308,27 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, Tools > Analysis Consolidation menu actions, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
         "role": "Declares AnalysisConsolidationConfig, PlateMetadataConfig, and ExperimentalAnalysisConfig defaults and field help metadata.",
-        "sha256": "04e48242b530c1f67e6c5a092ea7c742e8558df79d70a3680993629deb3acc3b"
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Attaches active domain GlobalConfigSection declarations such as AnalysisConsolidationConfig to GlobalPipelineConfig and PipelineConfig.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/processing/backends/experimental_analysis/analysis.py",
+        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
         "role": "Parses experimental workbooks, assigns plate metadata, normalizes replicates, and exports compiled workbooks and heatmaps.",
-        "sha256": "fc508a06059d8c2c45472354430b007e12cc9179ee0b03b17e46792a0f30c7a2"
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Projects the five configured filenames and writes normalized, raw, and heatmap outputs.",
-        "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
-      },
-      {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Owns automatic per-directory post-execute consolidation and the merged summary beneath the compiled output plate root.",
-        "sha256": "b26bf691a8f4f87c4317e32635c128449fbf226aef1291f11686a24846659ef2"
+        "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
       }
     ],
     "findings": [
@@ -2406,7 +2341,7 @@
   },
   {
     "path": "docs/source/user_guide/code_ui_editing.rst",
-    "source_sha256": "4a458b3735f496db4d69894d831ae3ab66db266fb56f0ec44681d5ed0cbd4069",
+    "source_sha256": "f03399171fcf7cfc4862912cca9cee5a1fbf3a80de786d1f7f2582c045ee14b0",
     "audience": [
       "desktop pipeline authors",
       "MCP-assisted editors"
@@ -2415,44 +2350,39 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/config/config_document.py",
+        "path": "external/arraypipe/src/arraypipe/config/config_document.py",
         "role": "Declares ConfigDocument and ConfigDocumentCodec for typed configuration source rendering and parsing.",
-        "sha256": "be86cd0847151d0ca392b9754aec318ea9f6eaadcfb7c86555cda4765c6bd6ab"
+        "sha256": "c69c170cacbd1a51a2449bd726b71975f696c6ca65892833e7f9f2242e9f9678"
       },
       {
-        "path": "openhcs/pyqt_gui/windows/config_window.py",
+        "path": "external/arraypipe/src/arraypipe/qt/windows/config_window.py",
         "role": "Binds OpenHCSConfigWindow to ConfigDocumentCodec and registered window scopes.",
-        "sha256": "4be9dcee2b9328e66e88762f54e8018b28e0e60cf0460893f2129a10915131d1"
+        "sha256": "75d2c914f4e5ab935cdbd6a34687c691761f5c45eddfba486cfaa75a360c4a91"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/windows/config_window.py",
         "role": "Owns ConfigEditSession and ConfigCodeDocumentDriver for typed configuration source projection and application.",
-        "sha256": "cad58c990373aec1ad796e9b54301bb59ecb6d2c75f5570485ec0880f61c164d"
+        "sha256": "1fad8150e153f9923ee32b5d1c303020e414d30c59f1b2060eb8ba5b15bc55e4"
       },
       {
         "path": "external/formbridge/src/formbridge/services/window_code_document.py",
         "role": "Owns generic window-document writability and declaration-normalised source comparison.",
-        "sha256": "1e9c297c4f402d09069acc9a48dce2b3e482c255c21a60b6d6ffbf988235a20c"
+        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/object_state.py",
         "role": "Projects driver capabilities, enforces writability and revision guards, and applies code documents to live ObjectState.",
-        "sha256": "96592068e4fd5e85d533a0304f989c01a4d1f07c933fbbf47b01ee547d68068e"
+        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
       },
       {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/object_state_documents.py",
-        "role": "Serves WindowManager-backed ObjectState scope and window code-document providers from the running Qt UI.",
-        "sha256": "8e341ddcd0804fbf32c8b04dc82132ede7b1d9c1b58c5727a2e7a66b7c159935"
-      },
-      {
-        "path": "openhcs/agent/services/ui_bridge_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/ui_bridge_service.py",
         "role": "Owns OpenHCS UI-bridge operations and client environment for declaration inspection and mutation.",
-        "sha256": "8eaea9d072801a4f6c72fec79480face8acd2086a2ddb995eb169ba0aa185b3f"
+        "sha256": "b7b93222470398ba15fa04a5dc1de183b680b36259d3898dfc78c27ecd23f664"
       },
       {
         "path": "external/pycodify/src/pycodify/__init__.py",
@@ -2460,44 +2390,44 @@
         "sha256": "140aa3fe0a87029138f159c97818d7020f377387c2dbdadc47e0bae4c0b72844"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/shared/services/plate_manager_workflows.py",
+        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
         "role": "Owns PlateManagerCodeWorkflow for selected and all-datasets code-document validation and application.",
-        "sha256": "0144ce73d82c7be5ce9b11675c2c75671fa650856530d389075d455c66cd7251"
+        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
       },
       {
-        "path": "openhcs/authoring/session/dataset_document.py",
+        "path": "external/arraypipe/src/arraypipe/session/dataset_document.py",
         "role": "Owns selected-scope and all-datasets document synchronization and global-draft commit semantics.",
-        "sha256": "5f573d529c443b7cebeb6553ebf9892b8dc0aca58636cc34295c49f83ba44445"
+        "sha256": "17b652e1354addb0928c7ac7c5a78e476ddd5b45925717c63931c37ee6f5a132"
       },
       {
-        "path": "openhcs/authoring/session/pipelines.py",
+        "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
         "role": "Owns PipelineObjectStateBinding for reconciled pipeline identity graphs, stable occurrence identities, and baseline commits.",
-        "sha256": "a255d43eb7a6030f7b9a3b4ffe6a05fceae0b8670e7a9939c7a3788034091e80"
+        "sha256": "c1361a2c84ef34640cdf4cd105c91b677756a9bc895507455e4513c0bfb6fb89"
       },
       {
-        "path": "openhcs/core/steps/function_step.py",
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
         "role": "Owns complete FunctionStep declaration equality through canonical callable-pattern projection.",
-        "sha256": "f3414302444f7795d12e4be7b83160411c42b3d9f93540f94cf99d3c12735292"
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/shared/services/pipeline_editor_workflows.py",
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
         "role": "Applies a complete Pipeline Editor document and commits the reconciled live state graph.",
-        "sha256": "3d0920f33f4a09937ee0871ddb8964c5364eec5ea1cb30e260e67590e5a43bb1"
+        "sha256": "b65dce33a1e0d7ec72581df8691105c60479896c348e7c25b2153ec098feeead"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the lazy-inheritance scenario, representative poster, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/step_parameter_editor.py",
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/step_parameter_editor.py",
         "role": "Applies edited function patterns through generic reconciliation before rebuilding parameter panes.",
-        "sha256": "295cb95cb6a58c28d09877869c0ef4e9fe514c09b6b0e8d1585357a7075d1fa0"
+        "sha256": "7593f6ca88475f792be63350bcc064acd95c7597db94c14682430af0cce785f3"
       },
       {
-        "path": "openhcs/serialization/pycodify_formatters.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/pycodify_formatters.py",
         "role": "Supplies OpenHCS semantic equality and clean/full choices to shared parameter projection.",
-        "sha256": "28bd2e9c561fd8ac01b74a5ccc6baedf5719a091bc987ae77ceb82bbb7442302"
+        "sha256": "a867f55b9e28727889337d13aaeb1ccb2404d911755702a3745210afb6e5f69a"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2507,12 +2437,12 @@
       {
         "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
         "role": "Projects child parameter states into function-pattern code documents, retaining a child only while its function authority and editable surface match.",
-        "sha256": "80fa7d2aa2bb04b6a22765f269e76fc36c308424b6305170c486bc23ff03868a"
+        "sha256": "d15c765bf29aec04c446f5e695d7c65e7ae6097b431b9d0c28de9cabadad533b"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
         "role": "Owns locale-aware compact numeric text without reducing configured precision.",
-        "sha256": "0cdaaa538de60abd45fb051ccf538a82b62ab0283337ac59cb587dec66f8d5a4"
+        "sha256": "396c9ff250018301a3912580265171b1ff6325e560fa58a10fd82d0f1046bf91"
       },
       {
         "path": "external/pyqt-reactive/tests/test_numeric_roundtrip.py",
@@ -2528,7 +2458,7 @@
   },
   {
     "path": "docs/source/user_guide/cpu_only_mode.rst",
-    "source_sha256": "f85c3dfdde3dee4e3a2e16ddafd2995d8a18d422477c6800caaa4f94ed5dcfff",
+    "source_sha256": "34f2b306712e2bd030fc30de141aa1d77336f4ea4502952e93d6f3765c2da5a1",
     "audience": [
       "operators without a supported GPU runtime"
     ],
@@ -2538,22 +2468,22 @@
       {
         "path": "openhcs/utils/environment.py",
         "role": "Detects runtime environment and optional backend availability, including CPU-only operation (OPENHCS_CPU_ONLY).",
-        "sha256": "3586a0499c9b182318ac50c4ff120ffe40ad79a57d052bd33a87213c11fb9236"
+        "sha256": "0b8fb12db8f800d60529647a04c99b1d9ee82b12cc5fab2b865fc318079ab8c5"
       },
       {
         "path": "openhcs/pyqt_gui/launch.py",
         "role": "Declares the desktop --no-gpu CLI flag and enables CPU-only mode before GUI or optional runtime imports.",
-        "sha256": "a5a4acaca87e4a88352c979a01a22dd979d38efc143c7d362d5201b99634bec8"
+        "sha256": "eb2d9a58ca05fcef1c030e04f7ba50e0ee7e93770ee88eae8ec2c8d6b958cb76"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/registry_service.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
       },
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       }
     ],
     "findings": [],
@@ -2564,7 +2494,7 @@
   },
   {
     "path": "docs/source/user_guide/custom_function_management.rst",
-    "source_sha256": "d37da06681cc96097c5cd101ca100e421b7d75dbc086beb2830f90cd82628688",
+    "source_sha256": "41e544ad6432aa2b7be1d6092d93d41bf6fde3b7cacac852e2889d43903c5125",
     "audience": [
       "desktop callable authors"
     ],
@@ -2572,49 +2502,44 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/processing/custom_functions/manager.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
         "role": "Owns persisted custom-function source and coordinates validated lifecycle transactions with the runtime projection owner.",
-        "sha256": "64921378513c26854b16fa8223e4ebb33efda8ccf343b1d9a08e5775c9cdaae4"
+        "sha256": "e21a2e1e8e68ba52f9aafe33944b1ba2110ba3dbf6818d65556632e2c1fb095b"
       },
       {
-        "path": "openhcs/processing/custom_functions/events.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/events.py",
         "role": "Publishes process-local custom-function changes through weak identity-preserving subscriptions without importing a GUI runtime.",
         "sha256": "8c70a42ba0bc5de55cdb96d72391b237d3395c29c0aa658648cf7f95b5b3760c"
       },
       {
-        "path": "openhcs/processing/custom_functions/signals.py",
+        "path": "external/arraypipe/src/arraypipe/qt/custom_functions/signals.py",
         "role": "Adapts the headless domain event into Qt signal delivery for desktop consumers.",
-        "sha256": "8bf4991ea0f8ee32660a786c50256d125a4ec800f19969d335bd366eba223941"
+        "sha256": "604dcd6bfe34da0d5183f4539c79cb651ebafa638073629e95f612c6ba0175cd"
       },
       {
-        "path": "openhcs/pyqt_gui/dialogs/custom_function_manager_dialog.py",
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/custom_function_manager_dialog.py",
         "role": "Implements the desktop controls for inspecting, creating, editing, and removing custom functions.",
-        "sha256": "ce5d730595b6a7abbc924952d6f901a3df5de9d93a873668f0651c135af5b83b"
+        "sha256": "a84a0fc70e6846752738cca62e09f406527257e38b33b9131c7b19b81efa033b"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
         "role": "Owns endpoint registration, asynchronous invalidation, and refresh of the shared catalogue projection.",
-        "sha256": "76275c76e9cb164a6249c7cbb41e86c9db82778e3e426888f29a24f01dca6670"
+        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
       },
       {
-        "path": "openhcs/pyqt_gui/dialogs/function_selector_dialog.py",
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
         "role": "Projects catalogue loading and failure state without blocking the Qt thread.",
-        "sha256": "3d96b0f1a95776b5484a4ae94a186ca5f941831b779d2ee91817b4b916504919"
-      },
-      {
-        "path": "openhcs/processing/custom_functions/runtime_registry.py",
-        "role": "Atomically publishes process-local custom callable metadata and public module exports from validated source declarations.",
-        "sha256": "ccdb8cb0f28196ba8826efb91c1e044142611ca093e48115c5b2ea64f6f066fb"
+        "sha256": "a2cbf22e6ad778c121dc149c86680c9f88a890d2653c79ce33898377fe6ea27b"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled Custom Function Manager capture declaration, accessibility text, capture target, and generated visual projection.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/core/future_completion.py",
@@ -2627,14 +2552,14 @@
         "sha256": "73c5678e5006a328e40dc5e8873eb6b657b554491a567fd1afe0176b1ed34f63"
       },
       {
-        "path": "openhcs/mcp/context.py",
+        "path": "external/arraypipe/src/arraypipe/agent/context.py",
         "role": "Projects the local MCP catalogue endpoint from the canonical UI configuration.",
-        "sha256": "2d554146e52d16c5cdc1fffb620787c6898a4e6c9752d8e80eabe0b433245aee"
+        "sha256": "1b9563e5be3979ba4c793d0b3bcae25ed5ff8f2c182feff730362610a14dbdc9"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
         "role": "Owns the explicit canonical UI configuration file selector.",
-        "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       }
     ],
     "findings": [
@@ -2647,7 +2572,7 @@
   },
   {
     "path": "docs/source/user_guide/custom_functions.rst",
-    "source_sha256": "fb8770f61bec7882bac012154755bffb613fd96fe575d89ca1ccc0824eac2307",
+    "source_sha256": "5834ec89ed5615bd4522dbc6488ad2be1e7ee69ee11d9318cac3c816503de4c1",
     "audience": [
       "Python-capable pipeline authors"
     ],
@@ -2655,34 +2580,24 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/core/memory/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "6ab2b70a878391cd044ddc2417f7715a571de984d19a3229c97e1ffcd4ba6427"
-      },
-      {
-        "path": "openhcs/core/callable/processing_contracts.py",
-        "role": "Declares Pure2DContract, Pure3DContract, VolumetricToSliceContract, and FlexibleContract processing contracts.",
-        "sha256": "51fd110fecac7ebd30133d3ef9f1e05aff98f4f916eb0b39d699f440de5fdcaf"
-      },
-      {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
-        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
-      },
-      {
-        "path": "openhcs/processing/custom_functions/manager.py",
-        "role": "Owns persisted custom-function source and coordinates validated lifecycle transactions with the runtime projection owner.",
-        "sha256": "64921378513c26854b16fa8223e4ebb33efda8ccf343b1d9a08e5775c9cdaae4"
-      },
-      {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Declares the input, output, and execution framework metadata written by supported memory decorators.",
+        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
-        "path": "openhcs/processing/custom_functions/runtime_registry.py",
-        "role": "Projects a validated custom declaration into the process-local callable catalogue.",
-        "sha256": "ccdb8cb0f28196ba8826efb91c1e044142611ca093e48115c5b2ea64f6f066fb"
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "role": "Declares Pure2DContract, Pure3DContract, VolumetricToSliceContract, and FlexibleContract processing contracts.",
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
+        "role": "Defines canonical callable metadata and derives the unified catalogue from registry declarations.",
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
+        "role": "Owns persisted custom-function source and coordinates validated lifecycle transactions with the runtime projection owner.",
+        "sha256": "e21a2e1e8e68ba52f9aafe33944b1ba2110ba3dbf6818d65556632e2c1fb095b"
       }
     ],
     "findings": [
@@ -2695,7 +2610,7 @@
   },
   {
     "path": "docs/source/user_guide/dtype_conversion.rst",
-    "source_sha256": "dc1f07e7cb89fcf48a4184fbb5409ff681c3ea634ea0ac0f6a20b1470536faaa",
+    "source_sha256": "cb761d1f3a7e84d65c0dfafb2380e894a83117471fd7bdded34a2a17b9785e0c",
     "audience": [
       "pipeline authors"
     ],
@@ -2703,18 +2618,13 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares DtypeConfig, LazyDtypeConfig, LazyStepMaterializationConfig, nested scopes, defaults, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
-      },
-      {
-        "path": "openhcs/core/memory/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "6ab2b70a878391cd044ddc2417f7715a571de984d19a3229c97e1ffcd4ba6427"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Declares decorators that write independent input, output, and execution memory roles plus dtype policy.",
+        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
@@ -2725,17 +2635,17 @@
       {
         "path": "openhcs/processing/backends/processors/numpy_processor.py",
         "role": "Declares the decorated projection function used in the 8-bit materialisation example.",
-        "sha256": "7ec11d6d20da7201c57d74765782fd68a0d6a462196070dbb4ed6d966d41e906"
+        "sha256": "4bbb57026c73541e0ede1f05f71b5a33f6d2088d1bde7e2fd166361dfb117ffa"
       },
       {
         "path": "external/PolyStore/src/polystore/disk.py",
         "role": "Writes materialised TIFF pixels at the dtype supplied by the processing result.",
-        "sha256": "48103f3bfc7344a015d9e27c1379cff32989b6da28c713944dd76e0184b2acf8"
+        "sha256": "584ad99f6251261e51135295d06f8348ea222fc2c4c0eeccf68d61342dd1d696"
       },
       {
-        "path": "openhcs/core/steps/abstract.py",
+        "path": "external/arraypipe/src/arraypipe/steps/abstract.py",
         "role": "Declares the step-level lazy dtype configuration override used by the task example.",
-        "sha256": "274be8f75a0920d72493a58251a898a4a43ae966df0740bf0712db48bd7fec1d"
+        "sha256": "406b54e16fcf541645b4a923589821a0cae6e6a750dc6ef9b62e492ca9904655"
       }
     ],
     "findings": [],
@@ -2756,22 +2666,22 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/processing/backends/experimental_analysis/analysis.py",
+        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
         "role": "Parses experimental workbooks, assigns plate metadata, normalizes replicates, and writes heatmap outputs.",
-        "sha256": "fc508a06059d8c2c45472354430b007e12cc9179ee0b03b17e46792a0f30c7a2"
+        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
         "path": "openhcs/domains/microscopy/config.py",
         "role": "Declares ExperimentalAnalysisConfig default directory filenames, sheet names, and NormalizationMethod options.",
-        "sha256": "04e48242b530c1f67e6c5a092ea7c742e8558df79d70a3680993629deb3acc3b"
+        "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
-        "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
+        "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
       }
     ],
     "findings": [],
@@ -2792,17 +2702,17 @@
       {
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main PySide6 desktop window, menus, task windows, and registered UI services.",
-        "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       }
     ],
     "findings": [
@@ -2815,7 +2725,7 @@
   },
   {
     "path": "docs/source/user_guide/log_viewer.rst",
-    "source_sha256": "fc2c9f40387305d8b2eed47c066d578b99a930a682e7c585319615d539bdfd32",
+    "source_sha256": "85223394f56287ab4ee9b3379ac4942d59099ad5b2452035cb18337cf09625d0",
     "audience": [
       "desktop operators diagnosing failures"
     ],
@@ -2825,7 +2735,7 @@
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/log_viewer.py",
         "role": "Implements log discovery, live-process filtering, record filtering, and viewer selection behaviour.",
-        "sha256": "96ca89e8dd69557d2f6ff4f743b927a078247f29581be20cb0f61ad2dccc8fcd"
+        "sha256": "432ad2991b7fd53a65acfb205f28b5b1d68d66fe02c91378d6d60e2a4e8bb576"
       },
       {
         "path": "external/formbridge/src/formbridge/services/coalesced_scan_requests.py",
@@ -2833,24 +2743,24 @@
         "sha256": "5a565f9ed1bf34871f2802400fbe6b9ae7623cc612f07dbde44df10e92a1fe21"
       },
       {
-        "path": "openhcs/pyqt_gui/services/reactor_providers.py",
+        "path": "openhcs/pyqt_gui/main.py",
         "role": "Registers the log, process, status, and execution reactors consumed by desktop widgets.",
-        "sha256": "ec68dc175f73ffceb0075ee9c446617967633d56db19d60af11ee642d0c16662"
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
         "role": "Declares UI configuration, including logging, theming, viewer, and execution-server settings.",
-        "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
+        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
       },
       {
-        "path": "openhcs/runtime/zmq/zmq_execution_client.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
         "role": "Implements execution-server connection, request submission, progress consumption, and connection-state reporting.",
-        "sha256": "065c7b74795adc182bd80f4473b5fd004ec67926539d494cfe4902e45cf4ffa6"
+        "sha256": "5d316b1525558b68ada8a7840ec6a3c17c17a50a98cda4dc2fa666335f7c9e93"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled execution-log capture, caption, accessibility text, dimensions, and source evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       }
     ],
     "findings": [],
@@ -2861,7 +2771,7 @@
   },
   {
     "path": "docs/source/user_guide/mcp_clients.rst",
-    "source_sha256": "6089f5cf0f059cd25ebf3c5f25470d5b6ea8679a928c7cd02668618635a5f08f",
+    "source_sha256": "4af10bde79bf0cf8d650c1ab7db86b1e4dc0fab702cc7524d96d7d9ef5a45cb7",
     "audience": [
       "desktop users connecting local agent clients",
       "MCP administrators"
@@ -2870,39 +2780,39 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/mcp/bootstrap.py",
+        "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "86c1623a13717e90f946bc613709ae594a0931d12f01bbcac1d140755abda583"
+        "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
       },
       {
-        "path": "openhcs/mcp/client_registration.py",
+        "path": "external/arraypipe/src/arraypipe/mcp/client_registration.py",
         "role": "Owns discovery and registration of the OpenHCS MCP server in supported desktop clients.",
-        "sha256": "92d5db0c930de3b5bfbcf58604ad794ae1be062129ab5173883d513f3c45001e"
+        "sha256": "3296db07be72fc084d85a78bcb270363c98d174434582ead203b9e0b1a73892d"
       },
       {
-        "path": "openhcs/mcp/lifecycle.py",
+        "path": "external/arraypipe/src/arraypipe/mcp/lifecycle.py",
         "role": "Owns MCP process lifecycle, endpoint readiness, and shutdown coordination.",
-        "sha256": "df63f1c89ca02806a7fd47bb0d59bfea2a89999ec57c06f48583c2596f1b325e"
+        "sha256": "95db4333663f79fc334a3264814d648baf9bba531be89d7dc630eb19e869b55f"
       },
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
+        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
       },
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "c4899e221db575ada4dc291c5e40c6b2c7ab52913177186b9546b061e56c6759"
+        "sha256": "05d27e7f62781e8781207d7d2ecaafe5b2364a523cb908fb227632b74974cf56"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the local-MCP endpoint-startup scenario, representative poster, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns the installed benchmark execution and report command surface.",
-        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
@@ -2922,12 +2832,12 @@
       {
         "path": "benchmark/control_service.py",
         "role": "Requires manifest and every declared benchmark source location to satisfy the agent read policy.",
-        "sha256": "16c570b9324a9decb00dd950009d8c4116b9bd48b6ab49b6b2284f0e32792110"
+        "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
       },
       {
-        "path": "openhcs/agent/path_policy.py",
+        "path": "external/arraypipe/src/arraypipe/agent/path_policy.py",
         "role": "Owns explicit MCP readable roots and rejection of paths outside them.",
-        "sha256": "c5e7847a66a568788c494bef9eed95820110c1a9d5b19bc21b07b7711a3f8b68"
+        "sha256": "5cca00f5b0e846cbca0182883695feeb9a7926e7ced611230e9b83535e40945c"
       }
     ],
     "findings": [
@@ -2940,7 +2850,7 @@
   },
   {
     "path": "docs/source/user_guide/real_time_visualization.rst",
-    "source_sha256": "0e643c9dbc4539fbff7183b688e14508305c88abf0f5426ee8e019fc2f00f6b4",
+    "source_sha256": "ac0211b504c50ab7e515d810d6bc4dfed025a00ab5c084a4cfda85c4c2345543",
     "audience": [
       "pipeline authors reviewing live scientific outputs"
     ],
@@ -2948,44 +2858,44 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/core/config/pipeline_config.py",
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
         "role": "Declares NapariStreamingConfig, FijiStreamingConfig, StreamingDefaults, PartitionFilterConfig, and field help metadata.",
-        "sha256": "02a023523acc61a1e9e36c7fadfe8228e97774b240c160fb761e233a0434dd24"
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_protocol.py",
+        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
         "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
-        "sha256": "abae98b998b7ff556c787c0026b23a15884a7cd91ef84575a17c60ba1045bb7d"
+        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
-        "path": "openhcs/runtime/viewer/viewer_controls.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",
         "role": "Declares the bounded payload and atomic layer-isolation controls used by focused agent review.",
-        "sha256": "749204a89aaa6d912abd9765b8560e4e0fceb3c764dbc63256bf7b0096a312be"
+        "sha256": "03f350a46cbdf629cc9aae54866d42f4ed91b561dd818250a43dbaf60017eb2e"
       },
       {
-        "path": "openhcs/agent/services/viewer_window_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/viewer_window_service.py",
         "role": "Projects viewer responses into bounded ROI summaries and one-operation isolation results.",
-        "sha256": "769e6c5acc55c9005485d3cc8729445e958bd7f5b823c275ac378a8489d24790"
+        "sha256": "0fc3b12135daf125fad6934ec303f9bdfd0392b58589a8aefe96f309f2b76d64"
       },
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
         "role": "Implements Napari stream reception, layer updates, ROI navigation, and endpoint lifecycle.",
-        "sha256": "d04d4d40a875b99041da448c99e64ba35d10a9498fc897310355395991d216aa"
+        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
       },
       {
-        "path": "openhcs/runtime/fiji/fiji_viewer_server.py",
+        "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
         "role": "Implements Fiji stream reception, image-stack updates, ROI handling, and endpoint lifecycle.",
-        "sha256": "8c651f8388932b065b8a8f234048e842a8beb16d9f1886baac947bcab6a57a24"
+        "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
       },
       {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
         "role": "Owns shared semantic axis slots and route-local singleton alignment for Napari layers.",
-        "sha256": "0994473086ab54dc1b76749ac990ebe8af4ea082589f986c13585f592b028c8a"
+        "sha256": "0fa63371f796fa5e89d4771700dffac961238ff78d2e9d55fb5ab22d2cde31b3"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the Napari ROI-navigation and Fiji ROI-review scenarios, representative images, captions, descriptions, alt text, dimensions, and release evidence.",
-        "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
+        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
       }
     ],
     "findings": [],
