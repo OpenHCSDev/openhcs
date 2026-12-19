@@ -121,9 +121,11 @@ and verify immediately afterward. Prefer the code document for atomic related
 changes.
 
 pycodify owns generic Python source serialization and import/collision handling.
-OpenHCS owns the mapping between UI scope identities, pipeline declarations,
-and code documents. Applying code is therefore a validated state transition,
-not arbitrary execution inside the widget.
+ArrayPipe owns ``PipelineDocument`` and the shared code/UI drivers that connect
+scope identities to pipeline declarations; formbridge supplies the generic
+code-document and ObjectState bridge contracts. OpenHCS supplies the microscopy
+application and its desktop integration. Applying code is a validated state
+transition, not arbitrary execution inside the widget.
 
 See :doc:`../architecture/code_ui_interconversion` and the pycodify package
 documentation for the two sides of the boundary.

@@ -9,8 +9,10 @@ Setup
 
 Install ``openhcs[gui,fiji]`` or ``openhcs[gui,viz]`` and verify that the
 PyImageJ/Java environment can start independently. In the Pipeline Editor,
-enable the Fiji streaming configuration for the step and compile before
-running.
+open the step's **Code** view, set its typed ``fiji_streaming_config`` and apply
+the declaration, then compile before running. The per-viewer configuration is
+hidden from the generated form; ``streaming_defaults`` owns shared enablement,
+partition, lifetime, and transport defaults.
 
 PolyStore's ``FIJI_IMAGEJ_RUNTIME`` declaration owns the Fiji endpoint and
 managed Java compatibility requirement. OpenHCS initializes Fiji through that
