@@ -16,10 +16,14 @@ Ownership
   Owns streaming backends and the reusable wire-payload builders for source,
   producer, display, and component metadata.
 
+``arraypipe``
+  Owns the viewer declaration family, streaming compilation into step plans,
+  compiled producer identities, managed viewer lifecycle, and detached launch
+  policy.
+
 ``openhcs``
-  Owns registered viewer declarations, compilation into step plans, exact
-  microscopy source and producer semantics, platform launch policy, and the
-  Napari/Fiji adapters that project received batches into application state.
+  Owns microscopy viewer declarations and source semantics, plus the Napari/Fiji
+  adapters that project received batches into native application state.
 
 See :doc:`external_foundations` for the extracted-package boundary. This page
 documents the OpenHCS integration and cross-package invariants; it does not
@@ -72,9 +76,10 @@ output directory pattern are not candidates.
 At the receiver boundary, PolyStore owns projection mechanics through
 ``StreamProducerIdentity.projection_key``. Item-aligned producer identities and
 declared component projection modes determine the receiver route; duplicate
-projected coordinates are rejected rather than overwritten. OpenHCS contributes
-the compiled producer/source/component facts to that owner contract and must not
-recreate its projection key with filenames, titles, or local tuple conventions.
+projected coordinates are rejected rather than overwritten. ArrayPipe contributes
+the compiled producer/source/component facts to that owner contract, using the
+application's source declarations. Neither layer recreates its projection key
+with filenames, titles, or local tuple conventions.
 
 Object labels and image context
 -------------------------------
@@ -99,8 +104,9 @@ rules and :doc:`artifact_contract_system` for compiled artifact relations.
 Viewer startup and readiness
 ----------------------------
 
-``ManagedViewerLifecycleMixin`` is OpenHCS's application lifecycle boundary;
-ZMQRuntime's ``ViewerStateManager`` remains the process-wide instance registry.
+ArrayPipe's ``ManagedViewerLifecycleMixin`` is the reusable viewer lifecycle
+boundary; ZMQRuntime's ``ViewerStateManager`` remains the process-wide instance
+registry.
 Each viewer is one ``ViewerFamily`` class (``NapariViewer``, ``FijiViewer``)
 declaring its wire name, backend, display settings and lifecycle class;
 configuration keys, compiled output keys and titles derive from it. The
@@ -120,8 +126,8 @@ not readiness evidence.
 
 Execution bootstrap records each acquired viewer as it is returned. A later
 launch or readiness failure rolls back only those recorded acquisitions:
-OpenHCS-owned processes are stopped, while a connected external endpoint keeps
-running and only the transient client is released. This prevents a partial
+processes owned by that lifecycle are stopped, while a connected external
+endpoint keeps running and only the transient client is released. This prevents a partial
 multi-viewer startup from leaking processes without turning external discovery
 into process ownership.
 
@@ -134,9 +140,9 @@ readiness with the strict PING/PONG contract described in the
 `ZMQRuntime viewer-streaming documentation
 <https://github.com/OpenHCSDev/ZMQRuntime/blob/main/docs/source/architecture/viewer_streaming_architecture.rst>`_.
 
-Detached Qt environment policy is also application-owned. The singular
-``ViewerProcessPlatform`` declaration selects the platform behavior before the
-child starts. On Linux it selects XCB when the caller has not selected another
+Detached Qt environment policy belongs to ArrayPipe's viewer launch boundary.
+The ``ViewerProcessPlatform`` declaration selects the platform behavior before
+its child starts. On Linux it selects XCB when the caller has not selected another
 Qt platform, disables X11 shared-memory transport for the detached process, and
 disables Mesa's blocking vertical-blank wait. The latter is a liveness
 constraint: a renderer blocked on vblank can starve the same Qt loop that must
@@ -189,10 +195,10 @@ when the viewer is intentionally closed at the end of the run. Persistent
 viewers remain governed by their configured lifecycle policy during ordinary
 pipeline runs.
 
-Every non-persistent viewer launched by OpenHCS is registered in ZMQRuntime's
-exact ``EndpointProcessGroup`` owner. Execution-server teardown stops every
-process held by that owner, including viewers left behind by an interrupted
-execution. A persistent viewer remains detached for reuse after that execution
+Every non-persistent viewer launched through ArrayPipe's managed lifecycle is
+registered in ZMQRuntime's exact ``EndpointProcessGroup`` owner. Execution-server
+teardown stops every process held by that owner, including viewers left behind
+by an interrupted execution. A persistent viewer remains detached for reuse after that execution
 session ends and is stopped through its typed viewer-control endpoint or the
 manager that retains its exact process handle. Neither lifecycle rediscovers
 children from ports, process names, or command lines.

@@ -55,7 +55,8 @@ for:
 - exact current binding by artifact key and backend location
 - explicit replacement when a later producer supersedes a binding
 - typed queries derived from compiled artifact edges
-- append-only observations and revision-safe query caches
+- ordered observations with stable cursor positions during payload retirement
+- mutation-invalidated query caches
 
 Runtime consumers resolve an exact ``RuntimeArtifactQuery``. Missing,
 ambiguous, incorrectly typed, or incorrectly scoped results are errors; the
@@ -90,9 +91,10 @@ Function-output contextualization
 ---------------------------------
 
 A callable return does not inherit context from whichever runtime value happens
-to be nearby. ``ArtifactType.contextualize_output()`` dispatches first through
-the exact compiled output ``ArtifactType`` subclass and the returned payload's
-``contextualized_output`` hook (``contextualize_value``, ``contextualize_image``,
+to be nearby. The exact compiled output kind declares source contextualization
+through the ``SourceContextKind`` capability. Its ``contextualize_output()``
+method dispatches through the returned payload's ``contextualized_output`` hook
+(``contextualize_value``, ``contextualize_image``,
 ``contextualize_projected_image``, or ``contextualize_aligned``). For an image
 output, ``ImageArtifactType.contextualize_image()`` then delegates source-side
 context attachment directly to the nominal source payload chosen by the output's
@@ -127,13 +129,13 @@ the artifact name and type, and the runtime store owns the resulting artifact
 key. A contextualizer must not rename a value, select a same-named plan, or
 coerce one artifact family into another.
 
-Artifact families without contextual image semantics inherit
-``ArtifactType.contextualize_value()``, which returns their values unchanged
-and does not invoke the image plane projector. Image, measurements, spatial
-grid, spatial graph, and object-label declarations override the relevant
-contextualization hooks on their ``ArtifactType`` subclasses. The artifact
-declaration therefore determines projection behaviour; individual backend
-result classes do not need a copied exemption registry.
+Artifact kinds without the source-context capability pass through
+``contextualize_artifact_output_from_projector()`` unchanged. Within the
+capability, ``SourceContextKind.contextualize_value()`` also defaults to returning
+the value unchanged. Image, measurements, spatial grid, spatial graph, and
+object-label declarations override the relevant contextualization hooks. The
+artifact declaration therefore determines projection behaviour; individual
+backend result classes do not need a copied exemption registry.
 
 Provenance invariant
 --------------------
