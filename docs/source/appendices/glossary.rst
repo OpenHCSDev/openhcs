@@ -80,9 +80,9 @@ Glossary
       ``FunctionStep`` objects.
 
    Processing contract
-      The semantic locality of a callable, such as plane-local
-      ``Pure2DContract`` or whole-stack ``Pure3DContract``. It is independent
-      of array memory type.
+      An execution strategy such as plane-local ``Pure2DContract`` or
+      whole-stack ``Pure3DContract``. The callable's complete contract also
+      governs image-payload handling; array memory type is a separate choice.
 
    Runtime adapter
       A declared boundary that converts typed compiler/runtime values into the
@@ -108,8 +108,8 @@ Glossary
       initialization and compilation.
 
    Variable components
-      The declaration that says what each position on the transported third
-      array axis means, such as site, channel, or Z.
+      The declaration that says what varies along the assembled image stack
+      axis, such as site, channel, or Z.
 
    Virtual workspace
       A source/reference projection that gives disparate storage backends a

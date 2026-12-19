@@ -382,8 +382,8 @@ openhcs = [
 # - With GPU support: pip install "openhcs[gpu]"
 # - Full installation: pip install "openhcs[all]"
 #
-# Integrated development installation requires explicitly installing the eight
-# editable packages under external/ before `pip install -e ".[dev,gui]"`.
+# Integrated development installation requires explicitly installing the
+# editable owner packages under external/ before `pip install -e ".[dev,gui]"`.
 # setup.py does not replace the published dependency requirements automatically.
 # See docs/source/development/repository_setup.rst for the exact commands.
 

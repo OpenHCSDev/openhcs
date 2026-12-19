@@ -26,19 +26,23 @@ OpenHCS-owned areas
   Microscope-specific plate layout and metadata integration.
 
 ``openhcs/pyqt_gui``
-  OpenHCS PySide6 screens, workflow services, editors, Plate Manager, and
-  adapters over formbridge and pyqt-reactive.
+  The OpenHCS main-window specialization, microscopy windows, image-browser
+  and synthetic-plate actions, and product presentation. Shared dataset-manager,
+  pipeline-editor, and workflow implementations belong to ArrayPipe over
+  formbridge and pyqt-reactive.
 
 ``openhcs/runtime`` and ``openhcs/agent``
   Application-specific local/remote execution wiring and agent/UI services over
   the generic ZMQRuntime/MCP foundations.
 
 ``benchmark``
-  Packaged comparison command declarations, manifests, adapters, typed run
-  receipts, result artifacts, and reporting helpers. Expert local MCP
-  capabilities discover manifest cases, finalize evidence from a completed
-  ordinary job, and inspect or report existing authorised run directories
-  through these contracts; they do not own pipeline execution or live job status.
+  Comparison command declarations, adapters, typed run receipts, result
+  artifacts, and reporting helpers. The Python code, CLI, and MCP extension
+  ship in the wheel; the Official30 manifest and repository fixture/result data
+  require the source checkout. Expert local MCP capabilities discover selected
+  manifest cases, finalize evidence from a completed ordinary job, and inspect
+  or report existing authorised run directories through these contracts; they
+  do not own pipeline execution or live job status.
 
 Extracted foundations
 ---------------------

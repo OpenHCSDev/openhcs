@@ -54,8 +54,8 @@ A dictionary selects a function pattern for each compiled group key. The
        processing_config=LazyProcessingConfig.from_config(by_channel),
    )
 
-Dictionary keys are validated against compiled grouping/source identity. They
-are not arbitrary filename matches.
+Dictionary keys name compiled groups. Component-group validation uses the
+source metadata; the keys do not perform arbitrary filename matching.
 
 Grouping is not stacking
 ------------------------
