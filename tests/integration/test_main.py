@@ -13,7 +13,6 @@ from arraypipe.array_callable.function_step_transport import FunctionStepTranspo
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
-    LazyDtypeConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
     LazySequentialProcessingConfig,
@@ -25,6 +24,7 @@ from arraypipe.config.pipeline_config import (
     VFSConfig,
     ZarrConfig,
 )
+from arraypipe.config.dtype_config import LazyDtypeConfig
 from arraypipe.config.streaming_config_base import (
     LazyStepPartitionFilterConfig,
     StepPartitionFilterConfig,
