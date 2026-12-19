@@ -93,7 +93,7 @@
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Exercises all 30 declared CellProfiler comparison cases over ZMQ and validates live Napari and Fiji projections.",
-        "sha256": "c9455d85be7919fc345224a1d25532897a19355878dcdf51a184d08204ba96a9"
+        "sha256": "3274ce39225d21e6fa4e838323b743441541f7d4737b981133a7ddcacf4601fb"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",

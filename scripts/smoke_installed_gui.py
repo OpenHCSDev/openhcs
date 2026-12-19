@@ -20,8 +20,6 @@ from importlib.metadata import distribution
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 
-from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
-
 if TYPE_CHECKING:
     from arraypipe.agent.dto.runtime_bootstrap_dto import RuntimeServerInfo
     from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
@@ -671,6 +669,7 @@ def run_installed_live_mcp_smoke(
                 f"gui={installed_version} mcp={health.application_version}"
             )
         from arraypipe.mcp.server import require_mcp_server_import_authority
+        from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
         require_mcp_server_import_authority(health, OpenHCSRuntimeImportAuthority.current())
         server_source_path = Path(health.server_source_path).resolve()
         assert_not_source_checkout_import(

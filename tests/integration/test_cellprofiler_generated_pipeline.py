@@ -1899,3 +1899,17 @@ def _write_percent_positive_cppipe(cppipe_path: Path) -> Path:
         )
     )
     return cppipe_path
+
+
+def test_runtime_input_binding_request_supports_leading_plane_labels_and_relationship_output() -> None:
+    """Verify cross-package arraypipe callbacks on RuntimeInputBindingRequest and relationship outputs."""
+    from arraypipe.array_artifacts.runtime_relationships import DirectedObjectRelationshipPayload
+    from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+        RuntimeInputBindingRequest,
+        coerce_cp_function_output,
+    )
+
+    assert callable(RuntimeInputBindingRequest._project_leading_plane_labels)
+    rel = DirectedObjectRelationshipPayload(source_ids=(1,), target_ids=(2,))
+    assert coerce_cp_function_output(rel) is rel
+    assert coerce_cp_function_output((rel,)) == (rel,)

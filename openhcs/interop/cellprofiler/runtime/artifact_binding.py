@@ -11,7 +11,7 @@ from openhcs.core.boundary_coercion import require_instance
 from dataclasses import dataclass, replace
 from enum import Enum
 import inspect
-from typing import get_origin
+from typing import cast, get_origin
 
 from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
@@ -34,6 +34,8 @@ from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceProjectableValue
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSliceProjectableValue,
@@ -90,6 +92,11 @@ def _coerce_cp_main_flow_item(value: object) -> RuntimePayload:
 @_coerce_cp_main_flow_item.register(RuntimePayload)
 def _(value: RuntimePayload) -> RuntimePayload:
     return value
+
+
+@_coerce_cp_main_flow_item.register(RuntimeSliceProjectableValue)
+def _(value: RuntimeSliceProjectableValue) -> RuntimePayload:
+    return cast(RuntimePayload, value)
 
 
 @singledispatch
@@ -506,6 +513,35 @@ class RuntimeInputBindingRequest:
         if plane_index is None:
             return relationship
         return relationship.handle_current_plane_relationship_for(self, plane_index)
+
+    def project_leading_plane_labels(
+        self,
+        payload: ObjectLabelValue,
+    ) -> ObjectLabelValue:
+        plane_count = payload.declared_plane_count()
+        if plane_count is None:
+            raise ValueError(
+                "Slice-aligned object labels require a declared plane count."
+            )
+        plane_index = payload.plane_axis.plane_index(
+            self.adapter,
+            payload.source_aliases,
+        )
+        if plane_index is None:
+            return payload
+        projection = RuntimePlaneAxisValueProjection.from_selected_plane(
+            axis=payload.plane_axis,
+            source_aliases=payload.source_aliases,
+            plane_index=plane_index,
+            axis_size=plane_count,
+        )
+        return cast(
+            ObjectLabelValue,
+            RuntimeSliceProjection.value_for_slice(payload, projection),
+        )
+
+    # Cross-package hook invoked by arraypipe's project_current_plane_labels
+    _project_leading_plane_labels = project_leading_plane_labels
 
     def relationship_runtime_slice_index(self) -> int | None:
         """Return the relationship row slice index for true runtime-slice groups."""

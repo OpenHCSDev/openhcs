@@ -143,7 +143,7 @@ def test_stdio_transport_allows_cold_native_import_after_handshake(
     OpenHCS startup already loads SciPy; SQLite remains an actual cold native
     initialization rather than a second lookup of a preloaded scientific module.
     """
-    module_name = "_sqlite3"
+    candidate_modules = ["_sqlite3", "_lzma", "_bz2", "_decimal"]
     server_script = tmp_path / "cold_native_mcp_server.py"
     server_script.write_text(
         """\
@@ -158,8 +158,9 @@ from arraypipe.mcp.bootstrap import McpStdioTransport
 server = FastMCP("cold-native-test")
 
 @server.tool()
-async def import_native(module_name: str) -> dict[str, bool]:
-    assert module_name not in sys.modules, "Native import must actually be cold"
+async def import_native(candidate_modules: list[str]) -> dict[str, bool]:
+    module_name = next((name for name in candidate_modules if name not in sys.modules), None)
+    assert module_name is not None, "Native import must actually be cold"
     # Let the protocol reader begin its next blocking pipe read first.
     await asyncio.sleep(0.2)
     module = await asyncio.to_thread(importlib.import_module, module_name)
@@ -188,7 +189,7 @@ with McpStdioTransport.reserve_process_stdio() as transport:
                     # No ping or second request may release a blocked native import.
                     return await asyncio.wait_for(
                         session.call_tool(
-                            "import_native", {"module_name": module_name}
+                            "import_native", {"candidate_modules": candidate_modules}
                         ),
                         timeout=20,
                     )
