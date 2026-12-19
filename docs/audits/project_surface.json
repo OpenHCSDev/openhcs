@@ -1,7 +1,7 @@
 [
   {
     "path": "README.md",
-    "source_sha256": "fbb7df5adf00697b067f9ffcbc208573e9a61b55bacf7453fc44f5dc81f2b592",
+    "source_sha256": "f4ebbb3dbea8e48a7e6b9e937dec0b8c5651e18c3f1daabd963a8b22e7ff406c",
     "audience": [
       "imaging scientists evaluating OpenHCS",
       "pipeline authors",
@@ -13,12 +13,12 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range (>=3.11,<3.15), package dependencies including the nine first-party libraries, optional surfaces, console commands, and project links.",
-        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
+        "sha256": "1876da41779f9677d4d9c825b67f5397d5c1ceb31b4fadda3de5dbee9c20c2be"
       },
       {
         "path": ".gitmodules",
         "role": "Declares the nine extracted first-party package checkouts composed by the source repository.",
-        "sha256": "96b5eaa569a1c55edd9feefee33991635f3daa30bdd4e83feed0bfc155661bfe"
+        "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7"
       },
       {
         "path": "openhcs_desktop_contract/installation.py",
@@ -26,79 +26,79 @@
         "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
       },
       {
-        "path": "openhcs/core/io/pipeline_document.py",
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
         "role": "Owns the validated Python pipeline document shared by visual, code, and agent authoring.",
-        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
       },
       {
-        "path": "openhcs/core/pipeline/compiler.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
         "role": "Owns compile-time resolution across selected axes and construction of the execution bundle.",
-        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
       },
       {
-        "path": "openhcs/core/pipeline/compilation_session.py",
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
         "role": "Owns ResolvedPipelineDefinition and CompilationSession used during compile-time validation and plan construction.",
-        "sha256": "827950ef0ba65cf35267d10b62f43d8c62733c728c25c0df7a74014f33bc88ed"
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
       },
       {
-        "path": "openhcs/core/artifacts/kinds.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
         "role": "Declares image, object-label, measurement, relationship, table, spatial, and metadata artifact kind semantics used by materialization.",
-        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       },
       {
-        "path": "openhcs/core/artifacts/plans.py",
+        "path": "external/arraypipe/src/arraypipe/artifacts/plans.py",
         "role": "Owns compiled ArtifactPlan, ArtifactSpecRef, and OutputTarget materialization routing contracts.",
-        "sha256": "8216331df051b7574163362c90148038e21c62a9708cc65bc19de06a731dbeb8"
+        "sha256": "243cc9ea48ac223ada5109cfbe92d4648b5d6102d8a976b04773bcd3353b1448"
       },
       {
-        "path": "openhcs/core/dataset_sources/source.py",
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
         "role": "Owns the registered DatasetSource family for microscope and storage sources.",
-        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+        "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
-        "path": "openhcs/core/axes/axis_declarations.py",
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
         "role": "Declares the active AxisFamily and processing axes.",
-        "sha256": "9926c9d4f72e14e79a552bc3003a7598805527674fb3076051e7d797625554c0"
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
-        "path": "openhcs/constants/constants.py",
+        "path": "external/PolyStore/src/polystore/constants.py",
         "role": "Declares orchestrator lifecycle states, memory types, backend defaults, and supported image file extensions.",
-        "sha256": "41312ddf472faeb8e34b4aff95ac0a1a57c4172ec8f3d03a1c134c3ef1b2272f"
+        "sha256": "5b435d215086cfd12b4557d7cc1b654e3526cc3e4c11fbc05f5c93f53df596a7"
       },
       {
-        "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
         "role": "Owns declaration-based callable discovery, execution memory contracts, dimensional execution, and registry caching.",
-        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
-        "path": "openhcs/core/io/viewer_streaming_service.py",
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_streaming_service.py",
         "role": "Owns manual and orchestrated image and ROI streaming through registered viewer declarations.",
-        "sha256": "5fac236accbeda595f5edfc7e787bb2ea15c9f066c8131923e82d2f1d59c2864"
+        "sha256": "c48e1f9963525cd561f372135ed8c2270cbc19beb7f315859b97fc4b2411c7cb"
       },
       {
         "path": "openhcs/agent/capabilities.py",
         "role": "Declares the MCP discovery, authoring, execution, UI, and viewer-review capabilities and their surface policies.",
-        "sha256": "9bec076b49ed21b9f78d2188b02bd75fa05775c94d93b21213ee3479186d82a6"
+        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
       },
       {
-        "path": "openhcs/mcp/client_registration.py",
+        "path": "external/arraypipe/src/arraypipe/mcp/client_registration.py",
         "role": "Declares supported local MCP client targets and stable-launcher registration behaviour.",
-        "sha256": "92d5db0c930de3b5bfbcf58604ad794ae1be062129ab5173883d513f3c45001e"
+        "sha256": "3296db07be72fc084d85a78bcb270363c98d174434582ead203b9e0b1a73892d"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Owns lowering CellProfiler cppipe modules into ordinary OpenHCS pipeline declarations.",
-        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
       },
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Exercises all 30 declared CellProfiler comparison cases over ZMQ and validates live Napari and Fiji projections.",
-        "sha256": "565d0f565e27002e31c6bf6bbc318e49fe45d3124549a2f22cede575eb03f657"
+        "sha256": "c9455d85be7919fc345224a1d25532897a19355878dcdf51a184d08204ba96a9"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns the installed registry-derived benchmark execution and report command surface.",
-        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
+        "sha256": "9c4209b911b1c153c56490414a257f4c95204640e42f29dba2a3049b32ad5b78"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",

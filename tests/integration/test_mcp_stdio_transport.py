@@ -175,7 +175,11 @@ with McpStdioTransport.reserve_process_stdio() as transport:
         parameters = StdioServerParameters(
             command=sys.executable,
             args=(str(server_script),),
-            env=dict(os.environ),
+            env={
+                name: value
+                for name, value in os.environ.items()
+                if not name.startswith("COV_CORE_") and name != "COVERAGE_PROCESS_START"
+            },
         )
         with (tmp_path / "native.stderr.log").open("w", encoding="utf-8") as stderr:
             async with stdio_client(parameters, errlog=stderr) as (reader, writer):
