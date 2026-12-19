@@ -130,13 +130,15 @@ with McpStdioTransport.reserve_process_stdio() as transport:
     )
 
 
-# numpy loads with openhcs (its artifact kinds); these native extensions stay cold.
-@pytest.mark.parametrize("module_name", ["scipy.ndimage", "scipy.linalg"])
 def test_stdio_transport_allows_cold_native_import_after_handshake(
     tmp_path: Path,
-    module_name: str,
 ) -> None:
-    """Import while the real transport is already waiting for the next request."""
+    """Import a native runtime while the transport awaits its next request.
+
+    OpenHCS startup already loads SciPy; SQLite remains an actual cold native
+    initialization rather than a second lookup of a preloaded scientific module.
+    """
+    module_name = "_sqlite3"
     server_script = tmp_path / "cold_native_mcp_server.py"
     server_script.write_text(
         """\

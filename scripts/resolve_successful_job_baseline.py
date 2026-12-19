@@ -1,10 +1,6 @@
 """Resolve the newest ancestor whose named GitHub Actions job succeeded."""
 
 from __future__ import annotations
-from openhcs.core.boundary_coercion import coerce_int as _required_int, coerce_mapping, coerce_sequence, coerce_str as _required_string
-
-def _required_object_sequence(value: object, label: str = 'items') -> tuple[dict[str, object], ...]:
-    return tuple(coerce_mapping(item, label) for item in coerce_sequence(value, label))
 
 import argparse
 import json
@@ -22,12 +18,37 @@ class WorkflowRun:
     run_id: int
     head_sha: str
 
+    @classmethod
+    def from_payload(cls, record: object) -> WorkflowRun:
+        """Decode one GitHub workflow run without importing the application."""
+        match record:
+            case {"id": int() as run_id, "head_sha": str() as head_sha} if (
+                type(run_id) is int
+            ):
+                return cls(run_id=run_id, head_sha=head_sha)
+        raise TypeError("GitHub workflow run needs integer id and string head_sha")
+
 @dataclass(frozen=True, slots=True)
 class WorkflowJob:
     """Normalized job outcome at the GitHub API boundary."""
 
     name: str
     successful: bool
+
+    @classmethod
+    def from_payload(cls, record: object) -> WorkflowJob:
+        """Decode one GitHub job, including jobs that have not completed."""
+        match record:
+            case {
+                "name": str() as name,
+                "status": str() as status,
+                "conclusion": str() | None as conclusion,
+            }:
+                return cls(
+                    name=name,
+                    successful=status == "completed" and conclusion == "success",
+                )
+        raise TypeError("GitHub job needs name, status and nullable conclusion")
 
 def select_successful_job_baseline(
     runs: Sequence[WorkflowRun],
@@ -65,37 +86,25 @@ class GitHubActionsClient:
         payload = self._get_json(
             f"repos/{self._repository}/actions/workflows/{workflow}/runs",
             fields=(("per_page", str(maximum_runs)),),
+            records_key="workflow_runs",
         )
-        return tuple(
-            WorkflowRun(
-                run_id=_required_int(record, "id"),
-                head_sha=_required_string(record, "head_sha"),
-            )
-            for record in _required_object_sequence(payload, "workflow_runs")
-        )
+        return tuple(WorkflowRun.from_payload(record) for record in payload)
 
     def jobs_for_run(self, run_id: int) -> tuple[WorkflowJob, ...]:
         payload = self._get_json(
             f"repos/{self._repository}/actions/runs/{run_id}/jobs",
             fields=(("per_page", "100"),),
+            records_key="jobs",
         )
-        return tuple(
-            WorkflowJob(
-                name=_required_string(record, "name"),
-                successful=(
-                    record.get("status") == "completed"
-                    and record.get("conclusion") == "success"
-                ),
-            )
-            for record in _required_object_sequence(payload, "jobs")
-        )
+        return tuple(WorkflowJob.from_payload(record) for record in payload)
 
     @staticmethod
     def _get_json(
         endpoint: str,
         *,
         fields: Sequence[tuple[str, str]],
-    ) -> Mapping[str, object]:
+        records_key: str,
+    ) -> Sequence[object]:
         command = ["gh", "api", "--method", "GET", endpoint]
         for name, value in fields:
             command.extend(("-f", f"{name}={value}"))
@@ -111,7 +120,12 @@ class GitHubActionsClient:
         payload = json.loads(completed.stdout)
         if not isinstance(payload, Mapping):
             raise TypeError(f"GitHub API response for {endpoint} is not an object")
-        return payload
+        records = payload[records_key]
+        if not isinstance(records, list):
+            raise TypeError(
+                f"GitHub API response for {endpoint} needs list {records_key!r}"
+            )
+        return records
 
 def git_is_ancestor(candidate_sha: str, head_sha: str) -> bool:
     """Return whether ``candidate_sha`` is an ancestor of ``head_sha``.
