@@ -10,8 +10,8 @@ Three storage intents
 ---------------------
 
 ``read_backend``
-  How plate/source inputs are read. The default ``ReadAuto`` choice selects
-  from the source metadata and layout.
+  How plate/source inputs are read. The default ``ReadAuto`` choice delegates
+  backend selection to the active dataset source.
 
 ``intermediate_backend``
   Where ordinary step results are stored between steps. Memory is the normal
@@ -83,10 +83,11 @@ and viewer integrations.
 Output discovery
 ----------------
 
-Use the Plate Manager, artifact-plan inspection, runtime observations, and the
-orchestrator's result-path surface to find outputs. Do not assume every step
-creates a disk directory or that the physical layout itself expresses artifact
-semantics.
+Inspect compiled artifact plans for intended output locations. Returned
+materialization records and retained runtime observations describe produced
+outputs. A planned path alone does not prove a file was written. Do not assume
+every step creates a disk directory or that the physical layout itself expresses
+artifact semantics.
 
 See :doc:`../architecture/artifact_contract_system`,
 :doc:`../architecture/runtime_value_system`, and
