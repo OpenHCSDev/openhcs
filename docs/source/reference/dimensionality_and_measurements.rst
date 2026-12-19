@@ -31,7 +31,9 @@ Object-label domain
   across the complete label payload. ``PlaneLabelScope`` (profile name
   ``plane``) means independent object-ID domains for the outer planes.
 
-Array dimensionality alone is not an execution contract.
+Array dimensionality alone does not declare a plane axis. An unannotated NumPy
+array is passed through as one value; plane slicing follows the payload's
+declared axis rather than guessing from its rank.
 
 Current segmentation boundary
 -----------------------------
@@ -78,8 +80,10 @@ the volumetric schema, including ``Volume``, ``SurfaceArea``, ``Center_Z``,
 ``BoundingBoxVolume``, Z bounds, extent, Euler number, axis lengths, and
 equivalent diameter. It does not relabel those values as 2D area features.
 
-Occupied-volume routes report occupied volume, surface area, and total volume;
-physical surface-area scaling can use declared Z, Y, and X voxel spacing.
+Occupied-volume routes report occupied volume, surface area, and total volume.
+Occupied and total volumes are voxel counts. Declared Z, Y, and X voxel spacing
+scales the surface-area calculation; it does not convert those counts into
+physical volumes.
 
 Measurement families
 --------------------
