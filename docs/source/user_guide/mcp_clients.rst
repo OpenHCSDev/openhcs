@@ -12,10 +12,15 @@ Local installation
 For normal desktop onboarding, download the native OpenHCS installer for
 Windows or macOS and leave **Connect OpenHCS to ChatGPT, Codex, and local AI
 agent apps** checked. Setup installs the GUI and MCP runtime together, publishes
-one update-stable launcher, and registers that launcher with ChatGPT desktop,
+one update-stable launcher, and attempts to register it with ChatGPT desktop,
 Codex, and other detected supported local clients. Restart the clients after
 setup, accept their normal first-use trust prompt if shown, and ask them to use
 OpenHCS.
+
+A client-registration warning does not undo desktop installation. Check the
+installer log and ``agent-registration.json`` under the installation data
+directory for each client's result. File-based registration leaves malformed
+JSON/TOML client configurations unchanged rather than overwriting them.
 
 The installer preserves unrelated MCP servers and replaces only the local entry
 named ``openhcs``. Re-running Setup updates the private OpenHCS environment
