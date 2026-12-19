@@ -676,8 +676,7 @@ def stop_owned_viewer(ctx: RunContext) -> None:
         message_type="force_shutdown",
         timeout=2.0,
     ).send()
-    if not response.succeeded():
-        raise RehearsalFailure("Owned Napari viewer rejected shutdown.")
+    response.require_succeeded("Owned Napari viewer rejected shutdown.", error=RehearsalFailure)
     if not endpoint.wait_until_released(timeout=OWNED_VIEWER_SHUTDOWN_TIMEOUT_SECONDS):
         if endpoint.ping(timeout_ms=200, require_ready=False):
             raise RehearsalFailure("Owned Napari viewer remained responsive.")

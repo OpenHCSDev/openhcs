@@ -329,7 +329,7 @@
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Defines the executable Official30 import, execution, equivalence, and viewer evidence boundary.",
-        "sha256": "c9455d85be7919fc345224a1d25532897a19355878dcdf51a184d08204ba96a9"
+        "sha256": "3274ce39225d21e6fa4e838323b743441541f7d4737b981133a7ddcacf4601fb"
       },
       {
         "path": "benchmark/cellprofiler_reference_exports.py",
@@ -523,7 +523,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Implements generic lazy dataclass creation and resolution owned by ObjectState.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
@@ -718,7 +718,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Implements reusable lazy dataclass configuration mechanics.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "external/ObjectState/src/objectstate/context_manager.py",
@@ -887,7 +887,7 @@
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
         "role": "Implements dynamic lazy dataclass generation, validation, and resolution.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "external/ObjectState/tests/test_lazy_factory.py",
@@ -971,7 +971,7 @@
       {
         "path": "external/ObjectState/README.md",
         "role": "States ObjectState ownership of lazy state, contexts, provenance, and editing mechanics.",
-        "sha256": "f26f8d178de80bbbb953af14027c9dedf2ead66ad7698945c27abd7861dd8a79"
+        "sha256": "99696c6522bd741c18def35396facd00c30a31d3089ff1016881b1cdd0229088"
       },
       {
         "path": "external/arraybridge/README.md",
@@ -1560,7 +1560,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Proves persistent protocol isolation, cold native imports after handshake, and process-handle restoration on normal and exceptional exits.",
-        "sha256": "1ab2b49239c86f2cdc85415c9fbd667b62c3823fd4c94238d93d16870a973853"
+        "sha256": "a17743542214798514c9ec5522e5155ca2da913c04f7f7e6b3fca39591a20d99"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -1736,7 +1736,7 @@
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
         "role": "Implements the headless and non-persistent Napari acceptance routes over all manifest cases.",
-        "sha256": "c9455d85be7919fc345224a1d25532897a19355878dcdf51a184d08204ba96a9"
+        "sha256": "3274ce39225d21e6fa4e838323b743441541f7d4737b981133a7ddcacf4601fb"
       },
       {
         "path": "benchmark/cellprofiler_reference_exports.py",

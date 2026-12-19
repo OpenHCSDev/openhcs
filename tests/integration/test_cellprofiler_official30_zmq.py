@@ -149,7 +149,7 @@ def _shutdown_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
         message_type="force_shutdown",
         timeout=2.0,
     ).send()
-    assert response.succeeded(), response.payload
+    response.require_succeeded(f"Viewer shutdown failed: {response.payload}", error=AssertionError)
     assert endpoint.wait_until_released(timeout=10.0)
 
 

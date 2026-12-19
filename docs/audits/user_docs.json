@@ -1900,7 +1900,7 @@
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "6e7437d7ebcabb1954ba6c3cf2a47bb7fb5fc42c02826b879e557954f522ffbb"
+        "sha256": "56202087f80272acef40f6d66a221b56fbdf684a646e97a334ef7ffc99dcc106"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
