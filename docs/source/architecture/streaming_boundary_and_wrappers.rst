@@ -73,13 +73,14 @@ share a display name without sharing producer identity. The output manifest is
 lineage for values produced by this execution; stale files that merely match an
 output directory pattern are not candidates.
 
-At the receiver boundary, PolyStore owns projection mechanics through
-``StreamProducerIdentity.projection_key``. Item-aligned producer identities and
-declared component projection modes determine the receiver route; duplicate
-projected coordinates are rejected rather than overwritten. ArrayPipe contributes
-the compiled producer/source/component facts to that owner contract, using the
-application's source declarations. Neither layer recreates its projection key
-with filenames, titles, or local tuple conventions.
+At the receiver boundary, PolyStore's window projection uses
+``StreamProducerIdentity.projection_key`` as part of the declared route identity.
+Item-aligned producer identities and component projection modes determine the
+receiver route. Window grouping rejects distinct producers at the same declared
+component coordinate and data type. ArrayPipe contributes the compiled
+producer/source/component facts using the application's source declarations.
+Neither layer recreates the projection key with filenames, titles, or local
+tuple conventions.
 
 Object labels and image context
 -------------------------------
@@ -162,8 +163,8 @@ Napari records an exception from a scheduled route update against that exact
 route while keeping the event loop alive. Accepted work that fails before a
 route can be resolved remains attached to the intake cycle until settlement
 reports it. A later accepted batch cannot erase that failure. A new intake cycle
-after terminal settlement can recover; route-specific failures clear only when
-that route updates successfully or the viewer state is cleared.
+after terminal settlement can recover; route-specific failures remain until a
+successful update or explicit route/viewer-state clearing.
 The ``settle`` control action starts
 or observes an incremental drain of the remaining debounced updates. Each
 control reply carries a typed ``ViewerSettleProgress`` record with a phase,

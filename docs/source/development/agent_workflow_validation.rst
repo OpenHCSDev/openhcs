@@ -194,7 +194,10 @@ media may point to the uncut recording but must not imply actions absent from
 it.  A compatibility logo should continue to mean installer registration; only
 an exact client/model/version row may claim a validated workflow result.
 
-The first retained baseline record and its linked transcript, event stream,
+A historical website demonstration and its linked transcript, event stream,
 generated pipeline, edited overview, and uncut video live under
-``website/assets/agent/``.  Later client/model rows must run this same protocol
-rather than being inferred from that baseline.
+``website/assets/agent/``. Its record declares a public NeuronCyto II assay and
+OpenHCS 0.7.13, not this protocol's fixed synthetic fixture. It is not a baseline
+for the fixed task above. New client/model rows must retain this protocol's
+fixture, prompt, and acceptance evidence rather than being inferred from that
+demonstration.
