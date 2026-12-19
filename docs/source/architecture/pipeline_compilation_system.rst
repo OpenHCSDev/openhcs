@@ -40,8 +40,8 @@ Callable catalog and preparation boundary
 Pipeline-source parsing and code/transport normalization are not compilation.
 ``FunctionStepTransportAuthority`` normalizes callable identity for those
 boundaries. When the callable's registry owner is already loaded,
-``RegistryService.registered_callable()`` projects that owner directly; it does
-not initialize unrelated registry families or import execution-only runtimes.
+``RegisteredCallableLookup.registered_callable()`` projects that owner directly;
+it does not prepare the full catalogue or import execution-only runtimes.
 Cold normalization and later catalog discovery must return the same registered
 wrapper identity rather than create a second callable projection.
 

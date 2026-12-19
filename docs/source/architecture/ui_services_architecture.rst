@@ -186,12 +186,14 @@ reapplies the prior configuration if any later live consumer rejects the new
 one.
 
 Both process configuration roots use the same generic typed config-cache
-boundary. Writes serialize before opening a same-directory temporary file,
-flush and fsync it, atomically replace the cache target, and fsync the containing
-directory where supported. Startup loads and schema-migrates UIConfig using
-resolved type hints, then applies authoritative environment overrides for the
-agent bridge. There is no parallel Qt cache adapter and no main-window
-``QSettings`` timer or disabled window-state persistence surface.
+boundary. Writes render a Python configuration document before opening a
+same-directory temporary file, flush and fsync it, atomically replace the cache
+target, and fsync the containing directory where supported. Startup loads that
+canonical document, checks its declared root type, and applies authoritative
+environment overrides for the agent bridge. Cache loading executes trusted
+Python before type validation; it is not a schema-migration or sandbox boundary.
+See :doc:`serialization_boundaries`. There is no parallel Qt cache adapter and
+no main-window ``QSettings`` timer or disabled window-state persistence surface.
 
 An isolated launch or test may set ``OPENHCS_UI_CONFIG_CACHE_FILE`` to one
 absolute cache path. ArrayPipe's ``_ui_config_cache_file_path()`` resolves the
@@ -201,26 +203,29 @@ implementation.
 
 The two-tab configuration window is one transaction, not two independent Save
 callbacks. It validates all materialized forms and runs mutation guards before
-reconstruction. It then checkpoints every affected ObjectState plus the
-independent saved/live global contexts, commits all states, and invokes explicit
-reversible persistence/live participants. A participant or saved-state failure
-first compensates attempted external participants in reverse order, restores the
-exact saved/live global-context split, and only then restores ObjectState's exact
-dirty/saved/provenance state. ObjectState observers therefore cannot see a
-rolled-back state beside a failed external candidate. Observer signals, token
-notification, and window close occur after the durable transaction and cannot
-roll it back. The first tab is materialized initially; inactive config forms and
-their actions are constructed once on first activation.
+reconstruction. It then checkpoints the affected ObjectStates, commits their
+saved values, and invokes explicit reversible persistence/live participants.
+Saved and live global pipeline configuration resolve through the registered
+global ObjectState; there is no independent global-context snapshot. A failed save
+first compensates attempted external participants in reverse order, then
+restores each state's captured dirty/saved/provenance and reconstruction state.
+Compensation failures are attached as notes to the logged save error rather
+than presented as a successful rollback. Observer signals, token notification,
+and window close occur after a successful transaction and cannot roll it back.
+The first tab is materialized initially; inactive config forms and their actions
+are constructed once on first activation.
 
 UI-thread mutation boundary
 ---------------------------
 
 Agent and background services never mutate Qt widgets directly.
-pyqt-reactive's ``UiThreadDispatcher`` owns one Qt-affine proxy. ``call()``
-provides bounded request/response dispatch when a result is required, while
-``post()`` queues fire-and-forget rendering or selection work through the same
-proxy. formbridge's ``AsyncOperationExecutor`` similarly owns the coroutine
-worker pool and shutdown boundary used by the OpenHCS service adapter. Both
+pyqt-reactive's ``UiThreadDispatcher`` owns one Qt-affine proxy over formbridge's
+``MainThreadDispatcher``. ``call()`` waits for the callback's authoritative
+outcome: its timeout can cancel work before it starts, but an already-running
+callback retains its result even beyond that interval. ``post()`` queues work
+without waiting for its result through the same proxy. formbridge's
+``AsyncOperationExecutor`` similarly owns the coroutine worker pool and shutdown
+boundary used by the OpenHCS service adapter. Both
 reject work after shutdown. Domain workflows choose whether a response is
 required; they do not grow their own signal/thread fallback chains.
 
@@ -235,20 +240,22 @@ Contextual Help routes
 formbridge owns the generic ``HelpDocument`` model and
 declaration-to-docstring/parameter-help projection, while pyqt-reactive owns
 the rich ``HelpDocumentBrowser``. The model carries an explicit plain-text,
-Markdown, or reStructuredText format; the browser owns safe rendering, theme
-hierarchy, wrapping, links, code blocks, scrolling, and layout-derived sizing.
+Markdown, or reStructuredText format; the browser owns format-aware rendering,
+theme hierarchy, wrapping, links, code blocks, scrolling, and layout-derived sizing.
 Config, nested-config, parameter, and field popups all use this one renderer.
 The old hand-built label/text-edit and plain-text browser paths no longer exist.
 
-OpenHCS manager classes declare a ``KnowledgeBaseDocumentTarget`` and install a
+Manager classes declare a ``KnowledgeBaseDocumentTarget`` and install a
 Help action beside the responsive title. The action opens the one managed help
 window through ``WindowManager`` and navigates that existing window to the
 declared source-backed document/section. Its Guides tab resolves content only
 through ``KnowledgeBaseService``. Its Functions tab enumerates and searches the
-authoritative function registry through ``FunctionCatalogService``, resolves
-the exact callable, then passes formbridge's structured docstring projection
-to the same rich renderer. Thus help now has one content/presentation
-abstraction without merging its semantic authorities: authored knowledge stays
+authoritative function registry through ``FunctionCatalogService``, requests the
+exact ``FunctionDetail``, and projects its signature, documentation and parameter
+fields into a ``HelpDocument`` for the same renderer. The help window does not
+import the callable to reconstruct that detail. Thus help has one
+content/presentation abstraction without merging its semantic authorities:
+authored knowledge stays
 in the knowledge manifest and callable/config help stays on the declarations
 and docstrings. No target-to-prose table, copied function list, compatibility
 renderer, or fallback help system is retained.

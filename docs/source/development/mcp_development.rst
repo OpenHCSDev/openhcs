@@ -14,18 +14,21 @@ Use two separate modes during development:
 
 * Use a stable installed OpenHCS MCP server as the Codex control plane. This
   can be an editable install from a stable worktree, but it should not be the
-  checkout being actively edited. Point it at the working checkout through
-  ``OPENHCS_AGENT_READ_ROOTS`` and ``OPENHCS_AGENT_WRITE_ROOTS``.
+  checkout being actively edited. Grant permitted path access to the working
+  checkout through ``OPENHCS_AGENT_READ_ROOTS`` and ``OPENHCS_AGENT_WRITE_ROOTS``;
+  these roots do not change the server's imported installation.
 * Use a separate active-checkout MCP process when editing ``openhcs/mcp`` or
   ``openhcs/agent``. Restart that MCP client/process after source edits before
   relying on non-health tools.
 * For active development and testing, prefer ``openhcs-mcp-dev`` or
-  ``python -m openhcs.mcp.dev_client``. The dev client starts a fresh stdio MCP
-  server from the current checkout for each one-shot command, calls tools through
-  the MCP protocol, prints the command's compact renderer (or JSON when
-  requested), and closes the subprocess. Its ``shell`` mode instead keeps one
-  initialized server for a multi-command development session. It does not depend
-  on Codex refreshing its attached MCP process.
+  ``python -m openhcs.mcp.dev_client`` with ``--no-resident``. This starts a
+  fresh stdio MCP server using the active application's import authority for
+  each one-shot command, calls tools through the MCP protocol, prints the
+  command's compact renderer (or JSON when requested), and closes the subprocess.
+  With the same flag, ``shell`` keeps one initialized child for a multi-command
+  session. Without the flag, the CLI defaults to resident socket-server reuse;
+  restarting only the client does not establish a fresh server. Neither mode
+  depends on Codex refreshing its attached MCP process.
   The client incrementally assembles newline-framed JSON responses, so an
   explicitly requested large but bounded projection, such as a complete widget
   tree, is not constrained by Python's stream separator limit.
@@ -35,8 +38,9 @@ when the source is stale. Health reports process identity, source freshness, and
 the stale source paths. All normal tools return a structured
 ``mcp_server_stale`` error until the process is restarted.
 
-UI attachment also requires the MCP process and desktop bridge to declare the
-same OpenHCS version and bridge protocol. If a UI command reports an endpoint
+UI attachment checks the declared application identity, OpenHCS version and
+bridge protocol. Matching declarations do not establish identical checkout
+paths or source bytes. If a UI command reports an endpoint
 application or protocol mismatch, restart the MCP process from the same
 installed OpenHCS environment as the desktop application. Do not reuse a
 descriptor from another checkout or weaken the compatibility check.
@@ -84,19 +88,19 @@ Source the active checkout environment, then call the dev client directly:
 
    cd /path/to/active-openhcs
    . .venv/bin/activate
-   python -m openhcs.mcp.dev_client health
-   python -m openhcs.mcp.dev_client tools
-   python -m openhcs.mcp.dev_client knowledge
-   python -m openhcs.mcp.dev_client authoring-context first_use
-   python -m openhcs.mcp.dev_client knowledge-document openhcs_architecture_quick_start --max-chars 4000
-   python -m openhcs.mcp.dev_client knowledge-search "viewer"
-   python -m openhcs.mcp.dev_client ui-smoke --allow-error-payloads
-   python -m openhcs.mcp.dev_client selected-workflow initialize_datasets
-   python -m openhcs.mcp.dev_client widget-tree datasets
-   python -m openhcs.mcp.dev_client window-snapshot main_window --output-dir-path /tmp/openhcs-ui-evidence
-   python -m openhcs.mcp.dev_client viewer-payloads 5565 --include-shape-payloads
-   python -m openhcs.mcp.dev_client viewer-rois 5565 ROI_ROUTE --max-rois 100 --max-examples 10
-   python -m openhcs.mcp.dev_client isolate-viewer 5565 IMAGE_ROUTE ROI_ROUTE --selected-route-key ROI_ROUTE --axis-index well=0
+   python -m openhcs.mcp.dev_client --no-resident health
+   python -m openhcs.mcp.dev_client --no-resident tools
+   python -m openhcs.mcp.dev_client --no-resident knowledge
+   python -m openhcs.mcp.dev_client --no-resident authoring-context first_use
+   python -m openhcs.mcp.dev_client --no-resident knowledge-document openhcs_architecture_quick_start --max-chars 4000
+   python -m openhcs.mcp.dev_client --no-resident knowledge-search "viewer"
+   python -m openhcs.mcp.dev_client --no-resident ui-smoke --allow-error-payloads
+   python -m openhcs.mcp.dev_client --no-resident selected-workflow initialize_datasets
+   python -m openhcs.mcp.dev_client --no-resident widget-tree datasets
+   python -m openhcs.mcp.dev_client --no-resident window-snapshot main_window --output-dir-path /tmp/openhcs-ui-evidence
+   python -m openhcs.mcp.dev_client --no-resident viewer-payloads 5565 --include-shape-payloads
+   python -m openhcs.mcp.dev_client --no-resident viewer-rois 5565 ROI_ROUTE --max-rois 100 --max-examples 10
+   python -m openhcs.mcp.dev_client --no-resident isolate-viewer 5565 IMAGE_ROUTE ROI_ROUTE --selected-route-key ROI_ROUTE --axis-index well=0
 
 The development client uses the ``full`` local surface by default. Pass
 ``--surface desktop``, ``core``, or ``authoring`` before the command when testing
@@ -131,7 +135,7 @@ cold-start cost each time:
 
 .. code-block:: bash
 
-   openhcs-mcp-dev shell
+   openhcs-mcp-dev --no-resident shell
    openhcs-mcp-dev> health
    openhcs-mcp-dev> knowledge-search "source bindings"
    openhcs-mcp-dev> ui-status --timeout-ms 2000
@@ -142,8 +146,8 @@ provide the same behavior without a temporary file:
 
 .. code-block:: bash
 
-   openhcs-mcp-dev shell < mcp-smoke-commands.txt
-   openhcs-mcp-dev shell --command health --command 'knowledge-search "viewer"'
+   openhcs-mcp-dev --no-resident shell < mcp-smoke-commands.txt
+   openhcs-mcp-dev --no-resident shell --command health --command 'knowledge-search "viewer"'
 
 Blank lines and full-line ``#`` comments are ignored. A fragment such as
 ``document#section`` remains part of the command. Use ``--stop-on-error`` when a
@@ -151,11 +155,14 @@ batch must stop at its first failed command. The persistent process deliberately
 retains the stale-source guard: exit and restart the shell after editing watched
 OpenHCS source.
 
-Use ``--timeout-seconds`` for the MCP transport-inactivity deadline. In shell
-mode it is the default for entered commands, while an option on an entered
-command wins. Each response or standard progress notification renews this
-deadline, so a cold endpoint catalogue can take longer than the interval while
-it continues reporting activity. Silence still fails within the interval.
+Use ``--timeout-seconds`` to request an MCP transport-inactivity interval. The
+command applies the larger of this value and its declared default, so the option
+can extend but not shorten that command's floor. Shell mode supplies a default
+for entered commands; an option on an entered command replaces that value before
+the floor is applied. Standard progress notifications matching the active
+request's token renew this deadline; unrelated messages do not. A cold endpoint
+catalogue can therefore take longer than the interval while reporting that
+progress. Silence still fails within the effective interval.
 Operation-owned maximum durations remain separate and are not extended by MCP
 progress. UI and viewer tools also use bounded OpenHCS control timeouts derived
 from their connection declarations. Their default and maximum control budget is
