@@ -135,7 +135,8 @@ confirmation policy, retain the receipt, then inspect the relevant state
 surface. Small field-level ObjectState mutations have a request token but no
 base-revision guard. The token labels the receipt; it does not deduplicate
 repeated field mutations. Use them only after a fresh field read and verify
-immediately afterward. Prefer the code document for atomic related changes.
+immediately afterward. Prefer a code document when related declarations should
+be validated and applied together.
 
 pycodify owns generic Python source serialization and import/collision handling.
 ArrayPipe owns ``PipelineDocument`` and the shared code/UI drivers that connect
