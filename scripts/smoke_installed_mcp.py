@@ -17,6 +17,11 @@ from dataclasses import dataclass
 from importlib.metadata import distribution
 from pathlib import Path
 
+from arraypipe.agent.dto.mcp import McpServerHealthResult
+from python_introspect import dataclass_from_mapping
+
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
+
 
 @dataclass(frozen=True, slots=True)
 class _MeasuredSmokeEvidence:
@@ -77,17 +82,11 @@ def _installed_mcp_environment(**extra: str) -> dict[str, str]:
 
 
 def _assert_installed_mcp_source(health: dict) -> None:
-    """Reject a fresh child that silently imported another OpenHCS checkout."""
+    """Require the parent's exact application authority and SDK server module."""
 
-    import openhcs
-
-    package_root = Path(openhcs.__file__).resolve().parent
-    server_source = Path(str(health.get("server_source_path", ""))).resolve()
-    if not server_source.is_relative_to(package_root):
-        raise AssertionError(
-            "Installed MCP child imported a different OpenHCS package: "
-            f"parent={package_root} child={server_source}"
-        )
+    decoded = dataclass_from_mapping(McpServerHealthResult, health)
+    from arraypipe.mcp.server import require_mcp_server_import_authority
+    require_mcp_server_import_authority(decoded, OpenHCSRuntimeImportAuthority.current())
 
 
 def _tool_payload(result) -> dict:
