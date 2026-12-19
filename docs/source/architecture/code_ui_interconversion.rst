@@ -26,7 +26,7 @@ This lets a user or agent:
 
 * inspect and edit pipeline/config state in the UI;
 * read the same state as Python code;
-* validate edited code without mutating UI state;
+* check the edited declarations before applying their UI state handoff;
 * apply code back into the running UI in real time with revision protection;
 * preserve provenance through ObjectState snapshots, branches, dirty markers,
   and time travel.
@@ -79,6 +79,25 @@ Code mode is therefore a live editing surface over the same UI object graph. It
 is useful when structured Python is clearer than clicking through nested forms,
 but it still participates in ObjectState revision checks, validation,
 snapshots, and UI status updates.
+
+Trusted Python, not a sandbox
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Python source documents are executable code. ``PipelineDocumentCodec.from_source``
+reads a ``PipelineDocument`` through ``PipelineStepsDocument`` and PyCodify's
+``SourceDocument.from_source``. That inherited reader calls
+``exec(compile(source, ...))`` before extracting and validating the public
+assignments. Syntax or declaration checks do not make that execution a sandbox.
+Only load source whose imports and Python behavior you trust.
+
+The dataset-manager bridge adds an AST/import policy before execution, but its
+``UiCodeDocumentExecutionService.validate_source`` still executes the admitted
+Python before validating the resulting payload. Even the bridge's validation
+operation can therefore run imports and constructors; it is not a side-effect-
+free preview. Apply separately checks confirmation and the current revision,
+then validates the source and hands the resulting public declarations to the
+snapshot-backed ObjectState operation. Those guards protect the declared state
+handoff, not arbitrary Python effects outside it.
 
 Plate Manager's source policy validates external processing imports against the
 execution endpoint's exact catalogue entries. Validation retains their typed
@@ -161,7 +180,8 @@ Round-trip fidelity means:
 * omitted lazy fields remain omitted rather than being materialised as concrete
   defaults;
 * explicitly edited fields map back to typed ObjectState fields;
-* validation catches syntax, import, type, and policy errors before mutation;
+* validation checks syntax, imports, types and document policy before the
+  planned ObjectState handoff; source evaluation itself still executes Python;
 * apply returns enough snapshot/revision data to audit or undo the change.
 
 Function parameter order is projected by python-introspect from the function
