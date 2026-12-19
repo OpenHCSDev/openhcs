@@ -193,17 +193,20 @@ client code.
 Keep these independent concepts separate:
 
 ``variable_components``
-  Says what changes along the array's variable axis, such as site, channel, Z,
-  or time.
+  Says what changes along the configured assembled axis, such as site, channel,
+  Z, or time. Microscopy defaults to Site assembly; its nominal ``StackAxis``
+  role is carried separately by ZIndex.
 
 ``group_by``
-  Groups already assembled arrays and selects branches only for dictionary
-  function patterns. It does not define the stack axis.
+  Partitions execution groups for dictionary and non-dictionary patterns.
+  Dictionary group keys select branches; non-dictionary groups use the compiled
+  callable chain. Grouping does not define the assembled axis or nominal roles.
 
 ``ProcessingContract``
   Declares callable locality. ``Pure2DContract`` retains per-plane semantics
-  even when planes travel in a batch; ``Pure3DContract`` means the result
-  depends on the stack.
+  even when planes travel in a batch; ``Pure3DContract`` executes over the whole
+  declared image domain without per-plane splitting. These are not fixed
+  accepted-array-rank annotations.
 
 Unsupported microscope folders
 -------------------------------
