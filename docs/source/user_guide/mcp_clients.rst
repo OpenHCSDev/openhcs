@@ -298,9 +298,9 @@ adding or installing the server. In ChatGPT desktop, open **Settings**, then
 **MCP servers**, to inspect the connection; after restarting, ``/mcp`` shows
 the connected servers.
 
-The native installer performs this local registration automatically. The CLI
-command above remains the manual/package-manager fallback and is not required
-for installer users.
+The native installer attempts this local registration during setup. Check its
+registration result before using the manual/package-manager fallback above;
+a successful native registration does not require that CLI command.
 
 Claude Desktop
 --------------
