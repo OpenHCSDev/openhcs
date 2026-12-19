@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from arraypipe.agent.services.config_reference_service import ConfigReferenceRstRenderer
+from arraypipe.agent.services.knowledge_document_projection import (
+    config_reference_directive_name,
+    expand_config_reference_directives,
+)
 from docutils.parsers.rst import Directive
 
 
@@ -19,14 +22,14 @@ class OpenHCSConfigReferenceDirective(Directive):
         config_name = self.arguments[0].strip()
         source = self.state.document.current_source or "<openhcs-config-reference>"
         self.state_machine.insert_input(
-            list(ConfigReferenceRstRenderer().render(config_name)),
+            list(expand_config_reference_directives((f".. {self.name}:: {config_name}",))),
             source,
         )
         return []
 
 
 def setup(app):
-    app.add_directive(ConfigReferenceRstRenderer.directive, OpenHCSConfigReferenceDirective)
+    app.add_directive(config_reference_directive_name(), OpenHCSConfigReferenceDirective)
     return {
         "parallel_read_safe": True,
         "parallel_write_safe": True,
