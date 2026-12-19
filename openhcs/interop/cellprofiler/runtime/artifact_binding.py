@@ -37,6 +37,7 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSliceProjectableValue,
+    SourceBindingPlaneAxis,
 )
 from arraypipe.array_callable.object_label_execution_modes import object_label_input_execution_mode_from_callable
 from arraypipe.array_steps.function_runtime import (
@@ -471,7 +472,10 @@ class RuntimeInputBindingRequest:
         """Bind the nominal object-label artifact without erasing its semantics."""
 
         del parameter_name
-        payload = self.label_payload_for(spec)
+        return self.project_label_argument(self.label_payload_for(spec))
+
+    def project_label_argument(self, payload: ObjectLabelValue) -> ObjectLabelValue:
+        """Project an already resolved label payload to this invocation's plane."""
         execution_mode = object_label_input_execution_mode_from_callable(self.func)
         stack_requirement = (
             self.adapter.request.require_callable_contract().variable_component_stack_requirement
@@ -515,7 +519,7 @@ class RuntimeInputBindingRequest:
     def object_inputs_projected_by_source_binding_axis(self) -> bool:
         """Return whether object inputs are already scoped by source binding."""
         return any(
-            labels.plane_axis.one_plane_per_source_binding
+            labels.plane_axis.matches_leading_plane_axis(SourceBindingPlaneAxis)
             and labels.source_aliases_select_one_plane()
             for labels in map(self.label_payload_for, self.object_inputs)
         )
