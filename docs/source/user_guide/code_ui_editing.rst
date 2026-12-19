@@ -20,9 +20,11 @@ configuration window projects its typed config; Plate Manager projects the
 multi-plate aggregate. The available Code controls and MCP document catalog are
 discovered from those nominal owners rather than a copied button list.
 
-Select a plate before applying a Pipeline Editor document. Without a selected
-plate, the document remains readable for inspection but reports
-``writable=False`` and rejects apply requests without changing UI state.
+Select a plate before applying a Pipeline Editor document. Its local window
+driver reports ``writable=False`` without a selected plate, and the pipeline
+apply callback requires a selection. Bridge catalogue availability is reported
+by each registered provider; inspect that provider's summary rather than
+inferring its policy from the local window driver.
 
 A Plate Manager document also carries its read-time selection scope. An
 all-plates document represents the complete visible collection, so applying it
@@ -66,8 +68,8 @@ occurrences receive new scopes and omitted occurrences are removed. Ambiguous
 duplicate edits receive new scopes instead of inheriting state by list position.
 Equivalent callable wrappers and explicitly written signature defaults do not
 create false occurrence replacements.
-Declaration-normalised documents that are already equivalent return
-``unchanged`` without invoking the apply path or recording a snapshot.
+Inspect the apply result and receipt; do not assume that equivalent declarations
+automatically suppress state changes or snapshots across every surface.
 
 For the Pipeline Editor, a successful code apply is also the commit action. It
 advances the saved baseline of the reconciled pipeline, each active step, and
@@ -86,13 +88,15 @@ the function list.
 
 .. openhcs-gallery:: lazy-inheritance
 
-Clean and resolved views
-------------------------
+Clean and full source
+---------------------
 
-A clean document keeps inherited/default lazy fields sparse, which is normally
-the best form to edit and share. A resolved view includes effective inherited
-values for inspection. Do not paste a resolved document back merely to change
-one field: that can turn inherited values into explicit overrides.
+Both modes render raw stored values, not resolved inheritance. A clean document
+keeps inherited/default lazy fields sparse, which is normally the best form to
+edit and share. Full source includes raw constructor fields and can explicitly
+write inherited fields as ``None``; it does not replace them with their effective
+values. Inspect resolved values separately in the form or ObjectState inspection
+surface.
 
 Safe apply and recovery
 -----------------------
@@ -101,12 +105,13 @@ Use only trusted source: importing a pipeline document executes Python to obtain
 its public assignments before declaration validation. Validation is not a
 sandbox, and rejected code may already have produced top-level side effects.
 
-Code-document reads return a revision token. Validate the declaration, review
-the intended change, then apply against a freshly read token. If the UI changed
-in the meantime, re-read and reapply the edit rather than overwriting the newer
-state. Apply returns snapshot/revision facts that support
-audit and undo; branches and time travel should be inspected before editing a
-non-head state.
+For MCP/UI-bridge code edits, read the document's revision token, validate the
+declaration, review the intended change, then apply against a freshly read
+token. If the UI changed in the meantime, re-read and reapply the edit rather
+than overwriting the newer state. Inspect the returned snapshot/revision facts
+for audit and undo; branches and time travel should be inspected before editing
+a non-head state. Local window-driver callbacks do not automatically acquire
+the bridge's revision and confirmation checks.
 
 Dirty markers remain meaningful after a code edit: ``*`` marks unsaved state,
 ``_`` marks a value that differs from its default, and an inherited value can
