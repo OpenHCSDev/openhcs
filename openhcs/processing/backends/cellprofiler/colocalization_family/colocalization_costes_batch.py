@@ -35,7 +35,7 @@ class ColocalizationCostesThresholdRequest(
 ):
     """Resolved inputs needed to compute one image-pair Costes threshold."""
 
-    backend_provider: BackendProviderInput | None
+    backend_provider: BackendProviderInput
     image_pair_context: ColocalizationImagePairContext | None = None
 
     @property
@@ -140,7 +140,7 @@ class ColocalizationCostesThresholdRequest(
                 self.scale_max,
                 self.method is CostesMethod.FAST,
             )
-        return ColocalizationCostesThresholds.from_thresholds(first, second)
+        return ColocalizationCostesThresholds(float(first), float(second))
 
 
 class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):

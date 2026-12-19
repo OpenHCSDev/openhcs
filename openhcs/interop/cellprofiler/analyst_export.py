@@ -669,7 +669,7 @@ class CPATableRowProjection:
                 lookup = VirtualWorkspacePathLookup.from_paths(path, path)
                 provenance = SourceImageProvenance(
                     source_path=path,
-                    source_component_metadata=workspace.source_metadata_for(lookup),
+                    source_component_metadata=workspace.for_lookup(lookup).source_metadata(),
                     source_image_names=(binding.alias,),
                 )
                 if (

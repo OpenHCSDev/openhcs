@@ -209,7 +209,7 @@ class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue):
             proven_unit_interval_scale=context.options.unit_interval_intensity_scale,
         )
 
-@dataclass(slots=True)
+@dataclass
 class CachedObjectColocalizationRankProvider(ObjectColocalizationRankProvider):
     """Share RWC ranks across source-pair calls in one measurement-image batch."""
 

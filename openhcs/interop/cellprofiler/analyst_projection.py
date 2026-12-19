@@ -46,7 +46,10 @@ from arraypipe.measurements.measurement_sparse_columnar_rows import (
     MeasurementSparseColumnarRows,
 )
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.analyst_projection_types import CellProfilerRelationshipProjectionName
+from openhcs.interop.cellprofiler.analyst_projection_types import (
+    CPADeclaredDtype,
+    CellProfilerRelationshipProjectionName,
+)
 
 @dataclass(frozen=True, slots=True)
 class CPASQLiteTableWriter:
@@ -258,7 +261,9 @@ class CPASQLiteTableWriter:
         rendered_by_column = dict(rendered_columns)
         column_definitions: list[str] = []
         for field_spec, column_name in rendered_columns:
-            sql_type = field_spec.for_field_spec_write_table(self, table)
+            sql_type = CPADeclaredDtype.resolve_sqlite_type(
+                field_spec, table.rows, self._sqlite_value
+            )
             column_definitions.append(
                 f"{self._quote_identifier(column_name)} {sql_type}"
             )

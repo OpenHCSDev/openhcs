@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from functools import singledispatch
 from pathlib import Path
 from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
+from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.util.field_spec import FieldSpec
 
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAPropertyName
@@ -73,6 +76,43 @@ class CPAPropertiesFile:
     file_name: str
     properties: Mapping[str, str]
     text: str
+
+
+@singledispatch
+def _fallback_declared_sqlite_type(dtype: object) -> str:
+    raise TypeError(f"Unsupported declared CPA SQLite dtype {dtype!r}.")
+
+
+@_fallback_declared_sqlite_type.register(str)
+def _(dtype: str) -> str:
+    if dtype.strip():
+        return dtype
+    raise TypeError(f"Unsupported declared CPA SQLite dtype {dtype!r}.")
+
+
+@singledispatch
+def _sqlite_type_for_scalar(_value: object) -> str:
+    return "TEXT"
+
+
+@_sqlite_type_for_scalar.register(int)
+def _(_value: int) -> str:
+    return "INTEGER"
+
+
+@_sqlite_type_for_scalar.register(bool)
+def _(_value: bool) -> str:
+    return "TEXT"
+
+
+@_sqlite_type_for_scalar.register(float)
+def _(_value: float) -> str:
+    return "REAL"
+
+
+@_sqlite_type_for_scalar.register(bytes)
+def _(_value: bytes) -> str:
+    return "BLOB"
 
 
 class CPADeclaredDtype(Enum):
@@ -142,6 +182,38 @@ class CPADeclaredDtype(Enum):
             if member.matches(dtype):
                 return member
         return None
+
+    @classmethod
+    def resolve_sqlite_type(
+        cls,
+        field_spec: FieldSpec,
+        rows: ColumnarRows,
+        coerce_value: Callable[[object], int | float | str | bytes | None],
+    ) -> str:
+        if field_spec.dtype is not None:
+            matched = cls.match(field_spec.dtype)
+            if matched is not None:
+                return matched.sqlite_type
+            return _fallback_declared_sqlite_type(field_spec.dtype)
+        source = (
+            rows.column_values(field_spec.name)
+            if field_spec.name in rows.columns
+            else ()
+        )
+        inferred = {
+            _sqlite_type_for_scalar(coerce_value(value))
+            for value in source
+            if value is not None and not is_structural_missing_measurement_cell(value)
+        }
+        if not inferred:
+            return "TEXT"
+        if inferred == {"INTEGER"}:
+            return "INTEGER"
+        if inferred <= {"INTEGER", "REAL"}:
+            return "REAL"
+        if inferred == {"BLOB"}:
+            return "BLOB"
+        return "TEXT"
 
 
 @dataclass(frozen=True, slots=True)
