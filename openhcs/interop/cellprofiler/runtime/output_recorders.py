@@ -22,6 +22,7 @@ from arraypipe.array_artifacts.runtime_relationships import (
     ObjectRelationshipDeclaration,
 )
 from arraypipe.payload.aligned_image_output_bundle import ImageOutputBundle
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
@@ -54,7 +55,7 @@ def cellprofiler_main_flow_output(
     plane_projection: RuntimePlaneAxisValueProjection | None = None,
 ) -> RuntimeCallableArgument:
     """Preserve the declared OpenHCS plane axis on a CP output image."""
-    output_image = owned_runtime_value(output_image)
+    output_image = ImagePayload.of(output_image)
     return output_image.metadata.plane_axis.project_main_flow_output(
         output_image,
         input_image,
@@ -68,10 +69,10 @@ def cellprofiler_main_flow_output(
 class ImageArtifactInputBinding(CellProfilerArtifactInputBinding):
     """Image input coercion and source-name lookup bound to one (spec, value)."""
 
-    def raw_runtime_input_value(self) -> RuntimeCallableArgument:
+    def raw_runtime_input_value(self) -> ImagePayload:
         return attach_source_image_provenance(self.spec.name, self.value)
 
-    def runtime_input_value(self) -> RuntimeCallableArgument:
+    def runtime_input_value(self) -> ImagePayload:
         return normalize_cellprofiler_image_payload(self.raw_runtime_input_value())
 
     def source_image_name(self) -> str | None:
@@ -91,7 +92,7 @@ class ImageOutputRecorder(CellProfilerOutputRecorder):
         value: RuntimeCallableArgument,
     ) -> str | None:
         return single_source_name(
-            value.metadata.source_provenance.represented_source_image_names
+            ImagePayload.of(value).metadata.source_provenance.represented_source_image_names
         )
 
     def published_main_flow_output(
@@ -148,12 +149,12 @@ class ObjectLabelsArtifactInputBinding(CellProfilerArtifactInputBinding):
         value: RuntimeCallableArgument,
     ) -> ObjectLabelSet:
         return CellProfilerOutputRecordRequest.build_object_label_set_from_image(
-            spec, value
+            spec, ImagePayload.of(value)
         )
 
     def object_labels(self) -> ObjectLabelSet:
         """Return the native object value carrying its source-image provenance."""
-        return self.value.record_as_object_label_set(self, self.spec)
+        return ImagePayload.of(self.value).record_as_object_label_set(self, self.spec)
 
     def runtime_input_value(self) -> RuntimeCallableArgument:
         return self.object_labels()

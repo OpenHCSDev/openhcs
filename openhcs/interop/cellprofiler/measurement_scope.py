@@ -52,7 +52,7 @@ class CellProfilerMeasurementTargetScope(str, Enum):
 
 
 def coerce_cellprofiler_measurement_target_scope(
-    value: CellProfilerMeasurementTargetScope | str | None,
+    value: object,
     default: CellProfilerMeasurementTargetScope,
 ) -> CellProfilerMeasurementTargetScope:
     """Coerce an invocation value into a closed measurement target scope."""

@@ -4,9 +4,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
-from arraypipe.payload.runtime_tabular_values import ColumnarRows
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
-from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
 from arraypipe.context.processing_context import ExecutingContext
 
 from openhcs.core.boundary_coercion import require_instance
@@ -46,6 +43,7 @@ from arraypipe.array_steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
+    RuntimePayload,
 )
 
 from openhcs.interop.cellprofiler.image_normalization import (
@@ -58,13 +56,7 @@ from openhcs.interop.cellprofiler.runtime.adapter import (
 
 from functools import singledispatch
 from arraypipe.artifacts.payloads import NoMainFlowOutput
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
-
-_CP_MAIN_FLOW_TYPES = (
-    RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues
-    | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet
-)
 
 @singledispatch
 def coerce_cp_callable_argument(value: object) -> RuntimeCallableArgument:
@@ -91,11 +83,11 @@ def _(value: Sequence[object]) -> RuntimeCallableArgument:
 
 
 @singledispatch
-def _coerce_cp_main_flow_item(value: object) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+def _coerce_cp_main_flow_item(value: object) -> RuntimePayload:
     raise TypeError(f"Unsupported RuntimeFunctionOutput payload: {type(value).__name__}")
 
-@_coerce_cp_main_flow_item.register(_CP_MAIN_FLOW_TYPES)
-def _(value: RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet) -> RuntimeArrayData | ObjectLabelSet | RuntimeSliceAlignedValues | ColumnarRows | MeasurementTable | SpatialGraph | RuntimeSliceAlignedValueSet:
+@_coerce_cp_main_flow_item.register(RuntimePayload)
+def _(value: RuntimePayload) -> RuntimePayload:
     return value
 
 

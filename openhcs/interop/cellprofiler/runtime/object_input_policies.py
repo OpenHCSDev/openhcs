@@ -14,6 +14,7 @@ from arraypipe.array_steps.function_runtime import (
     RuntimeCallableKwargs,
 )
 
+from openhcs.core.boundary_coercion import coerce_sequence, require_instance
 from openhcs.interop.cellprofiler.module_callable_abi import (
     CellProfilerModuleCallableABI,
 )
@@ -167,4 +168,6 @@ class ObjectLabelsInputBindingMixin(CellProfilerObjectInputPolicyMixin):
         cls, runtime_kwargs: RuntimeCallableKwargs,
     ) -> ObjectLabelValue:
         """Use the primary labels while keeping the tuple's other inputs bound."""
-        return runtime_kwargs[ObjectLabelsRuntimeParameter.require_parameter_name()][0]
+        parameter_name = ObjectLabelsRuntimeParameter.require_parameter_name()
+        labels = coerce_sequence(runtime_kwargs[parameter_name], parameter_name)
+        return require_instance(labels[0], ObjectLabelValue, parameter_name)

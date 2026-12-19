@@ -10,6 +10,7 @@ from arraypipe.array_callable.callable_contract import CallableContract
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.array_steps.function_runtime import RuntimeCallableKwargs
 
+from openhcs.core.boundary_coercion import require_instance
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
@@ -55,7 +56,8 @@ class ObjectLabelDrivenPrimaryImageInputPolicy:
     ) -> ObjectLabelValue:
         """Resolve the scalar value through the original binding declaration."""
         binding = cls.primary_image_domain_input_binding()
-        return runtime_kwargs[binding.require_runtime_parameter_name()]
+        parameter_name = binding.require_runtime_parameter_name()
+        return require_instance(runtime_kwargs[parameter_name], ObjectLabelValue, parameter_name)
 
     @classmethod
     def invocation_domain_inputs(
@@ -94,11 +96,6 @@ class ObjectLabelDrivenPrimaryImageInputPolicy:
                 f"{parameter_name!r} before invocation image projection."
             )
         labels = cls.primary_image_domain_value(runtime_kwargs)
-        if not isinstance(labels, ObjectLabelValue):
-            raise TypeError(
-                f"{cls.__name__} object-label image domain requires "
-                f"ObjectLabelValue, got {type(labels).__name__}."
-            )
         return replace(
             image_request,
             payload=labels.measurement_reference_image(),

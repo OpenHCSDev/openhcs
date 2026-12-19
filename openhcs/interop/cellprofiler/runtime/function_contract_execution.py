@@ -47,6 +47,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
+    coerce_cp_callable_argument,
     coerce_cp_function_output,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
@@ -315,8 +316,8 @@ def _execute_runtime_batch_invocation(
     return execute_cellprofiler_function_contract(
         callable_contract,
         func,
-        request.image,
-        request.kwargs,
+        coerce_cp_callable_argument(request.image),
+        {name: coerce_cp_callable_argument(value) for name, value in request.kwargs.items()},
         execution_mode=request.execution_mode,
         plane_projection=request.plane_projection,
     )

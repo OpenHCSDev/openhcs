@@ -109,7 +109,7 @@ def object_measurement_runtime_inputs(
     object_label_execution: type[ObjectLabelInputExecutionMode],
     measurement_image: CellProfilerMeasurementImage,
     object_spec: ArtifactSpec,
-    label_payload: RuntimeCallableArgument,
+    label_payload: ObjectLabelValue,
     adapter: CellProfilerRuntimeAdapter,
 ) -> tuple[
     CellProfilerMeasurementImage,
@@ -229,7 +229,7 @@ def object_label_stage_event(
     stage: str,
     measurement_image: CellProfilerMeasurementImage,
     object_spec: ArtifactSpec,
-    value: RuntimeCallableArgument,
+    value: ObjectLabelValue,
 ) -> CellProfilerRuntimeProfileEvent:
     return CellProfilerRuntimeProfileEvent(
         "cp_per_object_label_stage",
@@ -515,9 +515,9 @@ class CellProfilerModuleExecutor:
             },
         )
         phase_profile = RuntimeProfileTimer.start()
-        returned_values, matched_outputs = self._returned_output_values(
+        returned_values, matched_outputs = self.callable_contract.resolve_returned_plan_values(
             raw_output,
-            adapter,
+            tuple(adapter.request.artifact_outputs.values()),
         )
         log_module_profile(
             "cp_split_output",
@@ -1163,9 +1163,9 @@ class CellProfilerModuleExecutor:
             )
             contract_execute_seconds += time.perf_counter() - contract_started_at
             split_rows_started_at = time.perf_counter()
-            returned_values, matched_outputs = self._returned_output_values(
+            returned_values, matched_outputs = self.callable_contract.resolve_returned_plan_values(
                 raw_output,
-                cellprofiler_runtime,
+                tuple(cellprofiler_runtime.request.artifact_outputs.values()),
             )
             measurement_output = next(
                 matched_output
@@ -1345,21 +1345,6 @@ class CellProfilerModuleExecutor:
                 f"got {tuple(plan.ref() for plan in measurement_plans)!r}."
             )
         return measurement_plans[0]
-
-    def _returned_output_values(
-        self,
-        raw_output: RuntimeFunctionOutput,
-        adapter: CellProfilerRuntimeAdapter,
-    ) -> tuple[
-        Mapping[ArtifactSpecRef, RuntimeCallableArgument],
-        tuple[RuntimeMatchedOutput, ...],
-    ]:
-        """Resolve the callable ABI against this invocation's selected plans."""
-
-        return self.callable_contract.resolve_returned_plan_values(
-            raw_output,
-            tuple(adapter.request.artifact_outputs.values()),
-        )
 
     def _image_request(
         self,
