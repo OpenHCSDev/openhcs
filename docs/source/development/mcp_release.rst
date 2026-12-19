@@ -209,10 +209,11 @@ evidence still runs.
 The maintained Qt GUI workflow suite consequently runs against the exact recorded
 pyqt-reactive source snapshot. Published-dependency and installed-wheel jobs
 remain the proof for the public package boundary. The Python quality gate
-retains every change since the most recent ancestor whose ``code-quality`` job
-succeeded. Its baseline is therefore independent of unrelated publication and
-platform jobs, while an unrelated follow-up commit still cannot bypass a failed
-correctness check.
+diffs against an ancestor whose ``code-quality`` job completed successfully.
+The resolver examines at most 100 recent workflow runs and 100 jobs per run;
+it fails if that bounded search finds no eligible ancestor. This baseline is
+independent of unrelated publication and platform job conclusions, while an
+unrelated follow-up commit cannot discard the selected cumulative changes.
 
 The independent Documentation workflow runs the context-aware ``actionlint``
 checker across every GitHub Actions definition. Its release binary and checksum
@@ -232,10 +233,11 @@ The native installer lanes resolve the prepared first-party candidates from
 their metadata-discovered local wheelhouse while injecting an unreachable
 workstation pip configuration and unreachable pip and uv primary and extra
 index overrides. The Windows installation, reinstall, and staged-update paths
-and the macOS installation must complete without contacting that index,
-proving that release behaviour does not depend on a runner's package-index
-settings. The Windows lane also rejects serialized PowerShell progress records
-in the durable installer log. The installer profile projects one binary-wheel
+and the macOS installation must complete under that injected configuration;
+the log checks reject the injected index URL. This exercises those specific
+overrides, not every possible runner package-index setting, and is not a
+network-traffic measurement. The Windows lane also rejects serialized
+PowerShell progress records in the durable installer log. The installer profile projects one binary-wheel
 policy into initial installation and staged update. The dual-architecture
 macOS lanes therefore exercise the declared Intel compatibility lines through
 the same wheel-backed path used by the released desktop.

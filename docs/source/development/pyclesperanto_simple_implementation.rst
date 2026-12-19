@@ -9,7 +9,7 @@ library.
 To add an OpenHCS pyclesperanto callable:
 
 1. place it in the owning processing module;
-2. import and apply the OpenHCS re-exported ``pyclesperanto`` decorator;
+2. import and apply the ArrayPipe ``pyclesperanto`` decorator;
 3. declare the correct ``ProcessingContract`` and any required axes, artifacts,
    or runtime-bound parameters;
 4. let the registered library strategy expose it to discovery;
@@ -28,7 +28,7 @@ For example:
 
        return cle.gaussian_blur(image, sigma_x=sigma, sigma_y=sigma, sigma_z=sigma)
 
-The OpenHCS wrapper preserves callable metadata while ArrayBridge declares the
+The ArrayPipe wrapper preserves callable metadata while ArrayBridge declares the
 input, output, and execution framework roles. Compilation collects those roles,
 resolves the available pyclesperanto device, and stores the framework-local
 binding on the compiled step. Runtime enters that exact device scope; the
