@@ -64,9 +64,10 @@ pycodified Python.
 
 Every actual Code action has a nominal semantic document owned by the edited
 surface. Pipeline code uses ``PipelineDocument``; configuration and individual
-step editors use their config/step document authorities; Plate Manager owns a
-multi-plate aggregate that composes per-plate pipeline values. Generic window
-drivers, bridge DTOs, and editor widgets only project those documents.
+step editors use their config/step document authorities; ArrayPipe's dataset
+manager uses a shared multi-dataset aggregate that composes each dataset's
+pipeline values. Generic window drivers, bridge DTOs, and editor widgets project
+those documents.
 
 Coverage is declaration-driven. Adding a Code action must add or inherit its
 document contract at the same owning declaration boundary; generic catalogs
@@ -106,12 +107,24 @@ selected wrappers, preserving their registered identities and execution
 contracts. The existing resolved-reference cache retains that ownership when
 the UI later exports the callable; it does not register a second native function.
 
-The generic window driver owns dynamic writability and declaration-normalised
-source comparison. Catalogues project that capability, and apply providers
-enforce it before mutation. OpenHCS declarations supply the normaliser and any
-domain prerequisite, such as requiring a selected plate for Pipeline Editor
-mutation. The concrete driver remains the validation authority when optional
-normalisation cannot represent its callback contract.
+The formbridge window driver exposes live writability and declaration-normalised
+source comparison. Its default revision token hashes the rendered clean source.
+Source comparison uses the registered codegen provider when a declaration type
+is available; without that provider/type, or when normalisation raises a syntax,
+type or value error, it compares the source text directly. The driver's
+validation and apply callbacks remain separate from this comparison.
+
+ArrayPipe's Qt application supplies the declaration-specific normalisers. Its
+pipeline normaliser calls the same executable document reader described above;
+normalising source is not a side-effect-free validation operation. The shared
+Pipeline Editor reports writability from its current dataset and separately
+requires a selected dataset when its workflow applies the document.
+
+WindowManager's driver registry and the UI bridge's document-provider registry
+are separate. The bridge catalogue enumerates registered providers, not every
+window driver or Code button. The dataset-manager bridge provider supplies its
+own summary, validation and apply guards; its admission is not a call to the
+window driver's writability method.
 
 Agents should use the code-document tools rather than scraping widgets:
 
@@ -165,8 +178,9 @@ behaviour.
 The bridge descriptor, request, response, and discovery heartbeat carry the
 same OpenHCS application identity declared for execution endpoints. Both the
 bridge protocol and the exact OpenHCS version must match before a request can
-reach UI state. A stale MCP process therefore fails at the process boundary
-instead of interpreting a newer UI document with older DTO semantics.
+reach UI state. A client advertising a different application identity, version
+or protocol is rejected before UI dispatch. The gateway also checks the response
+schema and request ID before returning its payload.
 
 Headless sessions are different. They can compile and execute pipelines, but
 they do not update the visible Plate Manager state unless the workflow is routed
@@ -201,10 +215,16 @@ preserves the declared kwargs. Adding or removing an explicit keyword can
 change that surface. A restored child may also carry an older flattened schema
 even when the callable surface matches. In either case the generic owner
 rebuilds the child at the same scope; failure to round-trip the replacement is
-an explicit error rather than a lossy state handoff. A step editor retains its
-existing saved baseline until its Save action; a complete pipeline apply keeps
-the pipeline's commit semantics. Generic
-numeric controls in pyqt-reactive likewise own locale-aware decimal presentation
+an explicit error rather than a lossy state handoff.
+
+Step-code updates use the form's normal change dispatcher. The tabbed window
+schedules a tab refresh from form changes; state/resolved-change callbacks also
+refresh its dirty markers. Applying step code does not itself mark the saved
+baseline: Save writes pending tab edits, invokes the step's save operation, then
+marks the managed state saved. A complete pipeline apply instead calls the
+session's pipeline-document operation, which commits the active pipeline, step
+and function-state tree. Generic numeric controls in pyqt-reactive likewise own
+locale-aware decimal presentation
 without changing the stored numeric value or creating an OpenHCS-specific
 display formatter.
 
