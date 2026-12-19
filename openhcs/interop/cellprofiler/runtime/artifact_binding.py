@@ -80,6 +80,10 @@ def _(value: bytes | bytearray) -> RuntimeCallableArgument:
 def _(value: Mapping[str, object]) -> RuntimeCallableArgument:
     return {str(k): coerce_cp_callable_argument(v) for k, v in value.items()}
 
+@coerce_cp_callable_argument.register(tuple)
+def _(value: tuple[object, ...]) -> RuntimeCallableArgument:
+    return tuple(coerce_cp_callable_argument(v) for v in value)
+
 @coerce_cp_callable_argument.register(Sequence)
 def _(value: Sequence[object]) -> RuntimeCallableArgument:
     return [coerce_cp_callable_argument(v) for v in value]

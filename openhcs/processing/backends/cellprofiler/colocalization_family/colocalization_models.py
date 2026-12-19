@@ -20,7 +20,10 @@ from arraypipe.payload.runtime_image_values import (
     ImagePayload,
     ImagePayloadSliceProjector,
 )
-from arraypipe.payload.runtime_plane_projection import RuntimeSliceIndexedValue
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimeSliceIndexedValue,
+    RuntimeSliceInvariantValue,
+)
 from arraypipe.payload.runtime_tabular_values import StoredColumnsMixin
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation
@@ -236,11 +239,13 @@ class ColocalizationMeasurementOptions:
 
 
 @dataclass(frozen=True)
-class ColocalizationCostesThresholds:
+class ColocalizationCostesThresholds(RuntimeSliceInvariantValue):
     """Precomputed Costes thresholds for one resolved image source pair."""
 
     first: float
     second: float
+
+
 
     @classmethod
     def from_thresholds(
@@ -419,7 +424,7 @@ class ColocalizationImageSource:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
+class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin, RuntimeSliceInvariantValue):
     """Resolved image-pair pixels shared by batched object colocalization calls."""
 
     image_data: np.ndarray
@@ -454,7 +459,7 @@ class ColocalizationImagePairContext(ColocalizationFullPairPixelsMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin):
+class ColocalizationObjectLabelContext(ColocalizationObjectLabelArraysMixin, RuntimeSliceInvariantValue):
     """Resolved object-label reductions shared by batched image-pair calls."""
 
     labels: np.ndarray
@@ -553,9 +558,10 @@ class _CostesBatchKwargs(RuntimeKwargsRecord):
     channel_1: int = 0
     channel_2: int = 1
     scale_max: int | None = None
-    costes_backend_provider: BackendProviderInput | None = None
+    costes_backend_provider: BackendProviderInput = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "do_costes", bool(self.do_costes))
         object.__setattr__(self, "channel_1", int(self.channel_1))
         object.__setattr__(self, "channel_2", int(self.channel_2))
+
