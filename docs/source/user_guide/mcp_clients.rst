@@ -110,8 +110,9 @@ Image-analysis agents should request
 designing multisite assembly, registration, normalisation, segmentation
 review, or mosaic quality control. That registered context is the canonical
 operating guide shared by clients. The initialization instructions, bundled
-Codex skill, and viewer-review context link to it rather than maintaining
-parallel copies of its rules.
+Codex skill, and viewer-review context direct agents to it and its linked
+source-backed references; the skill and viewer context also include workflow
+guidance.
 
 Before trusting a new client with a real experiment, ask it:
 
