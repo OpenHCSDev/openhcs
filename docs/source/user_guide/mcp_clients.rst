@@ -156,12 +156,20 @@ is never an action-selection token.
 Filesystem access
 -----------------
 
-The MCP server accepts local paths only beneath explicitly configured roots:
+The MCP server checks local paths against its active readable and writable
+roots. Configure those roots explicitly for experiment data and outputs:
 
 .. code-block:: text
 
    OPENHCS_AGENT_READ_ROOTS=/path/to/plates
    OPENHCS_AGENT_WRITE_ROOTS=/path/to/openhcs-outputs
+
+When an override is unset or empty, the bounded defaults allow reading package,
+temporary, and application-data locations, and writing temporary files and the
+application's ``mcp_outputs`` directory. A source checkout also admits its
+repository for reads and its ``mcp_outputs`` subdirectory for writes. Each
+environment variable replaces that side's defaults rather than appending to
+them.
 
 Use the platform path separator when granting multiple roots: ``:`` on Unix
 and ``;`` on Windows. Grant the smallest useful directories. A client
@@ -169,6 +177,10 @@ installation must not assume access to the home directory or an entire drive.
 Rejected paths report the effective readable or writable roots used by the
 running server, so an agent can choose a permitted destination without
 inspecting OpenHCS source or guessing an unavailable environment variable.
+
+These are application-level checks on service paths, not an operating-system
+sandbox for executed Python. Authorize only trusted pipeline and custom-function
+source; declaration validation does not isolate its side effects.
 
 Inspect benchmark cases and runs
 --------------------------------

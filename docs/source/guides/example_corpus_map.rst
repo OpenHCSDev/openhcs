@@ -172,8 +172,8 @@ Live Data Inspection
 
 Examples are semantic starting points, not substitutes for inspecting the
 scientist's actual plate. Before authoring or running a pipeline, use
-``inspect-plate`` and ``query-plate-files`` for explicit plate roots, or
-``selected-plate-images`` and ``selected-plate-files`` when the Plate Manager is
+``inspect-dataset`` and ``query-dataset-files`` for explicit plate roots, or
+``selected-dataset-images`` and ``selected-dataset-files`` when the Plate Manager is
 open and a single row is selected. These tools report discovered wells, sites,
 channels, Z planes, timepoints, files, virtual paths, source paths, handler
 confidence, and warnings.

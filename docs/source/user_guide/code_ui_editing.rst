@@ -97,10 +97,14 @@ one field: that can turn inherited values into explicit overrides.
 Safe apply and recovery
 -----------------------
 
-Code-document reads return a revision token. Validate the edited source without
-mutation, review the intended change, then apply against a freshly read token.
-If the UI changed in the meantime, re-read and reapply the edit rather than
-overwriting the newer state. Apply returns snapshot/revision facts that support
+Use only trusted source: importing a pipeline document executes Python to obtain
+its public assignments before declaration validation. Validation is not a
+sandbox, and rejected code may already have produced top-level side effects.
+
+Code-document reads return a revision token. Validate the declaration, review
+the intended change, then apply against a freshly read token. If the UI changed
+in the meantime, re-read and reapply the edit rather than overwriting the newer
+state. Apply returns snapshot/revision facts that support
 audit and undo; branches and time travel should be inspected before editing a
 non-head state.
 
@@ -124,8 +128,9 @@ pycodify owns generic Python source serialization and import/collision handling.
 ArrayPipe owns ``PipelineDocument`` and the shared code/UI drivers that connect
 scope identities to pipeline declarations; formbridge supplies the generic
 code-document and ObjectState bridge contracts. OpenHCS supplies the microscopy
-application and its desktop integration. Applying code is a validated state
-transition, not arbitrary execution inside the widget.
+application and its desktop integration. The document path executes trusted
+Python, validates the resulting public declarations, then applies them through
+the owning state handoff.
 
 See :doc:`../architecture/code_ui_interconversion` and the pycodify package
 documentation for the two sides of the boundary.
