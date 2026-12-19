@@ -296,9 +296,8 @@ Claude Desktop
 
 Claude Desktop releases use the signed ``.mcpb`` artifact generated from
 ``packaging/mcpb/openhcs``. Its installation form asks separately for a readable
-microscopy-data directory and writable output directory. Those choices become
-the MCP path policy; the extension does not receive unrestricted filesystem
-access.
+microscopy-data directory and writable output directory. Those choices configure
+the service path policy described above; executed Python still requires trust.
 
 The native OpenHCS installer can also register its already-installed stable
 launcher directly when Claude Desktop is detected, avoiding a second OpenHCS

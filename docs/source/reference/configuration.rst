@@ -1,10 +1,15 @@
 Configuration fields
 ====================
 
-Use this page to look up the exact authoring path, type, default, accepted
-values, inheritance behavior, and declaring owner of an OpenHCS configuration
-field. For the mental model behind scopes and resolution, read
-:doc:`../guide_for_biologists/configuration_reference`.
+Use this page to look up visible configuration fields: catalogue paths, types,
+defaults, accepted values, inheritance behavior, and declaring owners. Fields
+marked ``ui_hidden`` are omitted. For the mental model behind scopes and
+resolution, read :doc:`../guide_for_biologists/configuration_reference`.
+
+Each configuration owner has an authoring destination. Its field catalogue
+paths are navigation paths, not literal JSON keys. For an MCP mutation, inspect
+``authoring_value_path`` through ``openhcs_describe_config_schema`` and construct
+the nested value at that destination.
 
 This reference is generated from the same typed declarations and introspection
 used by the desktop help controls and ``openhcs_describe_config_schema``. It is
