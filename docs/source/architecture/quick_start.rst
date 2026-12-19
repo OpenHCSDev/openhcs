@@ -55,15 +55,11 @@ A minimal declaration uses an ordinary registered callable:
 
 .. code-block:: python
 
+   import openhcs
    from arraypipe.memory.decorators import numpy
-   from openhcs.constants.input_source import ReadPipelineStart
-   from arraypipe.config.pipeline_config import (
-       LazyProcessingConfig,
-       LazyStepSourceBindingsConfig,
-       PipelineConfig,
-   )
-   from arraypipe.steps.function_step import FunctionStep
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.config.pipeline_config import PipelineConfig
+   from arraypipe.array_steps.function_step import FunctionStep
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def rescale(image, *, gain: float = 1.0):
@@ -222,26 +218,26 @@ For files such as ``A01_s1_DNA.tif`` and ``A01_s1_GFP.tif``:
 
 .. code-block:: python
 
-   from openhcs.constants.input_source import ReadPipelineStart
-   from arraypipe.config.pipeline_config import (
-       LazyProcessingConfig,
+   from arraypipe.config.input_source import ReadPipelineStart
+   from arraypipe.config.pipeline_config import LazyProcessingConfig, PipelineConfig
+   from arraypipe.dataset_sources.source_bindings_config import (
        LazySourceBindingsConfig,
        LazyStepSourceBindingsConfig,
-       PipelineConfig,
    )
-   from arraypipe.source.source_bindings import (
-       ComponentSelector,
-       FromFileName,
+   from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+   from arraypipe.dataset_sources.source_selectors import ComponentSelector, SourceSelector
+   from arraypipe.dataset_sources.source_metadata_filters import (
        MetadataExtractionRule,
-       NamedSourceBinding,
+       SourceFilterClause,
+   )
+   from arraypipe.dataset_sources.source_matchers import (
+       FromFileName,
        PathIsImage,
        SourceExtension,
        SourceFileName,
-       SourceFilterClause,
-       SourceSelector,
        TextContains,
    )
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
    from openhcs.processing.backends.processors.numpy_processor import (
        stack_percentile_normalize,

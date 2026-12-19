@@ -56,9 +56,10 @@ exact ``ArtifactSpecRef`` identities.
 
 For CellProfiler declarations, use ``SettingToKeywordBinding.input()`` and
 ``SettingToKeywordBinding.output()`` for setting-backed artifact roles. Put
-module-specific derivation in the leaf hooks supplied by
-``CellProfilerModuleArtifactContracts``. The mixin resolves those declarations
-into the invocation's ``CallableContract``. Source versus runtime satisfaction,
+module-specific derivation in the leaf artifact hooks on
+``CellProfilerModule``. Its ``callable_contract`` and
+``invocation_callable_contract`` methods resolve those declarations into the
+invocation's ``CallableContract``. Source versus runtime satisfaction,
 main-flow publication, and the active output subset are then represented by
 compiled source, edge, and artifact plans; do not copy them into declaration
 partitions.
@@ -128,20 +129,20 @@ The dataclass owns the row schema, including the empty-row case.
    import numpy as np
 
    from arraypipe.memory import numpy
-   from arraypipe.artifacts.payload_kinds import (
+   from arraypipe.array_artifacts.payload_kinds import (
        ImageArtifactType,
        MeasurementsArtifactType,
        ObjectLabelsArtifactType,
    )
    from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-   from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+   from arraypipe.array_artifacts.payload_relations import ObjectMeasurementSubjectRelation
    from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-   from arraypipe.pipeline.function_contracts import artifact_outputs
+   from arraypipe.callable.function_contracts import artifact_outputs
    from arraypipe.measurements.runtime_measurements import (
        RuntimeMeasurementFeature,
        RuntimeMeasurementFeatureOwner,
    )
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
    from arraypipe.materialization.core import MaterializationSpec
    from arraypipe.materialization.options import CsvOptions
    from openhcs.domains.microscopy.roi.options import ROIOptions
@@ -233,8 +234,8 @@ normal plate compilation/execution supplies image-source and runtime context.
 .. code-block:: python
    :name: callable-artifact-reference-check
 
-   from arraypipe.callable.callable_contract import CallableContract
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_callable.callable_contract import CallableContract
+   from arraypipe.array_steps.function_step import FunctionStep
 
    fixture = np.zeros((8, 8), dtype=np.uint16)
    fixture[2:6, 3:7] = 1
@@ -283,13 +284,13 @@ This declaration block is for an operation that already produces labels and
 
    from dataclasses import dataclass
 
-   from arraypipe.artifacts.payload_kinds import (
+   from arraypipe.array_artifacts.payload_kinds import (
        ImageArtifactType,
        MeasurementsArtifactType,
        ObjectLabelsArtifactType,
    )
    from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
-   from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+   from arraypipe.array_artifacts.payload_relations import ObjectMeasurementSubjectRelation
    from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
    from arraypipe.measurements.runtime_measurements import (
        ObjectCoreMeasurementFeature,
@@ -437,10 +438,10 @@ as its own custom-function source:
 
    from arraypipe.memory import numpy
    from arraypipe.artifacts.specs import ArtifactSpec
-   from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
-   from arraypipe.pipeline.function_contracts import artifact_inputs
+   from arraypipe.array_artifacts.payload_kinds import ObjectLabelsArtifactType
+   from arraypipe.callable.function_contracts import artifact_inputs
    from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    STORED_LABELS = ArtifactSpec.input(
        "fixture_labels", ObjectLabelsArtifactType, parameter_name="objects",
@@ -501,10 +502,10 @@ runtime axis, not biological object counts or an inferred well identity:
 
    from arraypipe.artifacts.specs import ArtifactSpec
    from arraypipe.artifacts.kinds import SpecialArtifactType
-   from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
+   from arraypipe.array_artifacts.payload_kinds import MeasurementsArtifactType
    from arraypipe.callable.callable_declarations import DatasetExecutionScope
    from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-   from arraypipe.pipeline.function_contracts import (
+   from arraypipe.callable.function_contracts import (
        artifact_inputs,
        artifact_outputs,
        execution_scope,

@@ -251,11 +251,11 @@ produced on another channel of the same declared image set, use the existing
 .. code-block:: python
 
    from arraypipe.artifacts.specs import ArtifactSpec
-   from arraypipe.artifacts.payload_kinds import (
+   from arraypipe.array_artifacts.payload_kinds import (
        ImageArtifactType,
        ObjectLabelsArtifactType,
    )
-   from arraypipe.artifacts.relations import InputImageSetContextSourceRelation
+   from arraypipe.array_artifacts.payload_relations import InputImageSetContextSourceRelation
 
    SIGNAL = ArtifactSpec.input(
        "Signal", ImageArtifactType, parameter_name="signal",
@@ -300,26 +300,22 @@ the same document. Filenames are exact examples; replace them with names present
 directly under the selected plate directory.
 
 ``PipelineConfig.source_bindings_config`` takes ``LazySourceBindingsConfig``
-from ``arraypipe.config.pipeline_config``. ``SourceBindingsConfig`` names the concrete
+from ``arraypipe.dataset_sources.source_bindings_config``. ``SourceBindingsConfig`` names the concrete
 source-binding semantics; do not pass that concrete class to this lazy field.
 
 .. code-block:: python
 
-   from openhcs.constants.input_source import ReadPipelineStart
-   from arraypipe.config.pipeline_config import (
-       LazyProcessingConfig,
+   from arraypipe.config.input_source import ReadPipelineStart
+   from arraypipe.config.pipeline_config import LazyProcessingConfig, PipelineConfig
+   from arraypipe.dataset_sources.source_bindings_config import (
        LazySourceBindingsConfig,
        LazyStepSourceBindingsConfig,
-       PipelineConfig,
    )
-   from arraypipe.source.source_bindings import (
-       NamedSourceBinding,
-       SourceFileName,
-       SourceFilterClause,
-       SourceSelector,
-       TextEquals,
-   )
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+   from arraypipe.dataset_sources.source_selectors import SourceSelector
+   from arraypipe.dataset_sources.source_metadata_filters import SourceFilterClause
+   from arraypipe.dataset_sources.source_matchers import SourceFileName, TextEquals
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.processing.backends.processors.numpy_processor import (
        stack_percentile_normalize,
    )
@@ -433,12 +429,10 @@ values equal merely to satisfy validation.
 
 .. code-block:: python
 
-   from arraypipe.config.pipeline_config import LazySourceBindingsConfig, PipelineConfig
-   from arraypipe.source.source_bindings import (
-       ComponentSelector,
-       NamedSourceBinding,
-       SourceSelector,
-   )
+   from arraypipe.config.pipeline_config import PipelineConfig
+   from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
+   from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+   from arraypipe.dataset_sources.source_selectors import ComponentSelector, SourceSelector
    from openhcs.domains.microscopy.axes import Microscopy
 
    pipeline_config = PipelineConfig(

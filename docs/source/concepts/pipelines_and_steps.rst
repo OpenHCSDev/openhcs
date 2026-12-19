@@ -14,7 +14,7 @@ FunctionStep
 .. code-block:: python
 
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
-   from arraypipe.steps.function_step import FunctionStep
+   from arraypipe.array_steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    def normalize(image, *, low=1.0, high=99.0):
@@ -71,8 +71,9 @@ Compile before execution
 
 ``PipelineOrchestrator.compile_pipelines(pipeline_steps)`` resolves the pipeline
 once and compiles every selected execution axis. The returned
-``CompiledExecutionBundle`` contains runtime contexts, worker steps, and
-environment decisions. The GUI uses the same boundary and compiles the complete
+``CompiledExecutionBundle`` carries rich runtime contexts, separate worker
+transport snapshots and assignments, and resolved environment decisions.
+The GUI uses the same boundary and compiles the complete
 selected set before executing it.
 
 Related pages

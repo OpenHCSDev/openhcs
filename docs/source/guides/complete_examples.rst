@@ -31,8 +31,8 @@ nested step configuration.
 .. code-block:: python
 
    from arraypipe.memory.decorators import numpy
-   from arraypipe.steps.function_step import FunctionStep
-   from arraypipe.callable.processing_contracts import Pure2DContract
+   from arraypipe.array_steps.function_step import FunctionStep
+   from arraypipe.array_callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def rescale(image, *, gain=1.0):
@@ -155,9 +155,10 @@ Official30 stories, and add NeuronCyto II:
 
 That source-checkout-only composition uses ports 5900 through 5907: five
 curated built-in assays, Comet and wound-closure from Official30, and
-NeuronCyto II. The benchmark package and Official30 manifest are not installed
-with the OpenHCS wheel. The exclusions and contributors are command-line
-choices, not a hidden alternate inventory.
+NeuronCyto II. The wheel includes benchmark Python code, its CLI and its MCP
+extension. The Official30 manifest and repository fixture/result data are
+excluded, so this composition still requires the source checkout. The exclusions
+and contributors are command-line choices, not a hidden alternate inventory.
 
 Contributor factories receive ``session_root=Path`` and return a declared plate
 path, pipeline config, steps, title, stable demo id, and optional preparation
