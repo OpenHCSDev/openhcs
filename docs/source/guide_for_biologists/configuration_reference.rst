@@ -68,11 +68,14 @@ root is reflected from the config-bearing keyword-only parameters declared by
 ``path_prefix`` to retrieve that family's generated dotted nested paths, field
 help, enum and registry values, inheritance markers, declaring type, default
 origin, and nested-schema route without returning the entire field tree in one
-response. In the
-UI, use ObjectState field help to see raw, resolved, inherited, dirty, and
-default state before editing. For an enum field, the same help reports the
-accepted declaration-derived input strings; a member name is used when its
-stored value is not itself a string.
+response. For a live field in the running UI, call
+``openhcs_ui_describe_object_state_field`` with its dotted ``field_path``; supply
+``object_state_scope_id`` when that path is not unique. Its field summary
+separates raw/resolved value previews, inheritance/provenance, dirty state, and
+differences from the declared signature default. The structured help response
+also includes accepted declaration-derived enum input strings; a member name is
+used when its stored value is not itself a string. Ordinary parameter tooltips
+are a separate display of the parameter's generated documentation.
 
 Common groups
 -------------
