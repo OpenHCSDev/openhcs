@@ -16,9 +16,9 @@ trip is:
 
 Choose the document that owns the edited object. Pipeline Editor projects one
 complete ``PipelineDocument``; a step editor projects one ``FunctionStep``; a
-configuration window projects its typed config; Plate Manager projects the
-multi-plate aggregate. The available Code controls and MCP document catalog are
-discovered from those nominal owners rather than a copied button list.
+configuration window projects its typed config; the Datasets window projects
+the multi-plate aggregate. The available Code controls and MCP document catalog
+are discovered from those nominal owners rather than a copied button list.
 
 Select a plate before applying a Pipeline Editor document. Its local window
 driver reports ``writable=False`` without a selected plate, and the pipeline
@@ -26,18 +26,20 @@ apply callback requires a selection. Bridge catalogue availability is reported
 by each registered provider; inspect that provider's summary rather than
 inferring its policy from the local window driver.
 
-A Plate Manager document also carries its read-time selection scope. An
-all-plates document represents the complete visible collection, so applying it
-synchronises that collection. A selected document may replace only the named
-plates and leaves every unselected plate unchanged. Its payload must contain the
-same plate scope IDs that were read; read a fresh document to choose a different
-scope.
+Datasets bridge documents carry a selection scope. An all-plates
+document represents the complete plate collection, so applying it synchronises
+that collection. A selected document updates the named plates and leaves the
+others in place. For a selected bridge apply, forward the selection mode and
+scope IDs returned by the read; the payload guard compares its plate IDs with
+the submitted scope. Read a fresh document before choosing a different scope.
 
 You can apply a selected document for an idle plate while another plate runs.
 Keep the exported global declaration unchanged to preserve any existing global
-draft. A submitted global change affects shared defaults and is protected while
-plate work is active. An all-plates document keeps its whole-collection commit
-semantics.
+draft. A submitted global change affects shared defaults; its definition guard
+blocks pending initialization or compilation on any plate, not execution alone.
+An all-plates document keeps its whole-collection commit semantics. Removing a
+plate has a stronger guard: initialization, compilation or execution on that
+plate prevents deletion.
 
 Pipeline Editor code must define ``pipeline_steps``. You may omit
 ``pipeline_config`` when the pipeline uses the default ``PipelineConfig()``;
@@ -45,7 +47,7 @@ generated code includes the explicit assignment again. Provide
 ``pipeline_config`` when the pipeline needs non-default source, processing,
 viewer, or materialisation settings.
 
-Reuse the exact imports shown in generated code. For MCP/UI-bridge Plate Manager
+Reuse the exact imports shown in generated code. For MCP/UI-bridge Datasets
 documents, external processing imports must match the execution endpoint's
 catalogue, including ``skimage.filters.edges.sobel``. The bridge resolves the
 selected catalogue wrapper, preserving its processing contract and runtime
@@ -62,7 +64,7 @@ declared parameters in their supplied order. Decimal fields use compact,
 locale-aware text, so a value such as ``99.8`` remains readable without changing
 the field's configured numeric precision.
 
-Applying a complete Pipeline Editor or Plate Manager code document reconciles
+Applying a complete Pipeline Editor or Datasets code document reconciles
 the submitted declaration with the live ObjectState graph. Unchanged declarations
 and unambiguously edited occurrences can retain their scope tokens across
 reordering; added occurrences receive new scopes and omitted occurrences are
@@ -118,12 +120,13 @@ for audit and undo; branches and time travel should be inspected before editing
 a non-head state. Local window-driver callbacks do not automatically acquire
 the bridge's revision and confirmation checks.
 
-Dirty markers remain meaningful after a code edit: ``*`` marks unsaved state,
-``_`` marks a value that differs from its default, and an inherited value can
-have a resolved value even while its raw lazy field is ``None``. Pipeline Editor
-code apply clears the unsaved marker for its reconciled graph. On surfaces with
-an explicit save or commit action, use that owning action where persistence is
-required.
+An asterisk on a form label signals unsaved own or inherited changes;
+underlining means the raw field differs from its signature default. An inherited
+value can resolve while its raw lazy field is ``None``. Pipeline Editor code
+apply saves the reconciled states' baselines, not an ancestor's unsaved draft.
+A child can therefore retain its asterisk until the owning ancestor is committed.
+On surfaces with an explicit save or commit action, use that owning action where
+persistence is required.
 
 For an attached agent, follow :ref:`openhcs-task-authorization`: routine edits
 within existing task authority do not need another approval request. Read,
