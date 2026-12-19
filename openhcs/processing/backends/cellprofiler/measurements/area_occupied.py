@@ -77,7 +77,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding, coerce_cellprofiler_enum
+from openhcs.interop.cellprofiler.settings_binder import CellProfilerEnumSettingParser, SettingToKeywordBinding
 
 from enum import Enum
 from typing import Annotated, Optional
@@ -160,6 +160,15 @@ class AreaOccupiedRowsRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "area_occupied_rows"
     annotation_type = Sequence[AreaOccupiedRow]
     parameter_default = ()
+
+    @classmethod
+    def rows(cls, value: object) -> tuple[AreaOccupiedRow, ...]:
+        """Admit the same row declaration at runtime binding and native execution."""
+        parameter_name = cls.require_parameter_name()
+        return tuple(
+            require_instance(row, AreaOccupiedRow, parameter_name)
+            for row in coerce_sequence(value, parameter_name)
+        )
 
 @dataclass
 class AreaOccupiedMeasurement(MeasurementFeatureRecord):
@@ -376,10 +385,8 @@ class MeasureImageAreaOccupiedBinaryModule(
         image_request: CellProfilerImageRequest,
         runtime_kwargs: RuntimeCallableKwargs,
     ) -> CellProfilerImageRequest:
-        parameter_name = AreaOccupiedRowsRuntimeParameter.require_parameter_name()
-        rows = (
-            require_instance(row, AreaOccupiedRow, parameter_name)
-            for row in coerce_sequence(runtime_kwargs[parameter_name], parameter_name)
+        rows = AreaOccupiedRowsRuntimeParameter.rows(
+            runtime_kwargs[AreaOccupiedRowsRuntimeParameter.require_parameter_name()]
         )
         if any(row.operand.is_binary_image for row in rows):
             return image_request
@@ -414,9 +421,8 @@ class MeasureImageAreaOccupiedBinaryModule(
                 operand_parameter_name,
             ).default
         )
-        operands = tuple(
-            coerce_cellprofiler_enum(OperandChoice, value)
-            for value in coerce_sequence(operand_literals, operand_parameter_name)
+        operands = CellProfilerEnumSettingParser(OperandChoice).values(
+            operand_literals, operand_parameter_name
         )
         row_sources = cls._row_sources(request, operands)
         return tuple(
@@ -861,16 +867,11 @@ def measure_image_area_occupied(
         object_labels: Object-label planes for rows whose operand is an object
             set, in the same order as those rows in ``area_occupied_rows``.
     """
-    rows = tuple(area_occupied_rows)
+    rows = AreaOccupiedRowsRuntimeParameter.rows(area_occupied_rows)
     if not rows:
         raise ValueError(
             "MeasureImageAreaOccupied requires runtime-bound AreaOccupiedRow "
             "declarations."
-        )
-    if any(False for row in rows):
-        raise TypeError(
-            "MeasureImageAreaOccupied area_occupied_rows must contain only "
-            "AreaOccupiedRow values."
         )
     configured_operands = tuple(operand_choices)
     row_operands = tuple(row.operand for row in rows)
