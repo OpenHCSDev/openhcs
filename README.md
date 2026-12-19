@@ -49,13 +49,15 @@ Fiji/ImageJ, and Bio-Formats. GPU libraries remain optional.
 
 ---
 
-OpenHCS processes large microscopy datasets with a **compile-then-execute**
-architecture. Pipelines are validated across the selected execution axes *before*
-processing starts, preventing late failures after expensive work. Design
+OpenHCS composes ArrayPipe's **compile-then-execute** kernel with microscopy
+sources, callables, CellProfiler translation, and desktop workflows. Compilation
+checks declared source, artifact, memory, and worker requirements across the
+selected execution axes *before* processing starts. Design
 pipelines in the GUI, export to Python, edit as code, and re-import — switching
 between visual and programmatic workflows. The local MCP exposes that same
-workflow model to supported agents, so agent-authored pipelines remain visible,
-editable, and reviewable in the GUI and generated Python.
+workflow model to supported agents. UI-owned agent edits stay visible in the
+desktop; headless workflows use the same declarations without creating Plate
+Manager rows. Both routes expose reviewable Python.
 
 ```mermaid
 graph LR
@@ -98,13 +100,13 @@ graph LR
 <td width="50%" valign="top">
 
 ### 🛡️ Compile-Time Validation
-Configuration is resolved once into a resolved pipeline definition and a compilation session. Typed plans then validate sources, artifacts, materialization, memory contracts, and worker requirements before execution begins. Errors surface immediately, not after hours of processing.
+Configuration is resolved into a pipeline definition and compilation session. Typed plans check declared sources, artifacts, materialization, memory contracts, and worker requirements before execution begins, so incompatible declarations fail before processing.
 
 </td>
 <td width="50%" valign="top">
 
 ### 🔄 Bidirectional GUI ↔ Code
-Design pipelines visually, export as executable Python, edit in your IDE, re-import to the GUI. Code generation works at **any scope level** — function patterns, individual steps, pipeline configs, full orchestrator scripts — any window holding objects can generate and re-import code.
+Design pipelines visually, export executable Python, edit in your IDE, and apply it back to the GUI. Registered Code documents expose function patterns, individual steps, pipeline configs, and dataset-manager workflows through their typed owners.
 
 </td>
 </tr>
@@ -128,8 +130,8 @@ debugging configurations can use inline or threaded execution.
 <tr>
 <td width="50%" valign="top">
 
-### 🔌 Any Python Function
-Register **any** Python function by decorating it with `@numpy`, `@cupy`, `@pyclesperanto`, `@torch`, or another memory-type decorator. Custom functions receive contract validation, UI integration, multiprocessing-safe import identity, and the same server-owned catalog projection as built-in functions. Persisted functions live in the platform-specific OpenHCS user-data directory.
+### 🔌 Custom Python Functions
+Register image-processing functions with `@numpy`, `@cupy`, `@pyclesperanto`, `@torch`, or another memory-type decorator and the appropriate callable contract. Custom functions receive contract validation, UI integration, multiprocessing-safe import identity, and the same server-owned catalog projection as built-in functions. Persisted functions live in the platform-specific OpenHCS user-data directory.
 
 </td>
 <td width="50%" valign="top">
@@ -143,7 +145,7 @@ Callable and module artifact contracts declare semantic outputs independently of
 <td width="50%" valign="top">
 
 ### 🔬 Process-Isolated Napari & Fiji
-Stream images to **Napari** and **Fiji/ImageJ** in real time during pipeline execution. OpenHCS `StreamingConfig` declarations and viewer adapters own identity, display, and persistence policy. PolyStore builds generic storage and streaming payloads; ZMQRuntime supplies process-isolated transport, readiness, acknowledgments, and lifecycle.
+Stream images to **Napari** and **Fiji/ImageJ** in real time during pipeline execution. ArrayPipe owns the shared streaming contracts; OpenHCS supplies the Napari/Fiji declarations and display adapters. PolyStore builds generic storage and streaming payloads; ZMQRuntime supplies process-isolated transport, readiness, acknowledgments, and lifecycle.
 
 </td>
 <td width="50%" valign="top">
@@ -157,7 +159,7 @@ Edit a value in `GlobalPipelineConfig` — watch it propagate in real-time to `P
 <td width="50%" valign="top">
 
 ### 🧬 CellProfiler Pipeline Import
-Open `.cppipe` files in the desktop application or lower them from Python into ordinary `PipelineConfig` and `FunctionStep` declarations. Named images, objects, measurements, relationships, and exports use the same typed compiler and runtime as native OpenHCS pipelines. The source-backed Official30 suite continuously exercises 30 pipelines from CellProfiler examples, tutorials, and benchmark supplements under explicit equivalence policies.
+Open `.cppipe` files in the desktop application or lower them from Python into ordinary `PipelineConfig` and `FunctionStep` declarations. Named images, objects, measurements, relationships, and exports use the same typed compiler and runtime as native OpenHCS pipelines. The source-backed Official30 corpus defines controlled comparisons for 30 pipelines from CellProfiler examples, tutorials, and benchmark supplements under explicit equivalence policies. A particular run's observations establish its outcome.
 
 </td>
 <td width="50%" valign="top">
@@ -173,27 +175,29 @@ Use the local stdio MCP server with ChatGPT desktop, Codex, Claude Desktop, and 
 
 ## 🧩 The OpenHCS Ecosystem
 
-OpenHCS is built on **9 purpose-extracted, separately published libraries** — each solving a general problem and all composed into one platform:
+OpenHCS combines **ArrayPipe's shared pipeline and application kernel** with separately published supporting libraries:
 
 ```mermaid
 graph TD
-    OH["OpenHCS Platform<br/>(domain wiring + pipelines)"]
+    OH["OpenHCS<br/>(microscopy declarations + adapters)"]
+    OH --> AP["ArrayPipe<br/>(pipeline + application kernel)"]
 
-    OH --> OS["ObjectState<br/>(config)"]
-    OH --> AB["ArrayBridge<br/>(arrays)"]
-    OH --> PS["PolyStore<br/>(I/O + streaming)"]
-    OH --> ZR["ZMQRuntime<br/>(exec)"]
-    OH --> QR["PyQT-reactive<br/>(Qt forms)"]
-    OH --> FB["formbridge<br/>(form model + UI bridge)"]
+    AP --> OS["ObjectState<br/>(config)"]
+    AP --> AB["ArrayBridge<br/>(arrays)"]
+    AP --> PS["PolyStore<br/>(I/O + streaming)"]
+    AP --> ZR["ZMQRuntime<br/>(exec)"]
+    AP --> QR["PyQT-reactive<br/>(Qt forms)"]
+    AP --> FB["formbridge<br/>(form model + UI bridge)"]
     QR --> FB
 
     OS --> PI["python-introspect<br/>(signatures)"]
-    OH --> MR["metaclass-registry<br/>(plugins)"]
-    OH --> PC["pycodify<br/>(serialization)"]
+    AP --> MR["metaclass-registry<br/>(plugins)"]
+    AP --> PC["pycodify<br/>(serialization)"]
 ```
 
 | Library | Role in OpenHCS | What It Does |
 |:--------|:----------------|:-------------|
+| [**ArrayPipe**](https://github.com/OpenHCSDev/arraypipe) | Pipeline and application kernel | Generic declarations, source planning, compilation, execution, sessions, MCP binding, and shared Qt workflows |
 | [**ObjectState**](https://github.com/OpenHCSDev/ObjectState) | Configuration framework | Lazy dataclasses with dual-axis inheritance (context hierarchy × class MRO) and `contextvars`-based resolution |
 | [**ArrayBridge**](https://github.com/OpenHCSDev/ArrayBridge) | Memory type conversion | Unified API across NumPy, CuPy, PyTorch, JAX, TensorFlow, pyclesperanto with DLPack zero-copy transfers |
 | [**PolyStore**](https://github.com/OpenHCSDev/PolyStore) | Unified I/O & stream payloads | Generic storage and streaming payload primitives, backend lifecycle, virtual workspaces, atomic writes, format detection, and ROI extraction |
@@ -311,7 +315,8 @@ python -m pip install "openhcs[gui,mcp,viz]"
 ```
 
 ```python
-# Or lower a CellProfiler pipeline into public OpenHCS declarations
+# Or lower a CellProfiler pipeline into public declarations
+import openhcs  # Select the microscopy application before loading kernel configuration.
 from pathlib import Path
 
 from objectstate import set_global_config
@@ -461,16 +466,16 @@ Resolution walks two axes simultaneously: the **context stack** (Global → Pipe
 </details>
 
 <details>
-<summary><b>Bidirectional GUI ↔ Code</b> — code generation at any scope level</summary>
+<summary><b>Bidirectional GUI ↔ Code</b> — typed documents for registered editor scopes</summary>
 
-Any window holding `ObjectState` objects can generate and re-import executable Python:
+Editors with a registered Code document expose their typed declarations as Python:
 
 ```
 Function patterns · Individual steps · Pipeline configs · Full orchestrator scripts
-              ↕  generate / AST-parse back  ↕
+              ↕  generate / evaluate / apply  ↕
 ```
 
-Each scope encapsulates all lower-scope imports. Generated code is fully executable without additional setup. Edit in your IDE or external editor, save, and the GUI re-imports via AST parsing. Powered by `pycodify` + `python-introspect`. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/code_ui_interconversion.html)
+Generated documents import declarations from their owning packages. Loading them evaluates trusted Python before validating the resulting declarations; it is not a sandbox or a side-effect-free preview. ObjectState revision and snapshot checks protect the planned UI handoff. Edit source you trust, then apply it through the editor's Code action. Powered by ArrayPipe, `pycodify`, and `python-introspect`. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/code_ui_interconversion.html)
 
 </details>
 
@@ -484,11 +489,11 @@ A class-level registry tracks all active form managers. When a value changes in 
 <details>
 <summary><b>More patterns</b> — storage, viewer integration, function discovery, memory types</summary>
 
-- **Storage and viewer streaming**: PolyStore owns generic storage and streaming payload primitives; ZMQRuntime owns process, transport, readiness, acknowledgment, and lifecycle protocols; OpenHCS `StreamingConfig` declarations plus the Napari/Fiji adapters own viewer identity, display, and application policy.
+- **Storage and viewer streaming**: PolyStore owns generic storage and streaming payload primitives; ZMQRuntime owns process, transport, readiness, acknowledgment, and lifecycle protocols; ArrayPipe owns shared streaming contracts, while OpenHCS supplies Napari/Fiji declarations, display adapters, and application policy.
 - **Automatic Function Discovery**: registry-discovered functions with contract analysis and type-safe integration via `python-introspect` + `metaclass-registry`
-- **Memory Type Management**: Compile-time validation of array type compatibility with zero-copy conversion via `ArrayBridge`
-- **Custom Function Registration**: Any Python function decorated with `@numpy`, `@cupy`, `@pyclesperanto`, etc. is auto-integrated with contracts, UI forms, and the function registry
-- **Evolution-Proof UI**: Type-based form generation from Python annotations — adapts automatically when signatures change
+- **Memory Type Management**: Compile-time validation of array type compatibility and ArrayBridge conversion, with zero-copy paths where supported
+- **Custom Function Registration**: Image-processing functions use memory decorators and callable contracts for integration with UI forms and the function registry
+- **Type-Driven UI**: Form generation follows declared Python annotations and callable signatures
 
 [Full architecture docs →](https://openhcs.readthedocs.io/en/latest/architecture/)
 
@@ -501,7 +506,7 @@ A class-level registry tracks all active form managers. When a value changes in 
 ```bash
 git clone --recurse-submodules https://github.com/OpenHCSDev/OpenHCS.git
 cd OpenHCS
-# Install the nine local packages using docs/source/development/repository_setup.rst,
+# Install local owner packages using docs/source/development/repository_setup.rst,
 # then install OpenHCS itself:
 python -m pip install -e ".[dev,gui]"
 OPENHCS_CPU_ONLY=1 python -m pytest tests/unit

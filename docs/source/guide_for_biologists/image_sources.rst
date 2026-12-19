@@ -53,7 +53,7 @@ Native layout versus complete metadata
 ----------------------------------------
 
 Filename/layout recognition and automatic detection are related but distinct.
-Run ``openhcs_inspect_plate_path`` with ``source_format="auto"`` first. Its
+Run ``openhcs_inspect_dataset_path`` with ``source_format="auto"`` first. Its
 ``format_specific_handler_candidates`` are derived live from the registered
 ``DatasetSource`` parsers and detection contracts. If a broad store handler
 was selected but a format-specific candidate recognizes every tested physical
@@ -166,7 +166,7 @@ simplest inherited full stack
   ``neurite_channel_index=2``. Source provenance retains physical channels 1,
   2, and 4; viewer routes expose those values when the output carries them.
 
-legacy shared-signal subset
+shared-signal subset
   Explicitly enable step source bindings and order them as ``(SMI312,
   Hoechst)``. The callable then uses ``neurite_channel_index=0`` and
   ``nuclear_stain.channel_index=1`` while leaving
