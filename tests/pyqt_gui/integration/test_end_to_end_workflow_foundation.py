@@ -1172,7 +1172,10 @@ def _validate_inheritance_relationships(
 
     from pyqt_reactive.protocols import PlaceholderStateTrackable
 
-    root_manager = context.config_window.form_manager
+    window = context.config_window
+    if window is None:
+        raise AssertionError("Inheritance validation requires an open config window.")
+    root_manager = window.form_manager
     for expectation in scenario.inheritance_expectations:
         source_manager = WidgetFinder.form_manager(
             root_manager,
@@ -1208,7 +1211,7 @@ def _validate_inheritance_relationships(
                 )
 
             container_name = target_path_parts[0]
-            if context.config_window.active_tab.tree_helper.is_field_ui_hidden(
+            if window.active_tab.tree_helper.is_field_ui_hidden(
                 type(root_manager.state.saved_object),
                 container_name,
                 root_manager.state.parameter_structure.owner_paths[container_name],

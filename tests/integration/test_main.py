@@ -24,7 +24,7 @@ from arraypipe.config.pipeline_config import (
     VFSConfig,
     ZarrConfig,
 )
-from arraypipe.config.dtype_config import LazyDtypeConfig
+from arraypipe.config.dtype_config import DtypeConfig
 from arraypipe.config.streaming_config_base import (
     LazyStepPartitionFilterConfig,
     StepPartitionFilterConfig,
@@ -77,7 +77,7 @@ from tests.integration.helpers.fixture_utils import (
     zmq_execution_mode,
 )
 
-from objectstate import set_global_config
+from objectstate import LazyDataclassFactory, set_global_config
 from openhcs.domains.microscopy.axes import Microscopy
 
 
@@ -327,7 +327,7 @@ def create_test_pipeline(
                             "max_cell_area": 200,
                             "enable_preprocessing": False,
                             "detection_method": DetectionMethod.WATERSHED,
-                            "dtype_config": LazyDtypeConfig(
+                            "dtype_config": LazyDataclassFactory.make_lazy_simple(DtypeConfig)(
                                 default_dtype_conversion=DtypeConversion.UINT8
                             ),
                         },
@@ -339,7 +339,7 @@ def create_test_pipeline(
                             "max_cell_area": 200,
                             "enable_preprocessing": False,
                             "detection_method": DetectionMethod.WATERSHED,
-                            "dtype_config": LazyDtypeConfig(
+                            "dtype_config": LazyDataclassFactory.make_lazy_simple(DtypeConfig)(
                                 default_dtype_conversion=DtypeConversion.UINT8
                             ),
                         },
