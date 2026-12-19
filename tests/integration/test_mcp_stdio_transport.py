@@ -32,7 +32,7 @@ def test_mcp_stdio_bootstrap_failure_keeps_transport_open(tmp_path):
         pythonpath_parts.append(current_pythonpath)
     child_environment = {
         name: value for name, value in os.environ.items()
-        if not name.startswith("COV_CORE_")
+        if not name.startswith("COV_CORE_") and name != "COVERAGE_PROCESS_START"
     }
 
     async def call_stdio_server():
@@ -95,10 +95,15 @@ with McpStdioTransport.reserve_process_stdio() as transport:
     stderr_path = tmp_path / "server.stderr.log"
 
     async def call_persistent_server() -> tuple[object, object]:
+        child_environment = {
+            name: value
+            for name, value in os.environ.items()
+            if not name.startswith("COV_CORE_") and name != "COVERAGE_PROCESS_START"
+        }
         parameters = StdioServerParameters(
             command=sys.executable,
             args=(str(server_script),),
-            env=dict(os.environ),
+            env=child_environment,
         )
         with stderr_path.open("w", encoding="utf-8") as stderr:
             async with stdio_client(parameters, errlog=stderr) as (

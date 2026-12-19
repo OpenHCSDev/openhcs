@@ -23,6 +23,7 @@ from pathlib import Path
 
 
 from arraypipe.array_callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from arraypipe.config.pipeline_config import (
     CompilationDebugConfig,
     GlobalPipelineConfig,
@@ -408,8 +409,11 @@ class OpenHCSAdapter(ToolAdapter):
             )
         execution_dataset_root = ingestion.execution_dataset_root
         generated_pipeline_source = generated_source_path.read_text(encoding="utf-8")
-        canonical_pipeline_source = FunctionStepTransportAuthority.source_from_pipeline(
-            pipeline_steps
+        canonical_pipeline_source = PipelineDocumentCodec.render(
+            PipelineDocument(
+                pipeline_steps=pipeline_steps,
+                pipeline_config=pipeline_config,
+            )
         )
         if generated_pipeline_source != canonical_pipeline_source:
             raise ToolExecutionError(

@@ -58,7 +58,8 @@ class RuntimeAnalysisConsolidationInputs:
         config: AnalysisConsolidationConfig,
         plan: CompiledStepPlan,
         materialization: RuntimeArtifactMaterialization,
-        outputs_for_backend: Callable[[str], Iterable[tuple[Path, str]]],
+        outputs_for_backend: Callable[[str], Iterable[Output]],
+        content_for_output: Callable[[Output, str], str],
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Filter persistent outputs for one step plan and bind table destinations."""
         if not plan.runtime_artifact_materialization.persistent_enabled:
@@ -69,10 +70,10 @@ class RuntimeAnalysisConsolidationInputs:
             plan,
             materialization,
             (
-                (path, text)
-                for path, text in outputs_for_backend(backend)
+                (Path(output.path), content_for_output(output, backend))
+                for output in outputs_for_backend(backend)
                 if analysis_file_path_is_included(
-                    path,
+                    Path(output.path),
                     analysis_consolidation_config=config,
                 )
             ),
@@ -90,10 +91,8 @@ class RuntimeAnalysisConsolidationInputs:
             config,
             plan,
             saved.materialization,
-            lambda backend: (
-                (Path(output.path), output.require_text_content())
-                for output in saved.outputs_by_backend.get(backend, ())
-            ),
+            lambda backend: saved.outputs_by_backend.get(backend, ()),
+            lambda output, backend: output.require_text_content(),
         )
 
     @classmethod
@@ -110,10 +109,8 @@ class RuntimeAnalysisConsolidationInputs:
             config,
             plan,
             materialization,
-            lambda backend: (
-                (Path(output.path), context.filemanager.load_text(output.path, backend))
-                for output in outputs
-            ),
+            lambda backend: outputs,
+            lambda output, backend: context.filemanager.load_text(output.path, backend),
         )
 
     @classmethod

@@ -124,14 +124,14 @@ class ImageXpressSyntheticFormat(SyntheticPlateFormat):
         htd_path = generator.output_dir / htd_filename
         lines = [
             '"HTSInfoFile", Version 1.0',
-            '    "Description", "Synthetic microscopy data for testing"',
-            '    "PlateType", 6',
-            '    "TimePoints", 1',
-            f'    "ZSeries", {"TRUE" if generator.z_stack_levels > 1 else "FALSE"}',
-            f'    "ZSteps", {generator.z_stack_levels}',
-            '    "ZProjection", FALSE',
-            '    "XWells", 4',
-            '    "YWells", 3',
+            '"Description", "Synthetic microscopy data for testing"',
+            '"PlateType", 6',
+            '"TimePoints", 1',
+            f'"ZSeries", {"TRUE" if generator.z_stack_levels > 1 else "FALSE"}',
+            f'"ZSteps", {generator.z_stack_levels}',
+            '"ZProjection", FALSE',
+            '"XWells", 4',
+            '"YWells", 3',
         ]
         for y in range(3):
             row_wells = [
