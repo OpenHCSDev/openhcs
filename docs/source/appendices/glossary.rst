@@ -23,8 +23,9 @@ Glossary
       stain, or transmitted-light acquisition.
 
    Compiled execution bundle
-      The validated worker-safe steps, frozen processing contexts, and
-      environment decisions consumed by plate execution.
+      Compiler-owned execution data: rich runtime contexts, separate worker-safe
+      transport snapshots, worker assignments, and runtime environment decisions.
+      The transport snapshots do not track later runtime plan replacements.
 
    Compiled step plan
       The typed compiler-owned plan for one step on one execution axis. Runtime

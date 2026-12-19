@@ -1,9 +1,10 @@
 OpenHCS core model
 ==================
 
-OpenHCS is a compiler and runtime for high-content microscopy workflows. It
-turns source data and analysis declarations into validated execution plans,
-then records typed results and materialized outputs.
+OpenHCS supplies microscopy declarations and application wiring to the ArrayPipe
+compiler and runtime. Together they turn source data and analysis declarations
+into validated execution plans, then record typed results and materialized
+outputs.
 
 The model in one diagram
 ------------------------
@@ -114,10 +115,12 @@ sidecar is required to execute or reload the resulting public declarations.
 Extracted foundations
 ---------------------
 
-OpenHCS owns domain wiring. ObjectState, ArrayBridge, PolyStore,
-metaclass-registry, pyqt-reactive, python-introspect, ZMQRuntime, and pycodify own
-their reusable mechanisms. OpenHCS documentation describes integration with
-those packages rather than duplicating their internal architecture.
+OpenHCS owns the microscopy application and domain wiring. ArrayPipe owns the
+shared processing kernel described above. ObjectState, ArrayBridge, PolyStore,
+metaclass-registry, formbridge, pyqt-reactive, python-introspect, ZMQRuntime, and
+pycodify own their other reusable mechanisms. OpenHCS documentation describes
+integration with those packages rather than duplicating their internal
+architecture.
 
 Next reading
 ------------

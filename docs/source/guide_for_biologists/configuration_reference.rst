@@ -27,7 +27,7 @@ There are three declaration scopes, followed by one resolution boundary:
    ObjectState resolution at compile time
               |
               v
-   immutable step snapshots and typed compiled plans
+   resolved step declarations and typed compiled plans
 
 .. openhcs-gallery:: ui-pipeline-configuration
 
@@ -168,6 +168,14 @@ Viewers
   scopes and override ``enabled=True`` only on that step's selected viewer
   config, optionally with a bounded ``partition_filter`` and ``persistent=True``;
   then compile again.
+
+Viewer-specific fields remain part of the typed configuration even when the
+configuration form hides them. ``StreamingConfig`` declares those sections
+hidden; the shared ``StreamingDefaults`` section remains a separate policy.
+For a per-step viewer override, use the Step Editor's **Code** button to edit the
+step's typed configuration, apply the document, and compile again. Hidden fields
+still inherit and resolve through ObjectState; absence from the form does not
+disable them.
 
 .. openhcs-gallery:: ui-step-settings-editor
 

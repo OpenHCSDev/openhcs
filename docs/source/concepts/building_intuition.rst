@@ -1,7 +1,8 @@
 Building intuition
 ==================
 
-Think of OpenHCS as a declaration compiler, not a loop over image files.
+Think of OpenHCS as a microscopy application over ArrayPipe's declaration
+compiler, not a loop over image files.
 
 Sources are named inputs
 ------------------------
@@ -55,12 +56,15 @@ selection.
 Choose the owning layer
 -----------------------
 
-- source/file semantics: source declarations or microscope integration
+- pipeline declarations, source/artifact plans, and execution: ArrayPipe
+- microscopy source/file semantics: OpenHCS source declarations or microscope
+  integration
 - callable behavior: callable contract or owning module declaration
 - storage mechanism: PolyStore
 - array conversion, framework-local device mechanics, and generic callable
   memory metadata: ArrayBridge
-- UI form behavior: pyqt-reactive
+- toolkit-neutral form behavior: formbridge
+- Qt form behavior: pyqt-reactive
 - OpenHCS workflow behavior: OpenHCS application service
 
 Keeping behavior on its owner prevents the compiler and UI from accumulating

@@ -39,9 +39,10 @@ Memory backends
 ArrayBridge owns memory-type detection, conversion, generic callable memory
 metadata, and framework-local device mechanics for NumPy, CuPy, PyTorch, JAX,
 TensorFlow, pyclesperanto, and other registered frameworks. Its decorators,
-re-exported by OpenHCS, distinguish the input and output boundaries from the
-framework that executes the function body. OpenHCS adds processing semantics;
-compilation derives the complete framework footprint and plans conversions and
+composed by ``arraypipe.memory.decorators``, distinguish the input and output
+boundaries from the framework that executes the function body. ArrayPipe adds
+processing semantics; compilation derives the complete framework footprint and
+plans conversions and
 device assignments. Generic converter and device internals belong in
 ArrayBridge documentation.
 
@@ -133,9 +134,11 @@ checks, but it cannot infer the expected biology from pixels alone.
 Custom functions
 ----------------
 
-A custom callable should declare its memory type and processing contract using
-the supported OpenHCS decorator. Add artifact declarations when the callable
-consumes or produces semantic values beyond main-flow image data. The compiler
+A custom callable should declare its memory type through
+``arraypipe.memory.decorators`` and its processing contract through
+``arraypipe.array_callable.processing_contracts``. Add artifact declarations
+when the callable consumes or produces semantic values beyond main-flow image
+data. The compiler
 will then expose the same declaration to UI forms, code transport, memory
 planning, and runtime execution.
 
