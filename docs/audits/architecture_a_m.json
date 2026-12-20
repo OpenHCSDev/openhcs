@@ -977,7 +977,7 @@
   },
   {
     "path": "docs/source/architecture/cellprofiler_interop.rst",
-    "source_sha256": "8c62a9764bc00584bdbf1e9584f17525467d444833b44c1cfe4e49c855dbf776",
+    "source_sha256": "4675e84ab4345bbe5d1f69382e78107a84ecf7042d704418fac2bef0c0f74de8",
     "audience": [
       "CellProfiler users",
       "OpenHCS interoperability and compiler maintainers"
@@ -986,45 +986,184 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "role": "Implements .cppipe parsing, declaration-owned headless validation, and lowering into PipelineConfig and FunctionStep declarations.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "path": "external/arraypipe/src/arraypipe/artifacts/specs.py",
+        "role": "Selected source/declaration spans: MeasurementFeatureOwner, ArtifactSpec, ArtifactSpecCollection. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "aa0ae330326e6eac3307eb26e067515f207c957dd23e70dc878f5ef72374c633"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/plans.py",
+        "role": "Selected source/declaration spans: ArtifactSpecRef, DeclaredRelationsFields. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "243cc9ea48ac223ada5109cfbe92d4648b5d6102d8a976b04773bcd3353b1448"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
+        "role": "Selected source/declaration spans: ArtifactType, NominalPayloadKind, SpecialArtifactType, NamedTypedArtifact. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/relations.py",
+        "role": "Selected source/declaration spans: ArtifactSpecRelation, ArtifactSidecarSourceRelation, ArtifactSourceContextSourceRelation, GroupScopeSourceMixin, ArtifactGroupScopeSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation, InputGroupLineageSourceRelation, AssembledStackGroupLineageSourceRelation. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "029efcc860ca0aba8b1ca44b3e11b548912a57bf7ed2fad602cceec26936c317"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_relations.py",
+        "role": "Selected source/declaration spans: ObjectArtifactSubjectBinding, InputImageArtifactSourceContextRelation, InputImageSetContextSourceRelation, InputStackBroadcastSourceRelation, MaterializationSourceIdentityRelation, ObjectMeasurementSubjectRelation, InputObjectMeasurementSourceRelation, ObjectArtifactMemberSubjectRelation. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "b296089ec2fb9f8309d83f67cb46dcea8caf1696200eb103123446be4ab06fcc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_kinds.py",
+        "role": "Selected source/declaration spans: MeasurementsArtifactType. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "b58026a1aa4c6f194abfac2284b3c10c88381d38d9a1be6d49542b901777889a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/measurements/runtime_measurements.py",
+        "role": "Selected source/declaration spans: MeasurementTable. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "f70a3fdbf01d34202aa53cc7bed090843be0b1264f5b74fb2d3f3abc88c38502"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/runtime/adapter.py",
+        "role": "Selected source/declaration spans: CellProfilerRecordedArtifactOutputPolicy. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "6325ca9efe0c0084dc56d1e3b79a74a9751822e938e90cb32481d73c240b8d8a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Selected source/declaration spans: CallableContract. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Selected source/declaration spans: CallableDeclaration. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
-        "role": "Owns module-specific callable, setting, headless-import, scope, artifact, and function-catalogue declarations.",
+        "role": "Selected source/declaration spans: CellProfilerModule, _module_lookup_key, _declared_lookup_keys, _CELLPROFILER_BACKEND_PACKAGE, _CELLPROFILER_MODULE_REGISTRY, _CELLPROFILER_MODULE_REGISTRY_CONFIG. Source-only; not complete leaf/runtime acceptance.",
         "sha256": "d745572c522575b9fca5a089d1d1915a23b784e5bfe9f148a401e3e94517be98"
       },
       {
-        "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
-        "role": "Defines the nominal interactive-module family that rejects headless import.",
-        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
-      },
-      {
         "path": "openhcs/interop/cellprofiler/compile_time_contracts.py",
-        "role": "Defines CellProfilerInvocationContractProviderFactory walking ResolvedPipelineDefinition steps to derive exact compile-time contracts.",
+        "role": "Selected source/declaration spans: CellProfilerInvocationContractProvider, CellProfilerInvocationContractProviderFactory. Source-only; not complete leaf/runtime acceptance.",
         "sha256": "d713b692b7e6ad728ffb028c3d5da264d013e1f025500d94fbaf08a3402dc151"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/config/input_source.py",
-        "role": "Defines the nominal InputSource family (ReadPreviousStep and ReadPipelineStart).",
-        "sha256": "8e446af9373de935d6635616988b0bd02cad801ea880f88acc02c14b5f800c41"
+        "path": "openhcs/interop/cellprofiler/module_callable_abi.py",
+        "role": "Selected source/declaration spans: CellProfilerModuleCallableABI. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "c6785abff332494ef37d2725835fb54b6d24dcdfd77f754404ab5f7319907e4e"
       },
       {
-        "path": "tests/integration/test_cellprofiler_official30_zmq.py",
-        "role": "Defines the executable Official30 import, execution, equivalence, and viewer evidence boundary.",
-        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
+        "path": "openhcs/interop/cellprofiler/settings_binder.py",
+        "role": "Selected source/declaration spans: SettingToKeywordBinding, SettingsBinder. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "3d77ef59a1c05df73d421817f16a051ec56aafa6ababcf446d103d467f64a641"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/artifact_key_selection.py",
+        "role": "Selected source/declaration spans: ArtifactOutputPolicy, NativeReturnArtifactOutputPolicy, AdapterRecordedArtifactOutputPolicy, ArtifactPlanKeySelector. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "9899e185f6f4c6998a364ae5750240bfc82e807ddda73d4f1f535e4d7242c7e0"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/parser.py",
+        "role": "Selected source/declaration spans: CPPipeParser. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "e8cf9706e41dd1e1420e54f8ff34e258812d8b617bb781e5fa48250313e754a0"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "role": "Selected source/declaration spans: _parse_pipeline_file, import_cellprofiler_pipeline, _public_pipeline, _parsed_pipeline_declaration, _public_step_source_bindings, _public_kwargs_for_target, _lower_module_batch, cellprofiler_terminal_artifact_specs, _pipeline_processing_config, _parsed_target_units. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+      },
+      {
+        "path": "openhcs/processing/backends/numpy_runtime.py",
+        "role": "Selected source/declaration spans: numpy_avx512_skx_svml_symbol_available. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "abcd1ee27980bb7912326d97e0f4b2c4b32c15e4a04b1bd3bf2c95d2514fc8dc"
+      },
+      {
+        "path": "benchmark/converter/compatibility_matrix.py",
+        "role": "Selected source/declaration spans: CellProfilerCompatibilityReport, build_cellprofiler_compatibility_report, _corpus_module_observations. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "c21337d99f6501fbfbb4a98fe9c05282e8bf05c776af5d83b7dacafdb26c36a1"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/analyst_projection.py",
+        "role": "Selected source/declaration spans: CellProfilerAnalystProjection, CPAPropertiesRenderer, CPASQLiteTableWriter. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "3fd3d7de70aac6a3d39faa6fbce4cf59d57be8397a579ec341f26eda69d1fdba"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/analyst_export_settings.py",
+        "role": "Selected source/declaration spans: CellProfilerDatabaseExportSettings. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "db05757dcf460753ac11b9bb619486c570b17ede4fa67ef6f39a37cb924674e6"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/workspace_export.py",
+        "role": "Selected source/declaration spans: render_cpa_workspace. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "13753b0807a90057f50e30962126c8f8deb3c64dfa9afcea08b574a56b4062b9"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/export_to_database.py",
+        "role": "Selected source/declaration spans: ExportToDatabaseModule, export_to_database, _parse_sqlite_database_type, _parse_overwrite_mode. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "19c12c3415b9a30d24a3561a717926088b9cc541e699ef83e4695f1d9815c62d"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/shared/label_geometry.py",
+        "role": "Selected source/declaration spans: _platform_independent_arccos, _numpy_124_portable_arccos, _numpy_124_arccos, prepare_arccos_kernels, <read SVML condition/intrinsic prefix>, _exact_sum, _exact_product, _pair_sum, _pair_product, _pair_quotient, _sine_cosine_pairs, _arcsine_series. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "0bdddf1d657a6a22840a1fc5534d0ed56be86b67d90f8c50b90f36faa3ed11c9"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/analyst_export.py",
+        "role": "Selected source/declaration spans: CellProfilerAnalystProjectionBuilder. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "b4efd81246f595ef4dac2dac6f055ffd8bc3eaa21a237880a6942fa79b2a0ee9"
       },
       {
         "path": "benchmark/cellprofiler_reference_exports.py",
-        "role": "Derives digest-bound benchmark-only exporter pipelines from terminal importer contracts and owns numeric-image and categorical-label comparison semantics.",
+        "role": "Selected source/declaration spans: CellProfilerReferenceExportPlan. Source-only; not complete leaf/runtime acceptance.",
         "sha256": "64bfefb954c73676a43b43d7ae4aef0cdce97f6020a61ecc030bbd875b914f40"
+      },
+      {
+        "path": "benchmark/adapters/openhcs.py",
+        "role": "Selected source/declaration spans: _reference_export_plan, _reference_export_equivalence. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "1dda261dd7baff7236b77179b96ab21e4db7fce8ad345c4ab4201db10979eae1"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/spreadsheet_export_execution.py",
+        "role": "Selected source/declaration spans: export_to_spreadsheet. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "d9ec4f14fab429926b4cb46d89a58ba23a437caf710a7d09a770029c5af60fe1"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
+        "role": "Selected source/declaration spans: NonExecutableCellProfilerModule, SourceSetupCellProfilerModule. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "7e979c1735b5fd902cb3233bc47b4442087222a7a6087ae447ff4653c1198969"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/callable/catalog_declarations.py",
+        "role": "Selected source/declaration spans: FunctionCatalogDeclaration, _CatalogDeclarationSourceSelection. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "cd46df78d86281885acc3cb4dfa9f793c4dc66304b746c63381b594d51898d57"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/shared/infrastructure.py",
+        "role": "Selected source/declaration spans: LoadImagesModule, NamesAndTypesModule, relative_voxel_spacing. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "2d113d194bcc649858a71c8a6af340b2126a106f397519d5448934f05cd4591a"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/shared/source_metadata_modules.py",
+        "role": "Selected source/declaration spans: ImagesModule, MetadataModule, GroupsModule. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "ac2fa6de99ccbc630dc0dd3562ebab6b6093101d87aed71959442f9dd94798cb"
+      },
+      {
+        "path": "benchmark/converter/cppipe_corpus.py",
+        "role": "Selected source/declaration spans: CPPipeCorpusStatus, CPPipeCorpusCase, in_tree_cppipe_corpus, official_cellprofiler3_cppipe_corpus, default_cppipe_corpus. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "f255b5aac8002d77e2e53b00fdd88a79e49aad9b8d7795859b66194dc0aac6c1"
+      },
+      {
+        "path": "tests/integration/test_cellprofiler_official30_zmq.py",
+        "role": "Selected source/declaration spans: _native_reference_root, _assert_manifest_reference_parity, _assert_successful_exact_observations, test_official30_compile_execute_and_match_native_references_over_zmq, OFFICIAL30_MANIFEST, NATIVE_REFERENCE_ROOT_ENV. Source-only; not complete leaf/runtime acceptance.",
+        "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "CPA renderer attribution and requested workspace/property routes were incomplete.",
+      "Portable numerical and broad CPA preservation wording exceeded the implementation evidence.",
+      "Compatibility corpus lookup and Official30 acceptance definitions needed an explicit separation; the report parser caller was repaired upstream before final qualification."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified CellProfiler import flow, module declarations (including discovery_recursive=True), InputSource nominal classes, compile-time contract reconstruction, portable arccos/SVML gating, CPA SQLite export, reference exports, and :doc: links against current owners; no edits required."
+      "2026-12-20 complete source-page comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/cp-complete-source-comparison-e92.json. Exact byte-matched prior source bodies and fully read e92 parser repair joined with concrete setup/registry, complete CPA writer/properties and Official30 acceptance-declaration reads. No corpus/test/runtime/scientific/numerical parity, Sphinx resolution or release claim."
     ]
   },
   {

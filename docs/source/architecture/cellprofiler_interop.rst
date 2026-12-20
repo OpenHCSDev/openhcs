@@ -35,8 +35,11 @@ The ``CellProfilerModule`` registry is the authority for the module declarations
 absorbed into this OpenHCS tree. It does not inspect whichever CellProfiler
 package version happens to be installed. The compatibility report projects
 module, setting, source-module, corpus, and processing-contract coverage from
-that registry and selected ``.cppipe`` files. It contains no execution
-observations or result-equivalence records.
+that registry and selected ``.cppipe`` files. The report builder binds a
+``CPPipeParser`` to each case's path before parsing it. Its schema contains no
+execution observations or result-equivalence records. Its default corpus
+combines declared in-tree cases with locally available CellProfiler3 pipelines;
+that lookup does not run the Official30 acceptance recipes.
 
 Official30 recipes define end-to-end import, execution, and parity acceptance
 routes. A recorded invocation and its benchmark observations, rather than the
@@ -151,17 +154,16 @@ AVX512F-only, and non-x86 hosts select the leaf's portable implementation before
 Numba lowers the call; there is no operating-system table, signal recovery,
 runtime retry, or silent substitution with an unrelated backend.
 
-A portable implementation must not call the platform math library where a
-last-bit difference decides a result. CellProfiler's minimum enclosing circle
-picks between hull vertices that subtend equal angles by the last bit of
-``pi - arccos(a) - arccos(b)``, and its Zernike basis then zeroes every pixel
-with ``r**2 > 1``, which includes the pixels that define the circle when the
-radius comes out one ulp short. One differing ``arccos`` bit therefore moves a
-shape Zernike of a small object by more than 0.1. The portable angle primitive
-in ``label_geometry`` is ``arccos`` rounded to nearest, built only from IEEE
-add, multiply, divide and square root, so Linux, macOS and Windows make the
-same choice. CellProfiler's own choice at such a tie is rounding noise; the
-fixed references record the choice glibc made.
+The portable angle path in ``label_geometry`` uses an explicit series estimate
+and bounded Newton refinement in double-pair arithmetic instead of calling the
+platform's ``arccos``. Its dispatch selects the SVML implementation only when
+the capability check succeeds; otherwise it selects this portable path.
+
+That is the implementation strategy, not a cross-platform parity result or a
+proof that every input is correctly rounded. Claims about last-bit-sensitive
+geometry or Zernike outputs need their own reference comparison and recorded
+producing environment; the presence of this fallback alone does not establish
+them.
 
 Exact compile-time reconstruction
 ---------------------------------
@@ -208,8 +210,8 @@ Artifacts and exports
 
 For one parsed invocation, ``CellProfilerModule.invocation_callable_contract``
 resolves active ``SettingToKeywordBinding`` declarations and module leaf hooks
-into an ordinary ``CallableContract``. There is no parallel module-contract
-object or separate artifact-contract mixin. Exact semantic inputs and outputs
+into an ordinary ``CallableContract`` rather than a parallel module-contract
+object. Exact semantic inputs and outputs
 use the registered artifact families: special side-channel values, images, object
 labels, measurements, object lineage and relationships, tables, spatial grids,
 spatial graphs, and metadata. External resource paths remain bound callable
@@ -233,24 +235,28 @@ At runtime:
    typed RuntimeValueStore artifacts
        -> CellProfilerAnalystProjectionBuilder
        -> CPA image/object/relationship table projection
-       -> CPASQLiteRenderer
-       -> SQLite database + CellProfiler Analyst .properties files
+       -> CellProfilerAnalystProjection.render_sqlite / CPASQLiteTableWriter
+       -> SQLite database + requested CPA properties/workspace files
 
-The projection preserves declared table/column identities, image paths and file
-names, object locations, image/object keys, group fields, relationships,
-classifier metadata, channel display metadata, and optional thumbnails. The
+The builder gathers the declared image, measurement, object-subject, and
+relationship inputs into image, object, experiment, and optional relationship
+tables. Export settings and the database-column dialect control source-image
+fields, keys, groups, channel metadata, and optional thumbnails. The
 module declares one ``SpecialArtifactType`` output with
-``FileBundleOptions`` materialisation; its members are the SQLite database and
-one or more ``.properties`` files. The bundle is a materialisation contract,
-not an additional artifact type.
+``FileBundleOptions`` materialisation. Its bundle contains the SQLite database,
+plus ``.properties`` and ``.workspace`` files when requested. The bundle is a
+materialisation contract, not an additional artifact type.
 
-OpenHCS currently implements the SQLite database and CPA ``.properties`` route.
-It rejects non-SQLite databases and custom filter rows explicitly. The current
-renderer does **not** emit a CellProfiler Analyst ``.workspace`` file and does
-not implement every historical per-well aggregation, plate-filter, overwrite,
-or workspace-measurement setting. Some of those settings can still be present
-in an imported declaration, so their presence is a known parity gap rather than
-evidence that the requested side output exists.
+Workspace output is enabled by ``wants_workspace_file`` and rendered from
+``CPAWorkspacePanel`` declarations through ``render_cpa_workspace``. It uses the
+same database-column dialect as the database and properties. Property output
+has its own ``wants_properties_file`` switch.
+
+This is not every historical CPA setting. Import postprocessing requires
+per-well aggregation, filter-field, and plate-filter flags to be disabled and
+validates the requested overwrite mode. Unsupported databases and custom filter
+rows are explicit boundaries. An imported setting alone is not evidence that
+its requested output was materialised.
 
 ``ExportToSpreadsheet`` is also an executable plate-scoped exporter and emits
 declared measurement files from the same runtime-store model. Agents should
@@ -273,7 +279,7 @@ There are three distinct levels of evidence:
    equivalence policies.
 
 Only the third level supports a parity claim for the tested case. Use the
-Official30 corpus as examples and regression evidence, then validate the user's
+Official30 recipes as declared acceptance routes, then validate the user's
 actual pipeline and representative data before describing it as equivalent.
 The registry-derived compatibility report supports declarative coverage; it
 does not by itself prove levels two or three.
