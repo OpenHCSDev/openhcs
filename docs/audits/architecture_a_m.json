@@ -918,7 +918,7 @@
   },
   {
     "path": "docs/source/architecture/batch_workflow_service.rst",
-    "source_sha256": "1ec781aa98c9a1ff4e3ec9a817b7bf2d24ba878c2a4822c8b94aa0d7e4997abc",
+    "source_sha256": "38c91365b4747c865b1e22c2fd76318160feafa0248efa487dc3cf4becad0dbb",
     "audience": [
       "OpenHCS desktop and execution-service maintainers"
     ],
@@ -927,64 +927,84 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/session/session.py",
-        "role": "Owns the authoring Session composing compile batches, execution submission, run lifecycle, endpoint-status binding, and progress management.",
+        "role": "Selected batch workflow owners: Session. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "88807d35573164cc992d0161aeb17223ba751541675bd47224dc95434ded5cab"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/session/datasets.py",
-        "role": "Defines CompileDatasets, ConnectServer, WaitForServer, and RunDatasets session operations and compile-button phase resolution.",
-        "sha256": "107c786971b1162d6a9835d99a0a6058e59f7e4681c20b78491de26ee360b89d"
+        "path": "external/arraypipe/src/arraypipe/session/compilation.py",
+        "role": "Selected batch workflow owners: run_blocking, pipeline_fingerprint, NamedPipelinePathFields, DatasetPipelineRequest, CompiledDataset, submit_compile, wait_for_compile. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "99ad40379725b9836073b58294fd47ab90ad3dcc4950c7581c986282b43a818f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/run_requests.py",
+        "role": "Selected batch workflow owners: dataset_orchestrator, dataset_pipeline_config, dataset_pipeline_request. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "e52b3fd2243825701cfcac0bfe97a40b32865aeac4f029afa759795cfdf7674b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/session/execution_batch.py",
-        "role": "Owns ExecutionBatchRuntime active batch membership, terminal outcomes, and terminal row supersession.",
+        "role": "Selected batch workflow owners: ExecutionBatchMember, ActiveExecutionBatchMember, TerminatedExecutionBatchMember, ExecutionBatchDataset, ExecutionBatchRuntime. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "63dd883ccfa2c65bc77dcf1169bb13e47c641150d46db95ea0553be739e9aed1"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/session/progress.py",
-        "role": "Defines ExecutionProgress owning the session's registry-mutation listener and throttled main-thread runtime projection rebuilds.",
-        "sha256": "6f96debb8e82cee82f454a2c17e9d91660e6d51eae67f401a678bc983745125a"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/session/execution_client.py",
-        "role": "Owns ZMQClientService execution-client connection lifecycle and admitted EndpointClientSession state.",
-        "sha256": "7d8f3faae83ae9e0eccd0a3b2231e4de5ca79456116929f92c053622b6f9b1e3"
-      },
-      {
         "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
-        "role": "Implements generic BatchSubmitWaitEngine used by CompileBatch.",
+        "role": "Selected batch workflow owners: SubmittedBatchJob, BatchSubmitWaitPolicyABC, CallbackBatchSubmitWaitPolicy, BatchSubmitWaitEngine. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "c447b2ccbc372a5336f5a3b32844b896dc5d58566cb3de31640ae3be2379edee"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/session/execution_client.py",
+        "role": "Selected batch workflow owners: ZMQClientService. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "7d8f3faae83ae9e0eccd0a3b2231e4de5ca79456116929f92c053622b6f9b1e3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session_policies.py",
+        "role": "Selected batch workflow owners: MainThread, CallerThread, DispatcherThread. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "ffb51a537b267fa542f14b054205391e4074884d73c6bbe5808466fba90a1930"
+      },
+      {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
-        "role": "Declares EndpointClientSession as the authoritative transport-client and application-admission proof.",
+        "role": "Selected batch workflow owners: EndpointClientSession, ClientEndpointConnection. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
-        "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
-        "role": "Owns the immutable endpoint observation snapshot and per-port startup status projection.",
-        "sha256": "f2fa90dd2f644df0e3e6f106cefe09f5ff05182dcb05b57096162850b45401a4"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/execution/execution_state.py",
-        "role": "Defines ManagerExecutionState and TerminalExecutionStatus models used by session batch execution.",
+        "role": "Selected batch workflow owners: ExecutionOutputSummary, ExecutionCompletionPayload, TerminalExecutionStatus, ExecutionCompleted, FailedTerminalExecutionStatus, ExecutionFailed, ExecutionCancelled, parse_terminal_status. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "26a877e86ea41521883854ebd39e3406ec919ed480ada451e8d03ef621e8a7ca"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/execution/manager_execution_state.py",
+        "role": "Selected batch workflow owners: ManagerExecutionState. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "dcb011943ae60ccc42df776d73f11baf2af213d4989b0439e5584a5e08c562fb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "Selected batch workflow owners: ArrayPipeMainWindow. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
+        "role": "Selected batch workflow owners: EndpointObservationSnapshot. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "f2fa90dd2f644df0e3e6f106cefe09f5ff05182dcb05b57096162850b45401a4"
+      },
+      {
         "path": "openhcs/pyqt_gui/main.py",
-        "role": "Coordinates post-paint endpoint preparation, projects the browser-owned endpoint snapshot, and binds endpoint status to the GUI session.",
+        "role": "Selected batch workflow owners: OpenHCSMainWindow. Exact selected source scope, not whole-module/runtime acceptance.",
         "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
-        "role": "Owns the shared asynchronous endpoint catalogue, exact revision state, and selected-reference projection for desktop and local MCP consumers.",
-        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
+        "path": "openhcs/authoring/session/openhcs_session.py",
+        "role": "Selected batch workflow owners: OpenHCSSession, consolidate_batch_results. Exact selected source scope, not whole-module/runtime acceptance.",
+        "sha256": "583417ecf5b5a595b8117ad008148bd4cfcc76d47807dcb9eb8953c66d4a3cb9"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Replace non-atomic batch-start promise with successful compile-before-submission plus independent execution submissions; later rejection can follow earlier acceptance.",
+      "Describe actual non-fail-fast compile-only snapshot/submission/result failures and per-target pending cleanup.",
+      "Separate pending definition-mutation guards from active-execution work admission.",
+      "Replace stale command/service authority claims with actual Session methods and inherited SDK main-window endpoint binding; scope client disconnect ownership correctly."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified all compile-only, run, and lifecycle claims against openhcs/authoring/session/*, external/zmqruntime, external/formbridge, openhcs/core/execution/execution_state.py, and tests/unit/pyqt_gui/test_session_batch_workflows.py; prose matches current code truth and stale authority paths were updated to current owners."
+      "2026-12-20 complete batch page/source comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/batch-workflow-complete-comparison-e8006ad30.json. Compilation-before-execution is distinct from atomic execution admission; source-only boundaries retained."
     ]
   },
   {
