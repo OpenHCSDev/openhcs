@@ -17,11 +17,16 @@ configuration objects.
 
 .. code-block:: python
 
+   import numpy as np
+
+   from arraybridge.types import MemoryType
    from arraypipe.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
    from arraypipe.array_steps.function_step import FunctionStep
+   from arraypipe.memory.decorators import memory_types
    from openhcs.domains.microscopy.axes import Microscopy
 
-   def normalize(image, *, scale=1.0):
+   @memory_types(MemoryType.NUMPY, MemoryType.NUMPY)
+   def normalize(image: np.ndarray, *, scale: float = 1.0) -> np.ndarray:
        return image * scale
 
    processing = ProcessingConfig(
@@ -33,6 +38,10 @@ configuration objects.
        processing_config=LazyProcessingConfig.from_config(processing),
    )
    pipeline_steps = [step]
+
+The decorator declares the callable's input and output memory types;
+compilation requires both. An ordinary undecorated function does not acquire
+that declaration merely by being wrapped in a ``FunctionStep``.
 
 Do not pass ``variable_components``, ``group_by``, or materialization fields
 directly to ``FunctionStep``. They are owned by ``processing_config`` and the
@@ -64,51 +73,53 @@ Compilation and execution
 ``PipelineOrchestrator.compile_pipelines`` returns the typed
 ``CompiledExecutionBundle`` consumed by execution.
 
+The following is an application-scoped call shape, not standalone startup.
+It assumes an initialized OpenHCS microscopy application and global
+configuration, existing source files, and valid ``pipeline_config`` and
+``pipeline_steps`` values, for example from the import above.
+
 .. code-block:: python
 
    from pathlib import Path
 
-   from objectstate import set_global_config
-   from arraypipe.config.pipeline_config import GlobalPipelineConfig
+   from arraypipe.array_pipeline.compiled_execution import CompiledExecutionBundle
    from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
-   from arraypipe.progress.types import ProgressExecutionContext
 
    plate_path = Path("/data/plate").resolve()
-   set_global_config(GlobalPipelineConfig, GlobalPipelineConfig())
    orchestrator = PipelineOrchestrator(
        plate_path,
        pipeline_config=pipeline_config,
    ).initialize()
+   resolved_config = orchestrator.get_effective_config()
 
-   execution_bundle = orchestrator.compile_pipelines(pipeline_steps)
-
-   progress_context = ProgressExecutionContext(
-       execution_id=f"local::{plate_path}",
-       subject_id=str(plate_path),
-   )
-   progress_queue = (
-       execution_bundle.runtime_environment.worker_start
-       .multiprocessing_context()
-       .Queue()
+   execution_bundle: CompiledExecutionBundle = orchestrator.compile_pipelines(
+       pipeline_steps,
+       resolved_config=resolved_config,
    )
 
-   results = orchestrator.execute_compiled_bundle(
-       execution_bundle=execution_bundle,
-       progress_queue=progress_queue,
-       progress_context=progress_context,
+For in-process execution, use the following instead of the compile-only call:
+
+.. code-block:: python
+
+   results = orchestrator.run_in_process(
+       pipeline_steps,
+       resolved_config=resolved_config,
    )
 
-Applications should normally let the GUI or an execution service own progress
-queue lifecycle, cancellation, and result presentation. The explicit call above
-documents the current low-level boundary.
+``run_in_process`` creates and registers a ``LoggedProgressQueue``, compiles the
+steps, and passes the orchestrator's progress context to execution. The
+lower-level ``execute_compiled_bundle`` boundary accepts an already compiled
+bundle together with its progress queue and context. Callers choosing that
+boundary must supply those objects; these examples do not implement GUI
+scheduling, cancellation controls, or result presentation.
 
 Primary public types
 --------------------
 
-The configuration classes are synthesized by ObjectState. Inspect exact fields
-through the declaration-generated :doc:`../reference/configuration` rather than
-copying a static field table. These are the stable import locations for the
-main integration surface:
+The configuration classes follow application field declarations. Inspect exact
+fields through the declaration-generated :doc:`../reference/configuration`
+rather than copying a static field table. Current import locations for the
+main integration surface are:
 
 ``arraypipe.array_steps.function_step.FunctionStep``
    A declarative processing step.
@@ -117,7 +128,7 @@ main integration surface:
    Pipeline-wide source, execution, and materialization configuration.
 
 ``arraypipe.config.pipeline_config.GlobalPipelineConfig``
-   Process-wide defaults installed in the ObjectState context.
+   Global defaults within the active ObjectState context.
 
 ``arraypipe.config.pipeline_config.ProcessingConfig``
    Per-step axis and grouping semantics.
@@ -125,7 +136,7 @@ main integration surface:
 ``arraypipe.orchestrator.orchestrator.PipelineOrchestrator``
    The application-facing compile and execute coordinator.
 
-``arraypipe.execution.compiled_execution.CompiledExecutionBundle``
+``arraypipe.array_pipeline.compiled_execution.CompiledExecutionBundle``
    The typed product passed from compilation to execution.
 
 ``openhcs.interop.cellprofiler.pipeline_import.import_cellprofiler_pipeline``

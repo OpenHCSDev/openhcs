@@ -1,8 +1,8 @@
 User guide
 ==========
 
-The supported interactive interface is the PySide6 desktop application launched by
-``openhcs``. The former Textual terminal interface has been removed.
+Launch the PySide6 desktop application with ``openhcs``. Choose a task guide
+below.
 
 Start here
 ----------
@@ -29,14 +29,6 @@ Task guides
    real_time_visualization
    log_viewer
    mcp_clients
-
-Declaration model
------------------
-
-The public pipeline declaration is ``list[FunctionStep]`` plus
-``PipelineConfig``. Step processing, source, materialization, and streaming
-options live in nested configuration declarations. Compilation produces typed
-plans and a runtime bundle before work begins.
 
 Where to get technical detail
 -----------------------------

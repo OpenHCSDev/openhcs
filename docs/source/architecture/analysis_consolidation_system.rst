@@ -20,13 +20,14 @@ directory retains its compiled persistent destination. Consolidation therefore
 neither scans a results directory nor treats a virtual backend address as a host
 file.
 
-Saved content is a lazy iterator of ``Output.require_text_content()`` values.
-``TerminalMaterializationSpec`` returns no export entries without consuming that
-iterator. When consolidation is enabled, an explicit ``MaterializationSpec``
-consumes it, so its text request occurs before the downstream
-``analysis_file_path_is_included`` filter.
-That filename filter alone does not prove arbitrary non-text exports safe;
-``Output`` rejects content that is not declared as text. No writer is re-run.
+Saved and reused output paths are filtered by
+``analysis_file_path_is_included`` before their content is requested. For an
+included saved output, ``Output.require_text_content()`` returns its retained
+text; for an included reused output, the FileManager loads its historical text
+from the selected backend. Excluded outputs trigger neither text operation.
+The resulting content iterator remains lazy: disabled consolidation or
+``TerminalMaterializationSpec`` leaves it unconsumed. An included saved output
+that is not declared as text still fails explicitly. No writer is re-run.
 
 The generic consolidation layer reads ``AnalysisTableSource`` values and writes
 through an ``AnalysisSummaryWriter`` ABC. Local desktop consolidation uses a

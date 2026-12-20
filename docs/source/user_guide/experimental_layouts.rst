@@ -2,8 +2,8 @@ Experimental layouts
 ====================
 
 Experimental analysis maps well-level measurements to plate metadata such as
-treatment, concentration, time point, and controls. Configure the layout in the
-desktop analysis workflow, then run analysis on already consolidated results.
+treatment, concentration, time point, and controls. Edit the layout workbook,
+then start desktop analysis on already consolidated results.
 
 Run an experimental analysis
 ----------------------------
@@ -22,12 +22,17 @@ Run an experimental analysis
    inputs. If analysis fails, correct the first workbook or input-format error
    before changing the pipeline.
 
+Before excluding wells in a multi-plate replicate, review the current exclusion
+limits in :doc:`../reference/experimental_config_syntax`.
+
 A layout is data, not a pipeline axis declaration. It must not change the
 meaning of ``variable_components`` or ``group_by``. The processing pipeline
 produces typed measurement artifacts; the experimental-analysis layer joins
-those measurements with the layout. The desktop workflow uses replicate-local
-fold-change normalization by default. Programmatic callers can instead select
-control z-scores or percentage-of-control through
+those measurements with the layout. With a control block and averaged technical
+replicates (the default output policy), the desktop workflow uses replicate-local
+fold-change normalization. Without parsed controls it leaves values unnormalized.
+Programmatic callers can instead select control z-scores or percentage-of-control
+through
 ``ExperimentalAnalysisConfig.normalization_method``.
 
 Validate that well identifiers in the layout use the same convention as the

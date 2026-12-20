@@ -106,9 +106,10 @@ application's import roots, plus specifically declared external value types.
 Other processing imports must match the endpoint's exact catalogue entries.
 That AST admission pass retains typed catalogue references. Execution resolves
 those selected references and evaluates the remaining admitted Python imports.
-Replacing the allowed import roots changes this admission rule. The resolved-reference cache retains the
-registered callable's identity and execution contract when the UI later exports
-it; that export does not register a second native function.
+Replacing the allowed import roots changes this admission rule. The
+resolved-reference cache retains the registered callable's identity and
+execution contract when the UI later exports it; that export does not register
+a second native function.
 
 The formbridge window driver exposes live writability and declaration-normalised
 source comparison. Its default revision token hashes the rendered clean source.
@@ -127,7 +128,10 @@ WindowManager's driver registry and the UI bridge's document-provider registry
 are separate. The bridge catalogue enumerates registered providers, not every
 window driver or Code button. The dataset-manager bridge provider supplies its
 own summary, validation and apply guards; its admission is not a call to the
-window driver's writability method.
+window driver's writability method. Its read operation forwards the requested
+clean/full mode through the dataset-document renderer to the aggregate payload
+formatter. The returned source's content hash and the snapshot provider's
+revision token are separate fields; the source hash is not that apply token.
 
 Agents should use the code-document tools rather than scraping widgets:
 
@@ -152,8 +156,8 @@ ObjectState stores UI-editable values in typed scopes. Field projections expose:
 * provenance and scope identity;
 * field descriptions from the underlying Python type.
 
-Field help additionally reflects the declaring type to supply enum inputs and
-annotation-choice labels.
+Field help reflects the declaring type through python-introspect's enum-input
+and annotation-choice projections.
 
 ObjectState field mutation is the narrow projection for one field; a code
 document is the revision-protected projection for a related configuration or
@@ -167,14 +171,17 @@ receipt, but no base revision. The field-mutation dispatcher does not use that
 token to deduplicate requests, so reusing it is not an idempotent retry
 contract. Before a field mutation, confirm the UI is at branch head,
 re-read the exact field and scope, apply one small approved change, then re-read
-the field and related state surface. Prefer a code document when several fields
-must remain atomic or concurrent UI edits are plausible.
+the field and related state surface. Prefer a code document when related fields
+need one validated Python change or concurrent UI edits are plausible.
+
+``ObjectStateRegistry.atomic`` and ``atomic_success`` coalesce history snapshots.
+Their bookkeeping does not itself roll back live field values if an edit fails.
 
 UI-owned and headless boundaries
 --------------------------------
 
-The UI bridge is the only agent path that projects mutations into the visible
-desktop ObjectState. Its state surfaces, code documents, selection-revision
+The UI bridge projects typed agent mutations into the visible desktop
+ObjectState. Its state surfaces, code documents, selection-revision
 tokens, semantic actions, and operation status all refer to that same running
 object graph. Keeping a visible workflow on this path preserves Plate Manager
 rows, snapshots, selected state, status projection, and output auto-add

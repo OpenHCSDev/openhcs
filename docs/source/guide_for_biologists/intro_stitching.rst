@@ -4,7 +4,7 @@ Your first plate workflow
 In this tutorial you will generate a bounded synthetic microscopy plate, use
 the pipeline supplied with it, compile the analysis, and inspect the completed
 result. You do not need your own data or a separately written Python pipeline;
-you will enable one viewer setting in the editor's generated code.
+you will enable one viewer setting in Pipeline Editor's generated code.
 
 Before you begin
 ----------------
@@ -13,8 +13,8 @@ Install the desktop application with Napari support. The Windows and macOS
 installers include it. For a manual Python installation, use
 ``python -m pip install "openhcs[gui,napari]"``.
 
-Launch ``openhcs``. You should see Plate Manager on the left and Pipeline
-Editor on the right.
+Launch ``openhcs``. The default workspace places Plate Manager on the left
+and Pipeline Editor on the right; a saved desktop layout may differ.
 
 Generate the example plate
 --------------------------
@@ -24,10 +24,11 @@ Generate the example plate
    Directory** set to ``<temp directory>``.
 3. Select **Generate Plate**.
 
-After the dialog closes, a new plate appears in Plate Manager and Pipeline
-Editor shows the supplied eight-step workflow. The first step is **Image
-Enhancement Processing** and the final step is **Cell Counting**. These visible
-changes confirm that both the data and its pipeline were created.
+After successful generation, the new plate appears in Plate Manager. Select
+its row before checking Pipeline Editor for the supplied eight-step workflow.
+The first step is **Image Enhancement Processing** and the final step is
+**Cell Counting**. These names identify the example pipeline rather than a
+previously selected plate; initialisation checks its source metadata next.
 
 .. openhcs-gallery:: ui-synthetic-plate-generator
 
@@ -38,9 +39,9 @@ Initialise the source data
 2. Select **Init** in Plate Manager.
 3. Wait for initialisation to finish.
 
-When initialisation succeeds, **Compile** becomes available. Open the metadata
-viewer if you want to confirm the discovered wells, sites, channels, and Z
-planes before continuing.
+Successful initialisation makes the plate eligible for compilation. The
+execution endpoint must also be ready. Select **Viewer**, then its **Metadata**
+tab, to review the discovered source and dimensions before continuing.
 
 .. openhcs-gallery:: ui-plate-metadata
 
@@ -58,26 +59,29 @@ Enable the final viewer
 A fresh configuration leaves viewer streaming disabled. The supplied final step
 selects Napari display handling but does not explicitly enable streaming.
 
-1. Open the final **Cell Counting** step and select **Code**.
-2. In its existing ``napari_streaming_config`` declaration, add ``enabled=True``.
-   Leave the other settings unchanged.
-3. Apply the code document.
+1. Keep the generated plate selected and select **Code** in Pipeline Editor.
+2. Find the final **Cell Counting** step's existing
+   ``napari_streaming_config`` declaration and add ``enabled=True`` to that
+   constructor. Leave the other steps and settings unchanged.
+3. Apply the code document and confirm that all eight steps remain listed.
 
-Viewer-specific sections are hidden from the generated form, so use this code
-route rather than looking for a Napari checkbox. This changes display
-configuration, not the cell-counting algorithm or its parameters.
+This changes the final step's display configuration without changing the
+cell-counting algorithm or its parameters.
 
 Compile the workflow
 --------------------
 
 1. Keep the generated plate selected.
-2. Select **Compile**.
-3. Wait for compilation to finish.
+2. If the control reads **Connect**, select it to prepare the execution
+   endpoint. Wait while it reads **Connecting…** and continue when it reads
+   **Compile**.
+3. Select **Compile**.
+4. Wait for compilation to finish.
 
-Compilation checks the source dimensions and the requirements of all eight
-steps before processing begins. A successful compile enables **Run**. If an
-error is reported, fix the first error before continuing rather than running a
-partially valid workflow.
+Compilation prepares the selected eight-step workflow for execution. With the
+endpoint ready, a successfully compiled plate can be run with **Run**. Resolve
+any reported compilation error before continuing; compilation does not verify
+the biological accuracy of the cell counts.
 
 .. openhcs-gallery:: first-plate-workflow
 
@@ -86,10 +90,10 @@ Run and inspect the result
 
 1. Select **Run**.
 2. Watch the status and progress surfaces while the plate is processed.
-3. Wait for the run to complete and for the detached Napari window to settle.
-4. Inspect the streamed cell-count result in Napari.
+3. Wait for the run to complete and for the Napari window to settle.
+4. Inspect the final-step image output in Napari.
 5. Back in OpenHCS, select **Results** to inspect the available measurement
-   snapshot.
+   snapshot; the streamed image is not the measurement table.
 
 .. openhcs-gallery:: ui-live-measurement-results
 

@@ -71,9 +71,9 @@ A minimal declaration uses an ordinary registered callable:
    ]
 
 These assignments are one nominal ``PipelineDocument``. ``pipeline_steps`` is
-required; an omitted ``pipeline_config`` resolves to ``PipelineConfig()`` for
-older and default-only source documents. Configuration and steps are parsed,
-validated, rendered, and transported atomically; a source route cannot replace
+required; an omitted ``pipeline_config`` uses the declared ``PipelineConfig()``
+default. Configuration and steps travel together in that document through
+parsing, validation, rendering, and transport; a source route cannot replace
 the pipeline config through a second config identifier.
 ``GlobalPipelineConfig`` remains outside the document because it is
 execution-environment context rather than per-pipeline semantics.

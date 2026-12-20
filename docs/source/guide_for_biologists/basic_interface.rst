@@ -24,11 +24,12 @@ The desktop is a set of ObjectState-backed workflow windows, not one giant form:
 The Plate Manager is the operational hub. Other windows edit or inspect the
 selected plate, pipeline, step, source projection, or application config. A
 Napari or Fiji viewer is a separate runtime window launched only when requested.
-In the supported PySide6 desktop shell, Plate Manager and the ZMQ process
-manager occupy the left workspace, Pipeline Editor occupies the right workspace,
-and the system monitor is docked above them. Managed editors, configuration
-windows, logs, and tools open or focus around that embedded workspace. The
-PySide6 desktop shell is the supported MCP-attached UI.
+In the default PySide6 workspace, Plate Manager and the ZMQ process manager
+occupy the left side, Pipeline Editor occupies the right side, and the system
+monitor is docked above them. A saved desktop layout can restore a different
+arrangement. Managed editors, configuration windows, logs, and tools open or
+focus around that embedded workspace. The PySide6 desktop shell is the
+supported MCP-attached UI.
 
 Plate Manager
 -------------
@@ -40,7 +41,7 @@ metadata. Compile and run actions are disabled until their prerequisites are
 met.
 
 When the execution endpoint is disconnected, the Compile button becomes
-**Connect**. Click it to prepare the endpoint; it shows **Connecting...** while
+**Connect**. Click it to prepare the endpoint; it shows **Connecting…** while
 startup is in progress and returns to **Compile** once connected. You can
 connect before adding or initialising a plate.
 
@@ -50,15 +51,16 @@ selected. During execution, the same control provides **Stop**; stopping control
 remain available if the endpoint becomes unavailable.
 
 Plate Manager code mode records whether its document represents all plates or
-only the current selection. Applying a selected document changes only those
-plates and preserves every unselected plate. Read a new document if you need to
-change which plates the edit covers.
+only the current selection. Applying a selected document preserves unselected
+dataset rows. Its global configuration still applies across the session, so
+editing that part can also affect unselected plates. Read a new document if you
+need to change which plates the edit covers.
 
 While one plate runs, you can initialise another plate, edit its configuration
 or pipeline, and submit it for compilation. Compilation can wait in the server's
-queue until the running job finishes. The active plate's declaration stays
-protected until its work completes; its progress remains visible while you work
-on another plate.
+queue until the running job finishes. Initialization and compilation temporarily
+protect the affected plate's declaration; other plates remain editable. The
+running plate's progress remains visible while you work on another plate.
 
 Pipeline Editor
 ---------------
@@ -82,10 +84,10 @@ parameters; the Pipeline Editor does not require a separate Save action.
 The function browser and local MCP authoring tools read the same callable
 catalogue from the execution endpoint. After the initialized main window
 appears, the desktop prepares that endpoint and begins loading its catalogue in
-the background. If loading is still in progress when the browser opens, the
-browser remains responsive and displays the request state until the shared
-catalogue is ready. Selecting a function transfers only its exact callable
-reference to the authoring process; it does not rebuild the catalogue there.
+the background. If loading is still in progress when the browser opens, it
+displays the request state while the catalogue is prepared asynchronously.
+Selecting a function transfers only its exact callable reference to the
+authoring process; it does not rebuild the catalogue there.
 
 .. openhcs-gallery:: ui-function-selector
 
@@ -112,9 +114,11 @@ Image and metadata browsing
 ---------------------------
 
 The Image Browser filters source and output references by discovered plate
-components. Viewer actions require the corresponding Napari or Fiji optional
-dependency. Metadata views show the source projection used by compilation; fix
-incorrect source metadata before running a pipeline.
+components. Its viewer tabs come from registered streaming configurations.
+Using a Napari or Fiji action also needs that integration's optional dependencies
+and runtime; a visible button does not establish that the runtime is ready.
+Metadata views show the source projection used by compilation; fix incorrect
+source metadata before running a pipeline.
 
 Configuration and diagnostics
 -----------------------------
@@ -128,7 +132,6 @@ Tools
 -----
 
 The Tools menu includes custom-function management and analysis consolidation.
-Viewer integrations appear only when their optional dependencies are installed.
 
 Agent navigation
 ----------------
@@ -149,15 +152,18 @@ select its Plate Manager row.
 
 Window focus and field navigation are reported separately. A configuration
 field request selects the tab whose declared ObjectState scope owns that path.
-If no unique owner accepts the field, the window may still be focused, but the
-request reports that the target was unsupported instead of claiming it was
-navigated.
+If no owner accepts the field, the window may still be focused, but the request
+reports that the target was unsupported instead of claiming it was navigated.
+Overlapping owner claims are a declaration error; the driver does not pick the
+first tab. A navigation dispatch can precede form readiness; check the completed
+operation and its ``target_exposed`` result before treating the field as visible.
 
-The stable ``main_window`` snapshot captures the complete workspace and status
-bar. Pane identities capture a focused Plate Manager, Pipeline Editor, server
-browser, or system-monitor view, while transient dialogs are listed when they
-are open. Window snapshots and the widget tree are useful for orientation or
-diagnosing a missing semantic surface. They are not configuration authorities.
+The stable ``main_window`` identity targets the workspace and status bar. With
+the default ``widget`` capture scope, pane identities target their own widgets;
+``window`` capture scope renders the enclosing Qt window instead. Open
+transient dialogs are listed separately. Window snapshots and the widget tree
+are useful for orientation or diagnosing a missing semantic surface. They are
+not configuration authorities.
 The live ObjectState field help, code documents, state surfaces, and declared
 UI actions own meaning.
 

@@ -32,7 +32,8 @@ Ownership map
 ``external/arraypipe/src/arraypipe/execution/session_events.py``
   The ``SessionEvent`` family and the event log. Clients subscribe (the GUI's
   ``QtSessionEventRelay``) or wait for events past a sequence number (MCP's
-  ``openhcs_session_events``); none polls.
+  ``openhcs_session_events``). These are event-log consumers; the session's
+  separate terminal-execution follower still polls execution status.
 
 ``arraypipe.session.compilation``, ``execution_batch``, ``run_requests``, ``debug_runs``, ``progress``
   Compilation, execution-batch and request records, debug execution, progress
@@ -55,16 +56,26 @@ Pipeline file formats are ``PipelineImporter`` subclasses keyed by suffix.
 Invariants
 ----------
 
-- Every selected run compiles before the first execution submission, and each
-  execution carries the compile artifact id returned for its dataset.
+- An ordinary ``run_datasets`` batch completes compilation for all selected
+  requests before its first execution submission. ``submit_execution`` checks
+  each artifact id against that dataset's compiled inspection.
 - Initialisation and compilation reserve the affected dataset before
   asynchronous work; execution reserves the batch before connecting.
-- A selected code document preserves every unselected dataset and rejects a
-  payload whose scope ids differ from the ones it was read with.
-- Session work that touches ObjectState runs on the client's main thread
-  (``DispatcherThread`` over the Qt UI dispatcher in the GUI and
-  ``McpMainThreadDispatcher`` in headless MCP).
-- Widgets hold no session state; they render views and invoke operations.
+- A selected code document upserts its dataset membership without removing
+  unselected datasets. When captured selected ids are nonempty, it rejects a
+  payload with different scope ids. The document also carries shared global
+  config: applying a change there updates the global ObjectState and can change
+  unselected datasets' effective config through inherited settings.
+- The session's ``main_thread.call``/``post`` port routes callbacks through
+  ``DispatcherThread`` over the Qt UI dispatcher in the GUI, or over
+  ``McpMainThreadDispatcher`` in headless MCP. This is not an automatic wrapper
+  around every synchronous session method: direct callers of ObjectState
+  mutators must already be on the appropriate owner thread.
+- The dataset manager reads rows and dataset selection through the session.
+  The pipeline editor retains its last displayed steps, step selection and
+  clipboard, reloading the displayed steps on session events. These UI
+  snapshots are not independent owners of compiled artifacts or execution
+  batches; authoring operations still act on the session and ObjectState.
 
 See :doc:`batch_workflow_service`, :doc:`progress_runtime_projection_system`,
 and :doc:`zmq_server_browser_system`.

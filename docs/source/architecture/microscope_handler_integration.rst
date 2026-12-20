@@ -6,8 +6,11 @@ behaviour. OpenHCS supplies the microscopy axis family and vendor/source
 leaves. Concrete sources self-register under their ``source_name`` through
 ``AutoRegisterMeta`` and are loaded by domain package discovery.
 ``DatasetSourceChoice.open`` (on ``AutoDetectedSource`` or a concrete
-``DatasetSource`` subclass, or via ``DatasetSourceChoice.named``) selects an
-explicit source or performs ordered detection through ``DatasetSource.detection_order()``.
+``DatasetSource`` subclass, resolved by ``DatasetSourceChoice.named`` when
+starting from a name) selects a source explicitly or through ordered detection
+using ``DatasetSource.detection_order()``. Nonempty source bindings can redirect
+that selection to the declared-file source when the selected role permits it.
+``PreparedWorkspaceSource`` disables that replacement.
 
 Owned declarations
 ------------------
@@ -20,38 +23,47 @@ A dataset source owns:
 - compatible storage backends;
 - viewer metadata required for component-aware display.
 
-The ``DatasetSource`` registry is the source of truth. Generic discovery,
-compiler, and UI code iterate ``DatasetSource.__registry__.values()`` or
-``DatasetSourceChoice.choices()``. Kernel modules must not maintain a copied
-microscope list or import concrete domain/microscope packages to inspect names.
+The ``DatasetSource`` registry is the source of truth. Consumers obtain source
+classes from the registry or ``DatasetSourceChoice.choices()`` rather than a
+copied microscope list. Registry-owned discovery imports kernel members and
+the extension modules declared by the active axis family and application;
+``Microscopy.extension_modules`` declares ``openhcs.microscopes``. Generic
+consumers must not repeat that discovery or name concrete microscope modules.
 
 ``DatasetSourceChoice.choices()`` yields ``AutoDetectedSource`` (``"auto"``)
 followed by every registered ``DatasetSource`` class, and
 ``DatasetSourceChoices`` projects those same choices into configuration fields
 such as ``PipelineConfig.dataset_source``. This keeps user-facing choices, agent
-discovery, and runtime construction on one declaration set without a parallel
-enum or orphaned entries.
+discovery, and runtime construction on one declaration set rather than a
+parallel enum.
 
 ``DatasetSourceChoice.open`` binds ``dataset_root`` uniformly after a registered
-leaf is created. Leaf-specific initialisation belongs on that leaf's ``create``
-hook; selection does not dispatch on concrete source names.
+leaf is created. Leaf-specific factory construction belongs on that leaf's
+``create`` hook; selection does not dispatch on concrete source names.
 
 Source and compiler boundary
 ----------------------------
 
-After initialisation, the dataset source supplies plate metadata and source
-files to the source-workspace projection. The compiler uses that projection to
-construct source universes, execution-axis values, main-flow dependencies, and
-named source bindings. PolyStore owns the underlying references, virtual paths,
+The orchestrator passes its source's current metadata handler and source
+bindings to ``WorkspaceSourceProjections``. ``CompilationSession`` holds the
+resolved projection, which ``PipelineCompiler`` validates. Artifact planning
+compiles named-source binding plans against the session's realised source
+metadata and records source-universe decisions alongside artifact input and
+output maps. PolyStore owns the underlying source references, virtual paths,
 and backend I/O.
 
-A source may use a decoder-owned metadata handler while discovering exact
-source planes. Once it persists the canonical virtual workspace, its active
-``metadata_handler`` becomes the workspace metadata owner
-(``WorkspaceMetadataHandler`` in ArrayPipe). Consumers therefore read one
-post-initialisation authority instead of conditionally combining raw store
-coordinates with
-projected workspace coordinates.
+Persisting a workspace does not universally replace the active metadata
+handler. ``BioFormatsHandler._prepare_workspace`` switches to
+``WorkspaceMetadataHandler`` after source preparation.
+``SourceBindingsSource`` uses that workspace handler from construction and
+refreshes it after materialisation. The vendor-layout
+``VirtualMappingSource.initialize_workspace`` retains its vendor handler.
+``WorkspaceSourceProjections`` asks that handler's
+``workspace_metadata_handlers`` method for the active provider and any eligible
+workspace overlay. It uses the first available typed projection, applying
+source bindings when supplied, rather than merging coordinate dictionaries.
+``WorkspaceMetadataHandler`` already reads the workspace document and returns
+itself as the sole provider.
 
 ``MetadataHandler.component_value_set()`` returns one complete
 ``MetadataComponentValueSet`` keyed by the axes of the active ``AxisFamily``.
@@ -61,13 +73,14 @@ axis. Viewer and serialized mappings receive string keys only at their explicit
 boundary.
 
 The persisted workspace records the source declaration that produced its
-backing references. When ArrayPipe's ``WorkspaceDatasetSource`` reopens it, that
-registered ``DatasetSource`` class re-registers its decoder backends together
-with the plate-specific virtual-workspace backend via
-``register_workspace_backends``. Replay therefore follows the original
-declaration without reconstructing a configuration-dependent ingestion
-instance. ``WorkspaceDatasetSource.create`` may also retain source bindings
-when explicitly supplied; reopening is not a promise that every later bound
+backing references. When ArrayPipe's ``WorkspaceDatasetSource`` selects a
+persisted workspace mapping, it looks up that registered ``DatasetSource``
+class and calls ``register_workspace_backends`` at the resolved workspace root.
+That class registers its decoder backends and the dataset's virtual-workspace
+backend. Replay therefore follows the original declaration without
+reconstructing a configuration-dependent ingestion instance.
+``WorkspaceDatasetSource.create`` also retains source bindings when explicitly
+supplied; reopening is not a promise that every later bound
 source query can discard them.
 
 Extension boundary
@@ -80,6 +93,6 @@ ordinary-file layouts whose selection and axes can be declared with
 ``SourceBindingsConfig`` use ``SourceBindingsSource`` (the ``DeclaredFileSource``
 fallback); the dataset name is not registered as a microscope source. Generic
 discovery and compilation consume the resulting declaration.
-The task-oriented procedure and required tests are in
+The extension procedure and verification cases are in
 :doc:`../development/source_binding_extension`; the ownership rule is expanded
 in :doc:`nominal_ownership`.

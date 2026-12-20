@@ -25,34 +25,42 @@ configuration.
 Worker responsibilities
 -----------------------
 
-An inline or process-isolated worker releases its process-local backend and
-exact ArrayBridge framework/device footprint, then clears its runtime store
-after each context, including when cancellation or callable failure is reached.
+On normal Python unwinding, an inline or process-isolated worker attempts to
+release its process-local backend and exact ArrayBridge framework/device
+footprint, then clear its runtime store after each context. This includes caught
+callable failures and cancellation detected at a cooperative boundary.
 Thread-backed lanes defer backend reset and framework allocator cleanup to the
 parent boundary because sibling lanes share the same process. Their
 context-local runtime stores are still cleared after observations are retained.
 Worker failures are returned as typed execution results when possible; pool
 failure still enters the parent cleanup path.
 
-Every completed or failed axis also clears its context-local image-stack reuse
-cache, including in thread-backed lanes. That cache is independent of shared
-allocator cleanup. Typed runtime observations remain available for parent-owned
-plate steps and analysis consolidation.
+That unwinding also attempts to clear the context-local image-stack reuse
+cache, including in thread-backed lanes. The cache is independent of shared
+allocator cleanup. Observations already received by the parent remain available
+for parent-owned plate steps and analysis consolidation.
+
+Process workers install default ``SIGTERM`` handling. Process-mode cancellation
+can terminate an active callable without running its context or worker
+``finally`` blocks. Parent-owned teardown must not rely on those blocks having
+run, and cannot recover observations a terminated worker never returned.
 
 Ordering
 --------
 
 1. record terminal cancellation at the generic execution lifecycle when requested;
 2. stop submitting work and interrupt only the targeted execution;
-3. collect or cancel outstanding futures and let an active callable reach a safe boundary;
+3. collect or cancel outstanding futures; inline and thread-backed cancellation
+   cooperates at callable boundaries, while process cancellation can interrupt
+   an active callable;
 4. shut down the executor using the execution's multiprocessing context;
 5. clean runtime and framework resources at the owning process boundary;
 6. reconcile viewer lifecycle and progress state;
 7. surface the execution outcome, or propagate a teardown failure.
 
-Backend reset and framework cleanup are independent ``ExitStack`` callbacks;
-both are attempted, but their errors can propagate, including as an
-``ExceptionGroup``. A failure there can prevent the following runtime-store
+During Python unwinding, backend reset and framework cleanup are independent
+``ExitStack`` callbacks; both are attempted, but their errors can propagate,
+including as an ``ExceptionGroup``. A failure there can prevent the following runtime-store
 clear and replace an earlier returned axis outcome. Cleanup therefore does not
 promise to preserve the primary failure. The parent's nested ``finally`` blocks
 still attempt viewer shutdown, progress release, and cancellation-scope finish.

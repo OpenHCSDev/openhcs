@@ -17,10 +17,10 @@ For any OpenHCS entry point, set the process-wide authority before startup:
 Both forms select the same CPU-only policy. The GUI launch handler applies
 ``--no-gpu`` before its optional-dependency checks and application construction.
 Discovery skips registry declarations without CPU-only support, compilation
-rejects remaining GPU-framework requirements, and the process policy is
-projected into managed child processes. A GPU-only callable should fail during
-selection or compilation rather than fall back silently to an unrelated
-implementation.
+rejects remaining GPU-framework requirements, and the process policy reaches
+the managed execution server and worker processes. A GPU-only callable should
+fail during selection or compilation rather than fall back silently to an
+unrelated implementation.
 
 This policy is not a Python import sandbox. Custom source or third-party setup
 can still import a GPU library directly; avoid those imports in a CPU-only

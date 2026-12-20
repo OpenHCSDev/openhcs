@@ -18,9 +18,10 @@ It is especially useful for:
 * plate-based fluorescence microscopy with multiple channels;
 * workflows that need preprocessing, illumination correction, segmentation,
   cell counting, morphology, intensity measurement, or neurite-style analysis;
-* workflows that should run the same way in the GUI and as Python code;
-* datasets large enough to benefit from parallel execution, GPU backends, zarr
-  storage, or real-time Napari/Fiji visualization.
+* workflows authored through the same public pipeline declarations in the GUI
+  and Python;
+* workflows that need configurable parallel execution, declared CPU/GPU
+  backends, zarr storage, or optional Napari/Fiji visualization.
 
 OpenHCS is usually not the first tool for purely manual inspection, one
 single-image notebook experiment, or a workflow where the plate layout and
@@ -32,8 +33,9 @@ First Questions To Ask
 Before building a pipeline, collect these facts from the experiment:
 
 * What is the plate root directory or OMERO source?
-* Which microscope produced the data, such as ImageXpress, Opera Phenix,
-  OMERO, Bio-Formats, or the native OpenHCS layout?
+* Which acquisition system and source interface are involved: for example,
+  ImageXpress or Opera Phenix files, an OMERO server, a Bio-Formats reader, or
+  the native OpenHCS layout?
 * How are wells, sites, fluorescence channels, Z planes, and timepoints encoded
   in filenames or metadata?
 * Which channels correspond to biology, such as DAPI nuclei, GFP neurites,
@@ -46,7 +48,10 @@ Before building a pipeline, collect these facts from the experiment:
 First Workflow
 --------------
 
-Start with a small dry-run plate subset.
+Start with a small representative plate subset. Running it performs the
+analysis and can write outputs; choose its output location before starting.
+Bound the pipeline's execution well filter for the first run. A viewer-only
+filter does not reduce the images processed.
 
 1. Confirm the plate root and microscope/source type.
 2. Confirm that OpenHCS can discover wells, sites, channels, Z planes, and
@@ -58,7 +63,8 @@ Start with a small dry-run plate subset.
    * segment nuclei/cells or run the first biological measurement;
    * materialize outputs only where they are useful for inspection.
 
-4. Compile or inspect the artifact plan before running the full screen.
+4. Compile the bounded workflow, then inspect its available artifact plan
+   before running the full screen.
 5. Run one or two wells, inspect images and measurements, then scale up.
 
 The pipeline concepts to read next are:
@@ -86,27 +92,28 @@ examples. Reuse the matching guide when resuming work or moving from authoring
 to execution and result review.
 
 Choose UI-visible or headless ownership before creating a pipeline. When the
-scientist should see or continue editing the work in the desktop, use the
-UI-owned route; a headless draft or execution does not create Plate Manager
-state. Discover the capabilities exposed by the current profile before
+scientist should see or continue editing the work in the desktop, use tools
+that explicitly own its UI state. Treat headless drafts and jobs as separate
+workflow state; confirm the UI-owned state surface before expecting the work in
+Plate Manager. Discover the capabilities exposed by the current profile before
 following a guide, and validate a representative bounded run before scaling up.
 
 CellProfiler Mental Model
 -------------------------
 
-If the scientist or agent already knows CellProfiler, start there. OpenHCS uses
-the same practical analysis ideas: ordered processing modules, named images,
-named objects, measurements, and explicit result exports. CellProfiler
-compatibility is integrated into the OpenHCS compiler/runtime model, so those
-concepts are not just informal analogies. They compile into OpenHCS source
-bindings, ``FunctionStep`` declarations, artifact contracts, runtime values,
-materialization, and measurements.
+If the scientist or agent already knows CellProfiler, start there. For
+supported modules, the importer maps ordered processing modules, named images,
+named objects, measurements, and exports into OpenHCS source bindings,
+``FunctionStep`` declarations, artifact contracts, runtime values, and
+materialization. These declaration mappings do not establish numerical or
+biological equivalence between engines; define the required comparison before
+validating results on your data.
 
 The translation is:
 
-* Executable CellProfiler modules lower to ordinary OpenHCS ``FunctionStep``
-  declarations whose public callables remain visible to the GUI and code
-  transport.
+* Supported executable CellProfiler modules lower to ordinary OpenHCS
+  ``FunctionStep`` declarations whose public callables remain visible to the
+  GUI and code transport.
 * CellProfiler ``Images``, ``Metadata``, and ``NamesAndTypes`` setup maps to
   OpenHCS source bindings, metadata rules, and virtual workspace projections.
 * CellProfiler image names map to semantic source bindings or runtime image
@@ -115,8 +122,9 @@ The translation is:
   contracts.
 * CellProfiler measurement modules declare measurement artifacts and typed
   runtime values through their callable/module contracts.
-* CellProfiler ``SaveImages`` and export modules become explicit steps; plate-wide
-  exporters declare plate execution scope and materialized outputs directly.
+* CellProfiler ``SaveImages`` and export modules become explicit steps;
+  plate-wide exporters declare plate execution scope and materialized outputs
+  directly.
 
 Use CellProfiler examples to understand biological intent, module order, named
 images/objects, measurements, and expected artifacts. Then compile and validate
@@ -128,20 +136,22 @@ CellProfiler And Existing Pipelines
 -----------------------------------
 
 If the scientist already has a CellProfiler pipeline, treat it as valuable
-semantic evidence. OpenHCS preserves CellProfiler-style image, object,
-measurement, and export semantics by projecting them into OpenHCS compiler and
-runtime authorities.
+semantic evidence. Check that its required modules and settings have a
+supported OpenHCS projection.
 
-If the pipeline contains a module that requires interactive desktop input,
-replace or remove that module before import. OpenHCS reports the unsupported
-interaction instead of silently omitting it from the imported pipeline.
+OpenHCS reports modules that require unsupported interactive desktop input
+rather than silently omitting them. Replace such a step with an approved
+noninteractive alternative, or remove it only after confirming that its
+scientific role is unnecessary. Removing a step changes the analysis, not just
+the import procedure.
 
 Do not start from a blank slate. The source-backed Official30 knowledge document
 maps thirty CellProfiler recipes to lazily generated public OpenHCS declarations.
-Search by biological task plus ``OpenHCS Python`` and retrieve the exact source
-section with a 50,000-character bound. The typed MFD preset authority provides
-the smaller current native preset family. Use
-:doc:`../guides/example_corpus_map` to choose the closest verified workflow and
+Search by biological task, ``official30``, and ``OpenHCS Python``; request the
+matching source section with ``max_chars=50_000``. Check returned errors and the
+``truncated`` flag before using its content; choose a narrower section when
+necessary. The typed MFD preset definitions provide named native builders. Use
+:doc:`../guides/example_corpus_map` to choose the closest documented workflow and
 to distinguish current examples from older migration/reference scripts.
 
 For a reviewed comparison run, maintainers can use the packaged

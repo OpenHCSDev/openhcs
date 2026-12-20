@@ -10,8 +10,9 @@ Plate and execution axis
 
 The orchestrator discovers axis keys through the dataset-source model. Each
 active ``AxisFamily`` declares one ``PartitionAxis``—``Microscopy.Well`` for
-microscopy—as the multiprocessing execution axis. Compilation creates one
-context and typed plan set for each selected axis value.
+microscopy—as the multiprocessing execution axis. Compilation creates typed
+plan sets for selected axis values; sequential-axis configuration can also
+create combination contexts.
 
 Image stack axis
 ----------------
@@ -63,8 +64,8 @@ subclasses:
 
 ``PayloadLabelScope`` (payload domain)
   One object-ID domain applies across the complete label payload. A label may
-  span several Z planes and volumetric measurements produce one row for that
-  object.
+  span several Z planes, and volumetric measurements use that whole-payload
+  object domain.
 
 ``PlaneLabelScope`` (plane domain)
   Each outer plane has an independent object-ID domain. The same integer label
@@ -79,10 +80,10 @@ question.
 Runtime identity
 ----------------
 
-Runtime payloads carry a declared plane axis, component/source metadata, and
-source-plane provenance. Artifact keys additionally carry execution-axis and
-optional component-group scope. Projection validates those declarations; it
-does not infer identity from shape or a filename suffix.
+Image and object-label payloads use declared plane/domain and source metadata.
+Artifact keys carry an execution-axis scope with optional component/value and
+fixed-component coordinates. Keep those identity declarations distinct from
+raw ndarray rank.
 
 Example
 -------
