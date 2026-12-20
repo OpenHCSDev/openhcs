@@ -11,17 +11,23 @@ separate decisions are involved:
 
 .. openhcs-gallery:: source-image-browser
 
-For a recognized HCS layout, OpenHCS keeps the native microscope handler. CZI,
-OME-TIFF, and other supported rich containers are decoded by the Bio-Formats
+Auto-detection checks native metadata handlers before broad store decoders.
+Adding source bindings can then change the ingestion owner: handlers whose
+selection role permits a declared-file override are replaced unless they
+project bindings themselves. ``BioFormatsHandler`` projects bindings and is
+retained; a native handler such as ``OperaPhenixHandler`` can be replaced.
+Inspect the selected owner rather than assuming bindings only rename its planes.
+
+CZI, OME-TIFF, and other supported rich containers are decoded by the Bio-Formats
 store handler using their embedded metadata. Add the containing directory to
 the Plate Manager and initialize with auto-detection; a source binding is not
 required merely to open or browse the store.
 
-``SourceBindingsSource`` has a different role: it is the ingestion fallback for
-an arbitrary image folder whose layout is not recognized. A non-empty
-``PipelineConfig.source_bindings_config`` tells that handler which ordinary
-TIFF, PNG, JPEG, or other registered files form the source universe and how
-filename metadata should be interpreted.
+``SourceBindingsSource`` ingests declared ordinary files. It is the fallback for
+an unrecognized image folder and also owns the declared-file override where
+allowed. A non-empty ``PipelineConfig.source_bindings_config`` tells it which
+ordinary TIFF, PNG, JPEG, or other registered files form the source universe
+and how filename metadata should be interpreted.
 
 OpenHCS asks each image store to publish addressable planes before applying the
 bindings. A binding selects those planes by declared component metadata or by
@@ -42,8 +48,10 @@ NGFF 0.4 or Zarr 3 / NGFF 0.5. Discovery uses the declared image hierarchy and a
 including time, channel and Z dimensions. Add the directory containing the
 store to the Plate Manager as for other rich image containers.
 
-Selecting Zarr for pipeline output continues to produce Zarr 2 / NGFF 0.4
-stores. Updating the installed Zarr library does not change that output format.
+The configured chunk strategy owns the output format. ``WELL`` and ``FILE``
+write Zarr 2 / NGFF 0.4; ``SHARDED`` writes Zarr 3 / NGFF 0.5 using its shard and
+codec declarations. The default is ``WELL``. Updating the installed Zarr
+library alone does not select another output strategy.
 Stored results retain their declared axes, coordinates and configured chunks;
 Fiji and napari receive the same processed arrays through viewer streaming.
 The format and codec policy is owned by
@@ -390,10 +398,12 @@ source-binding semantics; do not pass that concrete class to this lazy field.
    ]
 
 After applying the code, initialize the selected plate normally with auto-
-detection. OpenHCS first chooses the native, Bio-Formats/store, or arbitrary-
-folder ingestion owner, then resolves every binding over the planes that owner
-published. CZI and OME-TIFF inputs use the Bio-Formats runtime included by an
-OpenHCS installation that enables those formats; OME-Zarr uses PolyStore
+detection and inspect the selected ingestion owner. Non-empty declarations can
+replace a native handler that does not project bindings itself. Store handlers
+that retain the declarations resolve them over their decoded planes;
+``SourceBindingsSource`` materializes the declared-file source workspace.
+CZI and OME-TIFF inputs use the Bio-Formats runtime included by an OpenHCS
+installation that enables those formats; OME-Zarr uses PolyStore
 directly. Do not force a rich image container through ``SourceBindingsSource``
 when its structured decoder is
 missing or unhealthy; repair that decoder instead.
