@@ -2138,7 +2138,7 @@
       {
         "path": "docs/source/guides/viewer_management.rst",
         "role": "Actual linked navigation target: guides/viewer_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "906b01e24032b4f26aab33ca2c588ea3e8b07f0715d9a64232f4e1badfb7c211"
+        "sha256": "594020a5242e2ce50530df9c00d5642e56cdc71bc5358fe128705090f05d3133"
       },
       {
         "path": "docs/source/guides/fiji_viewer_management.rst",
@@ -2176,7 +2176,8 @@
       "2026-12-20: complete Integration boundaries index and complete reference index reread after the latter navigation-label correction. The reference-topic destination and toctree remain valid source relationships; no linked behavior or Sphinx-resolution acceptance is transferred.",
       "2026-12-20: complete current page and final OMERO guide reread after its source/ownership correction at3dde. Rebound only the supported deployment/testing topic pointer; no linked behavior or Sphinx-resolution acceptance transferred.",
       "2026-12-20 complete guides index and final Fiji target reread; rebind only the supported Fiji streaming topic after source comparison. Other topic relationships stay unchanged.",
-      "Complete guides index and final compilation explanation compared: the same declaration-to-runtime topic remains accurate after the input/context/transport corrections. Only this topic-content binding changes; no compiler implementation or linked-page acceptance is transferred."
+      "Complete guides index and final compilation explanation compared: the same declaration-to-runtime topic remains accurate after the input/context/transport corrections. Only this topic-content binding changes; no compiler implementation or linked-page acceptance is transferred.",
+      "Complete unchanged guides index and corrected viewer chapter compared for the same OpenHCS-streaming/ZMQRuntime-boundary topic. Update this content binding only; no whole viewer-page or rendered-behavior approval is transferred."
     ]
   },
   {
@@ -2864,7 +2865,7 @@
   },
   {
     "path": "docs/source/guides/viewer_management.rst",
-    "source_sha256": "906b01e24032b4f26aab33ca2c588ea3e8b07f0715d9a64232f4e1badfb7c211",
+    "source_sha256": "594020a5242e2ce50530df9c00d5642e56cdc71bc5358fe128705090f05d3133",
     "audience": [
       "viewer integrators",
       "pipeline authors"
@@ -2906,13 +2907,175 @@
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
         "role": "Owns semantic display-axis alignment for images, points, shapes, translations, and exact-slice navigation.",
         "sha256": "0fa63371f796fa5e89d4771700dffac961238ff78d2e9d55fb5ab22d2cde31b3"
+      },
+      {
+        "path": "openhcs/napari_roi_manager/widgets/_roi_manager.py",
+        "role": "Compared native table projection and full built-in RoiTableColumn/RoiNameColumn/RoiShapeTypeColumn family325\u2013398 plus model423\u2013455. Whole-module guard deliberately catches added registered columns; name/type is not an arbitrary branch-feature table. Source adaptation is separately supported by immutable upstream comparison41c92f73; unrelated helper bodies are not scored as new review.",
+        "sha256": "e9f8849819ff94e136634c2218b976326330c9386cb85811584c7d5fc1a7975d"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_display_pipeline.py",
+        "symbols": [
+          "NapariDimensionLabelOverlayController"
+        ],
+        "role": "Complete controller70\u2013337 previously read: compatible updated route during setup, selected/active fallback on refresh, non-OpenHCS selection clears the overlay. Not an always-selected-route ownership guarantee.",
+        "sha256": "705cab68515b2e0b091c9752e98d88c278ff883f6e2ec9361f4cf5f3ea8ebe87"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_layer_display_handlers.py",
+        "symbols": [
+          "NapariShapeLayerPayload",
+          "NapariShapesLayerDisplayWork",
+          "NapariShapesLayerDisplayHandler"
+        ],
+        "role": "Compared complete native Shapes payload/chunk/work/handler bodies: scalar feature columns and separate subject metadata; oversized single ROI is not split by the vertex target, so work units are not promised a hard vertex bound. Native layer construction and selection binding are source paths, not rendered acceptance.",
+        "sha256": "02a5ffdfcc704cd9f1658b2b21206bea7b33ae7fda98839305ccc098ad7a9cd9"
+      },
+      {
+        "path": "openhcs/domains/microscopy/roi/writers.py",
+        "symbols": [
+          "write_spatial_graph_roi_zip",
+          "write_spatial_graph_swc",
+          "_swc_xyz",
+          "_swc_sample_type",
+          "_write_spatial_graph_roi_zip",
+          "_write_spatial_graph_swc"
+        ],
+        "role": "Compared actual graph ROI/SWC writers and registration wrappers: graph-object to 2D feature-bearing polyline ROIs directly; explicit physical-coordinate metric and directed-forest SWC checks; no intermediate SWC parse for the ROI writer. Generic projection copies producer features, not neurite-specific measurement columns.",
+        "sha256": "9f99c7f52629d8157bb16990c9f875a22845602d62745fa191a6b43ee47540ea"
+      },
+      {
+        "path": "openhcs/domains/microscopy/roi/options.py",
+        "symbols": [
+          "SpatialGraphROIOptions",
+          "SWCOptions"
+        ],
+        "role": "Read both exact option declarations and suffixes for declared graph ROI/SWC output formats.",
+        "sha256": "3dc822b6bf3ad02157f2928fdd31bf8fb3bc8076398ee0065503171e8e3705c6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_voxel_spacing.py",
+        "symbols": [
+          "SourceVoxelSpacing.require_physical_coordinates"
+        ],
+        "role": "Read complete explicit micrometer-coordinate admission body196\u2013204; pixel/relative metrics do not satisfy physical graph export.",
+        "sha256": "2f2a8782052e2ae2499159c13072b5fdb1d74cd0b72981a39b998a7b4a5289b7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize",
+          "ArtifactMaterializationTargetPlan.from_config",
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "ArtifactMaterializationTargetPlan.streaming_viewer_surfaces",
+          "ArtifactMaterializationTargetPlan.streamable_viewer_surfaces",
+          "RuntimeArtifactMaterialization.from_record",
+          "RuntimeArtifactMaterialization.outputs",
+          "RuntimeArtifactMaterialization.viewer_outputs"
+        ],
+        "role": "Compared complete selected runtime bodies: retain exact compiled materialization spec/data, select enabled stream destinations, filter declared candidate paths and concrete outputs. This boundary does not invent a new graph output format; no global absence claim about other producers or strategies.",
+        "sha256": "94729acaad2347dcc1fe622219ac4052a1eda088df5d27faa5d222ec9add3a9a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/backend_saver.py",
+        "symbols": [
+          "BackendSaver.save_all"
+        ],
+        "role": "Complete save_all145\u2013191: each backend accepts concrete writer content/path before saving; no automatic alternate-format conversion at this boundary.",
+        "sha256": "7531d37e213352eebe6de9e69d87050c1ae96df4275bb15de557038d68cb0742"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/core.py",
+        "symbols": [
+          "writer_for",
+          "materialization_outputs"
+        ],
+        "role": "Compared exact option-type writer registration and selected-spec render entry; source normalization/rendering is separate from persistence and public execution acceptance.",
+        "sha256": "b7bba379f8f887d05457fbb63ea66443b787b73a134f2be4dca032d091622bf4"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/napari_stream.py",
+        "symbols": [
+          "NapariStreamingBackend"
+        ],
+        "role": "Complete backend class/module read: vector payloads use native ROI-to-Napari conversion, other data uses shared memory. Does not claim a launched or rendered viewer.",
+        "sha256": "e46a133c0b2ad4b925b916ee3ec2de75c2f80a08cc5c78da9ee40705112ba480"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
+        "role": "Read ROI/pixel supported-extension fields427\u2013452, payload-to-array199\u2013204, exact type detection260\u2013275 and batch preparation303\u2013340. Conservative whole-module guard also catches changed supported-format/type declarations; unselected transport/shared-memory bodies are not scored as read. Empty payloads are not accepted as display elements.",
+        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi.py",
+        "role": "Read ROI suffix declaration, ROIShape registry/type selection137\u2013177, full PolylineShape299\u2013333 and coordinate-payload helper123\u2013134. Conservative module guard includes suffix/type declarations and new shape members. Produces path coordinates plus supplied metadata; unrelated ImageJ/OMERO readers are not approved.",
+        "sha256": "64a8ae1b2a99d75fff5b1bc6e43a3701572e92c63b0f3ee55b802c5c250079b5"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/formats.py",
+        "symbols": [
+          "FileFormat"
+        ],
+        "role": "Complete format enum38\u201395 read, including .roi.zip extension used by accepted graph ROI paths.",
+        "sha256": "8552a87aca7e7a7def52e6f10820ea2b1d14cd488fccc04b9b9ce0dc66b8745c"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming_constants.py",
+        "symbols": [
+          "StreamingDataType"
+        ],
+        "role": "Complete enum read: SHAPES selects the Napari vector-payload branch; POINTS has its own layer type.",
+        "sha256": "63ff3793794f95b128046d6bb640d0e83078d0feb09a9b75bba1d463cadd7045"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi_converters.py",
+        "symbols": [
+          "rois_to_napari_shapes"
+        ],
+        "role": "Complete conversion body31\u201338 directly forwards each native ROI shape and its metadata to its Napari payload implementation.",
+        "sha256": "60959b2df2eb142a48f659b8f12e2aece20a18657348a78b04d87197a876fee5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/roi_source_metadata.py",
+        "symbols": [
+          "ROIArchiveSourceMetadata"
+        ],
+        "role": "Complete archive metadata class202\u2013267 read: source provenance binds into native ROIs while transport-only source record is excluded from feature metadata.",
+        "sha256": "6c1b8865338475169a1be6a5c8daca5bfe0099828916f282f107868360795599"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/neurite_outgrowth_diagnostics.py",
+        "role": "Read imports and exact NEURITE_MORPHOLOGY_OUTPUT48\u201361: recipe explicitly declares both SWCOptions and SpatialGraphROIOptions and object-member subject relation. Whole-module guard is conservative; diagnostic algorithms/helpers are not certified.",
+        "sha256": "e823951ae02570895ecf82d2c4f45e140609550b845829770440d9f97bd5241f"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
+        "role": "Reuse only the already-completed current Fiji control-family comparison after exact source-byte match: Fiji owns shared lifecycle/settlement controls, not STATE/PAYLOADS snapshots. Whole-file guard preserves added local-handler invalidation; no transferred launch or image acceptance.",
+        "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_control_actions.py",
+        "role": "Reuse only the completed303-line shared action inventory after exact current-source match from qualified Fiji scope. Whole-file guard deliberately catches future added STATE/PAYLOADS-style controls; selected existing-class pins alone would miss added handlers.",
+        "sha256": "d160a1960d71d04179ed45d5554ccfb06d7974caa26e566b952b29f31cf45fd2"
+      },
+      {
+        "path": "THIRD_PARTY_LICENSES/napari-roi-manager-LICENSE",
+        "role": "Complete29-line BSD-3-Clause attribution/terms read; byte-equal to immutable upstream commit b06a4c0e12fbc69acf8000a4220d3a8355670667. Not a broad legal opinion or public-wheel acceptance.",
+        "sha256": "b6f986100ba22febd16871abdc9af7d0e7b3ae730131bb14fb9589c2acc9caa6"
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "Compared license-files inclusion and first-party package discovery with provenance packet41c92f73. Conservative whole-file metadata guard; no optional-dependency installation or public distribution claim.",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: Verified Napari ROI Manager, napari.yaml contributions, pyproject extras and THIRD_PARTY_LICENSES, SpatialGraph/SWCOptions/SpatialGraphROIOptions, max_rois budgeting, layer isolation, and display-axis ownership against current runtime files; updated moved authority paths.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance."
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
+      "Bounded known-defect prose cut108904/108913 only; whole viewer review remains unfinished and broad coverage stays18/27. Complete final chapter compared to seven corrected mechanisms: conditional supported inspection/Fiji inventory, built-in name/type listing versus layer features, actual overlay setup/refresh priority, explicit physical SWC metric, declared graph ROI writer/backend filtering rather than new format selection, work-unit wording without a hard per-member vertex promise, and pinned upstream adaptation/license source declaration. Added concrete owner guards; conservative whole-module pins preserve added-column/handler invalidation and do not score unread helper methods. No new runtime/GUI/scientific/publication/Sphinx acceptance.",
+      "Upstream provenance packet41c92f73 read in full; local widget/license/pyproject bytes and immutable tag resolution matched, shared native method bodies compared, license text equal. The private retained-wheel observation is not public-upload acceptance and is not used to claim current public artifacts. Broader lifecycle/settlement, aggregate selection and remaining source claims continue under original request."
     ]
   },
   {

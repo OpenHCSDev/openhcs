@@ -45,11 +45,13 @@ shapes, translations, and exact-slice navigation all use those same semantic
 slots. Route-local batches therefore cannot make unrelated axes inherit their
 cardinality.
 
-The selected OpenHCS layer route owns the dimension-label overlay. Changing the
-visibility of another route does not transfer that authority. Selecting a
-different OpenHCS route refreshes the overlay from that route's semantic axes;
-selecting a non-OpenHCS layer clears the OpenHCS route and overlay instead of
-leaving stale labels visible.
+The dimension-label overlay uses a visible route whose semantic axes match the
+viewer rank and current frame. An ordinary refresh prefers the compatible
+selected OpenHCS route, then the previous label route or another compatible
+route. During layer setup, a compatible updated route takes priority over the
+selected OpenHCS route. Selecting a non-OpenHCS layer clears the OpenHCS label
+route and overlay. Selection alone therefore does not guarantee label ownership
+for a hidden or incompatible OpenHCS route.
 
 ROI inspection and cropping
 ---------------------------
@@ -94,11 +96,12 @@ and table visible together without depending on fixed screen coordinates.
 The OpenHCS ROI Manager is mounted when the viewer starts and binds to the first
 streamed ROI result when it arrives. It can also be opened through
 ``Plugins > OpenHCS > OpenHCS ROI Manager``. Opening the
-manager does not create a layer: its rows, shape types, feature columns, and
-selection are live projections of the active native Shapes layer. Select a
-different Shapes layer in Napari's layer list and the manager reconnects to
-that owner. Its Fiji-style Add/Register, Remove, Rename, Specify, Load, Save,
-and Show All actions therefore edit that same layer instead of a private ROI
+manager does not create a layer: its rows, names, shape types, and selection
+are live projections of the active native Shapes layer. The built-in table
+shows ``name`` and ``type`` columns, not every feature stored on the layer.
+Select a different Shapes layer in Napari's layer list and the manager
+reconnects to that owner. Its Fiji-style Add/Register, Remove, Rename, Specify,
+Load, Save, and Show All actions therefore edit that same layer instead of a private ROI
 copy. With Show All disabled, the selected ROI keeps Napari's visible native
 highlight while the unselected base outlines are hidden; layer opacity and
 user-assigned colors are restored unchanged. Table selection writes the
@@ -109,10 +112,12 @@ Use
 ``Plugins > napari-crop > Crop Region(s)`` to crop an image directly from the
 same authoritative Shapes geometry.
 
-The first-party widget incorporates the native-Shapes implementation reviewed
-at ``OpenHCSDev/openhcs-napari-roi-manager`` tag ``v0.0.7``. OpenHCS preserves
-the upstream authorship and BSD-3-Clause license in the wheel's
-``THIRD_PARTY_LICENSES/napari-roi-manager-LICENSE`` artifact.
+The first-party widget adapts the native-Shapes implementation at
+``OpenHCSDev/openhcs-napari-roi-manager`` tag ``v0.0.7`` (commit
+``b06a4c0e12fbc69acf8000a4220d3a8355670667``). The upstream attribution and
+BSD-3-Clause terms are retained in
+``THIRD_PARTY_LICENSES/napari-roi-manager-LICENSE`` and declared as distribution
+license files.
 
 Dense segmentation masks remain Napari Labels layers. If a downstream workflow
 needs editable contours or paths, stream or materialize the callable-owned ROI
@@ -128,12 +133,16 @@ one ``SpatialGraph`` containing the authoritative nodes, paths, and scalar edge
 features.
 
 The same graph can have multiple format projections without duplicating the
-analysis. ``SWCOptions`` writes a directed acyclic morphology forest as standard
-SWC. ``SpatialGraphROIOptions`` writes a 2-D ``.graph.roi.zip`` projection whose
-polyline members retain graph/node identities and branch features. Viewer
-capability routing selects that ROI projection for Napari automatically, where
-it appears as a native path Shapes layer. Its ROI table retains the scalar branch
-features supplied by the producing callable. Neurite callables can supply
+analysis. ``SWCOptions`` requires an explicit micrometer coordinate metric and a
+directed acyclic morphology forest, then writes standard SWC.
+``SpatialGraphROIOptions`` writes a 2-D ``.graph.roi.zip`` projection whose
+polyline members retain graph/node identities and branch features. Declare this
+ROI projection and enable Napari streaming on the step. The streaming boundary
+filters the declared writer outputs against each enabled backend's supported
+paths and payloads; it does not choose a new format at that boundary. Accepted,
+nonempty ROI outputs appear as native path Shapes layers. Scalar branch features
+belong to the graph and projected layer data; the ROI Manager's built-in ``name``/``type``
+listing is not a full branch-measurement table. Neurite callables can supply
 branch distance, Euclidean distance, tortuosity, distance from the soma, branch
 type, and neuron identity; those columns are not required or created by the
 generic graph projection. Selecting a row selects the exact rendered branch.
@@ -152,9 +161,10 @@ Points plus parent-child Shapes. Both layers retain the standard sample ID,
 structure type, radius, and parent ID columns. Fiji users can open the same SWC
 through Fiji's SNT morphology support. Standard SWC has no field for arbitrary
 OpenHCS edge measurements, so use the ``.graph.roi.zip`` projection when the
-full branch-feature table in the ROI Manager is the important review surface.
-Live pipeline viewing projects the in-memory graph directly; it does not
-serialize and parse SWC first.
+projected branch features need to accompany the ROI geometry. Inspect those
+features separately from the ROI Manager's built-in two-column listing.
+The ROI writer projects the graph object directly; it does not serialize and
+parse SWC first.
 
 SWC materialization rejects cyclic or multiple-parent graphs. A generic spatial
 graph may still represent a cyclic assay, but it must use a format that can
@@ -164,7 +174,7 @@ the semantic owner.
 
 Execution completion also has a typed viewer boundary. Napari drains queued
 layer routes incrementally on the Qt thread and reports completed/total update
-counts, the active route, completed bounded work units within that route, and
+counts, the active route, completed work units within that route, and
 whether one native work unit is currently executing. Control transport owns its
 socket independently of Qt, so settlement remains observable while Napari is
 triangulating a complex Shapes member. The caller renews its no-progress
@@ -199,11 +209,15 @@ Paused runtime inspection
   and not a replacement for visual validation.
 
 Inspect the compiled artifact plan before execution to see which outputs are
-runtime-only and which have persistent targets. After execution, use viewer
-state, payload, image-sample, and ROI-summary tools for concrete visual
-evidence; a successfully launched viewer alone is not result validation.
-Likewise, layer existence and nonzero pixels prove transport and content, not
-that the chosen layers communicate the requested scientific result.
+runtime-only and which have persistent targets. After execution, use only the
+inspection controls actually supported by the selected viewer. The current
+Fiji control family does not implement ``STATE`` or ``PAYLOADS``; its queue
+acknowledgments and settlement progress are not layer or payload snapshots.
+Where supported, state, payload, image-sample, and ROI-summary tools can provide
+bounded observations. A successfully launched viewer alone is not result
+validation. Likewise, layer existence and nonzero pixels establish transport
+and content, not that the chosen layers communicate the requested scientific
+result.
 
 Agent-facing ROI summaries retain full ROI-member counts from layer summaries
 while returning only bounded type and metadata examples. ``max_rois`` is one
