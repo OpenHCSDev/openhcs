@@ -2978,7 +2978,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/basic_interface.rst",
-    "source_sha256": "a190d57461b4f76b5c768efea1403eda1f2a147a4bbe4a3411d6e73ce551c227",
+    "source_sha256": "8d4922cb33d7f831aaf41100ee2559bb04212545423195b0e9ee82b25e517122",
     "audience": [
       "desktop users",
       "MCP-assisted operators"
@@ -2988,91 +2988,481 @@
     "authority": [
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "role": "Implements the PySide6 main window layout and applies the same preview policy to both managers at startup and after configuration save.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "symbols": [
+          "OpenHCSMainWindow",
+          "ImageBrowserWindow"
+        ],
+        "role": "Product declaration429-447 and ImageBrowserWindow103-106 specialize shared owners. Complete window/menu extras449-509 read: image browser, custom/analysis tools and managed windows. Reuses only already-closed configuration analysis callback scope when distinguishing experimental layout from desktop layout; no analysis execution.",
+        "sha256": "8df67653cfbc4432fa7420f856a913272154912d07e7ba4cb1fe169d5094e17e"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
-        "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "symbols": [
+          "ArrayPipeMainWindow.__init__",
+          "ArrayPipeMainWindow.setup_ui",
+          "ArrayPipeMainWindow.deferred_initialization",
+          "ArrayPipeMainWindow.setup_menu_bar",
+          "ArrayPipeMainWindow.set_ui_config",
+          "ArrayPipeMainWindow._apply_ui_config_consumers",
+          "ArrayPipeMainWindow._apply_list_preview_config",
+          "ArrayPipeMainWindow.start_background_services",
+          "ArrayPipeMainWindow._prepare_execution_services"
+        ],
+        "role": "Retains getting-started actual constructor241-311/setup353-488/deferred329-334 layout reads. New complete menu538-650, set_ui_config832-861, consumer863-873, preview875-877, background879-885 and preparation887-894 bodies read. Default layout precedes saved-layout restoration; UI save applies both preview consumers; startup schedules endpoint/catalog work. Other main-window behavior remains outside this scope.",
+        "sha256": "496aa83da2a2cf115bbc6894467e32d60004729196792d907dc47c8b3b891886"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "symbols": [
+          "ArrayPipeDatasetManagerWidget",
+          "DatasetManagerCodeWorkflow"
+        ],
+        "role": "Reuses intro manager fields/constructor/setup119-219 and add344-345. New complete DatasetManagerCodeWorkflow92-113, dataset_document354-366 and scoped operations368-375 bodies bind selected/all source documents to their captured scope. This does not turn the thin product PlateManagerWidget into the shared implementation owner.",
+        "sha256": "215cff3e6f1b9032a6ff558111bad980ae7c4a42676e2a44ebbadd3b751a42e2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/manager_mixins.py",
+        "symbols": [
+          "SingleRowActionManagerMixin.__init_subclass__",
+          "SingleRowActionManagerMixin.request_for",
+          "SingleRowActionManagerMixin.handle_button_action",
+          "SingleRowActionManagerMixin.report_result",
+          "SingleRowActionManagerMixin.update_button_states"
+        ],
+        "role": "Complete111-148 operation registration, selection requests, dispatch/error reporting and button refresh bodies read. UI labels/enabled state come from resolved SessionView operation members, including Connect/Connecting/Compile and Run/Stop. Earlier intro dispatch scope is retained; no unrelated help/relay body is promoted.",
+        "sha256": "bd7cb9cba97422f3a9834283ea38f647a4825aa6a9257885f50e335fc99f970a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/views.py",
+        "symbols": [
+          "DatasetListView",
+          "PipelineStepsView"
+        ],
+        "role": "Complete DatasetListView92-181 retained and PipelineStepsView210-268 newly read. The former projects plate selection/available operations; the latter projects ordered steps and derives operation membership from InitializedDatasetOperation registration. These are shared GUI/agent state projections, not a full live-schema run.",
+        "sha256": "b5c6d45df5f5dcf5f08a0b48743d76b6408d6b7cb9ff97bad97eb97c47604a85"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "symbols": [
+          "AddDatasets",
+          "InitializeDatasets",
+          "CompileDatasets",
+          "IdleTargetsOperation",
+          "_CompileSlot",
+          "ConnectServer",
+          "WaitForServer",
+          "RunDatasets",
+          "StopExecution"
+        ],
+        "role": "Complete Add/Initialize/Compile bodies retained from intro; new IdleTargetsOperation71-87,_CompileSlot238-252,ConnectServer300-316,WaitForServer319-334 and StopExecution409-437 read. RunDatasets337-406 is retained and checked for the distinct UI-prerequisite clause: compiled selection and accepting endpoint; busy execution resolves Stop without endpoint admission. Source contracts only.",
+        "sha256": "391d891f36637710d372fd49a03871793ced16555c8c040c4c6431952496a038"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "symbols": [
+          "Session.set_pipeline_document",
+          "Session.select",
+          "Session.has_pending_definition_work",
+          "Session.has_active_work",
+          "Session.require_definition_mutation_allowed",
+          "Session.initialize_datasets",
+          "Session.add_dataset_roots"
+        ],
+        "role": "Complete set_pipeline_document368-380,select1935-1944,pending-definition/active-work/definition guard1952-1966 bodies read. Init/root and ordinary Run/compile ordering scopes remain the earlier intro/pipeline comparison. Mutation guard tests init_pending|compile_pending, not every active execution. Applying a complete editor document updates its registered pipeline and commits its state tree.",
+        "sha256": "e6aa33a012075acc2e0dffa1d913f31ef6b18525851629cd2d22c9194f71119d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/dataset_document.py",
+        "symbols": [
+          "DatasetDocumentScope",
+          "SelectedDatasetDocumentScope",
+          "AllDatasetDocumentScope",
+          "DatasetDocument",
+          "live_global_config",
+          "authored_pipeline_config",
+          "render_dataset_document",
+          "apply_dataset_document"
+        ],
+        "role": "Complete scope27-65,selected/all68-92,document/live-global/authored config95-118,render121-146 and apply149-end bodies read. Selected scope retains other dataset rows; a semantically changed global config still applies session-wide. Captured selected IDs cannot silently become another scope. No stronger per-plate isolation guarantee.",
+        "sha256": "3a1705dcfb2b70d8dceb291945cf4022a31460dd6cc00397fa042093b04f813e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
-        "role": "Implements step editing, pipeline compilation controls, and declaration feedback in the main UI.",
-        "sha256": "525d17f503eb17998f81805b8723e1a1ba89089faf005220f52d98689109e9ce"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/agent/services/ui_bridge_service.py",
-        "role": "Owns agent-to-UI declaration inspection and mutation, including code and form synchronisation.",
-        "sha256": "b7b93222470398ba15fa04a5dc1de183b680b36259d3898dfc78c27ecd23f664"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
-        "role": "Owns the Pipeline Editor document rule that missing pipeline_config selects PipelineConfig().",
-        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
+        "symbols": [
+          "PipelineEditorWidget"
+        ],
+        "role": "Complete293-481 declaration/constructor/selection refresh/setup, extra roles587-600 and step-editor/action681-725 bodies read. Ordered session steps back the list; selection reloads it; operations are SessionView-owned; DualEditorWindow receives callable/step context and the mutation guard. Remaining formatting/debug/clipboard bodies are not scored.",
+        "sha256": "0b79a391e8e3fb4857f769f75ab1eaf3f7f4618c12b39af5ef98837761c07a01"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
-        "role": "Applies Pipeline Editor documents and commits the reconciled editor state graph.",
-        "sha256": "b65dce33a1e0d7ec72581df8691105c60479896c348e7c25b2153ec098feeead"
+        "symbols": [
+          "PipelineEditorCodeWorkflow"
+        ],
+        "role": "Complete25-line PipelineEditorCodeWorkflow609-633 read: validates PipelineDocumentCodec namespace and applies it through Session.set_pipeline_document, not a second script model.",
+        "sha256": "f285d907611787bbc20610724d8ff5f3fb712ee5423b57e19c64b47a8f22e7b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
+        "symbols": [
+          "PipelineObjectStateBinding.update_steps",
+          "PipelineObjectStateBinding.commit",
+          "PipelineObjectStateBinding._synchronize_steps",
+          "PipelineObjectStateBinding._collect_step_registration_states",
+          "PipelineObjectStateBinding._apply_step_declaration_parameters"
+        ],
+        "role": "Complete update_steps97-100,commit164-188,synchronization203-280,registration319-398 and declaration update415-430 bodies read. Occurrence tokens retain registered step identities; missing/stale children are added/removed; commit advances pipeline/step/active nested-function baselines. No claim about every unreviewed pipeline helper or runtime history test.",
+        "sha256": "1a8da746dfd6cabf17ca27b0610588ff7c44b56c0294dd8bc24a234cbbaade50"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/scope_token_service.py",
+        "symbols": [
+          "reconcile_occurrence_tokens"
+        ],
+        "role": "Complete116-line reconcile_occurrence_tokens22-137 read: explicit tokens, exact declarations and mutually unambiguous occurrence authorities retain identity; unmatched occurrences receive fresh tokens. This is the declared reconciliation rule, not a timing/complexity measurement.",
+        "sha256": "248ac42bdad33346aee3218e28b340f5a99d8f7bd8f1b06badadad276a2115d4"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
+        "symbols": [
+          "FunctionPatternCodeDocumentService.synchronize_existing_function_state"
+        ],
+        "role": "Complete56-line synchronize_existing_function_state748-803 read: update kwargs on compatible existing child states or replace incompatible surfaces, checking round-trip preservation. Step identity is distinct from every nested callable having the same form forever.",
+        "sha256": "5153705cda33171fc91dcc95c403175fcadef7499202500f27bbffae90d8f637"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "Reuses only the already-read matched scope from docs/source/concepts/core_model.rst: Complete document19-39 and codec42-118 bodies normalize PipelineConfig/ordered FunctionStep values, read public source/namespaces and render executable source. Indexed callers connect GUI, agent, session and runtime transport; this is the public declaration boundary, not every frontend implementation.",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec"
+        ],
+        "sha256": "54d71da911ef0ade7dedfe329fd8aa873dae5b5e0c646115dbe5e67bf6ab9482"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
-        "role": "Owns asynchronous preparation and reuse of the endpoint callable catalogue across desktop and local MCP authoring.",
-        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
+        "symbols": [
+          "ZMQFunctionCatalogService.prepare",
+          "ZMQFunctionCatalogService.search",
+          "ZMQFunctionCatalogService.reference",
+          "ZMQFunctionCatalogService.resolve"
+        ],
+        "role": "Retains actual earlier prepare125-159,search/reference transport bodies; new resolve244-255 (12) resolves only the selected exact endpoint reference. Shared catalog preparation remains asynchronous; no empirical responsiveness guarantee.",
+        "sha256": "21d793d4ac0bf4519ecd29a0d06b70f975d009f0fbbdcebefd1e1b0d9ee09d95"
       },
       {
-        "path": "scripts/gallery_catalog.py",
-        "role": "Owns the documentation-enabled Function Selector capture declaration, accessibility text, capture target, and generated visual projection.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
+        "symbols": [
+          "FunctionSelectorDialog.__init__",
+          "FunctionSelectorDialog._request_function_data",
+          "FunctionSelectorDialog._apply_function_data",
+          "FunctionSelectorDialog.setup_connections",
+          "FunctionSelectorDialog.populate_function_table",
+          "FunctionSelectorDialog._status_text",
+          "FunctionSelectorDialog._on_function_selected",
+          "FunctionSelectorDialog._on_function_double_clicked",
+          "FunctionSelectorDialog.accept_selection",
+          "FunctionSelectorDialog.get_selected_function",
+          "FunctionSelectorDialog.select_function"
+        ],
+        "role": "Retains actual intro constructor/request/apply144-227 and connections/table/status396-428. New selection462-509 complete: exact function ID resolves through the shared catalog service, with unavailable selection reported; no local catalog rebuild or live UI timing claim.",
+        "sha256": "9679e18b524f2fe308835471f778d01254e4047f28ccdcb589d000157c34781a"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
-        "role": "Projects embedded manager navigation through the generic declared driver.",
-        "sha256": "f7505707f163a37fc51d0fd4ca417d699018ff2f51bc742aad402a8d3ea57710"
+        "path": "external/arraypipe/src/arraypipe/qt/services/window_handlers.py",
+        "symbols": [
+          "ArrayPipeWindowCreationAuthority.create_global_config_window",
+          "ArrayPipeWindowCreationAuthority.create_dataset_config_window"
+        ],
+        "role": "Complete global-config117-178 and dataset-config189-231 factories read. Global/UI tabs bind registered states and mutation guards; UI save persists then calls main_window.set_ui_config. Creating a dataset config window does not call the dataset selection owner.",
+        "sha256": "9fd5f8167632bbbbc3365f2fa5fead705fa9a052b667cfbdf6b5c77420909287"
       },
       {
-        "path": "openhcs/pyqt_gui/config.py",
-        "role": "Embeds the persisted generic list-preview policy in UIConfig.",
-        "sha256": "25cde225c94a22f88f6cc52c444de5500ee31cc292c23f3066431b51f81fbb96"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/config_window.py",
+        "symbols": [
+          "ConfigWindowNavigationDriver",
+          "_ConfigEditorTab.owns_field_path",
+          "ConfigWindow.window_navigation_driver",
+          "ConfigWindow._build_help_button"
+        ],
+        "role": "Complete ConfigWindowNavigationDriver299-339,_ConfigEditorTab.owns_field_path237-247 and window driver600-601 read. Requested ObjectState scope narrows candidate tabs; declared parameter ownership plus sole_owner selects one and prepares its actual tab. Help-target builder576-592 also read; no whole ConfigWindow/scroll-system claim.",
+        "sha256": "26431a9b247ea106981f583275775088eab78aa9d38292641a215dd3da53c213"
       },
       {
-        "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
-        "role": "Owns preview detail, collection bounds, and wrapping declarations.",
-        "sha256": "d89e1bc19f33f8bea607553dd2db5a4983b1cf79fd0fcdf44827feac88a5c1c5"
-      },
-      {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
-        "role": "Owns per-row wrapping overrides, inherited view defaults, shared native/MCP toggling, and delegate paint acknowledgement.",
-        "sha256": "0300c089b14649e61b90aff826b28efb389f5a167c69891898b62e149ef2af24"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "symbols": [
+          "AbstractManagerWidget._get_list_item_extra_data",
+          "AbstractManagerWidget.update_item_list",
+          "AbstractManagerWidget._list_update_operations",
+          "AbstractManagerWidget.set_preview_config",
+          "AbstractManagerWidget.window_navigation_driver"
+        ],
+        "role": "Complete extra roles523-536,update_item_list698-709,nominal update operations742-776,preview831-835 and navigation837-848 read. Preview defaults update formatter/view and refresh; generic list navigation delegates to existing selection controller. Other manager behavior is outside these named paths.",
+        "sha256": "9d82ce8b612eda39516aefb3839eb9fede2d7f9f7f03114ee5daef73969893c1"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/styled_text_layout.py",
-        "role": "Declares graphical hanging guides on settings summaries independently of text.",
-        "sha256": "14502b22ac053c31a24fff912b475febcca71bd0c029f8022b1cd969ff09a284"
+        "symbols": [
+          "Segment",
+          "ParagraphLineGuide",
+          "StyledParagraph",
+          "StyledTextLayout",
+          "StyledText",
+          "join_segments"
+        ],
+        "role": "Complete163-line module read: structured paragraphs attach graphical hanging guides to settings lines; plain projections do not alter underlying edited values. No pixel/render-run evidence.",
+        "sha256": "56ea6898c4a08e10d4fcf63dd990e4fc9f50ad27ee99d7616f6dd44d222783e7"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_text_rendering.py",
-        "role": "Repeats declared guides for each visual line and reserves the matching gutter.",
-        "sha256": "3c1c3a74957beffb52afedcf5c213844f349921dc71865f3be666230eb78ce3c"
+        "symbols": [
+          "field_matches",
+          "TextPaintContext",
+          "PreparedLineGuide",
+          "PreparedTextLayout",
+          "prepare_styled_text"
+        ],
+        "role": "Complete181-line module read: shared Qt line layout reserves the guide gutter and emits a PreparedLineGuide per visual line; the same prepared paragraphs/guides are painted. This is source geometry, not screenshots or runtime latency.",
+        "sha256": "ec773243c85ad46a50fb06164d7509e43a6ae6cf3b54789863e3dff54be3439b"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
+        "symbols": [
+          "PreviewWrapMode",
+          "MultilinePreviewItemDelegate.__init__",
+          "MultilinePreviewItemDelegate._marker_gutter",
+          "MultilinePreviewItemDelegate._has_disclosure",
+          "MultilinePreviewItemDelegate._text_gutter",
+          "MultilinePreviewItemDelegate._row_wraps",
+          "MultilinePreviewItemDelegate._row_rect",
+          "MultilinePreviewItemDelegate.disclosure_rect",
+          "MultilinePreviewItemDelegate.eventFilter",
+          "MultilinePreviewItemDelegate.paint"
+        ],
+        "role": "Complete PreviewWrapMode66-107,constructor189-228 and gutter/disclosure/row-frame/eventFilter629-702 bodies read. Paint tail408-458 alone was followed to prepared-text painting; not the whole paint/flash path. Explicit row role overrides the current shared view default; native disclosure and structural action share toggle. No test-as-proof or pixel acceptance.",
+        "sha256": "4206ead3ec55db4194cbf08c86261b30164399b282ed735a240d8ee11d379c3e"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/manager_list_updater.py",
+        "symbols": [
+          "ManagerListUpdateOperations.update",
+          "ManagerListUpdateOperations._update_items",
+          "ManagerListUpdateOperations._update_existing_items",
+          "ManagerListUpdateOperations._rebuild_items",
+          "ManagerListUpdateOperations._refresh_list_item",
+          "ManagerListUpdateOperations._apply_item_roles"
+        ],
+        "role": "Complete update84-97,branch112-119,in-place159-167,rebuild169-190,refresh192-219 and roles221-246 read. Surviving Qt rows move by ObjectState scope during rebuild/reorder, preserving local presentation roles; refreshing text/styling does not reset explicit wrap mode.",
+        "sha256": "c59db05f32110e29b226dd2bca1fa56f3f4d82073d2eb35c26da3609427d1240"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/manager_list_visual_state.py",
+        "symbols": [
+          "ManagerListVisualState.set_item_styling_roles"
+        ],
+        "role": "Complete26-line set_item_styling_roles112-137 read: layout/dirty/signature roles update independently of row wrap mode.",
+        "sha256": "7622cf8c0454751d96927632170000a1b3e5e8980142a31e5176749a623ec41b"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
+        "symbols": [
+          "FormattingConfig"
+        ],
+        "role": "Complete FormattingConfig27-81 (55) read: display-only default wrapping, detail/modified-field inclusion, collection detail and value bounds. UI configuration owns one shared instance; full editor/code values remain separate from compact preview text.",
+        "sha256": "e3aca4352d59c10b8bae624d9ca2d12c00cfbaa7fa51a8b0ba48bf1be0ef8c51"
+      },
+      {
+        "path": "openhcs/pyqt_gui/config.py",
+        "symbols": [
+          "UIConfig"
+        ],
+        "role": "Complete product UIConfig36-43 (8) read; it inherits shared list_previews while specializing shortcuts and execution transport.",
+        "sha256": "be4f0cd2daf2479004d0ca441d4f85e90287f4ba0e08b23412ff22e1ffb12a6b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "symbols": [
+          "BaseUIConfig"
+        ],
+        "role": "Complete BaseUIConfig321-360 (40) read: list_previews uses FormattingConfig; logging/progress/monitor/agent-bridge policy is process-level, not pipeline image-analysis configuration.",
+        "sha256": "9a4585f2c6139836a686d9f1267760a228e8d9572f270eb97e0940a418242e6c"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/widget_tree_projection.py",
-        "role": "Owns row action declarations, automatic selection and explicit preview toggling.",
-        "sha256": "eb865b605733823395566a41218e4d8a13917abf2d503a98e0b8e9f45ab6b57b"
+        "symbols": [
+          "TogglePreviewAction"
+        ],
+        "role": "Complete TogglePreviewAction108-113 (6) read; structural action availability/invocation calls the exact PreviewWrapMode interactive/toggle used by native disclosure.",
+        "sha256": "ffd32b3c1b7bd4bb06697edac9724467f0785cd0ff7437247bd1a29ff0191bfb"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_list_preview_wrapping.py",
-        "role": "Native Qt regressions prove row wrapping, disclosure, refresh/reorder preservation, graphical guides, structural action parity, and delegate paint acknowledgement.",
-        "sha256": "46a225af0a509e95f3d37c6c989b94af30dca16a84edd08daa85adb4a8284b52"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/clickable_help_components.py",
+        "symbols": [
+          "HelpButton.__init__",
+          "HelpButton.show_help",
+          "HelpContext.show_help",
+          "HelpContext.resolved_param_description"
+        ],
+        "role": "Complete HelpButton constructor243-273/show360-366 and HelpContext show80-99/resolved-description76-78 read. Controls dispatch parameter docs or declared help targets when available; no claim that every field has documentation or that help was visually exercised.",
+        "sha256": "4293366d09a4cdce1d69917671953ff53a621219f617465bd2b074021b4710f3"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_navigation.py",
+        "symbols": [
+          "WindowNavigationRequest",
+          "WindowNavigationResult",
+          "sole_owner",
+          "CompositeWindowNavigationDriver",
+          "FieldWindowNavigationDriver",
+          "FormFieldWindowNavigationDriver",
+          "ListItemWindowNavigationDriver"
+        ],
+        "role": "All seven matched peer source spans read in full: request/result,sole_owner,composite,field/form/list drivers. Focus, target admission, form readiness and execution/exposure differ; overlapping owners raise rather than choose first. Snapshot/source equality is not a live navigation result.",
+        "sha256": "3eb3e305a270da7dc7df42253eac37ad79582d36e8ff72a3531df8bd7fe8e5d1"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
+        "symbols": [
+          "UiWindowProjectionService.navigate",
+          "UiWindowProjectionService._completion_for",
+          "UiWindowProjectionService._navigate_result"
+        ],
+        "role": "Complete matched peer navigate1949-2050,completion2193-2236 and result2238-2259 bodies read. Focus does not establish a target; deferred completion reports execution and target_exposed separately, including readiness/error outcomes. Other bridge/action/transport paths remain outside this scope.",
+        "sha256": "fa852bf8889a1b3afe8a9d9db9457083b2b879d28382d40ea9c0ea19fbea7ab7"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
+        "symbols": [
+          "QtCaptureScope",
+          "QtWidgetCapture",
+          "QtWindowCapture",
+          "QtWindowSnapshotService.capture"
+        ],
+        "role": "Complete matched QtCaptureScope37-52,widget55-60,window63-68 and capture199-209 read. Widget renders itself; window scope renders widget.window(); no whole-desktop/native-modal/pixel acceptance follows from this source receipt.",
+        "sha256": "332952ce578802cb803328fd162116dc438983b6badf7b727684db81d83c99e8"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/window_snapshot.py",
+        "symbols": [
+          "WindowSnapshotCaptureScope",
+          "WindowSnapshotCaptureSpec"
+        ],
+        "role": "Complete matched enum183-187 and capture spec190-224 read: widget is the default scope; enclosing-window capture is explicit. Frame conditions and capture budget are contracts, not observed screenshot success.",
+        "sha256": "b6e5b9198796cfc88fde94787741294b16be10c540c7ce859c9a171f49905915"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/ui_identities.py",
+        "symbols": [
+          "MainWindowWidgetIdentity",
+          "DatasetListWidgetIdentity",
+          "PipelineEditorWidgetIdentity",
+          "DatasetBrowserWindowIdentity"
+        ],
+        "role": "Complete matched MainWindowWidgetIdentity84-95,datasets31-33,pipeline79-81 and browser51-53 declarations read: stable identities distinguish whole main-window target from embedded pane/widget targets.",
+        "sha256": "e1dc4bb9c8fed9615b7b67c1d08d70e114b1bffec0ae5d395e7d6fe5d82b72c6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_dataset_manager.py",
+        "symbols": [
+          "DatasetManagerOrchestratorCodeDocumentProvider.summary",
+          "DatasetManagerOrchestratorCodeDocumentProvider.read",
+          "DatasetManagerOrchestratorCodeDocumentProvider.validate",
+          "DatasetManagerOrchestratorCodeDocumentProvider.apply",
+          "DatasetManagerOrchestratorCodeDocumentProvider._apply_guard_policy"
+        ],
+        "role": "All five matched peer summary286-299,read301-334,validate336-369,apply371-438 and guard476-492 bodies read and checked against current file bytes. Captured selected/all scope, confirmation/time-travel policy and exact revision token guard this manager provider. Apply returns new revision/snapshots; no generalization to every provider.",
+        "sha256": "9ee3f8821561dfa46940571befd6c67b48acea005bafb5e8953d5340be2784b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
+        "symbols": [
+          "MainWindowBridgeProviderSet"
+        ],
+        "role": "Complete30-line MainWindowBridgeProviderSet35-64 read: registered generic window projections, application operations and managed-window actions participate in the main-window bridge. Not a complete transport/lifetime proof.",
+        "sha256": "e1ccef06d80925fe2d89c15a59a26d5a7f3e408fd9638bf7708fea962872252d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/managed_windows.py",
+        "symbols": [
+          "DatasetBrowserWindow"
+        ],
+        "role": "Complete DatasetBrowserWindow159-209 (51) read: browser widget construction, config propagation and dataset-manager selection signals update its scoped dataset. Product ImageBrowserWindow supplies identity only.",
+        "sha256": "08ede6fea5d0eaa51031459ca1357c8deff4a7a8b0d18af8a9c3df71edb884aa"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_browser.py",
+        "symbols": [
+          "DatasetBrowserWidget"
+        ],
+        "role": "Complete DatasetBrowserWidget151-402 (252) read: typed inventory rows drive searchable/filtered component columns and grids; selected files form viewer batches. Viewer tabs derive from registered actions and selected configuration, not a direct installed-package/readiness test.",
+        "sha256": "3a354a8d56d9b4c561b058a0fb617c9d65c0617674b29719a4afa51f066411be"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_browser_model.py",
+        "symbols": [
+          "viewer_actions",
+          "OrchestratorDataset.records"
+        ],
+        "role": "Complete viewer_actions63-73 (11) and OrchestratorDataset.records280-283 (4) read. Registered StreamingConfig keys supply actions; the dataset inventory supplies source/result records. No claim that visible controls prove optional runtime readiness.",
+        "sha256": "9ff2bc184455f145fecb966a27acaf41b2f446473c979323b5d0e828323213e2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/dataset_file_inventory.py",
+        "symbols": [
+          "DatasetFileInventory.from_orchestrator",
+          "DatasetFileInventory.file_records"
+        ],
+        "role": "Complete from_orchestrator33-45 (13) and file_records127-139 (13) read: image and result inventories share DatasetFileRecord query shape. Earlier source/metadata initialization scopes remain retained; no new scientific data inspection was executed.",
+        "sha256": "ada164bd85d53fd449d94a351f26dd08c5f28fc0428b86e05d6bf4ac41e7c921"
+      },
+      {
+        "path": "scripts/gallery_catalog.py",
+        "symbols": [
+          "FunctionSelectorCaptureTarget",
+          "ContextualUiReferenceGalleryDeclaration.scenarios"
+        ],
+        "role": "Complete FunctionSelectorCaptureTarget465-478 (14) plus exact ui-function-selector scenario1026-1046 read: declared step/function-pattern Add target and documentation/accessibility projection. The wider scenarios method is hashed only to invalidate this declaration; other scenarios and capture execution are unscored.",
+        "sha256": "ab1c5c3ec2891982858bd28d88d391103e9682def861946a191796b3cd1cbc08"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Reuses only the already-read matched scope from docs/source/concepts/core_model.rst: Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "symbols": [
+          "NapariDisplayConfig",
+          "FijiDisplayConfig",
+          "NapariStreamingConfig",
+          "FijiStreamingConfig"
+        ],
+        "role": "Reuses only the already-read matched scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete microscopy viewer display/streaming sections, ports and registered family declarations.",
+        "sha256": "3fa87494d980602b6833883ea0e537c93ba59e490d71137c797ccf4a5b9e9c1a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create"
+        ],
+        "role": "Reuses only the already-read matched scope from docs/source/guide_for_biologists/intro.rst: Complete named406-502 selection/detection/factory bodies read: declared source roles, registered detection order, metadata-file detection and first matching source. Reuses earlier registered-source declaration scope, not every physical-format implementation.",
+        "sha256": "6acd8e60474a2875f4a9172d7c5241303c7b30369a61789d92c11edf81ab2075"
       }
     ],
     "findings": [
-      "Interface guide referred to the desktop application as the PyQt desktop shell instead of the PySide6 desktop shell and cited moved authority paths."
+      "Complete desktop overview/source comparison corrects product-versus-shared ownership, default versus restored layout, exact endpoint button state, selected-document global-config reach and init/compile-only mutation guard.",
+      "Distinguishes asynchronous catalog preparation from a runtime responsiveness guarantee; registered viewer controls from installed/runtime readiness; no-owner from overlapping-owner navigation; dispatch/readiness/execution/exposure and widget/window capture extent.",
+      "Replaces the old regression-test-as-proof authority with actual row/state/role, preview geometry, code reconciliation, revision-guard and navigation source bodies. No whole unread module or peer MCP scope is promoted."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified PySide6 main window layout, Plate Manager Connect/Connecting.../Compile/Run/Stop operations, PipelineDocument rules, UIConfig.list_previews, gallery target ui-function-selector, and main_window identity; replaced stale \"PyQt desktop shell\" references with \"PySide6 desktop shell\" and updated moved authority paths."
+      "Current d82ec23b/1d61cdaa/e988 complete prose and bounded named source scopes read. Exact scopes are retained in active/basic-interface-comparison-in-progress.json, basic-* captures and six byte-matched peer extracts; all25 selected peer spans were read.",
+      "Static source and scoped results are recorded in active/basic-interface-source-qualification.json. No unit/GUI/server/demo/scientific run, Sphinx cross-reference resolution, installed validation or release acceptance is claimed."
     ]
   },
   {
