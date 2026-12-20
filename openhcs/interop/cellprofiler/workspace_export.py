@@ -293,6 +293,47 @@ class CPAWorkspacePanel:
         panel.kind.rows(panel.x, panel.y, CellProfilerDatabaseColumnDialect())
         return panel
 
+    @classmethod
+    def parse_workspace(
+        cls, text: str
+    ) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:
+        """Read ordered panel meaning; reject unknown tools, fields and layout."""
+        lines = text.splitlines()
+        if len(lines) < 3 or lines[:2] != [
+            "CellProfiler Analyst workflow",
+            "version: 1",
+        ]:
+            raise ValueError("Invalid CPA workspace header.")
+        if not lines[2].startswith("CP version : ") or not lines[2][13:].isdigit():
+            raise ValueError("Invalid CPA workspace CellProfiler version.")
+        tools = {kind.display_name: kind for kind in CPAWorkspacePanelKind}
+        panels: list[tuple[str, tuple[tuple[str, str], ...]]] = []
+        current: CPAWorkspacePanelKind | None = None
+        rows: list[tuple[str, str]] = []
+        for line in (*lines[3:], ""):
+            if not line:
+                if current is not None:
+                    expected = current.external_fields()
+                    if tuple(key for key, value in rows) != expected or any(
+                        not value for key, value in rows
+                    ):
+                        raise ValueError(
+                            f"Invalid CPA workspace {current.display_name} fields."
+                        )
+                    panels.append((current.display_name, tuple(rows)))
+                    current, rows = None, []
+                continue
+            if current is None:
+                if line not in tools:
+                    raise ValueError(f"Unknown CPA workspace tool {line!r}.")
+                current = tools[line]
+            else:
+                if not line.startswith("\t") or ": " not in line:
+                    raise ValueError("Invalid CPA workspace panel field layout.")
+                key, value = line[1:].split(": ", 1)
+                rows.append((key, value))
+        return tuple(panels)
+
 
 def render_cpa_workspace(
     dialect: CellProfilerDatabaseColumnDialect,
