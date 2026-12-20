@@ -5,7 +5,6 @@ from __future__ import annotations
 from arraypipe.agent.profile import AgentProfile
 from arraypipe.agent.services.config_declarations import AgentConfigDeclaration
 
-from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
 
 import openhcs.agent.cellprofiler_recipe_knowledge  # noqa: F401  its CellProfiler recipe knowledge projection
@@ -17,7 +16,6 @@ class OpenHCSAgentProfile(AgentProfile):
 
     application = "openhcs"
     workflow_subject = "high-content microscopy"
-    session_type = OpenHCSSession
     source_package_names = ("openhcs", "formbridge", "arraypipe")
     mcp_server_profile_module = "openhcs.mcp.binder"
     authoring_context_modules = (
