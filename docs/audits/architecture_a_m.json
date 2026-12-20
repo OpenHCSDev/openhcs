@@ -784,7 +784,7 @@
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
         "role": "Selected declaration/consumer spans: NapariResultLayerSelection, NapariViewerServer.",
-        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
@@ -913,7 +913,8 @@
     "disposition": "revise",
     "validation": [
       "2026-12-20 source comparison: complete page mapped to retained byte-identical declaration/consumer spans, read Napari context delta and actual uncovered runtime/provenance/naming/preview/manifest/native-declaration owners. Exact private comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/artifact-complete-source-comparison-b8320e2b6.json. Source-only; filesystem lookup disproves the named regression path. No Sphinx cross-reference resolution, test/scientific/runtime or release result.",
-      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json."
+      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json.",
+      "2026-12-20 bounded5c6dc7/SDK0.50.13-c0e41b/e988 source join: complete changed toolbar and bound-navigation selection owners plus runtime/build metadata delta read. Retained native selected class bodies unchanged; public ownership/result claims unchanged. No repeated page or installed/native/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/native-lifetime-reviewed-source-join.json."
     ]
   },
   {
@@ -2794,7 +2795,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -3190,7 +3191,8 @@
     "validation": [
       "2026-12-20 complete source-page ownership comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/foundations-complete-source-comparison-9bdaac25a.json. Recorded actual package/consumer spans and exact retained source bytes, current dependency constraints and documentation/source mismatch. No optional-framework, import-all, runtime/GUI/OMERO/JVM/process/scientific/Sphinx or release result.",
       "2026-12-20 bounded1b7e/16ed/e988 source join: complete OHS/SDK session-owner/floor deltas read; only qualified authority hit is this pyproject runtime floor. Ownership prose/current package set unchanged; constructor arguments unchanged and hosted context inherits module-owned session type. Exact private join: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/session-owner-reviewed-source-join.json. No installed/runtime/scientific or new-page acceptance.",
-      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json."
+      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json.",
+      "2026-12-20 bounded5c6dc7/SDK0.50.13-c0e41b/e988 source join: complete changed toolbar and bound-navigation selection owners plus runtime/build metadata delta read. Retained native selected class bodies unchanged; public ownership/result claims unchanged. No repeated page or installed/native/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/native-lifetime-reviewed-source-join.json."
     ]
   },
   {
@@ -4306,7 +4308,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected MCP ownership/source scopes: <benchmark script/extension/package declarations>. Bounded source/caller comparison, not whole-package/runtime acceptance.",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/http.py",
@@ -4617,7 +4619,8 @@
     "disposition": "revise",
     "validation": [
       "2026-12-20 complete MCP architecture-page source/caller comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/mcp-complete-source-comparison-5483b2b66.json. Actual per-section mapping and read selected bodies with explicit current session-owner/floor delta joins. No startup/protocol/authentication/GUI/installer/build/network/benchmark/scientific/publication/release acceptance.",
-      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json."
+      "2026-12-20 bounded d82ec23b/SDK0.50.12-1d61cdaa/e988 source join: complete five changed source owners and runtime/build metadata delta read; exact retained scopes compared. Same whole-page review/ownership and public-result claims, no new-page or installed/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/runtime-overhaul-reviewed-source-join.json.",
+      "2026-12-20 bounded5c6dc7/SDK0.50.13-c0e41b/e988 source join: complete changed toolbar and bound-navigation selection owners plus runtime/build metadata delta read. Retained native selected class bodies unchanged; public ownership/result claims unchanged. No repeated page or installed/native/scientific acceptance. Source: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/native-lifetime-reviewed-source-join.json."
     ]
   },
   {
