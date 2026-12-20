@@ -1977,7 +1977,7 @@
   },
   {
     "path": "docs/source/architecture/component_system_integration.rst",
-    "source_sha256": "13de31aea433035a482ddadd864a8f5b11a6bde65b9eb210e2a4460acfa9e736",
+    "source_sha256": "7103eb967867f54fd5837ad1434c6e812605899426c029a08cc57170880faf59",
     "audience": [
       "OpenHCS compiler, source-model, and processing maintainers"
     ],
@@ -1985,38 +1985,139 @@
     "diataxis": "explanation",
     "authority": [
       {
+        "path": "external/arraypipe/src/arraypipe/axes/axis_boundaries.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: _AxisDeclarationChoices, AxisChoices, VariableAxisChoices, GroupingChoices. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "d8b34c5fa4b62dc38503da529b9d1871ec55125be260727ff24028998069284b"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
-        "role": "Declares AxisFamily, nominal Axis classes, the PartitionAxis role, and Ungrouped grouping declaration.",
+        "role": "Selected component declaration/assembly/group/lifetime owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Bounded source comparison, not whole-module or runtime acceptance.",
         "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/axes/component_set.py",
-        "role": "Implements ordered axis-aware ComponentSet operations without copied name tables.",
-        "sha256": "b44d904a19d5ef19c219593d1335de8486f8de7fe1c47e8bc3176dde4992bed7"
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: ProcessingConfig, SequentialProcessingConfig. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: Microscopy, <Microscopy.Well partition-role declaration>. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/components/component_values.py",
-        "role": "Carries one complete immutable AxisValues projection keyed by the active family's axes in declaration order.",
+        "role": "Selected component declaration/assembly/group/lifetime owners: AxisValues. Bounded source comparison, not whole-module or runtime acceptance.",
         "sha256": "3b43bec3b6e20d5badb0ebbe6fd4f002173c92b6a87c1f587ef1bc63b956328e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/components/parser_metaprogramming.py",
-        "role": "Wraps complete AxisValues in a nominal FilenameParseResult and exposes string keys only at explicit boundaries.",
+        "role": "Selected component declaration/assembly/group/lifetime owners: FilenameParseResult, GenericFilenameParser. Bounded source comparison, not whole-module or runtime acceptance.",
         "sha256": "3853e106df858a537c60907cc66804862112670bb6efc897f65beda5f8f2e3e7"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/metadata_component_values.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: MetadataComponentValues, MetadataComponentValueSet. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "5db913016d9b306ede378d64b02e28895ae73697b314848318deca85ed01be27"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: MetadataHandler. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/workspace_metadata.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: WorkspaceMetadataHandler. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "d0c9d79c00a66d170dcf20bca6908613c86aa4c34840f50094e9e517331fec2c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: ResolvedPipelineDefinition. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Consumes axis declarations to construct execution axes, stacks, grouping, sequential filters, and typed plans.",
+        "role": "Selected component declaration/assembly/group/lifetime owners: PipelineCompiler. Bounded source comparison, not whole-module or runtime acceptance.",
         "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: PipelineOrchestrator, _pipeline_compilation_coordinator_open_axis_compiler, _pipeline_compilation_coordinator_compile_axis_value, _pipeline_compilation_coordinator_compile_sequential_axis_contexts. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: CompiledStepPlan. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_execution.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: FunctionStepExecutor, _filter_patterns_by_component. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "297e566acd48c8d0a1b038a3ff8cae21eb6e57251872c84c608f722f30f85246"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/step_plan_components.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: SequentialRuntimeFilter, SequentialRuntimeFilterPlan. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "ba7d24977d7c15bb3732113cb9c987009ca7a0d7cb22749ac92c9a0fa8b33fa4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: WorkerAssignmentPlan, WorkerLaneExecutionPlan, WorkerLaneExecutionContext. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "0607386fbb4a11341f42d9f0ab18c99aee70154d916bb01e8de21b6b16645cb7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_axis_execution.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: _execute_axis_with_sequential_combinations, _release_runtime_resources, _completed_axis_step_count, _execute_single_axis_static. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "9329ab11bc50742d2ea3b0c83110702b6c8aaca35bfccf3ec6aa14b562b521b7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: CompiledContext, ExecutingContext. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: RuntimeValueStore. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: FunctionStep. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_execution_groups.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: PathPlannerExecutionGroups. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "6500e42bbbe364ed75014e610e388e81932fff29f23005e780dcd4f9ee8fa2d9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: CompiledFunctionPattern. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "bac147eeb2893313680955645d4c1466db34741b0a3e56be0fbf917a3b76790c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/pattern_group_execution.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: PatternGroupExecutionRequest. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "dcd47968cf8341e33c77b8bd96b7282ecc6aac5f16642e26abe20ff96280f16d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/aligned_image_contexts.py",
+        "role": "Selected component declaration/assembly/group/lifetime owners: ImagePayloadStackComposition. Bounded source comparison, not whole-module or runtime acceptance.",
+        "sha256": "9e298baad72fdb0860fdcf723e3a12fe8b772730f600bb7e4a550656ec9ed234"
       }
     ],
     "findings": [
-      "Replaced stale multiprocessing_axis entry with PartitionAxis (AxisFamily.partition_axis()) to match active AxisFamily declarations.",
-      "Replaced stale openhcs/constants/constants.py authority with openhcs/core/axes/axis_declarations.py and updated moved openhcs/core/component_set.py to openhcs/core/axes/component_set.py."
+      "Add filename-parsing cache and actual get_component_keys precedence, missing from old plate-value authority statement.",
+      "Describe execution grouping independently of stack-axis meaning, with actual default-chain versus concrete dict dispatch requirement rather than temporal post-assembly wording.",
+      "Name display as well as wire/persistence string-keyed projections; avoid a blanket absence claim about every internal mapping."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified AxisFamily, PartitionAxis, ComponentSet, AxisValues, FilenameParseResult, MetadataComponentValueSet, ProcessingConfig, and SequentialProcessingConfig against current source; revised multiprocessing_axis wording and updated authority paths."
+      "2026-12-20 complete page/source comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/component-integration-complete-comparison-0546f89d4.json. Exact retained declarations/consumers joined with fresh role/group/stack/value-precedence source; no runtime/image/scientific or release run."
     ]
   },
   {
