@@ -71,8 +71,8 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef",
-        "role": "Reads the complete16-line public importer and reuses the closed25-group pipeline/module-lowering comparison, including enabled-module validation and rejection of interactive-only modules. It returns ordinary FunctionStep declarations plus PipelineConfig, not a runtime sidecar."
+        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2",
+        "role": "Complete16-line public importer and the closed25-group pipeline/module-lowering scopes remain unchanged. The d82ec23b/1d61 join reads the complete five-file source delta, including this file's terminal-artifact last-use change; enabled-module validation, interactive-module rejection and ordinary FunctionStep/PipelineConfig results are unchanged. No runtime sidecar or new scientific/installed claim."
       }
     ],
     "findings": [
@@ -428,8 +428,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares benchmark console/capability entrypoints and package inclusion. The bounded1b7e/16ed/e988 join reads the complete dependency-floor/context-owner deltas: only the ArrayPipe floor becomes0.50.11; these packaging clauses remain unchanged. The earlier exactc4 wheel scope remains historical, not new installed/scientific evidence.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "role": "Declares benchmark console/capability entrypoints and package inclusion. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; the independent build floor and these packaging clauses remain unchanged. The earlier exactc4 wheel scope remains historical, not new installed/scientific evidence.",
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -1168,8 +1168,8 @@
       },
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, console/extension entrypoints and package/build inclusion. The bounded1b7e/16ed/e988 join changes only the ArrayPipe runtime floor to0.50.11; the previously completed kernel/declaration/package-ownership comparison and its prose are unchanged. No new installed or scientific claim.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "role": "Declares distributions, console/extension entrypoints and package/build inclusion. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; the independent build floor and previously completed kernel/declaration/package-ownership clauses are unchanged. No new installed or scientific claim.",
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/application/__init__.py",
@@ -2143,8 +2143,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares distributions, entrypoints and package/build inclusion. The bounded1b7e/16ed/e988 floor/context-owner join leaves these metadata and module-ownership clauses unchanged; ArrayPipe runtime floor is now0.50.11. Current complete102-line module prose was read; no installed/release inference.",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
+        "role": "Declares distributions, entrypoints and package/build inclusion. The bounded d82ec23b/1d61/e988 join leaves module-ownership clauses and the independent build floor unchanged; the ArrayPipe runtime floor is now0.50.12. Affected package/CellProfiler prose clauses were compared; no installed/release inference.",
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9"
       },
       {
         "path": "openhcs/__init__.py",
@@ -2219,8 +2219,8 @@
         "symbols": [
           "CellProfilerModule"
         ],
-        "role": "Declares the CP registered module/catalog boundary; not all concrete module semantics.",
-        "sha256": "ba73458a38eca547a02b547a92f2f91877293a856d1fc8523d29441197082a24"
+        "role": "Declares the CP registered module/catalog boundary. The d82ec23b/1d61 join compares the new shared step-numbering owner, nominal ModuleBlock identity key and compiler caller; the existing module/catalog ownership clause is unchanged. This does not score all concrete module semantics or scientific algorithms.",
+        "sha256": "86c8955cabad61a1b4ef376b4e61e7f7a1faf38df1727049b26c63a6f32e2f8b"
       },
       {
         "path": "openhcs/interop/cellprofiler/parser.py",
@@ -2819,8 +2819,8 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155",
-        "role": "Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded1b7e/16ed/e988 join changes only the ArrayPipe floor to0.50.11, not those manual-install/profile clauses. The dev centrosome omission is a metadata fact, not an external-wheel or platform-runtime claim."
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "role": "Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12, not those manual-install/profile clauses or the independent build floor. The dev centrosome omission is metadata, not an external-wheel or platform-runtime claim."
       },
       {
         "path": "openhcs/cli.py",
@@ -4131,8 +4131,8 @@
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef",
-        "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reads the complete16-line public importer and reuses the closed25-group pipeline/module-lowering comparison, including enabled-module validation and rejection of interactive-only modules. It returns ordinary FunctionStep declarations plus PipelineConfig, not a runtime sidecar."
+        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2",
+        "role": "Reuses the actual previously closed API importer and25-group pipeline/module-lowering scopes. The d82ec23b/1d61 five-file source delta and affected intro clause were compared: this file's terminal-artifact last-use implementation changes, while the16-line public import boundary and ordinary FunctionStep/PipelineConfig result remain unchanged. No whole unread module or runtime acceptance is added."
       },
       {
         "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
@@ -4147,8 +4147,8 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155",
-        "role": "Reuses only the previously closed named declaration/body scope from docs/source/getting_started/getting_started.rst: Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded1b7e/16ed/e988 join changes only the ArrayPipe floor to0.50.11, not those manual-install/profile clauses. The dev centrosome omission is a metadata fact, not an external-wheel or platform-runtime claim."
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "role": "Reuses only the getting-started Python/extras/GPU/script declaration scope. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12; independent build floor and optional-capability clauses remain unchanged. The affected intro installation/capability clause was compared; no wheel/platform-runtime claim is added."
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
