@@ -397,23 +397,23 @@ from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
-    LazyNapariStreamingConfig,
     LazyProcessingConfig,
-    LazyPartitionFilterConfig,
     PipelineConfig,
 )
+from arraypipe.config.streaming_config_base import LazyPartitionFilterConfig
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from arraypipe.array_steps.function_step import FunctionStep
 {processing_imports.rstrip()}
 {extra_imports.rstrip()}
 
-plate_paths = [Path({str(plate_path)!r})]
+dataset_paths = [Path({str(plate_path)!r})]
 
 global_config = GlobalPipelineConfig(
     auto_add_output_dataset=True,
     num_workers=1,
 )
 
-per_plate_configs = {{
+per_dataset_configs = {{
     Path({str(plate_path)!r}): PipelineConfig(
         partition_filter_config=LazyPartitionFilterConfig(partition_filter={WELL!r}),
         path_planning_config=LazyPathPlanningConfig(
@@ -445,8 +445,8 @@ def artifact_plan_source(orchestrator_source: str) -> str:
     return f"""{orchestrator_source.rstrip()}
 
 # Exact aliases required by the public PipelineDocument source contract.
-pipeline_config = per_plate_configs[plate_paths[0]]
-pipeline_steps = pipeline_data[plate_paths[0]]
+pipeline_config = per_dataset_configs[dataset_paths[0]]
+pipeline_steps = pipeline_data[dataset_paths[0]]
 """
 
 
@@ -572,8 +572,8 @@ def _dual_channel_source(plate_path: Path, output_path: Path) -> str:
     MetaXpressW2Settings,
     MetaXpressWavelengthSettings,
     StainedArea,
-    count_cells_simple_dual_channel,
-)"""
+)
+from openhcs.processing.backends.analysis.metaxpress_round_objects import count_cells_simple_dual_channel"""
         ),
     )
     return (
@@ -623,14 +623,14 @@ def _colocalization_source(plate_path: Path, output_path: Path) -> str:
             "from openhcs.domains.microscopy.axes import Microscopy"
         ),
         extra_imports=(
-            """from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization import (
+            """from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_execution import (
     measure_colocalization,
 )
 from openhcs.processing.backends.processors.numpy_processor import (
     NumpyStackProjectionMethod,
     create_projection,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import (
     export_to_spreadsheet,
 )"""
         ),
@@ -704,10 +704,10 @@ def _nuclear_morphology_source(plate_path: Path, output_path: Path) -> str:
     DetectionMethod,
     count_cells_single_channel,
 )
-from openhcs.processing.backends.cellprofiler.measurements.shape import (
+from openhcs.processing.backends.cellprofiler.measurements.shape_execution import (
     measure_object_size_shape,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import (
     export_to_spreadsheet,
 )"""
         ),
@@ -749,11 +749,11 @@ def _spatial_neighbors_source(plate_path: Path, output_path: Path) -> str:
     DetectionMethod,
     count_cells_single_channel,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.neighbors import (
-    DistanceMethod,
+from openhcs.processing.backends.cellprofiler.segmentation.neighbors import DistanceMethod
+from openhcs.processing.backends.cellprofiler.segmentation.neighbors_execution import (
     measure_object_neighbors,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import (
     export_to_spreadsheet,
 )"""
         ),
@@ -801,10 +801,10 @@ def _radial_intensity_distribution_source(plate_path: Path, output_path: Path) -
     DetectionMethod,
     count_cells_single_channel,
 )
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import (
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_execution import (
     measure_object_intensity_distribution,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import (
     export_to_spreadsheet,
 )"""
         ),
@@ -847,7 +847,7 @@ def _foreground_skeleton_topology_source(plate_path: Path, output_path: Path) ->
             """import (
     skeletonize_and_save,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export_execution import (
     export_to_spreadsheet,
 )"""
         ),

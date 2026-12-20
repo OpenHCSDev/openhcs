@@ -1229,21 +1229,18 @@ from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
-    LazyDtypeConfig,
-    LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazySourceBindingsConfig,
     LazyStepMaterializationConfig,
-    LazyStepPartitionFilterConfig,
     PipelineConfig,
 )
-from openhcs.runtime.viewer.viewer_display import PadToMaxSize
-from arraypipe.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    SourceSelector,
-)
+from arraypipe.config.dtype_config import LazyDtypeConfig
+from arraypipe.config.streaming_config_base import LazyStepPartitionFilterConfig
+from arraypipe.dataset_sources.source_bindings_config import LazySourceBindingsConfig
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
+from openhcs.runtime.viewer.napari_display_settings import PadToMaxSize
+from arraypipe.dataset_sources.source_bindings import NamedSourceBinding
+from arraypipe.dataset_sources.source_selectors import ComponentSelector, SourceSelector
 from arraypipe.array_steps.function_step import FunctionStep
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.processing.backends.analysis.cell_counting_cpu import (
@@ -1262,7 +1259,7 @@ from openhcs.processing.backends.processors.numpy_processor import (
 # MCP thesis demo live rehearsal run: {ctx.run_id}
 # MCP source-binding state: {binding_state.phase}
 
-plate_paths = [
+dataset_paths = [
     {plate!r}
 ]
 
@@ -1270,7 +1267,7 @@ global_config = GlobalPipelineConfig(
     auto_add_output_dataset=True
 )
 
-per_plate_configs = {{
+per_dataset_configs = {{
     {plate!r}: PipelineConfig(
         path_planning_config=LazyPathPlanningConfig(
             global_output_folder=Path({output_root!r})
@@ -1415,8 +1412,8 @@ def pipeline_document_source(orchestrator_source: str) -> str:
 
 # Alias the exact UI-authored objects into the public PipelineDocument contract.
 # These are references, not a copied configuration or second pipeline.
-pipeline_config = per_plate_configs[plate_paths[0]]
-pipeline_steps = pipeline_data[plate_paths[0]]
+pipeline_config = per_dataset_configs[dataset_paths[0]]
+pipeline_steps = pipeline_data[dataset_paths[0]]
 """
 
 
@@ -1977,7 +1974,7 @@ def assert_applied_document_state(
     namespace: dict[str, object] = {}
     exec(compile(source, str(ctx.source_path), "exec"), namespace)
     assignments = DatasetManagerDocumentAssignments.from_namespace(namespace)
-    per_plate_configs = assignments.per_plate_configs
+    per_plate_configs = assignments.per_dataset_configs
     pipeline_data = assignments.pipeline_data
     if not isinstance(per_plate_configs, dict) or not isinstance(pipeline_data, dict):
         raise RehearsalFailure(
