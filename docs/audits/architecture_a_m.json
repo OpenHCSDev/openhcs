@@ -4550,7 +4550,7 @@
   },
   {
     "path": "docs/source/architecture/microscope_handler_integration.rst",
-    "source_sha256": "58d869b3444f9eff910e067d9514a6ac2c411691edd20c52a4e5cb19e740f64c",
+    "source_sha256": "c6a27a9f875d3472f7ad9bcaedf2a100f5e86b2f165453d3629a16f368eee28e",
     "audience": [
       "OpenHCS source-model maintainers",
       "microscope integration authors"
@@ -4560,32 +4560,130 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Defines DatasetSource, DatasetSourceChoice, AutoDetectedSource, SourceSelectionRole, detection order, uniform dataset_root binding, and declaration-owned workspace-backend replay.",
+        "role": "Selected source-selection, metadata, projection and replay ownership: DatasetSourceChoice, AutoDetectedSource, _RegisteredChoices, DatasetSourceChoices, ProjectsDeclaredSourceBindingsDatasetSource, ImagesRootDatasetSource, DiskOnlyDatasetSource, DatasetSource, SourceSelectionRole, FormatSpecificSource, BroadStoreSource, DeclaredFileSource, NoLocalMetadataSourceRole, RemoteServiceSource, PreparedWorkspaceSource, <DatasetSource bases registry and fields>. Source-only scope, not whole-package/decoder execution acceptance.",
         "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/source/workspace_format.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: WorkspaceDatasetSource, <prepared workspace source identity/bases>. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "46d7073a028f8095ca39dc0acee3d4be68dc4c71222169b0a4036518958a8d02"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/workspace_metadata.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: WorkspaceMetadataHandler, WorkspaceMetadataBackedSource. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "d0c9d79c00a66d170dcf20bca6908613c86aa4c34840f50094e9e517331fec2c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: <GlobalPipelineConfig dataset_source declaration>, <generated PipelineConfig note>. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/metadata_component_values.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: MetadataComponentValues, MetadataComponentValueSet. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "5db913016d9b306ede378d64b02e28895ae73697b314848318deca85ed01be27"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/interfaces.py",
-        "role": "Declares MetadataHandler and the single complete MetadataComponentValueSet projection implemented by dataset metadata handlers.",
+        "role": "Selected source-selection, metadata, projection and replay ownership: MetadataHandler. Source-only scope, not whole-package/decoder execution acceptance.",
         "sha256": "6f4f807c49406e3af238802e9db28d3da2c204982af10415664262a68ec5d31b"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: AxisFamily. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_source.py",
-        "role": "Implements SourceBindingsSource, the DeclaredFileSource fallback for ordinary image folders declared with SourceBindingsConfig.",
+        "role": "Selected source-selection, metadata, projection and replay ownership: SourceBindingsSource. Source-only scope, not whole-package/decoder execution acceptance.",
         "sha256": "511e0de1b7db1dbb98b0cd36f8c617247bf508c970b204ced2de502b5bccd528"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: SourceBindingsConfig. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "0e11bbab4959dd272a11b5d2fb0a6d4738d075fe6073cac4dbbbcfb6855cc27f"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings.py",
-        "role": "Declares named source bindings independently of concrete microscope sources.",
+        "role": "Selected source-selection, metadata, projection and replay ownership: SourceAssignmentBase. Source-only scope, not whole-package/decoder execution acceptance.",
         "sha256": "60aba356e074057d5012b78c00f31135bd6ba2d189d312ca07e6dc0548cced3f"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/base.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: BackendBase, StorageBackend. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "eca4a597989057a4b817466edab550c584891470b93bdc7eae365b031bc3c770"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/components/component_values.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: AxisValues. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "3b43bec3b6e20d5badb0ebbe6fd4f002173c92b6a87c1f587ef1bc63b956328e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/discovery.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: load_domain_extensions, _discover_kernel_and_domain, domain_registry_config, discover_domain_registries. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "c8232148ce054a3371310a851925fcefc1060c93e3f82e4f319037f27256a2cc"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: <Microscopy family and extension declaration>. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "openhcs/microscopes/__init__.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: <complete microscope registration package>. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "4bde744b3cec340da40299f0306ee0c44c5792305d83b89bbbdc6805d521674b"
+      },
+      {
+        "path": "openhcs/microscopes/bioformats.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: BioFormatsHandler. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "d9cfbeabdf75799ee67be94fadeaed9a44d6da462c5c6a4e072ee87179d018e0"
+      },
+      {
+        "path": "openhcs/microscopes/vendor_layout.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: VirtualMappingSource, <vendor source reference storage imports>. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "4de4cb804d700279f9878cc994090971c09363f9289aed826e08031139038e12"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/source_workspace_projection_cache.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: DatasetRootFileManagerFields, WorkspaceSourceProjections. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "8c236657327d32bb58ec9bbbd0f5aae96c82a41c49c5188216933c2a7da33339"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: PipelineOrchestrator. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: <CompilationSession projection owner fields>, CompilationSession. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: PipelineCompiler. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/path_planner_artifact_stage.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: PathPlannerArtifactStage. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "0e4220d0775a6a7be9d5a6e6448b6f12ea392d6104ab8ba492fca8a378a3c076"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_binding_plans.py",
+        "role": "Selected source-selection, metadata, projection and replay ownership: CompiledSourceUniversePlan. Source-only scope, not whole-package/decoder execution acceptance.",
+        "sha256": "420938dbeb8d1f98996f537f6a74de48ab0fc1104aec21cc351646c2b3c13ef0"
       }
     ],
     "findings": [
-      "Page documented deleted symbols MicroscopeHandler, Microscope enum, create_microscope_handler, and plate_folder, which are explicitly forbidden by tests/unit/test_dataset_source_guards.py and replaced by DatasetSource, DatasetSourceChoice, AutoDetectedSource, DatasetSourceChoices, and dataset_root.",
-      "Authority files moved from openhcs/microscopes/{microscope_base,openhcs,microscope_interfaces}.py and openhcs/core/source_bindings.py to openhcs/core/dataset_sources/{source,openhcs_format,interfaces,source_bindings_source}.py and openhcs/core/source/source_bindings.py; identity test moved to tests/unit/test_dataset_source_family.py."
+      "Document role-authorized nonempty-binding redirection and prepared workspace exception to explicit source selection.",
+      "Replace false universal post-persistence metadata-handler swap with actual BioFormats/declared-file/vendor layout lifecycles and owner-selected overlay providers.",
+      "Qualify original decoder replay by persisted workspace-mapping selection; do not claim every reopened storage path performs it.",
+      "Describe registry-owned imports and actual compilation source-plan boundaries instead of universal consumer/no-import/orphan-entry claims.",
+      "Call linked extension requirements verification cases, not a named required test suite."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified DatasetSource, DatasetSourceChoice, AutoDetectedSource, OpenHCSDatasetSource, SourceBindingsSource, MetadataHandler.component_value_set(), BioFormats metadata_handler swap, and G4 isolation guards; updated prose and all authority paths."
+      "2026-12-20 complete page/source comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/microscope-integration-complete-comparison-f131d7f09.json. Actual selected source plus exact prior bodies; lifecycle/overlay and conditional replay corrected. No ingestion, decoder, backend, GUI, scientific or release run."
     ]
   },
   {
