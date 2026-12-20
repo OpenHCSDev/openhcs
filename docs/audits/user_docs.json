@@ -2301,7 +2301,7 @@
   },
   {
     "path": "docs/source/reference/experimental_config_syntax.rst",
-    "source_sha256": "bcc00e3311c6613be70f704639d54cbc9b62c58c7c9df60904bdfc2e725137b5",
+    "source_sha256": "3adb6cfc6d2de8407d60bfba9d39b6a533329995aaa79c5f903427b09c4361b8",
     "audience": [
       "experimental-analysis operators",
       "analysis integrators"
@@ -2310,27 +2310,44 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Declares workbook row roles and parses controls, exclusions, doses, well groups, and replicate identities.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
-      },
-      {
         "path": "openhcs/domains/microscopy/config.py",
-        "role": "Declares ExperimentalAnalysisConfig and NormalizationMethod used by the standalone experimental-analysis engine.",
+        "role": "Declares standalone ExperimentalAnalysisConfig defaults for all five input/output filenames, both workbook sheets, export switches and NormalizationMethod; this is not pipeline/step configuration.",
         "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
-        "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
+        "role": "Owns the actual scope-keyed result readers, stateful workbook parser and role alignment, replicate/column checks, selected sheets, control/exclusion transformations, raw/normalized tables and conditional heatmap exports. Current exclusion and per-well identity limitations are stated explicitly, not repaired or hidden by this review.",
         "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
+      },
+      {
+        "path": "docs/source/examples/experimental_config_example.xlsx",
+        "role": "Committed downloadable example contains the selected drug_curve_map and plate_groups sheets, a MetaXpress scope, three biological-replicate labels and the plate mapping header; inspected as OOXML without running analysis.",
+        "sha256": "3333fc392d79c86f80d1f973fa31463b97ad5a1649f1255af2ad460c0e0a4bcb"
+      },
+      {
+        "path": "openhcs/processing/backends/experimental_analysis/__init__.py",
+        "role": "Exports the documented ExperimentalAnalysisEngine import from the actual unified engine module; no removed result_formats/layout_rows module is substituted.",
+        "sha256": "6888a52a72d1305ceac5962d06183c04bfa1d9399f9ff0fb437afd41398decf0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/process_environment.py",
+        "role": "BOOL_TRUE_STRINGS is the engine parser's shared true-value vocabulary; the engine adds enabled for its per-well flag.",
+        "sha256": "f7e1ce35a2aaace15502e647cde0973a6b841ec30f928ea64ea7adc48bef1cfb"
       }
     ],
     "findings": [
-      "Example imported ExperimentalAnalysisConfig from a stale module path instead of openhcs.domains.microscopy.config."
+      "Replaced the obsolete analysis_consolidation.py workbook-parser authority with the actual unified_analysis_engine.py parser and its declaration/export/fixture owners.",
+      "Corrected the unsupported group-local exclusion claim: condition/control removal is case-insensitive well-name matching across the replicate; heatmap removal uses the supplied group/physical plate and exact well spelling.",
+      "Documented that per-well output renumbers wells to sequential N labels while control normalization still indexes original control groups by those labels; normalized values can use a different group or become missing. No biological-control pairing guarantee remains.",
+      "Clarified that the workbook author must supply positive N: current source converts to int/range without an explicit positivity check. Plate-group header wording follows the first loaded row.",
+      "Explained that absent parsed controls leave values unnormalized despite the configured filename, while a missing control reference inside a mapping yields missing normalized values."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified workbook sheet names, row parsing rules, EDDU_CX5/EDDU_metaxpress strategies, ExperimentalAnalysisEngine.run_directory contract, and example download link; fixed ExperimentalAnalysisConfig import to openhcs.domains.microscopy.config."
+      "2026-12-19: reread the complete current page. Verified complete-byte equality of config, unified engine, public exports and OpenHCS UI with the retained af420 source read; retained strategy/parser/normalization/export scopes transfer only through those exact bindings. Rechecked the current parser, exclusion helpers, per-well/control identity mapping, normalization, directory workflow and actual GUI menu/callback.",
+      "Read the committed example workbook's actual OOXML sheet names and global/header rows; both selected sheets exist and its declared scope is EDDU_metaxpress. No analysis, normalization, input-data load, output export or scientific execution was run. The documented Python example is checked only by the existing source validator.",
+      "Known engine limitations remain explicit: condition/control exclusions ignore plate-group identity, per-well normalization can lose original biological-replicate/control pairing, and the parser does not explicitly reject nonpositive N. This audit certifies corrected source/editorial claims, not scientific correctness or a runtime repair.",
+      "Existing authority_digest_of and scoped documentation/audit validators are used unmodified. All other records remain unchanged; whole-file source pins retain implementation invalidation."
     ]
   },
   {
@@ -2968,7 +2985,7 @@
   },
   {
     "path": "docs/source/user_guide/experimental_layouts.rst",
-    "source_sha256": "836f6b525b52a32672e7ea18c21e37f037c27ff102a83a762433caa4e04fb31a",
+    "source_sha256": "7ed70a9101f0f9cc1cbe26527b3c3c64afb159c2a48b8c830506a0a72cab71df",
     "audience": [
       "experimental-analysis operators"
     ],
@@ -2976,30 +2993,52 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/pyqt_gui/main.py",
-        "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
-      },
-      {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Parses experimental workbooks, assigns plate metadata, normalizes replicates, and writes heatmap outputs.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
-      },
-      {
         "path": "openhcs/domains/microscopy/config.py",
-        "role": "Declares ExperimentalAnalysisConfig default directory filenames, sheet names, and NormalizationMethod options.",
+        "role": "Declares standalone ExperimentalAnalysisConfig defaults for all five input/output filenames, both workbook sheets, export switches and NormalizationMethod; this is not pipeline/step configuration.",
         "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
-        "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
+        "role": "Owns the actual scope-keyed result readers, stateful workbook parser and role alignment, replicate/column checks, selected sheets, control/exclusion transformations, raw/normalized tables and conditional heatmap exports. Current exclusion and per-well identity limitations are stated explicitly, not repaired or hidden by this review.",
         "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
+      },
+      {
+        "path": "docs/source/examples/experimental_config_example.xlsx",
+        "role": "Committed downloadable example contains the selected drug_curve_map and plate_groups sheets, a MetaXpress scope, three biological-replicate labels and the plate mapping header; inspected as OOXML without running analysis.",
+        "sha256": "3333fc392d79c86f80d1f973fa31463b97ad5a1649f1255af2ad460c0e0a4bcb"
+      },
+      {
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "Actual Tools > Analysis Consolidation menu invokes _on_run_experimental_analysis; the callback selects a directory, uses the engine's defaults, checks input presence and reports configured output filenames. It does not edit the workbook or select pipeline axes.",
+        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "Shared main-window constructor calls menu setup; the Tools menu invokes the domain-specific extras hook overridden by OpenHCS.",
+        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21"
+      },
+      {
+        "path": "openhcs/pyqt_gui/app.py",
+        "role": "Actual OpenHCSPyQtApp binds OpenHCSMainWindow while retaining shared application construction.",
+        "sha256": "5a64b74653cb8e433ea6412ff18af88ab63fdd68785d0cf8209b9e761501ddbe"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/app.py",
+        "role": "Shared app creates self.main_window_class and therefore reaches the selected OpenHCS menu/callback route.",
+        "sha256": "7ef9566a2860d091d61c3aab0efc124142231ad2e564c7c71311cf80d28093c8"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Clarified that users edit the workbook before invoking the desktop directory selector; the current callback is not a layout editor.",
+      "Limited the replicate-local fold-change promise to parsed controls plus the default averaged-technical-replicate mode; absent controls leave raw values. Directed multi-plate exclusion users to the exact current syntax limitations.",
+      "Compared actual menu labels, directory input checks, default filenames and conditional outputs with the standalone config/engine; no pipeline-axis configuration is passed to this workflow."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified menu path (Tools > Analysis Consolidation > Run Experimental Analysis), default filenames, sheet names, output workbooks, and ExperimentalAnalysisConfig.normalization_method options against current owners; updated moved authority paths."
+      "2026-12-19: reread the complete current page. Verified complete-byte equality of config, unified engine, public exports and OpenHCS UI with the retained af420 source read; retained strategy/parser/normalization/export scopes transfer only through those exact bindings. Rechecked the current parser, exclusion helpers, per-well/control identity mapping, normalization, directory workflow and actual GUI menu/callback.",
+      "Read the committed example workbook's actual OOXML sheet names and global/header rows; both selected sheets exist and its declared scope is EDDU_metaxpress. No analysis, normalization, input-data load, output export or scientific execution was run. The documented Python example is checked only by the existing source validator.",
+      "Known engine limitations remain explicit: condition/control exclusions ignore plate-group identity, per-well normalization can lose original biological-replicate/control pairing, and the parser does not explicitly reject nonpositive N. This audit certifies corrected source/editorial claims, not scientific correctness or a runtime repair.",
+      "Existing authority_digest_of and scoped documentation/audit validators are used unmodified. All other records remain unchanged; whole-file source pins retain implementation invalidation."
     ]
   },
   {

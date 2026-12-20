@@ -38,8 +38,9 @@ Global parameters
 ~~~~~~~~~~~~~~~~~
 
 ``N``
-  Positive number of biological replicates. Replicates are named ``N1`` through
-  ``N<N>``.
+  Use a positive biological-replicate count. Replicates are named ``N1`` through
+  ``N<N>``. Check positivity before analysis; the parser converts this value to
+  an integer but does not reject a zero or negative count explicitly.
 
 ``Scope`` or ``Microscope``
   Result format. Accepted values are ``EDDU_CX5`` and
@@ -47,14 +48,22 @@ Global parameters
 
 ``Per Well Datapoints``
   Optional output policy. ``True``, ``1``, ``Yes``, ``On``, or ``Enabled``
-  preserves individual wells. Matching is case-insensitive. Any other value,
-  including an omitted row, uses averaged technical replicates.
+  keeps individual-well rows instead of averaging technical replicates.
+  Matching is case-insensitive. Any other value, including an omitted row,
+  uses averaged technical replicates.
 
 .. code-block:: text
 
    N                    3
    Scope                EDDU_metaxpress
    Per Well Datapoints  False
+
+Per-well mode assigns sequential ``N1``, ``N2``, and later labels to individual
+wells instead of preserving their biological-replicate keys. When controls are
+present, normalization still looks up control groups by those new labels. A
+well may therefore use another biological replicate's controls, and a label
+without a matching control group produces missing normalized values. Do not
+assume that per-well normalized output preserves the original control pairing.
 
 Control block
 ~~~~~~~~~~~~~
@@ -77,12 +86,22 @@ Controls must appear before the first ``Condition`` row.
    Plate Group  1    1    1    1
    Group N      1    1    2    2
 
+If no control block produces a control-position mapping, the engine leaves
+values unnormalized, even when the configured output filename contains
+``normalized``. With a mapping, a missing control reference for a
+replicate/feature produces missing normalized values.
+
 Exclusion block
 ~~~~~~~~~~~~~~~
 
-An exclusion block requires all three aligned rows. Excluded wells are removed
-from their replicate and plate group, including from the corresponding control
-set.
+An exclusion block requires all three aligned rows. For condition and control
+values, the current engine matches excluded well identifiers case-insensitively
+across the entire biological replicate; it does not restrict that removal to
+the specified plate group. Excluding ``A01`` in group ``1`` therefore also
+removes ``A01`` in group ``2`` of the same replicate. The heatmap projection
+instead uses the declared well spelling and removes it only from the physical
+plate selected by the given plate group. Check this difference before using
+exclusions in a multi-plate replicate.
 
 ``Exclude Wells``
   Well identifiers to exclude.
@@ -143,7 +162,7 @@ in biological replicate ``N1``. ``A05`` is the dose-``0`` well for ``N2``.
 ``plate_groups`` sheet
 ----------------------
 
-The first populated row is skipped as a header. Following data columns are
+The first loaded row is skipped as a header. Following data columns are
 addressed by their one-based worksheet positions (group ``1``, group ``2``, and
 so on). The first column of each later row contains a biological-replicate name;
 each remaining cell is the physical plate identifier for that replicate and
