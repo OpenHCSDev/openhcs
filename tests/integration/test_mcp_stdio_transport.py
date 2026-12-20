@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from mcp import StdioServerParameters
+
+from arraypipe.mcp.stdio_client_session import StdioClientSession
 
 
 def test_mcp_stdio_bootstrap_failure_keeps_transport_open(tmp_path):
@@ -40,8 +41,8 @@ def test_mcp_stdio_bootstrap_failure_keeps_transport_open(tmp_path):
             command=sys.executable, args=("-m", "openhcs.mcp"),
             env={**child_environment, "PYTHONPATH": os.pathsep.join(pythonpath_parts)},
         )
-        async with stdio_client(parameters) as (read_stream, write_stream):
-            async with ClientSession(read_stream, write_stream) as session:
+        async with StdioClientSession.transport(parameters) as (read_stream, write_stream):
+            async with StdioClientSession(read_stream, write_stream) as session:
                 await asyncio.wait_for(session.initialize(), timeout=5)
                 health = await asyncio.wait_for(session.call_tool("openhcs_health_check", {}), timeout=5)
                 failure = await asyncio.wait_for(session.call_tool("openhcs_bootstrap_failure", {}), timeout=5)
@@ -106,11 +107,11 @@ with McpStdioTransport.reserve_process_stdio() as transport:
             env=child_environment,
         )
         with stderr_path.open("w", encoding="utf-8") as stderr:
-            async with stdio_client(parameters, errlog=stderr) as (
+            async with StdioClientSession.transport(parameters, errlog=stderr) as (
                 read_stream,
                 write_stream,
             ):
-                async with ClientSession(read_stream, write_stream) as session:
+                async with StdioClientSession(read_stream, write_stream) as session:
                     await asyncio.wait_for(session.initialize(), timeout=5)
                     noisy = await asyncio.wait_for(
                         session.call_tool("emit_noise", {}),
@@ -183,8 +184,8 @@ with McpStdioTransport.reserve_process_stdio() as transport:
             },
         )
         with (tmp_path / "native.stderr.log").open("w", encoding="utf-8") as stderr:
-            async with stdio_client(parameters, errlog=stderr) as (reader, writer):
-                async with ClientSession(reader, writer) as session:
+            async with StdioClientSession.transport(parameters, errlog=stderr) as (reader, writer):
+                async with StdioClientSession(reader, writer) as session:
                     await asyncio.wait_for(session.initialize(), timeout=10)
                     # No ping or second request may release a blocked native import.
                     return await asyncio.wait_for(

@@ -17,6 +17,9 @@ from dataclasses import dataclass
 from importlib.metadata import distribution
 from pathlib import Path
 
+from mcp import StdioServerParameters
+
+from arraypipe.mcp.stdio_client_session import StdioClientSession
 from arraypipe.agent.dto.mcp import McpServerHealthResult
 from arraypipe.agent.dto.session import DatasetListState
 from arraypipe.authoring.session.operations.datasets import (
@@ -112,16 +115,13 @@ _PROTOCOL_CALL_TIMEOUT_SECONDS = 120
 
 
 async def _run_protocol_smoke() -> dict:
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
-
     parameters = StdioServerParameters(
         command=sys.executable,
         args=("-m", "openhcs.mcp"),
         env=_installed_mcp_environment(),
     )
-    async with stdio_client(parameters) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
+    async with StdioClientSession.transport(parameters) as (read_stream, write_stream):
+        async with StdioClientSession(read_stream, write_stream) as session:
             await asyncio.wait_for(
                 session.initialize(),
                 timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
@@ -552,9 +552,6 @@ async def _run_benchmark_protocol_smoke(
 ) -> dict:
     """Prove the installed expert extension through a fresh MCP client."""
 
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
-
     from arraypipe.agent.path_policy import AgentPathPolicy
 
     manifest_path = output_dir / "empty_benchmark_manifest.json"
@@ -574,8 +571,8 @@ async def _run_benchmark_protocol_smoke(
             }
         ),
     )
-    async with stdio_client(parameters) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
+    async with StdioClientSession.transport(parameters) as (read_stream, write_stream):
+        async with StdioClientSession(read_stream, write_stream) as session:
             await asyncio.wait_for(session.initialize(), timeout=60)
             child_health = _tool_payload(
                 await asyncio.wait_for(
