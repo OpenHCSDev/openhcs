@@ -10,7 +10,7 @@
     "authority": [
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
-        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71",
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c",
         "role": "Detached Napari endpoint startup and application event-loop integration."
       },
       {
@@ -33,7 +33,8 @@
       "Six-line redirect retains the local streaming/external-foundations destinations; no standalone transport architecture remains here. Napari adapters remain in OpenHCS; kernel protocols are ArrayPipe/ZMQRuntime.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
-      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json."
+      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Complete affected page reread; native toolbar lifetime now uses four manager/dock-to-toolbar Qt connections instead of two retained widget cleanup callbacks. Navigation calls the existing bound layer-selection authority. Exact byte comparison preserves all other server/navigation code, constructor guards and isolation declarations; existing startup, typed intent, bounded projection and preflight roles remain accurate. No new toolbar/runtime or whole-module acceptance. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -1703,7 +1704,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1722,7 +1723,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete pointer reread against the selected metadata. PolyStore/ArrayBridge storage and memory ownership and the foundations route are unchanged by the ArrayPipe runtime-floor increment. No implementation or link-resolution verdict follows from the pointer; no prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete pointer content was read at1b7e and its exact unchanged bytes are retained and compared here. The sole SDK runtime-floor increment changes neither PolyStore/ArrayBridge ownership nor the foundations route. No implementation/link-resolution claim follows from the metadata pin; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete pointer content was read at1b7e and its exact unchanged bytes are retained and compared here. The sole SDK runtime-floor increment changes neither PolyStore/ArrayBridge ownership nor the foundations route. No implementation/link-resolution claim follows from the metadata pin; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -1756,7 +1758,7 @@
       },
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
-        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71",
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c",
         "role": "Applies bounded shape projection and preflighted layer isolation inside the owning Napari Qt process."
       },
       {
@@ -1866,7 +1868,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_navigation_controls.py",
-        "sha256": "5d0480bdc9faca220a3d087f18c1d63ea22e91a4d685806bf39d53a6293d087a",
+        "sha256": "bfa8b2a2bfeb5963b55357fee358390cda6aeff94881096e2733c4c036d1d8c8",
         "role": "Declares typed layer isolation/navigation intent."
       },
       {
@@ -1889,7 +1891,8 @@
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Corrected an additional ownership miss: ArrayPipe owns viewer family/compilation/lifecycle/platform policy, OpenHCS domain leaves/native adapters. Read bundle_visualizer_lifecycle69-213 incremental acquisition/rollback and281-352 settle all then capture owned state/stop; ViewerLifecycle73-168 distinguishes external cleanup versus owned process stop; ManagedViewerLifecycleMixin600-674 implements progress-renewed deadline/native-active extension. ViewerProcessPlatform54-111 owns Linux Qt defaults. Add viewer_lifecycle.py and viewer_launch_environment.py authority pins; viewer_protocol.py now owns wire projections/launch reuse records, not the relocated lifecycle. Compiled output path directly read in function_outputs1-74, StreamOutputBatch1-175/stream_outputs, StepOutputManifest.image_records and CompiledStepPlan producer helpers; no directory scan occurs. Producer identity31-156 + receiver group_items_into_windows116-194 validate declared route facts; narrowed overly broad duplicate-coordinate claim to distinct-producer collisions at same coordinate/type. Native intake1336-1425 validates NapariImagePayload188-257 before copy/ACK; route state417-438/515-616 retains errors/cycles, with explicit route clearing added to prose. Summary projection options21-108 and native projection475-525/734-767 use one response budget before wire conversion; layer isolation277-353 preflights all navigation before mutation. EndpointProcess216-326 and group412-495 retain exact process identities, terminal reapers and group teardown. Source comparison for these described mechanisms is complete; add defining payload/navigation/route/projection/identity/batch owners instead of old facade-only pins.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json."
+      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Complete affected page reread; native toolbar lifetime now uses four manager/dock-to-toolbar Qt connections instead of two retained widget cleanup callbacks. Navigation calls the existing bound layer-selection authority. Exact byte comparison preserves all other server/navigation code, constructor guards and isolation declarations; existing startup, typed intent, bounded projection and preflight roles remain accurate. No new toolbar/runtime or whole-module acceptance. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -1965,7 +1968,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -2018,7 +2021,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete overview reread. Declaration/resolution/compiler/execution boundaries and generic-kernel/application specialization remain accurate. The session-class binding moved within the existing context family without changing the page's package ownership or pipeline semantics. No old floor or guidance-profile session claim appears; no prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete overview content was read at1b7e and remains byte-identical. Compared every section against the new graph/numbering/terminal delta and metadata: the public declaration shape, one-time resolution, typed plans, compiled bundle, runtime store and package owners remain unchanged. Internal indexes are not a second pipeline model. No performance/biological acceptance or prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete overview content was read at1b7e and remains byte-identical. Compared every section against the new graph/numbering/terminal delta and metadata: the public declaration shape, one-time resolution, typed plans, compiled bundle, runtime store and package owners remain unchanged. Internal indexes are not a second pipeline model. No performance/biological acceptance or prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -2032,7 +2036,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2056,7 +2060,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete transition page reread. The metadata still declares PySide6 desktop and no Textual extra/entry point. Raising the kernel runtime floor does not restore the removed TUI. No prose change or restored historical implementation qualification.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete short transition content previously read remains byte-identical. Selected metadata still declares PySide6 desktop with no Textual extra or entry point. SDK0.50.12 does not restore the removed TUI; no prose change or historical implementation requalification. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete short transition content previously read remains byte-identical. Selected metadata still declares PySide6 desktop with no Textual extra or entry point. SDK0.50.12 does not restore the removed TUI; no prose change or historical implementation requalification. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -3089,7 +3094,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3192,7 +3197,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete guide reread. Nominal owners, compiler/runtime split, memory-role and source-versus-JSON extension boundaries remain unchanged. Session selection is not assigned to the guidance profile by this page. Selected metadata changes only the kernel runtime floor; no prose change or broadened alias/transport acceptance.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Compared the ownership table and compiler/runtime, memory-role and transport splits against the actual runtime delta. New indexes and per-step numbering live within their existing owners; declarations and extension surfaces described here remain intact. Selected metadata changes only the SDK floor. No prose change or broad algorithm/runtime qualification. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Compared the ownership table and compiler/runtime, memory-role and transport splits against the actual runtime delta. New indexes and per-step numbering live within their existing owners; declarations and extension surfaces described here remain intact. Selected metadata changes only the SDK floor. No prose change or broad algorithm/runtime qualification. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -3211,7 +3217,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3244,7 +3250,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete guide reread. Explicit first-party dependency order, isolated environments, recorded-submodule checks and provenance examples remain consistent with SDK0.50.11 and unchanged Pyi0.4.8. No obsolete literal floor, profile binding or constructor is copied into commands. No environment/test/worktree operation executed from this guide; no prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Explicit dependency installation order, independent environments and exact recorded-submodule provenance remain valid with SDK0.50.12/Pyi0.4.8. No literal old floor or removed numbering API occurs. No install/test/worktree command executed; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Explicit dependency installation order, independent environments and exact recorded-submodule provenance remain valid with SDK0.50.12/Pyi0.4.8. No literal old floor or removed numbering API occurs. No install/test/worktree command executed; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -3258,7 +3265,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3286,7 +3293,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete index reread. Package framing, setup pointers and extension/verification routes remain accurate; no floor or profile-owned constructor promise is embedded. Scope remains navigation/ownership, not linked implementation or Sphinx resolution. No prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete previously read index remains byte-identical. Navigation/package framing and setup pointers remain correct after the sole runtime-floor change. Source roles remain route/ownership only, not linked implementations or Sphinx resolution. No prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete previously read index remains byte-identical. Navigation/package framing and setup pointers remain correct after the sole runtime-floor change. Source roles remain route/ownership only, not linked implementations or Sphinx resolution. No prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -3948,7 +3956,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3987,7 +3995,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete orphaned historical pointer reread. Signature, form and Qt ownership and removed Textual status are unaffected by the SDK floor/session-owner change. No historical implementation or installed result requalified; no prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete previously read historical pointer remains byte-identical. Signature/form/Qt owners and removed Textual status are unchanged. The SDK floor does not requalify archived implementation or running behavior; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete previously read historical pointer remains byte-identical. Signature/form/Qt owners and removed Textual status are unchanged. The SDK floor does not requalify archived implementation or running behavior; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
@@ -4149,7 +4158,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4172,7 +4181,8 @@
       "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed.",
       "Selected 1b7e646e/16edc528 source join: Complete setup guide reread against complete metadata. Supported Python/parity range, editable dependency order, extras, package discovery, scripts and published-versus-source boundaries are unchanged. Selected SDK source satisfies the new runtime floor; build-only floor remains0.50.9. No install/test/build command executed; no prose change.",
       "Read complete selected metadata and actual outer diff. Only arraypipe[mcp,qt] runtime floor0.50.10 to0.50.11 changes; build-only ArrayPipe0.50.9, Pyi0.4.8, Python range, extras, scripts, discovery and other metadata remain unchanged. Parsed comparison checks that exact sole floor substitution. No installation result inferred.",
-      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Supported Python/parity range, editable ordering, extras, scripts, package discovery and published-versus-source guidance agree with the new sole runtime-floor change. Build-only floor remains0.50.9, selected SDK source is0.50.12. No install/test/build command executed; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer."
+      "Selected d82ec23b/1d61cdaa source join: Complete previously read guide remains byte-identical. Supported Python/parity range, editable ordering, extras, scripts, package discovery and published-versus-source guidance agree with the new sole runtime-floor change. Build-only floor remains0.50.9, selected SDK source is0.50.12. No install/test/build command executed; no prose change. Owner/read comparison: recovery-108442/review-notes.json; surrounding-source check: source-preservation-proof.json. Only the retained authority roles transfer.",
+      "Selected 5c6dc7/c0e41b/e988 source join: Previously complete reviewed page bytes are unchanged. Parsed pyproject change is solely runtime SDK floor0.50.12 to0.50.13; Python range, other dependencies, entries, defaults and independent build floor remain unchanged. Existing declared metadata role transfers. Comparison: recovery-108718/review-notes.json and source-preservation-proof.json. No consumer/GUI/scientific replay or installed-proof transfer; no prose/role/disposition change."
     ]
   },
   {
