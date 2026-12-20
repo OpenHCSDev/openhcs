@@ -1448,8 +1448,8 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
-        "role": "Enum/annotation-choice labels derive from the annotation. Transparent wrappers are followed; mixed unions have no single enum. String enum values and non-string member names are deliberately distinguished. Complete changed-file delta read: native-type tuple/typing import replaced by typing_extensions.TypeAliasType. Enum helper bodies remain identical; no native/backported alias runtime acceptance is inferred.",
-        "sha256": "b2ccbcb45769fad8f70f74b119d8ae15a353b14a90fbc39a2928ad8253c1a3d7"
+        "role": "Enum/annotation-choice labels derive from the annotation. Transparent wrappers are followed; mixed unions have no single enum. String enum values and non-string member names are deliberately distinguished. The version-gated TypeAliasType wrapper union recognizes native and backported aliases; four enum helper bodies are unchanged. Source comparison only, not native/backported alias runtime acceptance.",
+        "sha256": "32b692707164c1c3cc7ae6a68c257aadaa2e36b0e1cec571aa0393e997344bb6"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
@@ -1628,7 +1628,8 @@
     "validation": [
       "Complete current page source comparison against 59 files and 178 selected spans; All seven literal local documentation targets exist as source files; Sphinx resolution was not run. Private receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-joined-comparison-2a9220e92.json SHA256 53f8aba5ed5ed76e3107c11537d9d5e65fb3258fd7d7dc376073dbd575c4d683.",
       "Previously read trust/mutation/admission/latest0503-fidelity bodies transfer by exact comparison. Changed provider summary/read context and annotation-type import/alias discriminator were read from complete Git deltas bound to matching historical file bytes. Added actual dataset-document/payload rendering and ObjectState atomic/history owners.",
-      "Source-only qualification: no source execution, imported runtime, physical Qt/TUI interaction, native/backported alias interoperability, scientific/biological run, installed build or release acceptance. Revision/confirmation/snapshot guards protect the declared state handoff, not arbitrary Python effects."
+      "Source-only qualification: no source execution, imported runtime, physical Qt/TUI interaction, native/backported alias interoperability, scientific/biological run, installed build or release acceptance. Revision/confirmation/snapshot guards protect the declared state handoff, not arbitrary Python effects.",
+      "2026-12-20 cba/eab/e988 source join: all other retained Code/UI file bytes match the read59-file packet. Read complete annotation_types357b-to-e988 delta and current context: version-gated native/backported TypeAliasType union feeds unwrap_type_alias; four enum helper bodies unchanged. Source capability only, not native-alias runtime/UI execution. Exact private comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-cba-alias-comparison.json"
     ]
   },
   {
