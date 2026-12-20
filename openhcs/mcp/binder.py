@@ -28,6 +28,7 @@ from openhcs.agent.dto.plate_synthetic_dto import (
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.application.zmq_config import OpenHCSZMQConfig
+from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
@@ -233,6 +234,8 @@ class SyntheticPlateGenerationService:
             return self._profile.default_request.format
 class OpenHCSAgentContext(AgentContext):
     """OpenHCS's microscopy agent services on top of ArrayPipe's AgentContext."""
+
+    session_type = OpenHCSSession
 
     @classmethod
     def coerce_optional(cls, value: object) -> OpenHCSAgentContext | None:
