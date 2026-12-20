@@ -2215,7 +2215,7 @@
   },
   {
     "path": "docs/source/architecture/concurrency_model.rst",
-    "source_sha256": "c6cefe2223a2af0b8974dd7cfbd5657a70374dcdb20e20184344d5ee11533c1f",
+    "source_sha256": "18a303cfb8587a6dab43fea8ba6eb152e6a3202cba103c9b580805da3b2d5daf",
     "audience": [
       "OpenHCS runtime and multiprocessing maintainers"
     ],
@@ -2224,43 +2224,133 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Defines the worker-safe CompiledExecutionBundle and its context-derived axis projection.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: WorkerStartDecisionFields, CompiledWorkerStartPlan, CompiledRuntimeEnvironmentPlan, CompiledExecutionBundle, WorkerStartExecutionFacts, WorkerStartPlatform, WorkerStartDecision, resolve_worker_start_context, _decision. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
-        "role": "Owns the phase-typed ProcessingContext hierarchy (CompilingContext, immutable CompiledContext, ExecutingContext) and compiled multiprocessing-axis identity.",
-        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
+        "path": "external/ObjectState/src/objectstate/lazy_factory.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: resolve_lazy_configurations_for_serialization. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: FunctionStepTransportAuthority. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "85ad57adc44d549a9d46a03adc1959af5a897f6e648871ddbc4e102f30e68eab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PooledWorkerExecutorResources, ProcessWorkerExecutorResources, ThreadedWorkerExecutorResources, InlineWorkerExecutorResources, ForkInheritedWorkerExecutorResources, PreparedForkWorkerExecutorResources, inline_worker_lane_runner_run. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "590ac37b54507f4118c2f8859fc68f689a7b0075d27b3d8f59c167240d66889d"
       },
       {
         "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
-        "role": "Owns the plate-level bundle execution lifecycle, dataset-scoped steps, post-execute hooks, viewer settlement, final state projection, and terminal SuccessProgressPhase emission.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: worker_executor_factory_create, execute_bundle_request, validate_bundle_execution, _requires_worker_pool, ValidatedBundleExecution, _worker_executor_factory_process_pool_executor. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
-        "role": "Groups runtime contexts into worker lanes from their declared axis identity and owns ForkInheritedWorkerExecutionState and WorkerLaneExecutionContext.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ForkInheritedWorkerExecutionState, WorkerLaneExecutionContext, WorkerAssignmentPlan, ExecutionPolicyFields, WorkerLaneExecutionPlan. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "0607386fbb4a11341f42d9f0ab18c99aee70154d916bb01e8de21b6b16645cb7"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/compiled_invocation.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: CompiledInvocation, CompiledBundleInvocation. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "ff7d8d6f653e41d5b71ad73394fd443fa3ba1b448f8109938bdd87e67755cbfa"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_runners.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: WorkerExecutorResources, ContextsSnapshotMixin, UsesForkInheritedContextsWorkerExecutorResources, compiled_context_lane_planner_plan, _compiled_context_lane_planner_contexts_by_axis, _compiled_context_lane_planner_resolved_assignments, _compiled_context_lane_planner_default_assignments, _compiled_context_lane_planner_validate_assignments, _compiled_context_lane_planner_axis_to_worker, _compiled_context_lane_planner_lane_axis_contexts. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "16707319666a94d53bd770fceb66ccd72155ef13818b8ae2fcf577557684c31f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/fork_worker_lane_runners.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: _serve_worker, ForkInheritedWorkerLaneRunner, PreparedForkWorkerLaneRunner. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "cc17398cfbcdd47fbd932e28a98cf69fb407c026306bee295117123291c50ddc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_execution.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecuteInheritedLane, ExecuteShippedLane, execute_worker_lane. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "11d45a656c86c142e037b1239a1ed66141772af7dab4d68eaf012655f6472222"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_axis_execution.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: _execute_axis_with_sequential_combinations, _release_runtime_resources, _completed_axis_step_count, _execute_single_axis_static. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "9329ab11bc50742d2ea3b0c83110702b6c8aaca35bfccf3ec6aa14b562b521b7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: CompiledContext, ExecutingContext, CompilingContext. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeValueStore. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: MultiprocessingStartMethod, ProcessingConfig, SequentialProcessingConfig. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
-        "role": "Owns the exact execution cancellation scope, pre-entry request handoff, and cooperative safe-boundary signal.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionCancelledError, ExecutionCancellationSignal, ExecutionCancellationAuthority. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "f825b602fb020a23d602e1f93ed9cecea881eca16e07882fd7a91ab519445244"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Declares registered ProgressPhase and ProgressStatus classes including AxisCompletedProgressPhase and SuccessProgressPhase.",
-        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_server.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ZMQWorkerCleanup, ZMQWorkerExecutionRequest, ZMQExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "9164dd9c8f77bf73d70747042fe3fa9d54be0207d0fc36d9eaaf46eb468e9b60"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: Microscopy, <Microscopy.Well partition-role declaration>. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/stream_component_domains.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: StreamExecutionAxisDomainProvider. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "806d1584c232d421c034b271b508d4ca5242b41f7f6ae1dda87019b7e6553e22"
       }
     ],
     "findings": [
-      "Replaced stale module name compiled_plate_execution with bundle_execution (openhcs/core/orchestrator/bundle_execution.py).",
-      "Replaced stale progress enum names AXIS_COMPLETED and SUCCESS with AxisCompletedProgressPhase (axis_completed) and SuccessProgressPhase (success) from openhcs/core/progress/types.py.",
-      "Clarified PartitionAxis ownership on AxisFamily and the CompiledContext / ExecutingContext phase split, and updated moved authority paths for compiled_execution.py and worker_start_policy.py."
+      "Bundle construction normalizes context snapshots, not steps; step normalization belongs to pooled submission/serialized slice preparation.",
+      "Use normalized transport snapshots rather than universal pickle-safety guarantees; unsupported leaves are not validated by normalization.",
+      "Describe enforced normal factory GPU/mac policy separately from resolver-only unsafe override and Windows/Linux behavior."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified CompiledExecutionBundle, ProcessingContext/CompiledContext/ExecutingContext, bundle_execution, worker_lanes, worker_execution, cancellation, worker_start_policy, progress types, and unit tests; fixed stale module/phase names and moved authority paths."
+      "2026-12-20 complete page/source comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-pair-complete-comparison-4688dc9ac.json. Actual current snapshot/transport/start/parent boundary and byte-matched worker/cancellation/lifecycle source; no process/GUI/scientific/installed/release result."
     ]
   },
   {
@@ -4815,7 +4905,7 @@
   },
   {
     "path": "docs/source/architecture/multiprocessing_coordination_system.rst",
-    "source_sha256": "5af93d44d9fcd972772083fb045f8178f63fbc1c4972328b55d22fd593862371",
+    "source_sha256": "0f14beb58a32a5f20a0ed572da51825c773d045aa429e1d4e4fcce36cc1d8515",
     "audience": [
       "OpenHCS compiler and multiprocessing maintainers"
     ],
@@ -4823,33 +4913,134 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles source execution-axis and framework-device facts into frozen CompiledContext instances and typed plans.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
-        "role": "Defines ProcessingContext, CompilingContext, immutable CompiledContext, and per-execution ExecutingContext.",
-        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Assembles and validates the one worker-safe CompiledExecutionBundle without a process-global GPU registry.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: WorkerStartDecisionFields, CompiledWorkerStartPlan, CompiledRuntimeEnvironmentPlan, CompiledExecutionBundle, WorkerStartExecutionFacts, WorkerStartPlatform, WorkerStartDecision, resolve_worker_start_context, _decision. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       },
       {
+        "path": "external/ObjectState/src/objectstate/lazy_factory.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: resolve_lazy_configurations_for_serialization. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: FunctionStepTransportAuthority. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "85ad57adc44d549a9d46a03adc1959af5a897f6e648871ddbc4e102f30e68eab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PooledWorkerExecutorResources, ProcessWorkerExecutorResources, ThreadedWorkerExecutorResources, InlineWorkerExecutorResources, ForkInheritedWorkerExecutorResources, PreparedForkWorkerExecutorResources, inline_worker_lane_runner_run. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "590ac37b54507f4118c2f8859fc68f689a7b0075d27b3d8f59c167240d66889d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: worker_executor_factory_create, execute_bundle_request, validate_bundle_execution, _requires_worker_pool, ValidatedBundleExecution, _worker_executor_factory_process_pool_executor. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: pipeline_compilation_coordinator_compile_pipelines, PipelineOrchestrator. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ForkInheritedWorkerExecutionState, WorkerLaneExecutionContext, WorkerAssignmentPlan, ExecutionPolicyFields, WorkerLaneExecutionPlan. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "0607386fbb4a11341f42d9f0ab18c99aee70154d916bb01e8de21b6b16645cb7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/compiled_invocation.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: CompiledInvocation, CompiledBundleInvocation. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "ff7d8d6f653e41d5b71ad73394fd443fa3ba1b448f8109938bdd87e67755cbfa"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_runners.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: WorkerExecutorResources, ContextsSnapshotMixin, UsesForkInheritedContextsWorkerExecutorResources, compiled_context_lane_planner_plan, _compiled_context_lane_planner_contexts_by_axis, _compiled_context_lane_planner_resolved_assignments, _compiled_context_lane_planner_default_assignments, _compiled_context_lane_planner_validate_assignments, _compiled_context_lane_planner_axis_to_worker, _compiled_context_lane_planner_lane_axis_contexts. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "16707319666a94d53bd770fceb66ccd72155ef13818b8ae2fcf577557684c31f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/fork_worker_lane_runners.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: _serve_worker, ForkInheritedWorkerLaneRunner, PreparedForkWorkerLaneRunner. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "cc17398cfbcdd47fbd932e28a98cf69fb407c026306bee295117123291c50ddc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_execution.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecuteInheritedLane, ExecuteShippedLane, execute_worker_lane. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "11d45a656c86c142e037b1239a1ed66141772af7dab4d68eaf012655f6472222"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_axis_execution.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: _execute_axis_with_sequential_combinations, _release_runtime_resources, _completed_axis_step_count, _execute_single_axis_static. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "9329ab11bc50742d2ea3b0c83110702b6c8aaca35bfccf3ec6aa14b562b521b7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/execution_result.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeContextObservation, RuntimeExecutionObservation, RuntimeObservationMode, MergeAllRuntimeRecords, MergeDatasetInputRecords, OmitRuntimeRecords. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "200a5e58f2645879d858ef352f685966241a2cb386f87d9f4ef8b512c514ab44"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: CompiledContext, ExecutingContext, CompilingContext. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: RuntimeValueStore. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "78a90b025fbd57afa8bd0ae7e61e738f94c87a339e7daece06e5f382a7ffd8c2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: MultiprocessingStartMethod, ProcessingConfig, SequentialProcessingConfig. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
-        "role": "Defines the parent-owned cooperative cancellation scope observed directly by inline and threaded lanes.",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionCancelledError, ExecutionCancellationSignal, ExecutionCancellationAuthority. Source boundary, not universal serialization or runtime acceptance.",
         "sha256": "f825b602fb020a23d602e1f93ed9cecea881eca16e07882fd7a91ab519445244"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_server.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ZMQWorkerCleanup, ZMQWorkerExecutionRequest, ZMQExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "9164dd9c8f77bf73d70747042fe3fa9d54be0207d0fc36d9eaaf46eb468e9b60"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionServer. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: ExecutionStatus. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: PartitionAxis, StackAxis, DefaultVariable, AxisFamily. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: Microscopy, <Microscopy.Well partition-role declaration>. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/stream_component_domains.py",
+        "role": "Selected concurrency/transport/lane/cancellation/parent completion owners: StreamExecutionAxisDomainProvider. Source boundary, not universal serialization or runtime acceptance.",
+        "sha256": "806d1584c232d421c034b271b508d4ca5242b41f7f6ae1dda87019b7e6553e22"
       }
     ],
     "findings": [
-      "Page referred to a generic 'frozen ProcessingContext' and 'microscope/source model'; PipelineCompiler freezes each per-axis CompilingContext into an immutable CompiledContext (subclass of ProcessingContext) from the dataset-source model.",
-      "Authority files moved from openhcs/core/{compiled_execution,worker_start_policy}.py to openhcs/core/execution/{compiled_execution,worker_start_policy}.py."
+      "Bundle construction normalizes context snapshots, not steps; step normalization belongs to pooled submission/serialized slice preparation.",
+      "Use normalized transport snapshots rather than universal pickle-safety guarantees; unsupported leaves are not validated by normalization.",
+      "Describe enforced normal factory GPU/mac policy separately from resolver-only unsafe override and Windows/Linux behavior."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified PipelineCompiler, CompiledContext/ProcessingContext, CompiledExecutionBundle, worker_execution, ExecutionCancellationAuthority, and worker_start_policy; clarified CompiledContext and updated moved authority paths."
+      "2026-12-20 complete page/source comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/concurrency-pair-complete-comparison-4688dc9ac.json. Actual current snapshot/transport/start/parent boundary and byte-matched worker/cancellation/lifecycle source; no process/GUI/scientific/installed/release result."
     ]
   }
 ]
