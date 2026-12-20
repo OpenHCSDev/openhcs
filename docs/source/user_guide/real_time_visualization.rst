@@ -44,8 +44,9 @@ route-local axis indices in that same request. Napari validates the complete
 layer set and navigation before changing visibility or selection, so a rejected
 request does not leave a partial presentation. Use the ROI-summary command with
 an explicit ``max_rois`` bound for metadata examples. That bound applies across
-the complete response and the summary omits geometry; request raw viewer
-payloads only when coordinates are needed.
+the complete response. The summary projects type and metadata fields rather
+than explicit shape-coordinate fields; metadata remains producer-supplied.
+Request raw viewer payloads when geometry is needed.
 
 .. openhcs-gallery:: napari-roi-navigation
 
@@ -75,10 +76,12 @@ layers retain the complete domain. If one axis unexpectedly takes another
 axis's size, record the layer shapes and axis labels; that indicates a semantic
 axis-projection failure rather than a property of the input plate.
 
-The dimension-label overlay follows the selected OpenHCS layer. Hiding another
-layer should not change its labels, and selecting a non-OpenHCS layer should
-clear them. A mismatch between the selected layer and the overlay is a viewer
-route-state defect, not evidence that the source axes changed.
+Choose a visible OpenHCS route whose semantic axes match the viewer rank and
+current frame. A hidden or incompatible selected route need not own the label
+overlay, and a compatible route being updated can take priority during layer
+setup. Selecting a non-OpenHCS layer clears the OpenHCS overlay. See
+:doc:`../guides/viewer_management` for the refresh and setup priorities before
+treating different labels as a source-axis change.
 
 After the last batch is accepted, OpenHCS waits for the viewer to settle before
 capturing state or closing a non-persistent viewer. Napari reports incremental

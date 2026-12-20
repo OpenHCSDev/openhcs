@@ -3058,7 +3058,7 @@
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7",
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38",
         "role": "Owns nominal gallery scenario identity, publication targets, representative images, copy, accessibility text, dimensions, contextual and stable-window capture targets, and derivative contracts."
       },
       {
@@ -3313,7 +3313,7 @@
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7",
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38",
         "role": "Owns the nominal gallery scenario lattice, stable-window and contextual capture targets, publication targets, derivative inventory, source evidence, card rendering, and generated release record."
       },
       {

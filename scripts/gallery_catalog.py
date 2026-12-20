@@ -1490,11 +1490,11 @@ class ZmqStartupCompileGalleryScenarioCatalog(GalleryScenarioCatalog):
     declaration = MotionGalleryScenario(
         scenario_id="zmq-startup-compile",
         label="Local MCP",
-        heading="Watch the execution server start mid-request",
+        heading="Execution-server startup during pipeline compilation",
         description=(
-            "An MCP compile request, no mouse involved. The execution server "
-            "shows up right away, its startup steps stream into the server list "
-            "and status bar, and it finishes connected."
+            "The recording shows execution-server startup while a pipeline "
+            "compiles. Progress appears in the server list and status bar, "
+            "and the endpoint finishes connected."
         ),
         proof=(
             "An execution endpoint appears during the compile request and reports "

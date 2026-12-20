@@ -4470,7 +4470,7 @@
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled source-image browser capture, caption, accessibility text, dimensions, and source evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       },
       {
         "path": "openhcs/microscopes/bioformats_adapter.py",
@@ -7346,7 +7346,7 @@
   },
   {
     "path": "docs/source/index.rst",
-    "source_sha256": "708577608c7afb29ce9e3d579bcce3c099348cdad8cb05af63656db66b1c8c72",
+    "source_sha256": "3576c4c74a3d0890ef9016424b363dab3117e7afc6a08843d5024aaf05ece23d",
     "audience": [
       "imaging scientists",
       "pipeline authors",
@@ -7378,14 +7378,15 @@
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the landing-page workspace scenario, representative image, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: Verified all :doc: links, toctree targets, multi-plate-overview gallery scenario in scripts/gallery_catalog.py, and moved pipeline document authority (openhcs/core/io/pipeline_document.py); all claims match current owners.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete38-line delta and before/after cellprofiler_terminal_artifact_specs590\u2013637/590\u2013634 compared. Last-reference-position map excludes exactly the same output references having a later input/output use; inspection-only exclusion and output order stay unchanged. Removes repeated suffix scans without changing the root supported-CPP-import claim. Root gallery/provenance106817 and broader page comparison remain open; no execution/numerical equivalence claim."
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete38-line delta and before/after cellprofiler_terminal_artifact_specs590\u2013637/590\u2013634 compared. Last-reference-position map excludes exactly the same output references having a later input/output use; inspection-only exclusion and output order stay unchanged. Removes repeated suffix scans without changing the root supported-CPP-import claim. Root gallery/provenance106817 and broader page comparison remain open; no execution/numerical equivalence claim.",
+      "Reviewed the revised landing-page route descriptions, all doc/toctree targets and unchanged workspace-illustration declaration. The landing page routes readers by task/reference/explanation; it no longer makes the removed runtime/interoperability claims. Gallery media is illustrative, not execution or scientific proof."
     ]
   },
   {
@@ -7410,7 +7411,7 @@
       {
         "path": "docs/source/index.rst",
         "role": "Public how-to navigation names getting_started/getting_started while installation is retained in the hidden toctree, establishing the intended canonical route.",
-        "sha256": "708577608c7afb29ce9e3d579bcce3c099348cdad8cb05af63656db66b1c8c72"
+        "sha256": "3576c4c74a3d0890ef9016424b363dab3117e7afc6a08843d5024aaf05ece23d"
       },
       {
         "path": "docs/source/getting_started/getting_started.rst",
@@ -7995,7 +7996,7 @@
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Read scoped gallery publication/derivative classes, stable-identity scenario factory, superseded-base filtering, catalog MRO, documentation selection and asset-root helpers. Titled stable identities supply scenario IDs/headings/capture targets and .webp filenames; the page owns no parallel roster. The selected scopes, not all1958lines, are recorded in private evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/identities.py",
@@ -8688,7 +8689,7 @@
   },
   {
     "path": "docs/source/user_guide/custom_function_management.rst",
-    "source_sha256": "41e544ad6432aa2b7be1d6092d93d41bf6fde3b7cacac852e2889d43903c5125",
+    "source_sha256": "da7bdb695ac15ac2f8dc6b65ae756cfaf8aa0df066585d9c8276ee11ee05abc4",
     "audience": [
       "desktop callable authors"
     ],
@@ -8699,6 +8700,16 @@
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
         "role": "Owns persisted custom-function source and coordinates validated lifecycle transactions with the runtime projection owner.",
         "sha256": "e21a2e1e8e68ba52f9aafe33944b1ba2110ba3dbf6818d65556632e2c1fb095b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
+        "role": "Read lifetime declarations199–245, locked metadata/lifecycle387–428, persisted reload479–550 and publication632–759. Registry metadata snapshots serialize with publication; no atomicity claim for arbitrary unowned module readers.",
+        "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/weak_events.py",
+        "role": "Complete106-line weak subscription, exact cancellation and emission-snapshot implementation; cancellation affects later snapshots rather than retroactively changing in-flight delivery.",
+        "sha256": "446b5ea3e71eef459a2afd3663aac3e05a4242c6e9e21379f79fadf9563202c8"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/events.py",
@@ -8733,7 +8744,7 @@
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the documentation-enabled Custom Function Manager capture declaration, accessibility text, capture target, and generated visual projection.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/core/future_completion.py",
@@ -8762,12 +8773,13 @@
     "disposition": "revise",
     "validation": [
       "2026-12-03 editorial audit: verified all sixteen authority paths, menu actions, PySide6 signal adapter, CustomFunctionManager.register_from_code example, and gallery scenario ID; updated the Manage Functions action summary to match the dialog buttons.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches stored aae9a49 bytes. Complete33-line delta and before/after AgentContext session factory, execution_endpoint and function-catalog properties compared. Session class ownership moves from AgentProfile.active() to context.session_type; constructor inputs and local/hosted catalog endpoint projection are unchanged. This binding update does not complete custom-function UI/registry/lifecycle review or establish client execution."
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches stored aae9a49 bytes. Complete33-line delta and before/after AgentContext session factory, execution_endpoint and function-catalog properties compared. Session class ownership moves from AgentProfile.active() to context.session_type; constructor inputs and local/hosted catalog endpoint projection are unchanged. This binding update does not complete custom-function UI/registry/lifecycle review or establish client execution.",
+      "Compared the page with manager registration/load/update/delete, locked registry metadata/publication, persisted versus ephemeral handling, weak event/Qt adapter, asynchronous endpoint preparation and selector completion. Scoped atomicity to registry reads and documented source execution before publication. No registration or GUI consumer was launched."
     ]
   },
   {
     "path": "docs/source/user_guide/custom_functions.rst",
-    "source_sha256": "5834ec89ed5615bd4522dbc6488ad2be1e7ee69ee11d9318cac3c816503de4c1",
+    "source_sha256": "1464ccb751610746af2eb2455c9b106a0a75d4a4257914302f23564ff0e5001b",
     "audience": [
       "Python-capable pipeline authors"
     ],
@@ -8775,9 +8787,9 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "role": "Owns the memory decorator imported by the example and its callable-contract integration. ArrayBridge conversion internals are not re-declared here.",
+        "sha256": "c8a560dcfffd44e323050d4bb217a85645da1169a64cec44bd8c2de9c3ce879f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
@@ -8800,7 +8812,8 @@
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: probed the @numpy(contract=Pure2DContract) example and updated the processing-contract list from legacy enum names to the current ProcessingContract classes."
+      "2026-12-03 editorial audit: probed the @numpy(contract=Pure2DContract) example and updated the processing-contract list from legacy enum names to the current ProcessingContract classes.",
+      "Compared the page with current decorator/contracts, manager preparation and menu declarations. Registration requires one public decorated processing function; removed the unsupported prevalidated-template claim. No callable executed in this review."
     ]
   },
   {
@@ -8949,12 +8962,12 @@
       {
         "path": "docs/source/user_guide/custom_functions.rst",
         "role": "Actual linked navigation target: user_guide/custom_functions.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "5834ec89ed5615bd4522dbc6488ad2be1e7ee69ee11d9318cac3c816503de4c1"
+        "sha256": "1464ccb751610746af2eb2455c9b106a0a75d4a4257914302f23564ff0e5001b"
       },
       {
         "path": "docs/source/user_guide/custom_function_management.rst",
         "role": "Actual linked navigation target: user_guide/custom_function_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "41e544ad6432aa2b7be1d6092d93d41bf6fde3b7cacac852e2889d43903c5125"
+        "sha256": "da7bdb695ac15ac2f8dc6b65ae756cfaf8aa0df066585d9c8276ee11ee05abc4"
       },
       {
         "path": "docs/source/user_guide/code_ui_editing.rst",
@@ -8984,7 +8997,7 @@
       {
         "path": "docs/source/user_guide/real_time_visualization.rst",
         "role": "Actual linked navigation target: user_guide/real_time_visualization.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "ac0211b504c50ab7e515d810d6bc4dfed025a00ab5c084a4cfda85c4c2345543"
+        "sha256": "e31e1d0f15e0db8b24b1e4ab20083a4b560506c6a826e90bd2346da1f05908d9"
       },
       {
         "path": "docs/source/user_guide/log_viewer.rst",
@@ -8994,7 +9007,7 @@
       {
         "path": "docs/source/user_guide/mcp_clients.rst",
         "role": "Actual linked navigation target: user_guide/mcp_clients.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "4af10bde79bf0cf8d650c1ab7db86b1e4dc0fab702cc7524d96d7d9ef5a45cb7"
+        "sha256": "c0a5f49809b8a60562a32a726190092758deb9a053eb1b9dc8b437f25d83498e"
       },
       {
         "path": "docs/source/api/index.rst",
@@ -9188,7 +9201,7 @@
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Declares the execution-log-viewer gallery scenario, documentation publication target, caption, alt text and actual LogViewerWindow capture target; this review does not assert a new capture.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       }
     ],
     "findings": [],
@@ -9202,7 +9215,7 @@
   },
   {
     "path": "docs/source/user_guide/mcp_clients.rst",
-    "source_sha256": "4af10bde79bf0cf8d650c1ab7db86b1e4dc0fab702cc7524d96d7d9ef5a45cb7",
+    "source_sha256": "c0a5f49809b8a60562a32a726190092758deb9a053eb1b9dc8b437f25d83498e",
     "audience": [
       "desktop users connecting local agent clients",
       "MCP administrators"
@@ -9212,7 +9225,7 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
-        "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
+        "role": "Read stdio transport1–127, builder239–306 and parser/main351–405: default desktop surface, explicit surface selection and client-owned protocol session. Socket and bootstrap-error implementations are outside these read bounds.",
         "sha256": "a158025fc0a8d335854022d40bb7be9d048dea75f69abfb974a8288cff7c7339"
       },
       {
@@ -9222,13 +9235,13 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/lifecycle.py",
-        "role": "Owns MCP process lifecycle, endpoint readiness, and shutdown coordination.",
+        "role": "Owns serving-generation drift detection, installed-pointer snapshots, stable restart command and client reconnect ownership; it is not the execution/viewer endpoint lifecycle owner.",
         "sha256": "95db4333663f79fc334a3264814d648baf9bba531be89d7dc630eb19e869b55f"
       },
       {
-        "path": "openhcs/agent/capabilities.py",
-        "role": "Declares the agent capability catalogue and safety metadata exposed through MCP self-description.",
-        "sha256": "e2bfa8488d4b7a237dbb87d5d7dac436d7a967d75591f3a168f4ba0f9982db78"
+        "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
+        "role": "Read desktop/core/authoring profiles, selected-registry discovery/search and headless operation/status declarations; actual membership predicates, not bootstrap help prose, govern the served surface.",
+        "sha256": "fcd704a330b0d8a9a7c3591159d84deaf714459acc5eb63332657f6c7011de8f"
       },
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
@@ -9237,8 +9250,8 @@
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "role": "Owns the local-MCP endpoint-startup scenario, representative poster, caption, description, alt text, dimensions, and release evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "role": "Owns the endpoint-startup illustration and its caption. The caption is limited to recorded startup/compile states; media identity is not proof of MCP initiation or pointer-free interaction.",
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -9266,6 +9279,36 @@
         "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
+        "role": "Read invocation defaults, profile selection and registry search declarations; allow_stale_server defaults false and selected-registry queries expose bounded declaration metadata.",
+        "sha256": "4b8e4e801bcd951eeb8e984f6e93c5d5d8a85d9486a6fceec21354ba3dca48c4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_invocations.py",
+        "role": "Health explicitly permits stale-serving diagnosis; registry and session invocations use the binder-selected registry and context-owned session. Other invocation bodies are outside these read bounds.",
+        "sha256": "4f55ee73ccee6e60276796a8aaa22cb85682aa74c2fa5d9b6647b0145f3f7d56"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/server.py",
+        "role": "Read tool/resource registration and invocation wrappers: serving-generation checks precede execution unless explicitly allowed. Bounded health/import-authority deltas also compared; not whole-server execution acceptance.",
+        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/client_registration_models.py",
+        "role": "Complete725-line registration-model source compared: host-owned target configuration, stable launcher specification and per-target report semantics, not external-client UI interoperability.",
+        "sha256": "e266a28c4228f2ff8a059959a6d286c2c01f069e83f051262264d79563be0e97"
+      },
+      {
+        "path": "packaging/installers/macos/OpenHCSInstaller.swift",
+        "role": "Read checkbox declaration100–105 and default239: exact agent/skills option text and checked initial state. Remaining native installer UI is not certified by this scope.",
+        "sha256": "b79ae9d0be4932cd47ed8b139ba2fb2c6205d685775469bc525422bc6245850c"
+      },
+      {
+        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
+        "role": "Read registration650–879 and exact checkbox1321–1326: native registration results and checked agent/skills option. No fresh installation or external-client acceptance.",
+        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/agent/path_policy.py",
         "role": "Owns explicit MCP readable roots and rejection of paths outside them.",
         "sha256": "5cca00f5b0e846cbca0182883695feeb9a7926e7ced611230e9b83535e40945c"
@@ -9276,12 +9319,13 @@
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified MCP CLI commands, capability surface profiles, session/benchmark tools, path-policy env vars, client registration targets, packaging directories, and gallery ID; corrected PyQt windows reference to PySide6 windows."
+      "2026-12-03 editorial audit: verified MCP CLI commands, capability surface profiles, session/benchmark tools, path-policy env vars, client registration targets, packaging directories, and gallery ID; corrected PyQt windows reference to PySide6 windows.",
+      "Reviewed stdio/default profiles, selected-registry search, session operation dispatch/state, schema authoring paths, path policy, native registration and retained-run inspection at their actual owners. Corrected installer checkbox, default stale rejection, policy diagnostics, unsupported shared-client UI claims and MCPB artifact claims. Caption describes recorded startup states only. This source comparison does not establish external-client interoperability, signing/publication or scientific results."
     ]
   },
   {
     "path": "docs/source/user_guide/real_time_visualization.rst",
-    "source_sha256": "ac0211b504c50ab7e515d810d6bc4dfed025a00ab5c084a4cfda85c4c2345543",
+    "source_sha256": "e31e1d0f15e0db8b24b1e4ab20083a4b560506c6a826e90bd2346da1f05908d9",
     "audience": [
       "pipeline authors reviewing live scientific outputs"
     ],
@@ -9290,17 +9334,17 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares NapariStreamingConfig, FijiStreamingConfig, StreamingDefaults, PartitionFilterConfig, and field help metadata.",
+        "role": "Owns shared global/pipeline/step configuration and ordinary checkpoint declarations; concrete microscopy viewer configurations live in openhcs.runtime.viewer.viewer_streaming_configs.",
         "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
+        "role": "Owns shared viewer control/status wire identities and transport contracts, not the microscopy display-configuration declarations.",
         "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_controls.py",
-        "role": "Declares the bounded payload and atomic layer-isolation controls used by focused agent review.",
+        "role": "Owns payload projection options; actual layer-isolation request options and native application are pinned separately.",
         "sha256": "03f350a46cbdf629cc9aae54866d42f4ed91b561dd818250a43dbaf60017eb2e"
       },
       {
@@ -9315,25 +9359,56 @@
       },
       {
         "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
-        "role": "Implements Fiji stream reception, image-stack updates, ROI handling, and endpoint lifecycle.",
+        "role": "Read the complete launch adapter: binds Fiji process entrypoint and detached arguments through the shared managed lifecycle. Native image/ROI reception is not implemented by this adapter.",
         "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
       },
       {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "role": "Read microscopy viewer config declarations and inherited field choices; concrete per-viewer sections are distinct from shared streaming defaults.",
+        "sha256": "d8b9af09969d93e89c930a8217630069b27bb237c90c009abc058cf5ba03f73a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
+        "role": "Read StreamingDefaults502–555 and StreamingConfig561 onward: enablement, persistence, transport, filtering and hidden per-viewer config inheritance. Unrelated partition helpers are not approved by this scope.",
+        "sha256": "a873225c2e7f6d47a8dfc42c68c57dc0c96d863a217e7b5b253c44b7f99adaf8"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_axis_presentation.py",
+        "role": "Complete608-line shared semantic layout/slot/coordinate presentation read; reduced routes retain declared singleton slots rather than borrowing unrelated domain sizes.",
+        "sha256": "32824eb9379bce276352d66aee1fbdfc6fed2734f48a1b3d5feb58e26940a0a3"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_display_pipeline.py",
+        "role": "Read overlay70–337 and update/settlement800–1145: compatible visible-route label ownership, distinct setup priority and incremental declared native work. Not all module helpers reviewed.",
+        "sha256": "18cfba9567a01bc0f8ef32a89b402e766c5e8f7569372ee1b14723896990362c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_navigation_controls.py",
+        "role": "Read navigation1–175 and isolation203–260 request declarations; coherent route/axis request shape, not native rendering acceptance.",
+        "sha256": "bfa8b2a2bfeb5963b55357fee358390cda6aeff94881096e2733c4c036d1d8c8"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_intensity_control_actions.py",
+        "role": "Complete isolation action277–353 read: validate the requested route/axis plan before visibility/selection mutation. This does not promise rollback after arbitrary native errors.",
+        "sha256": "58e0813857004235ba5c72721173c5576e235fd0a8a9595858b81a84d9a032a2"
+      },
+      {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
-        "role": "Owns shared semantic axis slots and route-local singleton alignment for Napari layers.",
+        "role": "Supplies native stream addresses, component domains and item metadata. Shared semantic alignment and overlay selection belong to the separately pinned presentation pipeline.",
         "sha256": "0fa63371f796fa5e89d4771700dffac961238ff78d2e9d55fb5ab22d2cde31b3"
       },
       {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the Napari ROI-navigation and Fiji ROI-review scenarios, representative images, captions, descriptions, alt text, dimensions, and release evidence.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "sha256": "7d50f32601f1ae3a564b6565d9eff645df8cf26b6c82296701d5ee4300a22b38"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
       "2026-12-03 editorial audit: verified installation extras, streaming config fields (napari_streaming_config, fiji_streaming_config, partition_filter, persistent, step_materialization_config), max_rois, atomic layer isolation, settlement/overlay behavior, gallery IDs, and linked guides; updated moved authority paths.",
-      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance."
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance.",
+      "Compared the real-time guide with the closed streaming/materialization, axis, overlay, payload-budget, isolation and settlement source scopes. Corrected overlay compatibility/priorities and summary field projection; no rendering or scientific acceptance is inferred."
     ]
   }
 ]
