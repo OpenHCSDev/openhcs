@@ -2437,7 +2437,7 @@
   },
   {
     "path": "docs/source/user_guide/analysis_consolidation.rst",
-    "source_sha256": "ead4ea634d3918c1e7b6730e3eabf472c3f5f7fbe4af19e34c91dce9283addb4",
+    "source_sha256": "5434ad429322ae651b9a0abe00ea2089ce1fd8731cb1a7b6bac198a1818e1f2a",
     "audience": [
       "desktop operators with materialised analysis results"
     ],
@@ -2446,36 +2446,122 @@
     "authority": [
       {
         "path": "openhcs/pyqt_gui/main.py",
-        "role": "Composes the main desktop window, Tools > Analysis Consolidation menu actions, and registered UI services.",
+        "role": "Actual Tools > Analysis Consolidation actions and complete manual directory, row-stack merge, header-preserving concatenation and default-engine experimental callbacks; the latter checks the two default inputs and reports enabled output filenames.",
         "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
       },
       {
+        "path": "openhcs/pyqt_gui/app.py",
+        "role": "OpenHCSPyQtApp selects OpenHCSMainWindow; retained complete-byte source comparison from the experimental-layout review establishes this is the selected desktop route.",
+        "sha256": "5a64b74653cb8e433ea6412ff18af88ab63fdd68785d0cf8209b9e761501ddbe"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/app.py",
+        "role": "Shared application construction instantiates the selected main_window_class, reaching the OpenHCS menu hook; same reviewed bytes as the experimental-layout comparison.",
+        "sha256": "7ef9566a2860d091d61c3aab0efc124142231ad2e564c7c71311cf80d28093c8"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "Shared main-window construction calls menu setup and its domain-specific Tools extras hook, reaching the OpenHCS callbacks; retained source comparison, not a new GUI run.",
+        "sha256": "17f2b3cbe36e56b52c0570d9936d0801f2fb22ed264de0383202967b3df3be21"
+      },
+      {
         "path": "openhcs/domains/microscopy/config.py",
-        "role": "Declares AnalysisConsolidationConfig, PlateMetadataConfig, and ExperimentalAnalysisConfig defaults and field help metadata.",
+        "role": "AnalysisConsolidationConfig declares enabled, formatting, suffix/exclusion filters and per-directory/global output filenames; PlateMetadataConfig owns header fields. ExperimentalAnalysisConfig declares the standalone default input/output names and enabled raw/heatmap exports used by the desktop action.",
         "sha256": "853b37108f7d1d6a7f29529fbf7e685b1b2bcdd18b403a0da7775ed6d07de212"
       },
       {
         "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Attaches active domain GlobalConfigSection declarations such as AnalysisConsolidationConfig to GlobalPipelineConfig and PipelineConfig.",
+        "role": "Active-domain GlobalConfigSection composition supplies analysis_consolidation_config and plate_metadata_config on global/effective pipeline configuration; retained generated-reference comparison with unchanged complete source bytes.",
         "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
       },
       {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Microscopy.config_modules names the microscopy config owner and extension_modules explicitly imports the consolidation hook module; this is domain registration, not a guessed filename.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/discovery.py",
+        "role": "Complete registry-discovery implementation imports active axis/application extension_modules through domain_registry_config and the real lazy discovery callback.",
+        "sha256": "c8232148ce054a3371310a851925fcefc1060c93e3f82e4f319037f27256a2cc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/post_execute.py",
+        "role": "Complete PostExecuteHook family binds registered hooks at compilation, observes saved/reused outputs, combines observations and runs bound hooks over execution observations.",
+        "sha256": "758f00724ca6e927b1f06d8e787ee82ef174ae6aa14eddb71d72d47c6e44a1bd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/compilation_coordinator.py",
+        "role": "AxisCompilationRequest.context_for binds PostExecuteHook against the resolved global configuration before context compilation.",
+        "sha256": "ad26137d2bcf80f77dc52d7e8bc05319949f9bfc6cfe167d0ea00f8d123b117c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "PipelineOrchestrator.create_context passes bound hooks into the compiling context using the effective/resolved configuration.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/context/processing_context.py",
+        "role": "CompilingContext stores the hook tuple; freeze copies every compiled fact, and ExecutingContext preserves those facts, closing the actual compile-to-execution hook lifetime.",
+        "sha256": "6808368ea19d17b66999d707998be991d83e1422e19dbcfc2ccb0a516a72a707"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
+        "role": "Actual bundle caller runs PostExecuteHook.run_all only after successful lane/dataset outcomes, before metadata finalization; this is the live success-path consumer rather than a hook docstring.",
+        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "role": "RuntimeArtifactMaterialization.reused_observation and MaterializedRuntimeArtifact.observation call the real reused/saved hook observers for persistent materializations and attach them to StepExecutionObservation.",
+        "sha256": "9033ef24183351278cda16c4b97678cc9917c233288dcfe1256016a921b9f5e6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/outputs.py",
+        "role": "Actual require_text_content implementations reject undeclared non-text output and return declared string/UTF8 text content; filename filtering does not convert a foreign output kind into a table.",
+        "sha256": "e984ab88b81c939f88241c991b9f64d2e9b18250cbc6eac7d6538e77ea88ad8b"
+      },
+      {
         "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Parses experimental workbooks, assigns plate metadata, normalizes replicates, and exports compiled workbooks and heatmaps.",
+        "role": "Complete runtime hook and typed output projection: inclusion precedes saved/reused text callbacks, well identity comes from runtime scope and analysis type from the compiled output plan/position, FileManager writes summaries, and failed per-directory/global writes raise from the automatic hook. This is not the experimental workbook parser.",
         "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
       },
       {
+        "path": "openhcs/processing/backends/analysis/consolidate_analysis_sources.py",
+        "role": "Complete typed table/source/writer and well-resolver module; exact suffix/regex filters precede CSV parsing, and the shared formatter emits either metadata/header rows or plain CSV.",
+        "sha256": "257a72ce395889b580e289b2acec66b037d91382c840fc7dc1c199c6de020371"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/consolidate_analysis_results.py",
+        "role": "Complete summary/source/writer/group flow: manual discovery uses top-level directory globbing, automatic groups skip absent included records, successful group summaries feed the greater-than-one global merge, and failures are returned to the hook. The separately decorated pipeline-compatible wrapper exists; the page only distinguishes the automatic hook from image steps.",
+        "sha256": "7c3ac8941d72304a4f19b0792dda8165607456d98cdb3401b721c0d1a9fb8787"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/consolidate_plate_summaries.py",
+        "role": "Complete merge helper: automatic same-plate summaries outer-join on Well; the manual multi-plate helper reads plain or Barcode-header summaries, skips unreadable inputs, stacks readable rows and writes plain CSV instead of joining cross-plate wells.",
+        "sha256": "b5daa499ab11495213317e082cd0f043ca1df66b9c0c4a6e9c9f46f29aa1347a"
+      },
+      {
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
-        "role": "Projects the five configured filenames and writes normalized, raw, and heatmap outputs.",
+        "role": "Actual default engine config/run_directory/run_analysis and retained complete experimental source comparison cover the two default inputs, normalized/raw exports and conditionally formatted plate-grid heatmap export; workbook limitations remain in the referenced contract, not silently repaired.",
         "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
+      },
+      {
+        "path": "scripts/validate_docs.py",
+        "role": "Existing source/link and editorial audit validation checks the complete updated page and actual authority bindings without changing the checker or accepting linked architectural claims by proxy.",
+        "sha256": "102763589262e8eb04f9b45765560951b3b61bff76ebc60c44a9d898b8d8f113"
       }
     ],
     "findings": [
-      "AnalysisConsolidationConfig summary drifted from its current dataclass fields and authority paths had moved."
+      "Corrected the obsolete saved-output extraction ordering claim: the current automatic hook applies configured filename inclusion before both saved and reused text callbacks. Included outputs still need declared text table content.",
+      "Replaced an incorrectly labelled workbook-parser authority with the actual runtime hook and separate experimental engine, and traced registration, compilation, context lifetime, persistent observations and the real success-only caller.",
+      "Qualified summary generation by included records and successful group writes; global merging requires at least two successful summaries, and collected failures propagate from the automatic hook. The separately existing pipeline-compatible wrapper is not denied.",
+      "Clarified runtime-owned well identity versus manual filename resolution, top-level manual directory discovery, automatic same-plate joins versus manual row stacking, and full-text header-preserving concatenation.",
+      "Made the desktop action's default ExperimentalAnalysisConfig explicit instead of implying pipeline configuration drives the standalone experimental engine."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: resolved moved config, workbook-parser, and post-execute consolidation authority paths and updated the AnalysisConsolidationConfig summary to match its current dataclass fields."
+      "2026-12-19: read the complete guide and compared each clause with the current typed table/filter/formatter, summary grouping/writers, full microscopy hook, complete merge helper, actual GUI callbacks and default experimental config/engine. Closed the actual domain-registration -> compile-bind -> preserved context facts -> saved/reused observation -> successful-execution hook caller path.",
+      "Retained generated-reference and experimental desktop/engine source comparisons only where the exact current authority bytes still match their reviewed records. The existing source/audit validator checks this record and links; no new validator, exemption or checksum-only promotion.",
+      "Source/editorial qualification only: no scientific analysis, file-writing experiment, new GUI session or installed-runtime/release acceptance was performed. Links to the architecture and workbook contract do not certify their remaining independent reviews."
     ]
   },
   {
