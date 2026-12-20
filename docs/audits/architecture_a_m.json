@@ -3590,7 +3590,7 @@
   },
   {
     "path": "docs/source/architecture/gpu_resource_management.rst",
-    "source_sha256": "10271ed16ec97586daf88ca1c9f1d468dc94e62b2571a6b35dd18b87df9ae9f1",
+    "source_sha256": "73cf153755024187b6d0b0f34ee31db83444bfe3fb2fb2707bf8b2d879dc6ca8",
     "audience": [
       "OpenHCS compiler and runtime maintainers",
       "GPU integration authors"
@@ -3599,53 +3599,125 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Owns callable input, output, and execution memory metadata keys and their decorator projection.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
-      },
-      {
-        "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "role": "Declares registered ArrayLibrary classes owning optional-framework import policy, child_environment(), accelerator device discovery, device_scope(), and cleanup_loaded().",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
-      },
-      {
-        "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Exposes MemoryType as a dynamic enum view over registered ArrayLibrary names and defines MemoryContractAttribute keys.",
-        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
-        "role": "Projects declaration-owned input, output, and execution memory into immutable callable contracts.",
-        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Invokes callable validation and framework-device assignment before assembling the execution bundle.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Owns framework-local device bindings, derived GPU footprints, execution scopes, and cleanup requests.",
-        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
-      },
-      {
         "path": "openhcs/utils/environment.py",
-        "role": "Defines OPENHCS_CPU_ONLY and GPU-import disabling process environment policy.",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: OpenHCSProcessEnvironment. Exact source scope, not whole-module/GPU/runtime acceptance.",
         "sha256": "0b8fb12db8f800d60529647a04c99b1d9ee82b12cc5fab2b865fc318079ab8c5"
       },
       {
         "path": "openhcs/pyqt_gui/launch.py",
-        "role": "Defines the desktop --no-gpu CLI option that enables CPU-only mode.",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: parse_arguments, main. Exact source scope, not whole-module/GPU/runtime acceptance.",
         "sha256": "eb2d9a58ca05fcef1c030e04f7ba50e0ee7e93770ee88eae8ec2c8d6b958cb76"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/process_environment.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: parse_bool_string, ProcessEnvironment. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "f7e1ce35a2aaace15502e647cde0973a6b841ec30f928ea64ea7adc48bef1cfb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: resolve_framework_devices, assign_framework_devices, PipelineCompiler. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CompiledStepPlan. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CallableContract, CallableProjection. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/launch.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: build_gui_argument_parser, launch_arraypipe_gui. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "89f77d35f43bfa488ad831776eecba4a54697ef7bb807086b2703c8450f920a1"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/libraries.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: ArrayLibrary, AcceleratorDevices, CudaLibrary, NvidiaWheelLibraries. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/step_plan_components.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: FrameworkDeviceBinding, FrameworkDeviceAssignment. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "ba7d24977d7c15bb3732113cb9c987009ca7a0d7cb22749ac92c9a0fa8b33fa4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CallableDeclaration. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CompiledFunctionInvocation. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_core_executor.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: FunctionCoreExecutor. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "e39eeb796a7d023e92ecf5a48b42353a9c48b378b9d1eee7d197dd581aea2e67"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: RegistryService. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: ExecutionRuntimeLaunchPlan. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "5d316b1525558b68ada8a7840ec6a3c17c17a50a98cda4dc2fa666335f7c9e93"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_memory.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: uses_accelerator, unplanned_device. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "aff2427fbb79d19a24bb0d83ae3c8f7bf6749883beeeb7499497cd9f1b69e5de"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_axis_execution.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: _release_runtime_resources, _completed_axis_step_count, _execute_single_axis_static, _execute_axis_with_sequential_combinations. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "9329ab11bc50742d2ea3b0c83110702b6c8aaca35bfccf3ec6aa14b562b521b7"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/types.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: MemoryType, _RegisteredLibraryNames, _add_missing_members, MemoryContractAttribute. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/decorators.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: memory_types, _create_memory_decorator, __getattr__. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_runners.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: WorkerExecutorResources, ContextsSnapshotMixin, UsesForkInheritedContextsWorkerExecutorResources, compiled_context_lane_planner_plan, _compiled_context_lane_planner_contexts_by_axis, _compiled_context_lane_planner_resolved_assignments, _compiled_context_lane_planner_default_assignments, _compiled_context_lane_planner_validate_assignments, _compiled_context_lane_planner_axis_to_worker, _compiled_context_lane_planner_lane_axis_contexts. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "16707319666a94d53bd770fceb66ccd72155ef13818b8ae2fcf577557684c31f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: InlineWorkerExecutorResources, ForkInheritedWorkerExecutorResources, PooledWorkerExecutorResources, ProcessWorkerExecutorResources, ThreadedWorkerExecutorResources, PreparedForkWorkerExecutorResources, inline_worker_lane_runner_run. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "590ac37b54507f4118c2f8859fc68f689a7b0075d27b3d8f59c167240d66889d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/fork_worker_lane_runners.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: _serve_worker, ForkInheritedWorkerLaneRunner, PreparedForkWorkerLaneRunner. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "cc17398cfbcdd47fbd932e28a98cf69fb407c026306bee295117123291c50ddc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Selected declared GPU framework/import/placement/device-scope/cleanup owners: CompiledWorkerStartPlan, WorkerStartExecutionFacts, WorkerStartPlatform, resolve_worker_start_context. Exact source scope, not whole-module/GPU/runtime acceptance.",
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
       }
     ],
     "findings": [
-      "Replaced stale claims that MemoryType members own framework capabilities and MemoryType.subprocess_environment() builds child environments with ArrayLibrary declarations (reached via MemoryType.<NAME>.library) and ArrayLibrary.child_environment(), matching external/arraybridge/src/arraybridge/libraries.py and types.py.",
-      "Updated moved OpenHCS authority paths (callable_contract.py, framework_device_resolver.py, compiled_step_plan.py, worker_start_policy.py) and added external/arraybridge/src/arraybridge/libraries.py, openhcs/utils/environment.py, and openhcs/pyqt_gui/launch.py."
+      "Replace parent/child import-order independence promise with fresh child defaults and explicit late-parent-import limit.",
+      "Scope CPU-only admission to actual GUI callback and resolver boundaries, not every optional import in the application.",
+      "Name invocation conversion/execution-device-scope ownership separately from semantic plan execution scope.",
+      "Describe normal cleanup requests and errors without promising total allocation reclamation or finalizers after forced termination; name normal GPU spawn route rather than universal CUDA safety."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Read the full page against ArrayBridge libraries/types/decorators, callable_contract, framework_device_resolver, framework_device_assignment, compiler, compiled_step_plan, worker_execution, worker_start_policy, environment, and launch owners; updated ArrayLibrary/child_environment() prose and resolved moved authority paths."
+      "2026-12-20 complete GPU page/selected declaration-consumer source comparison on5c6dc7/c0e41b/e988: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/gpu-complete-source-comparison-64f4391d4.json. Fresh selected reads plus exact prior body/source comparisons; no GPU/import/process/scientific or release run."
     ]
   },
   {
