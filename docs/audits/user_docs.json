@@ -2066,21 +2066,17 @@
         "path": "docs/source/getting_started/getting_started.rst",
         "role": "The complete current target actually contains desktop installer, manual Python/optional-capability, launch verification, local verification and update sections. This pin tracks target content/location, not acceptance of those procedures.",
         "sha256": "15809b09b179b3fb5ca8bdaee521010c0edd7f66699e413362dedeae6a91c719"
-      },
-      {
-        "path": "scripts/validate_docs.py",
-        "role": "Existing source validator resolves RST documentation links and active documentation paths; the actual pointer is checked through that mechanism without new exemptions.",
-        "sha256": "102763589262e8eb04f9b45765560951b3b61bff76ebc60c44a9d898b8d8f113"
       }
     ],
     "findings": [
       "The page remains a pointer to the single maintained installation task; it does not duplicate an installation procedure.",
-      "Replaced unrelated installer/CLI/package behavior pins with the actual publication, navigation, target-content and link-resolution owners. No installation, updater or package-version acceptance is inferred from this eight-line pointer."
+      "Replaced unrelated installer/CLI/package behavior pins with the actual publication, navigation and target-content owners. No installation, updater or package-version acceptance is inferred from this eight-line pointer.",
+      "Corrected a reviewer overclaim: the source validator checks source examples/literal includes/repository paths and audit bindings; it does not resolve RST links. Sphinx owns that build-level check."
     ],
     "disposition": "redirect",
     "validation": [
       "2026-12-19: reread the complete pointer, complete canonical Getting Started target, complete Sphinx configuration, .readthedocs.yaml and root toctree. The target covers every topic named by the pointer; root navigation exposes it normally and retains installation as a hidden entry.",
-      "Used the existing source/audit validators without changes. Scope is navigation/location correctness and avoiding a second procedure; installer, manual package, verification and update behavior remain the linked page owner's separate source/runtime reviews."
+      "Used existing source/audit validators without changes. These checks do not establish Sphinx cross-reference resolution. Scope is source-inspected navigation/location and avoiding a second procedure; installer, package, update and build-level acceptance remain separate."
     ]
   },
   {
@@ -2543,11 +2539,6 @@
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Actual default engine config/run_directory/run_analysis and retained complete experimental source comparison cover the two default inputs, normalized/raw exports and conditionally formatted plate-grid heatmap export; workbook limitations remain in the referenced contract, not silently repaired.",
         "sha256": "12a04fe1b0fe19e389da09cb43113d4997437392173bde66bb59595df6a4270c"
-      },
-      {
-        "path": "scripts/validate_docs.py",
-        "role": "Existing source/link and editorial audit validation checks the complete updated page and actual authority bindings without changing the checker or accepting linked architectural claims by proxy.",
-        "sha256": "102763589262e8eb04f9b45765560951b3b61bff76ebc60c44a9d898b8d8f113"
       }
     ],
     "findings": [
@@ -2555,12 +2546,13 @@
       "Replaced an incorrectly labelled workbook-parser authority with the actual runtime hook and separate experimental engine, and traced registration, compilation, context lifetime, persistent observations and the real success-only caller.",
       "Qualified summary generation by included records and successful group writes; global merging requires at least two successful summaries, and collected failures propagate from the automatic hook. The separately existing pipeline-compatible wrapper is not denied.",
       "Clarified runtime-owned well identity versus manual filename resolution, top-level manual directory discovery, automatic same-plate joins versus manual row stacking, and full-text header-preserving concatenation.",
-      "Made the desktop action's default ExperimentalAnalysisConfig explicit instead of implying pipeline configuration drives the standalone experimental engine."
+      "Made the desktop action's default ExperimentalAnalysisConfig explicit instead of implying pipeline configuration drives the standalone experimental engine.",
+      "Corrected a reviewer overclaim: the existing source/audit validator does not resolve Sphinx cross-references and is not a product/link authority for this guide."
     ],
     "disposition": "revise",
     "validation": [
       "2026-12-19: read the complete guide and compared each clause with the current typed table/filter/formatter, summary grouping/writers, full microscopy hook, complete merge helper, actual GUI callbacks and default experimental config/engine. Closed the actual domain-registration -> compile-bind -> preserved context facts -> saved/reused observation -> successful-execution hook caller path.",
-      "Retained generated-reference and experimental desktop/engine source comparisons only where the exact current authority bytes still match their reviewed records. The existing source/audit validator checks this record and links; no new validator, exemption or checksum-only promotion.",
+      "Retained generated-reference and experimental desktop/engine source comparisons only where the exact current authority bytes still match their reviewed records. Existing source/audit validators check the record and source examples, not Sphinx cross-reference resolution; no new validator, exemption or checksum-only promotion.",
       "Source/editorial qualification only: no scientific analysis, file-writing experiment, new GUI session or installed-runtime/release acceptance was performed. Links to the architecture and workbook contract do not certify their remaining independent reviews."
     ]
   },
