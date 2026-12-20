@@ -757,7 +757,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "b9ca2c92bc9e3cc12cf1f055765892563e81623c0b9d7e563191ceeed70f6505",
+        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
         "role": "Binds the agent/session main-thread port to the MCP dispatcher."
       },
       {
@@ -793,15 +793,14 @@
     ],
     "findings": [
       "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "Joined the retained source-backed prose correction and its later selected-SDK5/body-scope evidence; the final page no longer carries the broader pre-correction guarantee.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at external/arraypipe/src/arraypipe/mcp/server.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Joined the retained source-backed prose correction and its later selected-SDK5/body-scope evidence; the final page no longer carries the broader pre-correction guarantee."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
-      "API owns page edits. Current Session is arraypipe.session.session, views/operations remain arraypipe.authoring.session, event log moved to execution.session_events, compilation to session.compilation. Join API's final prose before digest; do not retain removed events/submission owners.",
+      "Earlier API-join comparison: Session is arraypipe.session.session, views/operations remain arraypipe.authoring.session, event log moved to execution.session_events, and compilation to session.compilation. The final corrected prose is now joined; authority entries use the defining owners rather than retired event/submission paths.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json; 70512b5a73a231d0f1a397675df89875b295df67ca614acb85b3fa50b9c78c87-docs_nz_remaining_delivery.json; cc37ae40a3ded5516bcbc295a6d5a0087d5811ec90c7343428618b115cc4caca-sdk0505_browser_session_rebinding.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete corrected session page and exact SDK server delta. The only server changes add application_import_root and a separate SDK/application provenance checker; session ownership, event-log versus terminal-polling distinction and main-thread ports are unchanged. Retained owner bodies for these claims remain byte-identical. No installed session run was performed."
     ]
   },
   {
@@ -1182,7 +1181,7 @@
       },
       {
         "path": "openhcs/runtime/napari/napari_layer_display_handlers.py",
-        "sha256": "d5dff2cadc8ef1d10a5bf7b15c118f169192f48b68bcaa3a762a13574c0d7443",
+        "sha256": "f4b34d8c5bd6a6a1931a4082ec2e387d4bb5ec2747a7c1a7d120aa7d467acd80",
         "role": "Projects ROI coordinates into native axes and keeps framework subject linkage outside biological feature columns."
       },
       {
@@ -1192,15 +1191,14 @@
       }
     ],
     "findings": [
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at openhcs/runtime/napari/napari_layer_display_handlers.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Source comparison complete: writers95-332 separates semantic source/provenance from filename identity, write_spatial_graph_swc491-572 validates physical directed forest and deterministic traversal, write_spatial_graph_roi_zip647-707 rejects 3D and retains features/subject bindings. QRoiManager900-1077 binds exact active native Shapes/events without a geometry mirror. ObjectArtifactSubjectBinding37-94 produces producer-scoped tokens and declared member IDs; NapariShapeLayerPayload263-351 excludes linkage keys from feature columns and requires coherent subjects; napari_result_selection preserves declared subject membership. Existing three-pin authority list misses these substantive writer/subject/display claims: add those current owners in final manifest, not a filename-only repin.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete ROI page and NRA source for NapariImageLayerDisplayHandler._materialize_source_domains643-673 and dense_array_in_source_spatial_domain257-305. The image-domain path now calls the shared adapter with declared origin, source shape, fill and value label; missing domain/axes still preserve the item. The helper validates axes/window and pads the declared XY domain. This image-payload repair does not change native Shapes ownership, feature identity or ROI writer declarations, whose reviewed sources are unchanged. No viewer or scientific execution was run."
     ]
   },
   {
@@ -1345,13 +1343,12 @@
       },
       {
         "path": "external/pyqt-reactive/docs/architecture/scope_visual_feedback_system.rst",
-        "sha256": "8532d95d91a514612d4e12155bc47d69a9df6f0edddc6d1548914c7465f8bd08",
+        "sha256": "bfdd735e0179a2a1d6fe42a0e6e4ca921041eadb646208673f916b06e02ec68b",
         "role": "Current owner-package narrative for the extracted mechanism referenced by docs/source/architecture/scope_visual_feedback_system.rst."
       }
     ],
     "findings": [
-      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at external/pyqt-reactive/docs/architecture/scope_visual_feedback_system.rst. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only."
     ],
     "disposition": "revise",
     "validation": [
@@ -1359,7 +1356,7 @@
       "Redirect comparison complete: pyqt-reactive ParameterFormManager162 explicitly composes FlashMixin and TreeFlashColorProvider; linked external documentation is byte-identical to its audited authority. The stub correctly sends presentation behavior to that owner, with no local state mirror.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete OpenHCS pointer and complete changed pyqt-reactive owner document. The external architecture/scope_visual_feedback_system target still exists and owns the reusable feedback mechanism. Keep the pointer unchanged; this does not certify the external page's example implementations or whole Qt runtime."
     ]
   },
   {
@@ -1396,7 +1393,7 @@
   },
   {
     "path": "docs/source/architecture/serialization_boundaries.rst",
-    "source_sha256": "cad2d8d4b8539e4481c09f3e7c14b58ce9bdeb3c6c9675a20ae397144134ef0b",
+    "source_sha256": "c3358c489259b2cc7cff5a20e2d0aad0e3de30082f4b47cf3c0f9c2b153e3c3f",
     "audience": [
       "OpenHCS serialization and transport maintainers"
     ],
@@ -1405,12 +1402,12 @@
     "authority": [
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "cb8866f575f364656e77d3a0534c04119105f1bbff394d0eaea073a81ce4f4c0",
+        "sha256": "b1be52687460d40a283c89f579acb86ce14107e0951a839da08707bf7213c4d7",
         "role": "Owns generic JSON-native singledispatch projection; response size/detail budgets are imposed by callers, not this recursive projection."
       },
       {
         "path": "external/python-introspect/src/python_introspect/dataclass_projection.py",
-        "sha256": "dfdb6e0831b8a741e00b7d9061650cee7ccdcdc4b353dc50be313b7750feabdc",
+        "sha256": "baaad0518d31878f8cf98b80aece21321c5479203bdaef822107376d1eff9a8e",
         "role": "Typed mapping decoder (dataclass_from_mapping) paired with to_jsonable."
       },
       {
@@ -1442,14 +1439,14 @@
     "findings": [
       "PipelineDocument source loading executes trusted Python before declaration/type checks. Those checks do not sandbox the input program.",
       "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at external/python-introspect/src/python_introspect/jsonable.py, external/python-introspect/src/python_introspect/dataclass_projection.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Corrected the unconditional callable import-identity claim: the encoder records import metadata but performs no cross-process importability check."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Compared JSON singledispatch body142-238: declared dataclasses/collections/callables and registry keys, explicit unsupported-value error, no stringifying catch-all. Read PipelineDocumentCodec1-124 and pycodify SourceDocument1-65: from_source executes compile/exec before public assignment validation. Corrected formatter/document ownership to ArrayPipe and explicitly documented trusted source/no sandbox per parent97548. Add both actual document authorities. Generic image-container/backend distinction remains unchanged; no new execution probe.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete page and complete current jsonable.py/dataclass_projection.py plus annotation_types.py and NRA owner queries. The registry-key/dataclass dispatch, declared-field decoder and strict unsupported-value boundary remain supported. Corrected the unconditional stable-callable-import claim: _jsonable_callable records module/qualname/import_path without testing importability. This review does not qualify native/backport alias compatibility across Python versions; that separate source repair is not selected by this OHS tree."
     ]
   },
   {
@@ -1691,13 +1688,12 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
     "findings": [
-      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only."
     ],
     "disposition": "revise",
     "validation": [
@@ -1706,7 +1702,7 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete short boundary page: package-floor changes do not alter PolyStore storage/ArrayBridge memory ownership or the integration link; no linked mechanism is cleared.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete pointer page and current pyproject.toml. Only build/runtime dependency floors changed; PolyStore/ArrayBridge ownership and the cross-package link boundary remain accurate. This is a navigation/ownership review, not a storage implementation audit."
     ]
   },
   {
@@ -1949,7 +1945,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -1989,8 +1985,7 @@
       }
     ],
     "findings": [
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
@@ -1998,7 +1993,7 @@
       "Corrected owner map to distinguish reusable ArrayPipe pipeline/session/Qt/agent kernel from microscopy application leaves. Retains one declaration-to-bundle path and ObjectState/config versus runtime boundary. Read CompiledWorkerStartPlan31-66 and CompiledRuntimeEnvironmentPlan70-114: start decision retains requested/resolved/reason plus GPU/server facts, threading and configured worker count; bundle118-215 separates rich runtime contexts from transport snapshots and derives axis IDs from contexts.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete retained body reread: declaration/resolution/compilation/execution separation and package roles remain consistent with retained owners; the raised SDK minimum does not add another pipeline model.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete overview and current project metadata. The changed ArrayPipe/ObjectState/python-introspect floors do not change dependency identities or the declaration/compiler/runtime ownership described here. All remaining reviewed authority bytes match. No runtime or package installation result is inferred from metadata."
     ]
   },
   {
@@ -2012,7 +2007,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2022,8 +2017,7 @@
       }
     ],
     "findings": [
-      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only."
     ],
     "disposition": "revise",
     "validation": [
@@ -2032,7 +2026,7 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete transition entry reread: current PySide6 surface and excluded historical Textual guidance remain distinct; no runtime GUI qualification.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete transition page and complete current pyproject. There remains no Textual dependency, TUI extra or TUI console script; gui metadata declares PySide6. The version-floor changes do not restore the removed implementation. Retained source-removal evidence remains unchanged."
     ]
   },
   {
@@ -2592,8 +2586,8 @@
       },
       {
         "path": "openhcs/demo/synthetic_data.py",
-        "sha256": "6c1f7b7babe099cadba41a32947fd5a27101f308d572413a623de00e447c4371",
-        "role": "Installed deterministic synthetic-plate implementation used by the production service and MCP demo."
+        "sha256": "475a6ac941ae265d15a1f0c66cbced74697b46d9fa586413c7a58438038d728d",
+        "role": "Seed-controlled synthetic image generation and time-derived ImageXpress HTD identity used by the installed production service and MCP demo; independent regeneration is not byte identity."
       },
       {
         "path": "openhcs/mcp/installed_demo.py",
@@ -2608,15 +2602,14 @@
     ],
     "findings": [
       "The retained website example declares NeuronCyto II/OpenHCS0.7.13. It cannot serve as baseline evidence for this protocol's distinct fixed synthetic task.",
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at openhcs/demo/synthetic_data.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Complete protocol read: client registration is not scientific workflow evidence; intervention/authorization/fixture and typed result gates remain distinct. Synthetic service authority is now openhcs.mcp.binder. Read installed_demo._generate_plate130-170: explicit ImageXpress/A01,1x1,192x192,10percent overlap,1px error,2 wavelengths,1Z,12cells,0.95fraction,seed1 match every documented fixed-fixture field. No synthetic or scientific execution requested. Read binder1-197: SyntheticPlateGenerationService validates path policy/profile, delegates to installed SyntheticMicroscopyGenerator, then returns typed inspection; no test-module dependency. Actual McpClientRegistrationTarget is now in mcp/client_registration_models.py596-651 (KeyedAutoRegistry target_id), so add the defining owner instead of attributing it to CLI facade. ImageXpressSyntheticFormat.generate_metadata119-170 includes datetime.now plate ID, supporting one canonical-copy fixture rule; fixed demo arguments remain directly verified. No generation, client or scientific run performed.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete protocol page, complete changed ImageXpressSyntheticFormat.generate_metadata118-170 and its exact source delta. Removing leading HTD indentation preserves the declared fields and time-derived UniquePlateIdentifier; the page correctly requires copying one canonical fixture rather than independent regeneration. All other fixture/request and protocol authorities retain their reviewed bytes. No fixture was generated, no model invoked and no scientific workflow executed."
     ]
   },
   {
@@ -3050,7 +3043,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3070,7 +3063,7 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/jsonable.py",
-        "sha256": "cb8866f575f364656e77d3a0534c04119105f1bbff394d0eaea073a81ce4f4c0",
+        "sha256": "b1be52687460d40a283c89f579acb86ce14107e0951a839da08707bf7213c4d7",
         "role": "Generic JSON-native singledispatch projection; caller-owned response budgets are not enforced by this recursive projection itself."
       },
       {
@@ -3135,13 +3128,12 @@
       },
       {
         "path": "external/python-introspect/src/python_introspect/dataclass_projection.py",
-        "sha256": "dfdb6e0831b8a741e00b7d9061650cee7ccdcdc4b353dc50be313b7750feabdc",
+        "sha256": "baaad0518d31878f8cf98b80aece21321c5479203bdaef822107376d1eff9a8e",
         "role": "Owns the generic dataclass_from_mapping reconstruction projection."
       }
     ],
     "findings": [
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml, external/python-introspect/src/python_introspect/jsonable.py, external/python-introspect/src/python_introspect/dataclass_projection.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
@@ -3149,7 +3141,7 @@
       "Completed source comparison. Existing compiler/runtime/storage/projection boundaries were read with actual defining owners: ArtifactKey runtime_artifact_values16-29, ImageFileFormat image_file_serialization290-463, ResolvedPipelineDefinition versus CompilationSession split and compiler-owned device projection. BenchmarkCliCommand31-74 plus create_benchmark_argument_parser1065-1098 derive parser/dispatch from registered commands. ComparisonSuiteRunDeclaration/Receipt run_receipt1-185 inherits common provenance, validates lifecycle bounds, maps dataclass fields and exclusively claims a new receipt via os.link. MeasuredPipelineRunReceipt measured_run_receipt1-178 stores completed evidence, not live status; retain_measured_openhcs_completion366-485 validates ordinary export execution ID, scope/successful axes, optional expected axis count and retained hashes before writing receipt. Add both measured receipt/finalizer files plus ArtifactKey/ImageFileFormat defining owners. No benchmark execution or original scientific input modification.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete body reread: ownership matrix, compiler/runtime split and serialization boundaries are unchanged by the SDK floor; retain the initial declaration/body evidence, not a new execution claim.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete page, current pyproject and complete JSON encoder/decoder owners. Registration and strict nominal projections still belong to python-introspect, not pycodify or OpenHCS consumers. The metadata floors and named-recursive JsonValue/backported-alias/member-family changes do not alter this ownership/extension rule. No blanket alias or transport runtime acceptance is claimed."
     ]
   },
   {
@@ -3168,7 +3160,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3188,8 +3180,7 @@
       }
     ],
     "findings": [
-      "The page was revised during the retained P115 source/prose review; current owner roles and exact page bytes are now recorded rather than carried from the earlier layout.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "The page was revised during the retained P115 source/prose review; current owner roles and exact page bytes are now recorded rather than carried from the earlier layout."
     ],
     "disposition": "revise",
     "validation": [
@@ -3197,7 +3188,7 @@
       "Added missing ArrayPipe editable install and replaced removed tests/unit paths with current invariants group. Retains independent environments, recursive pin/provenance checks and safe worktree removal. No worktree/runtime was allocated by reading this guide.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete guide reread: editable dependency order, import provenance, declared pytest-option authority and private outputs remain consistent; changed test imports/config construction do not alter the shown commands or establish that they passed.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete worktree guide and current project metadata. All listed first-party packages/extras retain their names; editable dependency ordering, separate environments and recorded-submodule guidance remain applicable. This source review does not execute installs, integration commands or worktree deletion."
     ]
   },
   {
@@ -3211,7 +3202,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3226,8 +3217,7 @@
       }
     ],
     "findings": [
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
@@ -3235,7 +3225,7 @@
       "Complete toctree/reading map read; added ArrayPipe/OpenHCS split. Keep links to practical owner-specific guides rather than copying their procedures.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete navigation page reread: current extension ownership, toctree and setup/verification links; this is navigation/declaration scope, not clearance of linked guides.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete developer index and current metadata. Its package-ownership introduction, navigation and setup pointers remain accurate after floor-only changes. No linked implementation or test run is certified by this index."
     ]
   },
   {
@@ -3386,7 +3376,7 @@
       },
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
-        "sha256": "a0b3f20ea62813490fcda9b472d17f331cfa080fe87cc926afa7dd78ea3a3a23",
+        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920",
         "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration."
       },
       {
@@ -3431,7 +3421,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "b9ca2c92bc9e3cc12cf1f055765892563e81623c0b9d7e563191ceeed70f6505",
+        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
         "role": "Snapshots watched package/resource sources, gates stale invocations and owns declared progress plus verbose diagnostics."
       },
       {
@@ -3483,15 +3473,14 @@
     "findings": [
       "The CLI defaults to resident reuse, so restarting a command does not guarantee fresh source; fresh examples now select --no-resident. Command inactivity uses a declaration floor and only matching request progress renews it.",
       "Agent roots do not choose imported source; bridge identity/version/protocol checks do not prove matching checkout bytes. The submission deadline is checked after synchronous serialization, not used to preempt it.",
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at tests/integration/test_mcp_stdio_transport.py, external/arraypipe/src/arraypipe/mcp/server.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Read dev_client68-169/169-331: CLI resident default is True, while persistent McpDevClient independently accepts an optional selection; corrected fresh examples to explicit --no-resident. Child process arguments/environment come from McpDevServerSpec active Application import authority, not agent roots or ambient cwd. Read McpDevCommandSpec198-384 plus persistent _execute_session237-250: surface preflight precedes one-shot child launch/persistent dispatch; timeout_seconds uses max(requested, declaration default), now documented. Sessions195-301 accept only matching request-token progress renewal and assemble newline frames incrementally. Read transport1-203: resident selection/fallback occurs only while establishing a session; post-yield request failures propagate without replay. UI workflow policy469-487 delegates idempotence to DatasetWorkflowOperation112-140; InitializeDatasets216-235 is idempotent, compile255-297/run337-406 are not. UI/viewer timeout owners resolve to5000ms; added defining modules needed. Replaced removed UIConfigCacheEnvironment and matched actual import/cache variable authority; narrowed bridge checks to declared identity/version/protocol, not source checkout equality. Completed remaining freshness/export/submission comparisons on public170af99: server288-365 snapshots declared package/resource paths and guarded tool650-752 emits structured stale error845-887; health's explicit stale-allowed invocation remains available. Client285-487 shares the submission deadline but does not preempt synchronous build_request, now qualified. DatasetRunRequest71-99 selects per-submission timeout; RunDatasets337-406 checks export scope/path before starting; Session753-768 validates writable destination and rejects existing paths. Source-body comparison complete for described mechanisms; defining command_base, wire-model, viewer-timeout/DTO, workflow, Application, typed endpoint and inherited config roles replace facade/copied roles. No MCP server/tool invocation or runtime qualification performed.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete development page, exact SDK server delta and complete current stdio transport test source. The changed tests strip coverage child-process state and select an actually cold native extension; the added server identity field/checker does not change stale-tool gating, knowledge delegation or declared development-client policy. Test code was read, not run; retained unchanged transport/client owner scopes remain the evidence for those clauses."
     ]
   },
   {
@@ -3540,7 +3529,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/server.py",
-        "sha256": "b9ca2c92bc9e3cc12cf1f055765892563e81623c0b9d7e563191ceeed70f6505",
+        "sha256": "187565ad7aed923b96a2bfa60c1d4914262e8c31a7fd9eb729bdba5959cb2338",
         "role": "Snapshots allowlisted knowledge sources and returns stale-server results before normal capability execution."
       },
       {
@@ -3555,8 +3544,7 @@
       }
     ],
     "findings": [
-      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at external/arraypipe/src/arraypipe/mcp/server.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations."
     ],
     "disposition": "revise",
     "validation": [
@@ -3564,7 +3552,7 @@
       "Compared KnowledgeBaseService72-202/301-360 allowlisted IDs, source confinement and bounds; KnowledgeLayout118-197 and OpenHCSKnowledgeLayout complete source/package selection; NativeExampleSourceProjection99-163 reads source text. Domain CellProfilerRecipeProjection84-164/288-358 owns lazy selected-case conversion and structured errors, not the generic service. Read actual55-entry knowledge manifest and30-case recipe manifest as JSON only; documented IDs/projection keys match. DTO common schema is arraypipe.agent.v1, so corrected JSON example. ContentBounds default12000 and explicit truncated flag own response clipping; replaced unpinned derived15-recipe size count with the actual bounds contract. Read MCP server source snapshots218-365 and stale gate655-707: allowlisted knowledge sources are watched. Add domain projection/layout, DTO/manifest/watch owners in final pins. No conversion, scientific or MCP execution performed.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete body reread: allowlisted service, projected source selection, lazy recipe conversion, response bounds and freshness remain tied to retained owners. Two manifest summary changes do not alter IDs/routes or qualify knowledge/scientific execution.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete knowledge page and exact SDK server delta. Changes are confined to the added application provenance health field and checker; source-watch, stale-resource gating and knowledge delegation bodies are unchanged. Keep catalog, bounded-section and no-conversion-cache wording supported by retained unchanged service/declaration scopes."
     ]
   },
   {
@@ -3703,7 +3691,7 @@
   },
   {
     "path": "docs/source/development/omero_testing.rst",
-    "source_sha256": "77f290435346a5d4370a074b6c9409831dbd9d274d019c419102ca97e7855df3",
+    "source_sha256": "c1357869c2366e06d59f53a8a0b020def648012c61b368aed8c89707eb36a502",
     "audience": [
       "OpenHCS and OMERO integration testers"
     ],
@@ -3757,7 +3745,7 @@
       },
       {
         "path": ".github/workflows/integration-tests.yml",
-        "sha256": "14824554d31960879df67aa07da1e28ca7263fb31ae0c249c4f322d3310d5957",
+        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure."
       },
       {
@@ -3769,7 +3757,7 @@
     "findings": [
       "The nominal constructor rejects raw string-keyed coordinates, while the explicit from_wire_mapping decoder supports their conversion. The previous unqualified rejection claim conflated these boundaries.",
       "Replaced retired or co-located authority paths with the defining owners for this page's reviewed clauses; ownership pointers do not certify linked implementations.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at .github/workflows/integration-tests.yml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Corrected the unsupported OMERO CI independence claim after the workflow added pypi-dependency-readiness as a prerequisite."
     ],
     "disposition": "revise",
     "validation": [
@@ -3777,7 +3765,7 @@
       "Compared already-reviewed manager/table/Compose readiness/recovery with current workflow omero-tests-linux: no needs/publication gate, --dependency-source submodules, explicit live variant and retained table/component diagnostics. Fixture plate_dir363-449 fails explicitly on unavailable selected OMERO, generates/uploads a synthetic plate and closes its connection; no harness invoked. Four generic storage test authorities remain byte-identical to audited pins. Read address165-250/251-334/407-443: multi-letter rows, enum-component validation, declared site-name precedence and Windows virtual paths. Corrected overly broad raw-string rejection wording: nominal construction rejects undecoded keys, while from_wire_mapping is the explicit supported decoder. Add fixture_utils.py authority; the live/native/sparse/packaging paragraphs specify required coverage, not a new successful integration run.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete body reread: typed/fake-backend boundaries versus explicit live-stack requirements remain distinct. Updated integration dtype construction and canonical workflow import do not establish OMERO or numeric success.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete OMERO guide and complete workflow delta. Corrected its false independence guarantee: the source-wheel OMERO job now needs pypi-dependency-readiness. All PolyStore/live-service declaration and lifecycle authorities retain exact reviewed bytes; this does not imply an OMERO job or deployment was executed in this review."
     ]
   },
   {
@@ -3791,7 +3779,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3816,8 +3804,7 @@
       }
     ],
     "findings": [
-      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Retained this short ownership/history route instead of copying the linked package implementation; review covers this entry and its defining-owner/navigation claims only."
     ],
     "disposition": "revise",
     "validation": [
@@ -3826,7 +3813,7 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete historical boundary entry reread: retained archive is not current guidance; package minimum changes do not restore the removed Textual form stack or move generic analysis back into OpenHCS.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete orphaned historical-route page and current metadata. The python-introspect/formbridge/pyqt-reactive ownership names are unchanged and the page explicitly excludes the removed Textual audit from current guidance. No historical implementation is requalified."
     ]
   },
   {
@@ -3988,7 +3975,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "d5bf53d94d752aa99710436b413d94b8e7b25f6b3280b344b33dc172bc453bd1",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3998,16 +3985,15 @@
       }
     ],
     "findings": [
-      "The page was revised during the retained P115 source/prose review; current owner roles and exact page bytes are now recorded rather than carried from the earlier layout.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at pyproject.toml. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "The page was revised during the retained P115 source/prose review; current owner roles and exact page bytes are now recorded rather than carried from the earlier layout."
     ],
     "disposition": "revise",
     "validation": [
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
-      "Removed stale nine-package count, added ArrayPipe editable install, retained metadata/.gitmodules as owners; removed nonexistent tests/unit command. Current pyproject requires Python3.11-3.14 and arraypipe[mcp,qt]>=0.50.2. Runtime/build patches may change final SDK pin, so defer hash.",
+      "Earlier retained setup review removed the stale nine-package count, added ArrayPipe editable installation, retained metadata/.gitmodules as owners, and removed the nonexistent tests/unit command. The dependency floor mentioned in that older review is historical; the final current-metadata comparison below owns this record's binding.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete guide reread: recursive checkout/editable versus published installation remains explicit. Canonical dependency declarations replace the old fixed count; the higher SDK floor does not change the listed installation selectors.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Read the complete setup page and current pyproject. Requires-python remains >=3.11,<3.15; centrosome remains limited below3.14; listed first-party dependencies and dev/gui/docs/GPU extras remain declared. Source versus published dependency installation and the unchanged setuptools backend agree with the page. No installation was performed."
     ]
   },
   {
