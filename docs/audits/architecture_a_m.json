@@ -2509,7 +2509,7 @@
   },
   {
     "path": "docs/source/architecture/external_foundations.rst",
-    "source_sha256": "6ece34fd08b2ccc907015f9ea9a8ed094e631e23650995ff58ba1ed2eb893517",
+    "source_sha256": "05e148a7cf1bf5efcddf8b1d375f52bae37987f45d4e53837b5dca4b64d4e10d",
     "audience": [
       "OpenHCS maintainers",
       "first-party package integrators"
@@ -2518,107 +2518,448 @@
     "diataxis": "reference",
     "authority": [
       {
-        "path": "pyproject.toml",
-        "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
-      },
-      {
-        "path": "openhcs/omero/README.md",
-        "role": "States OpenHCS ownership of the single packaged OMERO deployment and instance-lifecycle entry point.",
-        "sha256": "5b54853fc39aa83250659b2dd74db91e5496383ea7583f86b07b8cf78c9f2be6"
-      },
-      {
-        "path": "openhcs/omero/plugin/README.md",
-        "role": "States the alpha OMERO.web panel's separate application and compatibility boundary.",
-        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
-      },
-      {
-        "path": "external/ObjectState/README.md",
-        "role": "States ObjectState ownership of lazy state, contexts, provenance, and editing mechanics.",
-        "sha256": "99696c6522bd741c18def35396facd00c30a31d3089ff1016881b1cdd0229088"
-      },
-      {
-        "path": "external/arraybridge/README.md",
-        "role": "States ArrayBridge ownership of array conversion, memory mechanics, and callable input, output, and execution metadata.",
-        "sha256": "841b88093352e3dc6f36cb261099fe6a27a97c14ef50ddc2e859068e50f75d66"
-      },
-      {
-        "path": "external/arraybridge/src/arraybridge/array_geometry.py",
-        "role": "Owns framework-neutral array geometry inspection without device-to-host conversion.",
-        "sha256": "699e670c11dde5b0011948bed0795175d676df6fbbc99e671d027678ac760ac1"
-      },
-      {
-        "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "role": "Owns registered array libraries, native array operations, and declaration-derived child-process environments for optional array frameworks.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
-      },
-      {
-        "path": "external/metaclass-registry/README.md",
-        "role": "States metaclass-registry ownership of reusable nominal registration, strategy-selection mixins, and host-logging-safe discovery imports.",
-        "sha256": "fae46024c70e9452a716faa4bf89ea2ba85f5d689284130c77c006a99dd8ec6a"
-      },
-      {
-        "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
-        "role": "Owns the shared enum-, nominal-type-, and context-keyed strategy-selection mixins extracted from OpenHCS.",
-        "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
-      },
-      {
         "path": "external/PolyStore/README.md",
-        "role": "States PolyStore ownership of generic storage, ROI, and streaming mechanisms.",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "c054ab7a02e743a089ea7e258444ca2982318b86af27457877cc60156a3831cf"
       },
       {
-        "path": "external/PolyStore/src/polystore/config.py",
-        "role": "Owns ZarrConfig, TiffConfig, and storage backend codec/chunk configuration declarations.",
-        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
-      },
-      {
         "path": "external/formbridge/README.md",
-        "role": "States formbridge ownership of toolkit-neutral reactive form models, shared services, protocol registries, and running-UI bridge contracts.",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "f54c1fce56139a4f569b28aee0fa88a591a52b2af1be3446719473154ee17b1e"
       },
       {
         "path": "external/pyqt-reactive/README.md",
-        "role": "States pyqt-reactive ownership of generic reactive UI infrastructure.",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "59794f0817776c30f1ba9f82919c9ce29cc96203f0e95cc0bcdaa91c55542909"
       },
       {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
-        "role": "Owns safe Qt-rendered capture and optional bounded observations of actual flash-renderer frames.",
-        "sha256": "4c93241e7bdddc454d8c48064a459120caf4ca968366fc0410845c09f47dd8dc"
-      },
-      {
-        "path": "external/pyqt-reactive/docs/architecture/window_snapshot.rst",
-        "role": "Documents the generic capture scopes and the application integration boundary.",
-        "sha256": "2ae5ce2a50b165e79766c91f3efb09d55d6e14365de130bf646cfe4605fa97c3"
-      },
-      {
         "path": "external/python-introspect/README.md",
-        "role": "States python-introspect ownership of callable/signature analysis and signature-derived declaration projection.",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "059dcfaafc0b2222e8e64b7fe072d24bddfb5a347a6f25113e715ed7946e44a1"
       },
       {
         "path": "external/zmqruntime/README.md",
-        "role": "States ZMQRuntime ownership of generic process and transport lifecycle.",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "03d1d715f46d2bd9c4b4b4142fd4622764c3109b2671801fae5163415e41718c"
       },
       {
+        "path": "external/pycodify/README.md",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f32db990f5e1feb01ee3d7adbe1195fd691c8964acd789759901d00170cecf7e"
+      },
+      {
+        "path": "external/arraybridge/README.md",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "841b88093352e3dc6f36cb261099fe6a27a97c14ef50ddc2e859068e50f75d66"
+      },
+      {
+        "path": "openhcs/omero/README.md",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5b54853fc39aa83250659b2dd74db91e5496383ea7583f86b07b8cf78c9f2be6"
+      },
+      {
+        "path": "openhcs/omero/plugin/README.md",
+        "role": "Selected ownership/source scopes: <complete README>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+      },
+      {
+        "path": "external/ObjectState/README.md",
+        "role": "Selected ownership/source scopes: <state restore/history documentation>, <lazy/context/code ownership documentation>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "99696c6522bd741c18def35396facd00c30a31d3089ff1016881b1cdd0229088"
+      },
+      {
+        "path": "external/pyqt-reactive/pyproject.toml",
+        "role": "Selected ownership/source scopes: <PySide6 package dependency metadata>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "705be9879047e37b52d9c2c661497dab83acf0220b2343697d2ab0b4fe726dbe"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",
+        "role": "Selected ownership/source scopes: <imports/capture-scope declarations>, QtWindowSnapshotService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "4c93241e7bdddc454d8c48064a459120caf4ca968366fc0410845c09f47dd8dc"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state_registry.py",
+        "role": "Selected ownership/source scopes: ObjectStateRegistry. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "4934baec3c78861a5d61af33d338e3e20f51f9fe9532ed70d5cce14599a68667"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state.py",
+        "role": "Selected ownership/source scopes: ObjectState. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "995acb5abb2cc153fef4cd475b07873e8235c2eb25e193e7f831b5bf9a2dc7ad"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "Selected ownership/source scopes: Application. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57"
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "Selected ownership/source scopes: OpenHCS. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "4e2637ce86a8334907d2e6eea27c520ba42de42f36c04ea1ba5e0ae36f7f1314"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Selected ownership/source scopes: Microscopy. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Selected ownership/source scopes: GlobalPipelineConfig, ProcessingConfig, register_active_domain_config_sections, ZarrConfig, TiffConfig. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "Selected ownership/source scopes: PipelineDocument, PipelineDocumentCodec. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Selected ownership/source scopes: FunctionStep. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
+        "role": "Selected ownership/source scopes: CompilationSession. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Selected ownership/source scopes: ResolvedPipelineDefinition. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5fb7313bc7f844bc638e7eb68077a84ef71ec2986a160f234a57d41eb7cf6914"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Selected ownership/source scopes: _pipeline_compilation_coordinator_resolve_pipeline_once, pipeline_compilation_coordinator_compile_pipelines. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "024b1f3a416ceb2ab7c5d5eea3ffa6df60fb74f21f7d12986cc925498abf88cf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Selected ownership/source scopes: PipelineCompiler, resolve_framework_devices, assign_framework_devices. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/lazy_factory.py",
+        "role": "Selected ownership/source scopes: auto_create_decorator, _inject_all_pending_fields. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Selected ownership/source scopes: CompiledStepPlan. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Selected ownership/source scopes: CompiledExecutionBundle. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_execution.py",
+        "role": "Selected ownership/source scopes: ExecuteInheritedLane, ExecuteShippedLane, execute_worker_lane. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "11d45a656c86c142e037b1239a1ed66141772af7dab4d68eaf012655f6472222"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "role": "Selected ownership/source scopes: VolumetricToSliceContract. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f9ea0e2158ac8066870b0ee8cc1d1a65acd0e868c11e9db774509a8e4f045106"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/types.py",
+        "role": "Selected ownership/source scopes: MemoryType, _RegisteredLibraryNames, _add_missing_members, MemoryContractAttribute. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/decorators.py",
+        "role": "Selected ownership/source scopes: memory_types, _create_memory_decorator, __getattr__. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/converters.py",
+        "role": "Selected ownership/source scopes: _library, convert_memory, detect_memory_type. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "0dca90c1d0b56110676569eb0ac452dfea2c59bd7979228f018346bc0d44dfab"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Selected ownership/source scopes: CallableDeclaration. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/step_plan_components.py",
+        "role": "Selected ownership/source scopes: FrameworkDeviceAssignment. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "ba7d24977d7c15bb3732113cb9c987009ca7a0d7cb22749ac92c9a0fa8b33fa4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "role": "Selected ownership/source scopes: _with_callable_metadata, image_payload_boundary, _attach_callable_metadata. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "c8a560dcfffd44e323050d4bb217a85645da1169a64cec44bd8c2de9c3ce879f"
+      },
+      {
+        "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
+        "role": "Selected ownership/source scopes: EnumKeyedStrategyMixin, NominalTypeKeyedStrategyMixin, MostDerivedContextStrategyMixin, RegisteredStrategyTypesMixin, MostDerivedContextStrategyMeta. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/documents.py",
+        "role": "Selected ownership/source scopes: SourceDocument. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "9dc82c2edadb62ee976ddaa0fffc7bea5813e1fcc40755942e072517acf92de7"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/dto.py",
+        "role": "Selected ownership/source scopes: UiMutationRequestToken, UiMutationRequestTokenCarrier, UiMutationReceipt, UiObjectStateFieldMutationRequest, UiObjectStateFieldMutationResult. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "4479e38af24333b17d86bf82e514b1c6c52b710218dd34fd9fc9a3d1fcd3e150"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/object_state.py",
+        "role": "Selected ownership/source scopes: ObjectStateFieldSemanticProjection, _converted_field_value, mutate_object_state_field. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/in_process.py",
+        "role": "Selected ownership/source scopes: UiBridgeOperationTracker, UiAgentBridgeService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "cf2a65e924998dbc1cdfd01cdd3ecb70c934541d9bc494a746a4193903d096c7"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/service.py",
+        "role": "Selected ownership/source scopes: UiBridgeMutateObjectStateFieldOperation, _read_bridge_descriptor, _validate_descriptor_compatibility, ZMQUiBridgeGateway. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "eee39b4622397a5ec7bb56ec4a4baa4211418a672394a019ec2bc7e90081eef0"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
+        "role": "Selected ownership/source scopes: FunctionPatternCodeDocumentService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "d15c765bf29aec04c446f5e695d7c65e7ae6097b431b9d0c28de9cabadad533b"
+      },
+      {
+        "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
+        "role": "Selected ownership/source scopes: callable_declaration_kwargs. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
+        "role": "Selected ownership/source scopes: DoubleSpinBoxAdapter. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "396c9ff250018301a3912580265171b1ff6325e560fa58a10fd82d0f1046bf91"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/code_editor_form_updater.py",
+        "role": "Selected ownership/source scopes: CodeEditorFormUpdater. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "9a6811ca8eec43774a2a4c1f84ba2a99b5e6aeb754cf375d7b90e562ec61588f"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/server.py",
+        "role": "Selected ownership/source scopes: UiBridgeControlServer. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5"
+      },
+      {
+        "path": "openhcs/agent/ui_bridge_application.py",
+        "role": "Selected ownership/source scopes: OpenHCSUiBridgeApplication. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "21d12c1d2f4207750db0a18a14ab25e818c772d9a62685117a10d8ee52f28acd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
+        "role": "Selected ownership/source scopes: ApplicationUiBridgeApplication. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "986109c942076c0058075c8b99c005f7ae1279fe1bccf8d7723e6e1433d9ce69"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/window_code_document.py",
+        "role": "Selected ownership/source scopes: WindowCodeDocument, WindowCodeDocumentDriver. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "role": "Selected ownership/source scopes: AbstractManagerWidgetCodeDocumentDriver, AbstractManagerWidget. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "a0b7bd810e0f0f2f590701a3e4a5df1e0f09c3cd34cf24e1af272b0fd4e1fe41"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
+        "role": "Selected ownership/source scopes: WindowManager. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "1bf5fd045b8b4107353020ea18a31cdb14db2418761fd82eec2f66f619855819"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/registry.py",
+        "role": "Selected ownership/source scopes: UiBridgeSurfaceRegistry. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "d4ac79038e73137337f6edaaf45e50b660d75c14256a3bbb64a9c8b1337b66eb"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/forms/parameter_form_manager.py",
+        "role": "Selected ownership/source scopes: ParameterFormManager. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "a15751d3a60e702b0e27fcb19bb1905cb87b44b2d945ca0ff4fde31e4c7fc825"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/field_change_dispatcher.py",
+        "role": "Selected ownership/source scopes: _update_source_state, _emit_root_signals, FieldChangeDispatcher. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "811e9f1a55c6fbdcf038e032961a360fc7883a1eb30286fed587479ab7c86e12"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/tabbed_editor_window.py",
+        "role": "Selected ownership/source scopes: TabbedEditorWindow. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "170e9383280d5a0b245beabffe3687462552bb0cb337aaafb00c2259e637d348"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/base_form_dialog.py",
+        "role": "Selected ownership/source scopes: BaseManagedWindow. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "61d5abff37a82322eea13a77d804825c3f878776eccc32b4176eb92df0641b66"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/codegen.py",
+        "role": "Selected ownership/source scopes: _set_field_names, lazy_dataclass_carries_values, raw_values_equal, field_needs_source, _field_default, LazyResolutionFormatter, LazyDataclassFormatter. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f1cbf33ad9abb451c025752fe15b574c770ef5dcea8261fc38017bbc196fa93c"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/field_access.py",
+        "role": "Selected ownership/source scopes: DataclassFieldAccess. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "b4a48aaeddc7471b7f5ace4a20d926af25601458c15e312e38b03046b0a9777e"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/core.py",
+        "role": "Selected ownership/source scopes: SourceFormatter, to_source. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f5ae16c3bc62d2b2dc24f2701fb7fa936c6dd64fc602d3e64aabc8a38730ef18"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/formatters.py",
+        "role": "Selected ownership/source scopes: DataclassFormatter. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "055a8a21992d03e9cefdcbfc9736fd06d255302e4a401c5bfb0335257040d1a1"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/contracts.py",
+        "role": "Selected ownership/source scopes: UiCodeDocumentProviderABC. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "3537ef59ed2e129de8908aa2523f1c5ea04c814408962d3851ba881c8c48c04f"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
+        "role": "Selected ownership/source scopes: _WidgetFieldSemanticContext, UiWindowProjectionService. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "88f4da502959f2ae4f2986516cac5e832ff8febb08764d6bb31d00bc2d4e47c1"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/filemanager.py",
+        "role": "Selected ownership/source scopes: FileManager. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "feed0c101e6a3df2f32d7c2c06282cccc53946b33a66e6a83e5db01ea1cce7cb"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/disk.py",
+        "role": "Selected ownership/source scopes: DiskStorageBackend. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "584ad99f6251261e51135295d06f8348ea222fc2c4c0eeccf68d61342dd1d696"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi_converters.py",
+        "role": "Selected ownership/source scopes: rois_to_napari_shapes, FijiROIConverter. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "c2b0cff93d44e4dda8fe13759ec1215fb821b22e6060b4d2fe7aec024e0ef8df"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/roi.py",
+        "role": "Selected ownership/source scopes: roi_zip_metadata_payload, load_roi_zip_metadata, _jsonable_roi_metadata, _restore_roi_metadata, load_rois_from_zip, _napari_coordinate_payload, PolygonShape, PolylineShape. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "64a8ae1b2a99d75fff5b1bc6e43a3701572e92c63b0f3ee55b802c5c250079b5"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/napari_stream.py",
+        "role": "Selected ownership/source scopes: NapariStreamingBackend. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "54e480443dc2691d8d564c13cbe9ced064967f69cc7aa9f032f18b5ab2a4c7da"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/execution/cancellation.py",
+        "role": "Selected ownership/source scopes: ExecutionCancelledError, ExecutionCancellationSignal, ExecutionCancellationAuthority. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f825b602fb020a23d602e1f93ed9cecea881eca16e07882fd7a91ab519445244"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_server.py",
+        "role": "Selected ownership/source scopes: ZMQWorkerCleanup, ZMQWorkerExecutionRequest, ZMQExecutionServer. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "9164dd9c8f77bf73d70747042fe3fa9d54be0207d0fc36d9eaaf46eb468e9b60"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/server.py",
+        "role": "Selected ownership/source scopes: ExecutionServer. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "15e40a129c1956af67041d6fd2f05ceb4c3e24dff0a5030f345bdb78666d3e3a"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/lifecycle.py",
+        "role": "Selected ownership/source scopes: ExecutionLifecycleTransition, ExecutionCancellationResult, InMemoryExecutionLifecycleEngine. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "5e984c7a5b154a2ed67028871451a8f8a1343633510d7b8ad1cf2ad5468272b3"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Selected ownership/source scopes: ExecutionStatus. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/array_geometry.py",
+        "role": "Selected ownership/source scopes: ArrayGeometry. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "699e670c11dde5b0011948bed0795175d676df6fbbc99e671d027678ac760ac1"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/libraries.py",
+        "role": "Selected ownership/source scopes: ArrayLibrary, AcceleratorDevices. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/config.py",
+        "role": "Selected ownership/source scopes: ZarrCompressor, ZarrChunkStrategy, TiffCompression, TiffPhotometric, TiffPlanarConfig, TiffConfig, ZarrConfig, tiff_write_batches. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "9bebe47d2603d9a9edd7409c026542e4da4d63bad369d57c20ac0343ffb5f6c6"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/omero_address.py",
+        "role": "Selected ownership/source scopes: OMEROAddressTemplateField, OMEROAddressComponent. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "23644a40cd5d6381536612e2bd91404aa3da4439649981161b7c98cf7f664929"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/imagej_runtime.py",
+        "role": "Selected ownership/source scopes: ImageJRuntimePolicy, _java_major_version. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "ba327b914aa10212727c3d6273f35311a4737664cbbe3608e3396ee2babe545e"
+      },
+      {
+        "path": "external/metaclass-registry/src/metaclass_registry/discovery.py",
+        "role": "Selected ownership/source scopes: import_module_preserving_root_logging, discover_registry_classes, _walk_import_failed, discover_registry_classes_recursive. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "465a24bae64f9462e8bcbfc3634069759ef5488c1343a59eef8409f6aaaeb1af"
+      },
+      {
+        "path": "external/metaclass-registry/src/metaclass_registry/core.py",
+        "role": "Selected ownership/source scopes: RegistryFamily, RegistryConfig, LazyDiscoveryDict, AutoRegisterMeta. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/image_file_serialization.py",
+        "role": "Selected ownership/source scopes: ImageFileFormat. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "f5b454df70a5e3390b062eca7111fa7422cc7506888bd0f3ab8cdcb37b91309b"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/main_thread_dispatch.py",
+        "role": "Selected ownership/source scopes: DispatchedCall, MainThreadDispatcher, _Wake, QueuedMainThreadDispatcher. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "b94a7a25b5ca9f66a7302a1d0292a6ebc4063b2b326794c8c7e533e5d7649d3d"
+      },
+      {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
-        "role": "Owns exact spawned endpoint-process adapters, retained exit observation, automatic child reaping, and owner groups without process rediscovery.",
+        "role": "Selected ownership/source scopes: EndpointProcess, _EndpointProcessExitObservation, _ObservedEndpointProcess, MultiprocessingEndpointProcess, SubprocessEndpointProcess, EndpointProcessGroup, ZMQClient. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
         "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
-        "path": "external/pycodify/README.md",
-        "role": "States pycodify ownership of Python-source serialisation and formatter composition.",
-        "sha256": "f32db990f5e1feb01ee3d7adbe1195fd691c8964acd789759901d00170cecf7e"
+        "path": "external/zmqruntime/src/zmqruntime/process_launch.py",
+        "role": "Selected ownership/source scopes: BackgroundProcessLaunchSpec, BackgroundProcessPlatform, SessionBackgroundProcesses, WindowsBackgroundProcesses, BackgroundProcessLaunchPolicy. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "a9b913aee1c08967cc86fa7def39e19f2bac49c444c6c6db8d375d77e1a31b60"
+      },
+      {
+        "path": "external/metaclass-registry/README.md",
+        "role": "Selected ownership/source scopes: <registry/discovery/cache public contract>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "fae46024c70e9452a716faa4bf89ea2ba85f5d689284130c77c006a99dd8ec6a"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/window_snapshot.py",
+        "role": "Selected ownership/source scopes: <complete toolkit-neutral snapshot contract module>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "e02a43f2639a2c4c600aece9de9d27dcf432fb40dd0af7cdefc1b321d44ea136"
+      },
+      {
+        "path": "external/pyqt-reactive/docs/architecture/window_snapshot.rst",
+        "role": "Selected ownership/source scopes: <complete snapshot architecture documentation>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
+        "sha256": "2ae5ce2a50b165e79766c91f3efb09d55d6e14365de130bf646cfe4605fa97c3"
       }
     ],
     "findings": [
-      "metaclass-registry catalog entry still attributed shared selection mixins to OpenHCS even though shared strategy-selection mixins (metaclass_registry.strategies) moved into metaclass-registry and openhcs/core/registry_strategies.py was deleted."
+      "Migration advice retained a one-release transition/shim policy contrary to current atomic owned-reference migration.",
+      "History/import wording exceeded its exact traced boundary; current PySide6 source identity must not follow stale external PyQt6 prose."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified all nine first-party packages in pyproject.toml (including metaclass-registry>=0.5.2), package READMEs, PolyStore config, ArrayBridge libraries, pyqt-reactive PySide6/formbridge split, and OMERO READMEs; updated the metaclass-registry entry so shared strategy-selection mixins and recursive/selected discovery are attributed to metaclass-registry rather than OpenHCS, and added metaclass_registry/strategies.py to authority."
+      "2026-12-20 complete source-page ownership comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/foundations-complete-source-comparison-9bdaac25a.json. Recorded actual package/consumer spans and exact retained source bytes, current dependency constraints and documentation/source mismatch. No optional-framework, import-all, runtime/GUI/OMERO/JVM/process/scientific/Sphinx or release result."
     ]
   },
   {
