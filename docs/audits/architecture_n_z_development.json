@@ -2525,7 +2525,7 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Validates installed OpenHCS package provenance, console scripts, PySide6 UI dependency, stdio MCP health, packaged knowledge, and benchmark extension protocol bindings outside the checkout.",
-        "sha256": "c382977cebebe1278e6edb16d54a5c5f85980fdcd7b62288e24b0bd898848cb5"
+        "sha256": "4835a5dbd237cc60cf059af9e9b1af1c21ec8434308acc992ffeb3ad99395d3c"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
