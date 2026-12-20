@@ -111,7 +111,7 @@ def _emit_spawned_runtime_observation(worker_queue) -> None:
             key=ArtifactKey(
                 name="ResultImage",
                 artifact_type=ImageArtifactType,
-                scope=RuntimeExecutionAxisScope.unscoped("A01"),
+                scope=RuntimeExecutionAxisScope.for_axis("A01").unscoped(),
             ),
             data=b"pixels",
         ),
@@ -177,7 +177,7 @@ def _compiled_record() -> tuple[ZMQCompileArtifactRecord, ArtifactOutputPlan]:
         artifact_outputs=OrderedDict(((output_plan.ref(), output_plan),)),
         compiled_function_pattern=pattern,
     )
-    context = executing_context(step_plans={0: step_plan}, axis_id="A01")
+    context = executing_context(step_plans={0: step_plan}, axis_id="A01", dataset_root="/plates/one", output_dataset_root="/plates/one_output")
     bundle = CompiledExecutionBundle(
         pipeline_definition=(),
         runtime_contexts={"A01": context},
@@ -239,7 +239,7 @@ def test_compiled_bundle_populates_static_view_then_runtime_enriches_same_row() 
         key=ArtifactKey(
             name=output_plan.name,
             artifact_type=output_plan.artifact_type,
-            scope=RuntimeExecutionAxisScope.unscoped("A01"),
+            scope=RuntimeExecutionAxisScope.for_axis("A01").unscoped(),
         ),
         location=RuntimeArtifactLocation(
             path=output_plan.path,

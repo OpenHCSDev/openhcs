@@ -11,7 +11,7 @@ from openhcs.core.boundary_coercion import require_instance
 from dataclasses import dataclass, replace
 from enum import Enum
 import inspect
-from typing import cast, get_origin
+from typing import TypeAlias, get_origin
 
 from arraypipe.array_artifacts.payload_kinds import (
     ImageArtifactType,
@@ -89,30 +89,38 @@ def _(value: Sequence[object]) -> RuntimeCallableArgument:
     return [coerce_cp_callable_argument(v) for v in value]
 
 
+CellProfilerMainFlowItem: TypeAlias = RuntimePayload | RuntimeSliceProjectableValue
+CellProfilerFunctionOutput: TypeAlias = (
+    CellProfilerMainFlowItem
+    | NoMainFlowOutput
+    | tuple[CellProfilerMainFlowItem, ...]
+)
+
+
 @singledispatch
-def _coerce_cp_main_flow_item(value: object) -> RuntimePayload:
+def _coerce_cp_main_flow_item(value: object) -> CellProfilerMainFlowItem:
     raise TypeError(f"Unsupported RuntimeFunctionOutput payload: {type(value).__name__}")
 
 @_coerce_cp_main_flow_item.register(RuntimePayload)
-def _(value: RuntimePayload) -> RuntimePayload:
+def _(value: RuntimePayload) -> CellProfilerMainFlowItem:
     return value
 
 
 @_coerce_cp_main_flow_item.register(RuntimeSliceProjectableValue)
-def _(value: RuntimeSliceProjectableValue) -> RuntimePayload:
-    return cast(RuntimePayload, value)
+def _(value: RuntimeSliceProjectableValue) -> CellProfilerMainFlowItem:
+    return value
 
 
 @singledispatch
-def coerce_cp_function_output(value: object) -> RuntimeFunctionOutput:
+def coerce_cp_function_output(value: object) -> CellProfilerFunctionOutput:
     return _coerce_cp_main_flow_item(value)
 
 @coerce_cp_function_output.register(NoMainFlowOutput)
-def _(value: NoMainFlowOutput) -> RuntimeFunctionOutput:
+def _(value: NoMainFlowOutput) -> CellProfilerFunctionOutput:
     return value
 
 @coerce_cp_function_output.register(tuple)
-def _(value: tuple[object, ...]) -> RuntimeFunctionOutput:
+def _(value: tuple[object, ...]) -> CellProfilerFunctionOutput:
     return tuple(_coerce_cp_main_flow_item(item) for item in value)
 
 
@@ -539,9 +547,10 @@ class RuntimeInputBindingRequest:
             plane_index=plane_index,
             axis_size=plane_count,
         )
-        return cast(
-            ObjectLabelValue,
+        return require_instance(
             RuntimeSliceProjection.value_for_slice(payload, projection),
+            ObjectLabelValue,
+            label="projected object labels",
         )
 
     # Cross-package hook invoked by arraypipe's project_current_plane_labels

@@ -727,6 +727,28 @@ class _Official30ViewerObservationAssertion(ABC, metaclass=AutoRegisterMeta):
     ) -> None: ...
 
 
+class _NapariOfficial30ViewerObservationAssertion(
+    _Official30ViewerObservationAssertion
+):
+    viewer_family = NapariViewer
+
+    @classmethod
+    def assert_live(cls, *, config, runtime_observation, macro_path: Path) -> None:
+        del macro_path
+        _assert_live_napari_state(config, runtime_observation)
+
+
+class _FijiOfficial30ViewerObservationAssertion(
+    _Official30ViewerObservationAssertion
+):
+    viewer_family = FijiViewer
+
+    @classmethod
+    def assert_live(cls, *, config, runtime_observation, macro_path: Path) -> None:
+        del runtime_observation
+        _assert_fiji_fresh_process_image(config=config, macro_path=macro_path)
+
+
 def _assert_official30_viewer_observation(
     viewer: type[ViewerFamily],
     *,

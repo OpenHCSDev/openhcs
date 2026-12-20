@@ -11,6 +11,7 @@ import warnings
 import numpy as np
 from arraypipe.payload.image_uint8_conversion import PersistentNumbaKernelPreparation
 from arraypipe.array_callable.processing_contracts import Pure2DContract
+from arraypipe.memory.decorators import processing_prepare
 from arraypipe.memory.decorators import numpy as numpy_decorator
 from arraypipe.payload.runtime_image_values import ImagePayload
 from python_introspect import public_names_from_objects
@@ -453,3 +454,9 @@ __all__ = public_names_from_objects(
     EdgeMethod,
     enhance_edges,
 )
+
+
+@processing_prepare(enhance_edges)
+def prepare_enhance_edges() -> None:
+    """Warm Sobel and automatic Canny Numba kernels before timed execution."""
+    EnhanceEdgesModule.prepare_registered_family()

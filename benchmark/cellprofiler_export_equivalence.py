@@ -712,8 +712,7 @@ def _sqlite_tables(
                 external_header
                 if subject is None
                 else tuple(
-                    database_dialect.source_measurement_field(
-                        subject,
+                    database_dialect.for_subject(subject).source_measurement_field(
                         FieldSpec(field_name),
                     ).name
                     for field_name in external_header

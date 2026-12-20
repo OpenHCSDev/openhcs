@@ -14,6 +14,7 @@ from arraypipe.array_callable.processing_contracts import (
 )
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.processing.backends.cellprofiler.shared.field_mixins import AnnotatedSliceObjectCountStatsMixin
+from arraypipe.memory.decorators import processing_prepare
 from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
@@ -353,3 +354,9 @@ __all__ = public_names_from_objects(
     convert_image_to_objects,
     convert_objects_to_image,
 )
+
+
+@processing_prepare(convert_objects_to_image)
+def prepare_convert_objects_to_image() -> None:
+    """Warm color-blending Numba kernels before timed execution."""
+    ConvertObjectsToImageModule.prepare_registered_family()
