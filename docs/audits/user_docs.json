@@ -5155,7 +5155,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/troubleshooting_FAQ.rst",
-    "source_sha256": "09ce3610cde0bf8ac96bf154fcccf3037ae2e55ab0f151092a019df1f7124fd9",
+    "source_sha256": "75267392448b84659adb9303cce2cd42899fbfd6d313939aed32164c97aa689f",
     "audience": [
       "desktop operators diagnosing a failed workflow"
     ],
@@ -5163,85 +5163,499 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
-        "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/intro.rst: Complete named406-502 selection/detection/factory bodies read: declared source roles, registered detection order, metadata-file detection and first matching source. Reuses earlier registered-source declaration scope, not every physical-format implementation.",
+        "sha256": "6acd8e60474a2875f4a9172d7c5241303c7b30369a61789d92c11edf81ab2075"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "symbols": [
+          "ArrayPipeDatasetManagerWidget",
+          "DatasetManagerCodeWorkflow"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Reuses intro manager fields/constructor/setup119-219 and add344-345. New complete DatasetManagerCodeWorkflow92-113, dataset_document354-366 and scoped operations368-375 bodies bind selected/all source documents to their captured scope. This does not turn the thin product PlateManagerWidget into the shared implementation owner.",
+        "sha256": "215cff3e6f1b9032a6ff558111bad980ae7c4a42676e2a44ebbadd3b751a42e2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/manager_mixins.py",
+        "symbols": [
+          "SingleRowActionManagerMixin.__init_subclass__",
+          "SingleRowActionManagerMixin.request_for",
+          "SingleRowActionManagerMixin.handle_button_action",
+          "SingleRowActionManagerMixin.report_result",
+          "SingleRowActionManagerMixin.update_button_states"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Complete111-148 operation registration, selection requests, dispatch/error reporting and button refresh bodies read. UI labels/enabled state come from resolved SessionView operation members, including Connect/Connecting/Compile and Run/Stop. Earlier intro dispatch scope is retained; no unrelated help/relay body is promoted.",
+        "sha256": "bd7cb9cba97422f3a9834283ea38f647a4825aa6a9257885f50e335fc99f970a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "symbols": [
+          "AddDatasets",
+          "InitializeDatasets",
+          "CompileDatasets",
+          "IdleTargetsOperation",
+          "_CompileSlot",
+          "ConnectServer",
+          "WaitForServer",
+          "RunDatasets",
+          "StopExecution"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Complete Add/Initialize/Compile bodies retained from intro; new IdleTargetsOperation71-87,_CompileSlot238-252,ConnectServer300-316,WaitForServer319-334 and StopExecution409-437 read. RunDatasets337-406 is retained and checked for the distinct UI-prerequisite clause: compiled selection and accepting endpoint; busy execution resolves Stop without endpoint admission. Source contracts only.",
+        "sha256": "391d891f36637710d372fd49a03871793ced16555c8c040c4c6431952496a038"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/core_model.rst: Resolves saved declarations and enabled steps before per-axis compilation, then assembles context-owned assignments and runtime environment into a typed bundle. The public method delegates to this actual coordinator.",
+        "symbols": [
+          "PipelineOrchestrator.compile_pipelines",
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ],
+        "sha256": "84cad9359d486e4d775aa130d68d766dbce9830c50262e5520cf6d7b1328a157"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/core_model.rst: Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/pipeline/materialization_flag_planner.py",
+        "symbols": [
+          "MaterializationFlagPlanner"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/core_model.rst: Admits AUTO once and selects first reads, intermediate flow, automatic main-flow persistence and explicit output backends from the compiled plans and axis filter. Complete module read.",
+        "sha256": "10a66f4fa2db7392e99aeaa57c841863b9f9641edebf005e3c5cea924843619c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "PersistentArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "StreamingOnlyArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "RuntimeArtifactMaterialization._analysis_identity",
+          "RuntimeArtifactMaterialization.record_metadata_with_runtime_scope",
+          "RuntimeArtifactMaterialization._record_source_identity",
+          "RuntimeArtifactMaterialization.source_identity_for_path",
+          "RuntimeArtifactMaterialization.from_record",
+          "RuntimeArtifactMaterialization.outputs"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/core_model.rst: Separates persistent versus streaming-only artifact targets, supplies disk-only TIFF options, saves actual batches and carries semantic and filename identities independently. Actual96-191/305-334/415-836 read.",
+        "sha256": "11aafe4bc77f3562ac13f4e9ece13b35b4538874e3279b68e7b605c022f2e460"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/catalog_eligibility.py",
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/function_library.rst: Complete36-60 bodies read: installed MemoryType libraries, NumPy-only process mode and every declared input/output/execution framework gate. Scope is the native admission calls traced here, not custom publication lifecycle.",
+        "symbols": [
+          "_allowed_catalog_memory_types",
+          "_catalog_memory_types"
+        ],
+        "sha256": "9624c19a1ed232063fb2e8630a28c7fa61da38036f48f0814aa891a8612935db"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/application_function_registry.py",
+        "role": "Only the closed, byte-matched scope from docs/source/concepts/function_library.rst: Complete named registration, public-versus-explicit-native lookup and module-inventory bodies read. Preparation delegates to the owning catalogue module before wrapping; native lookup checks all declared framework roles. Custom-runtime lookup is not promoted into a universal custom-policy claim.",
+        "symbols": [
+          "_registered_wrapper",
+          "ApplicationFunctionRegistry._catalog_metadata_for_function",
+          "ApplicationFunctionRegistry._metadata_for_function",
+          "ApplicationFunctionRegistry.metadata_for_declared_callable",
+          "ApplicationFunctionRegistry.is_available_for_catalog",
+          "ApplicationFunctionRegistry._native_function_modules",
+          "ApplicationFunctionRegistry.get_modules_to_scan"
+        ],
+        "sha256": "2626abce017cb129912c2bf0c99ffc2d654d4d284831c673a74d6644f6e7a7a2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "New complete35-line preparation498-532 and9-line release379-387 bodies read: native preparation/cache/signature coordination and release delegation. No universal child-process cleanup or throughput claim. Retained scope: Only the closed, byte-matched scope from docs/source/concepts/function_library.rst: Complete549-624 inventory/availability/canonical metadata projection bodies read, including CPU-only filtering and registry-owned admission; no warmup/performance or live discovery measurement.",
+        "sha256": "78c3887f78f551a5ec5f8e5431bc40e5b84447828cd6ca0c343731dfdd53f4a7",
+        "symbols": [
+          "RegistryService._available_registry_instances",
+          "RegistryService._discover_available_registry_instances",
+          "RegistryService._metadata_from_instances",
+          "RegistryService.prepare_in_current_process",
+          "RegistryService.release_prepared_catalog"
+        ]
+      },
+      {
+        "path": "openhcs/cli.py",
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174",
+        "role": "Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Read main31-49 and argument/import helpers1-29: no subcommand routes the original arguments to gui_startup; mcp is explicitly selected. No whole command-runtime or subprocess startup acceptance."
+      },
+      {
+        "path": "openhcs/gui_startup.py",
+        "sha256": "7ef883cb8ccc049bcbe2c03a608301f8256ddf1f38cf9720af4e03d81045412e",
+        "role": "Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Complete59-line early startup spec/wrapper read; it selects the OpenHCS Qt launch module. No startup latency result is inferred."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/launch.py",
+        "sha256": "89f77d35f43bfa488ad831776eecba4a54697ef7bb807086b2703c8450f920a1",
+        "role": "Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Complete launch_arraypipe_gui219-324 (106), argument parser96-152 and restart wrapper153-176 (24) read. --log-level is accepted and arguments feed logging; startup checks a pending saved restart session even without an explicit restore argument. No universal empty-workspace guarantee."
+      },
+      {
+        "path": "openhcs_desktop_contract/installation.py",
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e",
+        "role": "Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Complete profile/contract module read: desktop extras, private uv/Python policy, binary-wheel and package-source override declarations, projection and profile selection."
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "symbols": [
+          "NapariDisplayConfig",
+          "FijiDisplayConfig",
+          "NapariStreamingConfig",
+          "FijiStreamingConfig"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete microscopy viewer display/streaming sections, ports and registered family declarations.",
+        "sha256": "3fa87494d980602b6833883ea0e537c93ba59e490d71137c797ccf4a5b9e9c1a"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_payload_handlers.py",
+        "sha256": "938e9536df8ee56d07da8bea7c2828a7f511eeb0307d5435dda9a702eea385b7",
+        "role": "Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Complete bounded server process2405-2518 (114), constructor1825-1862 (38) and start1891-1944 (54) read. Viewer initialization calls the shared FIJI_IMAGEJ_RUNTIME policy; unrelated payload/hyperstack implementations are not claimed."
       },
       {
         "path": "openhcs/utils/environment.py",
-        "role": "Detects runtime environment and optional backend availability, including CPU-only operation.",
+        "role": "Complete product environment declaration read: OpenHCS branding and Fiji/ImageJ child keys specialize the shared ProcessEnvironment; this is not a GPU detector.",
         "sha256": "0b8fb12db8f800d60529647a04c99b1d9ee82b12cc5fab2b865fc318079ab8c5"
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares the transport-independent viewer messages, stream configuration, and server contract.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "path": "external/arraypipe/src/arraypipe/util/process_environment.py",
+        "role": "Complete cpu_only_mode115-121,gpu_imports_disabled124-133,cuda_devices_masked136-145,enable_cpu_only_mode148-156 and dependency projection159-184 read. Explicit environment preferences are retained where setdefault is used; these bodies declare process policy, not installed device readiness.",
+        "sha256": "eedc9e3cb144b3b08f2f323512ed70985dc56dba5b20e45b87e1f2cc54181457",
+        "symbols": [
+          "ProcessEnvironment.cpu_only_mode",
+          "ProcessEnvironment.gpu_imports_disabled",
+          "ProcessEnvironment.cuda_devices_masked",
+          "ProcessEnvironment.enable_cpu_only_mode",
+          "ProcessEnvironment.project_dependency_import_policy"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
-        "role": "Implements execution-server connection, request submission, progress consumption, and connection-state reporting.",
-        "sha256": "5d316b1525558b68ada8a7840ec6a3c17c17a50a98cda4dc2fa666335f7c9e93"
+        "role": "Complete submission454-487 and startup launch570-604 bodies read with the launch-plan/spawn source comparison. One deadline carries remaining connection/progress/serialization/request time; preparation expiry reports no execute request sent. Ready observation removes the journal. Launch-plan class is a conservative guard for the reviewed launch/log/journal path, not every client method.",
+        "sha256": "a272d5f61bfc89de5c41cccad90759fd79626020f310b0c1b0ef9236e2b87ab7",
+        "symbols": [
+          "ExecutionRuntimeLaunchPlan",
+          "ZMQExecutionClient._submit_submission",
+          "ZMQExecutionClient._spawn_server_process",
+          "ZMQExecutionClient.runtime_launch_plan",
+          "ZMQExecutionClient._endpoint_startup_observer",
+          "ZMQExecutionClient._endpoint_ready_observed"
+        ]
       },
       {
-        "path": "external/arraypipe/src/arraypipe/runtime/zmq/application_endpoint.py",
-        "role": "Declares the OpenHCS application identity and version used for endpoint handshake compatibility.",
-        "sha256": "17bb11340e3a4e22aab947dc1fdf26aff388062bed2c96f42b668e5c3902cdca"
+        "path": "external/zmqruntime/src/zmqruntime/startup.py",
+        "role": "Complete362-line module read: typed phase/status vocabulary, complete-entry JSONL writer/reader, process/cancellation/status observers and presentation. A retained complete event is evidence of the last reported phase, not a readiness or failure-free startup guarantee.",
+        "sha256": "5d7169974e24f075b79d4775ce9be264d0380e309cdc3d43e584a6e8e3d4515d"
       },
       {
-        "path": "openhcs/pyqt_gui/main.py",
-        "role": "Wires the endpoint compatibility observation to the owning version-restart workflow.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Complete EndpointApplication834-853 and EndpointApplicationCompatibility857-877 read: nonempty declared identity/version and exact expected/observed equality, with typed mismatch. No source-directory integrity or whole wire module claim.",
+        "sha256": "6ccef9513a6d255cc9fda744ee13ea921d7e561bc6c04f642a2183d4fa3bf74a",
+        "symbols": [
+          "EndpointApplication",
+          "EndpointApplicationCompatibility"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "role": "New complete1273-1294 bodies route compatibility/execution observations to the workflow and delegate capture admission/restart to DesktopWindowRestart. Retained scope: Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Retains getting-started actual constructor241-311/setup353-488/deferred329-334 layout reads. New complete menu538-650, set_ui_config832-861, consumer863-873, preview875-877, background879-885 and preparation887-894 bodies read. Default layout precedes saved-layout restoration; UI save applies both preview consumers; startup schedules endpoint/catalog work. Other main-window behavior remains outside this scope.",
+        "sha256": "4f4e9ae179d5437e581c44b34cb7a49c421381cd19aa9cbea8c585ccd3396f67",
+        "symbols": [
+          "ArrayPipeMainWindow.__init__",
+          "ArrayPipeMainWindow.setup_ui",
+          "ArrayPipeMainWindow.deferred_initialization",
+          "ArrayPipeMainWindow.setup_menu_bar",
+          "ArrayPipeMainWindow.set_ui_config",
+          "ArrayPipeMainWindow._apply_ui_config_consumers",
+          "ArrayPipeMainWindow._apply_list_preview_config",
+          "ArrayPipeMainWindow.start_background_services",
+          "ArrayPipeMainWindow._prepare_execution_services",
+          "ArrayPipeMainWindow.on_server_compatibility_observed",
+          "ArrayPipeMainWindow.on_execution_state_changed",
+          "ArrayPipeMainWindow.save_ui_config",
+          "ArrayPipeMainWindow.session_restart_available",
+          "ArrayPipeMainWindow.restart_session"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/desktop/zmq_version_restart.py",
-        "role": "Owns the mismatch prompt, one endpoint-replacement transaction, and its success or recovery outcome.",
-        "sha256": "bfa67fae622d356623f6831397810b7fa286aedaf0960523beebc4e58c2dce0a"
+        "role": "Complete workflow22-156 source compared: mismatch observation, idle prompt, accepted capture, endpoint replacement and completion/failure handling. Acceptance is not proof that replacement/relaunch/restoration succeeded.",
+        "sha256": "d18d603722ca23271b4e0494e2e15502facacf1e9f81fe3015249abc06c6637b",
+        "symbols": [
+          "ZMQVersionRestartWorkflow"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/desktop/restart.py",
-        "role": "Preserves the current desktop session and ObjectState history across the version restart.",
-        "sha256": "3dc28ef392bb6fa093a2b8a9fdb25fc201c950857cc6a03e4121a3e54ac2dd95"
+        "role": "Complete DesktopWindowRestart23-62 and DesktopSessionRestart66-103 bodies read: capture admission, saved session, detached relaunch scheduling and failure reporting. No failure-free restoration promise.",
+        "sha256": "1cf62d25a317d09ef6898b1985c096ff515eddd5a165f7bd24518438304c67d3",
+        "symbols": [
+          "DesktopWindowRestart",
+          "DesktopSessionRestart"
+        ]
       },
       {
-        "path": "external/arraypipe/src/arraypipe/desktop/restart_worker.py",
-        "role": "Launches the saved restart command only after the current UI process exits.",
-        "sha256": "b5189f24515fa6eb9f13d65e7d283a5334a839afba08db49a18f50550acdfd03"
+        "path": "external/arraypipe/src/arraypipe/desktop/restart_session.py",
+        "role": "New complete DesktopRestartSession245-368 and helper423-428 read: capture checks current work, saves declarations/history/UI state, and reports preserved recovery data on failure. The guide no longer guarantees missing-directory restoration. Retained scope: Only the closed, byte-matched scope from docs/source/getting_started/getting_started.rst: Complete ConsumedDesktopRestartSession.restore429-458 (30) read: decode recovery payload, restore declarations/history, refresh session, restore optional UI state, then discard recovery copy. Guide names only captured-session restoration, not scientific or failure-free recovery guarantees. Whole-file digest is a conservative invalidation guard, not a whole-file read.",
+        "sha256": "fcae6699bb4774c79aa20f54299ae46f7fc095e2af8c7125b85b394b1ddc0583"
       },
       {
-        "path": "scripts/smoke_installed_desktop.py",
-        "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
-        "sha256": "cff48c4ca0587e54e7098cedf63ccba5d911f5114985b83623dca3e8145b2a12"
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/application.py",
+        "role": "Complete RestartApplication25-53 declaration read: confirmation, session/history restart and explicit rediscovery/restoration warning. Declaration is joined to the actual presenter/lifecycle, not treated as execution evidence.",
+        "sha256": "3399a22bb9335e3b6da506c605e7f50a01481fd128d8ce0961bd0cef68ac0572",
+        "symbols": [
+          "RestartApplication"
+        ]
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
-        "role": "Owns asynchronous execution-endpoint catalogue loading, failure projection, revision state, and reuse.",
-        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
+        "path": "external/arraypipe/src/arraypipe/qt/main_window_presenters.py",
+        "role": "Complete RestartApplicationPresenter107-124 read: availability delegates to the main-window restart admission and invocation calls restart_session.",
+        "sha256": "b537de8152ac445dc057979770bdaf8882df55e5a7fcf67cb41d2cf2c4d636b4",
+        "symbols": [
+          "RestartApplicationPresenter"
+        ]
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/transport.py",
-        "role": "Rejects UI bridge responses from an incompatible application or bridge protocol.",
-        "sha256": "e486a4215d4b977553030e897589bccac637dfe4e9abb28cfb7594139b2196c2"
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_windows.py",
+        "role": "Complete MainWindowBridgeProviderSet34-64 read: registers application operations including RestartApplication as main-window action providers. Other bridge providers and live discovery are unscored.",
+        "sha256": "e1ccef06d80925fe2d89c15a59a26d5a7f3e408fd9638bf7708fea962872252d",
+        "symbols": [
+          "MainWindowBridgeProviderSet"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/session.py",
+        "role": "Complete DatasetRunRequest71-101 read: positive optional submission timeout is passed to the prepared-pipeline client route; post-submission batch wait timeout is a separate field/contract.",
+        "sha256": "47e93996718a63bd4ae2100aed7fb8b61dc2c23d0e0444e52e8bfa2aef6622a4",
+        "symbols": [
+          "DatasetRunRequest"
+        ]
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/server.py",
-        "role": "Advertises the current application identity and rejects incompatible MCP requests before UI dispatch.",
-        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5"
+        "role": "Complete UiBridgeControlServer._dispatch_request430-480 read: decode envelope, compare schema/protocol/application declarations before operation invocation, then project a typed response/error. Other server lifecycle bodies are unscored.",
+        "sha256": "e0141201310a3ee16546ebe5df6b9db6cfa53181d19385f93b29ff735a6ca54b",
+        "symbols": [
+          "UiBridgeControlServer._dispatch_request"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
+        "role": "Complete ApplicationUiBridgeApplication88-127 read: active Application supplies endpoint identity, transport and descriptor bindings. Protocol registration is specialized by the product; descriptor selection is not execution-endpoint selection.",
+        "sha256": "27a21245556cbc07c01ee455fdc6907ac7f1ff829f78d82000607eeeedfc8dc6",
+        "symbols": [
+          "ApplicationUiBridgeApplication"
+        ]
       },
       {
         "path": "openhcs/agent/ui_bridge_application.py",
-        "role": "Declares OpenHCS's UI bridge application identity, protocol version, and descriptor environment variables.",
+        "role": "Complete8-line product module read: only protocol_version is specialized; shared ApplicationUiBridgeApplication owns the remaining bindings.",
         "sha256": "21d12c1d2f4207750db0a18a14ab25e818c772d9a62685117a10d8ee52f28acd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "role": "New complete429-558 bodies read after truncated outputs were replaced with complete reads. Preparation125-159 also compared for fresh membership: completed projection is not current-revision evidence; concurrent matching work coalesces. No UI latency or exact server-child cleanup guarantee. Retained scope: Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Retains actual earlier prepare125-159,search/reference transport bodies; new resolve244-255 (12) resolves only the selected exact endpoint reference. Shared catalog preparation remains asynchronous; no empirical responsiveness guarantee.",
+        "sha256": "4f25e32265d5e1c507ebc2ac43a30978d1a50ca693bc1a6014c3efed80e512f3",
+        "symbols": [
+          "ZMQFunctionCatalogService.prepare",
+          "ZMQFunctionCatalogService.search",
+          "ZMQFunctionCatalogService.reference",
+          "ZMQFunctionCatalogService.resolve",
+          "ZMQFunctionCatalogService.close",
+          "ZMQFunctionCatalogService._prepare_catalog",
+          "ZMQFunctionCatalogService._cancel_preparation",
+          "ZMQFunctionCatalogService._cancel_mismatched_preparation",
+          "ZMQFunctionCatalogService._client_for"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/function_catalog_server.py",
+        "role": "Complete server799-836 and preparation272-386/492-528 read. Normal stop calls cancel_and_join; the owner cancels and joins its preparation thread, then delegates prepared-registry release. Selected preparation methods only; other control/snapshot/runtime bodies are not scored.",
+        "sha256": "1f4aa7a1cc1b5683b70207be115a71bf30a34733ded60fb894e985af91cd315c",
+        "symbols": [
+          "FunctionCatalogExecutionServer",
+          "FunctionCatalogPreparation.prepare_persistent_catalog",
+          "FunctionCatalogPreparation.__init__",
+          "FunctionCatalogPreparation._future_completed_successfully",
+          "FunctionCatalogPreparation.ensure_started",
+          "FunctionCatalogPreparation._new_preparation_future",
+          "FunctionCatalogPreparation.prepare_before_serving",
+          "FunctionCatalogPreparation._prepare_current_process",
+          "FunctionCatalogPreparation.cancel_and_join",
+          "FunctionCatalogPreparation._prepare"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
+        "symbols": [
+          "FunctionSelectorDialog.__init__",
+          "FunctionSelectorDialog._request_function_data",
+          "FunctionSelectorDialog._apply_function_data",
+          "FunctionSelectorDialog.setup_connections",
+          "FunctionSelectorDialog.populate_function_table",
+          "FunctionSelectorDialog._status_text",
+          "FunctionSelectorDialog._on_function_selected",
+          "FunctionSelectorDialog._on_function_double_clicked",
+          "FunctionSelectorDialog.accept_selection",
+          "FunctionSelectorDialog.get_selected_function",
+          "FunctionSelectorDialog.select_function"
+        ],
+        "role": "Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Retains actual intro constructor/request/apply144-227 and connections/table/status396-428. New selection462-509 complete: exact function ID resolves through the shared catalog service, with unavailable selection reported; no local catalog rebuild or live UI timing claim.",
+        "sha256": "9679e18b524f2fe308835471f778d01254e4047f28ccdcb589d000157c34781a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client.py",
+        "role": "Complete common options108-151 and command dispatch237-289 read: --timeout-seconds is parsed and passed through the command specification. No resident-server or whole CLI lifecycle claim.",
+        "sha256": "2ed5b98b7326e5cc9840a443bea8bc999c440bf5f19f1436bec411faccefb424",
+        "symbols": [
+          "_add_common_options",
+          "McpDevClient._execute_session",
+          "McpDevClient.execute"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_command_base.py",
+        "role": "Complete run_session322-335,_execute_session337-349 and timeout_seconds351-353 read: calls use max(requested timeout,command minimum). Other command families are unscored.",
+        "sha256": "c2e0039726a69c0a82ba2745aacb1de4ff74ff40db033aed0a94dcc751e4203d",
+        "symbols": [
+          "McpDevCommandSpec.run_session",
+          "McpDevCommandSpec._execute_session",
+          "McpDevCommandSpec.timeout_seconds"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_socket_sessions.py",
+        "role": "Complete call_mcp_tool24-35 and call_mcp_session103-116 read: each prepared tool call delegates its timeout to the initialized session. Socket transport implementation is not scored.",
+        "sha256": "47607f6530efa0f64fa95142c7551bf2082d77857b7173a8f575c633da23d188",
+        "symbols": [
+          "call_mcp_tool",
+          "call_mcp_session"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/dev_client_sessions.py",
+        "role": "Complete call_tool135-150,request171-193,_send_request195-224 and progress recording226-237 read. Matching request progress tokens renew the inactivity deadline; unrelated notifications do not renew it. No total-build-time or network responsiveness measurement.",
+        "sha256": "e0179f93437f9db71940204a4ea6eacdcdcb5efe60c6dc2ded0ff05b539ad4e4",
+        "symbols": [
+          "McpDevStdioSession.call_tool",
+          "McpDevStdioSession.request",
+          "McpDevStdioSession._send_request",
+          "McpDevStdioSession.record_progress_notification"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "Complete environment_variable343-347, UI-cache309-313, descriptor297-307 and endpoint_application bodies read. These derive declared process keys and endpoint metadata; neither verifies arbitrary source-directory contents.",
+        "sha256": "b7ca9e1309a0556aa271baba4274898d02353d29c51c22ebe4ab799d2bb7f7ea",
+        "symbols": [
+          "Application.environment_variable",
+          "Application.ui_config_cache_file_variable",
+          "Application.ui_bridge_descriptor_file_variable",
+          "Application.ui_bridge_descriptor_directory_variable",
+          "Application.endpoint_application"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/config.py",
+        "role": "Complete cache-path42-57 and persistence/projection387-453 bodies read: isolated cache must be an absolute nonempty path; both UI config and saved execution endpoint derive from it. Projection fallback/error logging is visible; no guarantee of a valid saved endpoint.",
+        "sha256": "fe6b40bb1a7f3e5ae1c48015d7d57983d04f0849b58704e55355406b9d590d21",
+        "symbols": [
+          "_ui_config_cache_file_path",
+          "ui_config_cache_spec_for",
+          "load_cached_ui_config_sync_for",
+          "load_cached_ui_execution_endpoint_sync_for",
+          "save_ui_config_sync_for"
+        ]
+      },
+      {
+        "path": "openhcs/pyqt_gui/config.py",
+        "role": "New complete49-65 helper bodies read: product UIConfig/OpenHCSZMQConfig feed the shared cache and endpoint projection. Retained scope: Only the closed, byte-matched scope from docs/source/guide_for_biologists/basic_interface.rst: Complete product UIConfig36-43 (8) read; it inherits shared list_previews while specializing shortcuts and execution transport.",
+        "sha256": "16ff5757d6632e6b803c60be7ad98d0b70ba90313b3e3cf59c6dcfa264a6e70e",
+        "symbols": [
+          "UIConfig",
+          "get_default_ui_config",
+          "load_cached_ui_config_sync",
+          "load_cached_ui_execution_endpoint_sync"
+        ]
+      },
+      {
+        "path": "openhcs/mcp/binder.py",
+        "role": "Complete OpenHCSAgentContext234-254 and create_agent_context261-265 read: local context uses OpenHCSSession, execution_endpoint reads saved UI settings, and factory captures session_transport_config. Hosted profile and synthetic format service are not scored.",
+        "sha256": "6b0b9482072d4325f66970774045ac0fb2ddf0842e9053aeccad385bcba2558a",
+        "symbols": [
+          "OpenHCSAgentContext",
+          "create_agent_context"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/context.py",
+        "role": "Complete cached Session666-675 body read: context-owned session_type constructs a Session using the captured session_transport_config and path policy. No whole context/service or hosted-catalogue review.",
+        "sha256": "357e13de60812fba5c293f19347f4b643c56e7352c1c174085c685ecbd9caad9",
+        "symbols": [
+          "AgentContext.session"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Complete32-line _compile_runtime_artifact_materialization_plans795-826 read: global flag OR an admitted explicit artifact output selects persistence per step. Disabling the flag is not a blanket runtime-only guarantee for every output of a step.",
+        "sha256": "639c2d91c68399cd91a563d0d911686239b0f6ed0074519758de7b2796a1399b",
+        "symbols": [
+          "PipelineCompiler._compile_runtime_artifact_materialization_plans"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/artifact_planning.py",
+        "role": "Complete materialization_for_artifact74-93 read: retain an explicit materialization declaration, otherwise choose the nominal automatic strategy and its consumed-output policy. Other graph compilation is outside this new scope.",
+        "sha256": "038964de18b1e49153ff75a6d627e160feb3a403daafe7f39da386fd45365e51",
+        "symbols": [
+          "materialization_for_artifact"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifacts/plans.py",
+        "role": "Complete three-line artifact-output persistence admission731-733 read: materialization must participate in persistence AND runtime-export observation. This is not all artifact-plan behavior.",
+        "sha256": "d5fdb50fc6346b01a07bf8c4b21664798b979c205a43fe2151129e9dfd6d89b5",
+        "symbols": [
+          "ArtifactOutputPlan.for_output_compile_runtime_artifact_materialization_plans"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/contracts.py",
+        "role": "Complete MaterializationSpec observation388-390 and persistence396-398 methods read: explicit exports admit both predicates. Other spec implementations and payload/runtime writing are not scored.",
+        "sha256": "52b4f8bc3b12b2dcd0aecad7269bf0438efca5433d994b14d016e31610020ee0",
+        "symbols": [
+          "MaterializationSpec.participates_in_runtime_export_observation",
+          "MaterializationSpec.participates_in_persistent_materialization"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/persistence.py",
+        "role": "Complete terminal-persistence module read: TerminalMaterializationSpec inherits persistence but excludes runtime export observation, distinguishing retained artifacts from explicit pipeline exports.",
+        "sha256": "9c1d26f77dfb5c7832146dd0efe10730b9c4eb307a2c3f0ab778b1a8ced318f1",
+        "symbols": [
+          "TerminalMaterializationSpec"
+        ]
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Replaces thin product-manager/test-as-proof/transport misattributions with bounded actual owners; separates Connect/readiness/Compile/Run, declared compatibility and failure-prone session restoration.",
+      "Corrects one submission budget versus post-send ambiguity, matching-progress inactivity renewal and command minima, and thread/registry ownership rather than guaranteed preparation-child cleanup.",
+      "Separates captured local MCP Session endpoint from saved UI settings and requires the same absolute isolated-cache path in both launch environments. Global automatic-materialization disablement does not override per-step explicit output admission."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Resolved relocated authority paths (runtime/viewer, runtime/zmq, desktop, tests/unit/desktop, external/formbridge/src/formbridge/bridge) and verified --no-gpu, OPENHCS_CPU_ONLY, .startup.jsonl, version-mismatch restart, UI bridge mismatch rejection, RestartApplication, submit_timeout_ms, --timeout-seconds, OPENHCS_UI_CONFIG_CACHE_FILE, and materialize_runtime_artifacts=False against current code; page claims accurate."
+      "Complete final FAQ and bounded named owner bodies compared on5c6dc7/c0e41b(.50.13)/e988. Closed prior scopes transfer only through matching page/authority bytes; new comparison boundaries are retained in active/faq-comparison-in-progress.json.",
+      "Existing source/owned-row checks: active/faq-source-qualification.json. No scientific/demo/corpus/GUI/server execution, cache materialization, runtime/source repair, Sphinx resolution or installed/public-OHS acceptance."
     ]
   },
   {
