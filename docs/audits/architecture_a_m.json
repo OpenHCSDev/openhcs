@@ -786,7 +786,7 @@
   },
   {
     "path": "docs/source/architecture/code_ui_interconversion.rst",
-    "source_sha256": "df94da02f86e409a7d889f4b9bbb43dcc7c9ee8fdd4904195baa542434904367",
+    "source_sha256": "3c182194581138116183623cc175c788541b1321d40dc92eac8e46741a12e231",
     "audience": [
       "OpenHCS UI and agent-surface maintainers",
       "advanced attached-agent users"
@@ -796,92 +796,596 @@
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
-        "role": "Defines the nominal pipeline code document and its rendering, parsing, and application boundary.",
-        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
+        "role": "Codec evaluates the inherited source reader before validating document values. Pipeline rendering normalizes steps then renders through the nominal SourceDocument with the caller clean_mode.",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec.from_source",
+          "PipelineDocumentCodec._validated",
+          "PipelineDocumentCodec.from_values",
+          "PipelineDocumentCodec.render"
+        ],
+        "sha256": "4bba57c986d52263d8a8d7bda9b7481015b00724a12cff870008348b15efc7cd"
       },
       {
-        "path": "external/formbridge/src/formbridge/bridge/object_state.py",
-        "role": "Projects live ObjectState scopes, fields, revisions, document capabilities, and mutation receipts through the Qt-free UI bridge.",
-        "sha256": "972022f52bb5d993b6fc4de72d7ea3fe317b724df3306de9a8bd6d249793bf2b"
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_step_transport.py",
+        "role": "PipelineStepsDocument inherits SourceDocument; it does not replace from_source. This module imports pycodify_formatters (line23); normalization maps function specs, not resolved config values.",
+        "symbols": [
+          "PipelineStepsDocument",
+          "FunctionStepTransportAuthority.normalized_steps",
+          "FunctionStepTransportAuthority.normalize_pipeline",
+          "FunctionStepTransportAuthority.normalize_step"
+        ],
+        "sha256": "16aff5df74cf0b4d646f80d2f8501a5b1574edc9cb39212a93ecfbb49b260a2d"
       },
       {
-        "path": "external/formbridge/src/formbridge/bridge/dto.py",
-        "role": "Defines generic UI bridge descriptors, request/response envelopes, and revision/snapshot contracts.",
-        "sha256": "4479e38af24333b17d86bf82e514b1c6c52b710218dd34fd9fc9a3d1fcd3e150"
-      },
-      {
-        "path": "external/zmqruntime/src/zmqruntime/transport.py",
-        "role": "Validates schema version, bridge protocol version, endpoint application identity, and request identity before accepting a bridge response.",
-        "sha256": "e486a4215d4b977553030e897589bccac637dfe4e9abb28cfb7594139b2196c2"
-      },
-      {
-        "path": "external/formbridge/src/formbridge/bridge/server.py",
-        "role": "Advertises the shared application identity and rejects incompatible requests before dispatching them into live UI state.",
-        "sha256": "324f8e773ca90f81d8614ad32f058f58396a8c4e6490be3ce5fd5b8b191ab3e5"
-      },
-      {
-        "path": "external/formbridge/src/formbridge/services/window_code_document.py",
-        "role": "Owns generic WindowCodeDocumentDriver writability and declaration-normalised source comparison.",
-        "sha256": "e0b4fb18e5de34bd212ae9e08b1308cfb2ac595b07f5dbeec66b9788b8b971bf"
-      },
-      {
-        "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
-        "role": "Projects child parameter states into function-pattern code documents, retaining a child only while its function authority and editable surface match.",
-        "sha256": "d15c765bf29aec04c446f5e695d7c65e7ae6097b431b9d0c28de9cabadad533b"
-      },
-      {
-        "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
-        "role": "Owns locale-aware compact numeric text without reducing configured precision.",
-        "sha256": "396c9ff250018301a3912580265171b1ff6325e560fa58a10fd82d0f1046bf91"
-      },
-      {
-        "path": "external/arraypipe/src/arraypipe/agent/dto/ui_bridge.py",
-        "role": "Declares OpenHCS UI bridge state-surface DTOs and selected-plate workflow contracts.",
-        "sha256": "03b438059120347e4a9d942dcb190e1cef8eab5a57f5a1e964cce739a1e0139b"
+        "path": "external/pycodify/src/pycodify/documents.py",
+        "role": "exec(compile(...)) occurs before assignment extraction and required-field checks. Source documents render their declared assignments through generate_python_source with the requested clean_mode.",
+        "symbols": [
+          "SourceDocument.from_source",
+          "SourceDocument.from_namespace",
+          "SourceDocument.body",
+          "SourceDocument.to_source"
+        ],
+        "sha256": "1d7738711269bfd80c9a499864924d7f4d74c35ae98408900703797b6a7d1493"
       },
       {
         "path": "external/arraypipe/src/arraypipe/qt/services/ui_agent_bridge.py",
-        "role": "Implements the OpenHCS in-process UI agent bridge and Plate Manager code-document source policy.",
-        "sha256": "5a0266400323e6ab71acce645c386beb4413c30d37db99e4184f5105fabd6e1b"
+        "role": "Bridge AST/import admission precedes exec; payload type validation follows exec. Default allowed roots are ArrayPipe and active application, with exact external value-type exceptions. Other external imports bind exact catalog identities. Caller-provided roots replace that rule. Execution resolves retained references before exec; AST admission and the executable validate_source operation are distinct phases.",
+        "symbols": [
+          "UiCodeDocumentSourcePolicy.prepare",
+          "UiCodeDocumentExecutionService.validate_source",
+          "DeclarativeCodeDocumentAstValidator.visit_ImportFrom",
+          "DeclarativeCodeDocumentAstValidator._bind_catalog_import",
+          "DeclarativeCodeDocumentAstValidator._bind_catalog_key",
+          "DeclarativeCodeDocumentAstValidator._is_declared_external_value_import",
+          "UiCodeDocumentSourcePolicy",
+          "CatalogFunctionImportProjection"
+        ],
+        "sha256": "e39e701b165e9348f90d6f186dc18e05c99aacfcd436680086e5bde363777f84"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/qt/widgets/step_parameter_editor.py",
-        "role": "Applies edited function patterns through generic reconciliation before rebuilding parameter panes.",
-        "sha256": "7593f6ca88475f792be63350bcc064acd95c7597db94c14682430af0cce785f3"
+        "path": "external/arraypipe/src/arraypipe/qt/services/ui_bridge_dataset_manager.py",
+        "role": "Validation invokes source evaluation. Apply checks confirmation/time travel and revision before evaluation, then performs the snapshot-backed state operation. The explicit dataset provider reports writable=True and has its own confirmation/time-travel/revision/validation/snapshot apply path; it does not consult a window driver writable method. Current provider counts datasets, forwards requested clean mode and emits a source hash distinct from the snapshot provider revision token.",
+        "symbols": [
+          "DatasetManagerOrchestratorCodeDocumentProvider.validate",
+          "DatasetManagerOrchestratorCodeDocumentProvider.apply",
+          "DatasetManagerOrchestratorCodeDocumentProvider._apply_guard_policy",
+          "DatasetManagerOrchestratorCodeDocumentProvider.summary",
+          "DatasetManagerOrchestratorCodeDocumentProvider.__init__",
+          "DatasetManagerOrchestratorCodeDocumentProvider.read",
+          "DatasetManagerOrchestratorCodeDocumentProvider._build_document",
+          "DatasetManagerOrchestratorCodeDocumentProvider._document_error"
+        ],
+        "sha256": "00940e82bbd0febb09db6c2614e380b348c6e590402e9cd5c507ff4020e8a466"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/dto.py",
+        "role": "Field mutation has no base revision; request-token values are carried and echoed, not an idempotency mechanism.",
+        "symbols": [
+          "UiMutationRequestToken",
+          "UiMutationRequestTokenCarrier",
+          "UiMutationReceipt",
+          "UiObjectStateFieldMutationRequest",
+          "UiObjectStateFieldMutationResult"
+        ],
+        "sha256": "c95869c8eae64c9ef589f97053d8c3ab9e73f8a31602e5452d8ef836f01f38b5"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/object_state.py",
+        "role": "Mutation resolves the exact scope and field, invokes the authorizer, and calls ObjectState reset/update with typed conversion. It does not consult a prior-request cache.",
+        "symbols": [
+          "ObjectStateFieldSemanticProjection",
+          "_converted_field_value",
+          "mutate_object_state_field"
+        ],
+        "sha256": "8246d94c356c82603c04504688ffe027743f931ae01f379b1f697a21c7f9aeeb"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/in_process.py",
+        "role": "Each admitted mutation starts a new operation under the mutation lock. The token appears in the receipt; it is not passed to operation creation or deduplication. list_documents calls registered providers summaries; get_document resolves that registry and invokes read.",
+        "symbols": [
+          "UiBridgeOperationTracker.start",
+          "UiAgentBridgeService._begin_mutation",
+          "UiAgentBridgeService._run_mutation",
+          "UiAgentBridgeService.mutate_object_state_field",
+          "UiAgentBridgeService.list_documents",
+          "UiAgentBridgeService.get_document"
+        ],
+        "sha256": "33fc035a02b2b986870a8c3b0203f7b41e40f7c15db00b90ee2df48d7bb5f4a9"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/service.py",
+        "role": "The operation declares typed request/result and echo receipts, without a revision or deduplication contract. Descriptor compatibility checks protocol and exact EndpointApplication. Requests advertise the same current identity; responses must also match schema and request ID.",
+        "symbols": [
+          "UiBridgeMutateObjectStateFieldOperation",
+          "_read_bridge_descriptor",
+          "_validate_descriptor_compatibility",
+          "ZMQUiBridgeGateway._request",
+          "ZMQUiBridgeGateway._validate_response"
+        ],
+        "sha256": "a1072f579b39c21e38fa7b0a0525360dab87735178869074ad9efe2f043f8661"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/function_pattern_code_document.py",
+        "role": "Existing child values are projected even for hidden groups. Changed authority/surface replaces the child; unchanged surface still requires kwargs round-trip, otherwise replacement at the same scope or an explicit error.",
+        "symbols": [
+          "FunctionPatternCodeDocumentService.same_function_authority",
+          "FunctionPatternCodeDocumentService.update_function_object_states",
+          "FunctionPatternCodeDocumentService.resolve_pattern_values",
+          "FunctionPatternCodeDocumentService.apply_kwargs_to_state",
+          "FunctionPatternCodeDocumentService._editable_callable_surface",
+          "FunctionPatternCodeDocumentService.synchronize_existing_function_state",
+          "FunctionPatternCodeDocumentService._state_roundtrips_entry",
+          "FunctionPatternCodeDocumentService.create_function_state",
+          "FunctionPatternCodeDocumentService.replace_function_state"
+        ],
+        "sha256": "c47ad175c3e2f2f7a039e6a42543fc83a0263b28e6c4c1325d868b2281ec00a7"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/pycodify_formatters.py",
-        "role": "Supplies OpenHCS semantic equality and clean/full choices to shared parameter projection.",
-        "sha256": "a867f55b9e28727889337d13aaeb1ccb2404d911755702a3745210afb6e5f69a"
-      },
-      {
-        "path": "external/zmqruntime/src/zmqruntime/messages.py",
-        "role": "Owns generic exact endpoint-application compatibility and the typed mismatch error.",
-        "sha256": "dbbdeb463cc99c64914fc002a3294f839ce8c8f31e07ebc826435d5e76287925"
-      },
-      {
-        "path": "external/python-introspect/src/python_introspect/annotation_types.py",
-        "role": "Owns declaration-derived enum discovery, accepted input strings, and member coercion across transparent annotation wrappers.",
-        "sha256": "b2ccbcb45769fad8f70f74b119d8ae15a353b14a90fbc39a2928ad8253c1a3d7"
+        "role": "The formatter supplies semantic_values_equal and clean-mode default omission to callable_declaration_kwargs. The module imports objectstate.codegen (line16), registering lazy formatters. FunctionStep formatting uses vars(value) and field_needs_source rather than resolving lazy config inheritance.",
+        "symbols": [
+          "FunctionPatternTupleFormatter.format",
+          "FunctionStepFormatter"
+        ],
+        "sha256": "b30223de80a2d30cecfe734f77e77b17c0f9d43c7d046c3c170b88d86c25f820"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
-        "role": "Orders supplied parameters by signature with optional default omission and caller-owned equality.",
-        "sha256": "3bb8b474624fe6b2964a5c1f9a6aa540b2703500bfa124e7808995cb789d6951"
+        "role": "Provided kwargs follow signature order; extra keys keep their input order, absent keys are not filled, and caller-owned equality controls default omission.",
+        "symbols": [
+          "callable_declaration_kwargs"
+        ],
+        "sha256": "ede73269e0d0458fcf4eedfb47c089d059644f2c78b73dad12e55fcf07d5bd51"
       },
       {
-        "path": "external/pyqt-reactive/tests/test_numeric_roundtrip.py",
-        "role": "Verifies numeric value preservation and compact presentation.",
-        "sha256": "44507f340d56eb1c682f4fd0bc033e1dde5f0e97b426f02e964845ef1ef300d7"
+        "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
+        "role": "Configured decimal precision remains; textFromValue renders shortest localized floating text. This method does not mutate the stored numeric value.",
+        "symbols": [
+          "DoubleSpinBoxAdapter.__init__",
+          "DoubleSpinBoxAdapter.textFromValue",
+          "DoubleSpinBoxAdapter.set_value"
+        ],
+        "sha256": "a317951b55e3d8e53f19c07df432b5a9e06dae3b2b234bb8a6a056eefd82f1f2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/step_parameter_editor.py",
+        "role": "Code apply delegates to the form updater and emits the shared change signal; this is not itself a Save operation.",
+        "symbols": [
+          "FunctionStepCodeDocumentDriver",
+          "StepParameterEditorWidget.update_step",
+          "StepParameterEditorWidget._handle_edited_step_code",
+          "StepParameterEditorWidget._apply_step_from_code_document"
+        ],
+        "sha256": "2574a151d0b92fff33a64b6b93a8bcb23942af3e82ee610438e37f8d230575c5"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/code_editor_form_updater.py",
+        "role": "Changed field values go through the form-manager update API; this source does not mark the saved baseline. Remaining observer and Save-policy claims require their own end-to-end bodies.",
+        "symbols": [
+          "CodeEditorFormUpdater.update_form_from_instance",
+          "CodeEditorFormUpdater._update_parameter_if_changed"
+        ],
+        "sha256": "4646a813edd4b701f1c4683f8a2cc742c7ac96e0d95716d92397b58554887ef6"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/server.py",
+        "role": "Descriptor and heartbeat use UiBridgeApplication.current().endpoint_application. Request schema/protocol/application and authorization are checked before invoking the UI operation. This compares declared versions, not arbitrary loaded source bytes.",
+        "symbols": [
+          "UiBridgeControlServer._serve",
+          "UiBridgeControlServer._dispatch_request",
+          "UiBridgeControlServer._browser_pong"
+        ],
+        "sha256": "1cb420882780b1c947bd10c591a6df379d250d5963c6132bb26ac210a4740607"
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/messages.py",
+        "role": "Compatibility is dataclass equality on identifier and version; require_match raises on a mismatch.",
+        "symbols": [
+          "EndpointApplication",
+          "EndpointApplicationCompatibility"
+        ],
+        "sha256": "6ccef9513a6d255cc9fda744ee13ea921d7e561bc6c04f642a2183d4fa3bf74a"
+      },
+      {
+        "path": "openhcs/agent/ui_bridge_application.py",
+        "role": "The OpenHCS leaf only supplies its bridge protocol version. It does not define code normalizers or window-document admission.",
+        "symbols": [
+          "OpenHCSUiBridgeApplication"
+        ],
+        "sha256": "253e9cb7807bc2c2c583f65c2c4b5fd73ffb4833be27b401a790455a6f1f6652"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_application.py",
+        "role": "The shared bridge application derives endpoint identity from Application.active(), along with transport/environment bindings.",
+        "symbols": [
+          "ApplicationUiBridgeApplication"
+        ],
+        "sha256": "27a21245556cbc07c01ee455fdc6907ac7f1ff829f78d82000607eeeedfc8dc6"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/services/window_code_document.py",
+        "role": "Writability is a capability method. Default revision hashes clean rendered source; source comparison normalizes when possible and falls back to exact source text for missing provider/type or SyntaxError/TypeError/ValueError. The driver itself does not turn this comparison into validation or provider admission.",
+        "symbols": [
+          "WindowCodeDocument",
+          "WindowCodeDocumentDriver"
+        ],
+        "sha256": "a45429e1e4547399e59ce119878bb98f78ec4b434457036cabbe4386fb09ee2d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/app.py",
+        "role": "ArrayPipe owns normalizer dispatch and pipeline normalization, not the OpenHCS bridge leaf. Pipeline normalization invokes PipelineDocumentCodec.from_source and inherits its executable-Python trust boundary.",
+        "symbols": [
+          "CodeDocumentNormalizationStrategy",
+          "PipelineDocumentNormalizationStrategy",
+          "ArraypipeCodegenProvider"
+        ],
+        "sha256": "2592e9726f3e9fc113147aee8285d486a21ab9c61a71d71f9b0cfc1971444799"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/abstract_manager_widget.py",
+        "role": "The window adapter delegates writability, read, validation and apply to its managed widget. Its apply callback does not itself invoke writable().",
+        "symbols": [
+          "AbstractManagerWidgetCodeDocumentDriver",
+          "AbstractManagerWidget.code_document_driver"
+        ],
+        "sha256": "f3af11a73301e68303adaca36ab047927654e3b276f85614a8a3ff9d1732aefe"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_manager.py",
+        "role": "WindowManager stores window-driver bindings separately from the bridge provider registry.",
+        "symbols": [
+          "WindowManager.register",
+          "WindowManager.get_code_document_scopes"
+        ],
+        "sha256": "9e9a2667dc07c4537f36cdbd9ffd1202144eeeb75d072a787a9cf4ff00b0ff7d"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/registry.py",
+        "role": "Bridge catalogue membership and document routing come from registered providers. A registered window driver does not implicitly become a provider here.",
+        "symbols": [
+          "UiBridgeSurfaceRegistry.register_code_document_provider",
+          "UiBridgeSurfaceRegistry.code_document_providers",
+          "UiBridgeSurfaceRegistry.code_document_provider",
+          "UiBridgeSurfaceRegistry._dynamic_provider"
+        ],
+        "sha256": "4967a775e24c5b2f1c181571dd591c8301067bda7933fe94fa2c4e78a5529bcd"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
+        "role": "The shared Pipeline Editor reports its current dataset as writability; rendering uses PipelineDocumentCodec and ArrayPipe-owned pipeline values.",
+        "symbols": [
+          "PipelineEditorWidget.code_document_writable",
+          "PipelineEditorWidget.code_document_source"
+        ],
+        "sha256": "eae1e2da3b064040a5cc69aaa5220242a81f53310ff7862ed1de57e7b5687080"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
+        "role": "The concrete pipeline apply callback separately requires a selected dataset and calls Session.set_pipeline_document.",
+        "symbols": [
+          "PipelineEditorCodeWorkflow"
+        ],
+        "sha256": "f285d907611787bbc20610724d8ff5f3fb712ee5423b57e19c64b47a8f22e7b6"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/forms/parameter_form_manager.py",
+        "role": "Form updates convert input and dispatch FieldChangeEvent; they do not mark the saved baseline.",
+        "symbols": [
+          "ParameterFormManager.update_parameter"
+        ],
+        "sha256": "0e2149147dcaa23af204190d26fc485b604001b5abb6c01ec9005c88203ee4f2"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/services/field_change_dispatcher.py",
+        "role": "Dispatch updates ObjectState, refreshes sibling/context state, and emits the root parameter_changed signal. Source and reset reentrancy guards are part of the actual path.",
+        "symbols": [
+          "_update_source_state",
+          "_emit_root_signals",
+          "FieldChangeDispatcher.dispatch"
+        ],
+        "sha256": "c9c51e053742bb1d498d3f9c41cb9d95c7653c49063c11562e9510b3a6e4a229"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/windows/tabbed_editor_window.py",
+        "role": "The tabbed window connects form changes to a queued tab refresh and state/resolved changes to dirty-marker refresh. Save writes pending edits, invokes the edited object save, then finishes managed save.",
+        "symbols": [
+          "TabbedEditorWindow.__init__",
+          "TabbedEditorWindow.save_managed_window",
+          "TabbedEditorWindow.refresh_tabs_from_state",
+          "TabbedEditorWindow._schedule_tab_refresh",
+          "TabbedEditorWindow._on_state_fields_changed"
+        ],
+        "sha256": "ffee97a181b4033d92cf64f22a6b30d8e6018daad16eaf4cbfc886b4b7bfca23"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/dual_editor_tabs.py",
+        "role": "The step-settings tab exposes its form manager; the function-pattern tab reads the shared edited state and writes pending pattern edits at Save.",
+        "symbols": [
+          "StepSettingsTab.build",
+          "FunctionPatternTab.refresh_from_state",
+          "FunctionPatternTab.write_pending_edits"
+        ],
+        "sha256": "181d9bf5be6d6e710ed6f7fcb4d44713ad101be98fdc07568d7830cfc3d7a0da"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/dual_editor_session.py",
+        "role": "Step Save reconstructs the edited step and calls the owner callback; normal pattern mutation goes through ObjectStateEditSession without a save-baseline call.",
+        "symbols": [
+          "StepEdit.save",
+          "StepEdit.object_session",
+          "StepEdit.apply_function_pattern"
+        ],
+        "sha256": "3d468856aeaf61e26a9b6ad84fcbdacb0393da3bf76d3ccf329ffba8af422acf"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/base_form_dialog.py",
+        "role": "Both close-on-Save and keep-open Save branches explicitly call state.mark_saved; code-mode field updates are not those branches.",
+        "symbols": [
+          "BaseManagedWindow.accept",
+          "BaseManagedWindow.mark_saved_and_refresh_all",
+          "BaseManagedWindow.finish_managed_save"
+        ],
+        "sha256": "e3850741c39355bd4eb5ff9c5380fb4a034dfe115a7dd836ecf8314d7786c225"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "role": "A complete pipeline document updates config and steps, commits PipelineObjectStateBinding, then emits pipeline/status changes.",
+        "symbols": [
+          "Session.set_pipeline_document"
+        ],
+        "sha256": "6aecc4b325c566ed79ac5ae68d03fef832d06cff129240ce4e6474e16d9a7c78"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/pipelines.py",
+        "role": "Pipeline commit marks the exact active pipeline, step and flattened function-token state tree saved; absent required states fail loudly.",
+        "symbols": [
+          "PipelineObjectStateBinding.commit"
+        ],
+        "sha256": "8fd67a229ed2c31b32cf6a25a95105efd6ee23052cdc64c858340838140741dc"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/codegen.py",
+        "role": "Both lazy formatters read raw field storage. Full mode writes init fields, including None; clean mode uses default/explicit-field rules, and factory-made LazyDataclass omits raw None. It does not render resolved inheritance as concrete overrides.",
+        "symbols": [
+          "_set_field_names",
+          "lazy_dataclass_carries_values",
+          "raw_values_equal",
+          "field_needs_source",
+          "_field_default",
+          "LazyResolutionFormatter",
+          "LazyDataclassFormatter"
+        ],
+        "sha256": "03de91729f204647b3e5e3439f8e7c0793cf7362c17cd7c4de8bc2b04219b668"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/field_access.py",
+        "role": "Raw reads use instance storage or actual slot descriptors, not the lazy instance attribute-resolution path.",
+        "symbols": [
+          "DataclassFieldAccess.raw_value",
+          "DataclassFieldAccess._has_instance_dict",
+          "DataclassFieldAccess._slot_field_value",
+          "DataclassFieldAccess._slot_descriptor"
+        ],
+        "sha256": "1a0c36f69e0fd35d3d69966ab4659211a532b0744932a2d9689bfb037cd2236c"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/core.py",
+        "role": "Importing formatter subclasses registers them; priority-ordered lookup chooses the matching formatter.",
+        "symbols": [
+          "SourceFormatter",
+          "to_source"
+        ],
+        "sha256": "be1e135aeae4814f0b84498854c75b4de536fe8281febbf2c7af7bdbaf825d7a"
+      },
+      {
+        "path": "external/pycodify/src/pycodify/formatters.py",
+        "role": "The generic dataclass formatter has priority35, below ObjectState lazy formatters36/37.",
+        "symbols": [
+          "DataclassFormatter"
+        ],
+        "sha256": "4c043ec0c84f1177b84b3fdd12f9dd56b8d90559fa5dba56da777e8b6cffedc6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Function-spec normalization makes a shallow step copy and replaces only func; its other stored fields are preserved.",
+        "symbols": [
+          "FunctionStep.with_function_spec",
+          "FunctionStep.map_function_spec"
+        ],
+        "sha256": "48693c401bc50baad65c53b893f214b826724d672831b03415faa67b11413be3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/object_state_field_help_service.py",
+        "role": "Field help loads the exact live field declaration, analyzes the parameter type and returns enum_input_values(parameter_type). This is additional help, not a field on the basic scope summary.",
+        "symbols": [
+          "ObjectStateFieldHelpService.describe"
+        ],
+        "sha256": "56d8e44bea78cbbcb188116e98074666aeaa3b080c24c9a4f280b99f29227709"
+      },
+      {
+        "path": "external/python-introspect/src/python_introspect/annotation_types.py",
+        "role": "Enum/annotation-choice labels derive from the annotation. Transparent wrappers are followed; mixed unions have no single enum. String enum values and non-string member names are deliberately distinguished. Complete changed-file delta read: native-type tuple/typing import replaced by typing_extensions.TypeAliasType. Enum helper bodies remain identical; no native/backported alias runtime acceptance is inferred.",
+        "sha256": "b2ccbcb45769fad8f70f74b119d8ae15a353b14a90fbc39a2928ad8253c1a3d7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "role": "The local catalog service requests endpoint-owned details and compiler references, resolving only the requested reference locally.",
+        "symbols": [
+          "ZMQFunctionCatalogService.get",
+          "ZMQFunctionCatalogService._function_id_for_import_path",
+          "ZMQFunctionCatalogService.resolve",
+          "ZMQFunctionCatalogService.reference"
+        ],
+        "sha256": "0bc403c9f52ca22a9c44ca0b43ae91bbd451a9892aa1af6c772bc43d0114771d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "Resolved wrappers are cached against composite key/import identity/declaration revision. Re-export recovers the exact reference by callable identity; resolution checks metadata/import ownership and current source proof.",
+        "symbols": [
+          "RegisteredCallableLookup.resolved_reference",
+          "RegistryService.for_callable",
+          "RegistryService.resolve_function_reference",
+          "RegistryService._require_declared_callable_composite_key",
+          "RegistryService._validate_reference_metadata"
+        ],
+        "sha256": "3676355fe0d7de4ab4c21b165fb8429f9465b4ee70776c26e5a582677b92cebc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_reference.py",
+        "role": "function_reference consults the resolved-reference lookup first and preserves that reference identity when attaching the callable declaration. No native registration is performed by this export path.",
+        "symbols": [
+          "FunctionReference.require_current_declaration",
+          "RegistryFunctionReference",
+          "function_reference",
+          "_callable_declaration"
+        ],
+        "sha256": "d8667b7b2766e44338ae0c0ed93fd5b1d88e81c2936f9ab0772de963bf1018ec"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
+        "role": "Selected-reference reconstruction adapts and contract-wraps the declaration. Its wrapper/signature metadata path is separate from global function discovery/registration.",
+        "symbols": [
+          "LibraryRegistryBase.create_library_adapter",
+          "LibraryRegistryBase.reconstruct_cached_callable",
+          "LibraryRegistryBase.apply_contract_wrapper"
+        ],
+        "sha256": "f768a83c7a36200d276bc56e5fceedd29155480a7e934299c6b420a9ebc7f6cb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_documents.py",
+        "role": "The active knowledge layout loads declared source paths and metadata from its manifest and selects the declared projection, defaulting to prose.",
+        "symbols": [
+          "KnowledgeBaseDocumentSpec",
+          "load_document_specs_from_manifest",
+          "_manifest_document_spec",
+          "_cached_document_specs_for_layout",
+          "default_document_specs"
+        ],
+        "sha256": "db4a8607186f4442e5d709128374cd1c712db3bfc570bf7cdaa80e0e95ea1c5f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",
+        "role": "The configured manifest layout delegates to the manifest loader.",
+        "symbols": [
+          "KnowledgeLayout.load_document_specs"
+        ],
+        "sha256": "3b63a96b3295a2aaca72b0c79a0e723995fd3aa6e33cbebc704a944319a2e649"
+      },
+      {
+        "path": "openhcs/application/knowledge_layout.py",
+        "role": "OpenHCS binds its source/packaged knowledge roots and manifest path through the shared layout; recipe closure is an application extension.",
+        "symbols": [
+          "OpenHCSKnowledgeLayout"
+        ],
+        "sha256": "dc4569922d80f51cc2a9fa7d7e5ffc63a7a4f411255e1b6e142fd547b05b6515"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
+        "role": "The reader resolves each manifest source within its root, reads its UTF-8 bytes and passes that text to the selected projection.",
+        "symbols": [
+          "KnowledgeBaseService.__init__",
+          "KnowledgeBaseService.resolve_source_path",
+          "KnowledgeBaseService._parse_document"
+        ],
+        "sha256": "c4d08d6fe9659ca01e10cb1dda4bbc4de3f154f89c6d96b6684f035bc3da2540"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_document_projection.py",
+        "role": "Prose knowledge is a projection of the source text with schema-directive expansion, not a separately authored body. Public170 extracts the same directive-name expression into the shared helper; source prose ownership is unchanged.",
+        "symbols": [
+          "KnowledgeDocumentProjection",
+          "ProseProjection",
+          "config_reference_directive_name",
+          "expand_config_reference_directives"
+        ],
+        "sha256": "ada482f34e199b11061e0ef6872667fac889de3f523b2539a076a2a2de673f56"
+      },
+      {
+        "path": "external/formbridge/src/formbridge/bridge/contracts.py",
+        "role": "The provider base matches its nominal document id and projects its concrete summary into the catalogue.",
+        "symbols": [
+          "UiCodeDocumentProviderABC.handles",
+          "UiCodeDocumentProviderABC.summaries"
+        ],
+        "sha256": "5a3d061817d439bcb241f0003711ab7d47eb461be73c91929c378722c95069a2"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/bridge/windows.py",
+        "role": "Qt projections attach existing ObjectState field semantics and project embedded/managed/dynamic window routes, rather than owning a second editable model.",
+        "symbols": [
+          "_WidgetFieldSemanticContext._add_field_widget",
+          "_WidgetFieldSemanticContext.for_descriptor",
+          "UiWindowProjectionService.summaries"
+        ],
+        "sha256": "ac94b5b9d703eb29de588cb0d31c55d10340738e535c3f92c3fef0f6f2ca8c87"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/ui_bridge.py",
+        "role": "ArrayPipe owns the shared pollable workflow state DTOs, composing formbridge revision/snapshot/envelope contracts.",
+        "symbols": [
+          "ArrayPipeUiStateSurfaceState",
+          "UiDatasetListState",
+          "UiPipelineEditorState"
+        ],
+        "sha256": "65a7602870b583a67b1ccf9acd308ec5b77f2dae0e9d4da04e101806ebc7f91f"
+      },
+      {
+        "path": "openhcs/application/knowledge_paths.py",
+        "role": "The product knowledge manifest and packaged-root paths are declared once here.",
+        "sha256": "2a885a62c76a106e05d50e128bfd1b25ba6129b63d9acd768e682216337db1fb"
+      },
+      {
+        "path": "docs/source/development/mcp_knowledge_base_manifest.json",
+        "role": "These two source pages are manifest-selected; their summaries distinguish full source and bridge-only revision checks.",
+        "sha256": "d13b1d92198dd55f1b95f809288f525e6485d1efa0b3bc42607cbc361cc6c362"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "role": "Read current manager selection and clean-mode forwarding into the aggregate renderer.",
+        "symbols": [
+          "ArrayPipeDatasetManagerWidget.dataset_document"
+        ],
+        "sha256": "dde17df0c2ec7427db7612d30f259f1506bed92d20443c3af79b340e89ebeac3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/dataset_document.py",
+        "role": "Read aggregate projection of scope paths, live global config, per-dataset authored configs and step data; clean mode passed to payload rendering.",
+        "symbols": [
+          "render_dataset_document"
+        ],
+        "sha256": "b7574aeeaa97c2313926e65f553891b755f8f3415518bedfec9c4ad9c8f544aa"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/code_document.py",
+        "role": "Read normalized document assignments and generate_python_source clean-mode handoff.",
+        "symbols": [
+          "DatasetManagerOrchestratorCodePayload.from_values",
+          "DatasetManagerOrchestratorCodePayload.render"
+        ],
+        "sha256": "e660b89e415ccda1400d92a6cf43ff31b2127bf3f7b462e266102b5645e57bab"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state_registry.py",
+        "role": "Read history coalescing and success-only history bookkeeping restoration; those methods do not restore live field values.",
+        "symbols": [
+          "ObjectStateRegistry.atomic",
+          "ObjectStateRegistry.atomic_success"
+        ],
+        "sha256": "8b3e8245f32cf5befe446b6c6281f163f597d6933b5f35c7aac3f3ecf15982ca"
       }
     ],
     "findings": [
-      "Attributed nested function ObjectState projection into function-pattern code documents to pyqt-reactive after function_pattern_code_document.py and the generic UI bridge moved to formbridge.",
-      "Authority paths pointed to moved modules (openhcs/core/pipeline_document.py, openhcs/pyqt_gui/services/ui_bridge_object_state.py, openhcs/agent/services/ui_bridge_transport.py, openhcs/pyqt_gui/services/ui_bridge_server.py, and pyqt-reactive window/function-pattern code document services)."
+      "Joined the complete retained trust, mutation, admission and latest fidelity source comparisons against current complete-file/body bytes; read both actual changed-file deltas rather than refreshing their hashes.",
+      "Traced the newly forwarded clean/full read flag through dataset manager, aggregate renderer and payload formatter; distinguished returned source hash from snapshot revision token.",
+      "Retained the executable-Python trust boundary, separate driver/provider guards, non-idempotent field-mutation token, Save-versus-pipeline-commit distinction and history coalescing rather than live-field rollback.",
+      "Replaced the absolute only-agent-path wording with the actual typed UI bridge path, and tied field help to declaring-type projections without claiming native-alias runtime coverage."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified UI bridge transport, server, ObjectState projection, window/function-pattern code documents, and related :doc: links against openhcs/core/io/pipeline_document.py, external/formbridge/src/formbridge/*, external/pyqt-reactive/*, and openhcs/pyqt_gui/services/ui_agent_bridge.py; updated formbridge vs pyqt-reactive ownership wording and resolved all moved authority paths."
+      "Complete current page source comparison against 59 files and 178 selected spans; all seven local documentation links resolve. Private receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/code-ui-joined-comparison-2a9220e92.json SHA256 53f8aba5ed5ed76e3107c11537d9d5e65fb3258fd7d7dc376073dbd575c4d683.",
+      "Previously read trust/mutation/admission/latest0503-fidelity bodies transfer by exact comparison. Changed provider summary/read context and annotation-type import/alias discriminator were read from complete Git deltas bound to matching historical file bytes. Added actual dataset-document/payload rendering and ObjectState atomic/history owners.",
+      "Source-only qualification: no source execution, imported runtime, physical Qt/TUI interaction, native/backported alias interoperability, scientific/biological run, installed build or release acceptance. Revision/confirmation/snapshot guards protect the declared state handoff, not arbitrary Python effects."
     ]
   },
   {
