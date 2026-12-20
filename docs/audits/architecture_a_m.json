@@ -1841,7 +1841,7 @@
   },
   {
     "path": "docs/source/architecture/index.rst",
-    "source_sha256": "a33f8282c7514a41b99c1076db0f8341a06b812936857f5f2063de043161ec7b",
+    "source_sha256": "8a9fbe3781ce1741a72810709ee6a83c6cc5b65f5ae8624e701ffc10048e7d68",
     "audience": [
       "OpenHCS maintainers",
       "new architecture contributors"
@@ -1850,30 +1850,153 @@
     "diataxis": "reference",
     "authority": [
       {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "The kernel Application declares product identity, runtime import authority, transport and application extension packages. This ownership review does not run those launches.",
+        "sha256": "fc48e0e382842299367cb422e74f038cdf3b262dc00d729dfba798aada88ec8d",
+        "symbols": [
+          "Application"
+        ]
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "OpenHCS supplies concrete product/transport/catalogue/knowledge/viewer/brand declarations over Application.",
+        "sha256": "af23578be79669a9500aacaea6262fa8cb5c65af65d9396858553eb9211938bf",
+        "symbols": [
+          "OpenHCS"
+        ]
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Microscopy supplies nominal partition, default variable/grouping, stack, colour and time axes plus domain module declarations.",
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34",
+        "symbols": [
+          "Microscopy"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "The generic root and processing config live in ArrayPipe; active domains contribute config sections. Variable components, grouping and input source have separate declared meanings. PipelineConfig is generated rather than a static class statement.",
+        "sha256": "a0aa29be3c95247f4bd027076d294ccf409e7207bd16c77f78f002f671bea024",
+        "symbols": [
+          "GlobalPipelineConfig",
+          "ProcessingConfig",
+          "register_active_domain_config_sections"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "The public document carries PipelineConfig and validates list[FunctionStep] through its ordinary codec. Source execution is not run in this review.",
+        "sha256": "54d71da911ef0ade7dedfe329fd8aa873dae5b5e0c646115dbe5e67bf6ab9482",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec"
+        ]
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
-        "role": "Defines the public FunctionStep declaration named by the architecture invariants.",
-        "sha256": "7eb898b1eebe6eb8e5e0f63585b351ff8d14670a7c23a18702f5f7b83e3c11a4"
+        "role": "FunctionStep owns its callable pattern and delegates execution to the registered executor; assembly/grouping projection is distinct from the callable processing contract.",
+        "sha256": "c964b3e52e5ad7cf581c98b2b98b11e51d4ba4f079dc8b0348578241e3386348",
+        "symbols": [
+          "FunctionStep.__init__",
+          "FunctionStep.process",
+          "FunctionStep.resolve_execution_groups"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compilation_session.py",
-        "role": "Defines the scoped compiler authority named by the navigation map.",
-        "sha256": "8de888d3c1eb2cf60db098bb219f892642e134884eabd1d007a4a7d76dcfa9e9"
+        "role": "Each axis/session captures the resolved pipeline, compiled-plan mapping, source projection and compiler authorities; a missing plan fails explicitly.",
+        "sha256": "d87cbe7244144567256e4515f215c84588bb23478dae1bc53b89fac423d2b3bb",
+        "symbols": [
+          "CompilationSession"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/resolved_pipeline_definition.py",
+        "role": "Resolved saved steps retain scope/provenance and admit occurrence contracts before axis fanout. This is not a second author declaration language.",
+        "sha256": "1fbff012c1b8461a2269bdbe02e6c16c250c8071a1442b2cdf9e2ed8b15e567a",
+        "symbols": [
+          "ResolvedPipelineDefinition"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "A compile request resolves submitted steps through ObjectState, retains enabled scopes/provenance, then fans out per-axis requests and constructs the compiled bundle.",
+        "sha256": "e5bd60f5b53104f5be699801610bbf1931398f44b5c1535bda201ec38316fa51",
+        "symbols": [
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Per-axis stages consume the already-resolved steps and typed plans, validate declared requirements and freeze compiled contexts; the later resolution hook does not repeat saved-object resolution.",
+        "sha256": "ccf9784ba32c4336d1dc5e59cfb40269a28858cca5b92d6ed6c1cb183f3cf2a4",
+        "symbols": [
+          "PipelineCompiler.initialize_step_plans_for_context",
+          "PipelineCompiler._ensure_initial_step_plans",
+          "PipelineCompiler.resolve_lazy_dataclasses",
+          "PipelineCompiler.compile_single_axis_context",
+          "PipelineCompiler._run_post_plan_compile_stages"
+        ]
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/object_state.py",
+        "role": "Saved resolution returns detached resolved values and saved-epoch provenance without creating an editor state. The index is scoped to compilation capture, not a lifetime-wide once guarantee.",
+        "sha256": "8e25632bfa4b992e9eb0511db991be8ccdef7d666b86a1130ff2fdde8a9e52f4",
+        "symbols": [
+          "ObjectState.resolve_saved_object"
+        ]
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/lazy_factory.py",
+        "role": "Global config decoration queues the field-injection owner; PipelineConfig generation is a dynamic declaration surface, so a missing static class query is not absence evidence.",
+        "sha256": "451ed53a949bd89462f35d2d58acfba808d8e12f522660ae210fcc89893de057",
+        "symbols": [
+          "auto_create_decorator",
+          "_inject_all_pending_fields"
+        ]
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
-        "role": "Defines typed compiled plan ownership, including declaration-derived framework footprints and exact device bindings.",
+        "role": "Initial per-axis step plans are nominal dataclass instances. The separately retained declaration/field header supports the typed-field ownership claim; no universal type-cleanliness claim is made.",
         "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
-        "role": "Defines the worker-safe runtime bundle boundary without a process-global GPU registry.",
-        "sha256": "df3ae7182a662efc3891d68041ffdab3af92c4b422a9bf5faca092b145934438"
+        "role": "Bundle construction separates in-process runtime contexts from normalized transport snapshots; worker transport carries those compiled contracts rather than a CellProfiler semantic-sidecar model.",
+        "sha256": "e80b8ae15a9acca2e01683e4e09c9ade3c9022307bd2e169b32a87684d490660",
+        "symbols": [
+          "CompiledExecutionBundle"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_execution.py",
+        "role": "Both inherited and shipped lane paths use the captured bundle/context authority and ordinary axis execution. This is source-path evidence, not executed worker acceptance.",
+        "sha256": "95e6616273ff37dc6c9afab6043082e9a196d3914e28d683cb33ddbe6fa7d347",
+        "symbols": [
+          "ExecuteInheritedLane",
+          "ExecuteShippedLane",
+          "execute_worker_lane"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/processing_contracts.py",
+        "role": "The whole-stack reduction contract marks a collapsed group and consumes a declared leading plane axis while preserving source provenance. Nominal domain StackAxis role is not this reduction marker.",
+        "sha256": "b56bcee0de750e6aa5b5625d06dbe7cbb2ff64bd5416f40e708ac02db542a7fd",
+        "symbols": [
+          "VolumetricToSliceContract"
+        ]
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Compared the complete navigation index and all78local destinations without treating linked pages as reviewed.",
+      "Replaced the vague resolve-once claim with actual saved-step scope/provenance capture before per-axis compiler stages; current public PipelineConfig generation and bundle/worker boundaries have distinct owners."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified every toctree entry (visible and hidden Transition URLs), ../api/index link, and architecture invariant symbols (PipelineConfig, FunctionStep, CompilationSession, CompiledStepPlan, ProcessingContract, CompiledExecutionBundle, variable_components, group_by); updated moved execution authority paths."
+      "Complete160-line index source/navigation comparison against16files/29selected spans plus the compiled-plan declaration/field header; all78literal routes resolve. Private receipt /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/architecture-index-comparison-740bcf5d8030.json SHA256 c6afc57ae0c97f48a94274ab2c7f778ab6c5cff9946e369c43781f47f8669f0e.",
+      "Actual sources cover kernel/application composition, generated public config use, saved ObjectState resolution, scope/provenance capture, per-axis plan stages, compiled snapshots and inherited/shipped worker lanes. The independent processing-contract body is reused only after exact retained-span equality.",
+      "The architecture invariants describe ownership constraints, not a whole-repository absence proof or imported/runtime/scientific acceptance. Other entry pages and linked implementation narratives remain separate unfinished reviews."
     ]
   },
   {
