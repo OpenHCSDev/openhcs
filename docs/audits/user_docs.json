@@ -6664,7 +6664,7 @@
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
         "role": "Implements Napari stream reception, layer updates, ROI navigation, and endpoint lifecycle.",
-        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c"
       },
       {
         "path": "openhcs/napari_roi_manager/__init__.py",
@@ -6700,7 +6700,8 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified Napari ROI Manager, napari.yaml contributions, pyproject extras and THIRD_PARTY_LICENSES, SpatialGraph/SWCOptions/SpatialGraphROIOptions, max_rois budgeting, layer isolation, and display-axis ownership against current runtime files; updated moved authority paths."
+      "2026-12-03 editorial audit: Verified Napari ROI Manager, napari.yaml contributions, pyproject extras and THIRD_PARTY_LICENSES, SpatialGraph/SWCOptions/SpatialGraphROIOptions, max_rois budgeting, layer isolation, and display-axis ownership against current runtime files; updated moved authority paths.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance."
     ]
   },
   {
@@ -6727,7 +6728,7 @@
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2"
       },
       {
         "path": "external/arraypipe/src/arraypipe/mcp/bootstrap.py",
@@ -6743,7 +6744,8 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified all :doc: links, toctree targets, multi-plate-overview gallery scenario in scripts/gallery_catalog.py, and moved pipeline document authority (openhcs/core/io/pipeline_document.py); all claims match current owners."
+      "2026-12-03 editorial audit: Verified all :doc: links, toctree targets, multi-plate-overview gallery scenario in scripts/gallery_catalog.py, and moved pipeline document authority (openhcs/core/io/pipeline_document.py); all claims match current owners.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete38-line delta and before/after cellprofiler_terminal_artifact_specs590\u2013637/590\u2013634 compared. Last-reference-position map excludes exactly the same output references having a later input/output use; inspection-only exclusion and output order stay unchanged. Removes repeated suffix scans without changing the root supported-CPP-import claim. Root gallery/provenance106817 and broader page comparison remain open; no execution/numerical equivalence claim."
     ]
   },
   {
@@ -8106,7 +8108,7 @@
       {
         "path": "external/arraypipe/src/arraypipe/agent/context.py",
         "role": "Projects the local MCP catalogue endpoint from the canonical UI configuration.",
-        "sha256": "1b9563e5be3979ba4c793d0b3bcae25ed5ff8f2c182feff730362610a14dbdc9"
+        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -8119,7 +8121,8 @@
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified all sixteen authority paths, menu actions, PySide6 signal adapter, CustomFunctionManager.register_from_code example, and gallery scenario ID; updated the Manage Functions action summary to match the dialog buttons."
+      "2026-12-03 editorial audit: verified all sixteen authority paths, menu actions, PySide6 signal adapter, CustomFunctionManager.register_from_code example, and gallery scenario ID; updated the Manage Functions action summary to match the dialog buttons.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches stored aae9a49 bytes. Complete33-line delta and before/after AgentContext session factory, execution_endpoint and function-catalog properties compared. Session class ownership moves from AgentProfile.active() to context.session_type; constructor inputs and local/hosted catalog endpoint projection are unchanged. This binding update does not complete custom-function UI/registry/lifecycle review or establish client execution."
     ]
   },
   {
@@ -8668,7 +8671,7 @@
       {
         "path": "openhcs/runtime/napari/napari_viewer_server.py",
         "role": "Implements Napari stream reception, layer updates, ROI navigation, and endpoint lifecycle.",
-        "sha256": "a3a178f6d3b89f27846ecfbd1163567e614df7abede58978a03470c3266f0c71"
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c"
       },
       {
         "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
@@ -8689,7 +8692,8 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified installation extras, streaming config fields (napari_streaming_config, fiji_streaming_config, partition_filter, persistent, step_materialization_config), max_rois, atomic layer isolation, settlement/overlay behavior, gallery IDs, and linked guides; updated moved authority paths."
+      "2026-12-03 editorial audit: verified installation extras, streaming config fields (napari_streaming_config, fiji_streaming_config, partition_filter, persistent, step_materialization_config), max_rois, atomic layer isolation, settlement/overlay behavior, gallery IDs, and linked guides; updated moved authority paths.",
+      "Bounded108829 source-delta comparison only: old whole-file pin exactly matches af420 bytes. Complete18-line delta and current _install_result_selection_toolbar633\u2013809 read; only two retained QWidget cleanup callbacks become four Qt-owned manager/dock retirement signal connections. The native layer/selection/stream implementation is otherwise byte-identical. This updates the source binding only, not full viewer-page, rendered toolbar, lifecycle or scientific acceptance."
     ]
   }
 ]

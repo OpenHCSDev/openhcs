@@ -21,8 +21,9 @@ artifacts:
 - directed object relationships
 - spatial grids and sparse label rows
 
-Artifact names, types, execution scopes, source provenance, and component groups
-remain part of the comparison identity.
+Typed artifact contracts retain names, types, execution scopes, provenance, and
+component groups. Each comparison uses its declared projection of those facts;
+a measurement-value report is not a check of every provenance field.
 
 Measurement identity
 --------------------
@@ -32,26 +33,30 @@ qualification, and aggregate identity. ``MeasurementDialect`` declares
 how a producer encodes source names, qualifiers, aliases, and row layout. This
 lets two outputs be normalised without erasing meaningful distinctions.
 
-Row projection derives stable identities for image-, object-, and
+Row projection uses declared identities for image-, object-, and
 relationship-scoped measurements. Wide and long-form tables project into the
-same semantic fact model when the dialect explicitly supports that mapping.
+same semantic fact model when the dialect and row schema support that mapping.
 
 Feature semantics
 -----------------
 
 ``RuntimeMeasurementFeatureSemanticProfile`` is a most-derived context strategy
 family. Feature markers and declarations select behaviour for counts,
-identifiers, locations, calculated values, shapes, intensity, and other roles.
-The profile owns value comparison, row-identity stability, and special
-derivations for that feature family.
+identifiers, locations, and calculated values; descriptor-specific profiles
+extend the same family.
+The profile owns value comparison and marker-specific rules. Indexed-descriptor
+contracts separately supply descriptor comparison and row-identity-stability
+behaviour.
 
 Numeric policy
 --------------
 
-``RuntimeEquivalencePolicy`` owns non-negative tolerances, measurement dialect,
-name normalisation, missing-value behaviour, and stability rules. Feature- and
-relationship-specific tolerances extend the nominal policy surface rather than
-being collected in an external feature-name table.
+``RuntimeEquivalencePolicy`` owns numeric tolerances, measurement dialect,
+name-normalisation mode, and feature-specific comparison switches. Negative
+numeric policy fields are rejected. ``RuntimeCellSignature`` members and cell
+projection own missing-value classification. Feature- and relationship-specific
+contracts supply their declared comparison rules rather than a second central
+feature-name dispatch table.
 
 Object and relationship alignment
 ---------------------------------
@@ -59,7 +64,9 @@ Object and relationship alignment
 Object-label comparison accounts for plane/object domains and derives required
 object measurements from the label values. Relationship comparison preserves
 parent and child identities and applies registered alignment strategies when
-object instance keys are projected across slices.
+object instance keys are projected across slices. Typed value-only snapshots do
+not by themselves certify saved image-number and endpoint correlations; saved
+correlation qualification requires that evidence on both sides.
 
 Output
 ------
@@ -82,14 +89,18 @@ viewer-state checks.
 
 On Linux, run the headless acceptance boundary under the repository-wide
 runtime lock. The cache-relative path avoids coupling the command to one
-developer account:
+developer account. Fill both placeholders before running. The fixture also
+requires ``NPY_DISABLE_CPU_FEATURES`` to equal
+``DETERMINISTIC_NUMPY_DISABLED_CPU_FEATURES`` from
+``benchmark.adapters.cellprofiler``; set it before Python starts:
 
 .. code-block:: bash
 
    mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/openhcs"
    flock "${XDG_CACHE_HOME:-$HOME/.cache}/openhcs/official30-runtime.lock" \
      env OPENHCS_CPU_ONLY=true QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg \
-     OPENHCS_CP_NATIVE_REFERENCE_ROOT=<durable-native-reference-root> \
+     NPY_DISABLE_CPU_FEATURES='<fixed-reference-feature-list>' \
+     OPENHCS_CP_NATIVE_REFERENCE_ROOT='<durable-native-reference-root>' \
      pytest -q \
      tests/integration/test_cellprofiler_official30_zmq.py::test_official30_compile_execute_and_match_native_references_over_zmq
 
@@ -110,11 +121,13 @@ timing and provenance. Outcome-only evidence proves per-axis completion and
 retains contract-owned file-export paths without internal runtime values. A
 value-equivalence claim still requires a separate comparison of the retained
 exported files; the outcome receipt alone does not establish it.
-Current exports also retain the compiler's exact axis membership: a missing
-compiled axis or an outcome for an uncompiled axis invalidates the run even if
-every retained outcome reports success. The measured-run finaliser refuses an
-empty execution. ``ZMQRuntimeExecutionOutcomeExport.read`` enforces the current
-outcome-export schema version and rejects unsupported older exports.
+Outcome exports retain the execution's runtime-context axis roster and reject
+missing or unexpected outcome axes, even when every retained outcome reports
+success. Full-value exports validate their recorded axis expectations and
+artifact observations. The measured-run finaliser additionally checks an
+explicitly declared axis count and refuses an empty execution.
+``ZMQRuntimeExecutionOutcomeExport.read`` enforces the current outcome-export
+schema version and rejects unsupported older exports.
 Repeated measurements can share one connected ordinary execution server while
 each run compiles its own artifact and retains a distinct observation and
 receipt. The benchmark does not create a second execution path to keep that
@@ -181,9 +194,10 @@ runtime/output snapshots and compares:
 The strict CellProfiler policy sets numeric and image absolute/relative
 tolerances to ``1e-6``, permits zero differing image fraction, disables the
 broad feature-specific relaxations used by less strict compatibility modes, and
-applies the same policy to database export comparison. A successful observation
-therefore means semantic equivalence under that declared policy, not universal
-byte identity.
+passes that policy to SQLite measurement comparison. CPA properties use their
+own normalized key/value checks. A successful comparison therefore means
+equivalence of the selected outputs under those contracts, not universal byte
+identity.
 
 Pipelines that originally save no comparable values can use a benchmark-only
 reference-export plan. Its inventory is derived from the importer's terminal
@@ -191,11 +205,11 @@ artifact contracts, and its digest-bound sidecar must match the exact generated
 ``.cppipe`` before comparison. The adapter then requires exactly one declared
 file on each side for every selected artifact. Numeric image pixels use
 ``atol=1e-6``, ``rtol=1e-6``, and zero out-of-tolerance pixels; categorical
-object labels require exact integer equality. Only the explicit native 2-D
-label versus OpenHCS one-plane ``(1, Y, X)`` representation is projected before
-categorical comparison; arbitrary singleton axes and true shape differences
-remain failures. This sidecar records benchmark derivation and comparison
-semantics; it is not an importer or runtime pipeline model.
+label pixels use exact equality without a numeric tolerance. An explicit 2-D
+versus one-plane ``(1, Y, X)`` representation is projected in either direction
+before categorical comparison; arbitrary singleton axes and true shape
+differences remain failures. This sidecar records benchmark derivation and
+comparison semantics; it is not an importer or runtime pipeline model.
 
 Minimum durable receipt
 -----------------------
