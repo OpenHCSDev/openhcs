@@ -240,9 +240,7 @@ class OMEROMetadataHandler(ImageMetadataHandler):
             dataset_root: Path to the plate folder or plate ID
             all_subdirs: Unused for OMERO (no subdirectories), kept for interface compatibility
         """
-        plate_id = (
-            self.dataset_root if isinstance(self.dataset_root, int) else int(Path(self.dataset_root).name)
-        )
+        plate_id = self._extract_plate_id()
 
         # Get OMERO backend from registry
         omero_backend = self.filemanager.registry[Backend.OMERO_LOCAL.value]
