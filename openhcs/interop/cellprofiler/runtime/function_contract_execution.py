@@ -48,6 +48,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     coerce_cp_callable_argument,
+    CellProfilerFunctionOutput,
     coerce_cp_function_output,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
@@ -250,7 +251,7 @@ def execute_cellprofiler_function_contract(
     *,
     execution_mode: type[ImagePayloadExecutionMode],
     plane_projection: RuntimePlaneAxisValueProjection | None = None,
-) -> RuntimeFunctionOutput:
+) -> CellProfilerFunctionOutput:
     """Run a resolved CellProfiler callable and decode its canonical output."""
     if not isinstance(callable_contract, CallableContract):
         raise TypeError(
@@ -311,7 +312,7 @@ def _execute_runtime_batch_invocation(
     callable_contract: CallableContract,
     func: Callable[..., RuntimeFunctionOutput],
     request: RuntimeBatchInvocationRequest,
-) -> RuntimeFunctionOutput:
+) -> CellProfilerFunctionOutput:
     """Execute one invocation from a core runtime batch request."""
     return execute_cellprofiler_function_contract(
         callable_contract,

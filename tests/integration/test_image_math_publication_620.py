@@ -80,7 +80,7 @@ def test_registered_mixed_image_math_publishes_once_in_both_operand_orders(tmp_p
     saved = tuple((plate / 'images').glob('*.tif'))
     assert len(saved) == 4
     persisted = json.loads((plate / 'openhcs_metadata.json').read_text())
-    projection = VirtualWorkspaceSourceProjection.from_workspace_metadata(plate, persisted)
+    projection = VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(plate, persisted)
     # The lookup intentionally indexes relative and absolute aliases; count the
     # original persisted declarations, not the derived lookup's keys.
     declared = tuple(entry for directory in WorkspaceMetadataSubdirectories(persisted).values()

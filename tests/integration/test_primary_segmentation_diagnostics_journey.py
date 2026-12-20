@@ -1,3 +1,4 @@
+from dataclasses import fields
 """Real IPO/secondary authoring -> compile -> execute -> persisted artifacts.
 
 Run only in the coordinator's serialized native-validation slot. There is no
@@ -307,7 +308,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         for spec in primary_invocation.contract.artifact_outputs
         if spec.sidecar_role is not None
     )
-    assert len(diagnostic_specs) == len(PrimaryObjectDiagnosticPlanes._fields)
+    assert len(diagnostic_specs) == len(fields(PrimaryObjectDiagnosticPlanes))
     persisted = []
     for spec in diagnostic_specs:
         (record,) = store.find(
@@ -317,9 +318,9 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
             f"*_{spec.name}_step0.tif"
         )
         (options,) = spec.materialization.outputs
-        (plane,) = MaterializationInput.from_runtime_slice_projected_value(
+        (plane,) = MaterializationInput.from_source(
             record.data, options
-        ).items
+        ).runtime_slice_projected().items
         np.testing.assert_array_equal(tifffile.imread(saved_path), plane.data)
         metadata = record.data.metadata
         # Sidecars have their own runtime alias, retaining the same source
