@@ -3882,7 +3882,7 @@
   },
   {
     "path": "docs/source/guide_for_biologists/intro.rst",
-    "source_sha256": "40fac7417c9d8920edb90f3b3dbae55b8e05f333ea58271ef2cce2514717fde4",
+    "source_sha256": "14cf30bd51c9d7c2f72eb6f2f29881e0f2008566a3718fd050f1cb033662fd2f",
     "audience": [
       "prospective imaging-scientist users"
     ],
@@ -3890,30 +3890,285 @@
     "diataxis": "explanation",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
+        "symbols": [
+          "PlateManagerWidget"
+        ],
+        "role": "Complete product PlateManagerWidget148-172 declaration read: viewer/help/state specialization, not ownership of inherited dataset workflow behavior.",
+        "sha256": "7e8cd72c4296afcdcf65e3e8dcfe5a85fdc33d9da09363eb81ff77c25f5e7f4c"
       },
       {
-        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "role": "Imports CellProfiler modules into ordinary OpenHCS pipeline declarations through the interop boundary.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "symbols": [
+          "ArrayPipeDatasetManagerWidget.__init__",
+          "ArrayPipeDatasetManagerWidget.setup_ui",
+          "ArrayPipeDatasetManagerWidget.action_add"
+        ],
+        "role": "Bounded119-219 fields, constructor/setup and action_add344-345 read. The manager holds the Session, binds DatasetListView, and sends Add through the shared operation handler. Other list/render/edit bodies are outside this claim.",
+        "sha256": "328e78b408e797594e27b9d292bf5c25b1f192cff80b1c3d452514cb2c0e5f70"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/manager_mixins.py",
+        "symbols": [
+          "SingleRowActionManagerMixin.handle_button_action"
+        ],
+        "role": "Complete7-line handle_button_action127-133 read: resolve the registered session operation, obtain its request, invoke and present its result.",
+        "sha256": "d768c8ba92e1a23a46de66e5f382a20e0845de4573d096cbc2705897e156fd62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/views.py",
+        "symbols": [
+          "DatasetListView"
+        ],
+        "role": "Complete90-line DatasetListView92-181 read: registered add/init/compile/run/image/result operations and actual session-state projection. It does not enumerate all supported microscope formats.",
+        "sha256": "346c7c79957ed5e5f5941b7a4179de468ee298a3138230b4f222c43a28045093"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "symbols": [
+          "AddDatasets",
+          "InitializeDatasets",
+          "CompileDatasets",
+          "RunDatasets"
+        ],
+        "role": "Complete new AddDatasets38, InitializeDatasets20 and CompileDatasets43 bodies read; ordinary RunDatasets scope is retained from the closed pipeline comparison. Add validates roots, Init schedules metadata/workspace initialization, Compile submits selected definitions; ordinary Run keeps its compiled-scope admission and complete-batch ordering.",
+        "sha256": "17e9f94272e4a965895d09f472945bf65fda5e483f712b6d26f53db6a254b334"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "symbols": [
+          "Session.add_dataset_roots",
+          "Session.initialize_datasets",
+          "Session._policy",
+          "Session._submit",
+          "Session._wait",
+          "Session.compile_before_execution",
+          "Session.run_datasets",
+          "Session.submit_execution"
+        ],
+        "role": "Complete new add_dataset_roots1756-1807 (52) and initialize_datasets570-652 (83) read. Roots offer typed scopes; initialization prepares workspaces and invokes the source orchestrator. Reuses the exact earlier compile_before_execution/run_datasets/submit and wait/admission bodies; no specialized debug-operation or scientific-validity claim.",
+        "sha256": "de9693e6911f463374e04ea3f9b04dd421f4919a4ab6bf0ba996f3480b86e26e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create"
+        ],
+        "role": "Complete named406-502 selection/detection/factory bodies read: declared source roles, registered detection order, metadata-file detection and first matching source. Reuses earlier registered-source declaration scope, not every physical-format implementation.",
+        "sha256": "6acd8e60474a2875f4a9172d7c5241303c7b30369a61789d92c11edf81ab2075"
       },
       {
         "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
-        "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
+        "symbols": [
+          "RegistryService.get_all_functions_with_metadata",
+          "RegistryService._available_registry_instances",
+          "RegistryService._discover_available_registry_instances",
+          "RegistryService._metadata_from_instances"
+        ],
+        "role": "Complete get_all_functions_with_metadata454-489 (36) read: cached/current endpoint registry catalog acquisition and visible failed preparation. Reuses only closed549-624 availability/discovery/native metadata projection bodies, not all registry preparation/performance behavior.",
+        "sha256": "7c892950477c17eb3f51e0b73ad52db98c4e5c44c4e21827e05a18cc08a35881"
       },
       {
-        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
-        "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
-        "sha256": "4842dfd5d003e2a7bb4da17e9070e780b5a2cd0b737e78b9f85e3af388088cc3"
+        "path": "external/arraypipe/src/arraypipe/qt/dialogs/function_selector_dialog.py",
+        "symbols": [
+          "FunctionSelectorDialog.__init__",
+          "FunctionSelectorDialog._request_function_data",
+          "FunctionSelectorDialog._apply_function_data",
+          "FunctionSelectorDialog.setup_connections",
+          "FunctionSelectorDialog.populate_function_table",
+          "FunctionSelectorDialog._status_text"
+        ],
+        "role": "Complete constructor/request/apply144-227 and connections/table/status396-428 read. The dialog requests a connected-endpoint catalog future, applies typed entries/revision and shows failed custom-source status. No live widget or catalog measurement.",
+        "sha256": "8cbf447cf5ce545935e818234c3d3435755bdc44d3b902fe7dca4cc2f6a6626d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "symbols": [
+          "ZMQFunctionCatalogService.prepare",
+          "ZMQFunctionCatalogService.search",
+          "ZMQFunctionCatalogService.reference"
+        ],
+        "role": "Complete prepare125-159 (35) read: current endpoint selection and coalesced typed catalog future. Reuses the earlier26-line search and10-line reference transport scopes. A completed projection does not prove the endpoint revision remains current forever.",
+        "sha256": "5b2b189745a8c1834ced2e3d71ba023f595ea40c5a2f3f46d9834b793de1e69d"
+      },
+      {
+        "path": "openhcs/__init__.py",
+        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reuses the complete module-ownership activation comparison: OpenHCS selects its application and microscopy declarations before kernel use. The API sketch explicitly requires that application context; it is not a standalone bootstrap recipe."
+      },
+      {
+        "path": "openhcs/microscopes/__init__.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Loads microscope extension members through their package rather than a parallel registry roster.",
+        "sha256": "4bde744b3cec340da40299f0306ee0c44c5792305d83b89bbbdc6805d521674b"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "symbols": [
+          "Microscopy"
+        ],
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/domain_fundamentals.rst: Owns nominal microscopy dimensions and independent partition/stack/tile/colour/time roles.",
+        "sha256": "ae3dba0120cb91ed0d4cb428c2da427d65902a20b5c2aa11169434a43ec71e34"
+      },
+      {
+        "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/function_library.rst: Nominal application-registry member/MRO inspected; inherited ApplicationFunctionRegistry bodies above own native catalogue behavior.",
+        "symbols": [
+          "OpenHCSRegistry"
+        ],
+        "sha256": "848416ba3bd1ef23b8bb4a3b8223b8668c5e0e47b3cab8ab425ccd016616afbf"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/catalog_eligibility.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/function_library.rst: Complete36-60 bodies read: installed MemoryType libraries, NumPy-only process mode and every declared input/output/execution framework gate. Scope is the native admission calls traced here, not custom publication lifecycle.",
+        "symbols": [
+          "_allowed_catalog_memory_types",
+          "_catalog_memory_types"
+        ],
+        "sha256": "9624c19a1ed232063fb2e8630a28c7fa61da38036f48f0814aa891a8612935db"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_step.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Owns callable-pattern declarations, compiled-executor delegation, and declaration equality that unwraps callable identity and normalizes supplied kwargs. Actual class and helper bodies read.",
+        "symbols": [
+          "FunctionStep",
+          "_function_spec_authority",
+          "_function_spec_declaration"
+        ],
+        "sha256": "847b6c3cf5c8eec8965aef4c5be605fd76add5368466e45a552077bcffbd8df5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/funcstep_contract_validator.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/pipelines_and_steps.rst: Checks compiled lifecycle scope, axes/grouping, callable requirements and contract-chain constraints, with explicit dataset/no-group behavior. Current bodies307-440 and455-724 read.",
+        "symbols": [
+          "_validate_callable_memory_contract",
+          "_validate_function_step_in_pipeline",
+          "_validate_invocation_contract",
+          "_validate_processing_contract_chain",
+          "_validate_required_axis_roles",
+          "_validate_step_axes",
+          "normalized_group_by",
+          "validate_allowed_group_by",
+          "validate_compiled_function_pattern",
+          "validate_compiled_step_plan",
+          "validate_dataset_callable_contracts",
+          "validate_grouped_pattern_keys",
+          "validate_pipeline"
+        ],
+        "sha256": "c354bf0f83b2cf60aa6609c95e09fb09ae42612479798ca65b2ba53a1dcac2e4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Owns compiled group selection, default-group reuse for non-dictionary patterns, ordered invocations and artifact-plan compilation. Complete file read.",
+        "symbols": [
+          "CompiledFunctionPattern",
+          "compile_function_pattern"
+        ],
+        "sha256": "e54abac329b5ad1c85f3133b59422d399871e0f14932e99c1125a885b1c3fde4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_execution.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Declares rich runtime contexts separately from transport snapshots, worker assignments and the compiled runtime environment. Complete bundle body and selected SDK changes were retained in the earlier source comparisons.",
+        "symbols": [
+          "CompiledExecutionBundle"
+        ],
+        "sha256": "e80b8ae15a9acca2e01683e4e09c9ade3c9022307bd2e169b32a87684d490660"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_bindings_config.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Selects only consumed implicit/named artifact bindings and compiles their source plan. This method is declared on SourceBindingsConfig and inherited by StepSourceBindingsConfig.",
+        "symbols": [
+          "SourceBindingsConfig.compiled_plan_for_contracts"
+        ],
+        "sha256": "71d3da3feb1ea0416ada75007373eef3089bb372c943611a015339a379a4b90f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_artifact_values.py",
+        "symbols": [
+          "ArtifactKey",
+          "RuntimeValue"
+        ],
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Carries nominal semantic artifact identity, runtime execution scope, payload and materialization provenance.",
+        "sha256": "ff5072a024dc3df8e09566f4db229b515b0c83b44b0871dfec2c8f22a7026492"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/artifact_store/runtime_stores.py",
+        "symbols": [
+          "RuntimeStoreObservationCursor",
+          "RuntimeValueStore"
+        ],
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Typed artifact/location records, strict versus explicit replacement, typed-query resolution, current locations and observation retention/retirement/reset semantics. Complete406-line module read.",
+        "sha256": "6daba3de3a16602aa6d78598cb1210ca8a984fd396164dedcb965ce5f8178d32"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "symbols": [
+          "ArtifactMaterializationTargetPlan.materialize_outputs",
+          "PersistentArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "StreamingOnlyArtifactMaterializationTargetPlan.persistent_backend_kwargs",
+          "RuntimeArtifactMaterialization._analysis_identity",
+          "RuntimeArtifactMaterialization.record_metadata_with_runtime_scope",
+          "RuntimeArtifactMaterialization._record_source_identity",
+          "RuntimeArtifactMaterialization.source_identity_for_path",
+          "RuntimeArtifactMaterialization.from_record",
+          "RuntimeArtifactMaterialization.outputs"
+        ],
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Separates persistent versus streaming-only artifact targets, supplies disk-only TIFF options, saves actual batches and carries semantic and filename identities independently. Actual96-191/305-334/415-836 read.",
+        "sha256": "11aafe4bc77f3562ac13f4e9ece13b35b4538874e3279b68e7b605c022f2e460"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/core_model.rst: Complete document19-39 and codec42-118 bodies normalize PipelineConfig/ordered FunctionStep values, read public source/namespaces and render executable source. Indexed callers connect GUI, agent, session and runtime transport; this is the public declaration boundary, not every frontend implementation.",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec"
+        ],
+        "sha256": "54d71da911ef0ade7dedfe329fd8aa873dae5b5e0c646115dbe5e67bf6ab9482"
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/api/index.rst: Reads the complete16-line public importer and reuses the closed25-group pipeline/module-lowering comparison, including enabled-module validation and rejection of interactive-only modules. It returns ordinary FunctionStep declarations plus PipelineConfig, not a runtime sidecar."
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "symbols": [
+          "NapariDisplayConfig",
+          "FijiDisplayConfig",
+          "NapariStreamingConfig",
+          "FijiStreamingConfig"
+        ],
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete microscopy viewer display/streaming sections, ports and registered family declarations.",
+        "sha256": "3fa87494d980602b6833883ea0e537c93ba59e490d71137c797ccf4a5b9e9c1a"
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/getting_started/getting_started.rst: Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded1b7e/16ed/e988 join changes only the ArrayPipe floor to0.50.11, not those manual-install/profile clauses. The dev centrosome omission is a metadata fact, not an external-wheel or platform-runtime claim."
+      },
+      {
+        "path": "external/zmqruntime/src/zmqruntime/execution/batch_submit_wait.py",
+        "role": "Reuses only the previously closed named declaration/body scope from docs/source/concepts/pipelines_and_steps.rst: Submits all jobs then waits for them, propagating configured fail-fast failures. The callback policy exposes the exact flags passed by the session.",
+        "symbols": [
+          "BatchSubmitWaitEngine.run",
+          "CallbackBatchSubmitWaitPolicy"
+        ],
+        "sha256": "9ffea06b19e719fb0f9c202185d88e2cb2b9748904e8eea1845b957c5cbf1018"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Complete overview/source comparison: distinguishes product Plate Manager specialization from shared Session/view/operation behavior, and the connected execution-endpoint function catalog from local installed capabilities.",
+      "Clarifies declared contract checks and ordinary Run complete-batch compile-before-submit behavior; neither compilation nor the overview establishes scientific result quality.",
+      "Reuses only matched earlier callable/compiler/importer/source/axis/artifact/provenance/viewer/public-document scopes; no unread whole compiler, format family, frontend, or scientific workflow is promoted to reviewed."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified all four authority files, high-level workflow/capability statements, and Sphinx doc cross-references against current codebase; no stale claims found."
+      "Current1b7e646e/16edc528/e988827c prose and stated new owner bodies read; exact prior17-page declaration/body evidence transfers only with matching digests. Source inventories and new read ranges are retained in active/intro-comparison-in-progress.json and intro-* captures.",
+      "Static source-reference and scoped audit findings are recorded in active/intro-source-qualification.json. No Sphinx cross-reference resolution, runtime/GUI/server/demo/pipeline/scientific execution or release qualification is claimed."
     ]
   },
   {

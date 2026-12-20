@@ -22,16 +22,20 @@ OpenHCS is useful when you need to:
 
 The available microscope formats and function libraries depend on the installed
 version and optional dependencies. The application discovers them from their
-registered declarations; use the Plate Manager and function browser as the
-current capability catalog.
+registered declarations. Use the function browser to inspect processing
+functions from the connected execution endpoint. Add and initialize a
+representative plate in Plate Manager to check its source discovery and
+metadata.
 
 How a run works
 ---------------
 
 You add and initialize a plate, build or import an ordered list of steps, and
-compile it. Compilation combines the pipeline with that plate's metadata to
-check sources, image dimensions, function requirements, artifacts, memory, and
-outputs. Only a successfully compiled selection is executed.
+compile it. Compilation checks declared sources, image dimensions, function
+requirements, artifacts, memory, and output contracts against that plate's
+metadata. Ordinary Run waits for the selected compile batch to succeed before
+submitting execution. These contract checks do not establish the scientific
+quality of the results.
 
 Start with :doc:`../getting_started/getting_started`, :doc:`basic_interface`, and
 :doc:`intro_stitching`.
