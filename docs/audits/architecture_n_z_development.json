@@ -1698,7 +1698,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       }
     ],
@@ -1712,7 +1712,9 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete short boundary page: package-floor changes do not alter PolyStore storage/ArrayBridge memory ownership or the integration link; no linked mechanism is cleared.",
-      "Read the complete pointer page and current pyproject.toml. Only build/runtime dependency floors changed; PolyStore/ArrayBridge ownership and the cross-package link boundary remain accurate. This is a navigation/ownership review, not a storage implementation audit."
+      "Read the complete pointer page and current pyproject.toml. Only build/runtime dependency floors changed; PolyStore/ArrayBridge ownership and the cross-package link boundary remain accurate. This is a navigation/ownership review, not a storage implementation audit.",
+      "Selected cba40f5db source join: Complete short pointer reread. Storage/memory package ownership and the external-foundations route remain correct after the two runtime-floor changes; no new implementation or link-resolution claim follows from the metadata pin.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -1955,7 +1957,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -2003,7 +2005,9 @@
       "Corrected owner map to distinguish reusable ArrayPipe pipeline/session/Qt/agent kernel from microscopy application leaves. Retains one declaration-to-bundle path and ObjectState/config versus runtime boundary. Read CompiledWorkerStartPlan31-66 and CompiledRuntimeEnvironmentPlan70-114: start decision retains requested/resolved/reason plus GPU/server facts, threading and configured worker count; bundle118-215 separates rich runtime contexts from transport snapshots and derives axis IDs from contexts.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete retained body reread: declaration/resolution/compilation/execution separation and package roles remain consistent with retained owners; the raised SDK minimum does not add another pipeline model.",
-      "Read the complete overview and current project metadata. The changed ArrayPipe/ObjectState/python-introspect floors do not change dependency identities or the declaration/compiler/runtime ownership described here. All remaining reviewed authority bytes match. No runtime or package installation result is inferred from metadata."
+      "Read the complete overview and current project metadata. The changed ArrayPipe/ObjectState/python-introspect floors do not change dependency identities or the declaration/compiler/runtime ownership described here. All remaining reviewed authority bytes match. No runtime or package installation result is inferred from metadata.",
+      "Selected cba40f5db source join: Complete page reread. Declaration/resolution/compiler/execution boundaries and package responsibilities remain unchanged by the selected version/client addition. No literal old floor or direct MCP client construction appears; no prose change required.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -2017,7 +2021,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority."
       },
       {
@@ -2036,7 +2040,9 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete transition entry reread: current PySide6 surface and excluded historical Textual guidance remain distinct; no runtime GUI qualification.",
-      "Read the complete transition page and complete current pyproject. There remains no Textual dependency, TUI extra or TUI console script; gui metadata declares PySide6. The version-floor changes do not restore the removed implementation. Retained source-removal evidence remains unchanged."
+      "Read the complete transition page and complete current pyproject. There remains no Textual dependency, TUI extra or TUI console script; gui metadata declares PySide6. The version-floor changes do not restore the removed implementation. Retained source-removal evidence remains unchanged.",
+      "Selected cba40f5db source join: Complete short transition page reread. The metadata diff does not reintroduce Textual, alter PySide6 ownership or change installed scripts. The historical-versus-current guidance remains valid; no prose change required.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -3063,7 +3069,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3161,7 +3167,9 @@
       "Completed source comparison. Existing compiler/runtime/storage/projection boundaries were read with actual defining owners: ArtifactKey runtime_artifact_values16-29, ImageFileFormat image_file_serialization290-463, ResolvedPipelineDefinition versus CompilationSession split and compiler-owned device projection. BenchmarkCliCommand31-74 plus create_benchmark_argument_parser1065-1098 derive parser/dispatch from registered commands. ComparisonSuiteRunDeclaration/Receipt run_receipt1-185 inherits common provenance, validates lifecycle bounds, maps dataclass fields and exclusively claims a new receipt via os.link. MeasuredPipelineRunReceipt measured_run_receipt1-178 stores completed evidence, not live status; retain_measured_openhcs_completion366-485 validates ordinary export execution ID, scope/successful axes, optional expected axis count and retained hashes before writing receipt. Add both measured receipt/finalizer files plus ArtifactKey/ImageFileFormat defining owners. No benchmark execution or original scientific input modification.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete body reread: ownership matrix, compiler/runtime split and serialization boundaries are unchanged by the SDK floor; retain the initial declaration/body evidence, not a new execution claim.",
-      "Read the complete page, current pyproject and complete JSON encoder/decoder owners. Registration and strict nominal projections still belong to python-introspect, not pycodify or OpenHCS consumers. The metadata floors and named-recursive JsonValue/backported-alias/member-family changes do not alter this ownership/extension rule. No blanket alias or transport runtime acceptance is claimed."
+      "Read the complete page, current pyproject and complete JSON encoder/decoder owners. Registration and strict nominal projections still belong to python-introspect, not pycodify or OpenHCS consumers. The metadata floors and named-recursive JsonValue/backported-alias/member-family changes do not alter this ownership/extension rule. No blanket alias or transport runtime acceptance is claimed.",
+      "Selected cba40f5db source join: Complete page reread. Ownership table and JSON/signature boundary remain with the same declarations; the native/backported alias fix extends the existing python-introspect contract rather than adding a different extension API. No old floor is copied into the guide; no prose change required.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -3180,7 +3188,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3208,7 +3216,9 @@
       "Added missing ArrayPipe editable install and replaced removed tests/unit paths with current invariants group. Retains independent environments, recursive pin/provenance checks and safe worktree removal. No worktree/runtime was allocated by reading this guide.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete guide reread: editable dependency order, import provenance, declared pytest-option authority and private outputs remain consistent; changed test imports/config construction do not alter the shown commands or establish that they passed.",
-      "Read the complete worktree guide and current project metadata. All listed first-party packages/extras retain their names; editable dependency ordering, separate environments and recorded-submodule guidance remain applicable. This source review does not execute installs, integration commands or worktree deletion."
+      "Read the complete worktree guide and current project metadata. All listed first-party packages/extras retain their names; editable dependency ordering, separate environments and recorded-submodule guidance remain applicable. This source review does not execute installs, integration commands or worktree deletion.",
+      "Selected cba40f5db source join: Complete guide reread. Explicit recorded-submodule installation order remains consistent with SDK0.50.10/Pyi0.4.8 and the two new runtime floors. Independent environments, provenance inspection and option-registry ownership remain unchanged. No worktree/environment/test operation was executed from this guide.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -3222,7 +3232,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3245,7 +3255,9 @@
       "Complete toctree/reading map read; added ArrayPipe/OpenHCS split. Keep links to practical owner-specific guides rather than copying their procedures.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete navigation page reread: current extension ownership, toctree and setup/verification links; this is navigation/declaration scope, not clearance of linked guides.",
-      "Read the complete developer index and current metadata. Its package-ownership introduction, navigation and setup pointers remain accurate after floor-only changes. No linked implementation or test run is certified by this index."
+      "Read the complete developer index and current metadata. Its package-ownership introduction, navigation and setup pointers remain accurate after floor-only changes. No linked implementation or test run is certified by this index.",
+      "Selected cba40f5db source join: Complete navigation page reread. Package-owner framing and routes are unchanged by the two floors. This validates only the page's route/ownership scope, not linked implementations or Sphinx resolution.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -3396,8 +3408,8 @@
       },
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
-        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa",
-        "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration."
+        "sha256": "a33c503f0f5287ec9ea145d0a87078797c27be10434863d463c8a581c3016875",
+        "role": "Declares bootstrap-failure, persistent-noise, cold-native-import and process-handle restoration checks. Its three MCP clients use the shared SDK lifetime owner; payload assertions and deadlines remain. Source comparison does not establish a passing strict five-second or Windows result."
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
@@ -3488,6 +3500,14 @@
         "path": "external/arraypipe/src/arraypipe/application.py",
         "sha256": "83a7fe2c9b5543d406c516fd0f0387f45d87ab76d4c3bf81c208123471871c57",
         "role": "Owns application-specific environment names, child-environment keys and import authority."
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/stdio_client_session.py",
+        "role": "Owns session stream clones and the trailing-message drain used by these stdio clients while inheriting the MCP ClientSession API. Transport/parse errors remain visible. Read scope is this class; no independent installed-runtime qualification.",
+        "symbols": [
+          "StdioClientSession"
+        ],
+        "sha256": "9e06b60f59c684a9e63750f76239a4be8b41a8e9497de6440ea1a9ea5c53bb11"
       }
     ],
     "findings": [
@@ -3501,7 +3521,10 @@
       "Read dev_client68-169/169-331: CLI resident default is True, while persistent McpDevClient independently accepts an optional selection; corrected fresh examples to explicit --no-resident. Child process arguments/environment come from McpDevServerSpec active Application import authority, not agent roots or ambient cwd. Read McpDevCommandSpec198-384 plus persistent _execute_session237-250: surface preflight precedes one-shot child launch/persistent dispatch; timeout_seconds uses max(requested, declaration default), now documented. Sessions195-301 accept only matching request-token progress renewal and assemble newline frames incrementally. Read transport1-203: resident selection/fallback occurs only while establishing a session; post-yield request failures propagate without replay. UI workflow policy469-487 delegates idempotence to DatasetWorkflowOperation112-140; InitializeDatasets216-235 is idempotent, compile255-297/run337-406 are not. UI/viewer timeout owners resolve to5000ms; added defining modules needed. Replaced removed UIConfigCacheEnvironment and matched actual import/cache variable authority; narrowed bridge checks to declared identity/version/protocol, not source checkout equality. Completed remaining freshness/export/submission comparisons on public170af99: server288-365 snapshots declared package/resource paths and guarded tool650-752 emits structured stale error845-887; health's explicit stale-allowed invocation remains available. Client285-487 shares the submission deadline but does not preempt synchronous build_request, now qualified. DatasetRunRequest71-99 selects per-submission timeout; RunDatasets337-406 checks export scope/path before starting; Session753-768 validates writable destination and rejects existing paths. Source-body comparison complete for described mechanisms; defining command_base, wire-model, viewer-timeout/DTO, workflow, Application, typed endpoint and inherited config roles replace facade/copied roles. No MCP server/tool invocation or runtime qualification performed.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Read the complete development page, exact SDK server delta and complete current stdio transport test source. The changed tests strip coverage child-process state and select an actually cold native extension; the added server identity field/checker does not change stale-tool gating, knowledge delegation or declared development-client policy. Test code was read, not run; retained unchanged transport/client owner scopes remain the evidence for those clauses.",
-      "The sole new stdio-test delta imports openhcs before the generic SDK server in the injected bootstrap-failure child, selecting the application before server construction. The complete affected test body was already read in the preceding pass; no other test/body changed for this authority. No pytest was run."
+      "The sole new stdio-test delta imports openhcs before the generic SDK server in the injected bootstrap-failure child, selecting the application before server construction. The complete affected test body was already read in the preceding pass; no other test/body changed for this authority. No pytest was run.",
+      "Selected cba40f5db source join: Complete page reread against all three changed integration client contexts and the full new SDK lifetime owner. Dev-client stale-source, surface, progress and operation budgets are unchanged. Five-second examples/strict test are not claimed passed; no prose change needed for the test client's new resource owner.",
+      "Read the complete selected module, including all three client contexts and final restoration assertions. Actual diff changes only imports and those client/transport bindings. Negative-bootstrap5-second initialize/RPC deadlines remain. Payload assertions occur after context exit. The source contains19assert statements; no passing strict5-second or Windows result is inferred from source or the parent's longer private probe. No test run.",
+      "Read complete65-line new module and NRA class/MRO/transport query. StdioClientSession directly inherits external MCP ClientSession, adds no replacement constructor, yields session-owned stream clones while retaining a receive owner, and starts a drain after session context exit while stdio stops I/O. Trailing exception-valued messages are re-raised. This traces declared ownership, not an independent runtime or complete external-constructor proof."
     ]
   },
   {
@@ -3662,8 +3685,8 @@
       },
       {
         "path": "scripts/smoke_installed_mcp.py",
-        "role": "Declares installed package/protocol checks and optional measured execution. The measured caller decodes session rows and delegates completion to the selected SDK operations; separate complete-status and finished-execution identity guards remain. Its finalization identity check also reads the typed row field. This is source evidence, not installed measured-path acceptance.",
-        "sha256": "4835a5dbd237cc60cf059af9e9b1af1c21ec8434308acc992ffeb3ad99395d3c"
+        "role": "Declares installed package/protocol checks and optional measured execution. Both stdio clients use the shared SDK lifetime owner; typed workflow completion, separate success guards and receipt identity checks remain. This is source evidence, not installed measured-path acceptance.",
+        "sha256": "b8e7a8d45a70a4bd24b10238fc29050cebdca63f2f6153f27f7c24cd2e92905e"
       },
       {
         "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
@@ -3769,6 +3792,14 @@
         "path": "openhcs/application/__init__.py",
         "role": "Binds the OpenHCS application to its declared transport configuration; this role covers that binding, not unrelated application hooks.",
         "sha256": "4e2637ce86a8334907d2e6eea27c520ba42de42f36c04ea1ba5e0ae36f7f1314"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/stdio_client_session.py",
+        "role": "Owns session stream clones and the trailing-message drain used by these stdio clients while inheriting the MCP ClientSession API. Transport/parse errors remain visible. Read scope is this class; no independent installed-runtime qualification.",
+        "symbols": [
+          "StdioClientSession"
+        ],
+        "sha256": "9e06b60f59c684a9e63750f76239a4be8b41a8e9497de6440ea1a9ea5c53bb11"
       }
     ],
     "findings": [
@@ -3792,7 +3823,10 @@
       "Whole1030-line current module read in four complete sections. Declared pair allocation; explicit descriptor; logging/application paint-ready; full catalogue/reference and exact endpoint log; desktop health/app+SDK provenance; actual dataset action and new-window identity; production-window PNG path/dimensions/bytes/hash; one completion future; bounded close/join/owned endpoint shutdown and descriptor absence. It does not verify that every new window has an editor class or establish universal noninterference with arbitrary processes. No GUI, endpoint or screenshot was launched for this review.",
       "The fourteen unchanged pre-existing authority files retain their earlier review scopes only after exact canonical digest matches. Whole-file invalidation is not whole-module review.",
       "Read the complete source chain for the added provenance pins: health producer/DTO, shared checker, active Application import-authority projection, generic import-root owner and OpenHCS application/transport declarations. Sources match the exact selected recorded SDK.",
-      "All claims describe declared checks and source behavior. No smoke, bundle launch, signing, publication, model, fixture or scientific operation was performed. Runtime qualification limits are retained in the page and private review receipt."
+      "All claims describe declared checks and source behavior. No smoke, bundle launch, signing, publication, model, fixture or scientific operation was performed. Runtime qualification limits are retained in the page and private review receipt.",
+      "Selected cba40f5db source join: Complete unchanged12a99a02 page compared against the actual two smoke client rebindings and selected lifetime owner; earlier full-page read transfers by exact bytes, and current changed sections were reread. Default protocol/plan-only versus optional measured execution, app/SDK provenance, receipt-versus-numerical checks and separate runtime/signing qualifications remain correct. No literal old client constructor needs migration; no prose change required.",
+      "Read complete actual companion diff against the previously fully read caller and its preserved execution/receipt guards. Exactly two transport/session bindings and approved imports change. Default120-second protocol initialization and60-second benchmark initialization remain unchanged, as do scientific bodies, predicates, final successful-status/execution-id checks and receipt evidence. No smoke run.",
+      "Read complete65-line new module and NRA class/MRO/transport query. StdioClientSession directly inherits external MCP ClientSession, adds no replacement constructor, yields session-owned stream clones while retaining a receive owner, and starts a drain after session context exit while stdio stops I/O. Trailing exception-valued messages are re-raised. This traces declared ownership, not an independent runtime or complete external-constructor proof."
     ]
   },
   {
@@ -3885,7 +3919,7 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -3919,7 +3953,9 @@
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Ownership/navigation scope only: complete short entry and defining owner/targets reviewed; no linked body or runtime behavior is promoted from a declaration header.",
       "Complete historical boundary entry reread: retained archive is not current guidance; package minimum changes do not restore the removed Textual form stack or move generic analysis back into OpenHCS.",
-      "Read the complete orphaned historical-route page and current metadata. The python-introspect/formbridge/pyqt-reactive ownership names are unchanged and the page explicitly excludes the removed Textual audit from current guidance. No historical implementation is requalified."
+      "Read the complete orphaned historical-route page and current metadata. The python-introspect/formbridge/pyqt-reactive ownership names are unchanged and the page explicitly excludes the removed Textual audit from current guidance. No historical implementation is requalified.",
+      "Selected cba40f5db source join: Complete orphaned historical pointer reread. Signature/form/Qt owners and removed Textual status remain unchanged; the metadata floor change supplies no new runtime or archive acceptance. No prose change required.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
@@ -4081,7 +4117,7 @@
       },
       {
         "path": "pyproject.toml",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca",
+        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5",
         "role": "Current Python support, dependency, package discovery, and entry-point authority."
       },
       {
@@ -4099,7 +4135,9 @@
       "Earlier retained setup review removed the stale nine-package count, added ArrayPipe editable installation, retained metadata/.gitmodules as owners, and removed the nonexistent tests/unit command. The dependency floor mentioned in that older review is historical; the final current-metadata comparison below owns this record's binding.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
       "Complete guide reread: recursive checkout/editable versus published installation remains explicit. Canonical dependency declarations replace the old fixed count; the higher SDK floor does not change the listed installation selectors.",
-      "Read the complete setup page and current pyproject. Requires-python remains >=3.11,<3.15; centrosome remains limited below3.14; listed first-party dependencies and dev/gui/docs/GPU extras remain declared. Source versus published dependency installation and the unchanged setuptools backend agree with the page. No installation was performed."
+      "Read the complete setup page and current pyproject. Requires-python remains >=3.11,<3.15; centrosome remains limited below3.14; listed first-party dependencies and dev/gui/docs/GPU extras remain declared. Source versus published dependency installation and the unchanged setuptools backend agree with the page. No installation was performed.",
+      "Selected cba40f5db source join: Complete guide reread. Supported Python/parity range, explicit editable dependency order, extras, package-discovery and declared script ownership are unchanged. The selected source versions meet the new runtime requirements; published versus editable boundaries remain distinct. No install or test was performed.",
+      "Read the complete selected metadata and actual f7-to-cba diff. Only python-introspect runtime floor0.4.7\u21920.4.8 and arraypipe[mcp,qt]0.50.9\u21920.50.10 changed. Python range, extras, package discovery, scripts, build configuration and other dependency clauses remain equal. Selected source revisions meet the new floors; build-only ArrayPipe floor remains0.50.9. No installation performed."
     ]
   },
   {
