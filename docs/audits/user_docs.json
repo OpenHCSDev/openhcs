@@ -1566,47 +1566,69 @@
     "path": "docs/source/guides/index.rst",
     "source_sha256": "e4a5b15f4fb1f335477b33bfcb8e6d559b568b4264f68e3dcabf568e89fc2c58",
     "audience": [
-      "integrators",
-      "contributors"
+      "integrators selecting an OpenHCS boundary explanation"
     ],
-    "user_need": "Choose the explanation for a compiler, memory, viewer, or OMERO integration boundary.",
-    "diataxis": "explanation",
+    "user_need": "Find the compiler, memory, viewer or OMERO explanation without mistaking an explanation index for task instructions.",
+    "diataxis": "reference",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": ".readthedocs.yaml",
+        "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
+        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/decorators.py",
-        "role": "Exports OpenHCS memory and dtype decorators while delegating conversion semantics to ArrayBridge declarations.",
-        "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
+        "path": "docs/source/conf.py",
+        "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
+        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
       },
       {
-        "path": "external/zmqruntime/src/zmqruntime/viewer_protocol.py",
-        "role": "Declares OpenHCS viewer messages, launch policy, and server protocol records over ZMQRuntime.",
-        "sha256": "118829a406428e38f0c04a3a6f54103dc110f4a330f69264900f3a4bb55e62d7"
+        "path": "docs/source/guides/pipeline_compilation_workflow.rst",
+        "role": "Actual linked navigation target: guides/pipeline_compilation_workflow.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "e1a270fe826ae8b818695816aa13d911f1e149b1b0d9876b2481324138b179ef"
       },
       {
-        "path": "external/PolyStore/src/polystore/omero_local.py",
-        "role": "Implements the OMERO-backed PolyStore adapter, including connection and object materialisation behaviour.",
-        "sha256": "c52c39638a9e6ff1dfd2543d2eddce0e93c14a06d7d6ff764425340c40cc3209"
+        "path": "docs/source/guides/memory_type_integration.rst",
+        "role": "Actual linked navigation target: guides/memory_type_integration.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "957073247e06865de99014740617e1260e89dded7b6d12fa7872aec3ed747646"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Owns the MemoryType name view and callable memory metadata attributes named by the memory-integration route.",
-        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+        "path": "docs/source/guides/viewer_management.rst",
+        "role": "Actual linked navigation target: guides/viewer_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "906b01e24032b4f26aab33ca2c588ea3e8b07f0715d9a64232f4e1badfb7c211"
       },
       {
-        "path": "external/arraybridge/src/arraybridge/libraries.py",
-        "role": "Owns registered ArrayLibrary framework capabilities, device interfaces, and child-process environment declarations.",
-        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+        "path": "docs/source/guides/fiji_viewer_management.rst",
+        "role": "Actual linked navigation target: guides/fiji_viewer_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "9e85df6bfdd06bef9df967201598298e89fae6bdf8f9537acdeb74181e6277ea"
+      },
+      {
+        "path": "docs/source/guides/omero_integration.rst",
+        "role": "Actual linked navigation target: guides/omero_integration.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "63537f15fe26482e1a2ea11594bbe766fa912cc01581e51547090fc14658e829"
+      },
+      {
+        "path": "docs/source/architecture/system_overview.rst",
+        "role": "Actual linked navigation target: architecture/system_overview.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "d216850745e00a991ca651e4052553ca8e15064de8e4e14d907c026b80d79b1a"
+      },
+      {
+        "path": "docs/source/api/index.rst",
+        "role": "Actual linked navigation target: api/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "4d4c18b8ba4163f105b47877e39cd8fef1e7fae5974812c513aee4477984e1a2"
+      },
+      {
+        "path": "docs/source/reference/index.rst",
+        "role": "Actual linked navigation target: reference/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "c80349266b7509c8aa1cfb64620b85b72e19af173965a9b58508ec3a563934c4"
       }
     ],
-    "findings": [],
+    "findings": [
+      "The complete page is an explanation directory, not a task recipe. Its five toctree destinations and architecture/API/reference routes match the actual target topics; no implementation or execution acceptance is transferred from those links."
+    ],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified all toctree targets, cross-references, and boundary descriptions match current compiler, ArrayBridge, ZMQRuntime/viewer, and PolyStore/OMERO owners; updated moved viewer_protocol authority path."
+      "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
     ]
   },
   {
@@ -2355,38 +2377,66 @@
   },
   {
     "path": "docs/source/reference/index.rst",
-    "source_sha256": "23988fccd4033006377ea231c93bafcb2455a6257ac242054123577c927c0e3e",
+    "source_sha256": "c80349266b7509c8aa1cfb64620b85b72e19af173965a9b58508ec3a563934c4",
     "audience": [
-      "OpenHCS practitioners"
+      "users looking up a configuration, format, window or example topic"
     ],
-    "user_need": "Find exact configuration, dimensionality, workbook, example, or terminology reference.",
+    "user_need": "Choose the relevant reference or corpus lookup without treating the index as a declaration or a validation receipt.",
     "diataxis": "reference",
     "authority": [
       {
-        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
-        "role": "Declares the supported OpenHCS configuration dataclasses, nested scopes, defaults, and field help metadata.",
-        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+        "path": ".readthedocs.yaml",
+        "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
+        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
       },
       {
-        "path": "openhcs/domains/microscopy/analysis_consolidation.py",
-        "role": "Parses experimental workbooks, assigns plate metadata, and prepares inputs for the analysis engine.",
-        "sha256": "fc5ef5a320ffeb051c6ce158a79c10f37e9e919775597926953c50a820278d68"
+        "path": "docs/source/conf.py",
+        "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
+        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
-        "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
+        "path": "docs/source/reference/configuration.rst",
+        "role": "Actual linked navigation target: reference/configuration.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "502d3b5bcf2e6806e40fa6ad8877994d08872a5d6e63ad60236deb692fbf9058"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "role": "Declares the nominal artefact types exchanged by compiled steps and runtime consumers.",
-        "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
+        "path": "docs/source/reference/ui_windows.rst",
+        "role": "Actual linked navigation target: reference/ui_windows.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "f6b96b5e67dba0977de53dd8d76292e1a3577cc43fdddf4959f211f605004c11"
+      },
+      {
+        "path": "docs/source/reference/dimensionality_and_measurements.rst",
+        "role": "Actual linked navigation target: reference/dimensionality_and_measurements.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "ec50429d591e16fd4794e48de300ebaa9c5785aedb3c60ff73490b52ba5a8d91"
+      },
+      {
+        "path": "docs/source/reference/experimental_config_syntax.rst",
+        "role": "Actual linked navigation target: reference/experimental_config_syntax.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "3adb6cfc6d2de8407d60bfba9d39b6a533329995aaa79c5f903427b09c4361b8"
+      },
+      {
+        "path": "docs/source/guides/complete_examples.rst",
+        "role": "Actual linked navigation target: guides/complete_examples.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "52295355084f3630956e876fc6e43781841562b491be7842435b525f07c5aa2e"
+      },
+      {
+        "path": "docs/source/guides/example_corpus_map.rst",
+        "role": "Actual linked navigation target: guides/example_corpus_map.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "d6ee5738ad9ec49fa73801f58438847a11cc3f199ae9cb00e55ef38ceb91f5fd"
+      },
+      {
+        "path": "docs/source/appendices/glossary.rst",
+        "role": "Actual linked navigation target: appendices/glossary.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "a290ce230a951ce8bfa26c8617f6a7bcdeca93de08530b212211c57fa095ce62"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Replaced blanket current-product/current-visual-surface wording with topic lookup descriptions. The linked generated fields, window gallery, dimensionality, workbook syntax and example/corpus topics were read; their separate behavioral and example reviews are not certified by this index."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified all toctree and :doc: references on the Reference index page and resolved moved config, experimental-analysis, and artifact-kind authority files; page remains accurate."
+      "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
     ]
   },
   {
@@ -3128,35 +3178,157 @@
   },
   {
     "path": "docs/source/user_guide/index.rst",
-    "source_sha256": "bec5038a97abf78bd4ddedee413d4c177c1abb581d50f8f1bf16e61307097b6d",
+    "source_sha256": "cd1ec9af9519e097a247a1f7a27f3a3753808ce7d29d4b97457ff27904bfbd3f",
     "audience": [
-      "desktop practitioners"
+      "desktop operators selecting a task guide"
     ],
-    "user_need": "Choose the task guide for the outcome currently being pursued.",
-    "diataxis": "how-to",
+    "user_need": "Launch the documented desktop entry point and find the relevant task, model or technical API page.",
+    "diataxis": "reference",
     "authority": [
       {
-        "path": "openhcs/pyqt_gui/main.py",
-        "role": "Composes the main PySide6 desktop window, menus, task windows, and registered UI services.",
-        "sha256": "ae08f3de6cbf31d6fbd904748e81eac0a4a324e973661648e11bf4034f93d973"
+        "path": ".readthedocs.yaml",
+        "role": "Actual publication declaration selects docs/source/conf.py and the docs dependency environment. This is the source-publication route, not proof that a linked procedure or application succeeds.",
+        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
-        "role": "Declares the public pipeline document, step collection, and serialisable declaration boundary.",
-        "sha256": "c6d1764d08785bdf41022a757984ffa187caa69ef3118a3d240923b052e0305e"
+        "path": "docs/source/conf.py",
+        "role": "Complete Sphinx configuration selects extensions and excludes archive/** and **/archive/**. These index and linked topic sources are active; cross-reference/build acceptance remains Sphinx's separate responsibility.",
+        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
       },
       {
-        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
-        "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
-        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+        "path": "docs/source/getting_started/getting_started.rst",
+        "role": "Actual linked navigation target: getting_started/getting_started.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "15809b09b179b3fb5ca8bdaee521010c0edd7f66699e413362dedeae6a91c719"
+      },
+      {
+        "path": "docs/source/concepts/core_model.rst",
+        "role": "Actual linked navigation target: concepts/core_model.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "916e4bac7523e1e6780d3f4d02c042510817fe23e3586fdd6b9aed096175435e"
+      },
+      {
+        "path": "docs/source/concepts/pipelines_and_steps.rst",
+        "role": "Actual linked navigation target: concepts/pipelines_and_steps.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "59613989b482340ba433184e86e7edc50feee69042d65a5fdffa8ccce1b493ba"
+      },
+      {
+        "path": "docs/source/concepts/data_dimensions.rst",
+        "role": "Actual linked navigation target: concepts/data_dimensions.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "d9d83e27aead1bc91c397dc785b84829f0822eaa32d3d14d99ab055f2cf3cbf7"
+      },
+      {
+        "path": "docs/source/user_guide/custom_functions.rst",
+        "role": "Actual linked navigation target: user_guide/custom_functions.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "5834ec89ed5615bd4522dbc6488ad2be1e7ee69ee11d9318cac3c816503de4c1"
+      },
+      {
+        "path": "docs/source/user_guide/custom_function_management.rst",
+        "role": "Actual linked navigation target: user_guide/custom_function_management.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "41e544ad6432aa2b7be1d6092d93d41bf6fde3b7cacac852e2889d43903c5125"
+      },
+      {
+        "path": "docs/source/user_guide/code_ui_editing.rst",
+        "role": "Actual linked navigation target: user_guide/code_ui_editing.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "f03399171fcf7cfc4862912cca9cee5a1fbf3a80de786d1f7f2582c045ee14b0"
+      },
+      {
+        "path": "docs/source/user_guide/dtype_conversion.rst",
+        "role": "Actual linked navigation target: user_guide/dtype_conversion.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "cb761d1f3a7e84d65c0dfafb2380e894a83117471fd7bdded34a2a17b9785e0c"
+      },
+      {
+        "path": "docs/source/user_guide/cpu_only_mode.rst",
+        "role": "Actual linked navigation target: user_guide/cpu_only_mode.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "f4511b8aad7eb3ed0ff151a9bcb3fd7bffe04299f0b3c967c5324abb0d876e58"
+      },
+      {
+        "path": "docs/source/user_guide/analysis_consolidation.rst",
+        "role": "Actual linked navigation target: user_guide/analysis_consolidation.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "5434ad429322ae651b9a0abe00ea2089ce1fd8731cb1a7b6bac198a1818e1f2a"
+      },
+      {
+        "path": "docs/source/user_guide/experimental_layouts.rst",
+        "role": "Actual linked navigation target: user_guide/experimental_layouts.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "7ed70a9101f0f9cc1cbe26527b3c3c64afb159c2a48b8c830506a0a72cab71df"
+      },
+      {
+        "path": "docs/source/user_guide/real_time_visualization.rst",
+        "role": "Actual linked navigation target: user_guide/real_time_visualization.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "ac0211b504c50ab7e515d810d6bc4dfed025a00ab5c084a4cfda85c4c2345543"
+      },
+      {
+        "path": "docs/source/user_guide/log_viewer.rst",
+        "role": "Actual linked navigation target: user_guide/log_viewer.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "85223394f56287ab4ee9b3379ac4942d59099ad5b2452035cb18337cf09625d0"
+      },
+      {
+        "path": "docs/source/user_guide/mcp_clients.rst",
+        "role": "Actual linked navigation target: user_guide/mcp_clients.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "4af10bde79bf0cf8d650c1ab7db86b1e4dc0fab702cc7524d96d7d9ef5a45cb7"
+      },
+      {
+        "path": "docs/source/api/index.rst",
+        "role": "Actual linked navigation target: api/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "4d4c18b8ba4163f105b47877e39cd8fef1e7fae5974812c513aee4477984e1a2"
+      },
+      {
+        "path": "docs/source/architecture/index.rst",
+        "role": "Actual linked navigation target: architecture/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "a33f8282c7514a41b99c1076db0f8341a06b812936857f5f2063de043161ec7b"
+      },
+      {
+        "path": "docs/source/development/index.rst",
+        "role": "Actual linked navigation target: development/index.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
+        "sha256": "9db98e2a0e671c001e2135e5f283ab62e07cd45771f411a0a9c6dfa89e07d477"
+      },
+      {
+        "path": "pyproject.toml",
+        "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+      },
+      {
+        "path": "openhcs/cli.py",
+        "role": "Complete command dispatcher sends the default/gui command to openhcs.gui_startup; no claim of all historical interface code being absent.",
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
+      },
+      {
+        "path": "openhcs/gui_startup.py",
+        "role": "Complete startup spec selects openhcs.pyqt_gui.launch and delegates to the shared startup controller.",
+        "sha256": "7ef883cb8ccc049bcbe2c03a608301f8256ddf1f38cf9720af4e03d81045412e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/desktop/gui_startup.py",
+        "role": "run_gui_startup imports the selected launch module, parses its arguments and calls its main; retained CPU-startup comparison and current366-405 reread close this delegation.",
+        "sha256": "dcc6c80385d8737abd977bb4dc444d8c9e585344ada3644f13c3f428ddfbfe7d"
+      },
+      {
+        "path": "openhcs/pyqt_gui/launch.py",
+        "role": "Complete launch module passes OpenHCSPyQtApp to the shared GUI launcher; this is source evidence of the positive desktop route, not a fresh launch.",
+        "sha256": "eb2d9a58ca05fcef1c030e04f7ba50e0ee7e93770ee88eae8ec2c8d6b958cb76"
+      },
+      {
+        "path": "openhcs/pyqt_gui/app.py",
+        "role": "Complete OpenHCSPyQtApp declaration derives from ArrayPipeQtApp and selects OpenHCSMainWindow and UIConfig; PySide6 imports and application binding are explicit.",
+        "sha256": "5a64b74653cb8e433ea6412ff18af88ab63fdd68785d0cf8209b9e761501ddbe"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/launch.py",
+        "role": "Shared launch_arraypipe_gui receives the OpenHCS app class and constructs/runs its desktop application; retained unchanged CPU-launch source comparison.",
+        "sha256": "89f77d35f43bfa488ad831776eecba4a54697ef7bb807086b2703c8450f920a1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/app.py",
+        "role": "Shared ArrayPipeQtApp owns the PySide6 application/main-window construction; retained unchanged desktop/gallery source comparison.",
+        "sha256": "7ef9566a2860d091d61c3aab0efc124142231ad2e564c7c71311cf80d28093c8"
       }
     ],
     "findings": [
-      "User guide overview referred to the PyQt desktop application instead of the PySide6 desktop application."
+      "Kept the positive PySide6/openhcs launch instruction and removed the unnecessary historical TUI-removal assertion rather than claiming a repository-wide absence proof.",
+      "Removed the index's duplicated pipeline/configuration/compiler contract summary; the existing API/concept routes retain that detail on its own pages. Task toctrees remain intact."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified toctree entries, doc links, CLI launch command, and PipelineDocument declaration model; corrected PyQt desktop application reference to PySide6 and updated moved authority path."
+      "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
+      "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them."
     ]
   },
   {

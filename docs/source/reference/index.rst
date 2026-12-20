@@ -1,9 +1,9 @@
 Reference
 =========
 
-Look up exact OpenHCS configuration fields, file formats, and syntax. These
-pages describe the product as it is; task instructions belong in the how-to
-guides and background belongs in the concepts section.
+Use this index to find OpenHCS configuration fields, file formats, and syntax.
+Task instructions belong in the how-to guides and background belongs in the
+concepts section.
 
 .. toctree::
    :maxdepth: 2
@@ -20,12 +20,11 @@ Reference pages
 
 - :doc:`configuration` — generated global, pipeline, step, and desktop UI
   configuration fields.
-- :doc:`ui_windows` — registered stable desktop windows and their current
-  visual surfaces.
-- :doc:`dimensionality_and_measurements` — exact plane-local and volumetric
+- :doc:`ui_windows` — desktop window catalog and gallery.
+- :doc:`dimensionality_and_measurements` — plane-local and volumetric
   segmentation and measurement boundary.
 - :doc:`experimental_config_syntax` — Excel experimental-design syntax.
-- :doc:`../guides/complete_examples` — current complete pipeline declarations.
+- :doc:`../guides/complete_examples` — complete pipeline declaration examples.
 - :doc:`../guides/example_corpus_map` — recipe and example-corpus lookup.
 
 Related terminology
