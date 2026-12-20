@@ -2354,7 +2354,7 @@
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration.",
-        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920"
+        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa"
       },
       {
         "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
