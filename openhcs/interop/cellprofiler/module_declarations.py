@@ -168,6 +168,48 @@ _CELLPROFILER_MODULE_REGISTRY_CONFIG = RegistryConfig(
 )
 
 
+class CellProfilerStepModuleNumbering:
+    """Own first-occurrence module numbers for one public FunctionStep."""
+
+    def __init__(
+        self,
+        module_family: type[CellProfilerModule],
+        *,
+        first_module_num: int,
+    ) -> None:
+        self.module_family = module_family
+        self.next_module_num = first_module_num
+        self._module_numbers: dict[object, tuple[int, ...]] = {}
+
+    def number_invocation(
+        self,
+        invocation: NormalizedFunctionItem,
+        blocks: tuple[ModuleBlock, ...],
+    ) -> tuple[ModuleBlock, ...]:
+        module_type = self.module_family.require_callable_contract_owner(
+            invocation.contract
+        )
+        logical_identity = module_type.public_invocation_module_identity(
+            invocation, blocks
+        )
+        if logical_identity not in self._module_numbers:
+            (numbered_blocks,), self.next_module_num = (
+                self.module_family.number_step_invocation_blocks(
+                    (blocks,), first_module_num=self.next_module_num
+                )
+            )
+            self._module_numbers[logical_identity] = tuple(
+                block.module_num for block in numbered_blocks
+            )
+            return numbered_blocks
+        return tuple(
+            replace(block, module_num=module_num)
+            for block, module_num in zip(
+                blocks, self._module_numbers[logical_identity], strict=True
+            )
+        )
+
+
 class CellProfilerModule(
     FunctionCatalogDeclaration,
     CellProfilerModuleCallableABI,
@@ -216,7 +258,7 @@ class CellProfilerModule(
         """Number known logical module-block tuples within one FunctionStep.
 
         Each outer tuple is already one declared logical module occurrence. Public
-        FunctionStep reconstruction uses ``number_public_step_invocation_blocks``
+        FunctionStep reconstruction uses ``step_module_numbering``
         to derive those occurrences from nominal repeated-setting ownership.
         """
 
@@ -294,51 +336,16 @@ class CellProfilerModule(
             )
             for block in blocks
         )
-        return (cls, projected_blocks)
+        return (cls, tuple(block.identity_key() for block in projected_blocks))
 
     @classmethod
-    def number_public_step_invocation_blocks(
-        cls,
-        invocations: tuple[
-            tuple[NormalizedFunctionItem, tuple[ModuleBlock, ...]], ...
-        ],
-        *,
-        first_module_num: int,
-    ) -> tuple[tuple[tuple[ModuleBlock, ...], ...], int]:
-        """Number public invocations from nominal module and repeated-row identity."""
-
-        logical_identities: list[object] = []
-        numbered_invocations: list[tuple[ModuleBlock, ...]] = []
-        next_module_num = first_module_num
-        for invocation, blocks in invocations:
-            module_type = cls.require_callable_contract_owner(invocation.contract)
-            logical_identity = module_type.public_invocation_module_identity(
-                invocation,
-                blocks,
-            )
-            try:
-                identity_index = logical_identities.index(logical_identity)
-            except ValueError:
-                (numbered_blocks,), next_module_num = cls.number_step_invocation_blocks(
-                    (blocks,),
-                    first_module_num=next_module_num,
-                )
-            else:
-                module_numbers = tuple(
-                    block.module_num for block in numbered_invocations[identity_index]
-                )
-                numbered_blocks = tuple(
-                    replace(block, module_num=module_num)
-                    for block, module_num in zip(
-                        blocks,
-                        module_numbers,
-                        strict=True,
-                    )
-                )
-            logical_identities.append(logical_identity)
-            numbered_invocations.append(numbered_blocks)
-
-        return tuple(numbered_invocations), next_module_num
+    def step_module_numbering(
+        cls, *, first_module_num: int,
+    ) -> CellProfilerStepModuleNumbering:
+        """Start one numbering owner shared by every invocation in a step."""
+        return CellProfilerStepModuleNumbering(
+            cls, first_module_num=first_module_num
+        )
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)

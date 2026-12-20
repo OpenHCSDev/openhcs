@@ -1,9 +1,10 @@
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from types import MappingProxyType
 
 from arraypipe.dataset_sources.source_binding_roles import ImagePlaneSource
+from objectstate.field_access import DataclassFieldAccess
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 
@@ -47,6 +48,26 @@ class ModuleBlock:
     setting_records: list[ModuleSetting] = field(default_factory=list)
     metadata: dict[str, CellProfilerMetadataValue] = field(default_factory=dict)
     cppipe_path: Path | None = None
+
+    def identity_key(self) -> tuple[object, ...]:
+        """Snapshot nominal dataclass equality, freezing this block's mutable fields."""
+        values = dict(
+            DataclassFieldAccess.raw_items(
+                self, iter(DataclassFieldAccess.field_names(self))
+            )
+        )
+        values.update(
+            setting_records=tuple(self.setting_records),
+            metadata=frozenset(self.metadata.items()),
+        )
+        return (
+            type(self),
+            frozenset(
+                (descriptor.name, values[descriptor.name])
+                for descriptor in fields(self)
+                if descriptor.compare
+            ),
+        )
 
     @property
     def settings(self) -> Mapping[str, str]:
