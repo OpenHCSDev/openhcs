@@ -180,8 +180,9 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
             input_source=step.processing_config.input_source,
         )
         normalized_pattern = normalize_function_pattern(step.func)
-        first_step_module_num = next_module_num
-        step_invocations = []
+        step_numbering = CellProfilerModule.step_module_numbering(
+            first_module_num=next_module_num
+        )
         group_contexts: list[ArtifactDeclarationStepContext] = []
         for group in normalized_pattern.groups:
             group_context = step_context
@@ -244,14 +245,9 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
                             "cannot reconstruct an exact module block from the public "
                             "invocation and scoped artifact context."
                         )
-                    step_invocations.append((invocation, invocation_blocks))
-                    numbered_invocations, next_module_num = (
-                        CellProfilerModule.number_public_step_invocation_blocks(
-                            tuple(step_invocations),
-                            first_module_num=first_step_module_num,
-                        )
+                    numbered_module_blocks = step_numbering.number_invocation(
+                        invocation, invocation_blocks
                     )
-                    numbered_module_blocks = numbered_invocations[-1]
                     compiled_contract, consumed_kwarg_names = (
                         module_type.invocation_callable_contract(
                             invocation=invocation,
@@ -310,4 +306,4 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
             compiled_step_graph,
             main_flow_artifacts=next_main_flow,
         )
-        return forward_context, next_module_num
+        return forward_context, step_numbering.next_module_num
