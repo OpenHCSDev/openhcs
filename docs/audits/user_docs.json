@@ -4563,43 +4563,280 @@
   },
   {
     "path": "docs/source/guide_for_biologists/intro_stitching.rst",
-    "source_sha256": "434635de9d3cfb23ee79d79b0e59effa0c394c513f2b1f9e16849eb28880da19",
+    "source_sha256": "3dfd619cf02d39dbb806de90fece84460e512f01b73add4e4def95542c612a4b",
     "audience": [
       "first-time desktop users"
     ],
-    "user_need": "Complete one reliable synthetic-plate workflow and observe each lifecycle checkpoint.",
+    "user_need": "Follow the supplied synthetic-plate lifecycle, identify the correct pipeline, and locate its image and retained measurement surfaces.",
     "diataxis": "tutorial",
     "authority": [
       {
-        "path": "openhcs/domains/microscopy/plate/synthetic_plate_generation.py",
-        "role": "Implements the guided UI for creating the synthetic plate used by the introductory workflow.",
-        "sha256": "05e2a653a72381fdf80806e3e0c37c7aaa4705ba041c54b6f3b37ad59874ecb3"
+        "path": "openhcs/pyqt_gui/main.py",
+        "role": "Complete SyntheticPlateGeneratorWindow139-394 and show/callback515-530 read. ObjectState builds generator parameters; Output Directory/temporary directory and Generate Plate actions invoke generation, then add roots and load the supplied pipeline. The callback does not explicitly select the new plate. Other main-window behavior is not scored.",
+        "sha256": "60419f9de14aa841cdd0ef5b8b5b10547f14574237c42ee4d548bdf53e54dd0c",
+        "symbols": [
+          "SyntheticPlateGeneratorWindow",
+          "OpenHCSMainWindow.show_synthetic_plate_generator",
+          "OpenHCSMainWindow._on_synthetic_plate_generated"
+        ]
       },
       {
         "path": "openhcs/demo/synthetic_data.py",
-        "role": "Generates the packaged deterministic synthetic microscopy plate consumed by the introductory workflow.",
-        "sha256": "475a6ac941ae265d15a1f0c66cbced74697b46d9fa586413c7a58438038d728d"
+        "role": "Complete constructor409-581, generate_dataset720-777 and _write_plane870-911 read. Signature owns GUI defaults; seed defaults to None, distinct from the agent generation profile. Bounded well/Z/channel/site loops write parser-addressed TIFF planes. Numerical image-generation helpers and alternate-format bodies are not read/scored; no deterministic-default or scientific-quality claim.",
+        "sha256": "e54bf1c8edaf7fc8468aafcf531656114dad8ffb5942986219c4b32e99b9cbd3",
+        "symbols": [
+          "SyntheticMicroscopyGenerator.__init__",
+          "SyntheticMicroscopyGenerator.generate_dataset",
+          "SyntheticMicroscopyGenerator._write_plane"
+        ]
       },
       {
         "path": "openhcs/demo/synthetic_plate_pipeline.py",
-        "role": "Provides the packaged example pipeline used to process the generated synthetic plate.",
+        "role": "Complete109-line source module read without importing it: eight ordered FunctionStep declarations, named first/final steps, normalize/composite/Z/position/assembly/count functions, and final Napari display configuration with PadToMaxSize but no explicit enabled=True. No pipeline execution or scientific result is claimed.",
         "sha256": "58e10171e8ca58d394310ab1b99484850b5d38a212683baa869601013c2a5907"
       },
       {
-        "path": "tests/pyqt_gui/integration/test_end_to_end_workflow_foundation.py",
-        "role": "Proves synthetic plate import and the desktop configuration lifecycle, including form readiness, inheritance, persistence, reset, and teardown.",
-        "sha256": "2ec4b77f36f5b2459483ad08592b6036ac099d5e2d0552c45013067348557c34"
+        "path": "openhcs/processing/backends/analysis/cell_counting_cpu.py",
+        "role": "Complete decorators251-264 and count_cells_single_channel265-332 read. Public return separates processed image stack, typed measurement rows and segmentation masks; artifact declarations distinguish measurements and object labels. No numerical detection-quality or materialization run is claimed.",
+        "sha256": "719e5c49300fca3f0a5ddeafdc112d2863e3d48bb8a23d7aa149d8c1a236b75b",
+        "symbols": [
+          "count_cells_single_channel"
+        ]
+      },
+      {
+        "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
+        "role": "Complete PlateViewerTab28-38, PlateViewerWindow43-144 and PlateManagerWidget148-172 read. Product manager supplies the Viewer window; declared Image Browser/Metadata labels specialize the shared tabbed owner. Consolidation source was read but the tutorial does not invoke or qualify its scientific outcome.",
+        "sha256": "51e9e660c4e2db585852c39d5eb1ffc85dd96cee72f9b4b829305b7d549588a7",
+        "symbols": [
+          "PlateViewerTab",
+          "PlateViewerWindow",
+          "PlateManagerWidget"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/dataset_viewer_window.py",
+        "role": "Complete DatasetViewerWindow59-308 read: constructor/layout, browser and lazy Metadata tab, metadata-document renderer, visible error path and cleanup. Selecting Viewer then Metadata is the actual route; no UI launch/capture result is asserted.",
+        "sha256": "ff2f4eeacaa994969a10fa027b886ed3b73a7f3e8289c6dbddc4beb5576393f7",
+        "symbols": [
+          "DatasetViewerWindow"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/workspace_metadata_document.py",
+        "role": "Complete43-line build_metadata_view_document175-217 read: source component values/grid/pixel size/files become a WorkspaceMetadata document with source/parser identity. The metadata form excludes image-file/workspace-mapping payloads at its renderer boundary.",
+        "sha256": "11fb7e35feb1a125fb4b91be806fd7d3c2f3677ca89b8d573094ec7ea921279c",
+        "symbols": [
+          "build_metadata_view_document"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "role": "Complete ShowLiveResults476-482 and ShowDatasetImages485-490 read: Results and Viewer labels, initialized-target admission and renderer-owned window requests. Init/Compile/Run/Connect bodies retain their separately matched prior scope.",
+        "sha256": "0090865433e619c78720774dda2559385dea8a24c656a3e0b382d864d3be1c70",
+        "symbols": [
+          "ShowLiveResults",
+          "ShowDatasetImages"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/dataset_manager.py",
+        "role": "Complete selected_results_orchestrator394-399, show_live_results_window417-435 and Results/Viewer presenters521-540 read. Viewer resolves each requested registered orchestrator; Results opens/refreshes the shared retained measurement model and selects its latest entry. No claim that the measurement table is isolated to one dataset.",
+        "sha256": "07bd86871241cc9d3aa42c3e92adf0666d3727531939da42882cfe73734b7316",
+        "symbols": [
+          "ArrayPipeDatasetManagerWidget.selected_results_orchestrator",
+          "ArrayPipeDatasetManagerWidget.show_live_results_window",
+          "ShowLiveResultsPresenter",
+          "ShowDatasetImagesPresenter"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/windows/live_measurements_window.py",
+        "role": "Complete constructor46-166, refresh253-282 and render288-326 read. Measurement snapshots populate from semantic entries; current preview rows/columns and truncation status render read-only. A streamed image is distinct from these retained measurement previews. Other artifact-viewer interactions are unscored.",
+        "sha256": "bed4c62aa6223d12ef129b6676105d8372916525bf5f4c8bbd623625cc7ff892",
+        "symbols": [
+          "ArrayPipeLiveMeasurementsWindow.__init__",
+          "ArrayPipeLiveMeasurementsWindow.refresh",
+          "ArrayPipeLiveMeasurementsWindow._render_selected_entry"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/session/session.py",
+        "role": "Complete load_pipeline_file385-389 newly read: readable file passes through registered PipelineImporter into set_pipeline_document. Reuses only matched basic/intro set_pipeline_document368-380, selection1935-1944, root-add1756-1807 and initialization570-652 scopes; no new whole-session or execution-success claim.",
+        "sha256": "a6afef7fd1250a1c05463aeba61c9ebfbf65f257416541e94b72d545ebde9945",
+        "symbols": [
+          "Session.load_pipeline_file",
+          "Session.set_pipeline_document",
+          "Session.select",
+          "Session.add_dataset_roots",
+          "Session.initialize_datasets"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/main_window.py",
+        "symbols": [
+          "ArrayPipeMainWindow.__init__",
+          "ArrayPipeMainWindow.setup_ui",
+          "ArrayPipeMainWindow.deferred_initialization",
+          "ArrayPipeMainWindow.setup_menu_bar",
+          "ArrayPipeMainWindow.set_ui_config",
+          "ArrayPipeMainWindow._apply_ui_config_consumers",
+          "ArrayPipeMainWindow._apply_list_preview_config",
+          "ArrayPipeMainWindow.start_background_services",
+          "ArrayPipeMainWindow._prepare_execution_services"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Retains getting-started actual constructor241-311/setup353-488/deferred329-334 layout reads. New complete menu538-650, set_ui_config832-861, consumer863-873, preview875-877, background879-885 and preparation887-894 bodies read. Default layout precedes saved-layout restoration; UI save applies both preview consumers; startup schedules endpoint/catalog work. Other main-window behavior remains outside this scope.",
+        "sha256": "496aa83da2a2cf115bbc6894467e32d60004729196792d907dc47c8b3b891886"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/pipeline_editor.py",
+        "symbols": [
+          "PipelineEditorWidget"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Complete293-481 declaration/constructor/selection refresh/setup, extra roles587-600 and step-editor/action681-725 bodies read. Ordered session steps back the list; selection reloads it; operations are SessionView-owned; DualEditorWindow receives callable/step context and the mutation guard. Remaining formatting/debug/clipboard bodies are not scored.",
+        "sha256": "0b79a391e8e3fb4857f769f75ab1eaf3f7f4618c12b39af5ef98837761c07a01"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/services/pipeline_editor_workflows.py",
+        "symbols": [
+          "PipelineEditorCodeWorkflow"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Complete25-line PipelineEditorCodeWorkflow609-633 read: validates PipelineDocumentCodec namespace and applies it through Session.set_pipeline_document, not a second script model.",
+        "sha256": "f285d907611787bbc20610724d8ff5f3fb712ee5423b57e19c64b47a8f22e7b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/qt/widgets/shared/manager_mixins.py",
+        "symbols": [
+          "SingleRowActionManagerMixin.__init_subclass__",
+          "SingleRowActionManagerMixin.request_for",
+          "SingleRowActionManagerMixin.handle_button_action",
+          "SingleRowActionManagerMixin.report_result",
+          "SingleRowActionManagerMixin.update_button_states"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Complete111-148 operation registration, selection requests, dispatch/error reporting and button refresh bodies read. UI labels/enabled state come from resolved SessionView operation members, including Connect/Connecting/Compile and Run/Stop. Earlier intro dispatch scope is retained; no unrelated help/relay body is promoted.",
+        "sha256": "bd7cb9cba97422f3a9834283ea38f647a4825aa6a9257885f50e335fc99f970a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/views.py",
+        "symbols": [
+          "DatasetListView",
+          "PipelineStepsView"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Complete DatasetListView92-181 retained and PipelineStepsView210-268 newly read. The former projects plate selection/available operations; the latter projects ordered steps and derives operation membership from InitializedDatasetOperation registration. These are shared GUI/agent state projections, not a full live-schema run.",
+        "sha256": "b5c6d45df5f5dcf5f08a0b48743d76b6408d6b7cb9ff97bad97eb97c47604a85"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/authoring/session/operations/datasets.py",
+        "symbols": [
+          "AddDatasets",
+          "InitializeDatasets",
+          "CompileDatasets",
+          "IdleTargetsOperation",
+          "_CompileSlot",
+          "ConnectServer",
+          "WaitForServer",
+          "RunDatasets",
+          "StopExecution"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/basic_interface.rst: Complete Add/Initialize/Compile bodies retained from intro; new IdleTargetsOperation71-87,_CompileSlot238-252,ConnectServer300-316,WaitForServer319-334 and StopExecution409-437 read. RunDatasets337-406 is retained and checked for the distinct UI-prerequisite clause: compiled selection and accepting endpoint; busy execution resolves Stop without endpoint admission. Source contracts only.",
+        "sha256": "391d891f36637710d372fd49a03871793ced16555c8c040c4c6431952496a038"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/io/pipeline_document.py",
+        "role": "Reuses only the closed, same-digest scope from docs/source/concepts/core_model.rst: Complete document19-39 and codec42-118 bodies normalize PipelineConfig/ordered FunctionStep values, read public source/namespaces and render executable source. Indexed callers connect GUI, agent, session and runtime transport; this is the public declaration boundary, not every frontend implementation.",
+        "symbols": [
+          "PipelineDocument",
+          "PipelineDocumentCodec"
+        ],
+        "sha256": "54d71da911ef0ade7dedfe329fd8aa873dae5b5e0c646115dbe5e67bf6ab9482"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/orchestrator.py",
+        "role": "Reuses only the closed, same-digest scope from docs/source/concepts/core_model.rst: Resolves saved declarations and enabled steps before per-axis compilation, then assembles context-owned assignments and runtime environment into a typed bundle. The public method delegates to this actual coordinator.",
+        "symbols": [
+          "PipelineOrchestrator.compile_pipelines",
+          "_pipeline_compilation_coordinator_resolve_pipeline_once",
+          "pipeline_compilation_coordinator_compile_pipelines"
+        ],
+        "sha256": "84cad9359d486e4d775aa130d68d766dbce9830c50262e5520cf6d7b1328a157"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/pipeline_config.py",
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete global/default/config-section declarations, generated PipelineConfig and lazy nested registration; processing, sequential, paths, materialization and debug policy names.",
+        "sha256": "a0d5f3cc93a6c1863c1417e8889ecdd95d55b765de74c1063aa3d60b224e9d81"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_base.py",
+        "symbols": [
+          "PartitionFilter",
+          "PartitionValueList",
+          "LeadingPartitionCount",
+          "resolve_partition_filter_with_mode",
+          "PartitionFilterConfig",
+          "StepPartitionFilterConfig",
+          "StreamingDefaults",
+          "StreamingConfig"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/configuration_reference.rst: Include/exclude and zero-selection semantics, explicit filter provenance, viewer defaults, registry and hidden-section declaration.",
+        "sha256": "63d94b1180be4990dec4ae93e07ee5f180dec6656634ce472f42e4535a3fb7f8"
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_streaming_configs.py",
+        "symbols": [
+          "NapariDisplayConfig",
+          "FijiDisplayConfig",
+          "NapariStreamingConfig",
+          "FijiStreamingConfig"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/configuration_reference.rst: Concrete microscopy viewer display/streaming sections, ports and registered family declarations.",
+        "sha256": "3fa87494d980602b6833883ea0e537c93ba59e490d71137c797ccf4a5b9e9c1a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
+        "symbols": [
+          "DatasetSource.__init_subclass__",
+          "DatasetSource.source_selection_role",
+          "DatasetSource.detect",
+          "DatasetSource.detection_order",
+          "DatasetSource.detect_source_type",
+          "DatasetSource.create"
+        ],
+        "role": "Reuses only the closed, same-digest scope from docs/source/guide_for_biologists/intro.rst: Complete named406-502 selection/detection/factory bodies read: declared source roles, registered detection order, metadata-file detection and first matching source. Reuses earlier registered-source declaration scope, not every physical-format implementation.",
+        "sha256": "6acd8e60474a2875f4a9172d7c5241303c7b30369a61789d92c11edf81ab2075"
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "e551ef8e65720ed526d18391c3834031529ea8a4b1bdbe39143ea56c8834b0e9",
+        "role": "Reuses only the closed, same-digest scope from docs/source/getting_started/getting_started.rst: Compared declared Python range, extras116-200, GPU requirements232-251 and scripts300-320. The bounded d82ec23b/1d61/e988 join changes the ArrayPipe runtime floor to0.50.12, not those manual-install/profile clauses or the independent build floor. The dev centrosome omission is metadata, not an external-wheel or platform-runtime claim."
+      },
+      {
+        "path": "openhcs_desktop_contract/installation.py",
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e",
+        "role": "Reuses only the closed, same-digest scope from docs/source/getting_started/getting_started.rst: Complete profile/contract module read: desktop extras, private uv/Python policy, binary-wheel and package-source override declarations, projection and profile selection."
+      },
+      {
+        "path": "scripts/render_installer_contract.py",
+        "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848",
+        "role": "Reuses only the closed, same-digest scope from docs/source/getting_started/getting_started.rst: Complete156-line source read. Project metadata and brand declarations feed DESKTOP_INSTALL_PROFILE.project_contract and exact-version contract writing; selected extras must exist in project metadata. No installer build or publication was run."
       },
       {
         "path": "scripts/gallery_catalog.py",
-        "role": "Owns the documentation-enabled synthetic generator, plate metadata, and live measurement result capture declarations used by the first-workflow tutorial.",
-        "sha256": "85ab503a997375f57ef83ead92091498ae0ca821ab90b7b590a16110a8db17e7"
+        "role": "Four exact declarations read: ui-plate-metadata980-1002, ui-live-measurement-results1004-1025, ui-synthetic-plate-generator1069-1090 and first-plate-workflow1300-1326. These name action/tab/main-window capture targets and documentation media. The larger scenarios method is hashed to invalidate these slices, not to score its unread scenarios; no screenshot, generation reproducibility, UI or scientific result is transferred.",
+        "sha256": "94cf0796279b37fd0405ff61818b635b9030ce27b141e922cc099caa44ee19c9",
+        "symbols": [
+          "ContextualUiReferenceGalleryDeclaration.scenarios",
+          "FirstPlateWorkflowGalleryScenarioCatalog"
+        ]
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Corrects default-versus-restored layout, explicit generated-row selection, actual Viewer/Metadata navigation, and Connect/Connecting prerequisites before Compile.",
+      "Uses Pipeline Editor Code and its complete ordered pipeline document for the final viewer setting; does not infer a per-step Code route from the whole-pipeline owner or claim a universal hidden-form rule.",
+      "Separates the final function image, measurements and labels; compilation prepares execution but does not establish biological count accuracy. Replaces the old unit-test-as-proof and deterministic-default generator authorities with actual bounded source owners."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified openhcs[gui,napari], View > Generate Synthetic Plate action, Output Directory / <temp directory> / Generate Plate labels in synthetic_plate_generator_window.py, 8-step names in synthetic_plate_pipeline.py, all four gallery IDs in scripts/gallery_catalog.py, and updated test_end_to_end_workflow_foundation.py; no doc edits needed."
+      "Complete final tutorial prose and named source scopes read on d82ec23b/1d61cdaa(.50.12)/e988. Exact reads/captures and unscored exploratory editor scopes remain in active/intro-stitching-comparison-in-progress.json and first-plate-* files.",
+      "Static source/scoped qualification is recorded in active/intro-stitching-source-qualification.json. No import/execution of scientific generator/pipeline, GUI/server/corpus run, numerical claim, Sphinx reference resolution, installed or release acceptance is claimed."
     ]
   },
   {
