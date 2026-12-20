@@ -2565,7 +2565,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected ownership/source scopes: <build/project/runtime dependencies>. Package responsibility and bounded consumer trace, not complete runtime acceptance.",
-        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "external/ObjectState/README.md",
@@ -2959,7 +2959,8 @@
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-20 complete source-page ownership comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/foundations-complete-source-comparison-9bdaac25a.json. Recorded actual package/consumer spans and exact retained source bytes, current dependency constraints and documentation/source mismatch. No optional-framework, import-all, runtime/GUI/OMERO/JVM/process/scientific/Sphinx or release result."
+      "2026-12-20 complete source-page ownership comparison: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/foundations-complete-source-comparison-9bdaac25a.json. Recorded actual package/consumer spans and exact retained source bytes, current dependency constraints and documentation/source mismatch. No optional-framework, import-all, runtime/GUI/OMERO/JVM/process/scientific/Sphinx or release result.",
+      "2026-12-20 bounded1b7e/16ed/e988 source join: complete OHS/SDK session-owner/floor deltas read; only qualified authority hit is this pyproject runtime floor. Ownership prose/current package set unchanged; constructor arguments unchanged and hosted context inherits module-owned session type. Exact private join: /home/ts/wt/pi-openhcs-backend-abi-verification/active/docs/session-owner-reviewed-source-join.json. No installed/runtime/scientific or new-page acceptance."
     ]
   },
   {
