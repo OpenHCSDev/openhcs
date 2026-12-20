@@ -1297,10 +1297,11 @@
           "RuntimeInputBindingRequest.label_argument_for",
           "RuntimeInputBindingRequest.project_label_argument",
           "RuntimeInputBindingRequest.object_inputs_projected_by_source_binding_axis",
-          "RuntimeInputBindingRequest.runtime_value"
+          "RuntimeInputBindingRequest.runtime_value",
+          "RuntimeInputBindingRequest.project_leading_plane_labels"
         ],
-        "role": "CP request separates spec resolution from projection of an already-resolved nominal label payload; both typed spec callers and the exact-edge SDK path share the unchanged projection policy. Source-binding detection uses the axis owner, not a removed flag.",
-        "sha256": "f5e637c2b7decb1d49fc24ba597a55e9927661e61722458ef18d0e40a1a38829"
+        "role": "CP request preserves exact-edge/spec resolution before shared nominal label projection; source-axis matching and declared plane projection remain owned here. The selected leading-plane path explicitly checks its projected ObjectLabelValue result.",
+        "sha256": "50b56e92c222cc5fa33f2878fae11b5e536281eae20cd4a56bfcb03111605b3b"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/image_processing/image_math.py",
@@ -1310,11 +1311,19 @@
         ],
         "role": "CP image carrier splits declared source-binding planes and collapses only that axis on output; explicit source provenance and shape guards remain. This pin does not cover ImageMath scientific operation bodies.",
         "sha256": "2443dd4560e17d13df6aa418a8cccc7ff8cfce2a29971a18d712c25eb2b0a452"
+      },
+      {
+        "path": "openhcs/core/boundary_coercion.py",
+        "role": "The actual nominal runtime result guard used after CP leading-plane label projection; not a static cast.",
+        "symbols": [
+          "require_instance"
+        ],
+        "sha256": "b9c8e770711c27019f64c1db83b63c12fed5835c359b40c186847266916b5914"
       }
     ],
     "findings": [
       "Reconciled retired/co-located authority mappings with the retained current defining owners and the exact CP projection repair.",
-      "Exact-edge payload selection is preserved before shared label projection. Nominal axis matching replaces the missing property without weakening source-provenance or shape validation. Full page reread found no wording change required by this repair."
+      "Exact-edge payload selection is preserved before shared label projection. Nominal axis matching and the selected runtime return-type guard retain the required provenance/shape boundary; the final d834 comparison found no page wording change required."
     ],
     "disposition": "revise",
     "validation": [
@@ -1324,7 +1333,8 @@
       "NRA file-root query d10aaa822538477f8d5f0997b3e5b587 reads the new operation; unresolved imported receivers remain OPEN, not a full audit result.",
       "Read complete actual native carrier program, its output and matching receipt17b66657c4d9b98fe7f6f6d0d092d2585a06a6aac859888f59c05c1c77cfb319. Covers compiled/executing request, 2x2 nominal labels/domain, three axis carriers, source splitting/collapse and strict missing-provenance failure; no processing/scientific pipeline or installed-wheel claim.",
       "Prior current-page/owner and explicit feature-owner/ABI read evidence remains in6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json."
+      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json.",
+      "The complete d834 versus5c source delta and current request methods were read. The previously pinned five request definitions remain unchanged, but project_leading_plane_labels now calls require_instance on the projected result instead of a no-op cast. Its complete body and the complete4-line boundary guard were read; add those actual owners to both affected records. Plane count/index/projection/source/shape rules are unchanged, and invalid projected nominal type now fails explicitly. Old e53carrier/NRA evidence remains historical, not validation of this newer guard. No CP operation or scientific pipeline ran."
     ]
   },
   {
@@ -2839,10 +2849,11 @@
           "RuntimeInputBindingRequest.label_argument_for",
           "RuntimeInputBindingRequest.project_label_argument",
           "RuntimeInputBindingRequest.object_inputs_projected_by_source_binding_axis",
-          "RuntimeInputBindingRequest.runtime_value"
+          "RuntimeInputBindingRequest.runtime_value",
+          "RuntimeInputBindingRequest.project_leading_plane_labels"
         ],
-        "role": "CP request separates spec resolution from projection of an already-resolved nominal label payload; both typed spec callers and the exact-edge SDK path share the unchanged projection policy. Source-binding detection uses the axis owner, not a removed flag.",
-        "sha256": "f5e637c2b7decb1d49fc24ba597a55e9927661e61722458ef18d0e40a1a38829"
+        "role": "CP request preserves exact-edge/spec resolution before shared nominal label projection; source-axis matching and declared plane projection remain owned here. The selected leading-plane path explicitly checks its projected ObjectLabelValue result.",
+        "sha256": "50b56e92c222cc5fa33f2878fae11b5e536281eae20cd4a56bfcb03111605b3b"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/image_processing/image_math.py",
@@ -2852,11 +2863,19 @@
         ],
         "role": "CP image carrier splits declared source-binding planes and collapses only that axis on output; explicit source provenance and shape guards remain. This pin does not cover ImageMath scientific operation bodies.",
         "sha256": "2443dd4560e17d13df6aa418a8cccc7ff8cfce2a29971a18d712c25eb2b0a452"
+      },
+      {
+        "path": "openhcs/core/boundary_coercion.py",
+        "role": "The actual nominal runtime result guard used after CP leading-plane label projection; not a static cast.",
+        "symbols": [
+          "require_instance"
+        ],
+        "sha256": "b9c8e770711c27019f64c1db83b63c12fed5835c359b40c186847266916b5914"
       }
     ],
     "findings": [
       "Reconciled retired/co-located authority mappings with the retained current defining owners and the exact CP projection repair.",
-      "Exact-edge payload selection is preserved before shared label projection. Nominal axis matching replaces the missing property without weakening source-provenance or shape validation. Full page reread found no wording change required by this repair."
+      "Exact-edge payload selection is preserved before shared label projection. Nominal axis matching and the selected runtime return-type guard retain the required provenance/shape boundary; the final d834 comparison found no page wording change required."
     ],
     "disposition": "revise",
     "validation": [
@@ -2866,7 +2885,8 @@
       "NRA file-root query d10aaa822538477f8d5f0997b3e5b587 reads the new operation; unresolved imported receivers remain OPEN, not a full audit result.",
       "Read complete actual native carrier program, its output and matching receipt17b66657c4d9b98fe7f6f6d0d092d2585a06a6aac859888f59c05c1c77cfb319. Covers compiled/executing request, 2x2 nominal labels/domain, three axis carriers, source splitting/collapse and strict missing-provenance failure; no processing/scientific pipeline or installed-wheel claim.",
       "Prior current-page/owner and explicit feature-owner/ABI read evidence remains in6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json."
+      "Current-main reconciliation: every retained authority digest matches the exact selected main5c0495297 source, including its recorded submodules. This transfers only the read scopes already described above, not whole-module runtime or installed-package acceptance. Per-page comparison: recovery-105970/authority-identity-inventory.json.",
+      "The complete d834 versus5c source delta and current request methods were read. The previously pinned five request definitions remain unchanged, but project_leading_plane_labels now calls require_instance on the projected result instead of a no-op cast. Its complete body and the complete4-line boundary guard were read; add those actual owners to both affected records. Plane count/index/projection/source/shape rules are unchanged, and invalid projected nominal type now fails explicitly. Old e53carrier/NRA evidence remains historical, not validation of this newer guard. No CP operation or scientific pipeline ran."
     ]
   },
   {
@@ -3376,7 +3396,7 @@
       },
       {
         "path": "tests/integration/test_mcp_stdio_transport.py",
-        "sha256": "b302062de6c296de874a1f1ee7eb82e7a3a2286c51a425ec7e83d4237b620920",
+        "sha256": "7b0fef5bd53f3606254cd11c4f619dd2d33199fb4d3d3c26915202974df9f5fa",
         "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration."
       },
       {
@@ -3480,7 +3500,8 @@
       "P115 selected-source review: ArrayPipe0.50.5/23120801610bbd728a2e5552fd633859eb196a6d, the recorded first-party submodule owners, and this branch based on OHS cdda. Matching bytes transfer only the retained read scope, not whole-module or runtime acceptance.",
       "Read dev_client68-169/169-331: CLI resident default is True, while persistent McpDevClient independently accepts an optional selection; corrected fresh examples to explicit --no-resident. Child process arguments/environment come from McpDevServerSpec active Application import authority, not agent roots or ambient cwd. Read McpDevCommandSpec198-384 plus persistent _execute_session237-250: surface preflight precedes one-shot child launch/persistent dispatch; timeout_seconds uses max(requested, declaration default), now documented. Sessions195-301 accept only matching request-token progress renewal and assemble newline frames incrementally. Read transport1-203: resident selection/fallback occurs only while establishing a session; post-yield request failures propagate without replay. UI workflow policy469-487 delegates idempotence to DatasetWorkflowOperation112-140; InitializeDatasets216-235 is idempotent, compile255-297/run337-406 are not. UI/viewer timeout owners resolve to5000ms; added defining modules needed. Replaced removed UIConfigCacheEnvironment and matched actual import/cache variable authority; narrowed bridge checks to declared identity/version/protocol, not source checkout equality. Completed remaining freshness/export/submission comparisons on public170af99: server288-365 snapshots declared package/resource paths and guarded tool650-752 emits structured stale error845-887; health's explicit stale-allowed invocation remains available. Client285-487 shares the submission deadline but does not preempt synchronous build_request, now qualified. DatasetRunRequest71-99 selects per-submission timeout; RunDatasets337-406 checks export scope/path before starting; Session753-768 validates writable destination and rejects existing paths. Source-body comparison complete for described mechanisms; defining command_base, wire-model, viewer-timeout/DTO, workflow, Application, typed endpoint and inherited config roles replace facade/copied roles. No MCP server/tool invocation or runtime qualification performed.",
       "Current owner/read evidence: 3c5bdc1522b1ce10426766fc3cc49f13ecf9630a0b76808f9d366a4b488cbc01-docs_nz_semantic_records.json. Integrated scoped record:6ccaa21f5eadded91c155e7c89dc5b8a3acc5b5adce314464ca47a6ab9678b58.",
-      "Read the complete development page, exact SDK server delta and complete current stdio transport test source. The changed tests strip coverage child-process state and select an actually cold native extension; the added server identity field/checker does not change stale-tool gating, knowledge delegation or declared development-client policy. Test code was read, not run; retained unchanged transport/client owner scopes remain the evidence for those clauses."
+      "Read the complete development page, exact SDK server delta and complete current stdio transport test source. The changed tests strip coverage child-process state and select an actually cold native extension; the added server identity field/checker does not change stale-tool gating, knowledge delegation or declared development-client policy. Test code was read, not run; retained unchanged transport/client owner scopes remain the evidence for those clauses.",
+      "The sole new stdio-test delta imports openhcs before the generic SDK server in the injected bootstrap-failure child, selecting the application before server construction. The complete affected test body was already read in the preceding pass; no other test/body changed for this authority. No pytest was run."
     ]
   },
   {
@@ -3557,7 +3578,7 @@
   },
   {
     "path": "docs/source/development/mcp_release.rst",
-    "source_sha256": "b779169fe56dadd279fc15f6d40e383a7118113df78267b0b9f94cd979908f71",
+    "source_sha256": "12a99a02797391fccbf522a6ef89044e0017e066536ef01f4c48dcd86b1daf6d",
     "audience": [
       "OpenHCS release maintainers"
     ],
@@ -3567,12 +3588,12 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "4ba9e81be71e75623f89835e547f37c621bf998264ffb9f6e9adc2895db14928"
+        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
         "role": "Version and MCP metadata projection implementation.",
-        "sha256": "7dc0ec579e4df64cd3657b56ccdc5f34be27dec73c39127563f16ce0a5db778f"
+        "sha256": "0cc5b81fcf73aed44d9e4c3816a63ca6c49afe99d90215c35b072fe0e2f17596"
       },
       {
         "path": "scripts/release.py",
@@ -3582,7 +3603,7 @@
       {
         "path": "scripts/release_readiness.py",
         "role": "Fail-closed package, repository, upstream, submodule, PyPI, build, and exact-workflow release proof.",
-        "sha256": "ed01556ba8d1be4ac24e25fde90a36c280bb099a6b36ffd3f653230fce653bc4"
+        "sha256": "633451b8bec30600167eeb5baffca0bb531749c169f52a09798a2328264476cd"
       },
       {
         "path": "scripts/validate_local_release_floors.py",
@@ -3602,17 +3623,17 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, and MCP Registry workflow consuming the central release requirements.",
-        "sha256": "d348c4180d7ebe63cd2305f8e1680dcd3aa7148cd2140b2abf5eb15d5311c1d6"
+        "sha256": "255e2df86e5aabae9ffbb22921a967d683b1e96f109965b8bc14868e296f90c4"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
+        "sha256": "b0ac2f5e29d6586815fcbfa9e834806cc7d6c87b28b92e0644d462628b2b81a4"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
         "role": "Derives the cumulative Python quality boundary from the latest successful code-quality job on an ancestor workflow run.",
-        "sha256": "be32836149414a8edf9ea73e1316907847376c86156b758b786b21fbd96a3283"
+        "sha256": "3dff0fb556489d67453c3c0dc028cc92ce42f0ae94c1e87e39e2572fdd9a13a2"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -3642,12 +3663,12 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Validates installed OpenHCS package provenance, console scripts, PySide6 UI dependency, stdio MCP health, packaged knowledge, and benchmark extension protocol bindings outside the checkout.",
-        "sha256": "5c6d1690a3b43500b7cb4b3bd8849d2274a532396f9e48553fa15ae6d0d2174f"
+        "sha256": "c382977cebebe1278e6edb16d54a5c5f85980fdcd7b62288e24b0bd898848cb5"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
-        "sha256": "60d0cbdf215771da9f725e4b78b87f8eb5d3128e2c8681fc1aa448ed58cac365"
+        "sha256": "56202087f80272acef40f6d66a221b56fbdf684a646e97a334ef7ffc99dcc106"
       },
       {
         "path": ".github/dependabot.yml",
@@ -3673,20 +3694,83 @@
         "path": "scripts/requirements.txt",
         "role": "Single dependency authority for release build, metadata validation, and publication tooling, including Metadata 2.5-capable Twine.",
         "sha256": "1a1afae3ba770a4954322bfb18c1fe30f23c0b1390fb5664a0da6af6ad5437b3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/mcp/server.py",
+        "role": "Produces application-import and SDK-source health separately; one checker validates both exact parent/child identities.",
+        "symbols": [
+          "_mcp_server_health",
+          "require_mcp_server_import_authority"
+        ],
+        "sha256": "78f80cc005c9041663f0791491e318c5ce30af262ea84293a064b20ea629c933"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/mcp.py",
+        "role": "Declares the separate application_import_root and server_source_path health fields consumed by installed smoke checks.",
+        "symbols": [
+          "McpServerHealthResult"
+        ],
+        "sha256": "ee642ceee5000bb0014871986e28f2f8ff9828ad5b5c7a869a2d53503f4546c2"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/import_authority.py",
+        "role": "Owns target-package import-root derivation, root admission and authority-bound module launch.",
+        "symbols": [
+          "RuntimeImportAuthority"
+        ],
+        "sha256": "8291ae0ab30fc4cbace356a12cec2c61ae1709beda015086ade7018056afbf89"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/application.py",
+        "role": "Projects the active application transport declaration to its nominal import authority.",
+        "symbols": [
+          "Application.import_authority"
+        ],
+        "sha256": "388e7757135b198d032b4dc551001ba0a2550075ccb99b06f7b38c4ab7bfaf58"
+      },
+      {
+        "path": "openhcs/application/import_authority.py",
+        "role": "Declares OpenHCS package identity for the shared runtime import authority.",
+        "symbols": [
+          "OpenHCSRuntimeImportAuthority"
+        ],
+        "sha256": "c6dff6e745d02420e5cc58e313ddf711c93b105a8b8cc36de7cfcf26e7a9e375"
+      },
+      {
+        "path": "openhcs/application/zmq_config.py",
+        "role": "Declares the OpenHCS transport/import-authority binding used by its children.",
+        "symbols": [
+          "OpenHCSZMQConfig"
+        ],
+        "sha256": "110b178ca8afa51aaa4bcb7208da804c67ecc50b71113e39e80226474035471e"
+      },
+      {
+        "path": "openhcs/application/__init__.py",
+        "role": "Binds the OpenHCS application to its declared transport configuration; this role covers that binding, not unrelated application hooks.",
+        "sha256": "4e2637ce86a8334907d2e6eea27c520ba42de42f36c04ea1ba5e0ae36f7f1314"
       }
     ],
     "findings": [
-      "CI and publication gates section still claimed the blocking code-quality gate enforces a formatter check on changed Python files, whereas .github/workflows/integration-tests.yml removed black --check from 'Enforce quality on changed Python files' (keeping black --check only as a continue-on-error diagnostic).",
-      "Focused current-main source comparison confirms the application/SDK identity mismatch is repaired by the separate application_import_root and server_source_path fields and the SDK-owned checker used by both smoke consumers. Corrected the first smoke assertion description. The page remains incomplete pending review of its other changed release authorities; historical pins are not refreshed.",
-      "Standalone MCPB launch/handshake and production signing remain unqualified. Retained the launch-path warning: the landed import repair does not turn manifest validation, packing, console help or native registration into bundle-startup evidence. This is a separate qualification limit, not an additional ordinary-wheel publication gate.",
-      "P115 current-main review incomplete: source changed after retained afacdbb review at openhcs/__init__.py, scripts/sync_mcp_release_metadata.py, scripts/release_readiness.py, .github/workflows/publish.yml, .github/workflows/integration-tests.yml, scripts/resolve_successful_job_baseline.py, scripts/smoke_installed_mcp.py, scripts/smoke_installed_gui.py. Retained authority pins intentionally remain; a green historical check does not qualify these new bytes."
+      "Corrected installed-smoke provenance: the application import root and SDK server module are distinct identities checked by one shared owner.",
+      "Corrected source-candidate/native-installer publication-independence claims to the actual pypi-dependency-readiness prerequisites.",
+      "Added required smoke CLI arguments and distinguished default inspection/plan-only checks from optional ordinary measured execution; receipt checks do not establish numerical output equivalence.",
+      "Retained the standalone MCPB launch-path warning and separate unqualified production-signing scope. Neither is an invented ordinary-wheel publication gate.",
+      "Replaced blanket existing-server noninterference and all-artifact-validation wording with actual endpoint selection and implemented-check scope."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified updated .github/workflows/integration-tests.yml and scripts/smoke_installed_mcp.py along with publish.yml, docs.yml, and referenced file paths; updated code-quality gate prose to drop the removed blocking formatter check claim and verified 0 findings in scripts.validate_docs.validate.",
-      "2026-12-03 editorial audit: re-verified against tests/unit/test_ci_package_boundaries.py after updating code-quality assertion from black formatting to ruff correctness; prose claims remain accurate.",
-      "Current-main focused correction: integration-tests.yml now adds pypi-dependency-readiness to candidate GUI, desktop, installer and other jobs. Removed the unsupported independence guarantees from this page. Compared the complete workflow delta and retained page, but remaining changed release-authority review is unfinished; no page/authority digest refresh or complete MCP review is claimed.",
-      "Reconciliation against main5c0495297 preserves the original reviewed source scopes and marks changed authorities unfinished. No current-source pin refresh or full-page acceptance claim."
+      "Complete final MCP release page reread after the required CLI arguments, default plan-only versus optional measured-execution mode, explicit bridge/endpoint selection, actual CI prerequisite and implemented-check wording were corrected. This is editorial/source acceptance, not evidence that an installed smoke, bundle launch, signing, upload or scientific workflow succeeded.",
+      "Whole current module read: literal version0.8.12; source-dependency import policy; OpenHCS application activation before the kernel and microscopy axis/domain registration. Only the literal is read by the dependency-free metadata projector; importing the application itself does have startup effects.",
+      "Whole current module read. AST literal version; structured JSON/TOML projections; exact distribution requirement/extras agreement over plugin/MCPB/registry; plain metadata mode does not import the application. Only capability-requirements imports the installed selected registry. Print-desktop-extras projects declared metadata rather than a copied roster.",
+      "Whole505-line current module read. Clean main/exact upstream/recursive submodule checks; exact tag absence; latest-project-version comparison rather than exact-version absence; metadata/build/wheel/Twine proof; exact successful Integration and Docs runs. Optional CLI wait applies separately to each gate and does not dispatch CI. No readiness command or network release probe was executed.",
+      "Whole667-line current workflow read in three complete sections. Annotated tag resolves exact SHA for every job; explicit owner-override skips only readiness and warns. Parallel installer/native-wheel builds, signing conditions, installed-wheel smoke, ordinary upload, exact-distribution recovery, and dependent pinned-validator/OIDC registry job match the final guide. The ordinary script does not create override annotations. No tag, workflow dispatch, credential or signing operation was used.",
+      "Read current triggers/concurrency, Python3.14, GUI and desktop canary jobs, code-quality baseline/gates, complete native-installer source job, dependency-readiness/public-package jobs and complete Linux wheel job. Candidate and native installer jobs currently need pypi-dependency-readiness; prose corrected. Native UI evidence/log/journal retention is14days; Linux wheel job selects measured execution but retains coverage rather than its GUI directory. No workflow run was started, retried or treated as fresh scientific evidence.",
+      "Whole current module read. Bounded100runs/100jobs; excludes current and non-ancestor heads; requires successful exact named job; absent Git objects are not ancestors; no eligible baseline fails. This proves policy/ownership, not an observed CI result.",
+      "Whole802-line current module read. Actual console entry points loaded, OpenHCS/knowledge-root provenance constrained, both child sessions use the common app/SDK checker; desktop knowledge/examples and empty full-surface benchmark warnings checked. Default throughput probe is plan-only. Only exercise-measured-execution generates a synthetic plate and invokes MCP/CLI ordinary jobs, then compares declared receipt/provenance/scope/root fields rather than output pixels. No smoke or fixture was run by this review.",
+      "Whole1030-line current module read in four complete sections. Declared pair allocation; explicit descriptor; logging/application paint-ready; full catalogue/reference and exact endpoint log; desktop health/app+SDK provenance; actual dataset action and new-window identity; production-window PNG path/dimensions/bytes/hash; one completion future; bounded close/join/owned endpoint shutdown and descriptor absence. It does not verify that every new window has an editor class or establish universal noninterference with arbitrary processes. No GUI, endpoint or screenshot was launched for this review.",
+      "The fourteen unchanged pre-existing authority files retain their earlier review scopes only after exact canonical digest matches. Whole-file invalidation is not whole-module review.",
+      "Read the complete source chain for the added provenance pins: health producer/DTO, shared checker, active Application import-authority projection, generic import-root owner and OpenHCS application/transport declarations. Sources match the exact selected recorded SDK.",
+      "All claims describe declared checks and source behavior. No smoke, bundle launch, signing, publication, model, fixture or scientific operation was performed. Runtime qualification limits are retained in the page and private review receipt."
     ]
   },
   {

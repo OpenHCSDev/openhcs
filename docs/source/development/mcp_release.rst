@@ -51,8 +51,22 @@ disposable environment, and then run the full registry-derived metadata check:
    pip install "${WHEEL}[${DESKTOP_EXTRAS}]"
    python scripts/sync_mcp_release_metadata.py --check --capability-requirements
 
-Run ``scripts/smoke_installed_mcp.py`` and ``scripts/smoke_installed_gui.py``
-from outside the checkout. The MCP smoke test asserts that:
+Keep that disposable environment active and run both smoke scripts from outside
+the checkout. Supply the source root they must reject and a persistent directory
+for the GUI evidence:
+
+.. code-block:: bash
+
+   CHECKOUT_ROOT=/absolute/path/to/OpenHCS
+   EVIDENCE_ROOT=/absolute/path/to/smoke-evidence
+   cd /absolute/path/outside/the/checkout
+   python "$CHECKOUT_ROOT/scripts/smoke_installed_mcp.py" \
+     --forbid-import-root "$CHECKOUT_ROOT"
+   python "$CHECKOUT_ROOT/scripts/smoke_installed_gui.py" \
+     --forbid-import-root "$CHECKOUT_ROOT" \
+     --evidence-directory "$EVIDENCE_ROOT"
+
+The MCP smoke test asserts that:
 
 * ``openhcs.__file__`` is outside the forbidden checkout's ``openhcs`` package
   tree; the child reports the same application import root, while its separate
@@ -71,8 +85,18 @@ from outside the checkout. The MCP smoke test asserts that:
 The same smoke then starts a fresh full-surface stdio client. It checks that
 the installed benchmark extension declares and lists its measured-run
 inspection and report tools, and that both return structured warnings for an
-empty selected run. This checks extension packaging and protocol binding; it
-does not execute a benchmark or claim output equivalence.
+empty selected run. The default invocation also resolves an empty throughput
+manifest through the installed CLI with ``--plan-only``; it checks the declared
+plan without creating a sweep directory. These default checks establish
+extension packaging and protocol binding, not executed-run or numerical
+equivalence evidence.
+
+The optional ``--exercise-measured-execution`` flag adds real execution: it
+generates an isolated synthetic plate, runs an ordinary pipeline through MCP
+and the installed measured CLI, and compares their receipt provenance, job
+identities, outcome-only scope, and separate output roots. It does not compare
+output pixels. The Linux ``wheel-integration-test`` job selects that mode; the
+release smoke commands shown above do not.
 
 The GUI smoke allocates isolated execution and authenticated UI-bridge endpoints
 through the configured transport declaration, constructs the installed
@@ -88,8 +112,9 @@ identity to appear. It captures the main window and every new identity through
 the production MCP snapshot capability; it does not independently check each
 new window's class against a code-editor type. It verifies each PNG's path,
 dimensions, byte size, and SHA-256 before closing the GUI, removing the bridge descriptor,
-and terminating only its allocated execution endpoint. An existing desktop
-server cannot influence this resolved-package test.
+and terminating only its allocated execution endpoint. The probe selects its
+explicit bridge descriptor and allocated execution endpoint rather than an
+already running desktop server.
 
 Client artifacts
 ----------------
@@ -161,8 +186,8 @@ That matrix retains its typed JSON result, Qt widget captures, and isolated GUI
 and execution-server logs for 14 days. The probe fails when the exact log
 advertised by its ready execution endpoint is absent or empty. The matrix
 currently depends on the PyPI readiness job. The native Windows and
-dual-architecture macOS installer matrix has that prerequisite too. Its build stages a CI-only OpenHCS version, builds
-one metadata-discovered wheelhouse from the recorded submodules, and supplies
+dual-architecture macOS installer matrix has that prerequisite too. Its build
+stages a CI-only OpenHCS version, builds one metadata-discovered wheelhouse from the recorded submodules, and supplies
 that wheelhouse to the real bootstrap installers and staged updater. Each lane
 opens the shipping ``.exe`` or ``.app``, captures its welcome window, activates
 the native primary control, and requires the visible workflow to reach both
@@ -478,7 +503,7 @@ release candidate tag only after the normal integration matrix is green.
 External steps
 --------------
 
-Repository automation can build and validate all artifacts. These actions still
+Repository automation runs the checks described above. These actions still
 require publisher-controlled external state:
 
 * PyPI and GitHub Release publication;
