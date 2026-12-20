@@ -614,24 +614,21 @@ def cellprofiler_terminal_artifact_specs(
         source_bindings,
         binder=binder,
     )
+    last_use_by_ref = {
+        spec.ref().for_plan_type(ArtifactInputPlan): position
+        for position, unit in enumerate(units)
+        for spec in (
+            *unit.contract.artifact_inputs,
+            *unit.contract.artifact_outputs,
+        )
+    }
     terminal_specs: list[ArtifactSpec] = []
     for position, unit in enumerate(units):
-        later_units = units[position + 1 :]
-        later_input_refs = frozenset(
-            spec.ref().for_plan_type(ArtifactInputPlan)
-            for later_unit in later_units
-            for spec in later_unit.contract.artifact_inputs
-        )
-        later_output_refs = frozenset(
-            spec.ref().for_plan_type(ArtifactInputPlan)
-            for later_unit in later_units
-            for spec in later_unit.contract.artifact_outputs
-        )
         for spec in unit.contract.artifact_outputs:
             if spec.is_inspection_only():
                 continue
             input_ref = spec.ref().for_plan_type(ArtifactInputPlan)
-            if input_ref in later_input_refs or input_ref in later_output_refs:
+            if last_use_by_ref[input_ref] != position:
                 continue
             terminal_specs.append(spec)
     return tuple(terminal_specs)
