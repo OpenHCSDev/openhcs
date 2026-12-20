@@ -1,7 +1,7 @@
 [
   {
     "path": "README.md",
-    "source_sha256": "f4ebbb3dbea8e48a7e6b9e937dec0b8c5651e18c3f1daabd963a8b22e7ff406c",
+    "source_sha256": "840c5ca4f94f16c09dd9df7ecca0f712d99e6f059fa1319d6992b82ef98749f3",
     "audience": [
       "imaging scientists evaluating OpenHCS",
       "pipeline authors",
@@ -12,12 +12,12 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "role": "Declares the published README, Python range (>=3.11,<3.15), package dependencies including the nine first-party libraries, optional surfaces, console commands, and project links.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "role": "Declares the published README, Python range, first-party dependencies, optional installation surfaces, console commands and project links. Current project/dependency/extra/script blocks were compared, including runtime SDK floor 0.50.13; independent build floor is unchanged.",
+        "sha256": "37f96fea1b7424123d787024b27968e95719b73eade4f93dbf80d3f50e5f43a5"
       },
       {
         "path": ".gitmodules",
-        "role": "Declares the nine extracted first-party package checkouts composed by the source repository.",
+        "role": "Declares the extracted first-party package checkouts composed by the repository; package roles are compared separately rather than inferred from this roster.",
         "sha256": "b6bad85a8a2aceaa363b66e3b0788cd78fcae44ea5b3c3035a52dd52514c72f7"
       },
       {
@@ -42,7 +42,7 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/artifacts/kinds.py",
-        "role": "Declares image, object-label, measurement, relationship, table, spatial, and metadata artifact kind semantics used by materialization.",
+        "role": "Declares the generic registered ArtifactType family and shared strategy hooks. Concrete array image/object/measurement/table kinds are declared in the separately pinned array_artifacts/payload_kinds.py.",
         "sha256": "1e62cfddbc1b1be4821d96689683c26195eb24e62dee211491da896808181551"
       },
       {
@@ -52,22 +52,17 @@
       },
       {
         "path": "external/arraypipe/src/arraypipe/dataset_sources/source.py",
-        "role": "Owns the registered DatasetSource family for microscope and storage sources.",
+        "role": "Declares the DatasetSource contract shared by registered microscope and storage source implementations.",
         "sha256": "83b93dafe0e36aced5b9cc8ef7182137c0148558ecf4ec02dabfc76e426ed27b"
       },
       {
         "path": "external/arraypipe/src/arraypipe/axes/axis_declarations.py",
-        "role": "Declares the active AxisFamily and processing axes.",
+        "role": "Declares the generic axis family and processing-axis contracts; concrete microscopy axes are pinned separately.",
         "sha256": "753857ae44659a3d6a0c4b19068ff5d1bae59ba35bedce9846d839582600e6f6"
       },
       {
-        "path": "external/PolyStore/src/polystore/constants.py",
-        "role": "Declares orchestrator lifecycle states, memory types, backend defaults, and supported image file extensions.",
-        "sha256": "5b435d215086cfd12b4557d7cc1b654e3526cc3e4c11fbc05f5c93f53df596a7"
-      },
-      {
         "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
-        "role": "Owns declaration-based callable discovery, execution memory contracts, dimensional execution, and registry caching.",
+        "role": "Selected callable registry discovery, contract and cache declarations behind the function catalog. Endpoint and hosted catalog projections have separate scoped authorities; this is not every registry implementation or callable execution.",
         "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
       },
       {
@@ -88,11 +83,11 @@
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Owns lowering CellProfiler cppipe modules into ordinary OpenHCS pipeline declarations.",
-        "sha256": "c7673b3b318bc7a81cf33f02def469bda917d5aac90ebbf76c9ba828b7170fef"
+        "sha256": "fec7a9cc22cd9d5f2fd51600e609ed7e2521d7b85638eebb5f3f4471ea7b83e2"
       },
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
-        "role": "Exercises all 30 declared CellProfiler comparison cases over ZMQ and validates live Napari and Fiji projections.",
+        "role": "Declares the controlled Official30 comparison and viewer-projection integration contract. Reading this source does not establish that a run passed or that every CellProfiler pipeline is equivalent.",
         "sha256": "8ac4dcaa81ed1f4af19d03482b2df606cc29a729983a48e84d118947e4177c33"
       },
       {
@@ -114,14 +109,332 @@
         "path": "benchmark/control.py",
         "role": "Owns read-only inspection of receipts, observation progress, and structured artifacts.",
         "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_artifacts/payload_kinds.py",
+        "role": "Declares concrete image, object-label, measurement, relationship, table, spatial and metadata payload kinds and their capabilities.",
+        "sha256": "b58026a1aa4c6f194abfac2284b3c10c88381d38d9a1be6d49542b901777889a"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/image_payload_artifact_ops.py",
+        "role": "Routes image payload artifact operations through declared source and spatial context.",
+        "sha256": "5d8323c268708d54e246a4ec3651ec007b07ea9a9d593be58f6e70dccd6d7735"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_steps/function_artifact_materialization.py",
+        "role": "Derives function artifact materialization payloads, targets and paths from compiled output records.",
+        "sha256": "9033ef24183351278cda16c4b97678cc9917c233288dcfe1256016a921b9f5e6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/core.py",
+        "role": "TIFF slice-metadata policies plus complete materialization_outputs/prepare_materialization entry points. Not the entire module or every writer.",
+        "sha256": "1ce78302b25cd836bd9f77c09605c23fdb29c5b8fac28b13e6672ae93d5613b4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/materialization_authorities.py",
+        "role": "Backend allow-list plus complete frozen MaterializationBatch declaration/render/outputs/primary_path/save, including decorator.",
+        "sha256": "d540f6e38772b1203797669e70c87af8a6f732227a8938ac0902733ace8a499c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/materialization/backend_saver.py",
+        "role": "Filters backend-supported outputs and applies write-mode and path preparation before FileManager batch saves.",
+        "sha256": "1e5b5318b1844043d86c415793af9f602e821867accc5f36bc51d2c10b3346bb"
+      },
+      {
+        "path": "openhcs/domains/microscopy/axes.py",
+        "role": "Entire module: five concrete microscopy axes, roles, defaults and well coordinate/metadata handling.",
+        "sha256": "37f9342eb4eb5374fdc51f156a2ceef7f41a6378f8c963edc6e1b8e1c9b2552e"
+      },
+      {
+        "path": "openhcs/runtime/viewer/viewer_families.py",
+        "role": "Entire module: concrete Napari/Fiji family bindings and boundary enum.",
+        "sha256": "7ac916d6b6191b47bd429120e705b6892ee2e86fc64d7ea3194ee9510607e684"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/config/streaming_config_declarations.py",
+        "role": "Entire ViewerFamily registry/declaration-name/config/enum/named lookup module.",
+        "sha256": "20d4c0e8430c1834d8197488361a062f878d2dba21a550f25a4851261a36d3de"
+      },
+      {
+        "path": "openhcs/microscopes/imagexpress.py",
+        "role": "Complete handler class, parser/metadata binding and virtual mapping.",
+        "sha256": "05a947085e1404c15f84aa73b29fad472f7d771bd268e7b91154a208fc6159a2"
+      },
+      {
+        "path": "openhcs/microscopes/bioformats.py",
+        "role": "Complete handler class, selection before source opens, declared backend registration and workspace projection.",
+        "sha256": "d9cfbeabdf75799ee67be94fadeaed9a44d6da462c5c6a4e072ee87179d018e0"
+      },
+      {
+        "path": "openhcs/microscopes/omero.py",
+        "role": "Complete handler class; remote service role, metadata/parser binding and virtual plate path.",
+        "sha256": "27d1eadeec4e76a8d7baedcea9b105cecc41ba0aa10c8dfb864675825735171f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/source/workspace_format.py",
+        "role": "Complete WorkspaceDatasetSource class; metadata-owned parser and backend/workspace selection. Truncated middle185-279 was re-read directly.",
+        "sha256": "46d7073a028f8095ca39dc0acee3d4be68dc4c71222169b0a4036518958a8d02"
+      },
+      {
+        "path": "openhcs/microscopes/opera_phenix.py",
+        "role": "Complete handler class; metadata/parser binding, field remapping, optional missing-image filling. Not a read-only-source guarantee.",
+        "sha256": "98b32cd2511df0a475e7e2bbd638b9ae943cdb2d3f3a9f8ba1198a41a95c543c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
+        "role": "Actual registry admission/CPU filter and canonical metadata composition via each registry owner.",
+        "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
+      },
+      {
+        "path": "benchmark/control_service.py",
+        "role": "Applies inspection path policy and transfers exact request, endpoint and session-completion provenance to the measured-run finalizer.",
+        "sha256": "0b0f54b17c67274cc8e1a38eaae5539ac5140da778de70b63c9da4c890fa56b1"
+      },
+      {
+        "path": "benchmark/mcp_extension.py",
+        "role": "Entire benchmark capability extension: expert declarations, typed DTOs/shared service, read-only inspections and separate mutating finalizer.",
+        "sha256": "739db8624fb588b7d2bfc2a50e34943fb347fe55b9877e78f3a3ea6d0def9f8e"
+      },
+      {
+        "path": "scripts/install_omero_deps.py",
+        "role": "Provides the OMERO dependency installation front end, delegating to the separately pinned zeroc-ice installer.",
+        "sha256": "17d63a27e1635ad624b80fd0eb0668f8b8f01f62e30a303439353634e030b4db"
+      },
+      {
+        "path": "requirements-omero.txt",
+        "role": "Entire Glencoe Python3.11/3.12 wheel links and requirements.",
+        "sha256": "c631b5954fe3ec51c5167d622cf1d73359dde5432635261a70ee7b73ebf51b2e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
+        "role": "Entire shared capability imports, dataset/viewer/session declarations, profile filters, derived operation capabilities and registry projection/lookup. Imported authoring/knowledge/UI leaf bodies not all read.",
+        "sha256": "fcd704a330b0d8a9a7c3591159d84deaf714459acc5eb63332657f6c7011de8f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/function_catalog_capabilities.py",
+        "role": "Entire catalog preparation/search/describe/register/update/observe declarations and typed service invocations. Does not prove custom source evaluation behavior or cancellation.",
+        "sha256": "dc4e362d7235440bad9d8152d8d12842d54136f25ce15b61d92cd2b707838c76"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capability_declarations.py",
+        "role": "Complete LocalCapabilitySurfaceProfile and AgentCapabilityRegistry including dataclass decorator; family/declaration/transport-selection internals remain scoped separately.",
+        "sha256": "4b8e4e801bcd951eeb8e984f6e93c5d5d8a85d9486a6fceec21354ba3dca48c4"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/memory/decorators.py",
+        "role": "Entire metadata/processing/memory decorator bridge, request binding, image payload boundary, resolved annotations and generated MemoryType exports. Actual ArrayBridge conversion routes not re-executed.",
+        "sha256": "c8a560dcfffd44e323050d4bb217a85645da1169a64cec44bd8c2de9c3ce879f"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/dual_axis_resolver.py",
+        "role": "Entire module: default/MRO/context-layer precedence, None inheritance, per-stack value+provenance cache.",
+        "sha256": "32749cecc995b175e82bca6a6392a1e1262d250ad47802470e02aebe30372dbd"
+      },
+      {
+        "path": "external/ObjectState/src/objectstate/context_manager.py",
+        "role": "The config_context body installs and resets the scoped context stack, including live/saved globals and explicit masking.",
+        "sha256": "89a6d677c883975f2023f25aae6a16a274294f3a4993350f22391b19b0affc22"
+      },
+      {
+        "path": "openhcs/runtime/viewer/napari_display_settings.py",
+        "role": "Entire slot and size policy families plus settings; separate routes or native-shape padding and registered-colormap validation boundary.",
+        "sha256": "0b95ac7327b1d2c04fa0c3d5b9d14fb70195f1eb93a44f9ddfff959ce4f39c13"
+      },
+      {
+        "path": "openhcs/runtime/viewer/fiji_display_settings.py",
+        "role": "Declares Fiji hyperstack slots and display configuration.",
+        "sha256": "6732322e87c5892997e768d52f847572c539e4196e20e98051c90d256d79e571"
+      },
+      {
+        "path": "external/pyqt-reactive/src/pyqt_reactive/forms/parameter_form_manager.py",
+        "role": "Selected root ObjectState setup, subscription, disposal, debounce and coalesced field-refresh bodies support the cross-window update description.",
+        "sha256": "a15751d3a60e702b0e27fcb19bb1905cb87b44b2d945ca0ff4fde31e4c7fc825"
+      },
+      {
+        "path": "benchmark/openhcs_measured_run.py",
+        "role": "Complete retain_measured_openhcs_completion: exact request/execution/endpoint identity, exported outcomes versus values, axis success/nonzero/count checks, matching artifacts and source/observation/summary digests; no second submission.",
+        "sha256": "e3fb5c359bbc3c64e90f2fdf3ad7292bb4681316f591b8d849e4822d498483d9"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_functions/manager.py",
+        "role": "Entire CustomFunctionManager class and selected syntax/import header. Registration/persistence uses active application XDG data root, typed metadata validation, one-source publication, source revision guards and atomic source write; validate_imports onward156-447 not all read.",
+        "sha256": "e21a2e1e8e68ba52f9aafe33944b1ba2110ba3dbf6818d65556632e2c1fb095b"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/local_function_catalog_service.py",
+        "role": "Selected local catalog, search, ranking and projection bodies; local-versus-hosted ownership is declared by the separately pinned contexts.",
+        "sha256": "623380a7155df94505bc8ff6804554f36795982abfce015186f918459568aebc"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/context.py",
+        "role": "The local context uses the configured endpoint catalog; HostedAgentContext supplies an in-process catalog. Session construction is owned by the context.",
+        "sha256": "1ed03cbb9716192a8e1a32b6f870dd44269e2d8cea83918fbcb79dc3f8b5a97b"
+      },
+      {
+        "path": "openhcs/mcp/binder.py",
+        "role": "Binds OpenHCS local and hosted contexts to their catalog, endpoint and application Session authorities.",
+        "sha256": "26fda62b69976c4f31087b85501399cc4e6b844d1c1192d6fe1b413f389eb478"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/endpoint_function_catalog_service.py",
+        "role": "Entire ZMQFunctionCatalogService module: incarnation-bound endpoint catalog/reference/search, preparation/cancellation, write-admitted native custom registration and explicit uncertain-result handling; imported client/DTO internals separately scoped.",
+        "sha256": "aed576d01f3b0c317abb52bcd2cacbcd52a492d45c12cfa614615ca1e7cb6421"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/custom_function_runtime.py",
+        "role": "Complete dataclass CustomFunctionSourceNamespace, including decorator; nominal revision identity, helper lexical pickle qualification and source-current guard. Other publication/store classes not newly read.",
+        "sha256": "5e4166d39aeb37e55adbe433d96a6e23b93d96544fc23d514375162d6d76f13d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/function_catalog_server.py",
+        "role": "Preparation completion tail and complete ready-catalog strategy/typed read response. Server creation and other strategy classes not all read.",
+        "sha256": "99f3b078cbd0152dc1079a47b001491c54da2307fd3241fbb932571789db3da1"
+      },
+      {
+        "path": "openhcs/build_utils/zeroc_ice_installer.py",
+        "role": "Entire shared downloader/installer helper and3.11/3.12 declaration. No network/install operation; native CLI recommendations source-backed only.",
+        "sha256": "5638145b68b14f6816c60b4277ac56f723820d07f6b17f5bf90fff79b0776dd9"
+      },
+      {
+        "path": "packaging/installers/windows/InstallerLauncher.cs",
+        "role": "Extracts the embedded PowerShell worker and desktop contract and launches the installation worker.",
+        "sha256": "6567afedc37b0957a8c3e3ed39c8ed30a2d7afe2c7df998dbef2ca71b3ff7ab3"
+      },
+      {
+        "path": "packaging/installers/macos/OpenHCSInstaller.swift",
+        "role": "Complete beginInstallation body: native UI checkbox controls the registration environment value passed to the shell worker. UI rendering and remaining worker lifecycle are not newly qualified.",
+        "sha256": "b79ae9d0be4932cd47ed8b139ba2fb2c6205d685775469bc525422bc6245850c"
+      },
+      {
+        "path": "external/formbridge/pyproject.toml",
+        "role": "Declares toolkit-neutral base dependencies and an optional Qt dependency surface.",
+        "sha256": "6a8a03ad4ae03d2b8a126157b3c536f7f0e4a5a809ed3cee3b47b6cf66f5c6b9"
+      },
+      {
+        "path": "packaging/installers/macos/install-openhcs.sh",
+        "role": "Entire shell worker: pinned contract, private uv/Python/environment, package installation and pip check, desktop publication, selectable client registration with separate warning/connected outcome. Source only; no installer run.",
+        "sha256": "3a0f43c57c14bd7f8ceeb38464e174728f903e0ec524d980dbdb2b5f9bc11544"
+      },
+      {
+        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
+        "role": "Desktop publication, registration result handling and installation worker. Other helpers and GUI body remain outside this read; no Windows run.",
+        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_stream_visualizer.py",
+        "role": "Entire native visualizer: Napari entrypoint, asynchronous start, runtime config and detached argument binding; no UI run.",
+        "sha256": "8a8a07f531866903ea3605f4114ae2804dcba16a9d4878267890302153ade4c3"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_lifecycle.py",
+        "role": "Entire shared lifecycle: registered family selection, start/adoption, reuse/readiness, launch delegation, exact spawned process ownership, shutdown, settlement and state control; concrete transport internals and GUI display consumers remain separate.",
+        "sha256": "0740417c9286ff03fa8993850a795ae3d39b2213eecc60314db1d540428004d5"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/viewer/viewer_launch.py",
+        "role": "Complete DetachedViewerLaunchRequest.launch from actual NRA source output: graphical-session requirement, child environment/policy and subprocess.Popen. Command/argument construction is not newly read.",
+        "sha256": "4ce9e4ca73cb003ec5aabc56357c75b14053ea7f4e06a67c67cad3e7378680ad"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_stream_visualizer.py",
+        "role": "Complete adapter/entrypoint/argument declaration",
+        "sha256": "b1099474fc82ddbd5b1e74874deec6b9554f1f6f600136f954a694d7156aa33a"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_viewer_process.py",
+        "role": "Complete run_napari_viewer_process: detached native Qt/Napari construction, first-event-loop timer startup before endpoint publication, accepted immutable stream-batch drain before control settlement, startup-error propagation and shutdown. Concrete transport/display handlers remain separate.",
+        "sha256": "f00f17e76ad28b04971baa60c18f21ac5b8ebe24ca4e8f5579497f5036ac5004"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_viewer_server.py",
+        "role": "Receiver-owned batch acceptance/copy-before-ack, queued Qt dispatch, server display forwarding and route error retention; no whole-server claim",
+        "sha256": "78bcfeb091cea81aa890631357867dead5604cf32acab32b7e9588842cf9b51c"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_stream_payloads.py",
+        "role": "Actual PolyStore shared-memory copy import and shape/shared-memory/inline payload loading",
+        "sha256": "3ea2ecdf7101cddba12a0f5666a034cc455c984d7d1fbb793cc732613ea7f48c"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_display_coordinator.py",
+        "role": "Complete display entrypoint: route/group upsert and deferred display scheduling",
+        "sha256": "34d6879f7a470e875b3680d8e6894397e8ebe015f686ce49028b1df129126f94"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_display_pipeline.py",
+        "role": "Actual image request routing, native mount/create forwarding and immediate handler-owned work; extends prior deferred dispatch read",
+        "sha256": "18cfba9567a01bc0f8ef32a89b402e766c5e8f7569372ee1b14723896990362c"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/__init__.py",
+        "role": "Lazy export binding to actual streaming backend",
+        "sha256": "7bd4e63fef46ec0addfc29097d0ff774086679ba84bf8d8767e3ae560b743e13"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/_streaming_backend.py",
+        "role": "Complete generic payload preparation/build and immediate streaming save/send/REQ-REP ownership acknowledgement; sender cleanup after receiver copy; not display-completion ACK",
+        "sha256": "d39fa7eb13bdb7e571a25b9eed1fc295237f48b0d0a53f7bf45367cb5391fd97"
+      },
+      {
+        "path": "external/PolyStore/src/polystore/streaming/receivers/napari/napari_batch_processor.py",
+        "role": "Complete generic batch adapter delegates to application display_layer_batch",
+        "sha256": "b2a68782ff2fef70a378b24868b86649430af3d9839aa49ce70a1b5f3097387e"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_layer_display_handlers.py",
+        "role": "Complete native image handler entrypoint, declared image family, array/presentation conversion and actual layer-create request; not a pixel-equivalence claim",
+        "sha256": "f4b34d8c5bd6a6a1931a4082ec2e387d4bb5ec2747a7c1a7d120aa7d467acd80"
+      },
+      {
+        "path": "openhcs/runtime/napari/napari_layer_kinds.py",
+        "role": "Concrete image kind calls native viewer.add_image; route replacement/mount and selection ownership",
+        "sha256": "1e97063c16ef4c211daad49cb2fff200789af20ba088067a16ae42c6f5604002"
+      },
+      {
+        "path": "openhcs/runtime/fiji/fiji_payload_handlers.py",
+        "role": "Exact bounded image transport-copy-queue-dispatch-display path; not whole module/native implementation",
+        "sha256": "938e9536df8ee56d07da8bea7c2828a7f511eeb0307d5435dda9a702eea385b7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/axes/viewer_batch_payloads.py",
+        "role": "ViewerDisplayBatchContext composes axis semantics and component-name metadata for display batches.",
+        "sha256": "fdcd5097ac8bb86c9d51ff295fb221a158ec82f1c35f2f7db4b811bb0a0c5f23"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_runners.py",
+        "role": "WorkerExecutorResources and the compiled-context lane planner define deterministic sorted-axis assignment, ownership validation and parent result merging.",
+        "sha256": "16707319666a94d53bd770fceb66ccd72155ef13818b8ae2fcf577557684c31f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lanes.py",
+        "role": "Declares worker assignment, execution identity, inherited-context and active-lane plans.",
+        "sha256": "0607386fbb4a11341f42d9f0ab18c99aee70154d916bb01e8de21b6b16645cb7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_executor_resources.py",
+        "role": "Declares inline, process-pool, threaded and fork-inherited execution resources and their lane submission/result collection.",
+        "sha256": "590ac37b54507f4118c2f8859fc68f689a7b0075d27b3d8f59c167240d66889d"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/worker_lane_execution.py",
+        "role": "execute_worker_lane runs its assigned partitions sequentially in one worker slot.",
+        "sha256": "11d45a656c86c142e037b1239a1ed66141772af7dab4d68eaf012655f6472222"
       }
     ],
     "findings": [
-      "The Quick Start one-time installer migration link pointed to getting_started.html#installation, which does not exist in docs/source/getting_started/getting_started.rst; updated the fragment to #desktop-installers where the 0.7.23 upgrade instructions live."
+      "The retained Quick Start migration fragment correction points to the actual desktop-installers section.",
+      "Replaced the unsupported ProcessPoolExecutor-default claim with the bounded process-pool/fork-inherited lane model and framework-local device selection.",
+      "Bio-Formats wording now means folders of supported images and microscopy containers.",
+      "Root ObjectState subscriptions, scoped coalesced refresh and disposal replace the obsolete class-level form-manager/Qt-signal description.",
+      "Separated local endpoint-owned function catalogs from hosted in-process catalogs.",
+      "FormBridge is described by its declared toolkit-neutral model and optional Qt boundary, without asserting that every submodule is toolkit-free.",
+      "Installer client registration is offered and its outcome reported separately from application installation.",
+      "Removed obsolete package/file counts and corrected generic artifact-kind and PolyStore-constant authority roles; actual scoped source owners are recorded instead of blindly refreshing moved paths."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified all 22 authority files (including updated pyproject.toml PySide6/dependency declarations), desktop installer extras and release URLs, Quick Start Python imports and signatures, CellProfiler import, MCP clients/surfaces, benchmark CLI/MCP tools and flags, OMERO setup, and documentation links; fixed the broken getting_started.html#installation anchor to #desktop-installers."
+      "Complete current README compared with retained complete and selected declaration bodies, explicit changed-source comparisons and the scoped package-role/CellProfiler source assessments on OHS5c6dc7/SDKc0e41b/Python-introspecte988. Matching source hashes retain the original read evidence; roles identify the declarations relevant to each claim.",
+      "Compared compiler and materialization contracts, worker-lane resources and assignment, source handlers, callable catalogs, configuration/forms, installation/OMERO/commands and package roles. Traced Napari image dispatch and Fiji copy/queue/handler/ImageJ display-update paths. This is source review, separate from platform installation, runtime/scientific outcomes, complete foreign-member coverage and fresh-public release acceptance."
     ]
   }
 ]
