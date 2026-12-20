@@ -2048,32 +2048,39 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "pyproject.toml",
-        "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "path": ".readthedocs.yaml",
+        "role": "Actual documentation publication declaration selects docs/source/conf.py and initializes the source submodules/docs dependencies; this is evidence of the documentation route only, not installer behavior.",
+        "sha256": "bd5346a882747235c8202c2de4ecfc8c9902accc1cf1534a55d1d1c7a93c373c"
       },
       {
-        "path": "openhcs/cli.py",
-        "role": "Declares the installed OpenHCS command entry points and their launch routing.",
-        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
+        "path": "docs/source/conf.py",
+        "role": "Selected Sphinx configuration supplies the active source/archive boundary; the pointer and target are not archived source.",
+        "sha256": "37c6c130d75662601d1e0fece5e0f206b7bf366ae04b596ae39aa9f691ad1c94"
       },
       {
-        "path": "packaging/installers/windows/Install-OpenHCS.ps1",
-        "role": "Implements the Windows installer, short managed paths, package installation, and shortcut creation.",
-        "sha256": "ca368082f3d7a414f9e9136b2c5ae459bfb2a9a2a37c096d06eeb93d5c403358"
+        "path": "docs/source/index.rst",
+        "role": "Public how-to navigation names getting_started/getting_started while installation is retained in the hidden toctree, establishing the intended canonical route.",
+        "sha256": "708577608c7afb29ce9e3d579bcce3c099348cdad8cb05af63656db66b1c8c72"
       },
       {
-        "path": "packaging/installers/macos/install-openhcs.sh",
-        "role": "Implements the macOS application installer, managed environment creation, package installation, and launcher setup.",
-        "sha256": "3a0f43c57c14bd7f8ceeb38464e174728f903e0ec524d980dbdb2b5f9bc11544"
+        "path": "docs/source/getting_started/getting_started.rst",
+        "role": "The complete current target actually contains desktop installer, manual Python/optional-capability, launch verification, local verification and update sections. This pin tracks target content/location, not acceptance of those procedures.",
+        "sha256": "15809b09b179b3fb5ca8bdaee521010c0edd7f66699e413362dedeae6a91c719"
+      },
+      {
+        "path": "scripts/validate_docs.py",
+        "role": "Existing source validator resolves RST documentation links and active documentation paths; the actual pointer is checked through that mechanism without new exemptions.",
+        "sha256": "102763589262e8eb04f9b45765560951b3b61bff76ebc60c44a9d898b8d8f113"
       }
     ],
     "findings": [
-      "Maintaining installation instructions here would duplicate package extras and installer behaviour; the page correctly redirects to the canonical task."
+      "The page remains a pointer to the single maintained installation task; it does not duplicate an installation procedure.",
+      "Replaced unrelated installer/CLI/package behavior pins with the actual publication, navigation, target-content and link-resolution owners. No installation, updater or package-version acceptance is inferred from this eight-line pointer."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified redirect target getting_started/getting_started covers installers, manual Python install, optional capabilities, verification, and updates, and confirmed updated pyproject.toml and all four authority files exist and match."
+      "2026-12-19: reread the complete pointer, complete canonical Getting Started target, complete Sphinx configuration, .readthedocs.yaml and root toctree. The target covers every topic named by the pointer; root navigation exposes it normally and retains installation as a hidden entry.",
+      "Used the existing source/audit validators without changes. Scope is navigation/location correctness and avoiding a second procedure; installer, manual package, verification and update behavior remain the linked page owner's separate source/runtime reviews."
     ]
   },
   {
