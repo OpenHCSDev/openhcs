@@ -2164,8 +2164,8 @@
       },
       {
         "path": "external/ObjectState/src/objectstate/lazy_factory.py",
-        "role": "Creates global field-injection/lazy config classes and the PipelineConfig name; unresolved None fields read through the active context/default resolution rather than becoming independent concrete defaults.",
-        "sha256": "322ac5c2ae28af25de969c4e00990caa866b6c74b8bb829bcc0374a67b350aad"
+        "role": "Creates global field-injection/lazy config classes and the PipelineConfig name; unresolved None fields read through the active context/default resolution rather than becoming independent concrete defaults. Current namespace recreation excludes actual dataclass fields while preserving declaration-owned ClassVar metadata.",
+        "sha256": "e33ede91fb70aae3e903c8c3160bd7cb7a4f65e8350ac3417424926d56971098"
       },
       {
         "path": "openhcs/agent/profile.py",
@@ -2225,7 +2225,8 @@
     "disposition": "revise",
     "validation": [
       "2026-12-19: compared complete source page against selected OpenHCS main44fe4 and SDK0.50.5 declaration/projection bodies, schema/draft selectors, field inspection/type helpers, concrete UIConfig/window binding and shared desktop-help consumers. Whole-file pins retain coupled helper invalidation.",
-      "Retained full config-declaration/service reads were transferred only after proving complete public170/current0505 byte equality; additional current field-inspection, helper, UI/help and authoring bodies were read explicitly. Scope is generated declaration/reference correctness, not application startup or scientific behavior."
+      "Retained full config-declaration/service reads were transferred only after proving complete public170/current0505 byte equality; additional current field-inspection, helper, UI/help and authoring bodies were read explicitly. Scope is generated declaration/reference correctness, not application startup or scientific behavior.",
+      "2026-12-19 recovery: rebound on OpenHCS main5c0495297 with its exact selected dependency pins. Of 61 distinct source files across these two reviews, 60 match their previously reviewed complete bytes. The sole lazy_factory.py change replaces __dataclass_fields__ iteration with dataclasses.fields for namespace exclusion, preserving ClassVar metadata; read the complete changed helper and re-read the complete dependent generated-reference page. No blanket dependency-version or installed-application qualification is inferred."
     ]
   },
   {
@@ -2656,43 +2657,151 @@
     "disposition": "revise",
     "validation": [
       "2026-12-19: complete proposed page reconciled against own18173/dce4 retained bodies, selected0.50.5 mode repair and62exact current source bindings; all matched. Whole-file pins retain callback/helper/saved-epoch invalidation. No new UI/runtime/scientific acceptance is inferred.",
-      "2026-12-19: verified the corrected guide bytes on merged 44fe4b02a4fef6b9425ca82cb0eeef99dad697cc and checked all 37 reviewed whole-file pins against that checkout and its selected SDK0.50.5 dependency with the existing authority_digest_of helper. Source-review scope; installed UI behavior and scientific execution remain separate."
+      "2026-12-19: verified the corrected guide bytes on merged 44fe4b02a4fef6b9425ca82cb0eeef99dad697cc and checked all 37 reviewed whole-file pins against that checkout and its selected SDK0.50.5 dependency with the existing authority_digest_of helper. Source-review scope; installed UI behavior and scientific execution remain separate.",
+      "2026-12-19 recovery: rebound on OpenHCS main5c0495297 with its exact selected dependency pins. Of 61 distinct source files across these two reviews, 60 match their previously reviewed complete bytes. The sole lazy_factory.py change replaces __dataclass_fields__ iteration with dataclasses.fields for namespace exclusion, preserving ClassVar metadata; read the complete changed helper and re-read the complete dependent generated-reference page. No blanket dependency-version or installed-application qualification is inferred."
     ]
   },
   {
     "path": "docs/source/user_guide/cpu_only_mode.rst",
-    "source_sha256": "34f2b306712e2bd030fc30de141aa1d77336f4ea4502952e93d6f3765c2da5a1",
+    "source_sha256": "f4511b8aad7eb3ed0ff151a9bcb3fd7bffe04299f0b3c967c5324abb0d876e58",
     "audience": [
-      "operators without a supported GPU runtime"
+      "desktop users without a GPU",
+      "CPU-only pipeline authors"
     ],
-    "user_need": "Run OpenHCS with only CPU-compatible callable declarations.",
+    "user_need": "Select CPU-only discovery and compilation policy without confusing it with device visibility or Python sandboxing.",
     "diataxis": "how-to",
     "authority": [
       {
+        "path": "pyproject.toml",
+        "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
+        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+      },
+      {
+        "path": "openhcs/__init__.py",
+        "role": "Activates the OpenHCS process environment and projects dependency policy before application/domain activation; not a guarantee that custom Python cannot import GPU libraries.",
+        "sha256": "1b2f80deae7eb28603784d9635efaae958005b0e82cf8c8a07239de586790f79"
+      },
+      {
         "path": "openhcs/utils/environment.py",
-        "role": "Detects runtime environment and optional backend availability, including CPU-only operation (OPENHCS_CPU_ONLY).",
+        "role": "Specializes ProcessEnvironment to the OPENHCS prefix and activates it for this application.",
         "sha256": "0b8fb12db8f800d60529647a04c99b1d9ee82b12cc5fab2b865fc318079ab8c5"
       },
       {
+        "path": "openhcs/cli.py",
+        "role": "Dispatches the default openhcs command to the desktop startup owner while retaining named entry points.",
+        "sha256": "45efd6c413524fc462ca50582d313a3b9c6e79d1e3ab89c32982378e850b6174"
+      },
+      {
+        "path": "openhcs/gui_startup.py",
+        "role": "Binds the startup specification to openhcs.pyqt_gui.launch and delegates startup to the shared runner.",
+        "sha256": "7ef883cb8ccc049bcbe2c03a608301f8256ddf1f38cf9720af4e03d81045412e"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/desktop/gui_startup.py",
+        "role": "Loads the specified launch module, parses its arguments and passes the parsed namespace to its main function; this does not put --no-gpu ahead of all imports.",
+        "sha256": "dcc6c80385d8737abd977bb4dc444d8c9e585344ada3644f13c3f428ddfbfe7d"
+      },
+      {
         "path": "openhcs/pyqt_gui/launch.py",
-        "role": "Declares the desktop --no-gpu CLI flag and enables CPU-only mode before GUI or optional runtime imports.",
+        "role": "Passes the actual OpenHCS CPU enable/query callbacks into the shared GUI lifecycle.",
         "sha256": "eb2d9a58ca05fcef1c030e04f7ba50e0ee7e93770ee88eae8ec2c8d6b958cb76"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/qt/launch.py",
+        "role": "Declares --no-gpu and invokes the supplied CPU callback before check_dependencies, UI config loading and app_class construction.",
+        "sha256": "89f77d35f43bfa488ad831776eecba4a54697ef7bb807086b2703c8450f920a1"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/process_environment.py",
+        "role": "Owns CPU/import-disable selectors, dependency projection, CUDA-mask distinction and inherited child-mode keys; exercised directly with isolated environment mappings.",
+        "sha256": "f7e1ce35a2aaace15502e647cde0973a6b841ec30f928ea64ea7adc48bef1cfb"
+      },
+      {
         "path": "external/arraypipe/src/arraypipe/array_callable/registry_service.py",
-        "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
+        "role": "Skips unsupported registry declarations before instantiating catalog registries when the actual process CPU policy is enabled.",
         "sha256": "ec894a99414d63a57ec21223ebb3af27e89a61b4c27badc8be07e00ffd006d6f"
       },
       {
-        "path": "pyproject.toml",
-        "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "5ecd9c02eb733b681f4f7c873aadcac56dace97e0e363151431cadc916c11eca"
+        "path": "external/arraypipe/src/arraypipe/array_callable/unified_registry.py",
+        "role": "Default supports_cpu_only admits only unbound/NumPy memory registries; declaration owners can specialize that capability.",
+        "sha256": "d4ec78f2fd6c9722ed22346c1170853e0dcab897692f80e9a808b00a962ee9b6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiler.py",
+        "role": "Post-plan compilation calls framework assignment; nonempty GPU footprints fail when imports are disabled, before importing a required framework, without substituting another callable.",
+        "sha256": "720cb583e2806382ecb9937bec21f3ed4354e3261edffd8d9a0cdb4edb612d62"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_pipeline/compiled_step_plan.py",
+        "role": "Derives GPU requirements from input/output memory declarations and every compiled invocation contract, then filters accelerator libraries.",
+        "sha256": "07b6f6a3d5ed798ec4842f97f322044d62718169dd70e28e72595ca2857a2214"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_declaration_values.py",
+        "role": "Owns callable input/output/execution memory declarations and their declared_memory_types projection; memory choice is contract data rather than a force-backend edit to the registry.",
+        "sha256": "5f9f04c076d11f053804dbbecde9cd6c7cd3f3a2902f0b8fa487742fa3a1314f"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/callable_contract.py",
+        "role": "CallableContract inherits CallableDeclaration while adding the bound callable and runtime ABI.",
+        "sha256": "d92ae1c968615e9b5a1a1865a7c23595ec3338ecc1d625b79bedb184cd3cced7"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_pattern_syntax.py",
+        "role": "NormalizedFunctionItem carries the typed CallableContract inherited by compiled invocations.",
+        "sha256": "b9eec9c2a8d109d2f8205ca1bb85c9e45d1305f3de83e8778f8fed755fe001a0"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/function_patterns.py",
+        "role": "CompiledFunctionInvocation inherits the normalized item and its contract; compilation does not erase declaration-owned framework requirements.",
+        "sha256": "9d5d67f61c9b4f2461bbe3e39c449eb4096ca6b67d60235be22a2d916e4e1316"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/array_callable/compiled_function_pattern.py",
+        "role": "iter_invocations traverses every compiled group, so GPU assignment checks are not limited to the default group.",
+        "sha256": "bac147eeb2893313680955645d4c1466db34741b0a3e56be0fbf917a3b76790c"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/payload/runtime_slice_memory.py",
+        "role": "Classifies accelerator use through the library capability rather than treating every framework declaration as a GPU requirement.",
+        "sha256": "aff2427fbb79d19a24bb0d83ae3c8f7bf6749883beeeb7499497cd9f1b69e5de"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/types.py",
+        "role": "MemoryType.library resolves the declared framework name to its owning ArrayLibrary member.",
+        "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/libraries.py",
+        "role": "Explicit import helpers can still import a library; child_environment starts with the current environment and adds only unset library defaults.",
+        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/runtime/zmq/zmq_execution_client.py",
+        "role": "ExecutionRuntimeLaunchPlan.spawn passes ArrayLibrary.child_environment into the actual managed execution-server Popen.",
+        "sha256": "5d316b1525558b68ada8a7840ec6a3c17c17a50a98cda4dc2fa666335f7c9e93"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/bundle_execution.py",
+        "role": "Thread/inline work shares process state; process-pool startup preserves CPU mode and reprojects dependency import policy in the worker initializer.",
+        "sha256": "f7ceeb82a25d7426d4a370f2239b36b0e754ea33c30f3eb6ead85112df1fc819"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/orchestrator/fork_worker_lane_runners.py",
+        "role": "Fork workers use the compiled multiprocessing context and inherit the prepared parent environment without a competing child environment.",
+        "sha256": "cc17398cfbcdd47fbd932e28a98cf69fb407c026306bee295117123291c50ddc"
       }
     ],
-    "findings": [],
-    "disposition": "keep",
+    "findings": [
+      "Compared the complete guide with CLI startup, process-environment specialization, registry discovery, declaration-derived compiler GPU rejection and the managed server/worker launch routes.",
+      "Narrowed the propagation wording to the actual managed execution server and workers. --no-gpu applies before GUI optional-dependency checks and application construction, not before every import. OPENHCS_CPU_ONLY is the pre-startup selector; CUDA_VISIBLE_DEVICES alone does not enable CPU-only discovery.",
+      "Retained the trust boundary: this policy is not a Python import sandbox, does not silently substitute a different callable, and does not authorize patching registries or compiled plans to force memory frameworks."
+    ],
+    "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: re-verified --no-gpu in openhcs/pyqt_gui/launch.py, OpenHCSProcessEnvironment.cpu_only_key (OPENHCS_CPU_ONLY) in openhcs/utils/environment.py, registry_service.py, and gpu extra/openhcs script in updated pyproject.toml; no doc edits needed."
+      "2026-12-19: complete source/editorial comparison on OpenHCS main5c0495297 and selected ArrayPipe459c1cd. Traced compiler GPU-footprint derivation through callable contracts and every compiled invocation; traced Popen, process-pool initializer, fork workers and threaded/inline execution separately.",
+      "Directly imported the complete unmodified ProcessEnvironment module and exercised its actual policy class with isolated mappings: CPU mode projects dependency flags/JAX preference and the inherited CPU selector; CUDA masking alone leaves CPU discovery disabled. OpenHCS prefix/activation were separately source-checked. Normal package startup was not qualified: the current interpreter lacks zmqruntime, as retained in the first probe log. No UI, process-launch or scientific execution claim.",
+      "Whole-file authority pins retain coupled-helper invalidation. Existing documentation/audit validators are used without new gates, exemptions or weakened checks."
     ]
   },
   {
