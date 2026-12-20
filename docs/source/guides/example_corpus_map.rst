@@ -2,9 +2,12 @@ OpenHCS Example Corpus Map
 ==========================
 
 Use this page when an agent needs practical starting material for a scientist
-or imaging expert. OpenHCS already ships CellProfiler examples, native OpenHCS
-examples, benchmark fixtures, and production-oriented docs. The agent-facing
-task is to find and apply them, not to assume the project lacks examples.
+or imaging expert. The repository contains CellProfiler recipes, native OpenHCS
+examples, benchmark material, and documentation. The knowledge-package
+projection selects manifest-declared documentation and native ``.cppipe``
+sources; dataset images and native reference outputs remain external inputs,
+not part of that recipe resource closure. Find the closest source-backed example, then check its inputs
+and validation scope.
 
 CellProfiler Pipeline Corpus
 ----------------------------
@@ -12,51 +15,54 @@ CellProfiler Pipeline Corpus
 The repository includes several CellProfiler-oriented sources that can anchor a
 conversation with a domain expert:
 
-* ``benchmark/cellprofiler_pipelines/`` contains the in-tree ``.cppipe``
-  fixtures used by the current benchmark adapter. It does not contain a
-  parallel checked-in set of converted OpenHCS Python scripts.
-* ``benchmark/native_refs/official30_scoped_rows/`` contains thirty scoped
-  native CellProfiler reference runs. These include CellProfiler tutorials,
-  example pipelines, sample image subsets, native outputs, and
-  ``native_cellprofiler_headless/*.cppipe`` files.
-* ``docs/pics/examples/`` contains captured CellProfiler example-page material
-  and representative images for published example workflows.
+* ``benchmark/cellprofiler_pipelines/`` contains in-tree ``.cppipe`` fixtures,
+  not a parallel checked-in set of converted OpenHCS Python scripts. Use the
+  current recipe manifest to identify a case's actual upstream source.
+* ``benchmark/native_refs/official30_scoped_rows/`` contains local archived
+  native-reference variants, including scoped subsets. Inspect each retained
+  run's scope and receipts before using it as parity evidence; these trees are
+  not the portable manifest's input contract or installed recipe resources.
+* ``docs/pics/examples/`` is a repository illustration location, not the
+  manifest-selected input dataset or a parity receipt.
 * ``local/muecs_cp/`` may contain local CellProfiler pipeline sequences in
   developer checkouts. Treat local paths as optional evidence, not a portable
   public contract.
 
-Treat existing CellProfiler pipelines as first-choice semantic evidence. They
-describe the biological operation, module order, measurements, and expected
-artifacts that OpenHCS preserves through compiler/runtime compatibility. A
-missing high-level MCP shortcut should not be interpreted as missing
-CellProfiler compatibility; use the current conversion, artifact-plan, runtime,
-inventory, and viewer tools exposed by the checkout.
+Use existing CellProfiler pipelines to identify the requested biological
+operation, module order, measurements, and outputs. That upstream description
+is not proof that conversion preserves every setting or result. Compare the
+current imported declarations and case-specific parity evidence before making
+a preservation claim. Use the conversion, artifact-plan, runtime, inventory,
+and viewer capabilities exposed by the current checkout.
 
 CellProfiler To OpenHCS Translation
 -----------------------------------
 
-Agents should assume CellProfiler knowledge is directly useful in OpenHCS. A
-CellProfiler pipeline's named images, objects, measurements, module order, and
-export modules describe the semantic workflow that OpenHCS compiles into its
-own source bindings, ``FunctionStep`` declarations, artifact contracts, runtime
-values, and materialized outputs.
+CellProfiler's named images, objects, measurements, module order, and export
+modules are useful starting vocabulary. The importer maps supported
+declarations into OpenHCS source bindings, ``FunctionStep`` declarations,
+artifact contracts, runtime values, and materialization plans.
 
 Use this translation map while reading examples:
 
-* CellProfiler modules become OpenHCS ``FunctionStep`` declarations backed by
-  absorbed or native functions and runtime adapters.
+* Supported executable CellProfiler modules lower into ordinary OpenHCS
+  ``FunctionStep`` declarations backed by functions and runtime adapters.
+  Lowering can group compatible module runs; it is not a one-module/one-step
+  identity. Unsupported module or setting declarations can fail conversion.
 * CellProfiler setup modules such as ``Images``, ``Metadata``, and
-  ``NamesAndTypes`` become typed source bindings and virtual-workspace names.
+  ``NamesAndTypes`` contribute source filters, metadata rules, and named source
+  bindings rather than ordinary processing steps.
 * CellProfiler image/object/measurement names become OpenHCS semantic artifact
   contracts and runtime values.
 * CellProfiler ``SaveImages``, ``ExportToSpreadsheet``, and
-  ``ExportToDatabase`` become explicit executable steps. Plate-wide exporters
-  consume merged typed runtime observations and emit declared file bundles.
+  ``ExportToDatabase`` become explicit executable steps. The dataset-scoped
+  spreadsheet/database exporters consume runtime artifact batches and declare
+  file bundles.
 
 For the implementation boundary, use MCP architecture topic
-``cellprofiler_translation``. For current authoring, use
-``openhcs_get_authoring_context`` and then verify with artifact-plan, runtime,
-inventory, and viewer inspection tools.
+``cellprofiler_translation``. For current authoring, use the
+``authoring-context`` capability command or its catalog-advertised MCP tool,
+then verify with artifact-plan, runtime, inventory, and viewer inspection tools.
 
 Native OpenHCS Examples
 -----------------------
@@ -72,51 +78,60 @@ materialization wrappers over that authority:
 * ``openhcs/processing/presets/pipelines/10x_mfd_stitch_ashlar_cpu.py``
 * ``openhcs/processing/presets/pipelines/10x_mfd_stitch_gpu.py``
 
-The crop variants author
-``templates/mfd_96_sobel_10x_whole_device.tif`` as a plate-relative input.
-Compilation resolves that path against each plate directory, independently of
-the process working directory. Place the matching template at that location or
-edit the relative path in the declaration for a different plate layout.
+The crop variants declare
+``templates/mfd_96_sobel_10x_whole_device.tif`` as a dataset-relative
+``DatasetInputFile`` argument. Supply the matching template under the plate
+root before compilation, or edit the declaration for a different plate layout.
+Inspect the compiled argument when adapting the example.
 
 For loose Opera Phenix TIFF exports without the plate ``Index.xml``, use
 ``openhcs/processing/presets/pipelines/loose_operaphenix_neurite_outgrowth.py``.
-It is a parameterized CellProfiler-backed example that reconstructs exact
-Hoechst, MAP2, and SMI312 source identities, bounds loading to one well, and
-produces all of the following review evidence:
+It is a parameterized CellProfiler-backed example with exact configured
+Hoechst, optional MAP2, and SMI312 source identities and a one-well filter. It
+declares the following outputs and checkpoints for review:
 
-* MAP2 neuronal seed/body labels;
+* neuronal body labels from MAP2 when supplied, otherwise the SMI312 signal;
 * SMI312 signal, foreground, and skeleton checkpoints;
-* per-seed neurite length, trunk, non-trunk branch, and branch-end measurements;
-* one unified neuron label result in which each body and its assigned neurites
-  share an object identity, from which the viewer derives a stable color; and
-* a schema-bearing spreadsheet export.
+* a per-neuron skeleton/topology measurement step;
+* a ``UnifiedNeurons`` secondary-object label step for reviewing body/outgrowth
+  association; and
+* an explicit spreadsheet-export step.
 
 The compact counterpart,
 ``openhcs/processing/presets/pipelines/loose_operaphenix_neurite_outgrowth_metaxpress.py``,
-queries the same source/configuration owner and exposes the analysis as one
-MetaXpress-style ``FunctionStep`` backed by the same CellProfiler-compatible
-segmentation and skeleton leaves.
+uses the same source/configuration owner and exposes the analysis as one
+MetaXpress-style ``FunctionStep``. Its callable delegates to the CellProfiler
+neurite engine, which publishes a unified mask assembled from body labels and
+owned outgrowth labels. MetaXpress-style controls are not a claim of equivalence
+to the vendor's segmentation or of biological acceptance.
 
-The intermediate layers diagnose the workflow; the unified neuron labels and
-per-seed table are the final result a user needs to review. A complete Opera
-Phenix plate with ``Index.xml`` should use its native microscope handler rather
-than this exact-file SourceBindings example.
+Review the actual unified labels and per-seed table alongside the intermediate
+checkpoints; their declaration is not a scientific acceptance result. The
+compact callable uses physical-unit settings: provide the copied TIFFs' source
+voxel spacing rather than treating the default uncalibrated input as measured
+micrometer metadata. A complete Opera Phenix plate with ``Index.xml`` should
+use its native microscope handler rather than this exact-file SourceBindings
+example.
 
 The MCP knowledge renderer derives a ``Native Example Source Index`` from the
 Python paths declared in this section, so agents can inspect owning source and
 thin wrappers without copying preset names or implementation into this page.
 
 The larger, source-backed current corpus is
-``openhcs_official30_benchmark_recipes``. Its thirty
-``<case>-openhcs-python`` sections are converted lazily through the public
-CellProfiler importer. Request source sections with ``max_chars=50000``; many
-complete recipes are larger than the default bounded response.
+``openhcs_official30_benchmark_recipes``. Its thirty cases each have an
+``OpenHCS Python`` section converted lazily through the public CellProfiler
+importer. Use the returned section ID rather than constructing one from a case
+name. Request that exact source section with
+``max_chars=50000``, then check its errors and ``truncated`` flag before treating
+the response as complete. Missing sources and failed conversion are reported
+as errors; a catalog entry alone does not supply executable Python.
 
-Treat these as first-class validated benchmark examples, not arbitrary runnable
-snippets. For a matching case, inspect its native CellProfiler reference,
-converted OpenHCS declarations, input/channel assumptions, settings, and the
-available case-specific parity evidence. Parity validates the compared outputs
-within that benchmark's source and measurement scope. It does not establish
+Treat these as source-backed benchmark recipes, not unconditional validation
+or runnable-input guarantees. For a matching case, inspect its native
+CellProfiler reference, converted OpenHCS declarations, input/channel
+assumptions, settings, and available case-specific parity evidence. Parity
+validates the compared outputs within that benchmark's source and measurement
+scope. It does not establish
 biological acceptance for a new assay: review its raw pixels and output overlay
 at matched coordinates, then preserve that new validation and any failures
 before promoting an adapted recipe. The portable acceptance boundary and
@@ -125,10 +140,10 @@ required parity receipts are described in
 ``benchmark/manifests/README.md``; do not infer a particular case passed from
 its presence in the recipe catalogue alone.
 
-Other scripts under the benchmark and preset-pipeline trees can still be useful
-migration or backend evidence. They are not current API
-examples unless a current test explicitly validates their imports and public
-declaration shape. See :doc:`../getting_started/getting_started` and
+Other benchmark and preset scripts can be migration or backend evidence.
+Before using one as a current API example, compare its imports and public
+declaration shape with the current owners. A filename or passing historical
+test alone does not establish that comparison. See :doc:`../getting_started/getting_started` and
 :doc:`../concepts/function_patterns` for the supported declaration and callable
 patterns.
 
@@ -171,14 +186,21 @@ Live Data Inspection
 --------------------
 
 Examples are semantic starting points, not substitutes for inspecting the
-scientist's actual plate. Before authoring or running a pipeline, use
-``inspect-dataset`` and ``query-dataset-files`` for explicit plate roots, or
-``selected-dataset-images`` and ``selected-dataset-files`` when the Plate Manager is
-open and a single row is selected. These tools report discovered wells, sites,
-channels, Z planes, timepoints, files, virtual paths, source paths, handler
-confidence, and warnings.
+scientist's actual plate. Before authoring or running a pipeline, use the
+``inspect-dataset`` and ``query-dataset-files`` capability commands for explicit
+dataset roots. With a connected desktop and exactly one dataset-manager row
+selected, use ``selected-dataset-images`` and ``selected-dataset-files``.
+These are command names; discover their application-qualified tool names in
+the current MCP catalog.
 
-For UI-owned work, selected-plate review tools can target the selected, source,
-or output plate row. Use those live inventories to validate whether an example
-pipeline matches the user's data layout before relying on artifact plans,
-viewer streaming, or measurement summaries.
+Read the returned handler diagnostics, component metadata, bounded file
+records, warnings, and errors rather than assuming every source exposes every
+microscopy axis. Dataset contents remain read-only, but inspection may prepare
+a reader runtime or write its runtime cache.
+
+Selected-row review can target ``selected``, ``source``, or ``output``.
+``source`` uses a related source root when supplied and otherwise the selected
+root; ``output`` needs a declared output root. A failed selection or missing
+output relationship is an error, not permission to inspect another row. Use
+these inventories to check an example's input layout before relying on artifact
+plans, viewer streaming, or measurement summaries.

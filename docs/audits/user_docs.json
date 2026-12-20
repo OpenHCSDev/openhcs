@@ -1496,36 +1496,352 @@
   },
   {
     "path": "docs/source/guides/example_corpus_map.rst",
-    "source_sha256": "d6ee5738ad9ec49fa73801f58438847a11cc3f199ae9cb00e55ef38ceb91f5fd",
+    "source_sha256": "3735b9796379a94723b8241dcf2def7bc331e8f3ebd96a96943c9652a3e268c1",
     "audience": [
       "pipeline authors",
       "MCP agents assisting scientists"
     ],
-    "user_need": "Find the closest verified example before authoring a workflow.",
+    "user_need": "Find a source-backed recipe and establish its input, conversion and validation scope before adapting it.",
     "diataxis": "how-to",
     "authority": [
       {
         "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
-        "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
+        "role": "Complete service compared: source-backed document selection, lazy exact-section projection, bounded/truncated responses, search and errors. No service or recipe conversion executed.",
         "sha256": "d851f87302f4784b85c897b38c05038eba3882aa4ab42fbf0b3363bc17b0dce1"
       },
       {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_document_projection.py",
+        "role": "Complete source-index projection declarations compared: actual document prose plus Python paths read from the Native OpenHCS Examples section; not a copied example roster or scientific validation.",
+        "sha256": "f85fc34330d9ec9eab44ff420251a19dc82e34c889740dde544fdb261b29b6d6",
+        "symbols": [
+          "ProjectedDocument",
+          "NativeExampleSourceDocument",
+          "NativeExampleSourceProjection"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_search.py",
+        "role": "Compared complete source-path extraction, containment and source-index helpers, including section boundary recognition. This supports source retrieval only, not example import or execution.",
+        "sha256": "6a9abbaa39a330fc4d5e61cacb40168651d6b41f0eefc47324e6a2a3ff94485b",
+        "symbols": [
+          "_native_example_source_files",
+          "_native_example_source_references",
+          "_native_example_python_paths",
+          "_repo_relative_path",
+          "_rst_section_body_lines",
+          "_is_rst_underline"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_documents.py",
+        "role": "Compared content-bound constants, document/spec loaders and projection selection. The maximum is a truncation bound, not a guarantee that a recipe fits.",
+        "sha256": "0490b689a8887fcd1df5dd541dd057f0b9e5d275756856121f94c2742e828d50",
+        "symbols": [
+          "DEFAULT_MAX_DOCUMENT_CHARS",
+          "MAX_DOCUMENT_CHARS",
+          "KnowledgeBaseDocumentSpec",
+          "load_document_specs_from_manifest",
+          "default_document_specs",
+          "_manifest_document_spec"
+        ]
+      },
+      {
+        "path": "docs/source/development/mcp_knowledge_base_manifest.json",
+        "role": "Compared actual example-map and Official30 document descriptors, source paths, projections and search tags. Other descriptors are not evidence of their linked behavior.",
+        "sha256": "d13b1d92198dd55f1b95f809288f525e6485d1efa0b3bc42607cbc361cc6c362"
+      },
+      {
+        "path": "benchmark/manifests/official30_portable_axis1.json",
+        "role": "Parsed actual declaration:30 case identities, native recipe source paths and named roots/acquisition pins. This does not certify case settings, parity, completed native runs or biological acceptance.",
+        "sha256": "1be9bb67ea05d78fd1e0b8991b994ff5635da2fff0358302b8e0df888e62888e"
+      },
+      {
+        "path": "openhcs/agent/cellprofiler_recipe_knowledge.py",
+        "role": "Complete534-line projection compared: case/module index, exact requested-section conversion via public importer/rendering, returned section identity, missing-source and conversion errors. A recipe catalog entry is not successful conversion or parity.",
+        "sha256": "0564890fb565f3b8efa40cbd350664b2d35ad69ccb11d8194552d0591d514634"
+      },
+      {
+        "path": "openhcs/agent/cellprofiler_recipe_manifest.py",
+        "role": "Complete202-line source/packaged manifest owner compared: native cppipe closure only; dataset/reference paths remain external declarations. Case source identity and safe resource placement are separate from outcome acceptance.",
+        "sha256": "66a147db9c860320071902900331b55b8deb29a55e9a86aa13edb59e8a2ceac7"
+      },
+      {
+        "path": "openhcs/application/knowledge_layout.py",
+        "role": "Complete application layout compared: source versus packaged recipe snapshots and resource closures. Not an inspected installed wheel.",
+        "sha256": "c21646968d81ea231afc8000da38be94222876f8863605f7665fe4ab4b6af1b2"
+      },
+      {
+        "path": "openhcs/application/knowledge_paths.py",
+        "role": "Complete dependency-free manifest/resource path declarations compared; exact source-manifest and packaged-knowledge locations.",
+        "sha256": "2a885a62c76a106e05d50e128bfd1b25ba6129b63d9acd768e682216337db1fb"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_manifest_schema.py",
+        "role": "Complete closure algorithm compared: manifest-selected document paths plus native-source closure placement and conflict checks. No projection or acquisition executed.",
+        "sha256": "cc75a9575333d195dde902fdcc8ae8925f18d7beaa21b46e194f9974bd4def47"
+      },
+      {
+        "path": "scripts/build_mcp_knowledge_assets.py",
+        "role": "Complete299-line actual cc7/3dde producer compared: pinned native recipe acquisition and projection copies selected source resources, not dataset images/reference outputs. No Git fetch, copy, deletion or build operation was run by this review.",
+        "sha256": "74b6d0141c35edc342b94dadc9363098288c9c9f90017bc9ff06c2371c642f27"
+      },
+      {
         "path": "openhcs/processing/presets/mfd_specs.py",
-        "role": "Declares the maintained MFD example pipeline specifications exposed through the example corpus.",
+        "role": "Complete258-line authority compared:4 MfdPresetDefinition values, shared steps/materializers and DatasetInputFile template argument. This is declared example shape, not an import or numerical run.",
         "sha256": "44dd41d25e09058853d629d99eb3cb3f78c4e87fe8a66df72e2c8ce64789af32"
       },
       {
-        "path": "benchmark/datasets/manifest.py",
-        "role": "Declares benchmark dataset identities and the manifest metadata used to obtain their inputs.",
-        "sha256": "9a556f7dddee400493369e88eef91c19faadd6ab967a1d256ee462280ec00325"
+        "path": "openhcs/processing/presets/pipelines/10x_mfd_crop_analyze.py",
+        "role": "Complete thin wrapper compared: imports its declared MFD variant and calls build_mfd_preset; no parallel preset implementation or successful execution inferred.",
+        "sha256": "077f41e88b6e6c9b0263b3a99d7cbcb0487db3d6640a7f52cba85730307d91fa"
+      },
+      {
+        "path": "openhcs/processing/presets/pipelines/10x_mfd_crop_analyze_dapi-fitc-cy5.py",
+        "role": "Complete thin wrapper compared: imports its declared MFD variant and calls build_mfd_preset; no parallel preset implementation or successful execution inferred.",
+        "sha256": "20ca2001e726673230e4abe4c6b31a7fb3e31e480739cf8f4e43dc3927dd72f9"
+      },
+      {
+        "path": "openhcs/processing/presets/pipelines/10x_mfd_stitch_ashlar_cpu.py",
+        "role": "Complete thin wrapper compared: imports its declared MFD variant and calls build_mfd_preset; no parallel preset implementation or successful execution inferred.",
+        "sha256": "2ff4786e4609cf5ed5a203647ef8e74b9ce75d5a639fdeeb78fd678158064cad"
+      },
+      {
+        "path": "openhcs/processing/presets/pipelines/10x_mfd_stitch_gpu.py",
+        "role": "Complete thin wrapper compared: imports its declared MFD variant and calls build_mfd_preset; no parallel preset implementation or successful execution inferred.",
+        "sha256": "af5bb283ad5acb1bfb5b8bb63a59eb8e55391c231a350b2dc4dcca9b11833386"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/util/vfs_protocol.py",
+        "role": "Complete220-line path contract compared: DatasetInputFile is an existing dataset-relative input declaration. The page no longer infers working-directory-independent compiler behavior merely from that annotation.",
+        "sha256": "4ddff152cb34213a940193c417834842f6b1ec6c9b6648f6526f07ec84f5545d"
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/multi_template_matching.py",
+        "role": "Complete selected callable and its decorators/signature compared for the typed DatasetInputFile template argument. Numerical matching helpers and their adequacy are outside this role.",
+        "sha256": "5adc718b11e5b906071825e646fc336c7426fc55b564506447724cef82d3aa19",
+        "symbols": [
+          "multi_template_crop_reference_channel"
+        ]
+      },
+      {
+        "path": "openhcs/processing/presets/pipelines/loose_operaphenix_neurite_outgrowth.py",
+        "role": "Complete426-line modular declaration compared: configured exact filenames, optional MAP2 or SMI312 body source, one-well config, checkpoints, secondary-object and export steps, demo and placeholder boundary. No scientific outcome inferred.",
+        "sha256": "7d0fbd77b2a18aa0a457ed3744bee5319e9acdc5d04d0bb34909b0bceacf16a1"
+      },
+      {
+        "path": "openhcs/processing/presets/pipelines/loose_operaphenix_neurite_outgrowth_metaxpress.py",
+        "role": "Complete117-line compact declaration compared: reuses source/config boundary, one FunctionStep with explicit channel/settings and viewer options. Physical settings are not vendor equivalence or biological acceptance.",
+        "sha256": "1d5324219e56cb4cd8c39c758f630b9cea6bdf9f98bb8df7f9cc2b80fd543ba5"
+      },
+      {
+        "path": "openhcs/processing/presets/demo_contribution.py",
+        "role": "Complete exact-file binding helper and shared preset input/config declaration compared: explicit source identity, one-well filter and declared artifacts/viewer context. Remaining demo scheduler methods are not this evidence.",
+        "sha256": "398bc28755af9d8634b770366a0139f3d0455bac47c329879b359e22e9678019",
+        "symbols": [
+          "exact_filename_source_binding",
+          "PresetPipelineInputs"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/neurite_outgrowth.py",
+        "role": "Complete decorated physical callable compared: pixel-size artifact input, 2D channel-stack contract and delegation to the CellProfiler neurite engine. No claim that other count/pixel helper bodies were fully reviewed.",
+        "sha256": "e7b05a1653cc2ba08e4ac9d0adc7d7b7c2c9be7a00a4101dd60044141c972129",
+        "symbols": [
+          "neurite_outgrowth_metaxpress"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/analysis/neurite_outgrowth_engine.py",
+        "role": "Complete engine analyze declaration compared, especially explicit dimensional/calibration checks and final unified-mask assembly from body/owned-outgrowth labels. This does not prove topology helpers or biological assignments are correct.",
+        "sha256": "1215ae9b7b00e5aabce622c2aa39f424d191501d6ece6e532233a1c2b1448f75",
+        "symbols": [
+          "CellProfilerNeuriteEngineProfile"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/dataset_sources/source_voxel_spacing.py",
+        "role": "Compared explicit units/default fields and physical-calibration admission methods: empty values do not establish micrometer spacing; physical scalar calibration requires consistent isotropic XY values. Not the full292-line metadata/viewer implementation.",
+        "sha256": "760a700aea0caa1e37eabccaab0375774bcd3e0682f3119904e98886e9e0a0c6",
+        "symbols": [
+          "SourceVoxelSpacingUnit",
+          "SourceVoxelSpacing.values_zyx",
+          "SourceVoxelSpacing.unit",
+          "SourceVoxelSpacing.__post_init__",
+          "SourceVoxelSpacing.require_physical_pixel_size",
+          "SourceVoxelSpacing.require_physical_coordinates"
+        ]
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/pipeline_import.py",
+        "role": "Complete parse/import/public-lowering/declaration methods compared: validates registered modules, folds source config and groups representable executable runs into ordinary public steps. No blanket setting/result preservation, conversion run or terminal-selector acceptance.",
+        "sha256": "c5577844254964b04dd4ffbcb01aca47eba52003b9c79810504ba8bed962f99f",
+        "symbols": [
+          "_parse_pipeline_file",
+          "import_cellprofiler_pipeline",
+          "_public_pipeline",
+          "_parsed_pipeline_declaration"
+        ]
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_declarations.py",
+        "role": "Compared complete source-binding fold, validation and executable-emission methods plus default emission declaration. Other2284-line module internals are not claimed reviewed.",
+        "sha256": "aa924cd9cd4431756f5984059b6598836d68bc9a852dfc4bab1565da556adf35",
+        "symbols": [
+          "CellProfilerModule.contribute_source_bindings",
+          "CellProfilerModule.source_bindings_for_modules",
+          "CellProfilerModule.validate_pipeline_import",
+          "CellProfilerModule.answer_emits_function_step",
+          "CellProfilerModule.emits_function_step"
+        ]
+      },
+      {
+        "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
+        "role": "Complete non-executable/setup and export-provenance classes compared: setup contributes source config without ordinary steps; exports relate declared outputs to their input artifacts.",
+        "sha256": "2b7e2181129fcdd7a8313bbdbcb0c3abdf20e8830aefd5d0f5b6fefab3f24cd7",
+        "symbols": [
+          "NonExecutableCellProfilerModule",
+          "SourceSetupCellProfilerModule",
+          "ArtifactExportModule"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/shared/source_metadata_modules.py",
+        "role": "Complete Images declaration/filter helper and Metadata source-contribution method compared. Their source filters/rules/imported tables/fields are source declarations, not processing steps; unrelated nested extraction helpers are outside this comparison.",
+        "sha256": "5c29065e33c109fb562ace33cf1c8ebcc7c292e8156ec0604c586fcf073b4cd5",
+        "symbols": [
+          "_images_filters",
+          "ImagesModule",
+          "MetadataModule.module_name",
+          "MetadataModule.contribute_source_bindings"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/shared/infrastructure.py",
+        "role": "Complete NamesAndTypes source-contribution method compared: configured named bindings, explicit plane sources, matching and source spatial declarations. Not the full module.",
+        "sha256": "899927107906d384f80469f0d02dd7c611bc19edadb5b14fd51713a23ee8ffb7",
+        "symbols": [
+          "NamesAndTypesModule.module_name",
+          "NamesAndTypesModule.contribute_source_bindings"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/save_images.py",
+        "role": "Compared SaveImagesModule inheritance, module/function/variant identities and declared setting bindings; method bodies were not a complete persistence review. Whole-file pin preserves meaningful invalidation of those declaration/header bindings.",
+        "sha256": "6a8278dd93b0ccc66543f4477b68bdda93903eff35ea5c3aa8238cf8e35cdc13"
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/spreadsheet_export.py",
+        "role": "Compared module/callable identity and complete artifact output declaration: a typed materialized file bundle, not proof of writer execution.",
+        "sha256": "2aaf2138a4e5e1d37e3ef5cff5f47af96c514db9b17d5f8b425fd1d5450a5766",
+        "symbols": [
+          "ExportToSpreadsheetModule.module_name",
+          "ExportToSpreadsheetModule.function_name",
+          "ExportToSpreadsheetModule.artifact_contract_outputs"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/spreadsheet_export_execution.py",
+        "role": "Complete decorated callable compared: dataset execution scope and RuntimeArtifactBatch input delegate spreadsheet bundle rendering. Underlying rendering helpers are not a new parity/result proof.",
+        "sha256": "05817b4778d31f7b21bbb43e82e8376c07b4efc5ec32531beeb0ab6579fca075",
+        "symbols": [
+          "export_to_spreadsheet"
+        ]
+      },
+      {
+        "path": "openhcs/processing/backends/cellprofiler/io_and_display/export_to_database.py",
+        "role": "Compared module/callable identity, complete file-bundle declaration and complete decorated public callable: dataset scope and runtime artifact batch. Other database/property writer helpers are not certified here.",
+        "sha256": "198637a3919854bab8a4754d27b2169fd44ac50d95db32aa0f3621c0c473f956",
+        "symbols": [
+          "ExportToDatabaseModule.module_name",
+          "ExportToDatabaseModule.function_name",
+          "ExportToDatabaseModule.artifact_contract_outputs",
+          "export_to_database"
+        ]
+      },
+      {
+        "path": "openhcs/agent/services/architecture_projection_topics.py",
+        "role": "Complete CellProfiler translation topic compared: actual topic identity, declarations and referenced source owners; this is the detailed architecture route, not scientific parity.",
+        "sha256": "b63cb9b01abe03830764bb4178a190413c83c9b4ccb6a0137d742737eec8dedf",
+        "symbols": [
+          "CellProfilerTranslationArchitectureTopic"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/knowledge_capabilities.py",
+        "role": "Complete authoring-context and architecture-topic capability declarations compared: actual command names and typed invocations; no MCP endpoint request performed.",
+        "sha256": "986840097d57dcd116cb83a79892e47393f50ab1dc6e66813927bc01994aca62",
+        "symbols": [
+          "GetAuthoringContextCapability",
+          "ExplainArchitectureCapability"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/capabilities.py",
+        "role": "Complete explicit-path dataset capability declarations compared: actual CLI/wire identities, source diagnostics and reader-runtime/cache side effects while dataset contents remain read-only.",
+        "sha256": "cbf16ec3a026afa6203b9be51ca205ff721353f70dfc92575083608607021a41",
+        "symbols": [
+          "DatasetPathCapability",
+          "InspectDatasetPathCapability",
+          "QueryDatasetFilesCapability"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/ui_bridge_capabilities.py",
+        "role": "Complete selected-read base/images/files capability declarations compared: authenticated/path-limited running bridge, CLI identities and service invocation. No UI connection made.",
+        "sha256": "2257011fd6d072c790a4aa5357cf93ee22aee6afa1e615b3c68b9ec44a008a30",
+        "symbols": [
+          "UiSelectedDatasetReadCapability",
+          "UiInspectSelectedDatasetImagesCapability",
+          "UiQuerySelectedDatasetFilesCapability"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/selected_dataset_service.py",
+        "role": "Complete439-line service compared: exactly-one selected row, source/output root semantics, shared inspector/query delegation and propagated errors. Does not silently choose a different row.",
+        "sha256": "288464d974afef989e81a2e1a092005fd618160a970a53d10d4369064d23c4d6"
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/services/dataset_inspection_service.py",
+        "role": "Complete inspection/result/query/paging methods compared: actual diagnostics/components, bounded parse/file samples, warnings/errors and inventory records. Other service paths and data decoding not exercised.",
+        "sha256": "dcb641f161e0280f2275616c65f1b74fce22436d47e9eef0b0f7b7777b6c78f2",
+        "symbols": [
+          "DatasetInspectionService.inspect",
+          "DatasetInspectionService._inspection_result",
+          "DatasetInspectionService._error_result",
+          "DatasetInspectionService.query_files",
+          "DatasetInspectionService._query_files_from_inventory"
+        ]
+      },
+      {
+        "path": "external/arraypipe/src/arraypipe/agent/dto/dataset_inspection.py",
+        "role": "Complete selected/source/output target family declarations compared: source-root fallback and missing-output-root errors are owned by these members.",
+        "sha256": "fb251f701997bff8a84147e6cc067b218d8f6b1aa32811e5a342ae0076dcf6d6",
+        "symbols": [
+          "SelectedDatasetFileQueryTarget",
+          "SelectedRowRoot",
+          "SourceDatasetRoot",
+          "OutputDatasetRoot"
+        ]
+      },
+      {
+        "path": "benchmark/manifests/README.md",
+        "role": "Complete benchmark evidence/retention policy read: source/coverage inventories do not prove semantic parity; published claims require durable case-scoped run receipts. Commands were not executed.",
+        "sha256": "0f50e120a52e5d98a94b298a24fbe127f1becf69f49b61caf9aa2d1aeca40463"
       }
     ],
     "findings": [
-      "Example corpus map referred to legacy MFD preset keys instead of MfdPresetDefinition variant declarations."
+      "Removed blanket CP preservation/validated-example claims and a one-module/one-step assumption. Source availability, successful conversion, scoped parity and biological acceptance are separate.",
+      "Separated recipe source resources from external image/reference data and local archived subsets. The31 variant directories are not a30-case completion or portable-workload proof.",
+      "Narrowed native examples to actual declarations: optional MAP2, one-well config and declared checkpoints/steps. Added explicit calibration and vendor-equivalence boundaries; removed unproved numerical-output/stable-color guarantees.",
+      "Source-section retrieval can fail or truncate. Use returned section identity and inspect errors/truncated, rather than assuming the maximum bound returns a complete executable recipe.",
+      "Corrected command versus MCP names, exact-one selected row, related source/output targets, variable source metadata and reader-runtime/cache side effects. A historical green test is not current API or prose acceptance."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Verified benchmark/preset paths, MCP tools/topics (cellprofiler_translation, openhcs_get_authoring_context, Native Example Source Index, inspect-plate, query-plate-files, selected-plate-images, selected-plate-files), and updated stale MFD preset keys phrasing to MfdPresetDefinition variant declarations."
+      "2026-12-20 complete page/source comparison at1b7e/16ed/e988. Authority roles/symbols delimit the complete and bounded source scopes; private checkpoint34 records additional read provenance. Corrected accuracy, freshness, duplication, boundary, flow and navigation claims.",
+      "Parsed the actual portable manifest:30 case identities and native source roots/paths. Enumerated the bounded fixture/archive directories without reading image pixels or running native/OpenHCS cases. Reference-directory names/counts are not parity receipts.",
+      "Read actual knowledge closure/build, lazy recipe rendering, presets/callable declarations, importer/setup/export declarations and live dataset capability/service paths. No import, converter execution, MCP/UI request, dataset acquisition, pipeline, scientific run, build or Sphinx/link resolution was performed.",
+      "Existing source/scoped checks and exact proposed input bindings are retained in the private qualification packet. Corpus edits change only this row and its completely reread reference-index topic binding; five previously qualified rows separately receive the bounded session-owner/floor source join. Root provenance and all unrelated rows remain open."
     ]
   },
   {
@@ -1828,7 +2144,7 @@
       {
         "path": "pyproject.toml",
         "role": "Compared current package/extra declarations and complete metadata delta: openhcs/omero deployment/plugin source is declared as package data and the OMERO extra names its client dependency. This does not prove a built wheel contains a complete bundle or that external Ice installation is compatible.",
-        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "openhcs/omero/plugin/README.md",
@@ -1876,7 +2192,8 @@
       "2026-12-20 complete-page source/editorial comparison at3dde142af/eab09b57/e988827c: challenged accuracy, freshness, ownership duplication, application boundary, flow and navigation; corrected the unsupported claims recorded above. Exact source scopes and ownership comparisons are retained in private P115-USER-DOCS-CHECKPOINT32 and the OMERO qualification packet.",
       "Complete original owner probe source and four-carrier result read and their digests matched: actual OMEROMetadataHandler/FileManager/at/public listing with an explicitly local recording backend. Path/string virtual roots, a suffixed root and an integer preserve listing/order/error behavior after the landed decoder repair. No OMERO client/server was contacted by that probe.",
       "Current complete Integration boundaries index and Desktop window reference reread with the final OMERO guide: their pointers remain deployment/ownership/testing topic relationships only. Existing source and scoped-audit checks are recorded in the private qualification receipt; they do not resolve RST links or run Sphinx.",
-      "No tests, server, dataset, corpus, GUI/capture, wheel build or scientific computation executed by this documentation review. The unrelated root-gallery provenance gap and its dependent pin remain open; no new checker or acceptance gate was introduced."
+      "No tests, server, dataset, corpus, GUI/capture, wheel build or scientific computation executed by this documentation review. The unrelated root-gallery provenance gap and its dependent pin remain open; no new checker or acceptance gate was introduced.",
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
     ]
   },
   {
@@ -2109,7 +2426,7 @@
       {
         "path": "pyproject.toml",
         "role": "Selected actual Darwin/x86_64 dependency markers compared to the dual-architecture native installer policy statement; no package resolution, ABI qualification or release acceptance is inferred.",
-        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2166,7 +2483,8 @@
       "2026-12-20: complete page compared against actual local option/fixture owners, structured workflow job needs/conditions and concrete script/test scopes. Selected source spans and exact peer comparison transfer are retained privately; conservative whole-file pins do not claim every unrelated helper body was reviewed.",
       "At d834, actual original peer read calls covered full GUI/MCP smoke, release owner/publisher and native-installer job; twenty returned slices matched that cut (53b051052b0f85e5b654df4cfd6ca715de267733e88e5ab2f488d52f29157ead). This is historical transfer provenance, not a claim that all old slices match newer source.",
       "Unchanged source and audit validators check this page/record. They do not resolve Sphinx cross-references or establish runtime, current CI, installer/GUI, PyPI publication or scientific acceptance. No workflow, test, installation, viewer, endpoint, capture or science operation ran for this editorial review.",
-      "2026-12-20 cba40f5d source join: reread complete dependent guide and complete changed smoke/stdio-test delta, including typed dataset operation completion; read the complete new SDK StdioClientSession owner. All original test assertions and deadline expressions remain unchanged. Root metadata changes only the two first-party floors; Intel dependency markers and CI commands remain unchanged. No transport, test or scientific execution was performed."
+      "2026-12-20 cba40f5d source join: reread complete dependent guide and complete changed smoke/stdio-test delta, including typed dataset operation completion; read the complete new SDK StdioClientSession owner. All original test assertions and deadline expressions remain unchanged. Root metadata changes only the two first-party floors; Intel dependency markers and CI commands remain unchanged. No transport, test or scientific execution was performed.",
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
     ]
   },
   {
@@ -2398,8 +2716,11 @@
       },
       {
         "path": "openhcs/agent/profile.py",
-        "role": "UiAgentConfigDeclaration exposes UIConfig for schema/reference with ObjectState authoring and excludes it from draft creation.",
-        "sha256": "7c8e91bde5a6ba340ae8b8a83475809c1be1d56127558c3107cbe3a26897aa00"
+        "role": "Complete UiAgentConfigDeclaration and entire landed profile delta compared: UIConfig schema/reference remains ObjectState-authored and excluded from draft creation. Session ownership moved to AgentContext, not this declaration; the scoped definition is the actual evidence.",
+        "sha256": "001ed2b03f9117f0baf6abd0b1e9399fe351074f67dc2bad4ed22cfcdab41c72",
+        "symbols": [
+          "UiAgentConfigDeclaration"
+        ]
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2455,7 +2776,8 @@
     "validation": [
       "2026-12-19: compared complete source page against selected OpenHCS main44fe4 and SDK0.50.5 declaration/projection bodies, schema/draft selectors, field inspection/type helpers, concrete UIConfig/window binding and shared desktop-help consumers. Whole-file pins retain coupled helper invalidation.",
       "Retained full config-declaration/service reads were transferred only after proving complete public170/current0505 byte equality; additional current field-inspection, helper, UI/help and authoring bodies were read explicitly. Scope is generated declaration/reference correctness, not application startup or scientific behavior.",
-      "2026-12-19 recovery: rebound on OpenHCS main5c0495297 with its exact selected dependency pins. Of 61 distinct source files across these two reviews, 60 match their previously reviewed complete bytes. The sole lazy_factory.py change replaces __dataclass_fields__ iteration with dataclasses.fields for namespace exclusion, preserving ClassVar metadata; read the complete changed helper and re-read the complete dependent generated-reference page. No blanket dependency-version or installed-application qualification is inferred."
+      "2026-12-19 recovery: rebound on OpenHCS main5c0495297 with its exact selected dependency pins. Of 61 distinct source files across these two reviews, 60 match their previously reviewed complete bytes. The sole lazy_factory.py change replaces __dataclass_fields__ iteration with dataclasses.fields for namespace exclusion, preserving ClassVar metadata; read the complete changed helper and re-read the complete dependent generated-reference page. No blanket dependency-version or installed-application qualification is inferred.",
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
     ]
   },
   {
@@ -2625,8 +2947,8 @@
       },
       {
         "path": "docs/source/guides/example_corpus_map.rst",
-        "role": "Actual linked navigation target: guides/example_corpus_map.rst. Pin tracks this target's location/content/topic or toctree title, not acceptance of its implementation, examples, scientific claims or GUI state.",
-        "sha256": "d6ee5738ad9ec49fa73801f58438847a11cc3f199ae9cb00e55ef38ceb91f5fd"
+        "role": "Complete final corpus-map page reread: recipe/source lookup topic pointer. This does not transfer recipe conversion, parity, live inspection or scientific acceptance.",
+        "sha256": "3735b9796379a94723b8241dcf2def7bc331e8f3ebd96a96943c9652a3e268c1"
       },
       {
         "path": "docs/source/appendices/glossary.rst",
@@ -2642,7 +2964,8 @@
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
-      "2026-12-20: complete reference index and current Desktop window reference reread after its stable-gallery narrowing. The link/topic/toctree relationship is preserved; live inventory, capture provenance, Sphinx resolution and linked behavior are not certified by this navigation row."
+      "2026-12-20: complete reference index and current Desktop window reference reread after its stable-gallery narrowing. The link/topic/toctree relationship is preserved; live inventory, capture provenance, Sphinx resolution and linked behavior are not certified by this navigation row.",
+      "2026-12-20 complete reference index and final corpus-map target reread; rebind only the supported recipe/source-lookup topic relationship, not linked implementation or Sphinx resolution."
     ]
   },
   {
@@ -3219,7 +3542,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the openhcs CLI and separate optional gpu dependencies; the guide recommends omitting that extra, not uninstalling every third-party GPU runtime.",
-        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "openhcs/__init__.py",
@@ -3347,7 +3670,8 @@
       "2026-12-19: complete source/editorial comparison on OpenHCS main5c0495297 and selected ArrayPipe459c1cd. Traced compiler GPU-footprint derivation through callable contracts and every compiled invocation; traced Popen, process-pool initializer, fork workers and threaded/inline execution separately.",
       "Directly imported the complete unmodified ProcessEnvironment module and exercised its actual policy class with isolated mappings: CPU mode projects dependency flags/JAX preference and the inherited CPU selector; CUDA masking alone leaves CPU discovery disabled. OpenHCS prefix/activation were separately source-checked. Normal package startup was not qualified: the current interpreter lacks zmqruntime, as retained in the first probe log. No UI, process-launch or scientific execution claim.",
       "Whole-file authority pins retain coupled-helper invalidation. Existing documentation/audit validators are used without new gates, exemptions or weakened checks.",
-      "2026-12-20 cba40f5d source join: complete CPU guide reread; complete package-metadata delta contains only ArrayPipe/python-introspect floor changes. GPU-extra and console declarations used by this guide are unchanged. No fresh runtime or child-process probe is inferred."
+      "2026-12-20 cba40f5d source join: complete CPU guide reread; complete package-metadata delta contains only ArrayPipe/python-introspect floor changes. GPU-extra and console declarations used by this guide are unchanged. No fresh runtime or child-process probe is inferred.",
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
     ]
   },
   {
@@ -3677,7 +4001,7 @@
       {
         "path": "pyproject.toml",
         "role": "Console-script declaration maps openhcs to openhcs.cli:main; the gui extra declares PySide6-Essentials. Only this entry/toolkit declaration is used, not package-install acceptance.",
-        "sha256": "6c4480ae4a4c311328bbfeed91711e922c6c3d5d69a659f5c5cbbd750043edc5"
+        "sha256": "ad9b17a665cd56da87d4886085077bf87a8c771302a7f5ff964c150b71539155"
       },
       {
         "path": "openhcs/cli.py",
@@ -3723,7 +4047,8 @@
     "validation": [
       "2026-12-19: read the complete index, actual publication configuration and linked target topics. The roles record navigation/source scope only; linked prose, examples, installed behavior and scientific acceptance remain their own reviews.",
       "Existing source/audit validators are used unchanged for source/examples/record bindings. They do not resolve Sphinx cross-references; no build-level link result is claimed from them.",
-      "2026-12-20 cba40f5d source join: complete index reread; complete package-metadata delta changes two runtime floors, not the selected console entry point or PySide6 extra. This remains navigation/entry-declaration evidence only."
+      "2026-12-20 cba40f5d source join: complete index reread; complete package-metadata delta changes two runtime floors, not the selected console entry point or PySide6 extra. This remains navigation/entry-declaration evidence only.",
+      "2026-12-20 complete dependent page reread and actual1b7e/16ed source delta compared: runtime floor changes only to ArrayPipe>=0.50.11; session type moves from guidance profiles to context owners, with constructor arguments and other bodies unchanged. Relevant metadata/UiAgentConfigDeclaration behavior is unchanged. This is source comparison, not transfer of installed-startup acceptance."
     ]
   },
   {
